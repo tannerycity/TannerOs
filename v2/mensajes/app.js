@@ -22,6 +22,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const state={tab:'avisos',inbox:null,avisos:null,thread:null,threadId:null,busca:'',pending:[],timer:null,inboxTimer:null,
   respondiendo:null,editando:null,rapidas:null,huella:'',filtroAvisos:'todos',filtroChats:'todos'};
 const BUCKET='tanneros-private';
+let accionesExtra=[];
 // Íconos de línea, nunca emojis (regla del club): mismo trazo que el menú.
 const ICONO={
   club:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>',
@@ -106,9 +107,8 @@ function amable(e){
 function pintaLista(){
   const app=$('msBody');
   if(!app.querySelector('.ms-list')){
-    app.innerHTML=`<aside class="ms-list"><header class="ms-list-head"><h1>Mensajes</h1></header><nav class="ms-seg" role="tablist"><button type="button" role="tab" data-tab="avisos">Avisos<b class="ms-tab-n" id="msNAvisos" hidden></b></button><button type="button" role="tab" data-tab="chats">Chats<b class="ms-tab-n" id="msNChats" hidden></b></button></nav><label class="ms-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="msBusca" type="search" placeholder="Buscar" autocomplete="off" aria-label="Buscar chats"></label><div id="msPush"></div><div id="msSemana" hidden></div><div id="msItems" class="ms-items"></div><button id="msNuevo" class="ms-fab" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span id="msNuevoTxt">Nuevo chat</span></button></aside><section id="msChat" class="ms-chat"><div class="ms-chat-empty"><span aria-hidden="true">${svg('chat')}</span><strong>El vestidor del club</strong><small>Elige un chat o empieza uno nuevo. Lo que se diga aquí se queda en el club.</small></div></section>`;
+    app.innerHTML=`<aside class="ms-list"><header class="ms-list-head"><h1>Mensajes</h1></header><nav class="ms-seg" role="tablist"><button type="button" role="tab" data-tab="avisos">Avisos<b class="ms-tab-n" id="msNAvisos" hidden></b></button><button type="button" role="tab" data-tab="chats">Chats<b class="ms-tab-n" id="msNChats" hidden></b></button></nav><label class="ms-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="msBusca" type="search" placeholder="Buscar" autocomplete="off" aria-label="Buscar chats"></label><div id="msPush"></div><div id="msSemana" hidden></div><div id="msItems" class="ms-items"></div></aside><section id="msChat" class="ms-chat"><div class="ms-chat-empty"><span aria-hidden="true">${svg('chat')}</span><strong>El vestidor del club</strong><small>Elige un chat o empieza uno nuevo. Lo que se diga aquí se queda en el club.</small></div></section>`;
     app.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>cambiaTab(b.dataset.tab)));
-    $('msNuevo').addEventListener('click',()=>state.tab==='avisos'?hojaAviso():hojaNuevo());
     $('msBusca').addEventListener('input',e=>{state.busca=e.target.value;pintaItems();});
     $('msItems').addEventListener('click',e=>{
       const ack=e.target.closest('[data-ack]');if(ack){enterado(ack.dataset.ack,ack);return;}
@@ -117,6 +117,11 @@ function pintaLista(){
       const ges=e.target.closest('[data-gestion]');if(ges){gestionAviso(ges.dataset.gestion);return;}
       const fc=e.target.closest('[data-filtro-chat]');if(fc){state.filtroChats=fc.dataset.filtroChat;pintaItems();return;}
       if(e.target.closest('#msLeerTodo')){marcarTodoLeido();return;}
+      if(e.target.closest('#msLeerAvisos')){avisosPorMarcar=true;marcaAvisosVistos();return;}
+      // Toda la fila del aviso lleva a lo que reporta (menos sus botones y ligas).
+      const fila=e.target.closest('.ms-aviso[data-destino]');
+      if(fila&&!e.target.closest('a,button')){fila.classList.add('abriendo');location.href=fila.dataset.destino;return;}
+      if(e.target.closest('[data-ir]')){e.target.closest('.ms-aviso')?.classList.add('abriendo');return;}
       const b=e.target.closest('[data-thread]');if(b)abreChat(b.dataset.thread);
     });
     // Abrir rápido (26/11/2026): "a veces tarda". Al tocar (antes de soltar)
@@ -126,8 +131,6 @@ function pintaLista(){
   }
   app.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===state.tab)));
   pintaConteos();
-  $('msNuevoTxt').textContent=state.tab==='avisos'?'Nuevo aviso':'Nuevo chat';
-  $('msNuevo').classList.toggle('hidden',state.tab==='avisos'&&!state.avisos?.canPublish);
   $('msBusca').closest('.ms-search').classList.toggle('hidden',state.tab==='avisos');
   // Mi semana fija arriba de los avisos (h65): lo que te falta, a un toque.
   { const box=$('msSemana'); const html=state.tab==='avisos'?resumenCampana(state.semana):''; box.innerHTML=html; box.hidden=!html; }
@@ -246,13 +249,30 @@ function iconoAviso(a){
   if(a.audienceType==='club')return `<span class="ms-av-ic club" aria-hidden="true">${svg('club')}</span>`;
   return `<span class="ms-av-ic persona" style="background:${tono(a.author)}" aria-hidden="true">${esc(iniciales(a.author))}</span>`;
 }
+/* A dónde lleva cada aviso (29/11/2026): "que yo le dé clic y me mande
+   directamente a ver el pedido, el reporte de la beca…". Sale de quién lo
+   generó (source) y, si hay, de qué (sourceId). */
+function destinoAviso(a){
+  const s=String(a.source||''),id=a.sourceId;
+  if(s==='order')return {href:id?`/pedidos/?pedido=${encodeURIComponent(id)}`:'/pedidos/',label:'Ver pedido'};
+  if(s==='becas')return {href:'/becas/',label:'Ver solicitud'};
+  if(s==='scholarship')return {href:'/becas/',label:'Ver becas'};
+  if(s==='staff')return {href:'/candidatos/',label:'Ver postulación'};
+  if(s==='formacion')return {href:'/formacion/',label:'Abrir Formación'};
+  if(s==='plataforma')return {href:'/admin/',label:'Ver plataforma'};
+  if(s.startsWith('prospect'))return {href:'/prospectos/',label:'Abrir Fichajes'};
+  if(s.startsWith('sponsor'))return {href:'/patrocinadores/',label:'Ver patrocinios'};
+  return null;
+}
 function tarjetaAviso(a){
   const chips=`${a.pinned?`<span class="ms-chip pin">${svg('pin')}Fijado</span>`:''}${a.scheduledFor?`<span class="ms-chip prog">${svg('reloj')}Sale ${esc(fechaHora(a.scheduledFor))}</span>`:''}`;
   const enterado=a.canAck?(a.acked?`<span class="ms-acked">${svg('check')}Enterado</span>`
     :`<button type="button" class="ms-ack" data-ack="${esc(a.id)}">${svg('check')}Enterado</button>`):'';
   const gestion=a.canManage?`<button type="button" class="ms-gestion" data-gestion="${esc(a.id)}" aria-label="Opciones del aviso">${svg('mas')}</button>`:'';
   const autor=a.author?`<b>${esc(a.author)}</b> · `:'';
-  return `<article class="ms-aviso${a.unread?' unread':''}${a.pinned?' pinned':''}${a.scheduledFor?' scheduled':''}" data-aviso="${esc(a.id)}">${iconoAviso(a)}<div class="ms-aviso-main"><header><strong>${a.unread?'<span class="ms-sr">Nuevo: </span>':''}${esc(a.title)}</strong><span class="ms-aviso-top"><time>${esc(a.scheduledFor?'Programado':cuando(a.publishedAt))}</time>${a.unread?'<i class="ms-dot" aria-hidden="true"></i>':''}${gestion}</span></header>${a.body?`<p>${texto(a.body)}</p>`:''}${chips?`<div class="ms-chips">${chips}</div>`:''}<footer><span>${autor}${esc(paraQuien(a))}</span>${alcance(a)}</footer>${enterado?`<div class="ms-aviso-acciones">${enterado}</div>`:''}</div></article>`;
+  const ir=destinoAviso(a);
+  const liga=ir?`<a class="ms-ir" href="${esc(ir.href)}" data-ir>${esc(ir.label)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`:'';
+  return `<article class="ms-aviso${a.unread?' unread':''}${a.pinned?' pinned':''}${a.scheduledFor?' scheduled':''}${ir?' con-destino':''}" data-aviso="${esc(a.id)}"${ir?` data-destino="${esc(ir.href)}"`:''}>${iconoAviso(a)}<div class="ms-aviso-main"><header><strong>${a.unread?'<span class="ms-sr">Nuevo: </span>':''}${esc(a.title)}</strong><span class="ms-aviso-top"><time>${esc(a.scheduledFor?'Programado':cuando(a.publishedAt))}</time>${a.unread?'<i class="ms-dot" aria-hidden="true"></i>':''}${gestion}</span></header>${a.body?`<p>${texto(a.body)}</p>`:''}${chips?`<div class="ms-chips">${chips}</div>`:''}<footer><span>${autor}${esc(paraQuien(a))}</span>${alcance(a)}</footer>${enterado||liga?`<div class="ms-aviso-acciones">${liga}${enterado}</div>`:''}</div></article>`;
 }
 function grupoDeAviso(a){
   if(a.scheduledFor)return 'Programados';
@@ -277,7 +297,8 @@ function pintaAvisos(box){
   for(const a of lista)grupos.get(grupoDeAviso(a)).push(a);
   const filtros=todos.length?`<div class="ms-filtros" role="group" aria-label="Filtrar avisos"><button type="button" data-filtro="todos" aria-pressed="${filtro==='todos'}">Todos</button><button type="button" data-filtro="nuevos" aria-pressed="${filtro==='nuevos'}"${sinLeer?'':' disabled'}>No leídos${sinLeer?` <b>${sinLeer}</b>`:''}</button></div>`:'';
   const vacio=`<div class="ms-vacio ms-vacio-avisos"><span aria-hidden="true">${svg('campana')}</span><strong>${d.error?'No se cargaron los avisos':'Todo al día'}</strong><small>${esc(d.error||'Cuando Presidencia o tu área publiquen un aviso, aparece aquí.')}</small></div>`;
-  box.innerHTML=filtros
+  const leerTodo=sinLeer?`<div class="ms-barra-leer"><span>${sinLeer===1?'1 aviso sin leer':`${sinLeer} avisos sin leer`}</span><button type="button" id="msLeerAvisos">${svg('check')}Marcar todo como leído</button></div>`:'';
+  box.innerHTML=filtros+leerTodo
     +(lista.length?[...grupos].filter(([,l])=>l.length).map(([g,l])=>`<section class="ms-grupo-avisos"><h2 class="ms-dia">${esc(g)}</h2>${l.map(tarjetaAviso).join('')}</section>`).join(''):vacio);
   pintaConteos();
 }
@@ -325,13 +346,20 @@ function gestionAviso(id){
 let avisosPorMarcar=false;
 async function marcaAvisosVistos(){
   if(!avisosPorMarcar)return;avisosPorMarcar=false;
-  try{await rpc('v2_mark_announcements_seen',{organization_id:org});}catch(_){return;}
-  (state.avisos?.avisos||[]).forEach(a=>{a.unread=false;});pintaConteos();
+  // Al momento en pantalla; si el servidor falla, regresan.
+  const antes=(state.avisos?.avisos||[]).filter(a=>a.unread);
+  antes.forEach(a=>{a.unread=false;});pintaConteos();if(state.tab==='avisos')pintaItems();
+  try{await rpc('v2_mark_announcements_seen',{organization_id:org});}
+  catch(_){antes.forEach(a=>{a.unread=true;});pintaConteos();if(state.tab==='avisos')pintaItems();}
 }
 addEventListener('pagehide',()=>{if(avisosPorMarcar)rpc('v2_mark_announcements_seen',{organization_id:org}).catch(()=>{});});
+// En el iPhone "pagehide" casi nunca llega al cerrar la app: al irse a segundo
+// plano también se marcan.
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')marcaAvisosVistos();});
 function cambiaTab(tab){
   if(state.tab==='avisos'&&tab!=='avisos')marcaAvisosVistos();
   state.tab=tab;pintaLista();
+  pintaAccionesCrear();
   if(tab==='avisos'){
     // Se marcan vistos al salir de la pestaña, no al entrar: así el que era
     // nuevo se ve resaltado mientras lo lees, y el globito se apaga después.
@@ -788,6 +816,8 @@ $('msSheetBackdrop').addEventListener('click',cierraHoja);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')cierraHoja();});
 
 /* ---------- Arranque ---------- */
+// Chats y avisos se piden a la vez (antes uno tras otro: se sentía lento).
+const avisosListos=cargaAvisos();
 await cargaInbox();
 // Botón flotante (19/10/2026): el aviso ya abre con el destinatario elegido.
 // Los avisos sólo se ofrecen a quien puede publicarlos.
@@ -798,14 +828,22 @@ function avisoPara(elige){
   if(op){sel.value=op.value;sel.dispatchEvent(new Event('change'));}
   (op&&op.value.startsWith('categoria:')?sel:$('msAvTitulo'))?.focus();
 }
-const avisosListos=cargaAvisos();
+function pintaAccionesCrear(){
+  const puede=!!state.avisos?.canPublish;
+  const aviso={clave:'nuevo-aviso',label:'Nuevo aviso',sub:'Al club, a un área o a una persona',icon:'chat',run:hojaAviso};
+  const chat={clave:'nuevo-chat',label:'Nuevo chat',sub:'Escríbele a alguien del club',icon:'chat',run:hojaNuevo};
+  const primero=state.tab==='avisos'&&puede?[aviso,chat]:[chat,...(puede?[aviso]:[])];
+  setAccionesDePantalla([...primero,...accionesExtra]);
+}
 avisosListos.then(()=>{
   const puede=!!state.avisos?.canPublish;
-  setAccionesDePantalla([
+  accionesExtra=([
     ...(puede?[{clave:'aviso-familias',label:'Aviso a todas las familias',sub:'Les llega al portal y al celular',icon:'chat',run:()=>avisoPara(o=>o.value==='familias')},
                {clave:'aviso-categoria',label:'Aviso a una categoría',sub:'Sólo a las familias de esa categoría',icon:'chat',run:()=>avisoPara(o=>o.value.startsWith('categoria:'))}]:[]),
-    {clave:'mensaje-staff',label:'Mensaje al staff',sub:'Un chat con alguien del club',icon:'chat',run:hojaNuevo}
   ]);
+  // Un solo botón para crear (29/11/2026): el "+" del menú. Arriba de la
+  // lista va lo que toca según la pestaña.
+  pintaAccionesCrear();
 });
 setShellHealth({state:'ok',label:'Vestidor'});
 const pedido=new URLSearchParams(location.search).get('chat');
@@ -813,7 +851,9 @@ const pedido=new URLSearchParams(location.search).get('chat');
  if(t==='avisos'||t==='chats')cambiaTab(t);
  // Avisos es la pestaña de entrada (11/11/2026): es lo que el club usa. A
  // Chats se va solo si alguien te escribió y no lo has leído, o por la liga.
- else{if(pedido||conteos().chats)cambiaTab('chats');avisosListos.then(()=>pintaConteos());}}
+ // Si entras directo a Avisos, al salir también se marcan vistos (29/11/2026:
+ // antes sólo al cambiar de pestaña, y los 26 avisos nunca se quitaban).
+ else{if(pedido||conteos().chats)cambiaTab('chats');avisosListos.then(()=>{pintaConteos();if(state.tab==='avisos')avisosPorMarcar=true;});}}
 if(pedido&&(state.inbox?.threads||[]).some(t=>t.id===pedido))abreChat(pedido);
 state.inboxTimer=setInterval(()=>{if(document.visibilityState==='visible')cargaInbox();},12000);
 // La campana abre la pestaña donde está lo nuevo (antes, siempre Avisos).

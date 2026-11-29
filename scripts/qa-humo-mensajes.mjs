@@ -91,6 +91,9 @@ const AVISOS = { canPublish:true, avisos:[
   { id:'v2', title:'Nueva postulación de staff', body:'Oscar · Formador', author:'TannerOS', audienceType:'users', audienceValue:null,
     recipients:[{ userId:ME, name:'Presidencia' }, { userId:'u-brandon', name:'Brandon Andrade' }, { userId:'u-emma', name:'Emmanuel' }],
     publishedAt:hace(100), unread:true, reach:{ total:3, seen:1 } },
+  // 29/11/2026: el aviso de un pedido lleva al pedido.
+  { id:'v6', title:'Pedido nuevo por revisar', body:'Uniforme de Juan', author:'TannerOS', audienceType:'role', audienceValue:'Operaciones',
+    source:'order', sourceId:'ped-123', publishedAt:hace(400), unread:false },
   // Fase 2 del portal (18/10/2026): avisos a familias, con su alcance en familias.
   { id:'v3', title:'Foto oficial el sábado', body:null, author:'Mich', audienceType:'categoria', audienceValue:'T10',
     publishedAt:hace(50), unread:false, reach:{ total:12, seen:5, familias:true } } ],
@@ -156,6 +159,9 @@ async function abre({ viewport = { width:390, height:844 }, falla = false, ruta 
   await pg.waitForTimeout(300);
   return { pg, errs };
 }
+// Crear (29/11/2026): ya no hay botón propio, es el "+" del menú; se corre la
+// primera acción que la pantalla le da (Nuevo aviso en Avisos, Nuevo chat en Chats).
+const crea = pg => pg.evaluate(() => window.__accionesPantalla[0].run());
 const llamadas = (pg, n) => pg.evaluate(n => window.__rpc.filter(c => c.name === n).map(c => c.params), n);
 const cap = async (pg, nombre) => { if (process.env.QA_CAPTURA) await pg.screenshot({ path: process.env.QA_CAPTURA.replace('.png', `-${nombre}.png`) }); };
 
@@ -222,7 +228,7 @@ const cap = async (pg, nombre) => { if (process.env.QA_CAPTURA) await pg.screens
 /* ===== NUEVO CHAT 1 A 1 ===== */
 {
   const { pg } = await abre();
-  await pg.click('#msNuevo'); await pg.waitForTimeout(150);
+  await crea(pg); await pg.waitForTimeout(150);
   await pg.fill('#msGente', 'brand');
   const gente = await pg.$$eval('.ms-person', e => e.map(x => x.innerText));
   revisa('el buscador de personas filtra', gente.length === 1 && /Brandon Ruiz/.test(gente[0]), JSON.stringify(gente));
@@ -258,14 +264,14 @@ const cap = async (pg, nombre) => { if (process.env.QA_CAPTURA) await pg.screens
   const post = await pg.$$eval('.ms-aviso', as => as.filter(a => /postulación/.test(a.textContent)).map(a => a.querySelector('footer').innerText));
   revisa('el aviso para varios sale una vez y dice para quiénes', post.length === 1 && /Para ti, Brandon Andrade y Emmanuel/.test(post[0]) && /Visto por 1 de 3/.test(post[0]), JSON.stringify(post));
   await cap(pg, 'avisos');
-  await pg.click('#msNuevo'); await pg.waitForTimeout(150);
+  await crea(pg); await pg.waitForTimeout(150);
   await pg.fill('#msAvTitulo', 'Junta de staff');
   await pg.selectOption('#msAvPara', 'role:Operaciones');
   await pg.click('#msAvisoForm button[type=submit]'); await pg.waitForTimeout(300);
   const pub = (await llamadas(pg, 'v2_publish_announcement'))[0] || {};
   revisa('publicar un aviso a un área', pub.title === 'Junta de staff' && pub.audience_type === 'role' && pub.audience_value === 'Operaciones', JSON.stringify(pub));
   // Desde l2 también a UNA persona.
-  await pg.click('#msNuevo'); await pg.waitForTimeout(150);
+  await crea(pg); await pg.waitForTimeout(150);
   await pg.fill('#msAvTitulo', 'Cobra a Don Trapo');
   await pg.selectOption('#msAvPara', 'user:u-brandon');
   await pg.click('#msAvisoForm button[type=submit]'); await pg.waitForTimeout(300);
@@ -274,7 +280,7 @@ const cap = async (pg, nombre) => { if (process.env.QA_CAPTURA) await pg.screens
   // Avisos a familias: todas o por categoría, y su alcance se cuenta en familias.
   const fam = await pg.$$eval('.ms-aviso', as => as.filter(a => /Foto oficial/.test(a.textContent)).map(a => a.querySelector('footer').innerText));
   revisa('el aviso a familias dice a quién y cuántas familias lo vieron', fam.length === 1 && /Familias de T10/.test(fam[0]) && /Visto por 5 de 12 familias/.test(fam[0]), JSON.stringify(fam));
-  await pg.click('#msNuevo'); await pg.waitForTimeout(150);
+  await crea(pg); await pg.waitForTimeout(150);
   revisa('"Para" ofrece todas las familias y cada categoría', await pg.$$eval('#msAvPara option', o => o.map(x => x.value)).then(v => v.includes('familias') && v.includes('categoria:T10') && v.includes('categoria:Baby Tanner')));
   await pg.fill('#msAvTitulo', 'No hay entrenamiento el lunes');
   await pg.selectOption('#msAvPara', 'categoria:Baby Tanner');
@@ -282,7 +288,7 @@ const cap = async (pg, nombre) => { if (process.env.QA_CAPTURA) await pg.screens
   await pg.click('#msAvisoForm button[type=submit]'); await pg.waitForTimeout(300);
   const cat = (await llamadas(pg, 'v2_publish_announcement'))[2] || {};
   revisa('publicar a las familias de una categoría', cat.audience_type === 'categoria' && cat.audience_value === 'Baby Tanner', JSON.stringify(cat));
-  await pg.click('#msNuevo'); await pg.waitForTimeout(150);
+  await crea(pg); await pg.waitForTimeout(150);
   await pg.fill('#msAvTitulo', 'Torneo de fin de año');
   await pg.selectOption('#msAvPara', 'familias');
   await pg.click('#msAvisoForm button[type=submit]'); await pg.waitForTimeout(300);
@@ -296,7 +302,8 @@ const cap = async (pg, nombre) => { if (process.env.QA_CAPTURA) await pg.screens
   const { pg, errs } = await abre();
   await pg.evaluate(() => { const b = document.createElement('b'); b.id = 'tosBellBadge'; document.body.append(b); });
   await pg.click('[data-tab="chats"]'); await pg.waitForTimeout(200);
-  revisa('[híbrido] un solo botón para crear y dice "Nuevo chat"', await pg.$$eval('#msNuevo', e => e.length) === 1 && /Nuevo chat/.test(await pg.textContent('#msNuevo')));
+  revisa('[híbrido] un solo botón para crear: el "+" del menú, con "Nuevo chat" primero en Chats', await pg.$$eval('.ms-fab,#msNuevo', e => e.length) === 0
+    && await pg.evaluate(() => window.__accionesPantalla?.[0]?.clave) === 'nuevo-chat');
   revisa('[híbrido] la barra dice cuántos chats faltan por leer', /2 chats sin leer/.test(await pg.textContent('.ms-barra-leer')));
   await pg.click('[data-filtro-chat="nuevos"]'); await pg.waitForTimeout(100);
   const nuevos = await pg.$$eval('.ms-item', e => e.map(x => x.dataset.thread));
@@ -316,6 +323,35 @@ const cap = async (pg, nombre) => { if (process.env.QA_CAPTURA) await pg.screens
   revisa('[híbrido] la conversación se pide al tocar y se reusa al abrir', antes === 1 && (await llamadas(pg, 'v2_chat_thread')).length === 1 && await pg.isVisible('#msTexto'), String(antes));
   await pg.click('[data-tab="avisos"]').catch(() => {});
   revisa('[híbrido] sin errores de página', errs.length === 0, errs.join(' | '));
+  await pg.close();
+}
+
+/* ===== AVISOS QUE LLEVAN A LO QUE REPORTAN (29/11/2026) ===== */
+{
+  const { pg, errs } = await abre();
+  await pg.click('[data-tab="avisos"]'); await pg.waitForTimeout(250);
+  revisa('[destino] en Avisos el "+" ofrece primero "Nuevo aviso"', await pg.evaluate(() => window.__accionesPantalla?.[0]?.clave) === 'nuevo-aviso');
+  revisa('[destino] el aviso del pedido trae "Ver pedido" con la liga a ese pedido',
+    await pg.getAttribute('[data-aviso="v6"] .ms-ir', 'href') === '/pedidos/?pedido=ped-123' && /Ver pedido/.test(await pg.textContent('[data-aviso="v6"] .ms-ir')));
+  revisa('[destino] un aviso escrito a mano no lleva a ningún lado', !(await pg.$('[data-aviso="v5"] .ms-ir')) && !(await pg.getAttribute('[data-aviso="v5"]', 'data-destino')));
+  revisa('[leídos] la barra dice cuántos avisos faltan', /1 aviso sin leer/.test(await pg.textContent('.ms-barra-leer')));
+  await pg.click('#msLeerAvisos'); await pg.waitForTimeout(200);
+  revisa('[leídos] "Marcar todo como leído" en Avisos avisa al servidor y apaga todo al momento',
+    (await llamadas(pg, 'v2_mark_announcements_seen')).length === 1 && await pg.isHidden('#msNAvisos') && await pg.$$eval('.ms-aviso.unread', e => e.length) === 0 && !(await pg.isVisible('.ms-barra-leer')));
+  await pg.evaluate(() => { history.pushState = () => {}; });
+  const nav = pg.waitForRequest(r => r.url().includes('/pedidos/?pedido=ped-123'), { timeout: 3000 }).then(() => true).catch(() => false);
+  await pg.click('[data-aviso="v6"] p');
+  revisa('[destino] tocar la fila del aviso abre el pedido', await nav);
+  revisa('[destino] sin errores de página', errs.length === 0, errs.join(' | '));
+  await pg.close();
+}
+{
+  // Entrar directo a Avisos (sin chats pendientes) y salir también los marca.
+  const { pg } = await abre({ ruta:'/v2/mensajes/?tab=avisos' });
+  await pg.waitForTimeout(250);
+  await pg.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value:'hidden', configurable:true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await pg.waitForTimeout(150);
+  revisa('[leídos] al mandar la app a segundo plano desde Avisos se marcan vistos', (await llamadas(pg, 'v2_mark_announcements_seen')).length === 1);
   await pg.close();
 }
 
@@ -449,7 +485,7 @@ const cap = async (pg, nombre) => { if (process.env.QA_CAPTURA) await pg.screens
   await pg.click('[data-op="cancelar"]'); await pg.waitForTimeout(250);
   revisa('[avisos] un programado se puede cancelar', (await llamadas(pg, 'v2_aviso_cancelar'))[0]?.aviso_id === 'v4');
   // Programar.
-  await pg.click('#msNuevo'); await pg.waitForTimeout(150);
+  await crea(pg); await pg.waitForTimeout(150);
   await pg.fill('#msAvTitulo', 'Entrenamiento a las 7');
   revisa('[programar] la fecha no aparece si es "Ahora"', !(await pg.isVisible('#msAvFecha')));
   await pg.check('[name=msAvCuando][value=programar]'); await pg.waitForTimeout(100);

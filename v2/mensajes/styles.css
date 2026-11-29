@@ -333,16 +333,8 @@ button.ms-visto:hover{text-decoration:underline;text-underline-offset:2px}
 .ms-grupo-chats .ms-item:active{background:#e3f1f3}
 .ms-grupo-chats .ms-av{width:48px;height:48px}
 .ms-sec{margin:0;padding:10px 16px 8px;background:var(--ms-bg);font-size:13px;font-weight:700;letter-spacing:.02em;text-transform:none;color:var(--ms-mute)}
-/* Un solo botón para crear, abajo a la derecha: "Nuevo aviso" o "Nuevo chat". */
-.ms-fab{position:absolute;right:16px;bottom:16px;z-index:5;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 20px 0 16px;border:0;border-radius:999px;background:#0b2a33;color:#fff;font:inherit;font-size:15px;font-weight:700;box-shadow:0 6px 18px rgba(11,42,51,.28);cursor:pointer;transition:transform .12s}
-.ms-fab:active{transform:scale(.96)}
-.ms-fab svg{width:20px;height:20px;fill:none;stroke:#c6ac5c;stroke-width:2.4;stroke-linecap:round}
-.ms-fab.hidden{display:none}
-.ms-items{padding-bottom:88px}
-@media (max-width:859px){
-  .ms-fab{position:fixed;right:16px;bottom:max(18px,env(safe-area-inset-bottom))}
-  .ms-app[data-view="chat"] .ms-fab{display:none}
-}
+/* El botón para crear es el "+" del menú; que no tape la última fila. */
+.ms-items{padding-bottom:96px}
 /* Mientras abre la conversación: burbujas grises que laten, sin "Cargando…". */
 .ms-esqueleto{flex:1;display:flex;flex-direction:column;gap:10px;padding:18px 14px}
 .ms-esq{height:38px;border-radius:18px;background:#fff;animation:ms-late 1.1s ease-in-out infinite alternate}
@@ -350,3 +342,14 @@ button.ms-visto:hover{text-decoration:underline;text-underline-offset:2px}
 .ms-esq.mine{align-self:flex-end;border-bottom-right-radius:6px;background:#e3f1f3}
 @keyframes ms-late{from{opacity:.55}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.ms-esq{animation:none}}
+
+/* Avisos que llevan a lo que reportan (29/11/2026): toda la fila se toca y
+   abajo va la liga "Ver pedido ›", "Ver solicitud ›"… */
+.ms-aviso.con-destino{cursor:pointer}
+.ms-aviso.con-destino:hover{background:#f7f9f8}
+.ms-aviso.con-destino.unread:hover{background:#e3f1f3}
+.ms-aviso.con-destino:active,.ms-aviso.abriendo{background:#e3f1f3}
+.ms-aviso.abriendo .ms-ir{opacity:.6}
+.ms-aviso-acciones{flex-wrap:wrap;align-items:center;gap:8px}
+.ms-ir{display:inline-flex;align-items:center;gap:2px;min-height:40px;padding:0 12px 0 14px;border:1px solid #0b2a33;border-radius:10px;background:#fff;font-size:15px;font-weight:700;color:#0b2a33;text-decoration:none}
+.ms-ir svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}

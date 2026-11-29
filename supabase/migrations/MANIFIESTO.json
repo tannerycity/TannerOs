@@ -1,8 +1,8 @@
 {
-  "migraciones": 645,
-  "bytes": 4129208,
-  "huella": "009dcaff02040194a027213102a1000e",
+  "migraciones": 646,
+  "bytes": 4136929,
+  "huella": "35dda2e8bf814026afd3c07da3db237d",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
-  "ultima": "20261129120000_h105_radiografia_club.sql",
+  "ultima": "20261129181253_avisos_con_destino_y_sin_repetidos.sql",
   "verificadoContraLaBase": "2026-11-29"
 }

@@ -303,7 +303,7 @@ const cap = async (pg, nombre) => { if (process.env.QA_CAPTURA) await pg.screens
   await pg.evaluate(() => { const b = document.createElement('b'); b.id = 'tosBellBadge'; document.body.append(b); });
   await pg.click('[data-tab="chats"]'); await pg.waitForTimeout(200);
   revisa('[híbrido] un solo botón para crear: el "+" del menú, con "Nuevo chat" primero en Chats', await pg.$$eval('.ms-fab,#msNuevo', e => e.length) === 0
-    && await pg.evaluate(() => window.__accionesPantalla?.[0]?.clave) === 'nuevo-chat');
+    && await pg.evaluate(() => window.__accionesPantalla?.[0]?.clave) === 'mensaje-staff');
   revisa('[híbrido] la barra dice cuántos chats faltan por leer', /2 chats sin leer/.test(await pg.textContent('.ms-barra-leer')));
   await pg.click('[data-filtro-chat="nuevos"]'); await pg.waitForTimeout(100);
   const nuevos = await pg.$$eval('.ms-item', e => e.map(x => x.dataset.thread));

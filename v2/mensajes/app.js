@@ -831,7 +831,7 @@ function avisoPara(elige){
 function pintaAccionesCrear(){
   const puede=!!state.avisos?.canPublish;
   const aviso={clave:'nuevo-aviso',label:'Nuevo aviso',sub:'Al club, a un área o a una persona',icon:'chat',run:hojaAviso};
-  const chat={clave:'nuevo-chat',label:'Nuevo chat',sub:'Escríbele a alguien del club',icon:'chat',run:hojaNuevo};
+  const chat={clave:'mensaje-staff',label:'Nuevo chat',sub:'Escríbele a alguien del club',icon:'chat',run:hojaNuevo};
   const primero=state.tab==='avisos'&&puede?[aviso,chat]:[chat,...(puede?[aviso]:[])];
   setAccionesDePantalla([...primero,...accionesExtra]);
 }

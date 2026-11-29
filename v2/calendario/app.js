@@ -1,6 +1,8 @@
 import { createClient } from '/v2/supabase-client.js';
 import { nombreDelClub } from '/v2/club.js';
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
+import { brandingAssetUrl } from '/v2/branding.js';
+import { posterData, drawPoster, posterBlob, posterPdf } from '/v2/calendario/poster.js';
 const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id);let ctx=null,canWrite=false,calendarItems=[],players=[],playersById={},items=[],filter='all',selectedDay='';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -140,6 +142,47 @@ async function saveEvent(e){
   finally{btn.disabled=false;}
 }
 
+/* Póster del mes (fase 2): sale de lo mismo que ve el calendario, sin
+   cumpleaños ni lo interno (eso lo filtra posterData). */
+let posterFormat='post',posterCanvas=null;
+function posterBrand(){
+  const b=window.__tosBranding||{},c=b.colors||{};
+  const name=nombreDelClub(ctx);
+  const crest=brandingAssetUrl(b.assets?.mark)||(/tannery/i.test(name)?'/brand/crest-gold.png':null);
+  return {name,primary:c.primary||'#07191e',secondary:c.secondary||'#056c7f',accent:c.accent||'#b8a464',crestUrl:crest};
+}
+function posterFileName(ext){const {year,month}=monthBounds();return `calendario-${year}-${pad(month)}${posterFormat==='story'?'-historia':''}.${ext}`;}
+async function renderPoster(){
+  msg('posterMessage');$('posterStatus').classList.remove('hidden');$('posterStatus').textContent='Armando el póster…';
+  const {year,month}=monthBounds();
+  posterCanvas=posterCanvas||document.createElement('canvas');
+  await drawPoster(posterCanvas,posterData(calendarItems,{year,month}),posterBrand(),posterFormat);
+  $('posterPreview').src=posterCanvas.toDataURL('image/jpeg',.85);
+  $('posterStatus').classList.add('hidden');
+}
+function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);}
+async function openPoster(){
+  $('posterModal').classList.remove('hidden');
+  const canShare=!!(navigator.canShare&&navigator.canShare({files:[new File([new Blob(['x'],{type:'image/png'})],'x.png',{type:'image/png'})]}));
+  $('posterShare').classList.toggle('hidden',!canShare);
+  try{await renderPoster();}catch(err){$('posterStatus').classList.add('hidden');msg('posterMessage',friendly(err));}
+}
+function closePoster(){$('posterModal').classList.add('hidden');}
+async function posterAction(kind,btn){
+  if(!posterCanvas)return;btn.disabled=true;msg('posterMessage');
+  try{
+    if(kind==='pdf'){downloadBlob(await posterPdf(posterCanvas),posterFileName('pdf'));}
+    else{
+      const blob=await posterBlob(posterCanvas);
+      if(kind==='share'){
+        const file=new File([blob],posterFileName('png'),{type:'image/png'});
+        try{await navigator.share({files:[file],title:`Calendario · ${nombreDelClub(ctx)}`});}catch(err){if(err?.name!=='AbortError')throw err;}
+      }else downloadBlob(blob,posterFileName('png'));
+    }
+  }catch(err){msg('posterMessage',friendly(err));}
+  finally{btn.disabled=false;}
+}
+
 function shiftMonth(delta){const [y,m]=$('month').value.split('-').map(Number);$('month').value=monthValue(new Date(y,m-1+delta,1));load();}
 
 $('eventForm')?.addEventListener('submit',saveEvent);
@@ -150,8 +193,15 @@ $('todayButton')?.addEventListener('click',()=>{$('month').value=monthValue();lo
 $('addEventButton')?.addEventListener('click',()=>openEventModal());
 $('addOnDay')?.addEventListener('click',()=>openEventModal(selectedDay));
 $('closeEventModal')?.addEventListener('click',closeEventModal);
+$('posterButton')?.addEventListener('click',openPoster);
+$('closePoster')?.addEventListener('click',closePoster);
+$('posterModal')?.addEventListener('click',e=>{if(e.target.id==='posterModal')closePoster();});
+$('posterPng')?.addEventListener('click',e=>posterAction('png',e.currentTarget));
+$('posterPdfBtn')?.addEventListener('click',e=>posterAction('pdf',e.currentTarget));
+$('posterShare')?.addEventListener('click',e=>posterAction('share',e.currentTarget));
+document.querySelectorAll('[data-poster-format]').forEach(b=>b.addEventListener('click',()=>{posterFormat=b.dataset.posterFormat;document.querySelectorAll('[data-poster-format]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderPoster().catch(err=>msg('posterMessage',friendly(err)));}));
 $('eventModal')?.addEventListener('click',e=>{if(e.target.id==='eventModal')closeEventModal();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('eventModal').classList.contains('hidden'))closeEventModal();});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('eventModal').classList.contains('hidden'))closeEventModal();if(!$('posterModal').classList.contains('hidden'))closePoster();});
 $('eventNotify')?.addEventListener('change',toggleAudienceFields);
 $('eventAudienceType')?.addEventListener('change',toggleAudienceFields);
 document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;selectedDay='';document.querySelectorAll('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderMonthGrid();renderRail();}));

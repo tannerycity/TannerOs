@@ -151,3 +151,16 @@
 .rail-card.fam-admin{border-color:#f2e6bd}
 .rail-card.fam-store .rail-icon .tos-icon{background:#e3f1f3;color:#0a5c68}
 .rail-card.source-rule .source-chip{background:#fdf2dc;color:#8a4b00}
+
+/* Póster del mes (fase 2) */
+.poster-card{width:min(520px,100%)}
+.poster-formats{display:flex;gap:6px;padding:4px;background:#eef2f1;border-radius:12px;margin-bottom:12px}
+.poster-formats button{flex:1;min-height:40px;border:0;border-radius:9px;background:transparent;font-weight:800;color:var(--muted);cursor:pointer}
+.poster-formats button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(7,25,30,.12)}
+.poster-preview{display:grid;place-items:center;min-height:200px;background:#eef2f1;border-radius:14px;padding:10px}
+.poster-preview img{display:block;max-width:100%;max-height:58vh;border-radius:6px;box-shadow:0 10px 30px rgba(7,25,30,.25)}
+.poster-preview img:not([src]){display:none}
+.poster-note{font-size:12px;margin:10px 0}
+.poster-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.poster-actions button{min-height:44px}
+@media(max-width:560px){.hero-actions{flex-wrap:wrap}.hero-actions #posterButton{order:3;flex-basis:100%}}

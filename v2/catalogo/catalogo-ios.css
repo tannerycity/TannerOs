@@ -1,0 +1,110 @@
+/* CATÁLOGO ESTILO APPLE (29/11/2026). Presidencia: "siento que todavía está
+ * muy complicada... estilo iOS, estilo Amazon, que esté bien fácil de usar".
+ *
+ * Tres pestañas (Productos · Kits · Promos) en lugar de seis que no cabían y
+ * empujaban la pantalla fuera del celular; un solo "+" que agrega a lo que se
+ * ve; chips para filtrar (Sin foto, Sin descripción, Archivados) en lugar del
+ * aviso naranja y el interruptor; listas agrupadas como en Ajustes. */
+
+/* Nada empuja la pantalla hacia los lados. */
+#view { overflow-x: clip; }
+#view, #view .panel { min-width: 0; }
+
+/* Cabecera: título grande y un solo botón. */
+.cat-head { align-items: center; flex-wrap: nowrap; margin: 4px 0 14px; }
+.cat-head > div:first-child { min-width: 0; }
+.cat-head h1 { font-size: 30px; font-weight: 800; letter-spacing: -.025em; line-height: 1.1; }
+.cat-head .cat-sub { margin: 2px 0 0; font-size: 14px; color: #6b7c80; }
+.cat-head-acc { flex: none; }
+.cat-mas { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: #0b2a33; color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.cat-mas span { font-size: 20px; font-weight: 500; line-height: 1; margin-top: -2px; }
+.cat-mas:active { transform: scale(.97); }
+.cat-mas:focus-visible { outline: 2px solid #c6ac5c; outline-offset: 2px; }
+
+/* Control segmentado de iOS: tres opciones que siempre caben. */
+.cat-seg { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: 9px; background: #e5e5ea; margin-bottom: 12px; }
+.cat-seg button { min-height: 32px; padding: 0 4px; border-radius: 7px; font-size: 14px; font-weight: 600; color: #1c1c1e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cat-seg button.activo { background: #fff; box-shadow: 0 3px 8px rgba(0, 0, 0, .12), 0 1px 1px rgba(0, 0, 0, .04); }
+.cat-seg button i { background: transparent !important; color: #8e8e93 !important; padding: 0; margin-left: 3px; font-weight: 600; }
+.cat-seg button.activo i { color: #6e6e73 !important; }
+
+/* Buscador redondeado de iOS. */
+.cat-buscar { min-height: 38px; border-radius: 10px; background-color: #e5e5ea; font-size: 16px; margin-bottom: 10px; }
+
+/* Chips para filtrar, deslizables. */
+.cat-filtros { display: flex; gap: 8px; overflow-x: auto; margin: 0 -2px 12px; padding: 2px; scrollbar-width: none; }
+.cat-filtros::-webkit-scrollbar { display: none; }
+.cat-filtro { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 14px; border: 1px solid #e5e5ea; border-radius: 999px; background: #fff; color: #1c1c1e; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.cat-filtro i { font-style: normal; font-size: 13px; font-weight: 600; color: #8e8e93; }
+.cat-filtro.falta i { color: #8a4b00; }
+.cat-filtro.on { background: #0b2a33; border-color: #0b2a33; color: #fff; }
+.cat-filtro.on i { color: #c6ac5c; }
+.cat-filtro:focus-visible { outline: 2px solid #c6ac5c; outline-offset: 2px; }
+
+/* La lista: agrupada como Ajustes, foto grande y precio que siempre se lee. */
+.catalog-list { border: 0; border-radius: 12px; box-shadow: none; }
+.catalog-card { display: flex; min-height: 76px; padding: 10px 16px; gap: 12px; border-bottom: 0; position: relative; }
+.catalog-card + .catalog-card::before { content: ''; position: absolute; top: 0; left: 88px; right: 0; height: 1px; background: #e5e5ea; }
+.cat-thumb { flex: none; width: 60px; height: 60px; border-radius: 12px; }
+.cat-body { min-width: 0; }
+.cat-title { font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+.cat-meta { font-size: 13px; color: #6e6e73; }
+.cat-kits { font-weight: 600; }
+.cat-price-col { flex: none; max-width: none; }
+.cat-price { font-size: 16px; font-weight: 700; }
+.catalog-card.archived { opacity: 1; }
+.catalog-card.archived .cat-thumb, .catalog-card.archived .cat-title, .catalog-card.archived .cat-price-col { opacity: .55; }
+.catalog-card::after { content: '›'; flex: none; margin-left: -4px; font-size: 22px; line-height: 1; color: #c7c7cc; }
+.catalog-card:disabled::after { content: none; }
+
+/* El centro de Promos: renglones como en Ajustes del iPhone. */
+.cat-grupo-tit { margin: 20px 16px 7px; font-size: 13px; font-weight: 400; letter-spacing: .02em; text-transform: uppercase; color: #6e6e73; }
+#promosPanel > .cat-grupo-tit:first-child { margin-top: 4px; }
+.cat-hub { background: #fff; border-radius: 12px; overflow: hidden; }
+.cat-hub-fila { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 16px; border: 0; background: transparent; color: #1c1c1e; font: inherit; text-align: left; cursor: pointer; }
+.cat-hub-fila + .cat-hub-fila::before { content: ''; position: absolute; top: 0; left: 60px; right: 0; height: 1px; background: #e5e5ea; }
+.cat-hub-fila:active { background: #e5e5ea; }
+.cat-hub-fila.hidden { display: none; }
+.cat-hub-ico { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: #fff; font-size: 15px; font-weight: 800; }
+.cat-hub-ico.oferta { background: #b0451f; }
+.cat-hub-ico.cupon { background: #0b2a33; }
+.cat-hub-ico.banner { background: #c6ac5c; font-size: 18px; }
+.cat-hub-ico.costo { background: #1d7a46; }
+.cat-hub-txt { flex: 1; display: grid; gap: 1px; min-width: 0; }
+.cat-hub-txt b { font-size: 16px; font-weight: 500; }
+.cat-hub-txt small { font-size: 13px; color: #6e6e73; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-hub-fila i { font-style: normal; font-size: 15px; color: #8e8e93; }
+.cat-hub-fila i:empty { display: none; }
+.cat-hub-chev { font-size: 22px; line-height: 1; color: #c7c7cc; }
+.cat-hub-fila:focus-visible { outline: 2px solid #c6ac5c; outline-offset: -2px; }
+#promosPanel .recargo-manga { border: 0; border-radius: 12px; margin-bottom: 8px; }
+#promosPanel .cat-ajustes-titulo { margin: 20px 16px 7px; font-size: 13px; font-weight: 400; letter-spacing: .02em; color: #6e6e73; }
+
+/* Regresar a Promos, como el botón "‹" de iOS. */
+.cat-volver { display: inline-flex; align-items: center; min-height: 40px; margin: -4px 0 6px -6px; padding: 0 6px; border: 0; background: none; color: #0b2a33; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+
+/* Eliminar para siempre: rojo, abajo de todo. */
+.accion-menor.peligro { color: #d23829; }
+
+/* "+ Promo": hoja de acciones de iOS. */
+.cat-hoja-capa { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: flex-end; justify-content: center; padding: 0 8px calc(8px + env(safe-area-inset-bottom)); background: rgba(0, 0, 0, 0); transition: background .22s ease; }
+.cat-hoja-capa.entra { background: rgba(0, 0, 0, .4); }
+.cat-hoja { width: 100%; max-width: 420px; display: grid; gap: 8px; transform: translateY(110%); transition: transform .28s cubic-bezier(.32, .72, 0, 1); }
+.cat-hoja-capa.entra .cat-hoja { transform: none; }
+.cat-hoja-grupo { background: #fff; border-radius: 14px; overflow: hidden; }
+.cat-hoja-grupo button { display: grid; gap: 2px; width: 100%; min-height: 58px; padding: 10px 16px; border: 0; border-bottom: 1px solid #e5e5ea; background: transparent; font: inherit; text-align: center; color: #0b2a33; cursor: pointer; }
+.cat-hoja-grupo button:last-child { border-bottom: 0; }
+.cat-hoja-grupo b { font-size: 17px; font-weight: 600; }
+.cat-hoja-grupo small { font-size: 13px; color: #6e6e73; }
+.cat-hoja-cancelar { min-height: 56px; border: 0; border-radius: 14px; background: #fff; color: #0b2a33; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+.cat-hoja button:active { background: #e5e5ea; }
+
+@media (prefers-reduced-motion: reduce) { .cat-hoja, .cat-hoja-capa { transition: none; } }
+
+/* Los estilos de antes estiraban los dos botones a todo el ancho en el
+   celular; ahora es uno solo, compacto, a la derecha del título. */
+.cat-head-acc { width: auto !important; }
+.cat-head-acc .cat-mas { flex: none !important; min-height: 40px; border-radius: 999px; padding: 0 16px; }
+.cat-head-acc .cat-mas.hidden { display: none; }
+/* Promos sin tarjeta de más: los grupos ya son tarjetas. */
+#promosPanel, #ofertasPanel, #codigosPanel, #bannersPanel, #costosPanel { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }

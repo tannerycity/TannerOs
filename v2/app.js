@@ -7,9 +7,10 @@ import {credencialACorreo,mensajeDeCredencialRechazada} from '/v2/login-credenci
 import {iniciarUsoStaff,apagaAlSalir} from '/v2/analitica-uso.js';
 import {entraDirecto,puertasConSesion,puertasSinSesion} from '/v2/entrada-sesion.js';
 import {pintaMiSemana,pintaEquipo,pintaActivarAvisos} from '/v2/mi-semana.js';
+import {pintaRadiografia} from '/v2/radiografia.js';
 
 const views=['authView','pendingView','forcePasswordView','appView'];
-const state={players:[],prospects:[],calendar:[],orders:[],executive:null,actionCenter:null};
+const state={players:[],prospects:[],calendar:[],orders:[],executive:null,actionCenter:null,rx:null};
 let authMode='signin';
 let ctx=null;
 let navigation=[];
@@ -247,7 +248,7 @@ async function retireLegacyCaches(){
 }
 
 function resetHomeState(){
-  state.players=[];state.prospects=[];state.calendar=[];state.orders=[];state.executive=null;state.actionCenter=null;
+  state.players=[];state.prospects=[];state.calendar=[];state.orders=[];state.executive=null;state.actionCenter=null;state.rx=null;
 }
 
 function renderImmediateHome(){
@@ -401,6 +402,8 @@ async function loadHomeData(generation){
   jobs.push(rpcSafe('v2_executive_insights',{organization_id:org},null).then(v=>state.executive=v&&typeof v==='object'?v:null));
   jobs.push(rpcSafe('v2_action_center',{organization_id:org},{items:[],summary:{}}).then(v=>state.actionCenter=v&&typeof v==='object'?v:{items:[],summary:{}}));
   if(can('jugadores'))jobs.push(rpcSafe('v2_players',{organization_id:org,status_filter:'active'},[]).then(v=>state.players=Array.isArray(v)?v:[]));
+  // Radiografía del club (h105): asistencia por semana, altas y bajas, staff y fichajes.
+  if(can('jugadores'))jobs.push(rpcSafe('v2_club_radiografia',{organization_id:org},null).then(v=>state.rx=v&&typeof v==='object'?v:null));
   if(can('prospectos')||can('scouting'))jobs.push(rpcSafe('v2_prospects',{organization_id:org,status_filter:null},[]).then(v=>state.prospects=Array.isArray(v)?v:[]));
   if(can('calendario'))jobs.push(rpcSafe('v2_calendar',{organization_id:org,from_at:now,to_at:week},[]).then(v=>state.calendar=Array.isArray(v)?v:[]));
   if(can('tienda'))jobs.push(rpcSafe('v2_orders',{organization_id:org,status_filter:null},[]).then(v=>state.orders=Array.isArray(v)?v:[]));
@@ -441,11 +444,9 @@ function mini(label,value,sub=''){
 function renderKpis(){
   const cards=[],executive=state.executive||{},billing=executive.billing,acquisition=executive.acquisition,attendance=executive.attendance,commerce=executive.commerce;
   if(executive.players||can('jugadores')){const alta=Number(executive.players?.joined30d||0);cards.push(kpi('Plantilla',executive.players?.active??state.players.length,alta>0?`Activos · +${alta} este mes`:'Tanners activos'));}
-  if(billing){const r=Number(billing.collection_rate||0);cards.push(kpi('Cobranza',`${r}%`,`${billing.covered||0}/${billing.collection_population||0} cubiertos`,r>=85?'good':'',r));}
   if(attendance?.rate30d!=null){const r=Number(attendance.rate30d);cards.push(kpi('Asistencia 30 días',pct(r),`${attendance.attended30d||0}/${attendance.records30d||0} registros`,r>=85?'good':'',r));}
   if(acquisition)cards.push(kpi('Fichajes concretados',pct(acquisition.conversionRate),`${acquisition.converted||0}/${acquisition.total||0} convertidos`,'',Number(acquisition.conversionRate||0)));
-  if(cards.length<4&&billing){const cobrable=Number(billing.total_receivable||0);cards.push(kpi('Cartera cobrable',money.format(cobrable),`${money.format(Number(billing.current_period_receivable||0))} del mes`,cobrable>0?'danger':''));}
-  if(cards.length<4&&commerce)cards.push(kpi('Ventas 30 días',money.format(Number(commerce.sales30d||0)),`${commerce.orders30d||0} pedidos`));
+  $('homeKpis').classList.toggle('hidden',conRadiografia());
   $('homeKpis').innerHTML=(cards.length?cards.slice(0,4):[kpi('TannerOS','Listo','Usa los accesos para trabajar')]).join('');
 }
 
@@ -477,7 +478,10 @@ function actionHref(item){
   return fallbacks[item?.code]||'/';
 }
 function renderAttention(){
-  const items=(Array.isArray(state.actionCenter?.items)?state.actionCenter.items:[]).filter(actionAllowed);
+  // Lo de cobranza ya vive en Métricas > Cobranza (29/11/2026): aquí sólo lo que no es dinero.
+  const todos=(Array.isArray(state.actionCenter?.items)?state.actionCenter.items:[]).filter(actionAllowed);
+  const deDinero=todos.filter(x=>/^billing/.test(String(x?.code||''))).length;
+  const items=todos.filter(x=>!/^billing/.test(String(x?.code||'')));
   const ideas=state.ideas,cuales=l=>l.slice(0,2).map(i=>i.title).join(', ')+(l.length>2?'…':'');
   if(ideas?.pronto.length)items.unshift({code:'ideas_soon',priority:'info',title:ideas.pronto.length===1?'Una idea tuya vence pronto':'Ideas tuyas que vencen pronto',count:ideas.pronto.length,detail:cuales(ideas.pronto),href:'/ideas/?mias=1'});
   if(ideas?.nuevas.length)items.unshift({code:'ideas_new',priority:'attention',title:ideas.nuevas.length===1?'Te asignaron una idea':'Te asignaron ideas',count:ideas.nuevas.length,detail:cuales(ideas.nuevas),href:'/ideas/?mias=1'});
@@ -497,7 +501,8 @@ function renderAttention(){
     return `<a class="tos-action-alert ${priority}" href="${esc(actionHref(item))}"><span class="tos-alert-tag">${priorityLabels[priority]}</span><div><b>${esc(item.title||'Pendiente')}${Number(item.count||0)>0?` <em>${Number(item.count)}</em>`:''}</b><small>${esc(item.detail||'Abrir para revisar')}</small></div><span class="tos-action-arrow">›</span></a>`;
   };
   const resto=items.length-PENDIENTES_A_LA_VISTA;
-  $('attentionList').innerHTML=items.slice(0,PENDIENTES_A_LA_VISTA).map(fila).join('')
+  const ligaDinero=deDinero&&can('metricas')?'<a class="tos-ver-todos rx-a-metricas" href="/metricas/#cobranza">Lo de cobranza está en Métricas</a>':'';
+  $('attentionList').innerHTML=items.slice(0,PENDIENTES_A_LA_VISTA).map(fila).join('')+ligaDinero
     +(resto>0?`<button type="button" class="tos-ver-todos" data-ver-pendientes>Ver ${resto===1?'1 más':`los otros ${resto}`}</button>`:'');
   $('attentionList').querySelector('[data-ver-pendientes]')?.addEventListener('click',e=>{e.currentTarget.outerHTML=items.slice(PENDIENTES_A_LA_VISTA).map(fila).join('');});
   const critical=items.filter(x=>x.priority==='critical').length,attention=items.filter(x=>x.priority==='attention').length;
@@ -528,7 +533,6 @@ function renderRoleFocus(){
   $('roleFocusTitle').textContent=profile.focus;
   const billing=executive.billing,acquisition=executive.acquisition,attendance=executive.attendance,commerce=executive.commerce,sponsors=executive.sponsors;
   const stats=[];
-  if(billing)stats.push(mini('Cobranza',`${Number(billing.collection_rate||0)}%`,`${billing.pending_players||0} pendientes`));
   if(attendance?.rate30d!=null)stats.push(mini('Asistencia',pct(attendance.rate30d),'últimos 30 días'));
   if(acquisition)stats.push(mini('Conversión',pct(acquisition.conversionRate),'fichajes'));
   if(!stats.length)stats.push(mini('Jugadores',executive.players?.active??state.players.length),mini('En fichaje',acquisition?.active??state.prospects.length),mini('Pedidos',commerce?.orders30d??state.orders.length));
@@ -538,7 +542,7 @@ function renderRoleFocus(){
   // en un solo párrafo, así que había que leerlo completo para encontrar el dato.
   const insights=[];
   const plural=(n,one,many)=>Number(n)===1?one:many;
-  if(billing?.current_period_receivable>0)insights.push({icon:'wallet',tone:'danger',module:'cobranza',href:'/metricas/#cobranza',value:money.format(Number(billing.current_period_receivable)),label:`Pendiente del periodo · ${billing.pending_players||0} ${plural(billing.pending_players,'Tanner','Tanners')} con saldo activo`});
+  if(false&&billing?.current_period_receivable>0)insights.push({icon:'wallet',tone:'danger',module:'cobranza',href:'/metricas/#cobranza',value:money.format(Number(billing.current_period_receivable)),label:`Pendiente del periodo · ${billing.pending_players||0} ${plural(billing.pending_players,'Tanner','Tanners')} con saldo activo`});
   if(acquisition?.unplanned>0)insights.push({icon:'target',tone:'attention',module:'prospectos',href:'/prospectos/',value:String(acquisition.unplanned),label:`${plural(acquisition.unplanned,'Prospecto nuevo','Prospectos nuevos')} sin próxima acción agendada`});
   if(acquisition?.topSource?.count>0)insights.push({icon:'spark',tone:'',module:'prospectos',href:'/prospectos/',value:String(acquisition.topSource.count),label:`${acquisition.topSource.label} es la fuente con más registros`});
   const best=usefulSourceRows().sort((a,b)=>Number(b.conversionRate||0)-Number(a.conversionRate||0))[0];
@@ -664,8 +668,18 @@ function renderSearch(){
 function renderHome(){
   const profile=roleProfiles[ctx?.role]||roleProfiles.Presidencia;
   $('welcomeTitle').textContent=`Bienvenido al vestidor, ${firstName()}`;$('welcomeSubtitle').textContent=profile.subtitle;
-  renderKpis();renderQuickActions();renderAttention();renderAgenda();renderRoleFocus();renderSearch();
+  renderRadiografia();renderKpis();renderQuickActions();renderAttention();renderAgenda();renderRoleFocus();renderSearch();
 }
+/* Radiografía del club (29/11/2026). Presidencia: "el inicio ya no queda...
+   ya no sirve esto... cambia esa parte con gráficas que no tengan que ver con
+   dinero... una radiografía de tu club". Va arriba; el dinero vive en Métricas. */
+function renderRadiografia(){
+  const el=$('radiografia');if(!el)return;
+  if(!can('jugadores')||!state.players.length){el.classList.add('hidden');return;}
+  const d=new Date(),hoy=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  pintaRadiografia(el,{players:state.players,executive:state.executive,rx:state.rx,hoyIso:hoy,nombreClub:nombreDelClub?.(ctx)||ctx?.organization_name});
+}
+const conRadiografia=()=>!$('radiografia')?.classList.contains('hidden');
 
 const recovery=new URLSearchParams(location.search).get('recovery')==='1'||/type=recovery/i.test(location.hash);
 /* Nada del arranque espera para siempre (04/11/2026).

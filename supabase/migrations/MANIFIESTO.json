@@ -1,7 +1,7 @@
 {
-  "migraciones": 646,
-  "bytes": 4129445,
-  "huella": "a22d06b78a96d16a994ab63ca4a45206",
+  "migraciones": 647,
+  "bytes": 4134175,
+  "huella": "b4dee24598c7feea72ec86c3d0573fdb",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
   "ultima": "20261129181124_h106_eliminar_producto_archivado.sql",
   "verificadoContraLaBase": "2026-11-29"

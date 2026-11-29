@@ -77,7 +77,7 @@
 
 .nav-link{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 @media(max-width:1050px){.calendar-kpis{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:900px){.calendar-overview{grid-template-columns:1fr}.birthday-panel{grid-row:1}}
+@media(max-width:900px){.calendar-overview{grid-template-columns:1fr}}
 @media(max-width:560px){
   .panel-head{align-items:flex-start;gap:10px}
   .hero-actions{width:100%;flex-direction:column}
@@ -120,4 +120,22 @@
   .agenda-rail.dia .rail-card{min-height:0}
   .rail-panel .panel-head{grid-template-columns:1fr}
   #addOnDay{width:100%;justify-self:stretch}
+}
+
+/* Celular (29/11/2026): "no se ve el calendario". El mes va primero; el
+   encabezado se compacta a una fila (el título ya está arriba en la barra y
+   el + flotante ya existe) y los cumpleaños bajan, después del mes. */
+@media(max-width:560px){
+  #view .hero{padding:10px!important;border-radius:18px!important;flex-direction:row;align-items:center;gap:10px}
+  #view .hero>div:first-child{display:none}
+  .hero-actions{flex-direction:row;width:100%}
+  .hero-actions .primary,.hero-actions .today-button{flex:1;width:auto;min-height:44px;padding:10px 12px}
+  .calendar-shell{gap:12px}
+  .calendar-overview{gap:12px}
+  .calendar-panel{order:1}
+  .birthday-panel{order:2}
+  .calendar-kpis{margin:10px 0}
+  .birthday-lead{min-height:0}
+  .tanner-avatar.lg{width:52px;height:52px}
+  .birthday-actions{flex-direction:row}
 }

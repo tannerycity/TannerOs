@@ -2,18 +2,28 @@
  * fácil hacer todo". Lo primero que ve la familia es lo que tiene que hacer
  * (pagar, firmar, la foto, documentos), los avisos del club y lo próximo.
  * Sin DOM, para probarlo en Node (qa-familias-inicio). */
+import { cargosDelEstado, etapaDeCobro, avisoParaFamilia } from '../cobranza-etapas.js';
 
 const nombre = p => String(p?.first_name || '').trim().split(/\s+/)[0] || 'tu Tanner';
 
 /* Lo pendiente de cada hijo, en el orden en que le importa a la familia.
    Cada uno dice a dónde lleva (pestaña y sección) para resolverlo. */
-export function pendientesDe(players = [], statements = {}, paperwork = {}) {
+/* El aviso de pago dice en qué va (29/11/2026, cobranza-etapas.js): "recuerda,
+   el 5 es el último día", "se aplicó un recargo" o "llevas 2 meses sin pagar".
+   Se va solo cuando el saldo llega a cero. Sin el detalle de cargos (estado de
+   cuenta viejo) queda el "Saldo pendiente" de siempre. */
+export function pendientesDe(players = [], statements = {}, paperwork = {}, hoyIso = new Date().toISOString().slice(0, 10), pesos) {
   const out = [];
   for (const p of players) {
     const st = statements[p.id] || {}, pw = paperwork[p.id] || {};
     const saldo = Number(st.summary?.balance ?? p.balance ?? 0);
-    if (saldo > 0.004) out.push({ tipo: 'pago', player: p.id, prioridad: 1, monto: saldo,
-      titulo: `Saldo pendiente de ${nombre(p)}`, accion: 'Ver cómo pagar', tab: 'cuenta', ancla: 'famSaldo' });
+    if (saldo > 0.004) {
+      const cargos = cargosDelEstado(st);
+      const aviso = cargos.length ? avisoParaFamilia(etapaDeCobro(cargos, hoyIso), nombre(p), pesos) : null;
+      out.push({ tipo: 'pago', player: p.id, prioridad: 1, monto: saldo,
+        titulo: aviso?.titulo || `Saldo pendiente de ${nombre(p)}`, detalle: aviso?.detalle || '',
+        accion: 'Ver cómo pagar', tab: 'cuenta', ancla: 'famSaldo' });
+    }
     const firmar = (pw.consents || []).filter(d => d.code !== 'uso_de_imagen' && d.required && (!d.accepted_at || d.outdated));
     if (firmar.length) out.push({ tipo: 'firma', player: p.id, prioridad: 2,
       titulo: firmar.length === 1 ? `Firmar: ${firmar[0].title}` : `Firmar ${firmar.length} papeles del club`,

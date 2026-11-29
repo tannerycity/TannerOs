@@ -1170,12 +1170,12 @@ async function renderInicio(){
   if(state.tab!=='inicio')return;
   state.inicioListo=true;
   const tutor=String(state.home?.guardian?.name||'').trim().split(/\s+/)[0];
-  const pend=pendientesDe(players,state.statements,state.paperwork);
+  const pend=pendientesDe(players,state.statements,state.paperwork,undefined,n=>money.format(n));
   const prox=proximoEvento(state.calendar);
   const avisos=state.avisos||[];
   const ICO={pago:'wallet',firma:'pen',fotos:'camera',docs:'doc'};
   const pendHtml=pend.length
-    ? pend.map((x,i)=>`<button type="button" class="fam-pend" data-pend="${i}" data-tipo="${x.tipo}"><span class="fam-pend-ico" data-i="${ICO[x.tipo]}" aria-hidden="true"></span><span class="fam-pend-txt"><strong>${esc(x.titulo)}</strong>${x.monto?`<b>${money.format(x.monto)}</b>`:x.detalle?`<small>${esc(x.detalle)}</small>`:''}</span><span class="fam-pend-cta">${esc(x.accion)}</span></button>`).join('')
+    ? pend.map((x,i)=>`<button type="button" class="fam-pend" data-pend="${i}" data-tipo="${x.tipo}"><span class="fam-pend-ico" data-i="${ICO[x.tipo]}" aria-hidden="true"></span><span class="fam-pend-txt"><strong>${esc(x.titulo)}</strong>${x.monto?`<b>${money.format(x.monto)}</b>`:''}${x.detalle?`<small>${esc(x.detalle)}</small>`:''}</span><span class="fam-pend-cta">${esc(x.accion)}</span></button>`).join('')
     : '<div class="fam-alldia"><span aria-hidden="true"></span><div><strong>Todo al día</strong><small>No tienes nada pendiente con el club. ¡Gracias!</small></div></div>';
   const avisosHtml=avisos.length
     ? avisos.slice(0,state.verTodosAvisos?30:3).map(a=>`<article class="fam-aviso-item${a.unread?' nuevo':''}"><header><strong>${esc(a.title)}</strong>${a.unread?'<span class="fam-nuevo">Nuevo</span>':''}</header>${a.body?`<p>${esc(a.body)}</p>`:''}<small>${esc([a.categoria&&`Para ${a.categoria}`,a.author,a.publishedAt&&new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(new Date(a.publishedAt)).replace('.','')].filter(Boolean).join(' · '))}</small></article>`).join('')

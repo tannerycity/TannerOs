@@ -183,3 +183,15 @@
 
 /* Que el botón redondo de acciones (+) no tape lo último de la hoja. */
 .met-page{padding-bottom:96px}
+
+/* Etapa de cobro (29/11/2026, cobranza-etapas.js): qué tan atrasado va y la
+   lista para recordar antes del día de pago. Solo colores del club. */
+.cobrar-etapa{justify-self:start;margin-top:3px;padding:2px 8px;border-radius:999px;font-style:normal;font-size:11px;font-weight:800;background:var(--opor-f);color:var(--opor)}
+.cobrar-etapa[data-etapa="dos_meses"]{background:var(--alerta-f);color:var(--alerta)}
+.cobrar-porvencer{margin-top:12px}
+.cobrar-porvencer details{border:1px solid var(--linea);border-radius:14px;padding:4px 12px 12px;background:#fff}
+.cobrar-porvencer summary{display:grid;gap:2px;padding:10px 0;cursor:pointer;list-style:none}
+.cobrar-porvencer summary::-webkit-details-marker{display:none}
+.cobrar-porvencer summary b{font-size:14px}
+.cobrar-porvencer summary small{font-size:12px;color:var(--gris)}
+.cobrar-porvencer .cobrar-fila>strong{color:var(--tinta)}

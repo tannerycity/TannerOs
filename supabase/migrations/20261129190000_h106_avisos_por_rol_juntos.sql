@@ -11,6 +11,9 @@
 -- minuto). La tarjeta dice "Marketing, Operaciones, Presidencia y Taquilla".
 -- Enterado, alcance y leídos ya trabajan con todos los ids del grupo.
 -- No borra ni cambia ningún aviso guardado.
+--
+-- Va después de 20261129181253_avisos_con_destino_y_sin_repetidos: parte de
+-- esa misma versión de query_avisos y sólo le agrega el agrupado por área.
 
 create or replace function private.query_avisos(p_organization_id uuid)
  returns jsonb

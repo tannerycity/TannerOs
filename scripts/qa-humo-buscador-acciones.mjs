@@ -157,8 +157,10 @@ async function busca(pg, q) { await pg.fill('#shellSearch', q); await pg.waitFor
   await pg.waitForTimeout(1500);
   await pg.click('#tosFab'); await pg.waitForTimeout(200);
   const aqui = await pg.$$eval('#tosFabMenu .tos-fab-item.aqui strong', e => e.map(x => x.textContent));
-  revisa('Mensajes: aviso a familias, a una categoría y al staff', JSON.stringify(aqui) === '["Aviso a todas las familias","Aviso a una categoría","Mensaje al staff"]', JSON.stringify(aqui));
-  await pg.click('#tosFabMenu .tos-fab-item.aqui >> nth=0'); await pg.waitForTimeout(250);
+  // 29/11/2026: el "+" es el único botón para crear en Mensajes; arriba va
+  // lo de la pestaña (Avisos: Nuevo aviso), luego Nuevo chat y los de familias.
+  revisa('Mensajes: nuevo aviso, nuevo chat, aviso a familias y a una categoría', JSON.stringify(aqui) === '["Nuevo aviso","Nuevo chat","Aviso a todas las familias","Aviso a una categoría"]', JSON.stringify(aqui));
+  await pg.click('#tosFabMenu .tos-fab-item.aqui >> nth=2'); await pg.waitForTimeout(250);
   revisa('"Aviso a todas las familias" abre el aviso ya para familias', await pg.inputValue('#msAvPara').catch(() => '') === 'familias');
   await pg.close();
   const pg2 = await abre('Presidencia', '/v2/mensajes/?accion=aviso-categoria', 390);

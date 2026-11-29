@@ -59,7 +59,7 @@ const HISTORIA_HUB_ENTRY = { title: 'Nuestra historia', desc: 'El origen de Tann
 // entrenamiento... con un tono cherry para que se escuche chido". Página
 // estática (igual que Nuestra historia) mientras Mich manda el detalle de
 // cómo funcionan las campañas; nada de cifras o fechas se inventa aquí.
-const TANNER_COMPARTE_ENTRY = { title: 'Tanner y Comparte', desc: 'Nuestras campañas sociales: uniformes, casacas, balones y horas de entrenamiento para que más niños vivan el fútbol.', href: '/centro-tanner/comparte', keywords: ['comparte', 'tanner y comparte', 'donamos', 'regalamos', 'campaña social', 'uniformes gratis', 'ayuda social', 'beneficencia'] };
+const TANNER_COMPARTE_ENTRY = { title: 'Tannery Comparte', desc: 'Nuestras campañas sociales: uniformes, casacas, balones y horas de entrenamiento para que más niños vivan el fútbol.', href: '/centro-tanner/comparte', keywords: ['comparte', 'tannery comparte', 'donamos', 'regalamos', 'campaña social', 'uniformes gratis', 'ayuda social', 'beneficencia'] };
 
 function esc(v) { return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 // Políticas como TC-132 remiten a un reglamento externo (TCP) por su liga; el
@@ -111,7 +111,7 @@ async function renderHome() {
       <span class="bk-banner-cta">Descubre qué apoyo podría aplicar para ti →</span>
     </a>
     ${esTanneryCity ? `<a class="bk-banner tc-banner" href="/centro-tanner/comparte">
-      <div><span class="bk-banner-eyebrow">COMUNIDAD · TANNER Y COMPARTE</span><strong>Tanner y Comparte</strong><p>Cuando un Tanner crece, no crece solo: compartimos uniformes, casacas, balones y horas de entrenamiento.</p></div>
+      <div><span class="bk-banner-eyebrow">COMUNIDAD · TANNERY COMPARTE</span><strong>Tannery Comparte</strong><p>Cuando un Tanner crece, no crece solo: compartimos uniformes, casacas, balones y horas de entrenamiento.</p></div>
       <span class="bk-banner-cta">Conoce cómo compartimos →</span>
     </a>` : ''}
     ${esTanneryCity ? `<a class="bk-banner hs-banner" href="/centro-tanner/historia">
@@ -183,7 +183,7 @@ function wireSearch() {
       if (!combined.length) { box.innerHTML = `<div class="ct-search-empty">No encontramos nada para “${esc(q)}”. Intenta con otra palabra.</div>`; return; }
       box.innerHTML = combined.map((r) => {
         const href = r.href || (r.type === 'document' ? `/centro-tanner/documento/${esc(r.slug)}` : r.type === 'policy' ? `/centro-tanner/p/${esc(r.slug)}` : (r.slug ? `/centro-tanner/p/${esc(r.slug)}` : `/centro-tanner/tema/${esc(r.category)}`));
-        const kicker = r.type === 'comparte' ? 'TANNER Y COMPARTE' : r.type === 'historia' ? 'NUESTRA HISTORIA' : r.type === 'faq' ? 'PREGUNTA FRECUENTE' : r.type === 'document' ? 'DOCUMENTO' : (CATEGORY_LABELS[r.category] || 'POLÍTICA').toUpperCase();
+        const kicker = r.type === 'comparte' ? 'TANNERY COMPARTE' : r.type === 'historia' ? 'NUESTRA HISTORIA' : r.type === 'faq' ? 'PREGUNTA FRECUENTE' : r.type === 'document' ? 'DOCUMENTO' : (CATEGORY_LABELS[r.category] || 'POLÍTICA').toUpperCase();
         return `<a class="ct-result" href="${href}"><div class="ct-result-kicker">${esc(kicker)}</div><div class="ct-result-title">${esc(r.title)}</div><div class="ct-result-snippet">${esc(r.snippet || '')}</div></a>`;
       }).join('');
     }, 320);
@@ -508,7 +508,7 @@ async function renderWizardResult(dest) {
 }
 
 // ---------------------------------------------------------------------------
-// TANNER Y COMPARTE: campañas sociales del club (uniformes, casacas,
+// TANNERY COMPARTE: campañas sociales del club (uniformes, casacas,
 // balones, horas de entrenamiento). Contenido estático y general por ahora
 // — Mich va a mandar más detalle (cómo se organiza cada campaña, a quién
 // nomina, fechas) para ampliar esta página; no se inventan cifras ni reglas.
@@ -520,11 +520,11 @@ function comparteItem(icon, titulo, desc) {
   </div>`;
 }
 async function renderComparte() {
-  setMeta('Tanner y Comparte', 'Nuestras campañas sociales: uniformes, casacas, balones y horas de entrenamiento para que más niños vivan el fútbol.');
-  render(`${crumb([{ href: '/centro-tanner/', label: 'Centro Tanner' }, { label: 'Tanner y Comparte' }])}
+  setMeta('Tannery Comparte', 'Nuestras campañas sociales: uniformes, casacas, balones y horas de entrenamiento para que más niños vivan el fútbol.');
+  render(`${crumb([{ href: '/centro-tanner/', label: 'Centro Tanner' }, { label: 'Tannery Comparte' }])}
     <section class="ct-hero hs-hero tc-hero">
       <div class="ct-hero-eyebrow">FÚTBOL CURTIDO · CORAZÓN COMPARTIDO</div>
-      <h1>Tanner y Comparte</h1>
+      <h1>Tannery Comparte</h1>
       <p>En Tannery City creemos que el fútbol se disfruta más cuando se comparte. Por eso impulsamos campañas sociales para que el talento y las ganas de jugar nunca se queden fuera por falta de recursos.</p>
     </section>
     <section class="ct-section">

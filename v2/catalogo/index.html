@@ -223,38 +223,50 @@
     <div id="payHistorial" class="cd-pagos"></div>
   </div>
 
-  <div id="productForm" class="hidden">
-    <!-- Alta en orden de mostrador (13/10/2026, "¿quieres registrar un
-    producto? así, así, bien fácil"): la foto, qué es, nombre y precio. Las
-    tallas se prenden solas según lo que es; lo raro va en "Más opciones". -->
-    <!-- Varias fotos (14/10/2026): la primera es la portada. -->
+  <div id="productForm" class="hidden ficha-ios">
+    <!-- Ficha estilo Apple (29/11/2026): "que esté bien fácil, estilo iOS". Grupos
+    como en Ajustes, en el orden del alta de mostrador (foto, qué es, nombre y
+    precio), cuánto cuesta, qué tallas, extras y en qué kits va. Guardar siempre a la
+    mano; archivar y eliminar hasta abajo. Los ids no cambian. -->
     <div class="fotos-campo">
       <div class="fotos-cab"><strong>Fotos</strong><span id="pFotosCuenta"></span></div>
-      <p>La primera es la portada: es lo que ven primero las familias. Toca otra para ponerla de portada.</p>
       <div id="pFotos" class="fotos-tira"></div>
+      <p>La primera es la portada. Toca otra para ponerla de portada.</p>
       <input id="pPhotoInput" type="file" accept="image/*" multiple hidden>
     </div>
-    <div class="campo-toques">
-      <span class="campo-titulo">¿Qué es?</span>
+
+    <div class="campo-toques ios-bloque">
+      <span class="campo-titulo ios-tit">¿Qué es?</span>
       <div id="pCatChips" class="chips"></div>
       <input id="pCategory" type="text" maxlength="60" class="chips-otro hidden" placeholder="Escríbelo">
     </div>
-    <!-- Precio de niño (14/10/2026): va antes de los precios, "para ponerle el costo antes". -->
-    <label class="switch-fila" for="pKid">
-      <span><b>Tiene precio de niño</b><small>Las tallas de niño (6 a 16) cobran otro precio. Apágalo si cuesta igual para todos.</small></span>
-      <input id="pKid" type="checkbox" role="switch">
-    </label>
-    <div class="field-grid">
-      <label class="span-2"><span>Nombre</span><input id="pName" type="text" maxlength="160" placeholder="Ej. Jersey Black Edition"></label>
-      <div id="pCompartir" class="span-2 cat-compartir hidden"></div>
-      <label class="span-2"><span>Descripción <small>sale en la tienda: tela, corte y para qué es</small></span><textarea id="pDesc" rows="3" maxlength="500" placeholder="Ej. Jersey oficial de juego en tela dry-fit ligera. Corte regular. Se estampa con nombre y número."></textarea></label>
-      <label><span id="pPriceTit">Precio de venta</span><input id="pPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="$0"></label>
-      <label id="pPriceKidCampo" class="hidden"><span>Precio niño</span><input id="pPriceKid" type="number" min="0" step="0.01" inputmode="decimal" placeholder="$0"></label>
-      <!-- El costo se captura en la pestaña Costos; aquí sólo viaja para no perderlo al guardar. -->
+
+    <p class="ios-tit">Producto</p>
+    <div class="ios-grupo">
+      <label class="ios-campo"><span>Nombre</span><input id="pName" type="text" maxlength="160" placeholder="Ej. Jersey Black Edition"></label>
+      <div id="pCompartir" class="cat-compartir hidden"></div>
+      <label class="ios-campo ios-area"><span>Descripción</span><textarea id="pDesc" rows="3" maxlength="500" placeholder="Tela, corte y para qué es. Ej. Jersey oficial de juego en tela dry-fit ligera."></textarea></label>
+    </div>
+    <p class="ios-pie">La descripción sale en la tienda.</p>
+
+    <p class="ios-tit">Precio</p>
+    <div class="ios-grupo">
+      <label class="ios-campo ios-precio"><span id="pPriceTit">Precio de venta</span><input id="pPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="$0"></label>
+      <label class="switch-fila ios-fila" for="pKid">
+        <span><b>Tiene precio de niño</b><small>Tallas 6 a 16 con otro precio</small></span>
+        <input id="pKid" type="checkbox" role="switch">
+      </label>
+      <label id="pPriceKidCampo" class="ios-campo ios-precio hidden"><span>Precio niño</span><input id="pPriceKid" type="number" min="0" step="0.01" inputmode="decimal" placeholder="$0"></label>
+      <!-- El costo se captura en Promos › Costos; aquí sólo viaja para no perderlo al guardar. -->
       <input id="pCost" type="hidden">
     </div>
-    <div class="campo-toques">
-      <span class="campo-titulo">Tallas <small id="pSizesCount"></small></span>
+    <div id="pMargenCaja" class="margin-preview single hidden">
+      <div><span>Margen</span><strong id="pMarginPreview">—</strong></div>
+    </div>
+    <button type="button" id="pPonerOferta" class="poner-oferta hidden">Poner en oferta</button>
+
+    <div class="campo-toques ios-bloque">
+      <span class="campo-titulo ios-tit">Tallas <small id="pSizesCount"></small></span>
       <div class="chips-atajos">
         <button type="button" class="atajo" data-escala="club">Escala del club</button>
         <button type="button" class="atajo" data-escala="ninos">Sólo niños</button>
@@ -264,34 +276,39 @@
       </div>
       <div id="pSizeChips" class="chips"></div>
     </div>
-    <!-- "Lleva nombre y número" (13/10/2026): no todos los jerseys o productos
-         llevan personalización; esto prende o apaga la vista previa y los campos. -->
-    <label class="switch-fila" for="pPers">
-      <span><b>Lleva nombre y número</b><small id="pPersAyuda">La familia lo escribe y ve la vista previa de la playera.</small></span>
-      <input id="pPers" type="checkbox" role="switch">
-    </label>
-    <!-- En qué kits va (13/10/2026, "que lo pueda ligar a que sea ya un kit"). -->
-    <div class="campo-toques" id="pKitsCampo">
-      <span class="campo-titulo">Va en estos kits</span>
-      <div id="pKits" class="chips"></div>
-      <small class="campo-ayuda" id="pKitsAyuda">Toca un kit para meter o sacar esta pieza. Se guarda al momento.</small>
+
+    <p class="ios-tit">Extras</p>
+    <div class="ios-grupo">
+      <!-- "Lleva nombre y número" (13/10/2026). -->
+      <label class="switch-fila ios-fila" for="pPers">
+        <span><b>Lleva nombre y número</b><small id="pPersAyuda">La familia lo escribe y ve la vista previa de la playera.</small></span>
+        <input id="pPers" type="checkbox" role="switch">
+      </label>
     </div>
-    <button type="button" id="pPonerOferta" class="poner-oferta hidden">Poner en oferta</button>
-    <details class="mas-opciones">
+
+    <!-- En qué kits va (13/10/2026). -->
+    <div class="campo-toques ios-bloque" id="pKitsCampo">
+      <span class="campo-titulo ios-tit">Va en estos kits</span>
+      <div id="pKits" class="chips"></div>
+      <small class="campo-ayuda ios-pie" id="pKitsAyuda">Toca un kit para meter o sacar esta pieza. Se guarda al momento.</small>
+    </div>
+
+    <details class="mas-opciones ios-grupo">
       <summary>Más opciones</summary>
       <div class="field-grid">
         <label><span>SKU</span><input id="pSku" type="text" maxlength="60" placeholder="Opcional"></label>
         <label class="inline-check-label"><input id="pActive" type="checkbox"> Se vende en la tienda</label>
       </div>
     </details>
-    <div id="pMargenCaja" class="margin-preview single hidden">
-      <div><span>Margen</span><strong id="pMarginPreview">—</strong></div>
+
+    <div class="ios-grupo ios-acciones">
+      <button id="pArchiveToggle" class="accion-menor" type="button"></button>
+      <button id="pDelete" class="accion-menor peligro hidden" type="button">Eliminar para siempre</button>
     </div>
-    <div class="drawer-actions">
+
+    <div class="drawer-actions ios-guardar">
       <button id="pSave" class="primary" type="button">Guardar</button>
     </div>
-    <button id="pArchiveToggle" class="accion-menor" type="button"></button>
-    <button id="pDelete" class="accion-menor peligro hidden" type="button">Eliminar para siempre</button>
   </div>
 </aside>
 <script type="module" src="/v2/tos-dialog.js"></script>

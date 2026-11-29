@@ -108,3 +108,47 @@
 .cat-head-acc .cat-mas.hidden { display: none; }
 /* Promos sin tarjeta de más: los grupos ya son tarjetas. */
 #promosPanel, #ofertasPanel, #codigosPanel, #bannersPanel, #costosPanel { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+
+/* ===== La ficha de producto estilo Apple (29/11/2026) =====
+   Grupos blancos sobre fondo gris como en Ajustes; el nombre del campo a la
+   izquierda y el valor a la derecha; Guardar fijo abajo. */
+.catalog-drawer:has(#productForm:not(.hidden)) { background: #eef2f1; }
+.ficha-ios { display: grid; gap: 0; padding-bottom: 8px; }
+.ficha-ios .ios-tit, .ficha-ios .campo-titulo.ios-tit { display: block; margin: 22px 16px 7px; font-size: 13px; font-weight: 400; letter-spacing: .02em; text-transform: uppercase; color: #6e6e73; }
+.ficha-ios .campo-titulo.ios-tit small { text-transform: none; color: #8e8e93; }
+.ficha-ios .ios-pie { margin: 7px 16px 0; font-size: 13px; color: #6e6e73; }
+.ficha-ios .ios-grupo { background: #fff; border: 0; border-radius: 12px; overflow: hidden; }
+.ficha-ios .ios-campo { display: flex; align-items: center; gap: 12px; min-height: 50px; margin: 0; padding: 0 16px; position: relative; }
+.ficha-ios .ios-campo + .ios-campo::before, .ficha-ios .ios-fila + .ios-campo::before, .ficha-ios .ios-campo + .ios-fila::before, .ficha-ios .ios-fila + .ios-fila::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; height: 1px; background: #e5e5ea; }
+.ficha-ios .ios-campo > span { flex: none; width: 110px; font-size: 16px; font-weight: 400; color: #1c1c1e; }
+.ficha-ios .ios-campo input, .ficha-ios .ios-campo textarea { flex: 1; min-width: 0; min-height: 48px; border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0; font: inherit; font-size: 16px; color: #1c1c1e; text-align: right; }
+.ficha-ios .ios-campo input:focus, .ficha-ios .ios-campo textarea:focus { outline: none; }
+.ficha-ios .ios-area { align-items: flex-start; flex-direction: column; gap: 2px; padding-top: 12px; padding-bottom: 8px; }
+.ficha-ios .ios-area > span { width: auto; font-size: 13px; color: #6e6e73; }
+.ficha-ios .ios-area textarea { width: 100%; min-height: 72px; text-align: left; resize: vertical; line-height: 1.4; }
+.ficha-ios .ios-precio input { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ficha-ios .ios-fila.switch-fila { position: relative; margin: 0; padding: 10px 16px; min-height: 56px; border: 0; border-radius: 0; background: transparent; }
+.ficha-ios .ios-fila.switch-fila b { font-size: 16px; font-weight: 400; color: #1c1c1e; }
+.ficha-ios .ios-fila.switch-fila small { font-size: 13px; color: #6e6e73; }
+.ficha-ios .ios-bloque { margin: 0; }
+.ficha-ios .ios-bloque .chips, .ficha-ios .ios-bloque .chips-atajos { padding: 0 4px; }
+.ficha-ios .fotos-campo { margin: 4px 0 0; }
+.ficha-ios .fotos-campo > p { margin: 7px 16px 0; font-size: 13px; color: #6e6e73; }
+.ficha-ios .poner-oferta { margin-top: 12px; }
+.ficha-ios .margin-preview { margin-top: 10px; }
+.ficha-ios .mas-opciones { margin-top: 22px; padding: 0 16px; }
+.ficha-ios .mas-opciones summary { min-height: 50px; display: flex; align-items: center; font-size: 16px; color: #1c1c1e; }
+.ficha-ios .ios-acciones { margin-top: 22px; display: grid; }
+.ficha-ios .ios-acciones .accion-menor { min-height: 50px; margin: 0; border-radius: 0; text-decoration: none; font-size: 16px; font-weight: 400; color: #0b2a33; text-align: center; }
+.ficha-ios .ios-acciones .accion-menor + .accion-menor { border-top: 1px solid #e5e5ea; }
+.ficha-ios .ios-acciones .accion-menor.peligro { color: #d23829; }
+.ficha-ios .ios-acciones:not(:has(.accion-menor:not(.hidden))) { display: none; }
+/* Guardar siempre a la mano. */
+.ficha-ios .ios-guardar { position: sticky; bottom: calc(-24px + env(safe-area-inset-bottom)); z-index: 3; margin: 18px -24px -24px; padding: 12px 24px calc(14px + env(safe-area-inset-bottom)); background: rgba(238, 242, 241, .94); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.ficha-ios .ios-guardar .primary { min-height: 52px; border-radius: 14px; font-size: 17px; font-weight: 600; }
+@media (max-width: 600px) { .ficha-ios .ios-guardar { margin: 18px -18px calc(-18px - env(safe-area-inset-bottom)); padding: 12px 18px calc(14px + env(safe-area-inset-bottom)); bottom: calc(-18px - env(safe-area-inset-bottom)); } }
+.ficha-ios .ios-campo > span { width: auto; min-width: 96px; white-space: nowrap; }
+.ficha-ios .ios-grupo > .ios-area:not(:first-child)::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; height: 1px; background: #e5e5ea; }
+.ficha-ios .ios-area { position: relative; }
+.catalog-drawer:has(#productForm:not(.hidden)) .drawer-head { background: rgba(238, 242, 241, .94); }
+.ficha-ios .fotos-cab strong { margin-left: 16px; font-size: 13px; font-weight: 400; letter-spacing: .02em; text-transform: uppercase; color: #6e6e73; }

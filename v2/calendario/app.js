@@ -68,10 +68,19 @@ async function load(){
   render();
 }
 
-function itemMeta(source){return ({session:{label:'Entrenamiento',icon:'tos-icon-ball'},match:{label:'Partido',icon:'tos-icon-trophy'},program:{label:'Programa',icon:'tos-icon-target'},event:{label:'Evento',icon:'tos-icon-pin'},birthday:{label:'Cumpleaños',icon:'tos-icon-cake'}})[source]||{label:'Actividad',icon:'tos-icon-calendar'};}
-function visibleItems(){return items.filter(x=>(filter==='all'||x.source===filter||(filter==='event'&&x.source==='program'))&&(!selectedDay||dayKey(new Date(x.startsAt))===selectedDay));}
+/* Tipos de evento por familia (29/11/2026, fase 1 del Tanner Calendar). La
+   familia la manda el servidor (`family`); aquí solo el nombre de cada tipo. */
+const KIND_LABEL={tournament:'Torneo',preseason:'Pretemporada',event:'Evento',anniversary:'Aniversario',summer_camp:'Curso de verano',activation:'Activación',registration:'Inscripciones',reenrollment:'Reinscripción',payment_deadline:'Fecha de pago',administrative:'Administrativo',launch:'Lanzamiento',jersey_sale:'Venta de jerseys',uniform_sale:'Uniformes',meeting:'Reunión',other:'Otro'};
+const FAMILY_ICON={sport:'tos-icon-trophy',community:'tos-icon-pin',admin:'tos-icon-calendar',store:'tos-icon-target',internal:'tos-icon-pin'};
+function familyOf(x){return x.family||({session:'sport',match:'sport',program:'community',birthday:'birthday',rule:'admin'})[x.source]||'community';}
+function itemMeta(source,x){
+  if((source==='event'||source==='rule')&&x){const fam=familyOf(x);return {label:KIND_LABEL[x.kind]||'Evento',icon:FAMILY_ICON[fam]||'tos-icon-pin'};}
+  return ({session:{label:'Entrenamiento',icon:'tos-icon-ball'},match:{label:'Partido',icon:'tos-icon-trophy'},program:{label:'Programa',icon:'tos-icon-target'},event:{label:'Evento',icon:'tos-icon-pin'},birthday:{label:'Cumpleaños',icon:'tos-icon-cake'}})[source]||{label:'Actividad',icon:'tos-icon-calendar'};
+}
+const isEventLike=x=>x.source==='event'||x.source==='program'||x.source==='rule';
+function visibleItems(){return items.filter(x=>(filter==='all'||x.source===filter||(filter==='event'&&isEventLike(x)))&&(!selectedDay||dayKey(new Date(x.startsAt))===selectedDay));}
 function render(){const {from}=monthBounds();$('monthTitle').textContent=from.toLocaleDateString('es-MX',{month:'long',year:'numeric'});renderSummary();renderSpotlight();renderMonthGrid();renderRail();}
-function renderSummary(){const counts={birthday:0,session:0,match:0,event:0,program:0};items.forEach(x=>{if(x.source in counts)counts[x.source]++;});$('kpiBirthdays').textContent=counts.birthday;$('kpiSessions').textContent=counts.session;$('kpiMatches').textContent=counts.match;$('kpiEvents').textContent=counts.event+counts.program;}
+function renderSummary(){const counts={birthday:0,session:0,match:0,event:0};items.forEach(x=>{const k=isEventLike(x)?'event':x.source;if(k in counts)counts[k]++;});$('kpiBirthdays').textContent=counts.birthday;$('kpiSessions').textContent=counts.session;$('kpiMatches').textContent=counts.match;$('kpiEvents').textContent=counts.event;}
 
 function renderSpotlight(){
   const upcoming=players.filter(p=>p.birth_date).map(nextBirthday).sort((a,b)=>a.days-b.days).slice(0,8),today=upcoming.filter(x=>x.days===0),lead=today[0]||upcoming[0];
@@ -81,7 +90,7 @@ function renderSpotlight(){
   $('upcomingBirthdays').innerHTML=upcoming.filter(x=>x!==lead).map(x=>`<a href="/v2/jugadores/?player=${encodeURIComponent(x.player.id)}">${avatarHtml(x.player,'sm')}<span><strong>${esc(nameOf(x.player))}</strong><small>${x.days===0?'Hoy':x.days===1?'Mañana':x.date.toLocaleDateString('es-MX',{day:'numeric',month:'short'})}</small></span></a>`).join('');
 }
 
-function renderMonthGrid(){const {year,month}=monthBounds(),first=new Date(year,month-1,1),days=new Date(year,month,0).getDate(),offset=(first.getDay()+6)%7,todayKey=dayKey(new Date()),box=$('monthGrid');box.innerHTML='';['L','M','M','J','V','S','D'].forEach(x=>{const h=document.createElement('span');h.className='weekday';h.textContent=x;box.appendChild(h);});for(let i=0;i<offset;i++){const blank=document.createElement('span');blank.className='day blank';box.appendChild(blank);}for(let n=1;n<=days;n++){const d=new Date(year,month-1,n),key=dayKey(d),dayItems=items.filter(x=>dayKey(new Date(x.startsAt))===key),button=document.createElement('button');button.type='button';button.className=`day${key===todayKey?' today':''}${key===selectedDay?' selected':''}`;button.setAttribute('aria-label',`${n} de ${first.toLocaleDateString('es-MX',{month:'long'})}, ${dayItems.length} actividades`);button.innerHTML=`<b>${n}</b><span class="day-dots">${[...new Set(dayItems.map(x=>x.source))].slice(0,4).map(s=>`<i class="dot-${esc(s)}"></i>`).join('')}</span>`;button.onclick=()=>{selectedDay=selectedDay===key?'':key;renderMonthGrid();renderRail();if(selectedDay&&matchMedia('(max-width:900px)').matches)$('agendaTitle')?.closest('.rail-panel')?.scrollIntoView({behavior:'smooth',block:'start'});};box.appendChild(button);}}
+function renderMonthGrid(){const {year,month}=monthBounds(),first=new Date(year,month-1,1),days=new Date(year,month,0).getDate(),offset=(first.getDay()+6)%7,todayKey=dayKey(new Date()),box=$('monthGrid');box.innerHTML='';['L','M','M','J','V','S','D'].forEach(x=>{const h=document.createElement('span');h.className='weekday';h.textContent=x;box.appendChild(h);});for(let i=0;i<offset;i++){const blank=document.createElement('span');blank.className='day blank';box.appendChild(blank);}for(let n=1;n<=days;n++){const d=new Date(year,month-1,n),key=dayKey(d),dayItems=items.filter(x=>dayKey(new Date(x.startsAt))===key),button=document.createElement('button');button.type='button';button.className=`day${key===todayKey?' today':''}${key===selectedDay?' selected':''}`;button.setAttribute('aria-label',`${n} de ${first.toLocaleDateString('es-MX',{month:'long'})}, ${dayItems.length} actividades`);button.innerHTML=`<b>${n}</b><span class="day-dots">${[...new Set(dayItems.map(x=>isEventLike(x)?'fam-'+familyOf(x):x.source))].slice(0,4).map(s=>`<i class="dot-${esc(s)}"></i>`).join('')}</span>`;button.onclick=()=>{selectedDay=selectedDay===key?'':key;renderMonthGrid();renderRail();if(selectedDay&&matchMedia('(max-width:900px)').matches)$('agendaTitle')?.closest('.rail-panel')?.scrollIntoView({behavior:'smooth',block:'start'});};box.appendChild(button);}}
 
 /* Tocar un día (19/10/2026): "si hay que agregar algo al calendario, que se
    pueda uno meter". El día elegido enseña su agenda en lista y un botón para
@@ -98,9 +107,9 @@ function renderRail(){
   const add=$('addOnDay');
   if(add){add.classList.toggle('hidden',!(selectedDay&&canWrite));if(fechaDia)add.textContent=`+ Agregar el ${fechaDia.toLocaleDateString('es-MX',{day:'numeric',month:'short'}).replace('.','')}`;}
   rows.forEach(x=>{
-    const d=new Date(x.startsAt),meta=itemMeta(x.source),photoUrl=x.source==='birthday'&&x.player&&x.player._photoUrl,dateLabel=d.toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'short'}),when=x.allDay?'Todo el día':d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
+    const d=new Date(x.startsAt),meta=itemMeta(x.source,x),photoUrl=x.source==='birthday'&&x.player&&x.player._photoUrl,dateLabel=d.toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'short'}),when=x.allDay?'Todo el día':d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
     const el=document.createElement(x.player?'a':'article');
-    el.className=`rail-card source-${x.source}${photoUrl?' has-photo':''}`;
+    el.className=`rail-card source-${x.source} fam-${familyOf(x)}${photoUrl?' has-photo':''}`;
     if(x.player)el.href=`/v2/jugadores/?player=${encodeURIComponent(x.player.id)}`;
     if(photoUrl){
       el.innerHTML=`<span class="rail-foto" style="background-image:url('${photoUrl.replace(/'/g,'%27')}')"><span class="rail-date on-photo">${esc(dateLabel)}</span></span><span class="rail-pie"><strong>${esc(x.title||'Actividad')}</strong><small>${esc(x.detail||'')}</small></span>`;

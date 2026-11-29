@@ -139,3 +139,15 @@
   .tanner-avatar.lg{width:52px;height:52px}
   .birthday-actions{flex-direction:row}
 }
+
+/* Familias de evento (fase 1): un color por familia, la etiqueta dice el tipo. */
+.day-dots .dot-fam-sport{background:#b8a464}
+.day-dots .dot-fam-community{background:#7b67a7}
+.day-dots .dot-fam-admin{background:#b4532a}
+.day-dots .dot-fam-store{background:#056c7f}
+.day-dots .dot-fam-internal{background:#7b8f92}
+.rail-card.fam-sport.source-event .rail-icon .tos-icon{background:#f6edd2;color:#6e602f}
+.rail-card.fam-admin .rail-icon .tos-icon{background:#fdf2dc;color:#8a4b00}
+.rail-card.fam-admin{border-color:#f2e6bd}
+.rail-card.fam-store .rail-icon .tos-icon{background:#e3f1f3;color:#0a5c68}
+.rail-card.source-rule .source-chip{background:#fdf2dc;color:#8a4b00}

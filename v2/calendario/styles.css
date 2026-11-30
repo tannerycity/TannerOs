@@ -1,71 +1,61 @@
-.hero-actions{display:flex;gap:9px;align-items:center}
-.today-button,.hero-actions .primary{white-space:nowrap}
-.calendar-shell{display:grid;gap:16px}
-.calendar-overview{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(270px,.75fr);gap:16px}
-.calendar-panel{min-width:0}
-.month-controls{display:flex;gap:7px;align-items:center}
-.month-controls input{min-width:150px}
-.calendar-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0}
-.calendar-kpis button{appearance:none;border:1px solid var(--line);background:#f7f9f8;border-radius:15px;padding:11px;text-align:left;color:var(--muted);display:grid;gap:3px;cursor:pointer}
-.calendar-kpis button b{font-size:22px;color:var(--ink)}
-.calendar-kpis button[aria-pressed="true"]{border-color:var(--teal);background:#edf8f2;box-shadow:inset 0 0 0 1px var(--teal)}
-.calendar-kpis .birthday-kpi[aria-pressed="true"]{border-color:var(--gold);background:#fff8e6}
-.month-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
-.weekday{text-align:center;padding:6px 0;font-size:12px;font-weight:800;color:#7b8f92}
-.day{appearance:none;border:0;background:transparent;min-height:56px;border-radius:13px;padding:7px 4px;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:space-between;cursor:pointer}
-.day:hover{background:#eef2f1}
-.day.today b{display:grid;place-items:center;width:27px;height:27px;background:var(--ink);color:#fff;border-radius:50%}
-.day.selected{background:#eef2f1;box-shadow:inset 0 0 0 1px #91c3c7}
-.day.blank{pointer-events:none}
-.day-dots{display:flex;gap:3px;min-height:6px}
-.day-dots i{width:5px;height:5px;border-radius:50%;background:#7b8f92}
-.day-dots .dot-birthday{background:var(--gold)}
-.day-dots .dot-session{background:#168a72}
-.day-dots .dot-match{background:#2d69b6}
-.day-dots .dot-event,.day-dots .dot-program{background:#7b67a7}
-
-/* === Fotos protagonistas: avatar redondo con imagen real, iniciales solo como fallback === */
+/* CALENDARIO estilo iOS (30/11/2026): "lo más sencillo posible, los menos
+   toques posibles". Un mes limpio, hoy ya elegido y su agenda abajo. */
+:root{--ic-sport:var(--teal,#056c7f);--ic-final:var(--gold,#b8a464);--ic-community:#7b67a7;--ic-admin:#b4532a;--ic-store:#0a5c68;--ic-internal:#8a969b;--ic-birthday:#c26a00;--ic-red:#b4532a}
+#view.app-wrap{max-width:760px}
+.ic-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 2px 10px}
+.ic-title{display:flex;align-items:center;gap:4px;min-width:0}
+.ic-title h1{margin:0;font-size:30px;line-height:1.1;letter-spacing:-.02em;white-space:nowrap}
+.ic-title h1 small{font-size:30px;font-weight:600;color:var(--ic-red)}
+.ic-nav{width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--ic-red);font-size:30px;line-height:1;cursor:pointer}
+.ic-nav:hover{background:#eef2f1}
+.ic-actions{display:flex;align-items:center;gap:8px}
+.ic-pill{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ic-red);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.ic-plus{width:44px;height:44px;border-radius:50%;border:0;background:var(--ic-red);color:#fff;font-size:28px;line-height:1;cursor:pointer;box-shadow:0 6px 16px rgba(7,25,30,.18)}
+.ic-month{background:#fff;border:1px solid var(--line);border-radius:22px;padding:10px 8px 8px;touch-action:pan-y}
+.ic-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:2px}
+.ic-grid .weekday{text-align:center;font-size:12px;font-weight:700;color:var(--muted);padding:4px 0 8px}
+.ic-grid .day{appearance:none;border:0;background:transparent;min-height:52px;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--ink);border-top:1px solid #eef2f1;border-radius:0}
+.ic-grid .day.blank{border-top:1px solid #eef2f1;pointer-events:none}
+.ic-grid .day b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font-size:18px;font-weight:500}
+.ic-grid .day.weekend b{color:var(--muted)}
+.ic-grid .day.today b{color:var(--ic-red);font-weight:800}
+.ic-grid .day.selected b{background:var(--ink);color:#fff;font-weight:700}
+.ic-grid .day.today.selected b{background:var(--ic-red);color:#fff}
+.ic-grid .day-dots{display:flex;gap:3px;min-height:6px}
+.ic-grid .day-dots i{width:6px;height:6px;border-radius:50%}
+.ic-day{margin-top:16px}
+.ic-day-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 10px}
+.ic-day-head h2{margin:0;font-size:20px;letter-spacing:-.01em}
+.ic-add{min-height:44px;padding:0 16px;border-radius:999px;border:0;background:#eef2f1;color:var(--ic-red);font:inherit;font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap}
+.ic-list{display:grid;gap:8px}
+.ic-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:#fff;border:1px solid var(--line);text-decoration:none;color:inherit;min-height:60px}
+.ic-bar{align-self:stretch;width:4px;border-radius:4px;background:var(--c);flex:none}
+.ic-main,.ic-row .rail-pie{display:grid;gap:2px;min-width:0;flex:1}
+.ic-row strong{font-size:16px;line-height:1.25;color:var(--ink)}
+.ic-row small{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ic-time{display:grid;justify-items:end;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;flex:none}
+.ic-time small{font-weight:400}
+.ic-row .rail-foto{width:44px;height:44px;flex:none;border-radius:50%;background-size:cover;background-position:center 22%;background-color:#e9d19c;display:grid;place-items:center;font-size:14px;font-weight:800;color:#594719;box-shadow:0 0 0 2px var(--c)}
+.ic-empty{margin:0;padding:22px 16px;border-radius:16px;background:#fff;border:1px dashed var(--line);color:var(--muted);text-align:center}
+.ic-more{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:22px 0 8px}
+.ic-more button,.ic-more a{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-weight:600;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
+.ic-form .ic-mas{border-top:1px solid var(--line);padding-top:10px}
+.ic-form .ic-mas summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--teal);min-height:32px;display:flex;align-items:center}
+.ic-form .ic-mas .form-grid{margin-top:10px}
 .tanner-avatar{display:block;border-radius:50%;background-size:cover;background-position:center top;background-color:#e9d19c;flex:0 0 auto}
-.tanner-avatar.initials{display:grid;place-items:center;color:#594719;font-weight:900}
-.tanner-avatar.lg{width:64px;height:64px;font-size:19px}
-.tanner-avatar.sm{width:36px;height:36px;font-size:12px}
-
-.birthday-panel{background:linear-gradient(145deg,#fffaf0,#fff 62%);border-color:#eddfba}
-.birthday-lead{display:flex;gap:12px;align-items:center;min-height:84px}
-.birthday-lead>div:last-child{display:grid;gap:3px}
-.birthday-lead span,.birthday-lead small{color:#716b57;font-size:12px}
-.birthday-lead strong{font-size:19px;color:#2c2921}
-.birthday-actions{display:flex;gap:8px;margin:12px 0}
-.birthday-actions .secondary{flex:1;padding:9px 10px}
-.upcoming-birthdays{display:grid;gap:6px;border-top:1px solid #ece5d2;padding-top:8px}
-.upcoming-birthdays a{display:flex;gap:9px;align-items:center;padding:7px;border-radius:12px;text-decoration:none;color:#20363c}
-.upcoming-birthdays a:hover{background:#fff8e6}
-.upcoming-birthdays a>span:last-child{display:grid}
-.upcoming-birthdays small{color:#7b7c73}
-
-/* === Carrusel dinámico: reemplaza la fila vertical interminable por una franja horizontal === */
-.rail-panel{min-width:0}
-.agenda-rail{display:flex;gap:11px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 10px;-webkit-overflow-scrolling:touch}
-.agenda-rail::-webkit-scrollbar{height:7px}
-.agenda-rail::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}
-.rail-card{scroll-snap-align:start;flex:0 0 auto;width:198px;min-height:150px;border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:4px;background:#fff;text-decoration:none;color:inherit}
-.rail-card:hover{border-color:#bdceca}
-.rail-card strong{font-size:14px;line-height:1.25;color:var(--ink)}
-.rail-card small,.rail-loc{font-size:12px;color:var(--muted)}
-.rail-icon{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
-.rail-icon .tos-icon{width:26px;height:26px;padding:6px;border-radius:10px;background:#edf8f2;color:#31565e;box-sizing:content-box}
-.source-chip{font-size:12px!important;font-weight:800;padding:4px 7px;border-radius:999px;background:#eef2f1;color:#31565e;white-space:nowrap}
-.rail-date{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;color:#8a969b}
-.rail-card.source-birthday{border-color:#eddfba}
-.rail-card.source-birthday .rail-icon .tos-icon{background:#fff2ce;color:#8a6410}
-.rail-card.source-match .rail-icon .tos-icon{background:#eef6ff;color:#245f9f}
-.rail-card.source-session .rail-icon .tos-icon{background:#edf8f2;color:#16765f}
-.rail-card.has-photo{width:170px;min-height:210px;padding:0;background-size:cover;background-position:center top;position:relative;overflow:hidden;justify-content:flex-end}
-.rail-date.on-photo{position:absolute;top:10px;left:10px;color:#fff;background:rgba(11,20,24,.45);padding:4px 8px;border-radius:999px;backdrop-filter:blur(2px)}
-.rail-scrim{background:linear-gradient(0deg,rgba(11,20,24,.86),rgba(11,20,24,.05) 78%);padding:34px 12px 12px;display:grid;gap:2px}
-.rail-scrim strong{color:#fff;font-size:15px}
-.rail-scrim span{color:#f0e3c2;font-size:12px}
-
+@media(max-width:560px){
+  #view .ic-top{padding-top:0}
+  .ic-title h1,.ic-title h1 small{font-size:23px}
+  .ic-nav{width:30px;height:44px;font-size:26px}
+  .ic-pill{padding:0 12px}
+  .ic-actions{gap:6px}
+  .ic-day-head h2{font-size:18px}
+  .ic-month{border-radius:18px;padding:8px 4px 6px}
+  .ic-grid .day{min-height:48px}
+  .ic-grid .day b{width:32px;height:32px;font-size:17px}
+  .modal-card{padding:18px;border-radius:18px}
+  .audience-row{grid-template-columns:1fr}
+}
 /* === Modal "Agregar evento" (reemplaza el acordeón escondido al fondo) === */
 .modal-backdrop{position:fixed;inset:0;z-index:200;background:rgba(11,20,24,.5);display:grid;place-items:center;padding:16px;overflow:auto}
 .modal-card{width:min(560px,100%);background:#fff;border-radius:22px;padding:22px;box-shadow:0 24px 70px rgba(11,20,24,.28);max-height:92vh;overflow:auto}
@@ -76,82 +66,6 @@
 .audience-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 
 .nav-link{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
-@media(max-width:1050px){.calendar-kpis{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:900px){.calendar-overview{grid-template-columns:1fr}}
-@media(max-width:560px){
-  .panel-head{align-items:flex-start;gap:10px}
-  .hero-actions{width:100%;flex-direction:column}
-  .hero-actions .primary,.hero-actions .today-button{width:100%}
-  .month-controls{display:grid;grid-template-columns:auto 1fr auto;width:100%}
-  .month-controls input{min-width:0;width:100%}
-  .calendar-kpis{display:flex;overflow:auto;scroll-snap-type:x mandatory;padding-bottom:3px}
-  .calendar-kpis button{min-width:122px;scroll-snap-align:start}
-  .day{min-height:48px;padding:5px 2px}
-  .birthday-actions{flex-direction:column}
-  .rail-card{width:168px}
-  .rail-card.has-photo{width:150px;min-height:190px}
-  .audience-row{grid-template-columns:1fr}
-  .modal-card{padding:18px;border-radius:18px}
-}
-
-/* Cumpleaños con foto (19/10/2026): la foto arriba, el texto abajo. Antes el
-   nombre iba encima de la foto y le tapaba la cara al Tanner. */
-.rail-card.has-photo{display:flex;flex-direction:column;justify-content:flex-start;padding:0;background:#fff;min-height:0}
-.rail-foto{position:relative;display:block;width:100%;aspect-ratio:4/5;background-size:cover;background-position:center 22%;background-color:#e9d19c}
-.rail-pie{display:grid;gap:2px;padding:10px 12px 12px}
-.rail-pie strong{font-size:14px;line-height:1.25;color:var(--ink)}
-.rail-pie small{font-size:12px;color:#8a6410}
-.rail-scrim{display:none}
-
-/* El día elegido: su agenda en lista y el botón para agregar en esa fecha. */
-.rail-panel .panel-head{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:end;justify-items:start;gap:12px;flex-direction:initial}
-.rail-panel .panel-head>div{text-align:left;min-width:0}
-#addOnDay{min-height:44px;white-space:nowrap}
-.agenda-rail.dia{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));overflow:visible}
-.agenda-rail.dia .rail-card{width:auto}
-.agenda-rail.dia .rail-card.has-photo{flex-direction:row;align-items:center}
-.agenda-rail.dia .rail-foto{width:84px;flex:0 0 84px;aspect-ratio:1/1;border-radius:14px 0 0 14px}
-.agenda-rail.dia .rail-date.on-photo{display:none}
-.day{position:relative}
-.day.selected b{color:var(--teal)}
-@media(max-width:560px){
-  .rail-card.has-photo{width:160px}
-  .agenda-rail.dia{grid-template-columns:1fr}
-  .agenda-rail.dia .rail-card{min-height:0}
-  .rail-panel .panel-head{grid-template-columns:1fr}
-  #addOnDay{width:100%;justify-self:stretch}
-}
-
-/* Celular (29/11/2026): "no se ve el calendario". El mes va primero; el
-   encabezado se compacta a una fila (el título ya está arriba en la barra y
-   el + flotante ya existe) y los cumpleaños bajan, después del mes. */
-@media(max-width:560px){
-  #view .hero{padding:10px!important;border-radius:18px!important;flex-direction:row;align-items:center;gap:10px}
-  #view .hero>div:first-child{display:none}
-  .hero-actions{flex-direction:row;width:100%}
-  .hero-actions .primary,.hero-actions .today-button{flex:1;width:auto;min-height:44px;padding:10px 12px}
-  .calendar-shell{gap:12px}
-  .calendar-overview{gap:12px}
-  .calendar-panel{order:1}
-  .birthday-panel{order:2}
-  .calendar-kpis{margin:10px 0}
-  .birthday-lead{min-height:0}
-  .tanner-avatar.lg{width:52px;height:52px}
-  .birthday-actions{flex-direction:row}
-}
-
-/* Familias de evento (fase 1): un color por familia, la etiqueta dice el tipo. */
-.day-dots .dot-fam-sport{background:#b8a464}
-.day-dots .dot-fam-community{background:#7b67a7}
-.day-dots .dot-fam-admin{background:#b4532a}
-.day-dots .dot-fam-store{background:#056c7f}
-.day-dots .dot-fam-internal{background:#7b8f92}
-.rail-card.fam-sport.source-event .rail-icon .tos-icon{background:#f6edd2;color:#6e602f}
-.rail-card.fam-admin .rail-icon .tos-icon{background:#fdf2dc;color:#8a4b00}
-.rail-card.fam-admin{border-color:#f2e6bd}
-.rail-card.fam-store .rail-icon .tos-icon{background:#e3f1f3;color:#0a5c68}
-.rail-card.source-rule .source-chip{background:#fdf2dc;color:#8a4b00}
-
 /* Póster del mes (fase 2) */
 .poster-card{width:min(520px,100%)}
 .poster-formats{display:flex;gap:6px;padding:4px;background:#eef2f1;border-radius:12px;margin-bottom:12px}
@@ -163,15 +77,15 @@
 .poster-note{font-size:12px;margin:10px 0}
 .poster-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
 .poster-actions button{min-height:44px}
-@media(max-width:560px){.hero-actions{flex-wrap:wrap}.hero-actions #posterButton{order:3;flex-basis:100%}}
 
 /* Plan del mes (fase 4) */
-.plan-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0;padding:14px 16px;border-radius:18px;background:#fdf2dc;border:1px solid #f2e6bd;color:#8a4b00}
+.plan-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:16px;background:#fdf2dc;border:1px solid #f2e6bd;color:#8a4b00}
 .plan-banner div{display:grid;gap:2px}
 .plan-banner b{color:var(--ink)}
 .plan-banner span{font-size:13px}
 .plan-banner[data-estado="vencido"]{background:#fdecea;border-color:#fbe7e5;color:#943c35}
-.plan-banner .primary{min-height:44px}
+.plan-banner .ic-add{background:#fff;flex:none}
+.plan-banner div{min-width:0}
 .plan-backdrop{z-index:190;align-items:start}
 .pl-card{width:min(980px,100%);background:#fff;border-radius:22px;padding:20px;box-shadow:0 24px 70px rgba(11,20,24,.28);display:grid;gap:12px;margin:2vh auto}
 .pl-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}

@@ -596,7 +596,10 @@ async function renderCalendario(){
     const mes=new Intl.DateTimeFormat('es-MX',{month:'short'}).format(d).replace('.','');
     const hora=cumple?'':new Intl.DateTimeFormat('es-MX',{hour:'numeric',minute:'2-digit'}).format(d);
     const detalle=[hora,e.location,e.category].filter(Boolean).join(' · ');
-    return `<div class="fam-ev" data-kind="${cumple?'birthday':'session'}"${cumple&&e.mine?' data-mine="1"':''}><span class="fam-ev-day"><b>${esc(dia)}</b><span>${esc(mes)}</span></span><span class="fam-ev-body"><strong>${cumple?'<svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-2px;margin-right:4px" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21h16"/><path d="M5 21v-7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7"/><path d="M5 16c2 1.5 4 1.5 7 0s5-1.5 7 0"/><path d="M12 12V8"/><path d="M12 5.5c.8-.8.8-1.7 0-2.5-.8.8-.8 1.7 0 2.5Z"/></svg>':''}${esc(e.title||'Actividad')}</strong><span>${esc(detalle)}</span></span></div>`;
+    // El Reto de la semana, solo si Dirección ya lo publicó (30/11/2026). Nunca
+    // el estado del plan del profe: hacia las familias sale lo que ya está listo.
+    const reto=!cumple&&e.challenge?`<small class="fam-reto">Reto de la semana: ${esc(e.challenge)}</small>`:'';
+    return `<div class="fam-ev" data-kind="${cumple?'birthday':'session'}"${cumple&&e.mine?' data-mine="1"':''}><span class="fam-ev-day"><b>${esc(dia)}</b><span>${esc(mes)}</span></span><span class="fam-ev-body"><strong>${cumple?'<svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-2px;margin-right:4px" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21h16"/><path d="M5 21v-7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7"/><path d="M5 16c2 1.5 4 1.5 7 0s5-1.5 7 0"/><path d="M12 12V8"/><path d="M12 5.5c.8-.8.8-1.7 0-2.5-.8.8-.8 1.7 0 2.5Z"/></svg>':''}${esc(e.title||'Actividad')}</strong><span>${esc(detalle)}</span>${reto}</span></div>`;
   };
   const ordena=(a,b)=>new Date(a.starts_at)-new Date(b.starts_at);
   const sesiones=rows.filter(e=>e.kind!=='birthday').sort(ordena);
@@ -1170,12 +1173,12 @@ async function renderInicio(){
   if(state.tab!=='inicio')return;
   state.inicioListo=true;
   const tutor=String(state.home?.guardian?.name||'').trim().split(/\s+/)[0];
-  const pend=pendientesDe(players,state.statements,state.paperwork);
+  const pend=pendientesDe(players,state.statements,state.paperwork,undefined,n=>money.format(n));
   const prox=proximoEvento(state.calendar);
   const avisos=state.avisos||[];
   const ICO={pago:'wallet',firma:'pen',fotos:'camera',docs:'doc'};
   const pendHtml=pend.length
-    ? pend.map((x,i)=>`<button type="button" class="fam-pend" data-pend="${i}" data-tipo="${x.tipo}"><span class="fam-pend-ico" data-i="${ICO[x.tipo]}" aria-hidden="true"></span><span class="fam-pend-txt"><strong>${esc(x.titulo)}</strong>${x.monto?`<b>${money.format(x.monto)}</b>`:x.detalle?`<small>${esc(x.detalle)}</small>`:''}</span><span class="fam-pend-cta">${esc(x.accion)}</span></button>`).join('')
+    ? pend.map((x,i)=>`<button type="button" class="fam-pend" data-pend="${i}" data-tipo="${x.tipo}"><span class="fam-pend-ico" data-i="${ICO[x.tipo]}" aria-hidden="true"></span><span class="fam-pend-txt"><strong>${esc(x.titulo)}</strong>${x.monto?`<b>${money.format(x.monto)}</b>`:''}${x.detalle?`<small>${esc(x.detalle)}</small>`:''}</span><span class="fam-pend-cta">${esc(x.accion)}</span></button>`).join('')
     : '<div class="fam-alldia"><span aria-hidden="true"></span><div><strong>Todo al día</strong><small>No tienes nada pendiente con el club. ¡Gracias!</small></div></div>';
   const avisosHtml=avisos.length
     ? avisos.slice(0,state.verTodosAvisos?30:3).map(a=>`<article class="fam-aviso-item${a.unread?' nuevo':''}"><header><strong>${esc(a.title)}</strong>${a.unread?'<span class="fam-nuevo">Nuevo</span>':''}</header>${a.body?`<p>${esc(a.body)}</p>`:''}<small>${esc([a.categoria&&`Para ${a.categoria}`,a.author,a.publishedAt&&new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(new Date(a.publishedAt)).replace('.','')].filter(Boolean).join(' · '))}</small></article>`).join('')

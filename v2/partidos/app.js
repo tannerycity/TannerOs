@@ -60,6 +60,9 @@ async function boot() {
   $('ptNuevo').classList.toggle('hidden', !tablero.canWrite);
   show('view');
   pintaLista();
+  // Desde el Calendario (30/11/2026): tocar un partido abre su hoja directo.
+  const directo = new URLSearchParams(location.search).get('partido');
+  if (directo && /^[0-9a-f-]{36}$/i.test(directo)) abrePartido(directo).catch(() => {});
 }
 
 async function recarga() { tablero = await rpc('v2_match_board', { organization_id: ctx.organization_id }); pintaLista(); }

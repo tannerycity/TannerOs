@@ -1,8 +1,13 @@
 import { createClient } from '/v2/supabase-client.js';
 import { nombreDelClub } from '/v2/club.js';
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
+import { brandingAssetUrl } from '/v2/branding.js';
+import { posterData, drawPoster, posterBlob, posterPdf } from '/v2/calendario/poster.js';
+import { montaPlan } from '/v2/calendario/plan.js';
+import { montaAgregar } from '/v2/calendario/agregar.js';
+import { plazo, nombreMes, mesesParaPlanear } from '/v2/calendario/plan-logica.js';
 const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true}});
-const $=id=>document.getElementById(id);let ctx=null,canWrite=false,calendarItems=[],players=[],playersById={},items=[],filter='all',selectedDay='';
+const $=id=>document.getElementById(id);let ctx=null,canWrite=false,puedePlanear=false,abrirPlan=null,abrirAgregar=null,alGuardarEvento=null,calendarItems=[],players=[],playersById={},items=[],selectedDay='',estadoEntrenos={};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=v=>String(v).padStart(2,'0'),dayKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const nameOf=p=>[p?.first_name,p?.last_name].filter(Boolean).join(' ')||'Tanner';
@@ -15,7 +20,6 @@ function monthBounds(){const [y,m]=$('month').value.split('-').map(Number);retur
 function localIso(v){return v?new Date(v).toISOString():null;}
 function friendly(e){const t=String(e?.message||e||'Error');const map={'Not authorized':'No tienes permiso para usar Calendario.','Event title required':'Escribe el título del evento.','Event date required':'Selecciona fecha y hora.','Invalid event type':'Tipo de evento inválido.','Invalid event status':'Estatus inválido.','Invalid audience':'Selecciona a quién avisar.','Title required':'Escribe el título del evento.'};return map[t]||t;}
 function birthdayDate(birth,year){const parts=String(birth||'').slice(0,10).split('-').map(Number);if(parts.length<3)return null;const d=new Date(year,parts[1]-1,parts[2],12);if(d.getMonth()!==parts[1]-1)d.setDate(0);return d;}
-function nextBirthday(p){const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());let next=birthdayDate(p.birth_date,now.getFullYear());if(next<today)next=birthdayDate(p.birth_date,now.getFullYear()+1);return {player:p,date:next,days:Math.round((next-today)/86400000)};}
 
 // === Fotos protagonistas (mismo patrón que Jugadores: signed URLs por lote, bucket privado) ===
 async function signPlayerPhotos(list){
@@ -40,8 +44,12 @@ async function boot(){
   const mod=mods.find(m=>m.module_code==='calendar');
   if(!mod?.enabled||!mod?.can_read){$('deniedText').textContent='Tu rol no tiene acceso al calendario.';show('deniedView');return;}
   canWrite=!!mod.can_write;
+  // Plan del mes (fase 4): lo planean Dirección deportiva y Presidencia.
+  puedePlanear=!!(ctx.is_owner||ctx.role==='Presidencia'||mods.find(m=>m.module_code==='formacion_direccion')?.can_write);
   $('orgName').textContent=ctx.organization_name||'';
   $('roleBadge').textContent=ctx.is_owner?'Presidencia':ctx.role;
+  // Agregar (partido, entrenamiento o evento) desde aquí mismo.
+  canWrite=canWrite||puedePlanear;
   $('addEventButton').classList.toggle('hidden',!canWrite);
   $('month').value=monthValue();
   players=await rpc('v2_players',{organization_id:ctx.organization_id,status_filter:'active'})||[];
@@ -50,7 +58,11 @@ async function boot(){
   await load();
   show('view');
   if(new URLSearchParams(location.search).get('action')==='evento'&&canWrite)openEventModal();
+  montaPlanDelMes();
+  abrirAgregar=montaAgregar({rpc,ctx,abrirEvento:dia=>openEventModal(dia),alGuardar:t=>{load().catch(()=>{});toast(t);}});
+  if(new URLSearchParams(location.search).get('action')==='agregar'&&canWrite)abrirAgregar(selectedDay);
 }
+function toast(t){const e=$('toast');if(!e||!t)return;e.textContent=t;e.classList.remove('hidden');clearTimeout(toast._t);toast._t=setTimeout(()=>e.classList.add('hidden'),3200);}
 
 async function load(){
   const {from,to}=monthBounds();
@@ -64,57 +76,108 @@ async function load(){
     }
     return x;
   }).sort((a,b)=>new Date(a.startsAt)-new Date(b.startsAt));
-  selectedDay='';
+  // Reto de la semana y plan del profe (30/11/2026): SOLO Dirección deportiva y
+  // Presidencia. El servidor le devuelve vacío a cualquier otro rol; las
+  // familias y la agenda pública nunca reciben este dato.
+  estadoEntrenos={};
+  if(puedePlanear){try{const st=await rpc('v2_calendar_training_status',{organization_id:ctx.organization_id,from_at:from.toISOString(),to_at:to.toISOString()});(st||[]).forEach(x=>{estadoEntrenos[x.sessionId]=x;});}catch(e){}}
   render();
 }
 
-function itemMeta(source){return ({session:{label:'Entrenamiento',icon:'tos-icon-ball'},match:{label:'Partido',icon:'tos-icon-trophy'},program:{label:'Programa',icon:'tos-icon-target'},event:{label:'Evento',icon:'tos-icon-pin'},birthday:{label:'Cumpleaños',icon:'tos-icon-cake'}})[source]||{label:'Actividad',icon:'tos-icon-calendar'};}
-function visibleItems(){return items.filter(x=>(filter==='all'||x.source===filter||(filter==='event'&&x.source==='program'))&&(!selectedDay||dayKey(new Date(x.startsAt))===selectedDay));}
-function render(){const {from}=monthBounds();$('monthTitle').textContent=from.toLocaleDateString('es-MX',{month:'long',year:'numeric'});renderSummary();renderSpotlight();renderMonthGrid();renderRail();}
-function renderSummary(){const counts={birthday:0,session:0,match:0,event:0,program:0};items.forEach(x=>{if(x.source in counts)counts[x.source]++;});$('kpiBirthdays').textContent=counts.birthday;$('kpiSessions').textContent=counts.session;$('kpiMatches').textContent=counts.match;$('kpiEvents').textContent=counts.event+counts.program;}
-
-function renderSpotlight(){
-  const upcoming=players.filter(p=>p.birth_date).map(nextBirthday).sort((a,b)=>a.days-b.days).slice(0,8),today=upcoming.filter(x=>x.days===0),lead=today[0]||upcoming[0];
-  $('birthdayLead').innerHTML=lead?`${avatarHtml(lead.player,'lg')}<div><span>${lead.days===0?'Cumpleaños de hoy':lead.days===1?'Mañana':'Próximo cumpleaños'}</span><strong>${esc(nameOf(lead.player))}</strong><small>${esc(lead.player.category||'Tanner')}${lead.days>1?` · En ${lead.days} días`:''}</small></div>`:'<div><strong>Completa las fechas de nacimiento</strong><small>Así podremos avisarte a quién felicitar.</small></div>';
-  $('birthdayActions').classList.toggle('hidden',!lead);
-  if(lead){$('openPlayer').href=`/v2/jugadores/?player=${encodeURIComponent(lead.player.id)}`;$('copyGreeting').dataset.name=nameOf(lead.player);}
-  $('upcomingBirthdays').innerHTML=upcoming.slice(today.length?1:0).map(x=>`<a href="/v2/jugadores/?player=${encodeURIComponent(x.player.id)}">${avatarHtml(x.player,'sm')}<span><strong>${esc(nameOf(x.player))}</strong><small>${x.days===0?'Hoy':x.days===1?'Mañana':x.date.toLocaleDateString('es-MX',{day:'numeric',month:'short'})}</small></span></a>`).join('');
+/* Tipos de evento por familia (29/11/2026, fase 1 del Tanner Calendar). La
+   familia la manda el servidor (`family`); aquí solo el nombre de cada tipo. */
+const KIND_LABEL={tournament:'Torneo',preseason:'Pretemporada',event:'Evento',anniversary:'Aniversario',summer_camp:'Curso de verano',activation:'Activación',registration:'Inscripciones',reenrollment:'Reinscripción',payment_deadline:'Fecha de pago',administrative:'Administrativo',launch:'Lanzamiento',jersey_sale:'Venta de jerseys',uniform_sale:'Uniformes',meeting:'Reunión',other:'Otro'};
+const FAMILY_ICON={sport:'tos-icon-trophy',community:'tos-icon-pin',admin:'tos-icon-calendar',store:'tos-icon-target',internal:'tos-icon-pin'};
+function familyOf(x){return x.family||({session:'sport',match:'sport',program:'community',birthday:'birthday',rule:'admin'})[x.source]||'community';}
+function itemMeta(source,x){
+  if((source==='event'||source==='rule')&&x){const fam=familyOf(x);return {label:KIND_LABEL[x.kind]||'Evento',icon:FAMILY_ICON[fam]||'tos-icon-pin'};}
+  return ({session:{label:'Entrenamiento',icon:'tos-icon-ball'},match:{label:'Partido',icon:'tos-icon-trophy'},program:{label:'Programa',icon:'tos-icon-target'},event:{label:'Evento',icon:'tos-icon-pin'},birthday:{label:'Cumpleaños',icon:'tos-icon-cake'}})[source]||{label:'Actividad',icon:'tos-icon-calendar'};
 }
-
-function renderMonthGrid(){const {year,month}=monthBounds(),first=new Date(year,month-1,1),days=new Date(year,month,0).getDate(),offset=(first.getDay()+6)%7,todayKey=dayKey(new Date()),box=$('monthGrid');box.innerHTML='';['L','M','M','J','V','S','D'].forEach(x=>{const h=document.createElement('span');h.className='weekday';h.textContent=x;box.appendChild(h);});for(let i=0;i<offset;i++){const blank=document.createElement('span');blank.className='day blank';box.appendChild(blank);}for(let n=1;n<=days;n++){const d=new Date(year,month-1,n),key=dayKey(d),dayItems=items.filter(x=>dayKey(new Date(x.startsAt))===key),button=document.createElement('button');button.type='button';button.className=`day${key===todayKey?' today':''}${key===selectedDay?' selected':''}`;button.setAttribute('aria-label',`${n} de ${first.toLocaleDateString('es-MX',{month:'long'})}, ${dayItems.length} actividades`);button.innerHTML=`<b>${n}</b><span class="day-dots">${[...new Set(dayItems.map(x=>x.source))].slice(0,4).map(s=>`<i class="dot-${esc(s)}"></i>`).join('')}</span>`;button.onclick=()=>{selectedDay=selectedDay===key?'':key;renderMonthGrid();renderRail();if(selectedDay&&matchMedia('(max-width:900px)').matches)$('agendaTitle')?.closest('.rail-panel')?.scrollIntoView({behavior:'smooth',block:'start'});};box.appendChild(button);}}
-
-/* Tocar un día (19/10/2026): "si hay que agregar algo al calendario, que se
-   pueda uno meter". El día elegido enseña su agenda en lista y un botón para
-   agregar YA en esa fecha; la tarjeta del cumpleaños lleva la foto arriba y el
-   texto debajo, para no taparle la cara al Tanner. */
+const isEventLike=x=>x.source==='event'||x.source==='program'||x.source==='rule';
+/* REDISEÑO estilo iOS Calendar (30/11/2026): "lo más sencillo posible, los
+   menos toques posibles". Al abrir ya está elegido HOY y abajo su agenda; se
+   cambia de mes deslizando (o con ‹ ›); tocar un día enseña lo de ese día; el
+   + agrega en el día que estás viendo, con la fecha ya puesta. Los cumpleaños
+   salen como un punto más y en la lista del día; su pantalla es /cumpleanos. */
+const FAM_COLOR={sport:'var(--ic-sport)',community:'var(--ic-community)',admin:'var(--ic-admin)',store:'var(--ic-store)',internal:'var(--ic-internal)',birthday:'var(--ic-birthday)'};
+const colorDe=x=>x.source==='match'&&/\bfinal\b/i.test(`${x.title} ${x.detail}`)?'var(--ic-final)':(FAM_COLOR[familyOf(x)]||'var(--ic-community)');
+const itemsDelDia=key=>items.filter(x=>dayKey(new Date(x.startsAt))===key).sort((a,b)=>(b.allDay?1:0)-(a.allDay?1:0)||new Date(a.startsAt)-new Date(b.startsAt));
+function diaPorOmision(){const {year,month}=monthBounds(),hoy=new Date();if(selectedDay&&selectedDay.startsWith(`${year}-${pad(month)}`))return selectedDay;return hoy.getFullYear()===year&&hoy.getMonth()+1===month?dayKey(hoy):`${year}-${pad(month)}-01`;}
+function render(){
+  const {from}=monthBounds();
+  const nombre=from.toLocaleDateString('es-MX',{month:'long'});
+  $('monthName').textContent=nombre.charAt(0).toUpperCase()+nombre.slice(1);
+  $('monthYear').textContent=String(from.getFullYear());
+  selectedDay=diaPorOmision();
+  renderMonthGrid();renderRail();
+}
+function renderMonthGrid(){
+  const {year,month}=monthBounds(),first=new Date(year,month-1,1),days=new Date(year,month,0).getDate(),offset=(first.getDay()+6)%7,todayKey=dayKey(new Date()),box=$('monthGrid');
+  let html=['L','M','M','J','V','S','D'].map(x=>`<span class="weekday" aria-hidden="true">${x}</span>`).join('');
+  for(let i=0;i<offset;i++)html+='<span class="day blank" aria-hidden="true"></span>';
+  for(let n=1;n<=days;n++){
+    const key=`${year}-${pad(month)}-${pad(n)}`,del=itemsDelDia(key),colores=[...new Set(del.map(colorDe))].slice(0,3),finde=((offset+n-1)%7)>=5;
+    html+=`<button type="button" class="day${key===todayKey?' today':''}${key===selectedDay?' selected':''}${finde?' weekend':''}" data-day="${key}" aria-pressed="${key===selectedDay}" aria-label="${n} de ${esc(first.toLocaleDateString('es-MX',{month:'long'}))}${del.length?`, ${del.length} ${del.length===1?'actividad':'actividades'}`:''}"><b>${n}</b><span class="day-dots">${colores.map(c=>`<i style="background:${c}"></i>`).join('')}</span></button>`;
+  }
+  box.innerHTML=html;
+  box.querySelectorAll('[data-day]').forEach(b=>b.addEventListener('click',()=>{selectedDay=b.dataset.day;renderMonthGrid();renderRail();}));
+}
 function renderRail(){
-  const rows=visibleItems(),box=$('agendaRail');box.innerHTML='';
-  box.classList.toggle('dia',!!selectedDay);
+  const key=selectedDay,rows=itemsDelDia(key),box=$('agendaRail'),fecha=new Date(`${key}T12:00:00`),esHoy=key===dayKey(new Date());
+  const largo=fecha.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});
+  $('agendaTitle').textContent=esHoy?`Hoy · ${fecha.toLocaleDateString('es-MX',{day:'numeric',month:'long'})}`:largo.charAt(0).toUpperCase()+largo.slice(1);
+  const add=$('addOnDay');add.classList.toggle('hidden',!canWrite);add.textContent=`+ Agregar el ${fecha.toLocaleDateString('es-MX',{day:'numeric',month:'short'}).replace('.','')}`;
   $('empty').classList.toggle('hidden',rows.length>0);
-  $('empty').textContent=selectedDay?(canWrite?'Nada este día. Toca "+ Agregar" para poner algo.':'Nada este día.'):'No hay actividades con este filtro.';
-  const fechaDia=selectedDay?new Date(`${selectedDay}T12:00:00`):null;
-  $('agendaKicker').textContent=selectedDay?'EL DÍA':'LO QUE SIGUE';
-  $('agendaTitle').textContent=fechaDia?fechaDia.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'}):'Lo que sigue este mes';
-  const add=$('addOnDay');
-  if(add){add.classList.toggle('hidden',!(selectedDay&&canWrite));if(fechaDia)add.textContent=`+ Agregar el ${fechaDia.toLocaleDateString('es-MX',{day:'numeric',month:'short'}).replace('.','')}`;}
-  rows.forEach(x=>{
-    const d=new Date(x.startsAt),meta=itemMeta(x.source),photoUrl=x.source==='birthday'&&x.player&&x.player._photoUrl,dateLabel=d.toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'short'}),when=x.allDay?'Todo el día':d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
-    const el=document.createElement(x.player?'a':'article');
-    el.className=`rail-card source-${x.source}${photoUrl?' has-photo':''}`;
-    if(x.player)el.href=`/v2/jugadores/?player=${encodeURIComponent(x.player.id)}`;
-    if(photoUrl){
-      el.innerHTML=`<span class="rail-foto" style="background-image:url('${photoUrl.replace(/'/g,'%27')}')"><span class="rail-date on-photo">${esc(dateLabel)}</span></span><span class="rail-pie"><strong>${esc(x.title||'Actividad')}</strong><small>${esc(x.detail||'')}</small></span>`;
-    }else{
-      el.innerHTML=`<div class="rail-icon"><span class="tos-icon ${meta.icon}" aria-hidden="true"></span><span class="source-chip">${esc(meta.label)}</span></div><span class="rail-date">${esc(dateLabel)}${x.allDay?'':' · '+esc(when)}</span><strong>${esc(x.title||'Actividad')}</strong>${x.location?`<span class="rail-loc">${esc(x.location)}</span>`:''}${x.detail?`<small>${esc(x.detail)}</small>`:''}`;
+  $('empty').textContent=canWrite?'Nada este día. Toca "+ Agregar" para poner algo.':'Nada este día.';
+  box.innerHTML=rows.map(x=>{
+    const d=new Date(x.startsAt),meta=itemMeta(x.source,x),hora=x.allDay?'Todo el día':d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
+    const fin=!x.allDay&&x.endsAt?new Date(x.endsAt).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}):'';
+    if(x.source==='birthday'&&x.player){
+      const url=x.player._photoUrl,foto=url?`<span class="rail-foto" style="background-image:url('${url.replace(/'/g,'%27')}')"></span>`:`<span class="rail-foto initials">${esc(initials(x.player))}</span>`;
+      return `<a class="rail-card ic-row source-birthday has-photo" href="/v2/jugadores/?player=${encodeURIComponent(x.player.id)}" style="--c:${colorDe(x)}">${foto}<span class="rail-pie"><strong>${esc(x.title)}</strong><small>${esc(x.detail||'')}</small></span><span class="ic-time"><span class="tos-icon tos-icon-cake" aria-hidden="true"></span></span></a>`;
     }
-    box.appendChild(el);
-  });
+    const sub=[meta.label,x.location,x.detail].filter(Boolean).join(' · ');
+    // Tocar un partido abre su hoja (convocados, quién jugó, goles); tocar un
+    // entrenamiento (solo quien supervisa) lleva a Formación.
+    const est=x.source==='session'?estadoEntrenos[x.sourceId]:null;
+    const liga=x.source==='match'&&x.sourceId?`/partidos/?partido=${encodeURIComponent(x.sourceId)}`:(est?'/formacion/':'');
+    const PLAN={ready:['listo','Plan listo'],draft:['borrador','Plan en borrador'],none:['pendiente','Sin plan del profe']};
+    const extra=est?`<span class="ic-plan">${est.challenge?`<em class="ic-reto">Reto: ${esc(est.challenge)}</em>`:'<em class="ic-reto sin">Sin Reto publicado</em>'}<em class="ic-estado" data-plan="${esc(PLAN[est.plan]?.[0]||'pendiente')}">${esc(PLAN[est.plan]?.[1]||'Sin plan del profe')}</em></span>`:'';
+    const tag=liga?'a':'article';
+    return `<${tag} class="rail-card ic-row source-${esc(x.source)} fam-${esc(familyOf(x))}${liga?' ic-link':''}"${liga?` href="${esc(liga)}"`:''} style="--c:${colorDe(x)}"><span class="ic-bar" aria-hidden="true"></span><span class="ic-main"><strong>${esc(x.title||meta.label)}</strong><small>${esc(sub)}</small>${extra}</span><span class="ic-time">${esc(hora)}${fin?`<small>${esc(fin)}</small>`:''}</span>${liga?'<span class="ic-chevron" aria-hidden="true">›</span>':''}</${tag}>`;
+  }).join('');
 }
 
 function openEventModal(dia=''){$('eventModal').classList.remove('hidden');
   // Desde un día: la fecha ya viene puesta, a las 6 de la tarde (la hora de
   // entrenamiento); sólo falta escribir qué es.
   if(dia&&$('eventDate'))$('eventDate').value=`${dia}T18:00`;toggleAudienceFields();setTimeout(()=>$('eventTitle').focus(),30);}
+/* Plan del mes: botón y aviso de arriba. El aviso solo lo ven quienes lo
+   planean: "diciembre no está publicado" o "plan de enero · vence el 24". */
+function hoyLocal(){const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;}
+async function montaPlanDelMes(){
+  if(!puedePlanear)return;
+  abrirPlan=montaPlan({rpc,ctx,abrirEvento:(dia,cb)=>{alGuardarEvento=cb;openEventModal(dia);},alCambiar:()=>{load().catch(()=>{});pintaAvisoPlan();}});
+  $('planButton').classList.remove('hidden');
+  $('planButton').addEventListener('click',()=>abrirPlan());
+  pintaAvisoPlan();
+}
+async function pintaAvisoPlan(){
+  const box=$('planBanner');if(!box||!puedePlanear)return;
+  try{
+    const hoy=hoyLocal(),[actual,sig]=mesesParaPlanear(hoy);
+    const [pa,ps]=await Promise.all([rpc('v2_month_plan',{organization_id:ctx.organization_id,month:actual}),rpc('v2_month_plan',{organization_id:ctx.organization_id,month:sig})]);
+    let html='',mes='';
+    const diaHoy=Number(hoy.slice(8,10));
+    // El mes en curso solo se reclama en sus primeros 7 días; después ya no
+    // tiene caso, y lo que importa es el siguiente (desde el día 15).
+    if(pa?.status!=='published'&&diaHoy<=7){mes=actual;html=`<b>${esc(nombreMes(actual))} no está publicado.</b><span>La agenda pública dice "en preparación".</span>`;}
+    else if(ps?.status!=='published'&&diaHoy>=15){const pl=plazo(ps,hoy);mes=sig;html=`<b>Plan de ${esc(nombreMes(sig))}</b><span>${esc(pl.texto)}</span>`;box.dataset.estado=pl.estado;}
+    box.classList.toggle('hidden',!html);
+    if(html){box.innerHTML=`<div>${html}</div><button type="button" class="ic-add">Planear</button>`;box.querySelector('button').onclick=()=>abrirPlan(mes);}
+  }catch(e){box.classList.add('hidden');}
+}
+
 function closeEventModal(){$('eventModal').classList.add('hidden');$('eventForm').reset();msg('eventMessage');toggleAudienceFields();}
 function toggleAudienceFields(){const on=$('eventNotify').checked;$('audienceRow').classList.toggle('hidden',!on);const role=$('eventAudienceType').value==='role';$('eventAudienceRole').closest('label').classList.toggle('hidden',!role);}
 
@@ -126,26 +189,75 @@ async function saveEvent(e){
     await rpc('v2_upsert_club_event_notify',{organization_id:ctx.organization_id,event_id:null,title:$('eventTitle').value.trim(),starts_at:localIso($('eventDate').value),event_type:$('eventType').value,location:$('eventLocation').value.trim()||null,status:$('eventStatus').value,rival:$('eventRival').value.trim()||null,jersey:$('eventJersey').value.trim()||null,notes:$('eventNotes').value.trim()||null,notify,audience_type:audienceType,audience_value:audienceValue});
     await load();
     closeEventModal();
+    if(alGuardarEvento){const cb=alGuardarEvento;alGuardarEvento=null;cb();}
     if(window.tosAlert)await window.tosAlert({kicker:'CALENDARIO',title:'Evento guardado',message:notify?'Se agregó a la agenda y se avisó al club.':'Se agregó a la agenda del club.'});
   }catch(err){msg('eventMessage',friendly(err));}
   finally{btn.disabled=false;}
 }
 
-function shiftMonth(delta){const [y,m]=$('month').value.split('-').map(Number);$('month').value=monthValue(new Date(y,m-1+delta,1));load();}
+/* Póster del mes (fase 2): sale de lo mismo que ve el calendario, sin
+   cumpleaños ni lo interno (eso lo filtra posterData). */
+let posterFormat='post',posterCanvas=null;
+function posterBrand(){
+  const b=window.__tosBranding||{},c=b.colors||{};
+  const name=nombreDelClub(ctx);
+  const crest=brandingAssetUrl(b.assets?.mark)||(/tannery/i.test(name)?'/brand/crest-gold.png':null);
+  return {name,primary:c.primary||'#07191e',secondary:c.secondary||'#056c7f',accent:c.accent||'#b8a464',crestUrl:crest};
+}
+function posterFileName(ext){const {year,month}=monthBounds();return `calendario-${year}-${pad(month)}${posterFormat==='story'?'-historia':''}.${ext}`;}
+async function renderPoster(){
+  msg('posterMessage');$('posterStatus').classList.remove('hidden');$('posterStatus').textContent='Armando el póster…';
+  const {year,month}=monthBounds();
+  posterCanvas=posterCanvas||document.createElement('canvas');
+  await drawPoster(posterCanvas,posterData(calendarItems,{year,month}),posterBrand(),posterFormat);
+  $('posterPreview').src=posterCanvas.toDataURL('image/jpeg',.85);
+  $('posterStatus').classList.add('hidden');
+}
+function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);}
+async function openPoster(){
+  $('posterModal').classList.remove('hidden');
+  const canShare=!!(navigator.canShare&&navigator.canShare({files:[new File([new Blob(['x'],{type:'image/png'})],'x.png',{type:'image/png'})]}));
+  $('posterShare').classList.toggle('hidden',!canShare);
+  try{await renderPoster();}catch(err){$('posterStatus').classList.add('hidden');msg('posterMessage',friendly(err));}
+}
+function closePoster(){$('posterModal').classList.add('hidden');}
+async function posterAction(kind,btn){
+  if(!posterCanvas)return;btn.disabled=true;msg('posterMessage');
+  try{
+    if(kind==='pdf'){downloadBlob(await posterPdf(posterCanvas),posterFileName('pdf'));}
+    else{
+      const blob=await posterBlob(posterCanvas);
+      if(kind==='share'){
+        const file=new File([blob],posterFileName('png'),{type:'image/png'});
+        try{await navigator.share({files:[file],title:`Calendario · ${nombreDelClub(ctx)}`});}catch(err){if(err?.name!=='AbortError')throw err;}
+      }else downloadBlob(blob,posterFileName('png'));
+    }
+  }catch(err){msg('posterMessage',friendly(err));}
+  finally{btn.disabled=false;}
+}
+
+function shiftMonth(delta){const [y,m]=$('month').value.split('-').map(Number);$('month').value=monthValue(new Date(y,m-1+delta,1));selectedDay='';load();}
 
 $('eventForm')?.addEventListener('submit',saveEvent);
 $('month')?.addEventListener('change',load);
 $('prevMonth')?.addEventListener('click',()=>shiftMonth(-1));
 $('nextMonth')?.addEventListener('click',()=>shiftMonth(1));
-$('todayButton')?.addEventListener('click',()=>{$('month').value=monthValue();load();});
-$('addEventButton')?.addEventListener('click',()=>openEventModal());
-$('addOnDay')?.addEventListener('click',()=>openEventModal(selectedDay));
+$('todayButton')?.addEventListener('click',()=>{$('month').value=monthValue();selectedDay=dayKey(new Date());load();});
+$('addEventButton')?.addEventListener('click',()=>abrirAgregar?abrirAgregar(selectedDay):openEventModal(selectedDay));
+$('addOnDay')?.addEventListener('click',()=>abrirAgregar?abrirAgregar(selectedDay):openEventModal(selectedDay));
 $('closeEventModal')?.addEventListener('click',closeEventModal);
+$('posterButton')?.addEventListener('click',openPoster);
+$('closePoster')?.addEventListener('click',closePoster);
+$('posterModal')?.addEventListener('click',e=>{if(e.target.id==='posterModal')closePoster();});
+$('posterPng')?.addEventListener('click',e=>posterAction('png',e.currentTarget));
+$('posterPdfBtn')?.addEventListener('click',e=>posterAction('pdf',e.currentTarget));
+$('posterShare')?.addEventListener('click',e=>posterAction('share',e.currentTarget));
+document.querySelectorAll('[data-poster-format]').forEach(b=>b.addEventListener('click',()=>{posterFormat=b.dataset.posterFormat;document.querySelectorAll('[data-poster-format]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderPoster().catch(err=>msg('posterMessage',friendly(err)));}));
 $('eventModal')?.addEventListener('click',e=>{if(e.target.id==='eventModal')closeEventModal();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('eventModal').classList.contains('hidden'))closeEventModal();});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('eventModal').classList.contains('hidden'))closeEventModal();if(!$('posterModal').classList.contains('hidden'))closePoster();});
 $('eventNotify')?.addEventListener('change',toggleAudienceFields);
 $('eventAudienceType')?.addEventListener('change',toggleAudienceFields);
-document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;selectedDay='';document.querySelectorAll('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderMonthGrid();renderRail();}));
-$('copyGreeting')?.addEventListener('click',async e=>{const name=e.currentTarget.dataset.name||'Tanner',text=`Feliz cumpleaños, ${name}. Todo ${nombreDelClub(ctx)} te desea un gran día.`;await navigator.clipboard.writeText(text);e.currentTarget.textContent='Mensaje copiado';setTimeout(()=>e.currentTarget.textContent='Copiar felicitación',1800);});
+// Deslizar el mes a los lados para cambiarlo, como en el iPhone.
+(()=>{let x0=null,y0=null;const g=$('monthGrid');if(!g)return;g.addEventListener('touchstart',e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY;},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)shiftMonth(dx<0?1:-1);},{passive:true});})();
 
 boot().catch(e=>{$('deniedText').textContent=friendly(e);show('deniedView');});

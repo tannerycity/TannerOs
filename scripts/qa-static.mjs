@@ -275,6 +275,23 @@ else{
     errors.push('Migraciones: el contenido no coincide con el manifiesto. Una migracion ya aplicada se edito o se borro');
 }
 
+// Ventanas con aire arriba (30/11/2026, docs/REGLAS_UI.md). Presidencia: "no
+// tiene aire arriba y cuesta cerrar; siempre dejar aire para poder cerrar".
+{
+  const polish = fs.readFileSync('polish.css', 'utf8');
+  if (!/\.modal-backdrop\{padding:calc\(env\(safe-area-inset-top/.test(polish))
+    errors.push('Ventanas: polish.css perdió el aire arriba de .modal-backdrop (docs/REGLAS_UI.md)');
+  if (!/\.modal-backdrop>\*\{max-height:calc\(100dvh/.test(polish))
+    errors.push('Ventanas: polish.css perdió el alto máximo de las ventanas (docs/REGLAS_UI.md)');
+  if (!/\.ventana-cabeza\{position:sticky/.test(polish) || !/\.ventana-cerrar\{min-width:44px/.test(polish))
+    errors.push('Ventanas: faltan .ventana-cabeza / .ventana-cerrar en polish.css (docs/REGLAS_UI.md)');
+  for (const file of ['v2/calendario/index.html', 'v2/calendario/plan.js', 'v2/calendario/agregar.js']) {
+    const src = fs.readFileSync(file, 'utf8');
+    for (const m of src.matchAll(/<button[^>]*aria-label="Cerrar"[^>]*>/g))
+      if (!/ventana-cerrar/.test(m[0])) errors.push(`Ventanas: ${file} tiene una ✕ sin .ventana-cerrar (44px)`);
+  }
+}
+
 // Disponibilidad: el CDN y la versión del cliente de Supabase se nombran en UN
 // solo archivo. Un `@2` flotante resuelve a la última 2.x que exista cuando un
 // navegador la pide, así que el club podía amanecer con una versión que nadie

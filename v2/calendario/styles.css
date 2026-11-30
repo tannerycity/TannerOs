@@ -53,12 +53,12 @@
   .ic-month{border-radius:18px;padding:8px 4px 6px}
   .ic-grid .day{min-height:48px}
   .ic-grid .day b{width:32px;height:32px;font-size:17px}
-  .modal-card{padding:18px;border-radius:18px}
+  .modal-card{--v-pad:18px;padding:18px;border-radius:18px}
   .audience-row{grid-template-columns:1fr}
 }
 /* === Modal "Agregar evento" (reemplaza el acordeón escondido al fondo) === */
 .modal-backdrop{position:fixed;inset:0;z-index:200;background:rgba(11,20,24,.5);display:grid;place-items:center;padding:16px;overflow:auto}
-.modal-card{width:min(560px,100%);background:#fff;border-radius:22px;padding:22px;box-shadow:0 24px 70px rgba(11,20,24,.28);max-height:92vh;overflow:auto}
+.modal-card{--v-pad:22px;width:min(560px,100%);background:#fff;border-radius:22px;padding:22px;box-shadow:0 24px 70px rgba(11,20,24,.28)}
 .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
 .modal-head h2{margin:2px 0}
 .notify-row{display:flex!important;flex-direction:row!important;align-items:center;gap:9px;font-size:13px;color:var(--ink)}
@@ -86,8 +86,8 @@
 .plan-banner[data-estado="vencido"]{background:#fdecea;border-color:#fbe7e5;color:#943c35}
 .plan-banner .ic-add{background:#fff;flex:none}
 .plan-banner div{min-width:0}
-.plan-backdrop{z-index:190;align-items:start}
-.pl-card{width:min(980px,100%);background:#fff;border-radius:22px;padding:20px;box-shadow:0 24px 70px rgba(11,20,24,.28);display:grid;gap:12px;margin:2vh auto}
+.plan-backdrop{z-index:190}
+.pl-card{--v-pad:20px;width:min(980px,100%);background:#fff;border-radius:22px;padding:20px;box-shadow:0 24px 70px rgba(11,20,24,.28);display:grid;gap:12px}
 .pl-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .pl-head h2{margin:2px 0;font-size:28px;text-transform:capitalize}
 .pl-estado{display:inline-block;margin-top:4px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;background:#eef2f1;color:#31565e}
@@ -134,7 +134,7 @@
 .pl-pie{display:flex;justify-content:flex-end;position:sticky;bottom:0;background:#fff;padding-top:8px}
 .pl-pie .primary{min-height:48px;padding:0 22px}
 @media(max-width:700px){
-  .pl-card{padding:14px;border-radius:18px;margin:0}
+  .pl-card{--v-pad:14px;padding:14px;border-radius:18px}
   .pl-dia{min-height:58px;padding:5px;flex-direction:row;flex-wrap:wrap;align-content:flex-start;gap:3px}
   .pl-dia b{flex-basis:100%}
   .pl-dia .pl-fest{display:none}
@@ -150,7 +150,7 @@
 }
 
 /* Agregar desde el calendario: ¿partido, entrenamiento o evento? */
-.ag-hoja{width:min(520px,100%);background:#fff;border-radius:22px;padding:20px;box-shadow:0 24px 70px rgba(11,20,24,.28);display:grid;gap:12px;max-height:92vh;overflow:auto}
+.ag-hoja{--v-pad:20px;width:min(520px,100%);background:#fff;border-radius:22px;padding:20px;box-shadow:0 24px 70px rgba(11,20,24,.28);display:grid;gap:12px}
 .ag-hoja-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .ag-hoja-head h2{margin:2px 0 0;font-size:22px}
 .ag-opciones{display:grid;gap:10px}

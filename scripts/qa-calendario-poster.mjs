@@ -67,6 +67,28 @@ prueba('pagos y reinscripción van a fechas importantes, no a la lista', () => {
   ]);
   assert.ok(!d.rows.some((r) => /PAGO|REINSCRIP/.test(r.title)));
 });
+prueba('todos los días del mes, cada uno con lo suyo', () => {
+  assert.equal(d.days.length, 31); assert.equal(d.offset, 1); // 1/12/2026 es martes
+  const dia = (n) => d.days[n - 1];
+  assert.equal(dia(2).trainings[0].time, '18:00');
+  assert.equal(dia(9).trainings.map((t) => t.time).join(), '19:30');
+  assert.equal(dia(5).matches[0].chip, 'PARTIDO');
+  assert.equal(dia(20).matches[0].final, true);
+  assert.equal(dia(5).admin[0].title, 'ÚLTIMO DÍA DE PAGO');
+  assert.equal(dia(19).events[0].title, 'POSADA TANNER');
+  assert.equal(dia(15).events[0].store, true);
+  assert.equal(dia(25).holiday, 'NAVIDAD');
+  assert.equal(dia(26).empty, true);
+  assert.ok(!JSON.stringify(d.days).includes('GILBERTO') && !JSON.stringify(d.days).includes('JUNTA'));
+});
+prueba('entrenamientos del mismo día y hora se juntan por categoría', () => {
+  const x = posterData([
+    { source: 'session', startsAt: at(2, 17), detail: 'T10', family: 'sport' },
+    { source: 'session', startsAt: at(2, 17), detail: 'T12', family: 'sport' },
+    { source: 'session', startsAt: at(2, 17, 30), detail: 'Baby Tanner', family: 'sport' },
+  ], DIC).days[1].trainings;
+  assert.deepEqual(x, [{ time: '17:00', cats: ['T10', 'T12'] }, { time: '17:30', cats: ['BABY'] }]);
+});
 prueba('mes vacío no truena', () => {
   const v = posterData([], DIC);
   assert.deepEqual(v.rows, []); assert.equal(v.training, null); assert.deepEqual(v.keyDates, []);

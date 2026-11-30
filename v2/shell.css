@@ -357,3 +357,21 @@ body.tos-body,body:has(>.tos-layout){margin:0}
 .tos-nav-mas>summary:focus-visible{outline:2px solid var(--tos-gold);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.tos-nav-mas>summary:after{transition:none}}
 .tos-nav-mas .tos-nav-section-label{padding:10px 13px 4px;color:#7eb2bb;font-size:12px;font-weight:900;letter-spacing:.14em;text-transform:uppercase}
+
+/* Cadena del club (30/11/2026): Presidencia y Dirección deportiva ven los eslabones en orden. */
+.cd-panel{display:grid;gap:10px}
+.cd-lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cd-eslabon a{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:16px;border:1px solid #dfe7e5;background:#fff;color:#0b2a33;text-decoration:none;min-height:44px}
+.cd-eslabon[data-estado="tarde"] a{border-color:#fbe7e5;background:#fdf3f1}
+.cd-eslabon[data-estado="pendiente"] a{border-color:#f2e6bd;background:#fdf2dc}
+.cd-num{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0b2a33;color:#fff;font-size:14px;font-weight:800}
+.cd-txt{display:grid;gap:3px;min-width:0;flex:1}
+.cd-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cd-top strong{font-size:15px}
+.cd-top em{font-style:normal;font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.cd-top em[data-estado="ok"]{background:#e4f6e9;color:#11773c}
+.cd-top em[data-estado="pendiente"]{background:#fff;color:#8a4b00}
+.cd-top em[data-estado="tarde"]{background:#fff;color:#943c35}
+.cd-txt small{font-size:13px;color:#5c6a63}
+.cd-detalle{display:grid;gap:2px;margin-top:2px;font-size:13px;color:#10252b}
+.cd-chevron{flex:none;align-self:center;font-size:22px;color:#8a969b}

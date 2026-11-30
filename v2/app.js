@@ -7,6 +7,7 @@ import {credencialACorreo,mensajeDeCredencialRechazada} from '/v2/login-credenci
 import {iniciarUsoStaff,apagaAlSalir} from '/v2/analitica-uso.js';
 import {entraDirecto,puertasConSesion,puertasSinSesion} from '/v2/entrada-sesion.js';
 import {pintaMiSemana,pintaEquipo,pintaActivarAvisos} from '/v2/mi-semana.js';
+import {pintaCadena} from '/v2/cadena.js';
 import {pintaRadiografia} from '/v2/radiografia.js';
 
 const views=['authView','pendingView','forcePasswordView','appView'];
@@ -385,7 +386,7 @@ async function loadAuthenticatedApp(){
     iniciarUsoStaff({role:ctx.role,isOwner:ctx.is_owner,modulo:'inicio',organizationId:ctx.organization_id,rpc});
     renderCumpleStrip().catch(error=>console.warn('cumpleaños',error));
     // Mi semana y el tablero del equipo (h65, 08/11/2026). Si no aplica, no sale.
-    pintaMiSemana({rpc,ctx});pintaEquipo({rpc,ctx});pintaActivarAvisos();
+    pintaCadena({rpc,ctx});pintaMiSemana({rpc,ctx});pintaEquipo({rpc,ctx});pintaActivarAvisos();
     if(ctx.role==='Taquilla'){renderTaquillaHome().catch(error=>console.error('Taquilla home',error));}
     else if(ctx.role==='Academia'){renderAcademiaHome().catch(error=>console.error('Academia home',error));}
     else{

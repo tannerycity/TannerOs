@@ -148,81 +148,99 @@
     <button id="bArchiveToggle" class="accion-menor" type="button"></button>
   </div>
 
-  <div id="promoForm" class="hidden">
-    <div class="campo-toques"><span class="campo-titulo">¿A qué?</span>
-      <div class="chips" id="ofQue"><button type="button" class="chip on" data-que="product">Un producto</button><button type="button" class="chip" data-que="bundle">Un kit</button><button type="button" class="chip" data-que="category">Una categoría</button><button type="button" class="chip" data-que="todo">Toda la tienda</button></div>
-      <select id="ofCual" class="of-select"></select>
+  <div id="promoForm" class="hidden ficha-ios form-ios">
+    <!-- Ofertas estilo iOS (30/11/2026): "que los promos queden bien". -->
+    <p id="ofVista" class="of-vista ios-vista"></p>
+    <p class="ios-tit">¿A qué?</p>
+    <div class="chips ios-seg dos-filas" id="ofQue"><button type="button" class="chip on" data-que="product">Un producto</button><button type="button" class="chip" data-que="bundle">Un kit</button><button type="button" class="chip" data-que="category">Una categoría</button><button type="button" class="chip" data-que="todo">Toda la tienda</button></div>
+    <div class="ios-grupo ios-mt ios-opcional"><label class="ios-campo ios-select"><span>Cuál</span><select id="ofCual" class="of-select"></select></label></div>
+    <p class="ios-tit">¿Cómo?</p>
+    <div class="chips ios-seg" id="ofComo"><button type="button" class="chip on" data-como="precio">Precio especial</button><button type="button" class="chip" data-como="porcentaje">% de descuento</button></div>
+    <div class="ios-grupo ios-mt">
+      <label class="ios-campo ios-precio"><span id="ofValorTit">Precio de oferta</span><input id="ofValor" type="number" min="1" step="0.01" inputmode="decimal" placeholder="$0"></label>
+      <label id="ofNinoCampo" class="ios-campo ios-precio hidden"><span>Precio niño</span><input id="ofNino" type="number" min="1" step="0.01" inputmode="decimal" placeholder="Opcional"></label>
     </div>
-    <div class="campo-toques"><span class="campo-titulo">¿Cómo?</span>
-      <div class="chips" id="ofComo"><button type="button" class="chip on" data-como="precio">Precio especial</button><button type="button" class="chip" data-como="porcentaje">% de descuento</button></div>
-      <div class="field-grid"><label><span id="ofValorTit">Precio de oferta</span><input id="ofValor" type="number" min="1" step="0.01" inputmode="decimal" placeholder="$0"></label>
-        <label id="ofNinoCampo" class="hidden"><span>Precio niño</span><input id="ofNino" type="number" min="1" step="0.01" inputmode="decimal" placeholder="Opcional"></label></div>
-    </div>
-    <div class="campo-toques"><span class="campo-titulo">¿Hasta cuándo?</span>
-      <div class="chips" id="ofHasta"><button type="button" class="chip" data-hasta="domingo">Este domingo</button><button type="button" class="chip on" data-hasta="7">7 días</button><button type="button" class="chip" data-hasta="mes">Fin de mes</button><button type="button" class="chip" data-hasta="otra">Otra fecha</button></div>
-      <input id="ofFecha" type="date" class="of-select hidden">
-    </div>
-    <label class="of-nombre"><span>Nombre</span><input id="ofNombre" maxlength="80" placeholder="Ej. Buen Fin, Regreso a clases"></label>
-    <p id="ofVista" class="of-vista"></p>
-    <div class="drawer-actions"><button id="ofGuardar" class="primary" type="button">Poner en oferta</button></div>
+    <p class="ios-tit">¿Hasta cuándo?</p>
+    <div class="chips ios-seg dos-filas" id="ofHasta"><button type="button" class="chip" data-hasta="domingo">Este domingo</button><button type="button" class="chip on" data-hasta="7">7 días</button><button type="button" class="chip" data-hasta="mes">Fin de mes</button><button type="button" class="chip" data-hasta="otra">Otra fecha</button></div>
+    <div class="ios-grupo ios-mt ios-opcional"><label class="ios-campo"><span>Fecha</span><input id="ofFecha" type="date" class="of-select hidden"></label></div>
+    <p class="ios-tit">Nombre</p>
+    <div class="ios-grupo"><label class="ios-campo"><span>Campaña</span><input id="ofNombre" maxlength="80" placeholder="Buen Fin, Regreso a clases"></label></div>
+    <div class="drawer-actions ios-guardar"><button id="ofGuardar" class="primary" type="button">Poner en oferta</button></div>
   </div>
-
-  <div id="codeForm" class="hidden">
-    <label class="of-nombre"><span>Código</span><input id="cdCode" maxlength="20" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Ej. CURTIBROTHER"><small class="campo-ayuda">Letras y números, sin espacios. Es lo que escribe la familia.</small></label>
-    <div class="campo-toques"><span class="campo-titulo">¿Qué hace?</span>
-      <div class="chips" id="cdTipo"><button type="button" class="chip on" data-tipo="descuento">Descuento</button><button type="button" class="chip" data-tipo="regalo">Regalo</button><button type="button" class="chip" data-tipo="personalizacion">Nombre y número gratis</button></div>
-      <div id="cdDescuento">
-        <div class="chips" id="cdComo"><button type="button" class="chip on" data-como="pct">% de descuento</button><button type="button" class="chip" data-como="amount">$ de descuento</button></div>
-        <div class="field-grid"><label><span id="cdValorTit">Descuento (%)</span><input id="cdValor" type="number" min="1" step="1" inputmode="decimal" placeholder="10"></label></div>
-      </div>
-      <div id="cdRegaloCaja" class="hidden"><select id="cdRegalo" class="of-select"></select><small class="campo-ayuda">Sólo piezas de talla única: no hay que preguntar talla.</small></div>
+  <div id="codeForm" class="hidden ficha-ios form-ios">
+    <!-- Códigos estilo iOS (30/11/2026): "más verga, formato iOS". Arriba el
+    cupón tal como lo va a escribir la familia; abajo, en grupos como Ajustes:
+    qué hace, condiciones, embajador y nota. -->
+    <div class="cupon" aria-live="polite"><span class="cupon-kicker">Cupón de la tienda</span><p id="cdVista" class="of-vista"></p></div>
+    <p class="ios-tit">Código</p>
+    <div class="ios-grupo"><label class="ios-campo"><span>Código</span><input id="cdCode" maxlength="20" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="CURTIBROTHER"></label></div>
+    <p class="ios-pie">Letras y números, sin espacios. Es lo que escribe la familia al pagar.</p>
+    <p class="ios-tit">¿Qué hace?</p>
+    <div class="chips ios-seg" id="cdTipo"><button type="button" class="chip on" data-tipo="descuento">Descuento</button><button type="button" class="chip" data-tipo="regalo">Regalo</button><button type="button" class="chip" data-tipo="personalizacion">Nombre y #</button></div>
+    <div id="cdDescuento" class="ios-mt">
+      <div class="chips ios-seg" id="cdComo"><button type="button" class="chip on" data-como="pct">Porcentaje</button><button type="button" class="chip" data-como="amount">Pesos</button></div>
+      <div class="ios-grupo ios-mt"><label class="ios-campo ios-precio"><span id="cdValorTit">Descuento (%)</span><input id="cdValor" type="number" min="1" step="1" inputmode="decimal" placeholder="10"></label></div>
     </div>
-    <div class="field-grid"><label><span>Compra mínima</span><input id="cdMin" type="number" min="0" step="1" inputmode="numeric" placeholder="Sin mínimo"></label>
-      <label><span>Vence</span><input id="cdFin" type="date"></label></div>
-    <div class="field-grid"><label><span>Usos en total</span><input id="cdUsos" type="number" min="1" step="1" inputmode="numeric" placeholder="Sin límite"></label>
-      <label class="cd-una-vez"><span>Una vez por cliente</span><input id="cdUnaVez" type="checkbox" role="switch"></label></div>
-    <details id="cdEmbajador" class="cd-embajador"><summary><b>Embajador</b> <span>Opcional: quién lo comparte y qué gana</span></summary>
-      <div class="field-grid"><label><span>Nombre</span><input id="cdEmbNombre" maxlength="60" placeholder="Ej. Curti"></label>
-        <label><span>WhatsApp</span><input id="cdEmbTel" type="tel" inputmode="tel" maxlength="20" placeholder="10 dígitos"></label></div>
-      <div class="field-grid"><label><span>Premio (% de lo que vende)</span><input id="cdPremio" type="number" min="0" max="30" step="1" inputmode="numeric" placeholder="0"></label>
-        <div class="campo-toques"><span class="campo-titulo">Se le paga en</span><div class="chips" id="cdPremioTipo"><button type="button" class="chip on" data-premio="dinero">Dinero</button><button type="button" class="chip" data-premio="credito">Crédito en tienda</button></div></div></div>
+    <div id="cdRegaloCaja" class="hidden ios-mt">
+      <div class="ios-grupo"><label class="ios-campo ios-select"><span>Regalo</span><select id="cdRegalo" class="of-select"></select></label></div>
+      <p class="ios-pie">Sólo piezas de talla única: no hay que preguntar talla.</p>
+    </div>
+    <p class="ios-tit">Condiciones</p>
+    <div class="ios-grupo">
+      <label class="ios-campo ios-precio"><span>Compra mínima</span><input id="cdMin" type="number" min="0" step="1" inputmode="numeric" placeholder="Sin mínimo"></label>
+      <label class="ios-campo"><span>Vence</span><input id="cdFin" type="date"></label>
+      <label class="ios-campo"><span>Usos en total</span><input id="cdUsos" type="number" min="1" step="1" inputmode="numeric" placeholder="Sin límite"></label>
+      <label class="switch-fila ios-fila" for="cdUnaVez"><span><b>Una vez por cliente</b></span><input id="cdUnaVez" type="checkbox" role="switch"></label>
+    </div>
+    <p class="ios-tit">Embajador</p>
+    <details id="cdEmbajador" class="cd-embajador ios-grupo ios-detalle"><summary><span><b>Embajador</b><small>Opcional: quién lo comparte y qué gana</small></span></summary>
+      <label class="ios-campo"><span>Nombre</span><input id="cdEmbNombre" maxlength="60" placeholder="Curti"></label>
+      <label class="ios-campo"><span>WhatsApp</span><input id="cdEmbTel" type="tel" inputmode="tel" maxlength="20" placeholder="10 dígitos"></label>
+      <label class="ios-campo ios-precio"><span>Premio (%)</span><input id="cdPremio" type="number" min="0" max="30" step="1" inputmode="numeric" placeholder="0"></label>
+      <div class="ios-campo ios-seg-fila"><span>Se le paga en</span><div class="chips ios-seg" id="cdPremioTipo"><button type="button" class="chip on" data-premio="dinero">Dinero</button><button type="button" class="chip" data-premio="credito">Crédito</button></div></div>
     </details>
-    <label class="of-nombre"><span>Nota interna</span><input id="cdNota" maxlength="200" placeholder="Ej. Campaña regreso a clases"></label>
-    <p id="cdVista" class="of-vista"></p>
-    <div class="drawer-actions"><button id="cdGuardar" class="primary" type="button">Guardar código</button></div>
+    <p class="ios-tit">Nota</p>
+    <div class="ios-grupo"><label class="ios-campo"><span>Nota interna</span><input id="cdNota" maxlength="200" placeholder="Campaña regreso a clases"></label></div>
+    <div class="drawer-actions ios-guardar"><button id="cdGuardar" class="primary" type="button">Guardar código</button></div>
   </div>
-
-  <div id="bannerForm" class="hidden">
-    <div class="campo-toques"><span class="campo-titulo">¿Qué es?</span>
-      <div class="chips" id="bnTipo"><button type="button" class="chip on" data-tipo="banner">Banner con foto</button><button type="button" class="chip" data-tipo="franja">Franja de aviso</button></div></div>
-    <div id="bnFotos" class="bn-fotos">
-      <div class="bn-foto"><span class="campo-titulo">Foto para celular <small>1080 × 1350 · la principal</small></span><div class="bn-foto-vista movil" id="bnVistaMovil"></div>
+  <div id="bannerForm" class="hidden ficha-ios form-ios">
+    <!-- Banners estilo iOS (30/11/2026). -->
+    <p class="ios-tit">¿Qué es?</p>
+    <div class="chips ios-seg" id="bnTipo"><button type="button" class="chip on" data-tipo="banner">Banner con foto</button><button type="button" class="chip" data-tipo="franja">Franja de aviso</button></div>
+    <div id="bnFotos" class="bn-fotos ios-mt">
+      <div class="bn-foto"><span class="campo-titulo ios-tit">Foto para celular <small>1080 × 1350 · la principal</small></span><div class="bn-foto-vista movil" id="bnVistaMovil"></div>
         <input id="bnFotoMovil" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Foto para celular"></div>
-      <div class="bn-foto"><span class="campo-titulo">Foto para compu <small>1920 × 800 · opcional</small></span><div class="bn-foto-vista compu" id="bnVistaCompu"></div>
+      <div class="bn-foto"><span class="campo-titulo ios-tit">Foto para compu <small>1920 × 800 · opcional</small></span><div class="bn-foto-vista compu" id="bnVistaCompu"></div>
         <input id="bnFotoCompu" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Foto para compu"><button type="button" id="bnQuitaCompu" class="bn-quita hidden">Quitar foto de compu</button></div>
-      <small class="campo-ayuda">Deja libre de texto el tercio de abajo (celular) y la mitad izquierda (compu): ahí va el título en letra real.</small>
+      <p class="ios-pie">Deja libre de texto el tercio de abajo (celular) y la mitad izquierda (compu): ahí va el título en letra real.</p>
     </div>
-    <label class="of-nombre"><span>Título</span><input id="bnTitulo" maxlength="80" placeholder="Ej. Black Edition ya llegó"></label>
-    <label class="of-nombre" id="bnFraseCaja"><span>Frase <small>opcional</small></span><input id="bnFrase" maxlength="140" placeholder="Ej. La jersey que todos quieren. Piezas limitadas."></label>
-    <label class="of-nombre"><span>Botón</span><input id="bnBoton" maxlength="24" placeholder="Comprar"></label>
-    <div class="campo-toques"><span class="campo-titulo">Al tocarlo, abre</span>
-      <div class="chips" id="bnDestino"><button type="button" class="chip on" data-destino="tienda">La tienda</button><button type="button" class="chip" data-destino="producto">Una pieza</button><button type="button" class="chip" data-destino="kit">Un kit</button><button type="button" class="chip" data-destino="categoria">Una categoría</button></div>
-      <select id="bnDestinoValor" class="of-select hidden" aria-label="Cuál"></select></div>
-    <div class="field-grid"><label><span>Desde</span><input id="bnDesde" type="date"></label><label><span>Hasta</span><input id="bnHasta" type="date"></label></div>
-    <small class="campo-ayuda">Sin fechas, queda hasta que lo pauses.</small>
-    <div class="drawer-actions"><button id="bnGuardar" class="primary" type="button">Guardar banner</button></div>
+    <p class="ios-tit">Texto</p>
+    <div class="ios-grupo">
+      <label class="ios-campo"><span>Título</span><input id="bnTitulo" maxlength="80" placeholder="Black Edition ya llegó"></label>
+      <label class="ios-campo" id="bnFraseCaja"><span>Frase</span><input id="bnFrase" maxlength="140" placeholder="Opcional"></label>
+      <label class="ios-campo"><span>Botón</span><input id="bnBoton" maxlength="24" placeholder="Comprar"></label>
+    </div>
+    <p class="ios-tit">Al tocarlo, abre</p>
+    <div class="chips ios-seg dos-filas" id="bnDestino"><button type="button" class="chip on" data-destino="tienda">La tienda</button><button type="button" class="chip" data-destino="producto">Una pieza</button><button type="button" class="chip" data-destino="kit">Un kit</button><button type="button" class="chip" data-destino="categoria">Una categoría</button></div>
+    <div class="ios-grupo ios-mt ios-opcional"><label class="ios-campo ios-select"><span>Cuál</span><select id="bnDestinoValor" class="of-select hidden" aria-label="Cuál"></select></label></div>
+    <p class="ios-tit">Fechas</p>
+    <div class="ios-grupo">
+      <label class="ios-campo"><span>Desde</span><input id="bnDesde" type="date"></label>
+      <label class="ios-campo"><span>Hasta</span><input id="bnHasta" type="date"></label>
+    </div>
+    <p class="ios-pie">Sin fechas, queda hasta que lo pauses.</p>
+    <div class="drawer-actions ios-guardar"><button id="bnGuardar" class="primary" type="button">Guardar banner</button></div>
   </div>
-
-  <div id="payForm" class="hidden">
-    <p id="payResumen" class="of-vista"></p>
-    <div class="field-grid"><label><span>¿Cuánto se le pagó?</span><input id="payMonto" type="number" min="1" step="0.01" inputmode="decimal"></label></div>
-    <div class="campo-toques"><span class="campo-titulo">¿Cómo?</span>
-      <div class="chips" id="payComo"><button type="button" class="chip on" data-como="efectivo">Efectivo</button><button type="button" class="chip" data-como="transferencia">Transferencia</button><button type="button" class="chip" data-como="credito">Crédito en tienda</button></div></div>
-    <label class="of-nombre"><span>Nota</span><input id="payNota" maxlength="200" placeholder="Opcional"></label>
-    <div class="drawer-actions"><button id="payGuardar" class="primary" type="button">Anotar pago</button></div>
+  <div id="payForm" class="hidden ficha-ios form-ios">
+    <p id="payResumen" class="of-vista ios-vista"></p>
+    <p class="ios-tit">Pago al embajador</p>
+    <div class="ios-grupo"><label class="ios-campo ios-precio"><span>¿Cuánto se le pagó?</span><input id="payMonto" type="number" min="1" step="0.01" inputmode="decimal" placeholder="$0"></label></div>
+    <p class="ios-tit">¿Cómo?</p>
+    <div class="chips ios-seg" id="payComo"><button type="button" class="chip on" data-como="efectivo">Efectivo</button><button type="button" class="chip" data-como="transferencia">Transferencia</button><button type="button" class="chip" data-como="credito">Crédito</button></div>
+    <div class="ios-grupo ios-mt"><label class="ios-campo"><span>Nota</span><input id="payNota" maxlength="200" placeholder="Opcional"></label></div>
+    <div class="drawer-actions ios-guardar"><button id="payGuardar" class="primary" type="button">Anotar pago</button></div>
     <div id="payHistorial" class="cd-pagos"></div>
   </div>
-
   <div id="productForm" class="hidden ficha-ios">
     <!-- Ficha estilo Apple (29/11/2026): "que esté bien fácil, estilo iOS". Grupos
     como en Ajustes, en el orden del alta de mostrador (foto, qué es, nombre y

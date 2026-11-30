@@ -1073,11 +1073,14 @@ function pintaCodigoForm(){
   const que=c.kind==='descuento'?(c.discountValue>0?(c.discountType==='pct'?`${c.discountValue}% de descuento`:`${money.format(c.discountValue)} de descuento`):'')
     :c.kind==='regalo'?(c._regalo?`${c._regalo.name} de regalo`:''):'Nombre y número gratis';
   const motivo=c.code?revisaCodigo(c,{esPresidencia:codigos.isPresidency,precioRegalo:Number(c._regalo?.price||0),tallasRegalo:tallasDeProd(c._regalo)}):null;
-  $('cdVista').innerHTML=(c.code&&que?`<b>${esc(c.code)}</b>: ${esc(que)}${c.minPurchase>0?` en compras desde ${esc(money.format(c.minPurchase))}`:''}`:'')
+  // El cupón (30/11/2026): el código en grande, qué hace y sus condiciones, como lo verá la familia.
+  const det=[c.minPurchase>0?`En compras desde ${money.format(c.minPurchase)}`:'Sin compra mínima',c.endsOn?textoHasta(c.endsOn):'',c.maxUsesPerCustomer===1?'Una vez por cliente':''].filter(Boolean).join(' · ');
+  $('cdVista').innerHTML=`<b class="cupon-codigo">${esc(c.code||'TU CÓDIGO')}</b><span class="cupon-que">${esc(que||'Elige qué hace')}</span><span class="cupon-det">${esc(det)}</span>`
     +(motivo?`<span class="cd-aviso">${esc(motivo)}</span>`:'');
 }
 ['cdTipo','cdComo','cdPremioTipo'].forEach(id=>$(id)?.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;marcaChip(id,b);pintaCodigoForm();}));
-['cdCode','cdValor','cdMin','cdPremio','cdRegalo','cdFin'].forEach(id=>$(id)?.addEventListener('input',pintaCodigoForm));
+['cdCode','cdValor','cdMin','cdPremio','cdRegalo','cdFin','cdUsos'].forEach(id=>$(id)?.addEventListener('input',pintaCodigoForm));
+$('cdUnaVez')?.addEventListener('change',pintaCodigoForm);
 $('nuevoCodigo')?.addEventListener('click',()=>abreCodigo(null));
 $('cdGuardar')?.addEventListener('click',async()=>{
   const c=codigoDelForm();

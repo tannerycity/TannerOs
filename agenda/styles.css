@@ -1,0 +1,80 @@
+/* Agenda pública del club. Toma los colores de la marca del club (app.js
+   sobreescribe --ag-ink/--ag-gold/--ag-teal); estos son los de respaldo. */
+@font-face{font-family:AgDisplay;src:url(/fonts/anton-latin.woff2) format("woff2");font-display:swap}
+@font-face{font-family:AgCond;src:url(/fonts/barlow-condensed-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:AgCond;src:url(/fonts/barlow-condensed-800.woff2) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:AgSans;src:url(/fonts/inter-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:AgSans;src:url(/fonts/inter-600.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{--ag-ink:#07191e;--ag-gold:#b8a464;--ag-teal:#056c7f;--ag-paper:#f6f2e8;--ag-soft:rgba(246,242,232,.68);--ag-line:rgba(255,255,255,.12);--ag-card:rgba(255,255,255,.06)}
+*{box-sizing:border-box}
+html,body{margin:0}
+body.ag{min-height:100vh;background:var(--ag-ink);color:var(--ag-paper);font-family:AgSans,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.hidden{display:none!important}
+.ag-wrap{max-width:560px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));display:grid;gap:18px}
+.ag-head{display:flex;align-items:center;gap:12px}
+.ag-crest{width:48px;height:48px;flex:none;display:grid;place-items:center;border-radius:14px;background:rgba(255,255,255,.06);color:var(--ag-gold);font-family:AgDisplay,sans-serif;font-size:24px;overflow:hidden}
+.ag-crest img{width:100%;height:100%;object-fit:contain}
+.ag-head div{display:grid}
+.ag-head strong{font-family:AgCond,sans-serif;font-weight:800;font-size:22px;letter-spacing:.04em;text-transform:uppercase}
+.ag-kicker{font-family:AgCond,sans-serif;font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ag-gold)}
+.ag-cargando{display:flex;align-items:center;gap:10px;color:var(--ag-soft);padding:40px 0}
+.ag-cargando span{width:18px;height:18px;border-radius:50%;border:2px solid var(--ag-line);border-top-color:var(--ag-gold);animation:agGira .8s linear infinite}
+@keyframes agGira{to{transform:rotate(360deg)}}
+.ag-error{padding:24px;border-radius:18px;background:var(--ag-card);display:grid;gap:12px}
+.ag-error p{margin:0}
+.ag-error button,.ag-btn{min-height:48px;padding:0 18px;border-radius:14px;border:1px solid var(--ag-line);background:transparent;color:var(--ag-paper);font:inherit;font-weight:600;font-size:15px;cursor:pointer}
+.ag-btn.pri{background:var(--ag-gold);border-color:var(--ag-gold);color:var(--ag-ink)}
+body.ag .ag-btn:not(.pri),body.ag .ag-error button{color:var(--ag-paper);-webkit-text-fill-color:var(--ag-paper)}
+.ag-btn:disabled{opacity:.6;cursor:wait}
+.ag-mes{background:var(--ag-card);border-radius:22px;padding:16px}
+.ag-mes-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.ag-mes-head h1{margin:0;font-family:AgDisplay,sans-serif;font-weight:400;font-size:clamp(30px,9vw,40px);line-height:1;text-transform:uppercase;letter-spacing:.01em;text-align:center}
+.ag-nav{width:44px;height:44px;flex:none;border-radius:12px;border:1px solid var(--ag-line);background:transparent;color:var(--ag-paper);font-size:22px;cursor:pointer}
+.ag-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}
+.ag-wd{font-family:AgCond,sans-serif;font-weight:700;font-size:12px;color:var(--ag-soft);padding:2px 0}
+.ag-day{height:42px;border-radius:11px;border:0;background:transparent;color:var(--ag-paper);font:inherit;font-weight:600;font-size:14px;cursor:pointer;position:relative}
+.ag-day[data-tipo="sport"]{box-shadow:inset 0 0 0 2px var(--ag-teal)}
+.ag-day[data-tipo="community"]{box-shadow:inset 0 0 0 2px #7b67a7}
+.ag-day[data-tipo="admin"]{box-shadow:inset 0 0 0 2px #b4532a}
+.ag-day[data-tipo="store"]{box-shadow:inset 0 0 0 2px var(--ag-paper)}
+.ag-day[data-tipo="final"]{background:var(--ag-gold);color:var(--ag-ink)}
+.ag-day.hoy{text-decoration:underline;text-underline-offset:4px}
+.ag-day.sel{background:var(--ag-paper);color:var(--ag-ink)}
+.ag-leyenda{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:12px;color:var(--ag-soft)}
+.ag-leyenda span{display:inline-flex;align-items:center;gap:6px}
+.ag-leyenda span::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--ag-teal)}
+.ag-leyenda [data-tipo="final"]::before{background:var(--ag-gold)}
+.ag-leyenda [data-tipo="community"]::before{background:#7b67a7}
+.ag-leyenda [data-tipo="admin"]::before{background:#b4532a}
+.ag-leyenda [data-tipo="store"]::before{background:var(--ag-paper)}
+.ag-resumen{display:grid;gap:10px}
+.ag-box{border:1px solid var(--ag-line);border-radius:18px;padding:14px 16px;display:grid;gap:4px}
+.ag-box strong{font-family:AgCond,sans-serif;font-weight:800;font-size:22px;letter-spacing:.02em}
+.ag-box small{color:var(--ag-soft)}
+.ag-box p{margin:2px 0 0;display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.ag-box p b{color:var(--ag-gold);font-family:AgCond,sans-serif;font-weight:800;white-space:nowrap}
+.ag-lista-head{scroll-margin-top:16px;display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
+.ag-lista-head h2{margin:0;font-family:AgCond,sans-serif;font-weight:800;font-size:20px;text-transform:uppercase;letter-spacing:.04em}
+.ag-link{white-space:nowrap;min-height:44px;border:0;background:transparent;color:var(--ag-gold);font:inherit;font-weight:600;cursor:pointer}
+.ag-lista{display:grid;gap:8px}
+.ag-card{display:flex;align-items:stretch;gap:12px;background:var(--ag-card);border-radius:16px;padding:10px}
+.ag-date{width:56px;flex:none;border-radius:12px;background:rgba(255,255,255,.08);display:grid;place-content:center;text-align:center}
+.ag-date b{font-family:AgDisplay,sans-serif;font-weight:400;font-size:24px;line-height:1}
+.ag-date span{font-family:AgCond,sans-serif;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.ag-info{display:grid;gap:3px;min-width:0;align-content:center}
+.ag-info strong{font-size:15px;line-height:1.3}
+.ag-info small{font-size:13px;color:var(--ag-soft)}
+.ag-chip{justify-self:start;font-family:AgCond,sans-serif;font-weight:800;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:6px;background:var(--ag-teal);color:var(--ag-paper)}
+.ag-card.fam-community .ag-chip{background:#7b67a7}
+.ag-card.fam-admin .ag-chip{background:#b4532a}
+.ag-card.fam-store .ag-chip{background:var(--ag-paper);color:var(--ag-ink)}
+.ag-card.final{background:var(--ag-gold);color:var(--ag-ink)}
+.ag-card.final .ag-date{background:var(--ag-ink);color:var(--ag-gold)}
+.ag-card.final .ag-chip{background:var(--ag-ink);color:var(--ag-gold)}
+.ag-card.final small{color:var(--ag-ink)}
+.ag-vacio{margin:0;padding:18px;border-radius:16px;background:var(--ag-card);color:var(--ag-soft)}
+.ag-acciones{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ag-nota{margin:0;font-size:12px;color:var(--ag-soft);text-align:center}
+.ag-foot{margin:8px 0 0;text-align:center;font-size:12px;color:var(--ag-soft)}
+.ag-foot a{color:inherit}
+@media(max-width:360px){.ag-acciones{grid-template-columns:1fr}}

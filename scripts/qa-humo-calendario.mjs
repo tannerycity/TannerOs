@@ -45,7 +45,8 @@ async function abre(escribe = true) {
     const R = { v2_my_context: [escribe ? { organization_id:'o1', organization_name:'Tannery City FC', role:'Presidencia', is_owner:true } : { organization_id:'o1', organization_name:'Tannery City FC', role:'Formadores', is_owner:false }],
       v2_my_modules: [{ module_code:'calendar', enabled:true, can_read:true, can_write:escribe }],
       v2_players: PLAYERS, v2_calendar: ITEMS, v2_upsert_club_event_notify: { ok:true },
-      v2_match_board: { canWrite:true, categories:[{ name:'T10', mine:true }, { name:'T12', mine:false }], opponents:['Leones'] }, v2_save_match_sheet: 'm-nuevo' };
+      v2_match_board: { canWrite:true, categories:[{ name:'T10', mine:true }, { name:'T12', mine:false }], opponents:['Leones'] }, v2_save_match_sheet: 'm-nuevo',
+      v2_calendar_training_status: [{ sessionId:'s1', challenge:'Balón', plan:'none', closed:false }] };
     window.__fake = { auth: { getSession: async () => ({ data:{ session:{ user:{ id:'u1' } } } }), onAuthStateChange(){ return { data:{ subscription:{ unsubscribe(){} } } }; } },
       rpc: async (n, p) => { window.__rpc.push({ n, p }); return { data: R[n] ?? null, error: null }; } };
   }, { ITEMS, PLAYERS, escribe });
@@ -89,6 +90,8 @@ async function abre(escribe = true) {
   revisa('[día] su agenda: el partido y el entrenamiento, en lista', (await pg.$$('#agendaRail.dia .rail-card')).length === 2);
   if (process.env.QA_CAPTURA) await pg.screenshot({ path: process.env.QA_CAPTURA.replace('.png', '-dia.png'), fullPage: true });
   revisa('[día] botón "+ Agregar el 13 …"', /\+ Agregar el 13/.test(await pg.textContent('#addOnDay')) && await pg.isVisible('#addOnDay'), await pg.textContent('#addOnDay'));
+  const plan = await pg.evaluate(() => { const r = document.querySelector('#agendaRail .source-session'); return r ? { reto: r.querySelector('.ic-reto')?.textContent, estado: r.querySelector('.ic-estado')?.textContent, liga: r.getAttribute('href') } : null; });
+  revisa('[supervisión] Dirección/Presidencia ven el Reto y si el profe ya planeó', plan && plan.reto === 'Reto: Balón' && plan.estado === 'Sin plan del profe' && plan.liga === '/formacion/', JSON.stringify(plan));
   revisa('[un toque] tocar el partido abre su hoja en Partidos', (await pg.getAttribute('#agendaRail a.source-match', 'href')) === '/partidos/?partido=m1');
 
   // Partido desde aquí mismo: + → Partido → categoría, rival, tipo → guardar.
@@ -137,6 +140,7 @@ async function abre(escribe = true) {
   const pg = await abre(false);
   await pg.click(`.day:not(.blank) >> text="13"`); await pg.waitForTimeout(200);
   revisa('[permiso] quien sólo lee no ve "+ Agregar"', await pg.isHidden('#addOnDay') && await pg.isHidden('#addEventButton'));
+  revisa('[permiso] un formador no ve el estado de los planes', !(await pg.$('.ic-plan')) && !(await pg.evaluate(() => window.__rpc.some(x => x.n === 'v2_calendar_training_status'))));
   await pg.close();
 }
 

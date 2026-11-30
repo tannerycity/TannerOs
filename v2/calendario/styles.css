@@ -175,3 +175,12 @@
 .ic-link:hover{border-color:var(--teal)}
 .ic-chevron{font-size:22px;color:var(--muted);flex:none;margin-left:-4px}
 .ic-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:300;max-width:min(92vw,460px);padding:12px 16px;border-radius:14px;background:var(--ink);color:#fff;font-size:14px;font-weight:600;box-shadow:0 12px 30px rgba(7,25,30,.3)}
+
+/* Reto y plan del profe (solo Dirección y Presidencia) */
+.ic-plan{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.ic-plan em{font-style:normal;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:#eef2f1;color:#31565e}
+.ic-plan .ic-reto{background:#e3f1f3;color:#0a5c68}
+.ic-plan .ic-reto.sin{background:#eef2f1;color:var(--muted)}
+.ic-plan .ic-estado[data-plan="listo"]{background:#edf8f2;color:#226b45}
+.ic-plan .ic-estado[data-plan="borrador"]{background:#fdf2dc;color:#8a4b00}
+.ic-plan .ic-estado[data-plan="pendiente"]{background:#fdecea;color:#943c35}

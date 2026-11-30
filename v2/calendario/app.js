@@ -7,7 +7,7 @@ import { montaPlan } from '/v2/calendario/plan.js';
 import { montaAgregar } from '/v2/calendario/agregar.js';
 import { plazo, nombreMes, mesesParaPlanear } from '/v2/calendario/plan-logica.js';
 const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true}});
-const $=id=>document.getElementById(id);let ctx=null,canWrite=false,puedePlanear=false,abrirPlan=null,abrirAgregar=null,alGuardarEvento=null,calendarItems=[],players=[],playersById={},items=[],selectedDay='';
+const $=id=>document.getElementById(id);let ctx=null,canWrite=false,puedePlanear=false,abrirPlan=null,abrirAgregar=null,alGuardarEvento=null,calendarItems=[],players=[],playersById={},items=[],selectedDay='',estadoEntrenos={};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=v=>String(v).padStart(2,'0'),dayKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const nameOf=p=>[p?.first_name,p?.last_name].filter(Boolean).join(' ')||'Tanner';
@@ -76,6 +76,11 @@ async function load(){
     }
     return x;
   }).sort((a,b)=>new Date(a.startsAt)-new Date(b.startsAt));
+  // Reto de la semana y plan del profe (30/11/2026): SOLO Dirección deportiva y
+  // Presidencia. El servidor le devuelve vacío a cualquier otro rol; las
+  // familias y la agenda pública nunca reciben este dato.
+  estadoEntrenos={};
+  if(puedePlanear){try{const st=await rpc('v2_calendar_training_status',{organization_id:ctx.organization_id,from_at:from.toISOString(),to_at:to.toISOString()});(st||[]).forEach(x=>{estadoEntrenos[x.sessionId]=x;});}catch(e){}}
   render();
 }
 
@@ -132,10 +137,14 @@ function renderRail(){
       return `<a class="rail-card ic-row source-birthday has-photo" href="/v2/jugadores/?player=${encodeURIComponent(x.player.id)}" style="--c:${colorDe(x)}">${foto}<span class="rail-pie"><strong>${esc(x.title)}</strong><small>${esc(x.detail||'')}</small></span><span class="ic-time"><span class="tos-icon tos-icon-cake" aria-hidden="true"></span></span></a>`;
     }
     const sub=[meta.label,x.location,x.detail].filter(Boolean).join(' · ');
-    // Tocar un partido abre su hoja (convocados, quién jugó, goles).
-    const liga=x.source==='match'&&x.sourceId?`/partidos/?partido=${encodeURIComponent(x.sourceId)}`:'';
+    // Tocar un partido abre su hoja (convocados, quién jugó, goles); tocar un
+    // entrenamiento (solo quien supervisa) lleva a Formación.
+    const est=x.source==='session'?estadoEntrenos[x.sourceId]:null;
+    const liga=x.source==='match'&&x.sourceId?`/partidos/?partido=${encodeURIComponent(x.sourceId)}`:(est?'/formacion/':'');
+    const PLAN={ready:['listo','Plan listo'],draft:['borrador','Plan en borrador'],none:['pendiente','Sin plan del profe']};
+    const extra=est?`<span class="ic-plan">${est.challenge?`<em class="ic-reto">Reto: ${esc(est.challenge)}</em>`:'<em class="ic-reto sin">Sin Reto publicado</em>'}<em class="ic-estado" data-plan="${esc(PLAN[est.plan]?.[0]||'pendiente')}">${esc(PLAN[est.plan]?.[1]||'Sin plan del profe')}</em></span>`:'';
     const tag=liga?'a':'article';
-    return `<${tag} class="rail-card ic-row source-${esc(x.source)} fam-${esc(familyOf(x))}${liga?' ic-link':''}"${liga?` href="${esc(liga)}"`:''} style="--c:${colorDe(x)}"><span class="ic-bar" aria-hidden="true"></span><span class="ic-main"><strong>${esc(x.title||meta.label)}</strong><small>${esc(sub)}</small></span><span class="ic-time">${esc(hora)}${fin?`<small>${esc(fin)}</small>`:''}</span>${liga?'<span class="ic-chevron" aria-hidden="true">›</span>':''}</${tag}>`;
+    return `<${tag} class="rail-card ic-row source-${esc(x.source)} fam-${esc(familyOf(x))}${liga?' ic-link':''}"${liga?` href="${esc(liga)}"`:''} style="--c:${colorDe(x)}"><span class="ic-bar" aria-hidden="true"></span><span class="ic-main"><strong>${esc(x.title||meta.label)}</strong><small>${esc(sub)}</small>${extra}</span><span class="ic-time">${esc(hora)}${fin?`<small>${esc(fin)}</small>`:''}</span>${liga?'<span class="ic-chevron" aria-hidden="true">›</span>':''}</${tag}>`;
   }).join('');
 }
 

@@ -93,10 +93,11 @@ async function menu(rol, active, opts = '', { masRecordado = null } = {}) {
   // Métricas en una hoja (26/11/2026): Métricas sube a los 7 de arriba y
   // Finanzas se va del menú (todo lo suyo vive en Métricas); Contabilidad,
   // que vivía dentro de Finanzas, queda sola en "Más".
-  const principal = ['Inicio','Mensajes','Jugadores','Taquilla','Tienda','Fichajes','Métricas'];
+  // Calendario (30/11/2026): "que exista el calendario en esta barra".
+  const principal = ['Inicio','Mensajes','Calendario','Jugadores','Taquilla','Tienda','Fichajes','Métricas'];
   const mas = ['Partidos','Formación','Staff','Contabilidad','Patrocinadores','Utilería','Administración'];
-  revisa('1. Presidencia: arriba sólo sus 7, en el orden de lo que más usa', JSON.stringify(m.principal) === JSON.stringify(principal), JSON.stringify(m.principal));
-  revisa('7. lo demás vive en "Más" (no se pierde nada: 14 en total)', JSON.stringify(m.mas) === JSON.stringify(mas) && m.arriba.length === 14 && m.masCuenta === '7', JSON.stringify(m));
+  revisa('1. Presidencia: arriba sólo sus 8 (con Calendario), en el orden de lo que más usa', JSON.stringify(m.principal) === JSON.stringify(principal), JSON.stringify(m.principal));
+  revisa('7. lo demás vive en "Más" (no se pierde nada: 15 en total)', JSON.stringify(m.mas) === JSON.stringify(mas) && m.arriba.length === 15 && m.masCuenta === '7', JSON.stringify(m));
   revisa('7. estando en Asistencia (arriba), "Más" sigue cerrado', m.masAbierto === false);
   revisa('7. "Más" mide lo que un dedo', m.masAlto >= 44, String(m.masAlto));
   revisa('2. en Asistencia, Jugadores queda marcada', m.activa.includes('Jugadores') && m.activa.includes('Asistencia'), JSON.stringify(m.activa));
@@ -110,7 +111,7 @@ async function menu(rol, active, opts = '', { masRecordado = null } = {}) {
   const s = await menu('Presidencia', 'scouting');
   revisa('Fichajes trae Scouting y Visorías', JSON.stringify(s.tabs) === '["Fichajes","Scouting","Visorías"]' && s.actual === 'Scouting' && s.activa.includes('Fichajes'), JSON.stringify(s));
   const pa = await menu('Presidencia', 'calendario');
-  revisa('7. estando en Calendario (dentro de Partidos), "Más" se abre solo y Partidos queda marcada', pa.masAbierto && pa.activa.includes('Partidos') && pa.activa.includes('Calendario'), JSON.stringify(pa));
+  revisa('7. Calendario va arriba en la barra: estando ahí, "Más" sigue cerrado y Calendario queda marcado', !pa.masAbierto && pa.principal.includes('Calendario') && pa.activa.includes('Calendario'), JSON.stringify(pa));
   const re = await menu('Presidencia', 'taquilla', '', { masRecordado:'1' });
   revisa('7. si la persona dejó "Más" abierto, se queda abierto', re.masAbierto === true);
   const st = await menu('Presidencia', 'candidatos');
@@ -124,7 +125,7 @@ async function menu(rol, active, opts = '', { masRecordado = null } = {}) {
   revisa('5. sección de una pantalla: sin pestañas', m.tabs.length === 0, JSON.stringify(m.tabs));
   revisa('7. con 7 o menos entradas no hay "Más"', !m.hayMas);
   const pr = await menu('Profe', 'asistencia');
-  revisa('7. el Formador real: arriba Inicio, Mensajes, Jugadores, Partidos, Formación', JSON.stringify(pr.principal) === '["Inicio","Mensajes","Jugadores","Partidos","Formación"]', JSON.stringify(pr.principal));
+  revisa('7. el Formador real: arriba Inicio, Mensajes, Calendario, Jugadores, Partidos, Formación', JSON.stringify(pr.principal) === '["Inicio","Mensajes","Calendario","Jugadores","Partidos","Formación"]', JSON.stringify(pr.principal));
   revisa('7. y en "Más" Staff, Scouting, Visorías y Utilería', JSON.stringify(pr.mas) === '["Staff","Scouting","Visorías","Utilería"]', JSON.stringify(pr.mas));
   revisa('7. sin errores (Formador)', !pr.errs.length, pr.errs.join(' | '));
   const t = await menu('Taquilla', 'taquilla');

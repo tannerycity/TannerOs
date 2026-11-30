@@ -490,23 +490,57 @@ function renderAttention(){
   if(state.reporteMarcas>0)items.unshift({code:'sponsor_report',priority:'attention',title:'Manda el reporte del mes a tus marcas',count:state.reporteMarcas,detail:'Abre cada marca y toca "Reporte para la marca": lo entregado, con fotos',href:'/patrocinadores/'});
   if(state.cambios>0)items.unshift({code:'changes_review',priority:'attention',title:state.cambios===1?'Un cambio por revisar':'Cambios por revisar',count:state.cambios,detail:'Correcciones en pedidos y cobros, con su motivo',href:'/cambios/'});
   if(!items.length){
-    $('attentionList').innerHTML='<article class="tos-alert good"><span class="tos-alert-tag">Bien</span><b>Todo en orden</b><small>No hay pendientes visibles para tus módulos.</small></article>';
+    $('attentionList').classList.add('hoy');
+    $('attentionList').innerHTML='<article class="tos-alert good hoy-vacio"><span class="hoy-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span><div><b>Todo en orden</b><small>No hay pendientes visibles para tus módulos.</small></div></article>';
     setShellHealth({state:'ok',label:'Todo en orden'});return;
   }
   // Lo urgente primero, luego lo que pide atención y al final el seguimiento.
   const peso={critical:0,attention:1,info:2};
   items.sort((a,b)=>(peso[a.priority]??2)-(peso[b.priority]??2));
+  /* 30/11/2026, Presidencia: "se ve culero eso de cobranza está en Métricas y
+     esos botones así... mejóralos con gráficas y estilo Apple". Arriba una
+     barra con cuántos son urgentes, de atención y de seguimiento; abajo una
+     lista agrupada estilo iOS (icono por área, número a la derecha) y la
+     cobranza como tarjeta con su anillo. */
   const fila=item=>{
     const priority=safePriorities.has(item.priority)?item.priority:'info';
-    return `<a class="tos-action-alert ${priority}" href="${esc(actionHref(item))}"><span class="tos-alert-tag">${priorityLabels[priority]}</span><div><b>${esc(item.title||'Pendiente')}${Number(item.count||0)>0?` <em>${Number(item.count)}</em>`:''}</b><small>${esc(item.detail||'Abrir para revisar')}</small></div><span class="tos-action-arrow">›</span></a>`;
+    const n=Number(item.count||0);
+    return `<a class="tos-action-alert ${priority}" href="${esc(actionHref(item))}"><span class="hoy-ic" aria-hidden="true">${iconoPendiente(item.code)}</span><div><b>${esc(item.title||'Pendiente')}</b><small>${esc(item.detail||'Abrir para revisar')}</small></div><span class="hoy-der">${n>0?`<strong>${n}</strong>`:''}<span class="sr-only">${priorityLabels[priority]}</span><svg class="hoy-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a>`;
   };
+  const cuenta={critical:0,attention:0,info:0};items.forEach(x=>{cuenta[safePriorities.has(x.priority)?x.priority:'info']++;});
+  const total=items.length,parte=k=>cuenta[k]?`<i class="${k}" style="--w:${(cuenta[k]/total*100).toFixed(1)}%"></i>`:'';
+  const etq={critical:['urgente','urgentes'],attention:['de atención','de atención'],info:['de seguimiento','de seguimiento']};
+  const resumen=`<div class="hoy-resumen"><div class="hoy-resumen-num"><strong>${total}</strong><span>${total===1?'pendiente':'pendientes'}</span></div><div class="hoy-barra" role="img" aria-label="${['critical','attention','info'].filter(k=>cuenta[k]).map(k=>cuenta[k]+' '+etq[k][cuenta[k]===1?0:1]).join(', ')}">${parte('critical')}${parte('attention')}${parte('info')}</div><div class="hoy-leyenda">${['critical','attention','info'].filter(k=>cuenta[k]).map(k=>`<span><i class="${k}"></i>${cuenta[k]} ${etq[k][cuenta[k]===1?0:1]}</span>`).join('')}</div></div>`;
   const resto=items.length-PENDIENTES_A_LA_VISTA;
-  const ligaDinero=deDinero&&can('metricas')?'<a class="tos-ver-todos rx-a-metricas" href="/metricas/#cobranza">Lo de cobranza está en Métricas</a>':'';
-  $('attentionList').innerHTML=items.slice(0,PENDIENTES_A_LA_VISTA).map(fila).join('')+ligaDinero
-    +(resto>0?`<button type="button" class="tos-ver-todos" data-ver-pendientes>Ver ${resto===1?'1 más':`los otros ${resto}`}</button>`:'');
-  $('attentionList').querySelector('[data-ver-pendientes]')?.addEventListener('click',e=>{e.currentTarget.outerHTML=items.slice(PENDIENTES_A_LA_VISTA).map(fila).join('');});
-  const critical=items.filter(x=>x.priority==='critical').length,attention=items.filter(x=>x.priority==='attention').length;
+  // Cobranza: ya no es una liga suelta; es una tarjeta con el % cobrado.
+  let cobranza='';
+  if(deDinero&&can('metricas')){
+    const b=state.executive?.billing||{},rate=b.collection_rate!=null?Math.round(Number(b.collection_rate)):null;
+    const avisos=todos.filter(x=>/^billing/.test(String(x?.code||''))),vencidos=avisos.reduce((t,x)=>t+Number(x.count||0),0);
+    cobranza=`<a class="hoy-cobranza rx-a-metricas" href="/metricas/#cobranza"><span class="hoy-anillo" style="--p:${rate??0}"><b>${rate==null?'—':rate+'%'}</b></span><span class="hoy-cob-txt"><small>Cobranza</small><b>${rate==null?'Revisa la cobranza':rate+'% al corriente'}</b><em>${vencidos>0?`${vencidos} ${vencidos===1?'pendiente de cobro':'pendientes de cobro'} · `:''}Ver en Métricas</em></span><svg class="hoy-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`;
+  }
+  const lista=$('attentionList');
+  lista.classList.add('hoy');
+  lista.innerHTML=resumen+`<div class="hoy-grupo">${items.slice(0,PENDIENTES_A_LA_VISTA).map(fila).join('')}`
+    +(resto>0?`<button type="button" class="tos-ver-todos hoy-mas" data-ver-pendientes><span>Ver ${resto===1?'1 más':`los otros ${resto}`}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`:'')+'</div>'+cobranza;
+  lista.querySelector('[data-ver-pendientes]')?.addEventListener('click',e=>{e.currentTarget.outerHTML=items.slice(PENDIENTES_A_LA_VISTA).map(fila).join('');});
+  requestAnimationFrame(()=>requestAnimationFrame(()=>lista.classList.add('hoy-entra')));
+  const critical=cuenta.critical,attention=cuenta.attention;
   setShellHealth(critical?{state:'danger',label:`${critical} urgente${critical===1?'':'s'}`}:attention?{state:'attention',label:`${attention} por atender`}:{state:'ok',label:'Todo en orden'});
+}
+// Un icono por área, para reconocer el pendiente sin leer.
+function iconoPendiente(code){
+  const c=String(code||'');
+  const d=/^ideas/.test(c)?'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3Z"/>'
+    :/^changes/.test(c)?'<path d="M4 7h13l-3-3M20 17H7l3 3"/>'
+    :/^prospects/.test(c)?'<circle cx="10" cy="8" r="4"/><path d="M3 20c.8-3.5 3.6-6 7-6s6.2 2.5 7 6M19 8v6M16 11h6"/>'
+    :/^sponsors_renewal/.test(c)?'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'
+    :/^(sponsor|quotes)/.test(c)?'<path d="M3 7h18v12H3zM8 7V5h8v2M3 12h18"/>'
+    :/^orders/.test(c)?'<path d="M5 8h14l-1 12H6L5 8ZM9 8V6a3 3 0 0 1 6 0v2"/>'
+    :/^players/.test(c)?'<circle cx="12" cy="12" r="9"/><path d="m12 7 3 2-1 4h-4l-1-4 3-2Z"/>'
+    :/^equipment/.test(c)?'<path d="M4 8l8-4 8 4v8l-8 4-8-4V8ZM4 8l8 4 8-4M12 12v8"/>'
+    :'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 21h4"/>';
+  return `<svg viewBox="0 0 24 24">${d}</svg>`;
 }
 
 function fmtDateTime(value){

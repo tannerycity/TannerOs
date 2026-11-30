@@ -219,10 +219,18 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   revisa('[Hoy] cinco a la vista, no siete', filas.length === 5, String(filas.length));
   // 29/11/2026: la cobranza ya no va en "Hoy te toca": vive en Métricas.
   revisa('[Hoy] la cobranza ya no sale aquí y queda la liga a Métricas', !/Mensualidades vencidas/.test(await p.textContent('#attentionList')) && await p.$eval('#attentionList .rx-a-metricas', (a) => a.getAttribute('href')) === '/metricas/#cobranza');
+  // 30/11/2026: "se ve culero eso de cobranza está en Métricas y esos botones... estilo Apple".
+  const hoyTxt = (await p.textContent('#attentionList')).replace(/\s+/g, ' ');
+  revisa('[Hoy] arriba el resumen: cuántos y la barra por prioridad', /\d+ pendientes/.test(hoyTxt) && (await p.$$('#attentionList .hoy-barra i')).length >= 1 && /de atención/.test(await p.textContent('#attentionList .hoy-leyenda')), hoyTxt.slice(0, 160));
+  revisa('[Hoy] la cobranza es tarjeta con anillo, no una liga suelta', !/Lo de cobranza está en Métricas/.test(hoyTxt) && !!(await p.$('#attentionList .hoy-cobranza .hoy-anillo')) && /Ver en Métricas/.test(await p.textContent('#attentionList .hoy-cobranza')));
+  revisa('[Hoy] los pendientes van en una sola lista con icono por área', (await p.$$('#attentionList .hoy-grupo > .tos-action-alert')).length === 5 && (await p.$$('#attentionList .hoy-grupo .hoy-ic svg')).length === 5);
+  revisa('[Hoy] ya no salen las etiquetas "ATENCIÓN" a la vista', await p.$$eval('#attentionList .tos-alert-tag', (x) => x.filter((e) => e.offsetParent).length) === 0);
+  revisa('[Hoy] ningún texto se sale de su fila', await p.$$eval('#attentionList .tos-action-alert, #attentionList .hoy-cobranza', (xs) => xs.every((x) => x.scrollWidth <= x.clientWidth + 1)));
   revisa('[Hoy] lo que pide atención va primero', /attention/.test(filas[0]?.c || ''), JSON.stringify(filas[0]));
   const ultimoAtencion = filas.map(f => /attention/.test(f.c)).lastIndexOf(true), primerInfo = filas.findIndex(f => /\binfo\b/.test(f.c));
   revisa('[Hoy] el seguimiento va después de lo que pide atención', primerInfo === -1 || primerInfo > ultimoAtencion, JSON.stringify(filas.map(f => f.c)));
   const boton = ((await p.textContent('[data-ver-pendientes]').catch(() => '')) || '').trim();
+  if (process.env.SHOTS) await p.waitForTimeout(1300), await (await p.$('#attentionPanel')).screenshot({ path: `${process.env.SHOTS}/hoy-cel.png` });
   revisa('[Hoy] "Ver los otros 3"', boton === 'Ver los otros 3', boton);
   revisa('[Hoy] el botón mide lo que un dedo', await p.$eval('[data-ver-pendientes]', b => b.getBoundingClientRect().height >= 44).catch(() => false));
   await p.click('[data-ver-pendientes]');

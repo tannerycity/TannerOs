@@ -4,6 +4,8 @@
    interno; aquí se vuelve a filtrar por si acaso: una página pública no debe
    confiar en que el dato llegó limpio. */
 
+import { festivosMX } from '../v2/calendario/plan-logica.js';
+
 const WD = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const KIND = { tournament: 'Torneo', preseason: 'Pretemporada', event: 'Evento', anniversary: 'Aniversario', summer_camp: 'Curso de verano', activation: 'Activación', launch: 'Lanzamiento', jersey_sale: 'Venta de jerseys', uniform_sale: 'Uniformes', registration: 'Inscripciones', reenrollment: 'Reinscripción', payment_deadline: 'Fecha de pago', administrative: 'Aviso' };
@@ -72,4 +74,38 @@ export function marcasDelMes(items) {
     const k = claveDia(d); (m[k] = m[k] || new Set()).add(x.source === 'match' && /\bfinal\b/i.test(`${x.title} ${x.detail}`) ? 'final' : familiaDe(x));
   });
   return Object.fromEntries(Object.entries(m).map(([k, s]) => [k, [...s]]));
+}
+
+/* El mes en tarjetas por día (30/11/2026). Presidencia: "que en el día veas qué
+   hay, porque los Baby Tanners entrenan en un horario y los Tanners en otro;
+   tarjetas grandes en los números". Por día: entrenamientos agrupados por hora
+   con sus categorías, partidos, eventos, fechas de pago y el festivo. */
+const WD_LUN = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+export function diasDelMes(items, { year, month }) {
+  const lista = seguro(items).map((x) => ({ ...x, _d: new Date(x.startsAt) }))
+    .filter((x) => !Number.isNaN(x._d.getTime()) && x._d.getFullYear() === year && x._d.getMonth() === month - 1)
+    .sort((a, b) => a._d - b._d);
+  const fest = Object.fromEntries(festivosMX(year).map((f) => [f.date, f.name]));
+  const offset = (new Date(year, month - 1, 1).getDay() + 6) % 7;
+  const n = new Date(year, month, 0).getDate();
+  const hhmm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const dias = [];
+  for (let d = 1; d <= n; d++) {
+    const del = lista.filter((x) => x._d.getDate() === d);
+    const porHora = new Map();
+    del.filter((x) => x.source === 'session').forEach((x) => {
+      const h = hhmm(x._d), c = String(x.detail || x.title || 'Entrenamiento').trim();
+      if (!porHora.has(h)) porHora.set(h, []);
+      if (!porHora.get(h).includes(c)) porHora.get(h).push(c);
+    });
+    const entrenos = [...porHora.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([hora, cats]) => ({ hora, cats }));
+    const partidos = del.filter((x) => x.source === 'match').map((x) => ({ etiqueta: etiqueta(x), final: etiqueta(x) === 'Final', titulo: x.title || 'Partido', lugar: x.location || '' }));
+    const eventos = del.filter((x) => x.source !== 'session' && x.source !== 'match' && familiaDe(x) !== 'admin')
+      .map((x) => ({ etiqueta: etiqueta(x), titulo: x.title || 'Evento', familia: familiaDe(x), hora: x.allDay ? '' : hhmm(x._d), lugar: x.location || '' }));
+    const fechas = del.filter((x) => familiaDe(x) === 'admin').map((x) => ({ titulo: x.title || etiqueta(x) }));
+    const clave = `${year}-${pad(month)}-${pad(d)}`;
+    dias.push({ dia: d, clave, dow: (offset + d - 1) % 7, wd: WD_LUN[(offset + d - 1) % 7], entrenos, partidos, eventos, fechas,
+      festivo: fest[clave] || null, vacio: !entrenos.length && !partidos.length && !eventos.length && !fechas.length });
+  }
+  return { offset, dias };
 }

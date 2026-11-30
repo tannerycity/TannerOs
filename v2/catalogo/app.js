@@ -15,7 +15,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const money=new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',maximumFractionDigits:2});
 const pct=v=>v==null?'—':`${Number(v).toFixed(0)}%`;
 
-let ctx=null,canManage=false,canPromos=false,canFinance=true,products=[],bundles=[],showArchived=false,ofertas=[];
+let ctx=null,canManage=false,canPromos=false,canFinance=true,products=[],bundles=[],filtro='todos',ofertas=[];
 let draft=null; // {mode:'bundle'|'product', id:string|null, components:[{productId,qty}]}
 let cargoPers={activo:false,monto:100}; // Nombre y número (h45)
 let codigos={codes:[],isPresidency:false,canPay:false}; // Códigos de la tienda (h46)
@@ -100,23 +100,26 @@ async function load(){
    Queda lo unico que pide accion —lo que falta capturar— y en una sola linea
    que DESAPARECE cuando no hay nada pendiente. Un tablero que siempre dice
    algo deja de leerse; uno que habla poco se lee siempre. */
+/* Filtros (29/11/2026, "estilo Apple / Amazon"): lo que falta capturar ya no
+   es un aviso naranja, son chips que filtran la lista en un toque: Todos, Sin
+   foto, Sin descripción y Archivados. Sólo salen los que tienen algo. */
+const sinFoto=p=>!p.photoThumbPath&&!p.photoPath&&!(Array.isArray(p.photos)&&p.photos.length);
+const FILTROS=[
+  ['todos','Todos',p=>!p.archived],
+  ['sinfoto','Sin foto',p=>!p.archived&&p.active&&sinFoto(p)],
+  ['sindesc','Sin descripción',p=>!p.archived&&p.active&&!String(p.description||'').trim()],
+  ['archivados','Archivados',p=>p.archived]
+];
+const FILTROS_KIT=[['todos','Todos',b=>!b.archived],['archivados','Archivados',b=>b.archived]];
 function renderPendientes(){
-  const vivos=products.filter(p=>!p.archived&&p.active);
-  const faltas=[];
-  // El costo ya no se dice aquí: vive en la pestaña Costos (13/10/2026).
-  const sinCosto=0;
-  const sinFoto=vivos.filter(p=>!p.photoThumbPath&&!p.photoPath).length;
-  // El costo primero: sin el, el margen de los kits es una cuenta incompleta.
-  if(sinCosto)faltas.push(`${sinCosto} sin costo`);
-  if(sinFoto)faltas.push(`${sinFoto} sin foto`);
-  // Sin descripción la ficha no vende: tela, corte y para qué es (25/10/2026).
-  const sinDesc=vivos.filter(p=>!String(p.description||'').trim()).length;
-  if(sinDesc)faltas.push(`${sinDesc} sin descripción`);
-  const linea=$('pendientes');
-  if(!linea)return;
-  linea.textContent=faltas.length?`Te falta capturar: ${faltas.join(' · ')}.`:'';
-  linea.classList.toggle('hidden',!faltas.length);
+  const caja=$('catFiltros');if(!caja)return;
+  const lista=ver==='kits'?FILTROS_KIT:FILTROS,items=ver==='kits'?bundles:products;
+  const cuentas=lista.map(([k,t,f])=>[k,t,items.filter(f).length]).filter(([k,,n])=>k==='todos'||n>0);
+  if(!cuentas.some(([k])=>k===filtro))filtro='todos';
+  caja.innerHTML=cuentas.length>1?cuentas.map(([k,t,n])=>`<button type="button" class="cat-filtro${k===filtro?' on':''}${k==='sinfoto'||k==='sindesc'?' falta':''}" data-filtro="${k}" aria-pressed="${k===filtro}">${t} <i>${n}</i></button>`).join(''):'';
+  caja.classList.toggle('hidden',cuentas.length<2||!['productos','kits'].includes(ver));
 }
+const pasaFiltro=(x,lista)=>(lista.find(f=>f[0]===filtro)||lista[0])[2](x);
 
 function bundleCard(b){
   const btn=document.createElement('button');
@@ -168,7 +171,7 @@ function productCard(p){
   // eran 4 o 5 pastillas del mismo peso y nada destacaba.
   // La categoría en español aunque esté guardada en inglés ("socks" → Calcetas).
   const canon=categoriaCanonica(p.category),etiqueta=CATEGORIAS.find(c=>c.valor===canon)?.etiqueta||(p.category?String(p.category).charAt(0).toLocaleUpperCase('es-MX')+String(p.category).slice(1):'');
-  const meta=[etiqueta,p.sku||''].filter(Boolean).join(' · ');
+  const meta=etiqueta;
   const chips=[];
   if(p.archived)chips.push('<span class="cat-chip archived">Archivado</span>');
   else if(!p.active)chips.push('<span class="cat-chip warn">Inactivo</span>');
@@ -187,7 +190,14 @@ function pintaCabecera(){
   const np=products.filter(p=>!p.archived).length,nk=bundles.filter(b=>!b.archived).length;
   if($('catNumProd'))$('catNumProd').textContent=np;if($('catNumKits'))$('catNumKits').textContent=nk;
   if($('catResumen'))$('catResumen').textContent=`${np} producto${np===1?'':'s'} · ${nk} kit${nk===1?'':'s'}`;
-  document.querySelectorAll('.cat-seg [data-ver]').forEach(b=>{const on=b.dataset.ver===ver;b.classList.toggle('activo',on);b.setAttribute('aria-selected',String(on));});
+  const enPromos=['promos','ofertas','codigos','banners','costos'].includes(ver);
+  document.querySelectorAll('.cat-seg [data-ver]').forEach(b=>{const on=b.dataset.ver===ver||(b.dataset.ver==='promos'&&enPromos);b.classList.toggle('activo',on);b.setAttribute('aria-selected',String(on));});
+  $('promosPanel')?.classList.toggle('hidden',ver!=='promos');
+  $('catTabPromos')?.classList.toggle('hidden',!(canManage||canPromos||canFinance));
+  $('newProductBtn')?.classList.toggle('hidden',!canManage||ver!=='productos');
+  $('newBundleBtn')?.classList.toggle('hidden',!canManage||ver!=='kits');
+  $('newPromoBtn')?.classList.toggle('hidden',!canManage||!['promos','ofertas','codigos','banners'].includes(ver));
+  $('dineroTit')?.classList.toggle('hidden',!canFinance);$('dineroHub')?.classList.toggle('hidden',!canFinance);
   $('productsPanel')?.classList.toggle('hidden',ver!=='productos');
   $('bundlesPanel')?.classList.toggle('hidden',ver!=='kits');
   $('costosPanel')?.classList.toggle('hidden',ver!=='costos');
@@ -204,23 +214,25 @@ function pintaCabecera(){
   const activas=ofertas.filter(o=>o.estado==='activa').length;
   if($('catNumOfertas'))$('catNumOfertas').textContent=activas||'';
   if(ver==='ofertas')renderOfertas();
+  if($('catNumPromos'))$('catNumPromos').textContent=(activas+codigos.codes.filter(c=>c.estado==='activo').length)||'';
   $('catTabCostos')?.classList.toggle('hidden',!canFinance);
   // Buscar y "pendientes" son de productos y kits, no de costos.
   $('catBuscar')?.classList.toggle('hidden',ver==='costos'||ver==='ofertas'||ver==='codigos'||ver==='banners');
-  $('pendientes')?.classList.toggle('hidden',ver==='costos'||ver==='ofertas'||ver==='codigos'||ver==='banners'||!$('pendientes').textContent);
+  $('catBuscar')?.classList.toggle('hidden',!['productos','kits'].includes(ver));
+  renderPendientes();
 }
 function renderBundles(){
   pintaCabecera();
   const list=$('bundleList');list.innerHTML='';
-  const rows=bundles.filter(b=>(showArchived||!b.archived)&&coincide(b.name));
+  const rows=bundles.filter(b=>pasaFiltro(b,FILTROS_KIT)&&coincide(b.name));
   $('bundleEmpty').classList.toggle('hidden',rows.length>0);
   rows.forEach(b=>list.appendChild(bundleCard(b)));
 }
 function renderProducts(){
   pintaCabecera();
   const list=$('productList');list.innerHTML='';
-  const rows=products.filter(p=>(showArchived||!p.archived)&&coincide(`${p.name} ${p.sku||''}`));
-  $('productEmpty').classList.toggle('hidden',rows.length>0);
+  const rows=products.filter(p=>pasaFiltro(p,FILTROS)&&coincide(`${p.name} ${p.sku||''}`));
+  $('productEmpty').classList.toggle('hidden',rows.length>0);$('productEmpty').textContent=busca?'Nada coincide con la búsqueda.':filtro==='todos'?'Todavía no hay productos.':'Nada por aquí.';
   rows.forEach(p=>list.appendChild(productCard(p)));
   firmaMiniaturas(rows);
 }
@@ -714,6 +726,7 @@ function openProductDrawer(p){
   persTocado=false;pintaPers(p);
   $('pArchiveToggle').classList.toggle('hidden',!p);
   $('pArchiveToggle').textContent=p?.archived?'Restaurar producto':'Archivar producto';
+  $('pDelete')?.classList.toggle('hidden',!p?.archived);
   pintaFotoGuardada(p);
   pintaKitsDelProducto(p);
   recomputeProductPreview();
@@ -860,6 +873,20 @@ async function toggleProductArchive(){
   finally{btn.disabled=false;}
 }
 
+/* Eliminar para siempre (29/11/2026, h106). Sólo archivados; si lo usa un
+   kit, una oferta, un banner o un código, la base dice cuál y no lo borra. Los
+   pedidos viejos conservan el nombre y el precio de la pieza. */
+async function eliminaProducto(){
+  if(!draft?.id)return;
+  const p=products.find(x=>x.id===draft.id);if(!p?.archived)return;
+  const ok=await window.tosConfirm({kicker:'ELIMINAR',title:`¿Eliminar ${p.name}?`,message:'Se quita del catálogo para siempre. Los pedidos viejos conservan su nombre y su precio.',confirmText:'Eliminar',danger:true});
+  if(!ok)return;
+  const btn=$('pDelete');btn.disabled=true;
+  try{await rpc('v2_delete_product',{organization_id:ctx.organization_id,id:p.id});closeDrawerFn();await load();}
+  catch(e){drawerMsg(e.message||'No se pudo eliminar el producto.');}
+  finally{btn.disabled=false;}
+}
+
 /* ---------- Drawer genérico ---------- */
 function openDrawer(){if(draft?.mode!=='banner')$('bannerForm')?.classList.add('hidden');$('backdrop').classList.remove('hidden');$('drawer').classList.remove('hidden');}
 function closeDrawerFn(){$('backdrop').classList.add('hidden');$('drawer').classList.add('hidden');draft=null;}
@@ -869,10 +896,22 @@ $('bSave')?.addEventListener('click',saveBundle);
 $('bArchiveToggle')?.addEventListener('click',toggleBundleArchive);
 $('pSave')?.addEventListener('click',saveProduct);
 $('pArchiveToggle')?.addEventListener('click',toggleProductArchive);
+$('pDelete')?.addEventListener('click',eliminaProducto);
 $('newBundleBtn')?.addEventListener('click',()=>openBundleDrawer(null));
 $('newProductBtn')?.addEventListener('click',()=>openProductDrawer(null));
-$('showArchived')?.addEventListener('change',e=>{showArchived=e.target.checked;renderBundles();renderProducts();});
-document.querySelector('.cat-seg')?.addEventListener('click',e=>{const b=e.target.closest('[data-ver]');if(!b)return;if(b.dataset.ver==='costos'&&!canFinance)return;ver=b.dataset.ver;pintaCabecera();if(ver==='costos')renderCostos();});
+$('catFiltros')?.addEventListener('click',e=>{const b=e.target.closest('[data-filtro]');if(!b)return;filtro=b.dataset.filtro;renderBundles();renderProducts();});
+document.addEventListener('click',e=>{const b=e.target.closest('.cat-seg [data-ver],.cat-hub [data-ver],.cat-volver[data-ver]');if(!b)return;if(b.dataset.ver==='costos'&&!canFinance)return;
+  const antes=ver;ver=b.dataset.ver;if(['productos','kits'].includes(ver)&&ver!==antes)filtro='todos';
+  if(ver==='kits')renderBundles();else if(ver==='productos')renderProducts();else pintaCabecera();
+  if(ver==='costos')renderCostos();if(ver!==antes)window.scrollTo({top:0});});
+/* "+ Promo": una hoja como la de iOS con lo que se puede crear aquí. */
+$('newPromoBtn')?.addEventListener('click',()=>{
+  const ops=accionesDelCatalogo().filter(x=>/oferta|código|banner/i.test(x.label));if(!ops.length)return;
+  const capa=document.createElement('div');capa.className='cat-hoja-capa';
+  capa.innerHTML=`<div class="cat-hoja" role="dialog" aria-label="Nueva promo"><div class="cat-hoja-grupo">${ops.map((o,k)=>`<button type="button" data-op="${k}"><b>${esc(o.label)}</b><small>${esc(o.sub||'')}</small></button>`).join('')}</div><button type="button" class="cat-hoja-cancelar" data-cancela>Cancelar</button></div>`;
+  const cierra=()=>{capa.classList.remove('entra');setTimeout(()=>capa.remove(),220);};
+  capa.addEventListener('click',e=>{const b=e.target.closest('[data-op]');if(b){cierra();ops[Number(b.dataset.op)].run();return;}if(e.target===capa||e.target.closest('[data-cancela]'))cierra();});
+  document.body.appendChild(capa);requestAnimationFrame(()=>capa.classList.add('entra'));capa.querySelector('[data-op]')?.focus();});
 
 /* ---------- Ofertas (13/10/2026) ----------
    "Que sea bien fácil ponerles promociones." ¿A qué? ¿Cómo? ¿Hasta cuándo?

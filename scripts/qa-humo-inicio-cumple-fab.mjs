@@ -195,7 +195,18 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
     { code: 'players_review', module: 'players', priority: 'info', title: 'Fichas por completar', count: 3 },
     { code: 'prospects_overdue', module: 'prospects', priority: 'attention', title: 'Prospectos sin seguimiento', count: 2 },
     { code: 'orders_payment_pending', module: 'commerce', priority: 'info', title: 'Pedidos con pago pendiente', count: 1 }], summary: {} };
-  const p = await abre('Presidencia', { extra: { v2_action_center: centro, __agenda: true }, navMas: [['calendario', true], ['utileria', true]] });
+  // Radiografía (29/11/2026): jugadores con cumpleaños lejos de hoy para no mover la franja.
+  const lejos = (anios) => { const d = new Date(Date.now() + 170 * 864e5); return `${d.getFullYear() - anios}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(Math.min(d.getDate(), 28)).padStart(2, '0')}`; };
+  const jugadores = [
+    { id: 'j1', first_name: 'Uno', last_name: 'A', status: 'active', sex: 'M', birth_date: lejos(10), category: 'T10', player_position: 'Portero', school: 'Colegio Sol', docs_missing: 0, image_consent: true, has_guardian_email: true },
+    { id: 'j2', first_name: 'Dos', last_name: 'B', status: 'active', sex: 'F', birth_date: lejos(6), category: 'T6', player_position: 'Medio', school: 'Colegio Sol', docs_missing: 1, image_consent: false, has_guardian_email: true },
+    { id: 'j3', first_name: 'Tres', last_name: 'C', status: 'active', sex: 'M', birth_date: lejos(9), category: 'T10', player_position: 'Defensa', school: 'Instituto Luna', docs_missing: 0, image_consent: true, has_guardian_email: false }];
+  const rx = { staff: 14, fichajes: { enProceso: 45, nuevos30d: 14, convertidos30d: 8 },
+    altasBajas: [{ mes: '2026-06', altas: 0, bajas: 0, sinEmpezar: 0 }, { mes: '2026-07', altas: 0, bajas: 0, sinEmpezar: 60 }, { mes: '2026-08', altas: 0, bajas: 0, sinEmpezar: 0 }, { mes: '2026-09', altas: 0, bajas: 0, sinEmpezar: 0 }, { mes: '2026-10', altas: 9, bajas: 5, sinEmpezar: 0 }, { mes: '2026-11', altas: 3, bajas: 4, sinEmpezar: 0 }],
+    asistenciaMeses: [{ mes: '2026-09', presentes: 126, total: 192 }, { mes: '2026-10', presentes: 123, total: 158 }, { mes: '2026-11', presentes: 169, total: 271 }],
+    asistenciaSemanas: [{ semana: '2026-11-16', presentes: 0, total: 0 }, { semana: '2026-11-23', presentes: 40, total: 72 }],
+    asistenciaCategoria: [{ categoria: 'T10', presentes: 78, total: 127 }] };
+  const p = await abre('Presidencia', { extra: { v2_action_center: centro, __agenda: true, v2_players: jugadores, v2_club_radiografia: rx }, navMas: [['calendario', true], ['utileria', true], ['metricas', true]] });
   await p.waitForFunction(() => document.querySelectorAll('#attentionList .tos-action-alert').length >= 5, null, { timeout: 5000 }).catch(() => {});
   const orden = await p.evaluate(() => {
     const secciones = [...document.querySelectorAll('.tos-content > section')];
@@ -206,14 +217,46 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   revisa('[Hoy] el panel se llama "Hoy te toca"', (await p.textContent('#attentionPanel h2')).trim() === 'Hoy te toca');
   const filas = await p.$$eval('#attentionList .tos-action-alert', xs => xs.map(x => ({ t: x.querySelector('b')?.textContent || '', c: x.className })));
   revisa('[Hoy] cinco a la vista, no siete', filas.length === 5, String(filas.length));
-  revisa('[Hoy] lo urgente va primero', /Mensualidades vencidas/.test(filas[0]?.t || '') && /critical/.test(filas[0]?.c || ''), JSON.stringify(filas[0]));
+  // 29/11/2026: la cobranza ya no va en "Hoy te toca": vive en Métricas.
+  revisa('[Hoy] la cobranza ya no sale aquí y queda la liga a Métricas', !/Mensualidades vencidas/.test(await p.textContent('#attentionList')) && await p.$eval('#attentionList .rx-a-metricas', (a) => a.getAttribute('href')) === '/metricas/#cobranza');
+  revisa('[Hoy] lo que pide atención va primero', /attention/.test(filas[0]?.c || ''), JSON.stringify(filas[0]));
   const ultimoAtencion = filas.map(f => /attention/.test(f.c)).lastIndexOf(true), primerInfo = filas.findIndex(f => /\binfo\b/.test(f.c));
   revisa('[Hoy] el seguimiento va después de lo que pide atención', primerInfo === -1 || primerInfo > ultimoAtencion, JSON.stringify(filas.map(f => f.c)));
   const boton = ((await p.textContent('[data-ver-pendientes]').catch(() => '')) || '').trim();
-  revisa('[Hoy] "Ver los otros 4"', boton === 'Ver los otros 4', boton);
+  revisa('[Hoy] "Ver los otros 3"', boton === 'Ver los otros 3', boton);
   revisa('[Hoy] el botón mide lo que un dedo', await p.$eval('[data-ver-pendientes]', b => b.getBoundingClientRect().height >= 44).catch(() => false));
   await p.click('[data-ver-pendientes]');
-  revisa('[Hoy] tocarlo enseña los 9', (await p.$$('#attentionList .tos-action-alert')).length === 9 && !(await p.$('[data-ver-pendientes]')));
+  revisa('[Hoy] tocarlo enseña los 8', (await p.$$('#attentionList .tos-action-alert')).length === 8 && !(await p.$('[data-ver-pendientes]')));
+  // Radiografía del club: "imagínate que viene un club y dice: a ver, yo necesito ver tu acá".
+  await p.waitForSelector('#radiografia:not(.hidden) .rx-hero', { timeout: 4000 }).catch(() => {});
+  const rxTxt = (await p.textContent('#radiografia').catch(() => '')).replace(/\s+/g, ' ');
+  revisa('[Radiografía] sale arriba, antes de "Hoy te toca"', await p.evaluate(() => { const a = document.getElementById('radiografia'), b = document.getElementById('attentionPanel'); return !!a && !a.classList.contains('hidden') && !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); }));
+  revisa('[Radiografía] Tanners, niños y niñas, porteros y staff', /Tanners activos\s*3/.test(rxTxt) && /2 niños · 67%/.test(rxTxt) && /1 niña · 33%/.test(rxTxt) && /1\s*portero/.test(rxTxt) && /14\s*en el staff/.test(rxTxt), rxTxt.slice(0, 300));
+  revisa('[Radiografía] categorías de la más chica a la más grande', JSON.stringify(await p.$$eval('#radiografia .rx-barras:not(.pct) .rx-fila b', (b) => b.map((x) => x.textContent))) === '["T6","T10"]');
+  await p.click('#radiografia .rx-fila[data-rx-dice^="T10"]');
+  revisa('[Radiografía] tocar una barra dice su número', /T10: 2 Tanners · 2 niños y 0 niñas/.test(await p.textContent('#radiografia .rx-card:nth-child(2) .rx-dice')));
+  revisa('[Radiografía] la semana sin lista no se pinta como 0%', await p.$eval('#radiografia .rx-col.vacia', (b) => /no se pasó lista/.test(b.dataset.rxDice)).catch(() => false));
+  revisa('[Radiografía] altas y bajas, fichajes, expedientes y escuelas', /\+12 altas/.test(rxTxt) && /−9 bajas/.test(rxTxt) && /45\s*en proceso/.test(rxTxt) && /67%\s*documentos completos/.test(rxTxt) && /Colegio Sol2/.test(rxTxt), rxTxt.slice(300, 900));
+  revisa('[Radiografía] sin dinero', !/\$\s?\d/.test(rxTxt));
+  // 30/11/2026 (h107): "sobre todo altas, ¿por qué se ve tanto?" y "por mes, trimestre o anual".
+  revisa('[Radiografía] los registros que nunca empezaron se dicen aparte', /Otros 60 se registraron y nunca vinieron/.test(rxTxt), rxTxt.slice(500, 1100));
+  const etiquetasAB = () => p.$$eval('[data-rx-tarjeta="altas"] .rx-ab-mes small', (x) => x.map((e) => e.textContent).join(','));
+  revisa('[Radiografía] altas por mes: desde el primer mes con datos', await etiquetasAB() === 'J,A,S,O,N', await etiquetasAB());
+  await p.click('[data-rx-periodo="altas:trimestre"]');
+  revisa('[Radiografía] altas por trimestre', await etiquetasAB() === 'T3,T4' && /\+12 altas/.test(await p.textContent('[data-rx-tarjeta="altas"]')) && await p.$eval('[data-rx-periodo="altas:trimestre"]', (b) => b.getAttribute('aria-pressed')) === 'true', await etiquetasAB());
+  await p.click('[data-rx-tarjeta="altas"] .rx-ab-mes:last-of-type');
+  revisa('[Radiografía] tocar un trimestre dice su número y el selector sigue marcado', /T4 2026: 12 altas y 9 bajas/.test(await p.textContent('[data-rx-tarjeta="altas"] .rx-dice')) && await p.$eval('[data-rx-periodo="altas:trimestre"]', (b) => b.getAttribute('aria-pressed')) === 'true');
+  await p.click('[data-rx-periodo="altas:anio"]');
+  revisa('[Radiografía] altas por año', await etiquetasAB() === '2026');
+  const colsAs = () => p.$$eval('[data-rx-tarjeta="asistencia"] .rx-col small', (x) => x.map((e) => e.textContent).join(','));
+  revisa('[Radiografía] asistencia: por semana de entrada', (await colsAs()).split(',').length === 2);
+  await p.click('[data-rx-periodo="asistencia:mes"]');
+  revisa('[Radiografía] asistencia por mes', await colsAs() === 'S,O,N', await colsAs());
+  await p.click('[data-rx-tarjeta="asistencia"] .rx-col:last-of-type');
+  revisa('[Radiografía] tocar un mes de asistencia dice su %', /Nov 26: 62% · 169 de 271/.test(await p.textContent('[data-rx-tarjeta="asistencia"] .rx-dice')));
+  revisa('[Radiografía] el selector cabe en su tarjeta', await p.$$eval('#radiografia .rx-seg', (xs) => xs.every((x) => x.getBoundingClientRect().right <= x.closest('.rx-card').getBoundingClientRect().right + 0.5)));
+  if (process.env.SHOTS) await p.waitForTimeout(1300), await (await p.$('#radiografia')).screenshot({ path: `${process.env.SHOTS}/radiografia-cel.png` });
+  revisa('[Radiografía] los números de abajo no se repiten', await p.$eval('#homeKpis', (e) => e.classList.contains('hidden')));
   const accesos = await p.$$eval('#quickActions a', xs => xs.map(x => x.textContent.trim()));
   revisa('[Hoy] Presidencia: cuatro accesos, sin repetir Cobrar', JSON.stringify(accesos) === '["Jugadores","Taquilla","Tienda","Fichajes"]', JSON.stringify(accesos));
   revisa('[Hoy] Cobrar sigue en el botón grande de Caja rápida', await p.isVisible('#cashActions a[href="/taquilla/?action=cobrar"]'));

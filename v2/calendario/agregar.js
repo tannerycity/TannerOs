@@ -32,7 +32,7 @@ export function montaAgregar({ rpc, ctx, abrirEvento, alGuardar }) {
   const cierra = () => { box.classList.add('hidden'); box.innerHTML = ''; };
   const fechaBonita = () => { const f = new Date(`${dia}T12:00:00`).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }); return f.charAt(0).toUpperCase() + f.slice(1); };
   const hoja = (titulo, cuerpo) => {
-    box.innerHTML = `<div class="ag-hoja" role="dialog" aria-modal="true" aria-labelledby="agTit"><div class="ag-hoja-head"><div><div class="eyebrow">${esc(fechaBonita())}</div><h2 id="agTit">${esc(titulo)}</h2></div><button type="button" class="secondary mini" data-cerrar aria-label="Cerrar">✕</button></div>${cuerpo}<div id="agMsg" class="inline-message hidden"></div></div>`;
+    box.innerHTML = `<div class="ag-hoja" role="dialog" aria-modal="true" aria-labelledby="agTit"><div class="ag-hoja-head ventana-cabeza"><div><div class="eyebrow">${esc(fechaBonita())}</div><h2 id="agTit">${esc(titulo)}</h2></div><button type="button" class="secondary mini ventana-cerrar" data-cerrar aria-label="Cerrar">✕</button></div>${cuerpo}<div id="agMsg" class="inline-message hidden"></div></div>`;
     box.querySelector('[data-cerrar]').addEventListener('click', cierra);
   };
   const aviso = (t) => { const e = box.querySelector('#agMsg'); if (e) { e.textContent = t; e.classList.toggle('hidden', !t); } };

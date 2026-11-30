@@ -889,7 +889,7 @@ async function eliminaProducto(){
 }
 
 /* ---------- Drawer genérico ---------- */
-function openDrawer(){if(draft?.mode!=='banner')$('bannerForm')?.classList.add('hidden');$('backdrop').classList.remove('hidden');$('drawer').classList.remove('hidden');}
+function openDrawer(){if(draft?.mode!=='banner')$('bannerForm')?.classList.add('hidden');$('backdrop').classList.remove('hidden');$('drawer').classList.remove('hidden');$('drawer').scrollTop=0;/* Siempre abre hasta arriba (30/11/2026): se ve el cupón o la foto completos. */}
 function closeDrawerFn(){$('backdrop').classList.add('hidden');$('drawer').classList.add('hidden');draft=null;}
 $('closeDrawer')?.addEventListener('click',closeDrawerFn);
 $('backdrop')?.addEventListener('click',closeDrawerFn);
@@ -1079,6 +1079,8 @@ function pintaCodigoForm(){
   const motivo=c.code?revisaCodigo(c,{esPresidencia:codigos.isPresidency,precioRegalo:Number(c._regalo?.price||0),tallasRegalo:tallasDeProd(c._regalo)}):null;
   // El cupón (30/11/2026): el código en grande, qué hace y sus condiciones, como lo verá la familia.
   const det=[c.minPurchase>0?`En compras desde ${money.format(c.minPurchase)}`:'Sin compra mínima',c.endsOn?textoHasta(c.endsOn):'',c.maxUsesPerCustomer===1?'Una vez por cliente':''].filter(Boolean).join(' · ');
+  // El código en vivo en la cabecera (30/11/2026): se sigue viendo aunque el cupón ya no esté a la vista.
+  if(!draft?.id)$('drawerTitle').textContent=c.code?`${c.code}${que?` · ${que.replace(' de descuento','').replace('Nombre y número gratis','Nombre y #')}`:''}`:'Nuevo código';
   $('cdVista').innerHTML=`<b class="cupon-codigo">${esc(c.code||'TU CÓDIGO')}</b><span class="cupon-que">${esc(que||'Elige qué hace')}</span><span class="cupon-det">${esc(det)}</span>`
     +(motivo?`<span class="cd-aviso">${esc(motivo)}</span>`:'');
 }

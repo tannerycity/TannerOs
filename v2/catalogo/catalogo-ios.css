@@ -235,3 +235,19 @@ body.kit-sin-scroll { overflow: hidden; }
 .kit-cta:focus-visible, .kit-sec:focus-visible, .kit-texto:focus-visible { outline: 2px solid #c6ac5c; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .kit-capa, .kit-hoja { transition: none; } }
 .ficha-ios p.ios-tit small { text-transform: none; letter-spacing: 0; color: #8e8e93; }
+
+/* iPhone (30/11/2026, "se queda pegado arriba y no puedo ver el cupón"): la
+   cabecera fija dejaba arriba un hueco transparente por donde se asomaba el
+   cupón cortado. Se tapa con el mismo color de la cabecera. */
+.catalog-drawer .drawer-head { position: sticky; }
+.catalog-drawer .drawer-head::before { content: ''; position: absolute; left: -24px; right: -24px; bottom: 100%; height: 120px; background: inherit; pointer-events: none; }
+.catalog-drawer:has(.ficha-ios:not(.hidden)) .drawer-head::before { background: #eef2f1; }
+.catalog-drawer .drawer-head h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* La causa (30/11/2026): en el celular la cabecera se pegaba a "safe-area-top"
+   pero estaba sentada más arriba, así que al abrir se recorría hacia abajo y
+   tapaba el cupón (y dejaba ver su orilla encima). Ahora se pega desde el borde
+   de arriba y ella misma absorbe el espacio de la muesca: nunca se recorre. */
+@media (max-width: 600px) {
+  .catalog-drawer { padding-top: 0 !important; }
+  .catalog-drawer .drawer-head { top: 0 !important; margin-top: 0 !important; padding-top: calc(18px + env(safe-area-inset-top, 0px)) !important; }
+}

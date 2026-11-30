@@ -244,18 +244,22 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   await p.click('#radiografia .rx-fila[data-rx-dice^="T10"]');
   revisa('[Radiografía] tocar una barra dice su número', /T10: 2 Tanners · 2 niños y 0 niñas/.test(await p.textContent('#radiografia .rx-card:nth-child(2) .rx-dice')));
   revisa('[Radiografía] la semana sin lista no se pinta como 0%', await p.$eval('#radiografia .rx-col.vacia', (b) => /no se pasó lista/.test(b.dataset.rxDice)).catch(() => false));
-  revisa('[Radiografía] altas y bajas, fichajes, expedientes y escuelas', /\+12 altas/.test(rxTxt) && /−9 bajas/.test(rxTxt) && /45\s*en proceso/.test(rxTxt) && /67%\s*documentos completos/.test(rxTxt) && /Colegio Sol2/.test(rxTxt), rxTxt.slice(300, 900));
+  revisa('[Radiografía] altas y bajas, fichajes, expedientes y escuelas', /Este mes · Nov 26\s*\+3 altas\s*−4 bajas\s*−1 neto/.test(rxTxt) && /Mes pasado \(Oct 26\): \+9 altas · −5 bajas/.test(rxTxt) && /45\s*en proceso/.test(rxTxt) && /67%\s*documentos completos/.test(rxTxt) && /Colegio Sol2/.test(rxTxt), rxTxt.slice(300, 900));
   revisa('[Radiografía] sin dinero', !/\$\s?\d/.test(rxTxt));
   // 30/11/2026 (h107): "sobre todo altas, ¿por qué se ve tanto?" y "por mes, trimestre o anual".
-  revisa('[Radiografía] los registros que nunca empezaron se dicen aparte', /Otros 60 se registraron y nunca vinieron/.test(rxTxt), rxTxt.slice(500, 1100));
+  revisa('[Radiografía] los registros que nunca empezaron se dicen aparte', /Sólo cuenta a quien de verdad empezó/.test(rxTxt) && /60 registros que nunca empezaron/.test(await p.$eval('[data-rx-tarjeta="altas"] .rx-ab-mes:first-of-type', (b) => b.dataset.rxDice)), rxTxt.slice(500, 1100));
   const etiquetasAB = () => p.$$eval('[data-rx-tarjeta="altas"] .rx-ab-mes small', (x) => x.map((e) => e.textContent).join(','));
   revisa('[Radiografía] altas por mes: desde el primer mes con datos', await etiquetasAB() === 'J,A,S,O,N', await etiquetasAB());
   await p.click('[data-rx-periodo="altas:trimestre"]');
-  revisa('[Radiografía] altas por trimestre', await etiquetasAB() === 'T3,T4' && /\+12 altas/.test(await p.textContent('[data-rx-tarjeta="altas"]')) && await p.$eval('[data-rx-periodo="altas:trimestre"]', (b) => b.getAttribute('aria-pressed')) === 'true', await etiquetasAB());
+  revisa('[Radiografía] altas por trimestre', await etiquetasAB() === 'T3,T4' && /Este trimestre · T4 2026\s*\+12 altas\s*−9 bajas\s*\+3 neto/.test((await p.textContent('[data-rx-tarjeta="altas"]')).replace(/\s+/g, ' ')) && /Trimestre pasado \(T3 2026\): 0 altas · 0 bajas/.test(await p.textContent('[data-rx-tarjeta="altas"]')) && await p.$eval('[data-rx-periodo="altas:trimestre"]', (b) => b.getAttribute('aria-pressed')) === 'true', await etiquetasAB());
   await p.click('[data-rx-tarjeta="altas"] .rx-ab-mes:last-of-type');
   revisa('[Radiografía] tocar un trimestre dice su número y el selector sigue marcado', /T4 2026: 12 altas y 9 bajas/.test(await p.textContent('[data-rx-tarjeta="altas"] .rx-dice')) && await p.$eval('[data-rx-periodo="altas:trimestre"]', (b) => b.getAttribute('aria-pressed')) === 'true');
   await p.click('[data-rx-periodo="altas:anio"]');
-  revisa('[Radiografía] altas por año', await etiquetasAB() === '2026');
+  revisa('[Radiografía] altas por año: el año en curso y sin "año pasado" si no hay', await etiquetasAB() === '2026' && /Este año · 2026/.test(await p.textContent('[data-rx-tarjeta="altas"]')) && !(await p.$('[data-rx-tarjeta="altas"] .rx-ab-antes')));
+  // "Le cambio de mes, trimestre y año y me sale lo mismo": cada vista da otro número.
+  const totalDe = async (u) => { await p.click(`[data-rx-periodo="altas:${u}"]`); return (await p.textContent('[data-rx-tarjeta="altas"] .rx-ab-resumen')).replace(/\s+/g, ' ').trim(); };
+  const tm = await totalDe('mes'), tt = await totalDe('trimestre');
+  revisa('[Radiografía] mes y trimestre no dan lo mismo', tm !== tt, tm + ' | ' + tt);
   const colsAs = () => p.$$eval('[data-rx-tarjeta="asistencia"] .rx-col small', (x) => x.map((e) => e.textContent).join(','));
   revisa('[Radiografía] asistencia: por semana de entrada', (await colsAs()).split(',').length === 2);
   await p.click('[data-rx-periodo="asistencia:mes"]');

@@ -175,3 +175,10 @@
 .key-details-body .method-picker{margin-top:13px}
 .full-button{width:100%}
 #memberBirthField{margin-top:18px}
+
+/* 30/11/2026: polish.css pinta todo .primary oscuro con !important y cargaba
+   después, así que el botón quedaba oscuro con letras oscuras. Con más
+   especificidad vuelve a ser blanco. */
+.users-hero .create-user-button{background:#fff!important;color:#07191e!important}
+.users-hero .create-user-button:hover{background:#f7f9f8!important}
+.users-hero .create-user-button:disabled{background:rgba(255,255,255,.72)!important;color:#24474f!important}

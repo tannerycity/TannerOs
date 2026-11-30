@@ -4,8 +4,13 @@ import {UPLOAD_CACHE_CONTROL} from '/v2/image-encode.js';
 const defaults={primary:'#012A3A',secondary:'#087D8E',accent:'#C6AC5C',background:'#F5F3EB'};
 let ctx=null,navigation=[],branding=null,dirty=false;const pending={logo:null,logoDark:null,mark:null,appIcon:null,splash:null};const removed=new Set();const objectUrls=new Map();
 function show(id){['loadingView','deniedView','view'].forEach(v=>$(v)?.classList.toggle('hidden',v!==id));}
-function message(text='',ok=false){$('saveMessage').textContent=text;$('saveState').textContent=ok?'Identidad guardada':(dirty?'Cambios pendientes':'Sin cambios pendientes');}
-function setDirty(value=true){dirty=value;$('saveState').textContent=dirty?'Cambios pendientes':'Sin cambios pendientes';}
+/* 30/11/2026, Presidencia: "sin cambios pendientes se ve ajustado abajo, se
+   encima". La barra de guardar sólo sale cuando hay algo que guardar (o un
+   aviso); al guardar dice "Identidad guardada" y se va sola. */
+let ocultaBarra=null;
+function muestraBarra(si){document.querySelector('.save-bar')?.classList.toggle('visible',!!si);}
+function message(text='',ok=false){$('saveMessage').textContent=text;$('saveState').textContent=ok?'Identidad guardada':(dirty?'Cambios pendientes':'Sin cambios pendientes');clearTimeout(ocultaBarra);muestraBarra(dirty||text||ok);if(ok&&!dirty)ocultaBarra=setTimeout(()=>muestraBarra(false),2600);}
+function setDirty(value=true){dirty=value;$('saveState').textContent=dirty?'Cambios pendientes':'Sin cambios pendientes';clearTimeout(ocultaBarra);muestraBarra(dirty);}
 function validHex(v){return /^#[0-9A-Fa-f]{6}$/.test(String(v||''));}
 function extFor(file){return file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';}
 function safeFile(file){if(!file)return false;if(file.size>5*1024*1024)throw new Error('La imagen supera 5 MB.');if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw new Error('Usa PNG, JPG o WebP.');return true;}

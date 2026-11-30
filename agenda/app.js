@@ -18,7 +18,8 @@ const CLUB_KEY = llaveDeLiga();
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let mes = mesDeLaLiga(location.search), datos = null;
+// Arranca en la vista de calendario (30/11/2026): "que inicie con la vista calendario, no la lista".
+let mes = mesDeLaLiga(location.search), datos = null, vista = 'cal', diaSel = '';
 
 function show(id) { ['agLoading', 'agError', 'agView'].forEach((x) => $(x).classList.toggle('hidden', x !== id)); }
 
@@ -35,23 +36,57 @@ function aplicaMarca(club) {
 
 /* El mes en tarjetas por día (30/11/2026): número grande y, en el mismo día,
    lo que hay. En celular una tarjeta por día; en compu, la cuadrícula de 7. */
+// La tarjeta de un día: la misma en la lista y abajo del calendario.
+function tarjetaDia(d, hoy) {
+  const linea = (cls, html) => `<p class="${cls}">${html}</p>`;
+  const cosas = [
+    ...d.partidos.map((m) => linea(`ag-c-partido${m.final ? ' final' : ''}`, `<em>${esc(m.etiqueta)}</em><b>${esc(m.titulo)}</b>${m.lugar ? `<small>${esc(m.lugar)}</small>` : ''}`)),
+    ...d.eventos.map((e) => linea(`ag-c-evento fam-${esc(e.familia)}`, `<em>${esc(e.etiqueta)}</em><b>${esc(e.titulo)}</b>${e.hora || e.lugar ? `<small>${esc([e.hora, e.lugar].filter(Boolean).join(' · '))}</small>` : ''}`)),
+    ...d.entrenos.map((t) => linea('ag-c-entreno', `<span class="ag-hora">${esc(t.hora)}</span><span>${esc(t.cats.join(' · '))}</span>`)),
+    ...d.fechas.map((f) => linea('ag-c-fecha', esc(f.titulo))),
+  ];
+  if (d.vacio) cosas.push(linea('ag-c-nada', esc(d.festivo || 'Sin actividad')));
+  const cls = ['ag-dia', d.vacio ? 'vacio' : '', d.dow >= 5 ? 'finde' : '', d.clave === hoy ? 'hoy' : '', d.partidos.some((m) => m.final) ? 'con-final' : ''].filter(Boolean).join(' ');
+  return `<article class="${cls}" id="dia-${d.clave}" aria-label="${esc(d.wd)} ${d.dia}"><div class="ag-num"><b>${d.dia}</b><span>${esc(d.wd)}</span>${d.clave === hoy ? '<i>Hoy</i>' : ''}</div><div class="ag-cosas">${cosas.join('')}</div></article>`;
+}
+
+/* Dos vistas (30/11/2026): Calendario (el mes de un vistazo: las 4 o 5 semanas
+   bien acomodadas, con marcas por día; tocar un día enseña su tarjeta abajo) y
+   Lista (una tarjeta grande por día). En compu, Calendario es la cuadrícula
+   de 7 con todo adentro. */
 function pintaCalendario() {
   const { offset, dias } = diasDelMes(datos.items, mes), hoy = claveDia(new Date());
-  const linea = (cls, html) => `<p class="${cls}">${html}</p>`;
+  // Lista (y cuadrícula grande de compu)
   let html = '';
   for (let i = 0; i < offset; i++) html += '<span class="ag-blank" aria-hidden="true"></span>';
-  html += dias.map((d) => {
-    const cosas = [
-      ...d.partidos.map((m) => linea(`ag-c-partido${m.final ? ' final' : ''}`, `<em>${esc(m.etiqueta)}</em><b>${esc(m.titulo)}</b>${m.lugar ? `<small>${esc(m.lugar)}</small>` : ''}`)),
-      ...d.eventos.map((e) => linea(`ag-c-evento fam-${esc(e.familia)}`, `<em>${esc(e.etiqueta)}</em><b>${esc(e.titulo)}</b>${e.hora || e.lugar ? `<small>${esc([e.hora, e.lugar].filter(Boolean).join(' · '))}</small>` : ''}`)),
-      ...d.entrenos.map((t) => linea('ag-c-entreno', `<span class="ag-hora">${esc(t.hora)}</span><span>${esc(t.cats.join(' · '))}</span>`)),
-      ...d.fechas.map((f) => linea('ag-c-fecha', esc(f.titulo))),
-    ];
-    if (d.vacio) cosas.push(linea('ag-c-nada', esc(d.festivo || 'Sin actividad')));
-    const cls = ['ag-dia', d.vacio ? 'vacio' : '', d.dow >= 5 ? 'finde' : '', d.clave === hoy ? 'hoy' : '', d.partidos.some((m) => m.final) ? 'con-final' : ''].filter(Boolean).join(' ');
-    return `<article class="${cls}" id="dia-${d.clave}" aria-label="${esc(d.wd)} ${d.dia}"><div class="ag-num"><b>${d.dia}</b><span>${esc(d.wd)}</span>${d.clave === hoy ? '<i>Hoy</i>' : ''}</div><div class="ag-cosas">${cosas.join('')}</div></article>`;
+  $('agCal').innerHTML = html + dias.map((d) => tarjetaDia(d, hoy)).join('');
+  // Mes compacto
+  if (!dias.some((d) => d.clave === diaSel)) diaSel = (dias.find((d) => d.clave === hoy) || dias.find((d) => !d.vacio) || dias[0]).clave;
+  const marcas = (d) => [
+    ...d.partidos.map((m) => `<i class="mk-partido${m.final ? ' final' : ''}">${m.final ? 'Final' : 'Partido'}</i>`),
+    ...d.entrenos.slice(0, 2).map((t) => `<i class="mk-entreno">${esc(t.hora)}</i>`),
+    ...(d.entrenos.length > 2 ? [`<i class="mk-mas">+${d.entrenos.length - 2}</i>`] : []),
+    ...(d.eventos.length ? ['<i class="mk-punto mk-evento" aria-hidden="true"></i>'] : []),
+    ...(d.fechas.length ? ['<i class="mk-punto mk-fecha" aria-hidden="true"></i>'] : []),
+  ].join('');
+  let g = ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((x) => `<span class="ag-m-wd" aria-hidden="true">${x}</span>`).join('');
+  for (let i = 0; i < offset; i++) g += '<span class="ag-m-blank" aria-hidden="true"></span>';
+  g += dias.map((d) => {
+    const cls = ['ag-m-dia', d.vacio ? 'vacio' : '', d.dow >= 5 ? 'finde' : '', d.clave === hoy ? 'hoy' : '', d.clave === diaSel ? 'sel' : '', d.partidos.some((m) => m.final) ? 'con-final' : ''].filter(Boolean).join(' ');
+    const resumen = [d.partidos.length && `${d.partidos.length} partido`, d.entrenos.length && `${d.entrenos.length} horario${d.entrenos.length === 1 ? '' : 's'} de entrenamiento`, d.eventos.length && 'evento', d.fechas.length && 'fecha de pago'].filter(Boolean).join(', ');
+    return `<button type="button" class="${cls}" data-dia="${d.clave}" aria-pressed="${d.clave === diaSel}" aria-label="${esc(d.wd)} ${d.dia}${resumen ? `: ${resumen}` : (d.festivo ? `: ${esc(d.festivo)}` : '')}"><b>${d.dia}</b><span class="ag-m-marcas">${marcas(d)}</span></button>`;
   }).join('');
-  $('agCal').innerHTML = html;
+  $('agMesGrid').innerHTML = g;
+  $('agMesGrid').querySelectorAll('[data-dia]').forEach((b) => b.addEventListener('click', () => { diaSel = b.dataset.dia; pintaCalendario(); }));
+  const sel = dias.find((d) => d.clave === diaSel);
+  $('agDetalle').innerHTML = sel ? tarjetaDia(sel, hoy).replace(` id="dia-${sel.clave}"`, '') : '';
+}
+
+function cambiaVista(v) {
+  vista = v;
+  $('agView').dataset.vista = v;
+  document.querySelectorAll('[data-vista]').forEach((b) => { if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', String(b.dataset.vista === v)); });
+  if (v === 'lista') { const hoyEl = document.getElementById(`dia-${claveDia(new Date())}`); if (hoyEl && matchMedia('(max-width: 899px)').matches) hoyEl.scrollIntoView({ block: 'start' }); }
 }
 
 function pintaFechas() {
@@ -80,9 +115,7 @@ async function carga() {
   pintaCalendario(); pintaFechas();
   $('agPrepara').classList.toggle('hidden', datos.published !== false);
   show('agView');
-  // En el mes de hoy, el celular arranca en el día de hoy.
-  const hoyEl = document.getElementById(`dia-${claveDia(new Date())}`);
-  if (hoyEl && matchMedia('(max-width: 899px)').matches) setTimeout(() => hoyEl.scrollIntoView({ block: 'start', behavior: 'instant' in document.documentElement.style ? 'instant' : 'auto' }), 60);
+  cambiaVista(vista);
 }
 
 async function poster() {
@@ -107,6 +140,7 @@ async function comparte() {
   try { await navigator.clipboard.writeText(url); $('agComparte').textContent = 'Liga copiada'; setTimeout(() => { $('agComparte').textContent = 'Compartir liga'; }, 1800); } catch (e) {}
 }
 
+document.querySelectorAll('.ag-vistas [data-vista]').forEach((b) => b.addEventListener('click', () => cambiaVista(b.dataset.vista)));
 $('agPrev').addEventListener('click', () => { mes = mesVecino(mes, -1); carga(); });
 $('agNext').addEventListener('click', () => { mes = mesVecino(mes, 1); carga(); });
 $('agPoster').addEventListener('click', poster);

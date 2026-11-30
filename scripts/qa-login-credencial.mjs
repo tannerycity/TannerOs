@@ -6,7 +6,7 @@
 // servidor, y el mensaje viejo ("contraseña incorrecta") mandaba a la persona
 // a resetear una contraseña que estaba bien.
 import assert from 'node:assert/strict';
-import {credencialACorreo, esCorreo, mensajeDeCredencialRechazada, DOMINIO_INTERNO}
+import {credencialACorreo, esCorreo, esTelefono, mensajeDeCredencialRechazada, DOMINIO_INTERNO}
   from '../v2/login-credencial.js';
 
 let fallos = 0, corridas = 0;
@@ -52,6 +52,19 @@ prueba('NO revela si la cuenta existe: mismo texto para cualquier usuario', () =
   const a = mensajeDeCredencialRechazada('brandon').replace('brandon', 'X');
   const b = mensajeDeCredencialRechazada('xyz_no_existe').replace('xyz_no_existe', 'X');
   assert.equal(a, b, 'el mensaje no puede delatar qué usuarios existen');
+});
+
+// 30/11/2026 (h109): el staff entra con su teléfono.
+prueba('esTelefono reconoce teléfonos escritos de cualquier forma', () => {
+  for (const t of ['4776314250', '477 631 4250', '(477) 631-4250', '+52 477 631 4250']) assert.equal(esTelefono(t), true, t);
+});
+prueba('esTelefono no confunde usuarios, correos ni números cortos', () => {
+  for (const t of ['checo2097', 'brandon', 'a@b.com', '12345', '']) assert.equal(esTelefono(t), false, t);
+});
+prueba('con teléfono, el mensaje no delata si ese número tiene cuenta', () => {
+  assert.equal(mensajeDeCredencialRechazada('4776314250'), mensajeDeCredencialRechazada('5550000000'));
+  assert.ok(/teléfono/.test(mensajeDeCredencialRechazada('477 631 4250')));
+  assert.ok(!/correo completo/.test(mensajeDeCredencialRechazada('4776314250')), 'no le pide un correo a quien puso su teléfono');
 });
 
 prueba('esCorreo distingue usuario de correo', () => {

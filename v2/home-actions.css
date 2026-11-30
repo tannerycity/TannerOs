@@ -6,3 +6,54 @@
 .tos-ver-todos:focus-visible{outline:2px solid #087d8e;outline-offset:2px}
 .tos-list-row.hoy{box-shadow:inset 3px 0 0 var(--tos-gold,#c9a646)}
 .tos-list-row.hoy strong{color:#07191e}
+
+/* Hoy te toca estilo Apple (30/11/2026): resumen con barra, lista agrupada
+   iOS con icono por área y número a la derecha, y la cobranza con su anillo.
+   Sólo colores que ya usa el sistema. */
+#attentionList.hoy{display:grid;grid-template-columns:1fr;gap:14px}
+.hoy-resumen{display:grid;gap:10px;padding:16px 18px;border-radius:20px;background:#f7f9f8}
+.hoy-resumen-num{display:flex;align-items:baseline;gap:8px}
+.hoy-resumen-num strong{font-size:34px;line-height:1;font-weight:800;color:#10252b;font-variant-numeric:tabular-nums}
+.hoy-resumen-num span{font-size:15px;font-weight:700;color:#5f7076}
+.hoy-barra{display:flex;gap:3px;height:10px;border-radius:999px;overflow:hidden;background:#eef2f1}
+.hoy-barra i{display:block;width:0;height:100%;border-radius:999px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.hoy-entra .hoy-barra i{width:var(--w)}
+.hoy-barra i.critical,.hoy-leyenda i.critical{background:#a32920}
+.hoy-barra i.attention,.hoy-leyenda i.attention{background:#b8a464}
+.hoy-barra i.info,.hoy-leyenda i.info{background:#0b3d4a}
+.hoy-leyenda{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;font-weight:700;color:#31525c}
+.hoy-leyenda span{display:inline-flex;align-items:center;gap:6px}
+.hoy-leyenda i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.hoy-grupo{border:1px solid #e4ebe9;border-radius:20px;background:#fff;overflow:hidden}
+#attentionList.hoy .tos-action-alert{grid-template-columns:auto minmax(0,1fr) auto;gap:14px;min-height:0;padding:14px 16px;border:0;border-radius:0;background:#fff;position:relative}
+#attentionList.hoy .tos-action-alert+.tos-action-alert::before,#attentionList.hoy .tos-action-alert+.hoy-mas::before{content:"";position:absolute;top:0;left:66px;right:0;border-top:1px solid #e4ebe9}
+#attentionList.hoy .tos-action-alert:hover,#attentionList.hoy .tos-action-alert:active{background:#f7f9f8}
+#attentionList.hoy .tos-action-alert b{font-size:16px;font-weight:700;color:#10252b;line-height:1.25}
+#attentionList.hoy .tos-action-alert small{margin-top:3px;font-size:13px;color:#5f7076;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hoy-ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:#eef2f1;color:#0b3d4a}
+.hoy-ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tos-action-alert.critical .hoy-ic{background:#fdecea;color:#a32920}
+.tos-action-alert.attention .hoy-ic{background:#f2e6bd;color:#765719}
+.hoy-der{display:inline-flex;align-items:center;gap:6px}
+.hoy-der strong{font-size:17px;font-weight:700;color:#5f7076;font-variant-numeric:tabular-nums}
+.tos-action-alert.critical .hoy-der strong{color:#a32920}
+.hoy-chev{width:18px;height:18px;fill:none;stroke:#7a8a8e;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tos-ver-todos.hoy-mas{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:50px;margin:0;border:0;border-radius:0;background:#fff;color:#087d8e;font-size:15px;font-weight:700}
+.tos-ver-todos.hoy-mas svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tos-ver-todos.hoy-mas:hover{background:#f7f9f8}
+.hoy-cobranza{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;padding:16px 18px;border:1px solid #e4ebe9;border-radius:20px;background:#fff;color:inherit;text-decoration:none;transition:transform .15s ease,box-shadow .2s ease}
+.hoy-cobranza:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(7,25,30,.08)}
+@property --hoyp{syntax:'<number>';inherits:false;initial-value:0}
+.hoy-anillo{--p:0;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#0b3d4a calc(var(--hoyp) * 1%),#eef2f1 0);transition:--hoyp 1.1s cubic-bezier(.2,.8,.2,1);position:relative}
+.hoy-entra .hoy-anillo{--hoyp:var(--p)}
+.hoy-anillo::before{content:"";position:absolute;inset:7px;border-radius:50%;background:#fff}
+.hoy-anillo b{position:relative;font-size:14px;color:#10252b}
+.hoy-cob-txt{display:grid;gap:2px;min-width:0}
+.hoy-cob-txt small{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#7a8a8e}
+.hoy-cob-txt b{font-size:16px;color:#10252b}
+.hoy-cob-txt em{font-style:normal;font-size:13px;font-weight:700;color:#087d8e}
+#attentionList.hoy .hoy-vacio{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px;min-height:0;border:1px solid #e4ebe9;border-radius:20px;background:#fff}
+#attentionList.hoy .hoy-vacio b{margin:0}
+.hoy-vacio .hoy-ic{background:#e2f1e6;color:#08713a}
+@media (prefers-reduced-motion:reduce){.hoy-barra i,.hoy-anillo{transition:none}}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}

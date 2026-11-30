@@ -226,6 +226,13 @@ revisa('[catálogo] y dice que ya se cobra', /Se cobra/.test(await adm.innerText
 await adm.click('.cat-hub [data-ver="codigos"]');
 await adm.waitForSelector('.codigo', { timeout: 3000 });
 const card = await adm.innerText('.codigo');
+// Kit para compartir (30/11/2026): la historia de Instagram y el PDF del cupón.
+await adm.click('.codigo [data-cd-acc="kit"]');
+await adm.waitForSelector('.kit-vista img:not([hidden])', { timeout: 8000 });
+revisa('[kit] el código activo abre su historia para compartir, con PDF e imagen', await adm.isVisible('.kit-hoja [data-kit="pdf"]') && await adm.isVisible('.kit-hoja [data-kit="png"]') && !(await adm.isDisabled('.kit-hoja [data-kit="compartir"]')));
+revisa('[kit] la historia mide 1080 × 1920', await adm.$eval('.kit-vista img', i => i.naturalWidth === 1080 && i.naturalHeight === 1920));
+await adm.click('.kit-hoja [data-cierra]');
+await adm.waitForTimeout(350);
 revisa('[códigos] la tarjeta dice qué hace, del embajador y lo que se le debe', /CURTI10/.test(card) && /10% de descuento/.test(card) && /Curti/.test(card) && /\$85/.test(card), card);
 revisa('[códigos] sin permiso de Finanzas no aparece "Pagar premio"', !(await adm.$('[data-cd-acc="pagar"]')));
 await adm.click('#nuevoCodigo');

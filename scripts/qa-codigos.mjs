@@ -12,7 +12,7 @@ const revisa = (nombre, ok, detalle) => { corridas++; if (!ok) { fallos++; conso
 
 /* ---- Escribirlo ---- */
 revisa('se escribe como sea y se lee en mayúsculas sin espacios', normalizaCodigo(' curti brother ') === 'CURTIBROTHER');
-revisa('de 3 a 20 letras o números', codigoValido('ab1') && codigoValido('CURTIBROTHER') && !codigoValido('AB') && !codigoValido('X'.repeat(21)));
+revisa('de 5 a 20 letras o números (h107: uno de 3 se adivina)', codigoValido('park1') && codigoValido('CURTIBROTHER') && !codigoValido('AB1') && !codigoValido('ABCD') && !codigoValido('X'.repeat(21)));
 revisa('sin acentos ni signos', !codigoValido('NIÑO10') && !codigoValido('PARK-26'));
 
 /* ---- Lo que descuenta (igual que el servidor) ---- */

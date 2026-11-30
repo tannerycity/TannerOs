@@ -5,6 +5,7 @@ const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publi
 import { getSignedPhotoUrl, getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { ESCALA_NINOS, ESCALA_ADULTOS, ESCALA_CLUB, TALLA_UNICA, CATEGORIAS, categoriaCanonica, ordenaTallas, textoHasta, aceptaPersonalizacion } from '/v2/tienda.js';
 import { margenesDe, mezclaDeVentas, margenPonderado } from '/v2/catalogo/costos.js';
+import { abreKit } from '/v2/catalogo/kit-cupon.js';
 import { normalizaCodigo, revisaCodigo, ESTADOS as ESTADOS_CODIGO, ligaDeCompra, ligaDelEmbajador, mensajeEmbajador } from '/v2/codigos.js';
 import { textoDestino } from '/pedido/banners.js';
 import { CATEGORIAS_TIENDA, categoriaDe } from '/pedido/catalogo.js';
@@ -1023,6 +1024,7 @@ function renderCodigos(){
       <div class="codigo-nums"><span><b>${st.uses||0}</b>${(st.uses||0)===1?'uso':'usos'}${c.maxUses?` de ${c.maxUses}`:''}</span><span><b>${money.format(Number(st.sold||0))}</b>vendido</span>
         ${premio?`<span class="${Number(st.rewardOwed||0)>0?'debe':''}"><b>${money.format(Number(st.rewardOwed||0))}</b>se le debe</span>`:`<span><b>${money.format(Number(st.discountGiven||0))}</b>descontado</span>`}</div>
       <div class="codigo-acc">
+        ${c.estado==='activo'?'<button type="button" class="codigo-kit" data-cd-acc="kit">Kit para compartir</button>':''}
         ${c.ambassadorName||c.ambassadorPhone?'<button type="button" data-cd-acc="enviar">Mandar al embajador</button>':''}
         <button type="button" data-cd-acc="liga">Copiar liga de compra</button>
         ${codigos.canPay&&premio&&(Number(st.rewardOwed||0)>0||(c.payouts||[]).length)?'<button type="button" data-cd-acc="pagar">Pagar premio</button>':''}
@@ -1091,6 +1093,10 @@ $('cdGuardar')?.addEventListener('click',async()=>{
   try{
     await rpc('v2_save_store_code',{organization_id:ctx.organization_id,store_code});
     await load();closeDrawerFn();ver='codigos';pintaCabecera();
+    // Recién creado, sale el kit para compartir: crear y mandar en un solo paso.
+    const nuevo=!store_code.id&&codigos.codes.find(x=>x.code===store_code.code&&x.estado==='activo');
+    if(nuevo){const compra=ligaDeCompra(location.origin,nuevo.code),ventas=ligaDelEmbajador(location.origin,nuevo.shareToken);
+      abreKit(nuevo,{club:ctx.organization_name||'el club',liga:compra,texto:mensajeEmbajador(nuevo,{compra,ventas,club:ctx.organization_name||'el club',fmt:n=>money.format(n)})});}
   }catch(e){drawerMsg(e.message||'No se pudo guardar el código.');}
   finally{btn.disabled=false;}
 });
@@ -1134,6 +1140,8 @@ $('codigosLista')?.addEventListener('click',async e=>{
   if(acc==='editar')return abreCodigo(c);
   if(acc==='pagar')return abrePago(c);
   if(acc==='liga')return copia(compra,b);
+  // Kit para compartir (30/11/2026): la historia de Instagram y el PDF del cupón.
+  if(acc==='kit')return abreKit(c,{club:ctx.organization_name||'el club',liga:compra,texto:mensajeEmbajador(c,{compra,ventas,club:ctx.organization_name||'el club',fmt:n=>money.format(n)})});
   if(acc==='enviar'){
     const texto=mensajeEmbajador(c,{compra,ventas,club:ctx.organization_name||'el club',fmt:n=>money.format(n)});
     const tel=String(c.ambassadorPhone||'').replace(/\D/g,'');

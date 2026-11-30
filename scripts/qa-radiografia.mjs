@@ -1,7 +1,7 @@
 /* RADIOGRAFÍA DEL CLUB (29/11/2026) sin navegador: los números que salen de la
  * lista de jugadores. Presidencia: "una radiografía de tu club... cantidad de
  * niños, niños y niñas, edades... no de dinero". */
-import { calculaRadiografia, edadEn, semanasAsistencia } from '../v2/radiografia.js';
+import { calculaRadiografia, edadEn, semanasAsistencia, agrupaPeriodo } from '../v2/radiografia.js';
 
 let fallos = 0, casos = 0;
 const ok = (n, c, d) => { casos++; if (!c) { fallos++; console.error(' - ' + n + (d ? '\n   ' + JSON.stringify(d) : '')); } };
@@ -29,5 +29,17 @@ ok('sin jugadores no truena', calculaRadiografia([], '2026-11-29').total === 0 &
 const s = semanasAsistencia([{ semana: '2026-11-16', presentes: 0, total: 0 }, { semana: '2026-11-23', presentes: 40, total: 72 }]);
 ok('semana sin lista: sin %, no 0%', s[0].pct === null && s[1].pct === 56, s);
 
+// 30/11/2026 (h107): por mes, trimestre o año.
+const AB = ['2025-11', '2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11']
+  .map((mes, i) => ({ mes, altas: i < 7 ? 0 : [7, 43, 30, 7, 9, 3][i - 7], bajas: i < 7 ? 0 : [0, 0, 1, 11, 5, 4][i - 7], sinEmpezar: mes === '2026-07' ? 60 : mes === '2026-08' ? 22 : 0 }));
+const C = ['altas', 'bajas', 'sinEmpezar'];
+const pm = agrupaPeriodo(AB, 'mes', C), pt = agrupaPeriodo(AB, 'trimestre', C), pa = agrupaPeriodo(AB, 'anio', C);
+ok('periodos: los meses vacíos de antes de que hubiera datos no salen', pm.length === 6 && pm[0].etiqueta === 'Jun 26' && pm[0].corta === 'J', pm.map((g) => g.etiqueta));
+ok('periodos: trimestres suman sus meses', JSON.stringify(pt.map((g) => [g.etiqueta, g.altas, g.bajas, g.sinEmpezar])) === '[["T2 2026",7,0,0],["T3 2026",80,12,82],["T4 2026",12,9,0]]', pt);
+ok('periodos: el año suma todo', pa.length === 1 && pa[0].etiqueta === '2026' && pa[0].altas === 99 && pa[0].bajas === 21, pa);
+const largo = Array.from({ length: 30 }, (_, i) => ({ mes: `${2024 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`, altas: 1 }));
+ok('periodos: tope de 12 meses y 8 trimestres; años todos', agrupaPeriodo(largo, 'mes', ['altas']).length === 12 && agrupaPeriodo(largo, 'trimestre', ['altas']).length === 8 && agrupaPeriodo(largo, 'anio', ['altas']).length === 3);
+ok('periodos: sin datos no truena', agrupaPeriodo(null, 'mes', ['altas']).length === 0 && agrupaPeriodo([{ mes: '2026-11', altas: 0 }], 'trimestre', ['altas']).length === 1);
+
 if (fallos) { console.error(`Radiografía QA: ${fallos} de ${casos} fallaron`); process.exit(1); }
-console.log(`Radiografía QA OK · ${casos} casos: activos, niños y niñas, edades, categorías, porteros, escuelas, expedientes y asistencia sin ceros inventados`);
+console.log(`Radiografía QA OK · ${casos} casos: activos, niños y niñas, edades, categorías, porteros, escuelas, expedientes, asistencia sin ceros inventados y periodos (mes, trimestre, año)`);

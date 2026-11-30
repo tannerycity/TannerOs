@@ -202,7 +202,8 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
     { id: 'j2', first_name: 'Dos', last_name: 'B', status: 'active', sex: 'F', birth_date: lejos(6), category: 'T6', player_position: 'Medio', school: 'Colegio Sol', docs_missing: 1, image_consent: false, has_guardian_email: true },
     { id: 'j3', first_name: 'Tres', last_name: 'C', status: 'active', sex: 'M', birth_date: lejos(9), category: 'T10', player_position: 'Defensa', school: 'Instituto Luna', docs_missing: 0, image_consent: true, has_guardian_email: false }];
   const rx = { staff: 14, fichajes: { enProceso: 45, nuevos30d: 14, convertidos30d: 8 },
-    altasBajas: [{ mes: '2026-10', altas: 9, bajas: 5 }, { mes: '2026-11', altas: 3, bajas: 4 }],
+    altasBajas: [{ mes: '2026-06', altas: 0, bajas: 0, sinEmpezar: 0 }, { mes: '2026-07', altas: 0, bajas: 0, sinEmpezar: 60 }, { mes: '2026-08', altas: 0, bajas: 0, sinEmpezar: 0 }, { mes: '2026-09', altas: 0, bajas: 0, sinEmpezar: 0 }, { mes: '2026-10', altas: 9, bajas: 5, sinEmpezar: 0 }, { mes: '2026-11', altas: 3, bajas: 4, sinEmpezar: 0 }],
+    asistenciaMeses: [{ mes: '2026-09', presentes: 126, total: 192 }, { mes: '2026-10', presentes: 123, total: 158 }, { mes: '2026-11', presentes: 169, total: 271 }],
     asistenciaSemanas: [{ semana: '2026-11-16', presentes: 0, total: 0 }, { semana: '2026-11-23', presentes: 40, total: 72 }],
     asistenciaCategoria: [{ categoria: 'T10', presentes: 78, total: 127 }] };
   const p = await abre('Presidencia', { extra: { v2_action_center: centro, __agenda: true, v2_players: jugadores, v2_club_radiografia: rx }, navMas: [['calendario', true], ['utileria', true], ['metricas', true]] });
@@ -237,6 +238,23 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   revisa('[Radiografía] la semana sin lista no se pinta como 0%', await p.$eval('#radiografia .rx-col.vacia', (b) => /no se pasó lista/.test(b.dataset.rxDice)).catch(() => false));
   revisa('[Radiografía] altas y bajas, fichajes, expedientes y escuelas', /\+12 altas/.test(rxTxt) && /−9 bajas/.test(rxTxt) && /45\s*en proceso/.test(rxTxt) && /67%\s*documentos completos/.test(rxTxt) && /Colegio Sol2/.test(rxTxt), rxTxt.slice(300, 900));
   revisa('[Radiografía] sin dinero', !/\$\s?\d/.test(rxTxt));
+  // 30/11/2026 (h107): "sobre todo altas, ¿por qué se ve tanto?" y "por mes, trimestre o anual".
+  revisa('[Radiografía] los registros que nunca empezaron se dicen aparte', /Otros 60 se registraron y nunca vinieron/.test(rxTxt), rxTxt.slice(500, 1100));
+  const etiquetasAB = () => p.$$eval('[data-rx-tarjeta="altas"] .rx-ab-mes small', (x) => x.map((e) => e.textContent).join(','));
+  revisa('[Radiografía] altas por mes: desde el primer mes con datos', await etiquetasAB() === 'J,A,S,O,N', await etiquetasAB());
+  await p.click('[data-rx-periodo="altas:trimestre"]');
+  revisa('[Radiografía] altas por trimestre', await etiquetasAB() === 'T3,T4' && /\+12 altas/.test(await p.textContent('[data-rx-tarjeta="altas"]')) && await p.$eval('[data-rx-periodo="altas:trimestre"]', (b) => b.getAttribute('aria-pressed')) === 'true', await etiquetasAB());
+  await p.click('[data-rx-tarjeta="altas"] .rx-ab-mes:last-of-type');
+  revisa('[Radiografía] tocar un trimestre dice su número y el selector sigue marcado', /T4 2026: 12 altas y 9 bajas/.test(await p.textContent('[data-rx-tarjeta="altas"] .rx-dice')) && await p.$eval('[data-rx-periodo="altas:trimestre"]', (b) => b.getAttribute('aria-pressed')) === 'true');
+  await p.click('[data-rx-periodo="altas:anio"]');
+  revisa('[Radiografía] altas por año', await etiquetasAB() === '2026');
+  const colsAs = () => p.$$eval('[data-rx-tarjeta="asistencia"] .rx-col small', (x) => x.map((e) => e.textContent).join(','));
+  revisa('[Radiografía] asistencia: por semana de entrada', (await colsAs()).split(',').length === 2);
+  await p.click('[data-rx-periodo="asistencia:mes"]');
+  revisa('[Radiografía] asistencia por mes', await colsAs() === 'S,O,N', await colsAs());
+  await p.click('[data-rx-tarjeta="asistencia"] .rx-col:last-of-type');
+  revisa('[Radiografía] tocar un mes de asistencia dice su %', /Nov 26: 62% · 169 de 271/.test(await p.textContent('[data-rx-tarjeta="asistencia"] .rx-dice')));
+  revisa('[Radiografía] el selector cabe en su tarjeta', await p.$$eval('#radiografia .rx-seg', (xs) => xs.every((x) => x.getBoundingClientRect().right <= x.closest('.rx-card').getBoundingClientRect().right + 0.5)));
   if (process.env.SHOTS) await p.waitForTimeout(1300), await (await p.$('#radiografia')).screenshot({ path: `${process.env.SHOTS}/radiografia-cel.png` });
   revisa('[Radiografía] los números de abajo no se repiten', await p.$eval('#homeKpis', (e) => e.classList.contains('hidden')));
   const accesos = await p.$$eval('#quickActions a', xs => xs.map(x => x.textContent.trim()));

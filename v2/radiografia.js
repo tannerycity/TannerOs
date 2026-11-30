@@ -7,6 +7,10 @@
  * fichajes vienen de v2_club_radiografia (h105). Si h105 no está, esas
  * tarjetas no salen y lo demás sí. Sólo conteos: ningún nombre.
  * Todo lo que es barra se puede tocar y dice su número.
+ * 30/11/2026 (h107): altas y bajas y asistencia se ven por mes, trimestre o
+ * año ("todo lo que se pueda ver por mes, trimestre o anual"); las altas son
+ * sólo las de quien de verdad empezó, y los registros que nunca vinieron se
+ * dicen aparte.
  * calculaRadiografia() no toca la pantalla: se prueba con node. */
 
 const MES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
@@ -62,6 +66,64 @@ export const semanasAsistencia = (rows) => (rows || []).map((r) => ({ semana: r.
 const etiquetaSemana = (iso) => { const [, m, d] = String(iso).split('-').map(Number); return d + ' ' + MES[m - 1].toLowerCase(); };
 const etiquetaMes = (ym) => { const [, m] = String(ym).split('-').map(Number); return MES[m - 1]; };
 
+/* Agrupa filas por mes ({mes:'YYYY-MM', ...}) en meses, trimestres o años,
+   sumando los campos. Se quitan los periodos vacíos del principio (antes de que
+   hubiera datos) y se queda con los últimos 12 meses, 8 trimestres o todos los
+   años. */
+export const UNIDADES = { mes: 'Mes', trimestre: 'Trimestre', anio: 'Año' };
+export function agrupaPeriodo(filas, unidad, campos) {
+  const tope = { mes: 12, trimestre: 8, anio: 99 }[unidad] || 12;
+  const grupos = new Map();
+  for (const f of filas || []) {
+    const [a, m] = String(f.mes || '').split('-').map(Number);
+    if (!a || !m) continue;
+    const t = Math.ceil(m / 3);
+    const clave = unidad === 'anio' ? String(a) : unidad === 'trimestre' ? a + '-T' + t : a + '-' + String(m).padStart(2, '0');
+    const etiqueta = unidad === 'anio' ? String(a) : unidad === 'trimestre' ? 'T' + t + ' ' + a : MES[m - 1] + ' ' + String(a).slice(2);
+    const corta = unidad === 'anio' ? String(a) : unidad === 'trimestre' ? 'T' + t : MES[m - 1].slice(0, 1);
+    if (!grupos.has(clave)) grupos.set(clave, Object.assign({ clave, etiqueta, corta }, ...campos.map((c) => ({ [c]: 0 }))));
+    const g = grupos.get(clave);
+    for (const c of campos) g[c] += Number(f[c] || 0);
+  }
+  let xs = [...grupos.values()].sort((x, y) => (x.clave < y.clave ? -1 : 1));
+  const primero = xs.findIndex((g) => campos.some((c) => g[c] > 0));
+  xs = primero < 0 ? xs.slice(-1) : xs.slice(primero);
+  return xs.slice(-tope);
+}
+const DE_UNIDAD = { mes: 'Por mes', trimestre: 'Por trimestre', anio: 'Por año', semana: 'Por semana' };
+const periodoGuardado = (k, def, validas) => { try { const v = localStorage.getItem('tos-rx-' + k); return validas.includes(v) ? v : def; } catch { return def; } };
+const guardaPeriodo = (k, v) => { try { localStorage.setItem('tos-rx-' + k, v); } catch { /* sin almacenamiento */ } };
+function segmentos(tarjeta, opciones, actual) {
+  return '<div class="rx-seg" role="group" aria-label="Ver por">' + opciones.map((o) => '<button type="button" data-rx-periodo="' + tarjeta + ':' + o + '" aria-pressed="' + (o === actual) + '">' + esc(o === 'semana' ? 'Semana' : UNIDADES[o]) + '</button>').join('') + '</div>';
+}
+
+function tarjetaAltas(ab, unidad) {
+  const g = agrupaPeriodo(ab, unidad, ['altas', 'bajas', 'sinEmpezar']);
+  const max = Math.max(1, ...g.flatMap((m) => [m.altas, m.bajas]));
+  const altas = g.reduce((s, m) => s + m.altas, 0), bajas = g.reduce((s, m) => s + m.bajas, 0), sinEmpezar = g.reduce((s, m) => s + m.sinEmpezar, 0);
+  const nombre = { mes: 'un mes', trimestre: 'un trimestre', anio: 'un año' }[unidad];
+  return '<header><span class="rx-eyebrow">' + DE_UNIDAD[unidad] + '</span><h3>Altas y bajas</h3></header>' + segmentos('altas', ['mes', 'trimestre', 'anio'], unidad) +
+    '<div class="rx-ab-resumen"><span class="alta">+' + num(altas) + ' <small>altas</small></span><span class="baja">−' + num(bajas) + ' <small>bajas</small></span></div><div class="rx-ab" data-n="' + g.length + '">' +
+    g.map((m, i) => '<button type="button" class="rx-ab-mes" style="--i:' + i + '" data-rx-dice="' + esc(m.etiqueta + ': ' + m.altas + (m.altas === 1 ? ' alta y ' : ' altas y ') + m.bajas + (m.bajas === 1 ? ' baja' : ' bajas') + (m.sinEmpezar ? ' · ' + m.sinEmpezar + (m.sinEmpezar === 1 ? ' registro que nunca empezó' : ' registros que nunca empezaron') : '')) + '"><span class="arriba"><i style="--h:' + Math.round((m.altas / max) * 100) + '%"></i></span><span class="abajo"><i style="--h:' + Math.round((m.bajas / max) * 100) + '%"></i></span><small>' + esc(m.corta) + '</small></button>').join('') +
+    '</div>' + (sinEmpezar ? '<p class="rx-nota">Sólo cuenta a quien de verdad empezó. Otros ' + num(sinEmpezar) + (sinEmpezar === 1 ? ' se registró y nunca vino.' : ' se registraron y nunca vinieron.') + '</p>' : '') +
+    '<p class="rx-dice" aria-live="polite">Arriba las altas, abajo las bajas. Toca ' + nombre + '.</p>';
+}
+
+function tarjetaAsistencia(rx, asist, unidad) {
+  const cat = (rx?.asistenciaCategoria || []).map((c) => ({ nombre: c.categoria, pct: pctDe(Number(c.presentes || 0), Number(c.total || 0)) })).filter((c) => c.pct != null);
+  const hayMeses = Array.isArray(rx?.asistenciaMeses) && rx.asistenciaMeses.length;
+  const cols = unidad === 'semana' || !hayMeses
+    ? semanasAsistencia(rx?.asistenciaSemanas).map((s) => ({ corta: etiquetaSemana(s.semana).split(' ')[0], dice: 'Semana del ' + etiquetaSemana(s.semana), pct: s.pct, presentes: s.presentes, total: s.total }))
+    : agrupaPeriodo(rx.asistenciaMeses, unidad, ['presentes', 'total']).map((g) => ({ corta: g.corta, dice: g.etiqueta, pct: pctDe(g.presentes, g.total), presentes: g.presentes, total: g.total }));
+  const nombre = { semana: 'Cada columna es una semana', mes: 'Cada columna es un mes', trimestre: 'Cada columna es un trimestre', anio: 'Cada columna es un año' }[unidad];
+  return '<header><span class="rx-eyebrow">' + (hayMeses ? DE_UNIDAD[unidad] : 'Entrenamientos') + '</span><h3>Asistencia</h3></header>' +
+    (hayMeses ? segmentos('asistencia', ['semana', 'mes', 'trimestre', 'anio'], unidad) : '') +
+    '<div class="rx-asist">' + anillo(asist != null ? Math.round(asist) : null, 'últimos 30 días') +
+    (cols.length ? '<div class="rx-columnas semanas">' + cols.map((s, i) => '<button type="button" class="rx-col' + (s.pct == null ? ' vacia' : '') + '" style="--i:' + i + '" data-rx-dice="' + esc(s.dice + ': ' + (s.pct == null ? 'no se pasó lista' : s.pct + '% · ' + num(s.presentes) + ' de ' + num(s.total))) + '"><span class="rx-col-barra"><i style="--h:' + (s.pct ?? 0) + '%"></i></span><small>' + esc(s.corta) + '</small></button>').join('') + '</div>' : '') + '</div>' +
+    (cat.length ? '<div class="rx-barras pct">' + cat.map((c, i) => '<div class="rx-fila" style="--i:' + i + '"><b>' + esc(c.nombre) + '</b><span class="rx-carril"><i class="m" style="--w:' + c.pct + '%"></i></span><strong>' + c.pct + '%</strong></div>').join('') + '</div>' : '') +
+    '<p class="rx-dice" aria-live="polite">' + nombre + '. Toca para ver cuántos llegaron.</p>';
+}
+
 function anillo(p, txt) {
   return '<div class="rx-anillo-box"><div class="rx-anillo" style="--p:' + (p ?? 0) + '"><span><b>' + (p == null ? '—' : p + '%') + '</b></span></div><small>' + esc(txt) + '</small></div>';
 }
@@ -76,7 +138,8 @@ export function pintaRadiografia(el, { players, executive, rx, hoyIso, nombreClu
   const maxEdad = Math.max(1, ...r.edades.map((e) => e.n));
   const sem = semanasAsistencia(rx?.asistenciaSemanas);
   const ab = Array.isArray(rx?.altasBajas) ? rx.altasBajas : [];
-  const maxAB = Math.max(1, ...ab.flatMap((m) => [Number(m.altas || 0), Number(m.bajas || 0)]));
+  const uAsist = periodoGuardado('asistencia', 'semana', ['semana', 'mes', 'trimestre', 'anio']);
+  const uAltas = periodoGuardado('altas', 'mes', ['mes', 'trimestre', 'anio']);
   const tarjetas = [];
 
   tarjetas.push('<article class="rx-card rx-hero"><div class="rx-hero-num"><span class="rx-eyebrow">Tanners activos</span><strong data-rx-cuenta="' + r.total + '">' + num(r.total) + '</strong></div>' +
@@ -96,21 +159,9 @@ export function pintaRadiografia(el, { players, executive, rx, hoyIso, nombreClu
     r.edades.map((e, i) => '<button type="button" class="rx-col" style="--i:' + i + '" data-rx-dice="' + esc(e.n + (e.n === 1 ? ' Tanner de ' : ' Tanners de ') + e.edad + ' años') + '"><span class="rx-col-barra"><i style="--h:' + Math.round((e.n / maxEdad) * 100) + '%"></i></span><small>' + e.edad + '</small></button>').join('') +
     '</div><p class="rx-dice" aria-live="polite">Años cumplidos. Toca una columna.</p></article>');
 
-  if (sem.length || asist != null) {
-    const cat = (rx?.asistenciaCategoria || []).map((c) => ({ nombre: c.categoria, pct: pctDe(Number(c.presentes || 0), Number(c.total || 0)) })).filter((c) => c.pct != null);
-    tarjetas.push('<article class="rx-card"><header><span class="rx-eyebrow">Entrenamientos</span><h3>Asistencia</h3></header><div class="rx-asist">' + anillo(asist != null ? Math.round(asist) : null, 'últimos 30 días') +
-      (sem.length ? '<div class="rx-columnas semanas">' + sem.map((s, i) => '<button type="button" class="rx-col' + (s.pct == null ? ' vacia' : '') + '" style="--i:' + i + '" data-rx-dice="' + esc('Semana del ' + etiquetaSemana(s.semana) + ': ' + (s.pct == null ? 'no se pasó lista' : s.pct + '% · ' + s.presentes + ' de ' + s.total)) + '"><span class="rx-col-barra"><i style="--h:' + (s.pct ?? 0) + '%"></i></span><small>' + esc(etiquetaSemana(s.semana).split(' ')[0]) + '</small></button>').join('') + '</div>' : '') + '</div>' +
-      (cat.length ? '<div class="rx-barras pct">' + cat.map((c, i) => '<div class="rx-fila" style="--i:' + i + '"><b>' + esc(c.nombre) + '</b><span class="rx-carril"><i class="m" style="--w:' + c.pct + '%"></i></span><strong>' + c.pct + '%</strong></div>').join('') + '</div>' : '') +
-      '<p class="rx-dice" aria-live="polite">Cada columna es una semana. Toca para ver cuántos llegaron.</p></article>');
-  }
+  if (sem.length || asist != null) tarjetas.push('<article class="rx-card" data-rx-tarjeta="asistencia">' + tarjetaAsistencia(rx, asist, uAsist) + '</article>');
 
-  if (ab.length) {
-    const altas = ab.reduce((s, m) => s + Number(m.altas || 0), 0), bajas = ab.reduce((s, m) => s + Number(m.bajas || 0), 0);
-    tarjetas.push('<article class="rx-card"><header><span class="rx-eyebrow">Últimos 12 meses</span><h3>Altas y bajas</h3></header>' +
-      '<div class="rx-ab-resumen"><span class="alta">+' + num(altas) + ' <small>altas</small></span><span class="baja">−' + num(bajas) + ' <small>bajas</small></span></div><div class="rx-ab">' +
-      ab.map((m, i) => '<button type="button" class="rx-ab-mes" style="--i:' + i + '" data-rx-dice="' + esc(etiquetaMes(m.mes) + ' ' + String(m.mes).slice(2, 4) + ': ' + m.altas + ' altas y ' + m.bajas + ' bajas') + '"><span class="arriba"><i style="--h:' + Math.round((Number(m.altas || 0) / maxAB) * 100) + '%"></i></span><span class="abajo"><i style="--h:' + Math.round((Number(m.bajas || 0) / maxAB) * 100) + '%"></i></span><small>' + esc(etiquetaMes(m.mes).slice(0, 1)) + '</small></button>').join('') +
-      '</div><p class="rx-dice" aria-live="polite">Arriba las altas, abajo las bajas. Toca un mes.</p></article>');
-  }
+  if (ab.length) tarjetas.push('<article class="rx-card" data-rx-tarjeta="altas">' + tarjetaAltas(ab, uAltas) + '</article>');
 
   if (rx?.fichajes) tarjetas.push('<a class="rx-card rx-liga" href="/prospectos/"><header><span class="rx-eyebrow">Captación</span><h3>Fichajes</h3></header><div class="rx-tres">' +
     mini(num(rx.fichajes.enProceso || 0), 'en proceso') + mini(num(rx.fichajes.nuevos30d || 0), 'nuevos en 30 días') + mini(num(rx.fichajes.convertidos30d || 0), 'ya son Tanners (30 días)') + '</div><em>Abrir Fichajes</em></a>');
@@ -123,12 +174,24 @@ export function pintaRadiografia(el, { players, executive, rx, hoyIso, nombreClu
 
   el.innerHTML = '<header class="rx-head"><span class="rx-eyebrow">El club hoy</span><h2>Radiografía de ' + esc(nombreClub || 'tu club') + '</h2></header><div class="rx-grid">' + tarjetas.join('') + '</div>';
   el.classList.remove('hidden');
+  el._rxDatos = { rx, asist };
   if (!el.dataset.rxListo) {
     el.dataset.rxListo = '1';
     el.addEventListener('click', (e) => {
+      const seg = e.target.closest('[data-rx-periodo]');
+      if (seg) {
+        const [tarjeta, unidad] = seg.dataset.rxPeriodo.split(':');
+        const card = seg.closest('.rx-card'), d = el._rxDatos || {};
+        guardaPeriodo(tarjeta, unidad);
+        card.innerHTML = tarjeta === 'altas' ? tarjetaAltas(d.rx?.altasBajas || [], unidad) : tarjetaAsistencia(d.rx, d.asist, unidad);
+        // Las barras vuelven a crecer desde abajo.
+        card.classList.add('rx-crece'); void card.offsetWidth; card.classList.remove('rx-crece');
+        card.querySelector('[data-rx-periodo="' + tarjeta + ':' + unidad + '"]')?.focus();
+        return;
+      }
       const b = e.target.closest('[data-rx-dice]'); if (!b) return;
       const card = b.closest('.rx-card');
-      card.querySelectorAll('[aria-pressed="true"]').forEach((x) => x.setAttribute('aria-pressed', 'false'));
+      card.querySelectorAll('[data-rx-dice][aria-pressed="true"]').forEach((x) => x.setAttribute('aria-pressed', 'false'));
       b.setAttribute('aria-pressed', 'true');
       const d = card.querySelector('.rx-dice'); if (d) d.textContent = b.dataset.rxDice;
     });

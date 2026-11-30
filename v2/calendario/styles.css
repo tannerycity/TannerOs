@@ -184,3 +184,38 @@
 .ic-plan .ic-estado[data-plan="listo"]{background:#edf8f2;color:#226b45}
 .ic-plan .ic-estado[data-plan="borrador"]{background:#fdf2dc;color:#8a4b00}
 .ic-plan .ic-estado[data-plan="pendiente"]{background:#fdecea;color:#943c35}
+
+/* Dos vistas como la agenda pública (30/11/2026): Calendario (de entrada) y Lista. */
+.ic-vistas{display:flex;gap:4px;padding:4px;margin:0 0 12px;border-radius:14px;background:#eef2f1}
+.ic-vistas button{flex:1;min-height:44px;border:0;border-radius:11px;background:transparent;color:var(--muted);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.ic-vistas button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(7,25,30,.12)}
+#view[data-vista="cal"] .ic-lista-mes{display:none}
+#view[data-vista="lista"] .ic-month,#view[data-vista="lista"] .ic-day{display:none}
+/* Chips por día en el mes (como el público): horas, partido y puntos. */
+.ic-grid .day{min-height:68px;justify-content:flex-start;gap:3px;padding:4px 2px}
+.ic-grid .day b{width:30px;height:30px;font-size:17px}
+.ic-chips{display:flex;flex-direction:column;align-items:stretch;gap:2px;width:100%;min-width:0;padding:0 2px}
+.ic-chip{display:block;font-style:normal;font-size:11px;font-weight:800;line-height:1.4;border-radius:5px;white-space:nowrap;overflow:hidden;text-align:center}
+.ic-chip.ent{background:#e3f1f3;color:#0a5c68}
+.ic-chip.par{color:#6e602f;box-shadow:inset 0 0 0 1px var(--ic-final)}
+.ic-chip.par.final{background:var(--ic-final);color:var(--ink);box-shadow:none}
+.ic-chip.mas{color:var(--muted)}
+.ic-chips .day-dots{justify-content:center;margin-top:1px}
+.ic-grid .day.selected .ic-chip.ent{background:#0a5c68;color:#fff}
+.ic-grid .day.vacio b{color:var(--muted)}
+/* Lista: una tarjeta por día. */
+.ic-lista-mes{display:grid;gap:10px}
+.ic-dia{position:relative;display:grid;grid-template-columns:60px minmax(0,1fr);gap:12px;align-items:start;padding:12px;border-radius:18px;background:#fff;border:1px solid var(--line);scroll-margin-top:90px}
+.ic-dia.hoy{box-shadow:inset 0 0 0 2px var(--ic-red)}
+.ic-dia.finde{background:#f7f9f8}
+.ic-num{display:grid;justify-items:center;gap:2px;padding:6px 0;border-radius:14px;background:#eef2f1}
+.ic-num b{font-size:28px;line-height:1;font-weight:800}
+.ic-num span{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase}
+.ic-num i{font-style:normal;font-size:11px;font-weight:800;color:#fff;background:var(--ic-red);padding:1px 6px;border-radius:6px;margin-top:2px}
+.ic-dia-cosas{display:grid;gap:8px;min-width:0;padding-right:46px}
+.ic-dia-cosas .ic-row{min-height:0;padding:10px 12px}
+.ic-nada{margin:0;padding:8px 0;color:var(--muted);font-style:italic}
+.ic-dia.vacio{padding:8px 12px;align-items:center}
+.ic-dia.vacio .ic-num{background:transparent;padding:0}
+.ic-dia.vacio .ic-num b{font-size:22px;color:var(--muted)}
+.ic-dia-mas{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:0;background:#eef2f1;color:var(--ic-red);font-size:22px;line-height:1;cursor:pointer}

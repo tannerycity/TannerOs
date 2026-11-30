@@ -78,7 +78,9 @@ export const navItems=[
   // Partidos (09/10/2026) reemplaza a Convocatoria en el menú: la convocatoria
   // es el primer paso del partido. Lo ve quien ve Convocatoria.
   {code:'partidos',label:'Partidos',href:'/partidos/',group:'club',icon:'shield',lee:['convocatoria','callups']},
-  {code:'calendario',label:'Calendario',href:'/calendario/',group:'club',icon:'calendar',dentroDe:'partidos'},
+  // Calendario (30/11/2026): "que exista el calendario en esta barra". Ya no vive dentro
+  // de Partidos: desde el Calendario se crean partidos, entrenamientos y eventos.
+  {code:'calendario',label:'Calendario',href:'/calendario/',group:'club',icon:'calendar'},
   {code:'centro_tanner',label:'Centro Tanner',href:'/admin/centro-tanner/',group:'club',icon:'book',dentroDe:'formacion'},
   {code:'academias',label:'Academias',href:'/operacion/academias/',group:'club',icon:'academy',dentroDe:'formacion'},
   // Formación (Metodología Tannery, 12/10/2026): el Formador planea su semana;
@@ -409,9 +411,9 @@ function destinoAcademias(navigation,item){
    permiso: lo que no está arriba sigue en "Más" y en el buscador. La lista es
    fija a propósito (un menú que se reacomoda solo obliga a buscar cada vez). */
 export const MENU_PRINCIPAL={
-  Presidencia:['inicio','mensajes','jugadores','taquilla','tienda','prospectos','metricas'],
-  Operaciones:['inicio','mensajes','taquilla','tienda','jugadores','utileria'],
-  Formadores:['inicio','mensajes','jugadores','asistencia','partidos','formacion'],
+  Presidencia:['inicio','mensajes','calendario','jugadores','taquilla','tienda','prospectos','metricas'],
+  Operaciones:['inicio','mensajes','calendario','taquilla','tienda','jugadores','utileria'],
+  Formadores:['inicio','mensajes','calendario','jugadores','asistencia','partidos','formacion'],
   Contabilidad:['inicio','mensajes','metricas','taquilla','contabilidad'],
   Academia:['inicio','mensajes','academias','asistencia'],
   Scouting:['inicio','mensajes','prospectos','scouting','visorias'],

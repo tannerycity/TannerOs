@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#07191e" />
+  <title>Agenda del club</title>
+  <meta name="description" content="Partidos, entrenamientos, eventos y fechas importantes del mes." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Tannery City F.C." />
+  <meta property="og:locale" content="es_MX" />
+  <meta property="og:title" content="Agenda del mes · Tannery City F.C." />
+  <meta property="og:description" content="Partidos, entrenamientos, eventos y fechas importantes del mes." />
+  <meta property="og:url" content="https://app.tannerycity.com/agenda/" />
+  <meta property="og:image" content="https://app.tannerycity.com/brand/og-registro.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Escudo de Tannery City F.C. sobre fondo verde oscuro" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Agenda del mes · Tannery City F.C." />
+  <meta name="twitter:description" content="Partidos, entrenamientos, eventos y fechas importantes del mes." />
+  <meta name="twitter:image" content="https://app.tannerycity.com/brand/og-registro.jpg" />
+  <link rel="preload" href="/fonts/anton-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/agenda/styles.css" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png">
+</head>
+<body class="ag">
+  <main class="ag-wrap">
+    <header class="ag-head">
+      <span id="agCrest" class="ag-crest" aria-hidden="true"></span>
+      <div><span class="ag-kicker">Agenda del club</span><strong id="agClub"></strong></div>
+    </header>
+
+    <div id="agLoading" class="ag-cargando"><span></span>Cargando la agenda…</div>
+    <section id="agError" class="ag-error hidden"><p id="agErrorTexto"></p><button id="agReintentar" type="button">Reintentar</button></section>
+
+    <div id="agView" class="hidden">
+      <section class="ag-mes">
+        <div class="ag-mes-head">
+          <button id="agPrev" type="button" class="ag-nav" aria-label="Mes anterior">‹</button>
+          <h1 id="agMes"></h1>
+          <button id="agNext" type="button" class="ag-nav" aria-label="Mes siguiente">›</button>
+        </div>
+        <div id="agGrid" class="ag-grid" aria-label="Días del mes"></div>
+        <div class="ag-leyenda" aria-hidden="true"><span data-tipo="sport">Deportivo</span><span data-tipo="final">Final</span><span data-tipo="community">Club</span><span data-tipo="admin">Fechas</span><span data-tipo="store">Tienda</span></div>
+      </section>
+
+      <p id="agPrepara" class="ag-prepara hidden"><b>Calendario en preparación</b><span>Dirección deportiva está armando los partidos y entrenamientos de este mes. Mientras, aquí están las fechas importantes.</span></p>
+      <section class="ag-resumen">
+        <div id="agEntrenos" class="ag-box hidden"></div>
+        <div id="agFechas" class="ag-box hidden"></div>
+      </section>
+
+      <section class="ag-lista-wrap">
+        <div class="ag-lista-head"><h2 id="agListaTitulo">Lo que viene este mes</h2><button id="agVerTodo" type="button" class="ag-link hidden">Ver todo el mes</button></div>
+        <div id="agLista" class="ag-lista"></div>
+      </section>
+
+      <div class="ag-acciones">
+        <button id="agPoster" type="button" class="ag-btn pri">Descargar póster</button>
+        <button id="agComparte" type="button" class="ag-btn">Compartir liga</button>
+      </div>
+      <p class="ag-nota">Horarios sujetos a cambio.</p>
+    </div>
+    <p class="ag-foot"><a href="/aviso-de-privacidad/">Privacidad</a> · TannerOS</p>
+  </main>
+  <script type="module" src="/agenda/app.js"></script>
+</body>
+</html>

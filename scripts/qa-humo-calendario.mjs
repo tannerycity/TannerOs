@@ -42,9 +42,11 @@ async function abre(escribe = true) {
   pg.on('pageerror', e => errores.push('pageerror: ' + e.message));
   await pg.addInitScript(({ ITEMS, PLAYERS, escribe }) => {
     window.__rpc = [];
-    const R = { v2_my_context: [{ organization_id:'o1', organization_name:'Tannery City FC', role:'Presidencia', is_owner:true }],
+    const R = { v2_my_context: [escribe ? { organization_id:'o1', organization_name:'Tannery City FC', role:'Presidencia', is_owner:true } : { organization_id:'o1', organization_name:'Tannery City FC', role:'Formadores', is_owner:false }],
       v2_my_modules: [{ module_code:'calendar', enabled:true, can_read:true, can_write:escribe }],
-      v2_players: PLAYERS, v2_calendar: ITEMS, v2_upsert_club_event_notify: { ok:true } };
+      v2_players: PLAYERS, v2_calendar: ITEMS, v2_upsert_club_event_notify: { ok:true },
+      v2_match_board: { canWrite:true, categories:[{ name:'T10', mine:true }, { name:'T12', mine:false }], opponents:['Leones'] }, v2_save_match_sheet: 'm-nuevo',
+      v2_calendar_training_status: [{ sessionId:'s1', challenge:'Balón', plan:'none', closed:false }] };
     window.__fake = { auth: { getSession: async () => ({ data:{ session:{ user:{ id:'u1' } } } }), onAuthStateChange(){ return { data:{ subscription:{ unsubscribe(){} } } }; } },
       rpc: async (n, p) => { window.__rpc.push({ n, p }); return { data: R[n] ?? null, error: null }; } };
   }, { ITEMS, PLAYERS, escribe });
@@ -60,33 +62,63 @@ async function abre(escribe = true) {
 
 {
   const pg = await abre();
+  // Rediseño iOS (30/11/2026): al abrir ya está elegido HOY con su agenda abajo.
+  const hoyKey = `${Y}-${pad(M + 1)}-${pad(hoy.getDate())}`;
+  revisa('[ios] al abrir, hoy ya está elegido', await pg.getAttribute(`.day[data-day="${hoyKey}"]`, 'aria-pressed') === 'true');
+  revisa('[ios] el título del día dice Hoy', /^Hoy/.test(await pg.textContent('#agendaTitle')), await pg.textContent('#agendaTitle'));
+  revisa('[ios] agregar está a un toque desde que abre', await pg.isVisible('#addOnDay') && await pg.isVisible('#addEventButton'));
+  revisa('[ios] sin filtros ni panel de cumpleaños que estorben', !(await pg.$('[data-filter]')) && !(await pg.$('#birthdayLead')));
+
+  // El día del cumpleaños: la foto al lado del nombre, sin taparle la cara.
+  await pg.click(`.day:not(.blank) >> text="11"`);
+  await pg.waitForTimeout(200);
   const tarjeta = await pg.evaluate(() => {
     const c = document.querySelector('.rail-card.source-birthday.has-photo'); if (!c) return null;
     const foto = c.querySelector('.rail-foto').getBoundingClientRect(), nombre = c.querySelector('.rail-pie strong').getBoundingClientRect();
-    return { encima: nombre.top < foto.bottom - 1, nombre: c.querySelector('.rail-pie strong').textContent };
+    const tapa = !(nombre.left >= foto.right - 1 || nombre.top >= foto.bottom - 1);
+    return { tapa, nombre: c.querySelector('.rail-pie strong').textContent };
   });
-  revisa('[cumple] la foto va arriba y el nombre debajo, sin taparle la cara', tarjeta && !tarjeta.encima && /Luis Alberto/.test(tarjeta.nombre), JSON.stringify(tarjeta));
-  revisa('[día] sin elegir día no hay botón de agregar en el día', await pg.isHidden('#addOnDay'));
+  revisa('[cumple] la foto y el nombre no se enciman: la cara a la vista', tarjeta && !tarjeta.tapa && /Luis Alberto/.test(tarjeta.nombre), JSON.stringify(tarjeta));
   if (process.env.QA_CAPTURA) await pg.screenshot({ path: process.env.QA_CAPTURA.replace('.png', '-mes.png'), fullPage: true });
 
   // Un día con cosas: su agenda en lista y el botón con esa fecha.
   await pg.click(`.day:not(.blank) >> text="13"`);
   await pg.waitForTimeout(200);
   revisa('[día] el título dice el día elegido', /13/.test(await pg.textContent('#agendaTitle')), await pg.textContent('#agendaTitle'));
-  const cab = await pg.evaluate(() => { const t = document.getElementById('agendaTitle').getBoundingClientRect(), b = document.getElementById('addOnDay').getBoundingClientRect(); return { x: Math.round(t.left), hueco: Math.round(b.top - t.bottom) }; });
-  revisa('[día] el título va a la izquierda y el botón justo debajo (sin hueco)', cab.x < 50 && cab.hueco >= 0 && cab.hueco < 40, JSON.stringify(cab));
+  const cab = await pg.evaluate(() => { const t = document.getElementById('agendaTitle').getBoundingClientRect(), b = document.getElementById('addOnDay').getBoundingClientRect(); return { x: Math.round(t.left), mismaFila: Math.abs((t.top + t.bottom) / 2 - (b.top + b.bottom) / 2) < 24 }; });
+  revisa('[día] el título a la izquierda y "+ Agregar" en la misma fila', cab.x < 50 && cab.mismaFila, JSON.stringify(cab));
   revisa('[día] su agenda: el partido y el entrenamiento, en lista', (await pg.$$('#agendaRail.dia .rail-card')).length === 2);
   if (process.env.QA_CAPTURA) await pg.screenshot({ path: process.env.QA_CAPTURA.replace('.png', '-dia.png'), fullPage: true });
   revisa('[día] botón "+ Agregar el 13 …"', /\+ Agregar el 13/.test(await pg.textContent('#addOnDay')) && await pg.isVisible('#addOnDay'), await pg.textContent('#addOnDay'));
+  const plan = await pg.evaluate(() => { const r = document.querySelector('#agendaRail .source-session'); return r ? { reto: r.querySelector('.ic-reto')?.textContent, estado: r.querySelector('.ic-estado')?.textContent, liga: r.getAttribute('href') } : null; });
+  revisa('[supervisión] Dirección/Presidencia ven el Reto y si el profe ya planeó', plan && plan.reto === 'Reto: Balón' && plan.estado === 'Sin plan del profe' && plan.liga === '/formacion/', JSON.stringify(plan));
+  revisa('[un toque] tocar el partido abre su hoja en Partidos', (await pg.getAttribute('#agendaRail a.source-match', 'href')) === '/partidos/?partido=m1');
+
+  // Partido desde aquí mismo: + → Partido → categoría, rival, tipo → guardar.
+  await pg.click('#addOnDay');
+  await pg.waitForSelector('#addModal:not(.hidden) [data-op]', { timeout: 3000 }).catch(() => {});
+  revisa('[agregar] el + pregunta: partido, entrenamiento o evento', (await pg.$$('#addModal [data-op]')).length === 3);
+  if (process.env.QA_CAPTURA) await pg.screenshot({ path: process.env.QA_CAPTURA.replace('.png', '-agregar.png') });
+  await pg.click('#addModal [data-op="partido"]');
+  await pg.waitForSelector('#agRival', { timeout: 3000 }).catch(() => {});
+  await pg.fill('#agRival', 'Pumas');
+  await pg.click('#agGuardar');
+  await pg.waitForTimeout(400);
+  const hojaP = await pg.evaluate(() => window.__rpc.filter(x => x.n === 'v2_save_match_sheet').map(x => x.p.sheet)[0]);
+  revisa('[agregar] el partido se guarda en el día elegido, con su categoría', hojaP && hojaP.date === `${Y}-${pad(M + 1)}-13` && hojaP.category === 'T10' && hojaP.opponent === 'Pumas', JSON.stringify(hojaP));
+  revisa('[agregar] avisa sin ventana extra', await pg.isVisible('#toast'));
 
   // Un día vacío: dice que no hay nada y deja agregar con la fecha puesta.
   await pg.click(`.day:not(.blank) >> text="${DIA_VACIO}"`);
   await pg.waitForTimeout(200);
   revisa('[día vacío] invita a agregar', /Toca "\+ Agregar"/.test(await pg.textContent('#empty')) && await pg.isVisible('#empty'));
   await pg.click('#addOnDay');
+  await pg.waitForSelector('#addModal:not(.hidden) [data-op="evento"]', { timeout: 3000 }).catch(() => {});
+  await pg.click('#addModal [data-op="evento"]');
   await pg.waitForSelector('#eventModal:not(.hidden)', { timeout: 3000 }).catch(() => {});
   const fecha = await pg.inputValue('#eventDate');
   revisa('[agregar] abre el formulario con la fecha de ese día, 6 pm', fecha === `${Y}-${pad(M + 1)}-${pad(DIA_VACIO)}T18:00`, fecha);
+  revisa('[agregar] lo esencial a la vista y lo demás en "Más opciones"', await pg.isVisible('#eventTitle') && !(await pg.isVisible('#eventNotes')));
   await pg.fill('#eventTitle', 'Junta de papás');
   await pg.click('#saveEvent');
   await pg.waitForTimeout(400);
@@ -94,12 +126,21 @@ async function abre(escribe = true) {
   revisa('[agregar] se guarda en esa fecha', guardado && guardado.title === 'Junta de papás' && new Date(guardado.starts_at).getDate() === new Date(`${fecha}`).getDate(), JSON.stringify(guardado));
   revisa('[todo] nada se sale a 390px', await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   if (process.env.QA_CAPTURA) await pg.screenshot({ path: process.env.QA_CAPTURA, fullPage: true });
+
+  // Deslizar el mes a la izquierda pasa al siguiente.
+  const antes = await pg.textContent('#monthName');
+  await pg.evaluate(() => { const g = document.getElementById('monthGrid'), t = (x) => new Touch({ identifier: 1, target: g, clientX: x, clientY: 300 });
+    g.dispatchEvent(new TouchEvent('touchstart', { touches: [t(300)], changedTouches: [t(300)], bubbles: true }));
+    g.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [t(120)], bubbles: true })); });
+  await pg.waitForTimeout(400);
+  revisa('[ios] deslizar a la izquierda pasa al mes siguiente', (await pg.textContent('#monthName')) !== antes, `${antes} → ${await pg.textContent('#monthName')}`);
   await pg.close();
 }
 {
   const pg = await abre(false);
   await pg.click(`.day:not(.blank) >> text="13"`); await pg.waitForTimeout(200);
-  revisa('[permiso] quien sólo lee no ve "+ Agregar"', await pg.isHidden('#addOnDay'));
+  revisa('[permiso] quien sólo lee no ve "+ Agregar"', await pg.isHidden('#addOnDay') && await pg.isHidden('#addEventButton'));
+  revisa('[permiso] un formador no ve el estado de los planes', !(await pg.$('.ic-plan')) && !(await pg.evaluate(() => window.__rpc.some(x => x.n === 'v2_calendar_training_status'))));
   await pg.close();
 }
 
@@ -107,4 +148,4 @@ await nav.close(); srv.close();
 let mal = 0; for (const r of revisiones) if (!r.ok) { mal++; console.error(` - ${r.n}${r.d ? ' :: ' + r.d : ''}`); }
 if (errores.length) { console.error('ERRORES:'); errores.forEach(e => console.error('   ' + e)); }
 if (mal || errores.length) { console.error(`Calendario humo FAILED · ${mal} de ${revisiones.length}, ${errores.length} errores`); process.exit(1); }
-console.log(`Calendario humo OK · ${revisiones.length} revisiones: la cara del cumpleañero a la vista y tocar un día para agregar`);
+console.log(`Calendario humo OK · ${revisiones.length} revisiones: estilo iOS, todo desde el +, hoy elegido al abrir, la cara del cumpleañero a la vista y tocar un día para agregar`);

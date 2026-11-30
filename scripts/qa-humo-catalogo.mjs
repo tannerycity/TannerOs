@@ -137,11 +137,14 @@ revisa('el archivado sigue escondido mientras no se pida',
   `tarjetas: ${await pg.$$eval('#productList .catalog-card',n=>n.length)}`);
 // Y al pedirlos, se repinta y se vuelve a firmar: la foto no se queda pegada
 // de la vuelta anterior.
-await pg.check('#showArchived');
+// Catálogo estilo Apple (29/11/2026): "Archivados" es un chip que enseña SÓLO los archivados.
+await pg.click('#catFiltros [data-filtro="archivados"]');
 await pg.waitForTimeout(400);
-revisa('al ver archivados aparecen, y con su foto',
-  (await pg.$$eval('#productList .catalog-card',n=>n.length))===5
-  && (await pg.$$eval('#productList .cat-thumb img',n=>n.length))===4);
+revisa('al tocar Archivados aparecen sólo ellos, y con su foto',
+  (await pg.$$eval('#productList .catalog-card',n=>n.length))===1
+  && (await pg.$$eval('#productList .cat-thumb img',n=>n.length))===1);
+await pg.click('#catFiltros [data-filtro="todos"]');
+await pg.waitForTimeout(300);
 
 revisa('abrir un producto sigue funcionando', await (async()=>{
   await pg.click('.cat-seg [data-ver="productos"]');
@@ -165,9 +168,13 @@ revisa('se fueron los cuatro mosaicos de KPI',
 revisa('y la pastilla que decia "Informacion actualizada"',
   (await pg.$$eval('.health',n=>n.length))===0);
 // Con 3 productos sin costo y 1 sin foto, la linea tiene algo que decir.
-const pend=(await pg.textContent('#pendientes'))||'';
-revisa('la linea de pendientes dice lo que falta capturar',
-  /sin costo|sin foto/.test(pend), pend);
+// Ahora son chips que filtran (29/11/2026): "Sin foto 1" y se toca para verlos.
+const pend=(await pg.textContent('#catFiltros'))||'';
+revisa('los chips dicen lo que falta capturar, con su cuenta',
+  /Sin foto\s*1/.test(pend), pend);
+await pg.click('#catFiltros [data-filtro="sinfoto"]');
+revisa('y al tocar "Sin foto" quedan sólo los que no tienen', (await pg.$$eval('#productList .catalog-card',n=>n.length))===1 && (await pg.$$eval('#productList .cat-thumb img',n=>n.length))===0);
+await pg.click('#catFiltros [data-filtro="todos"]');
 
 // El formulario de producto
 await pg.click('.cat-seg [data-ver="productos"]');
@@ -273,12 +280,12 @@ if(process.env.SHOTS)await pg.screenshot({path:`${process.env.SHOTS}/catalogo.pn
   const d=await pg.evaluate(()=>({doc:document.documentElement.scrollWidth,w:innerWidth,
     tabs:[...document.querySelectorAll('.cat-seg button:not(.hidden)')].filter(b=>b.scrollWidth>b.clientWidth+1).map(b=>b.innerText),
     panel:getComputedStyle(document.getElementById('productsPanel')).backgroundColor,
-    sw:(r=>[Math.round(r.width),Math.round(r.height)])(document.getElementById('showArchived').getBoundingClientRect()),
+    filtros:[...document.querySelectorAll('#catFiltros .cat-filtro')].map(b=>b.dataset.filtro),
     meta:[...document.querySelectorAll('#productList .cat-meta')].map(e=>e.textContent),
     chips:[...document.querySelectorAll('#productList .cat-chip')].map(e=>e.textContent).filter(t=>!/^(Archivado|Inactivo)$/.test(t))}));
   revisa('[diseño] nada se sale a 390px y ninguna pestaña se corta',d.doc<=d.w+1&&!d.tabs.length,JSON.stringify(d));
   revisa('[diseño] la lista no va dentro de otra tarjeta',/rgba\(0, 0, 0, 0\)|transparent/.test(d.panel),d.panel);
-  revisa('[diseño] "Archivados" es un interruptor, no una casilla grande',d.sw[0]===40&&d.sw[1]===24,JSON.stringify(d.sw));
+  revisa('[diseño] filtros en chips: Todos, Sin foto, Sin descripción y Archivados',JSON.stringify(d.filtros)==='["todos","sinfoto","sindesc","archivados"]',JSON.stringify(d.filtros));
   revisa('[diseño] la categoría se lee en español ("socks" → Calcetas)',d.meta.some(t=>/^Calcetas/.test(t))&&!d.meta.some(t=>/socks/i.test(t)),JSON.stringify(d.meta));
   revisa('[diseño] sin pastillas de clave ni categoría: sólo de estado',d.chips.length===0,JSON.stringify(d.chips));
 }
@@ -311,6 +318,7 @@ revisa('la descripción se escribe aquí y sale en la tienda', alta?.description
 // Costos (13/10/2026): sólo en su pestaña, con margen y el costo editable.
 if(await pg.isVisible('#drawer'))await pg.click('#closeDrawer');
 revisa('las tarjetas no dicen costo ni margen', !/Margen|Costo|Sin costo/.test(await pg.textContent('#productList')+await pg.textContent('#bundleList')));
+await pg.click('.cat-seg [data-ver="promos"]');
 await pg.click('#catTabCostos');
 await pg.waitForSelector('#costosProductos .costo-fila',{timeout:4000}).catch(()=>{});
 revisa('la pestaña Costos lista los productos con su costo', (await pg.$$('#costosProductos .costo-fila')).length===4);
@@ -342,6 +350,7 @@ const liga=await pg.evaluate(()=>window.__rpc.filter(x=>x.n==='v2_upsert_bundle'
 revisa('desde la pieza se mete al kit en un toque, conservando lo demás', liga?.id==='b1'&&liga?.components?.length===2&&liga?.price_adult===1740, JSON.stringify(liga));
 // Ofertas (13/10/2026): ¿a qué?, ¿cómo?, ¿hasta cuándo? y listo.
 if(await pg.isVisible('#drawer'))await pg.click('#closeDrawer');
+await pg.click('.cat-seg [data-ver="promos"]');
 await pg.click('#catTabOfertas');
 revisa('la pestaña Ofertas arranca vacía y dice cómo', /Sin ofertas/.test(await pg.textContent('#ofertasLista')));
 await pg.click('#nuevaOferta');
@@ -424,9 +433,9 @@ await pg.waitForTimeout(400);
 const nino=await pg.evaluate(()=>window.__rpc.filter(x=>x.n==='v2_set_product_price_kid').map(x=>x.p).pop());
 revisa('[niño] se guarda el precio de niño del producto', nino?.product_id==='p2'&&nino?.price_kid===599, JSON.stringify(nino));
 if(await pg.isVisible('#drawer'))await pg.click('#closeDrawer');
-// Manga larga con cargo (14/10/2026): se fija arriba de los productos.
-await pg.click('.cat-seg [data-ver="productos"]');
-revisa('[manga] arriba de los productos: "Manga larga + $"', await pg.isVisible('#recargoManga'));
+// Manga larga con cargo (14/10/2026): desde el 29/11/2026 vive en Promos › Cargos extra.
+await pg.click('.cat-seg [data-ver="promos"]');
+revisa('[manga] en Promos, "Cargos extra": "Manga larga + $"', await pg.isVisible('#recargoManga'));
 await pg.fill('#recargoManga','50');
 await pg.dispatchEvent('#recargoManga','change');
 await pg.waitForTimeout(300);
@@ -436,11 +445,33 @@ revisa('sin errores de consola', errs.length===0, errs.join('\n   '));
 revisa('sin scroll horizontal en un teléfono',
   await pg.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
 
+/* ===== Eliminar para siempre (29/11/2026, h106): sólo archivados ===== */
+{
+  await pg.evaluate(()=>{window.tosConfirm=async()=>true;});
+  if(await pg.isVisible('#drawer'))await pg.click('#closeDrawer');
+  await pg.click('.cat-seg [data-ver="productos"]');
+  await pg.click('#productList .catalog-card');
+  await pg.waitForSelector('#productForm:not(.hidden)',{timeout:5000});
+  revisa('[eliminar] un producto vivo no se puede eliminar (primero se archiva)', await pg.isHidden('#pDelete'));
+  await pg.click('#closeDrawer');
+  await pg.click('#catFiltros [data-filtro="archivados"]');
+  await pg.click('#productList .catalog-card');
+  await pg.waitForSelector('#productForm:not(.hidden)',{timeout:5000});
+  revisa('[eliminar] el archivado trae "Eliminar para siempre"', await pg.isVisible('#pDelete'));
+  await pg.click('#pDelete');
+  await pg.waitForTimeout(400);
+  const del=await pg.evaluate(()=>window.__rpc.filter(x=>x.n==='v2_delete_product').map(x=>x.p).pop());
+  revisa('[eliminar] lo elimina con su id', del?.id==='p5', JSON.stringify(del));
+  if(await pg.isVisible('#drawer'))await pg.click('#closeDrawer');
+  await pg.click('#catFiltros [data-filtro="todos"]').catch(()=>{});
+}
+
 // Quién edita (14/10/2026): Presidencia y quien tenga el ajuste especial (Zul).
 /* ===== Banners de la tienda (28/10/2026, h49) ===== */
 {
   await pg.evaluate(()=>{window.tosConfirm=async()=>true;});
-  await pg.click('.cat-seg [data-ver="banners"]');
+  await pg.click('.cat-seg [data-ver="promos"]');
+  await pg.click('.cat-hub [data-ver="banners"]');
   await pg.waitForSelector('#bannersLista .bn-item',{timeout:4000});
   const items=await pg.$$eval('#bannersLista .bn-item',els=>els.map(e=>e.textContent.replace(/\s+/g,' ')));
   revisa('[banners] la pestaña enseña los banners y la franja', items.length===3, JSON.stringify(items));

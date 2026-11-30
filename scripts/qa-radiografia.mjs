@@ -41,5 +41,8 @@ const largo = Array.from({ length: 30 }, (_, i) => ({ mes: `${2024 + Math.floor(
 ok('periodos: tope de 12 meses y 8 trimestres; años todos', agrupaPeriodo(largo, 'mes', ['altas']).length === 12 && agrupaPeriodo(largo, 'trimestre', ['altas']).length === 8 && agrupaPeriodo(largo, 'anio', ['altas']).length === 3);
 ok('periodos: sin datos no truena', agrupaPeriodo(null, 'mes', ['altas']).length === 0 && agrupaPeriodo([{ mes: '2026-11', altas: 0 }], 'trimestre', ['altas']).length === 1);
 
+const ventana = [{ mes: '2025-11', altas: 2 }, ...['2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05'].map((mes) => ({ mes, altas: 0 })), { mes: '2026-06', altas: 7 }, { mes: '2026-07', altas: 3 }, { mes: '2026-08', altas: 1 }, { mes: '2026-09', altas: 1 }, { mes: '2026-10', altas: 1 }, { mes: '2026-11', altas: 1 }];
+ok('periodos: los meses en blanco al principio de los 12 no salen aunque haya datos de antes', agrupaPeriodo(ventana, 'mes', ['altas'])[0].etiqueta === 'Jun 26', agrupaPeriodo(ventana, 'mes', ['altas']).map((g) => g.etiqueta));
+
 if (fallos) { console.error(`Radiografía QA: ${fallos} de ${casos} fallaron`); process.exit(1); }
 console.log(`Radiografía QA OK · ${casos} casos: activos, niños y niñas, edades, categorías, porteros, escuelas, expedientes, asistencia sin ceros inventados y periodos (mes, trimestre, año)`);

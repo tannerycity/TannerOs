@@ -86,9 +86,11 @@ export function agrupaPeriodo(filas, unidad, campos) {
     for (const c of campos) g[c] += Number(f[c] || 0);
   }
   let xs = [...grupos.values()].sort((x, y) => (x.clave < y.clave ? -1 : 1));
+  // Primero la ventana (12 meses, 8 trimestres) y luego se quitan los vacíos
+  // del principio, para que no salgan meses en blanco.
+  xs = xs.slice(-tope);
   const primero = xs.findIndex((g) => campos.some((c) => g[c] > 0));
-  xs = primero < 0 ? xs.slice(-1) : xs.slice(primero);
-  return xs.slice(-tope);
+  return primero < 0 ? xs.slice(-1) : xs.slice(primero);
 }
 const DE_UNIDAD = { mes: 'Por mes', trimestre: 'Por trimestre', anio: 'Por año', semana: 'Por semana' };
 const periodoGuardado = (k, def, validas) => { try { const v = localStorage.getItem('tos-rx-' + k); return validas.includes(v) ? v : def; } catch { return def; } };
@@ -100,12 +102,20 @@ function segmentos(tarjeta, opciones, actual) {
 function tarjetaAltas(ab, unidad) {
   const g = agrupaPeriodo(ab, unidad, ['altas', 'bajas', 'sinEmpezar']);
   const max = Math.max(1, ...g.flatMap((m) => [m.altas, m.bajas]));
-  const altas = g.reduce((s, m) => s + m.altas, 0), bajas = g.reduce((s, m) => s + m.bajas, 0), sinEmpezar = g.reduce((s, m) => s + m.sinEmpezar, 0);
+  // 30/11/2026: "le cambio de mes, trimestre y año y me sale lo mismo". El número
+  // grande es el periodo en curso (este mes, este trimestre, este año) y se
+  // compara con el anterior; la gráfica enseña la historia.
+  const actual = g[g.length - 1] || { altas: 0, bajas: 0, sinEmpezar: 0, etiqueta: '' }, previo = g.length > 1 ? g[g.length - 2] : null;
+  const altas = actual.altas, bajas = actual.bajas;
+  const enCurso = { mes: 'Este mes', trimestre: 'Este trimestre', anio: 'Este año' }[unidad];
+  const antes = { mes: 'Mes pasado', trimestre: 'Trimestre pasado', anio: 'Año pasado' }[unidad];
+  const neto = altas - bajas;
   const nombre = { mes: 'un mes', trimestre: 'un trimestre', anio: 'un año' }[unidad];
   return '<header><span class="rx-eyebrow">' + DE_UNIDAD[unidad] + '</span><h3>Altas y bajas</h3></header>' + segmentos('altas', ['mes', 'trimestre', 'anio'], unidad) +
-    '<div class="rx-ab-resumen"><span class="alta">+' + num(altas) + ' <small>altas</small></span><span class="baja">−' + num(bajas) + ' <small>bajas</small></span></div><div class="rx-ab" data-n="' + g.length + '">' +
+    '<p class="rx-ab-cuando">' + esc(enCurso) + ' · ' + esc(actual.etiqueta) + '</p><div class="rx-ab-resumen"><span class="alta">+' + num(altas) + ' <small>' + (altas === 1 ? 'alta' : 'altas') + '</small></span><span class="baja">' + (bajas ? '−' : '') + num(bajas) + ' <small>' + (bajas === 1 ? 'baja' : 'bajas') + '</small></span><span class="neto">' + (neto > 0 ? '+' : neto < 0 ? '−' : '') + num(Math.abs(neto)) + ' <small>neto</small></span></div>' +
+    (previo ? '<p class="rx-ab-antes">' + esc(antes) + ' (' + esc(previo.etiqueta) + '): ' + (previo.altas ? '+' : '') + num(previo.altas) + (previo.altas === 1 ? ' alta · ' : ' altas · ') + (previo.bajas ? '−' : '') + num(previo.bajas) + (previo.bajas === 1 ? ' baja' : ' bajas') + '</p>' : '') + '<div class="rx-ab" data-n="' + g.length + '">' +
     g.map((m, i) => '<button type="button" class="rx-ab-mes" style="--i:' + i + '" data-rx-dice="' + esc(m.etiqueta + ': ' + m.altas + (m.altas === 1 ? ' alta y ' : ' altas y ') + m.bajas + (m.bajas === 1 ? ' baja' : ' bajas') + (m.sinEmpezar ? ' · ' + m.sinEmpezar + (m.sinEmpezar === 1 ? ' registro que nunca empezó' : ' registros que nunca empezaron') : '')) + '"><span class="arriba"><i style="--h:' + Math.round((m.altas / max) * 100) + '%"></i></span><span class="abajo"><i style="--h:' + Math.round((m.bajas / max) * 100) + '%"></i></span><small>' + esc(m.corta) + '</small></button>').join('') +
-    '</div>' + (sinEmpezar ? '<p class="rx-nota">Sólo cuenta a quien de verdad empezó. Otros ' + num(sinEmpezar) + (sinEmpezar === 1 ? ' se registró y nunca vino.' : ' se registraron y nunca vinieron.') + '</p>' : '') +
+    '</div>' + (g.some((m) => m.sinEmpezar) ? '<p class="rx-nota">Sólo cuenta a quien de verdad empezó. Los registros que nunca vinieron salen al tocar cada barra.</p>' : '') +
     '<p class="rx-dice" aria-live="polite">Arriba las altas, abajo las bajas. Toca ' + nombre + '.</p>';
 }
 

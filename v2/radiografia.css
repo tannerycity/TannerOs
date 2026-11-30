@@ -65,6 +65,9 @@ button.rx-fila:hover,button.rx-fila[aria-pressed="true"]{background:#f7f9f8}
 .rx-ab-resumen{display:flex;gap:18px;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
 .rx-ab-resumen small{font-size:13px;font-weight:700;color:#5f7076}
 .rx-ab-resumen .alta{color:#0b3d4a}.rx-ab-resumen .baja{color:#a32920}
+.rx-ab-resumen .neto{color:#31525c;font-size:18px;align-self:flex-end}
+.rx-ab-cuando{margin:0;font-size:13px;font-weight:800;color:#5f7076}
+.rx-ab-antes{margin:-4px 0 0;font-size:13px;color:#5f7076}
 .rx-ab{display:flex;gap:4px;height:150px}
 .rx-ab-mes{flex:1 1 0;min-width:0;display:grid;grid-template-rows:1fr 1fr auto;gap:2px;padding:4px 1px;border:0;border-radius:10px;background:none;font:inherit;cursor:pointer}
 .rx-ab-mes:hover,.rx-ab-mes[aria-pressed="true"]{background:#f7f9f8}

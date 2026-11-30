@@ -215,13 +215,15 @@ await adm.route(/\/v2\/supabase-client\.js(\?.*)?$/, r => r.fulfill({ status:200
       return {data:[],error:null};}};}` }));
 await adm.goto(BASE + '/v2/catalogo/', { waitUntil:'networkidle' });
 await adm.waitForSelector('#productList .catalog-card', { timeout: 8000 });
+// Desde el 29/11/2026 los cargos extra viven en Catálogo › Promos.
+await adm.click('.cat-seg [data-ver="promos"]');
 revisa('[catálogo] el cargo de nombre y número se ve apagado, con su monto', (await adm.isVisible('#recargoPersCaja')) && !(await adm.isChecked('#cobraPers')) && (await adm.inputValue('#recargoPers')) === '100' && /Gratis/.test(await adm.innerText('#cobraPersTxt')));
 await adm.click('#recargoPersCaja .cat-switch');
 await adm.waitForTimeout(200);
 const sw = llamadasAdm.find(c => c.n === 'v2_set_recargo_personalizacion');
 revisa('[catálogo] prenderlo lo guarda con su monto', sw?.p?.activo === true && sw?.p?.monto === 100, JSON.stringify(sw?.p));
 revisa('[catálogo] y dice que ya se cobra', /Se cobra/.test(await adm.innerText('#cobraPersTxt')));
-await adm.click('[data-ver="codigos"]');
+await adm.click('.cat-hub [data-ver="codigos"]');
 await adm.waitForSelector('.codigo', { timeout: 3000 });
 const card = await adm.innerText('.codigo');
 revisa('[códigos] la tarjeta dice qué hace, del embajador y lo que se le debe', /CURTI10/.test(card) && /10% de descuento/.test(card) && /Curti/.test(card) && /\$85/.test(card), card);

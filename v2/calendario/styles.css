@@ -164,3 +164,73 @@
 .poster-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
 .poster-actions button{min-height:44px}
 @media(max-width:560px){.hero-actions{flex-wrap:wrap}.hero-actions #posterButton{order:3;flex-basis:100%}}
+
+/* Plan del mes (fase 4) */
+.plan-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0;padding:14px 16px;border-radius:18px;background:#fdf2dc;border:1px solid #f2e6bd;color:#8a4b00}
+.plan-banner div{display:grid;gap:2px}
+.plan-banner b{color:var(--ink)}
+.plan-banner span{font-size:13px}
+.plan-banner[data-estado="vencido"]{background:#fdecea;border-color:#fbe7e5;color:#943c35}
+.plan-banner .primary{min-height:44px}
+.plan-backdrop{z-index:190;align-items:start}
+.pl-card{width:min(980px,100%);background:#fff;border-radius:22px;padding:20px;box-shadow:0 24px 70px rgba(11,20,24,.28);display:grid;gap:12px;margin:2vh auto}
+.pl-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.pl-head h2{margin:2px 0;font-size:28px;text-transform:capitalize}
+.pl-estado{display:inline-block;margin-top:4px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;background:#eef2f1;color:#31565e}
+.pl-estado[data-estado="publicado"]{background:#edf8f2;color:#226b45}
+.pl-estado[data-estado="urgente"]{background:#fdf2dc;color:#8a4b00}
+.pl-estado[data-estado="vencido"]{background:#fdecea;color:#943c35}
+.pl-meses,.pl-cats{display:flex;gap:6px;flex-wrap:wrap}
+.pl-meses button,.pl-cats button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font:inherit;font-weight:700;font-size:13px;color:var(--ink);cursor:pointer;text-transform:capitalize}
+.pl-meses button[aria-pressed="true"],.pl-cats button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.pl-resumen{margin:0;font-size:14px;color:var(--muted)}
+.pl-resumen b{color:var(--ink)}
+.pl-alerta{margin:0;padding:10px 12px;border-radius:12px;background:#fdecea;color:#943c35;font-size:13px;font-weight:700}
+.pl-solo-ver{margin:0;font-size:13px;color:var(--muted)}
+.pl-link{border:0;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
+.pl-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.pl-wd{text-align:center;font-size:12px;font-weight:800;color:#7b8f92}
+.pl-dia{min-height:92px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:7px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;text-align:left;cursor:pointer;min-width:0}
+.pl-dia b{font-size:15px}
+.pl-dia.festivo{background:#fdf2dc}
+.pl-dia.alerta{border-color:#b4532a;box-shadow:inset 0 0 0 1px #b4532a}
+.pl-dia.sel{border-color:var(--teal);box-shadow:inset 0 0 0 2px var(--teal)}
+.pl-fest{font-size:11px;font-weight:700;color:#8a4b00;line-height:1.2}
+.pl-tag{display:inline-block;font-style:normal;font-size:11px;font-weight:800;padding:2px 6px;border-radius:6px;background:#eef2f1;color:#31565e;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.pl-tag.entreno{background:#e3f1f3;color:#0a5c68}
+.pl-tag.quitado{background:#fdf2dc;color:#8a4b00}
+.pl-tag.cerrado{background:#fdecea;color:#943c35}
+.pl-tag.partido{background:var(--ink);color:#fff}
+.pl-tag.evento{background:#f6edd2;color:#6e602f}
+.pl-diapanel{border-top:1px solid var(--line);padding-top:12px}
+.pl-diapanel h3{margin:0 0 8px;font-size:18px}
+.pl-diapanel h4{margin:10px 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pl-fest-tag{font-size:12px;font-weight:800;padding:3px 8px;border-radius:999px;background:#fdf2dc;color:#8a4b00;text-transform:none}
+.pl-ayuda{margin:0;color:var(--muted);font-size:14px}
+.pl-lista{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.pl-lista li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:12px;background:#f7f9f8;font-size:14px}
+.pl-lista li.pl-quitada span{text-decoration:line-through;color:var(--muted)}
+.pl-lista .secondary.mini{min-height:36px}
+.pl-acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pl-acciones .secondary{min-height:44px}
+.pl-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px;padding:12px;border-radius:14px;background:#f7f9f8}
+.pl-form .pl-check{grid-column:1/-1;display:flex!important;flex-direction:row!important;align-items:center;gap:8px}
+.pl-form .pl-check input{width:auto}
+.pl-form .primary{grid-column:1/-1;min-height:44px}
+.pl-pie{display:flex;justify-content:flex-end;position:sticky;bottom:0;background:#fff;padding-top:8px}
+.pl-pie .primary{min-height:48px;padding:0 22px}
+@media(max-width:700px){
+  .pl-card{padding:14px;border-radius:18px;margin:0}
+  .pl-dia{min-height:58px;padding:5px;flex-direction:row;flex-wrap:wrap;align-content:flex-start;gap:3px}
+  .pl-dia b{flex-basis:100%}
+  .pl-dia .pl-fest{display:none}
+  /* En celular las etiquetas son puntos de color; el detalle sale al tocar el día. */
+  .pl-dia .pl-tag{width:9px;height:9px;padding:0;border-radius:50%;text-indent:-999px;overflow:hidden}
+  .pl-dia .pl-tag.entreno{background:#0a5c68}
+  .pl-dia .pl-tag.quitado{background:#b4532a}
+  .pl-dia .pl-tag.cerrado{background:#943c35}
+  .pl-dia .pl-tag.evento{background:#6e602f}
+  .pl-acciones{padding-bottom:64px}
+  .pl-form{grid-template-columns:1fr}
+  .pl-pie .primary{width:100%}
+}

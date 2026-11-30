@@ -3,8 +3,10 @@ import { nombreDelClub } from '/v2/club.js';
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { brandingAssetUrl } from '/v2/branding.js';
 import { posterData, drawPoster, posterBlob, posterPdf } from '/v2/calendario/poster.js';
+import { montaPlan } from '/v2/calendario/plan.js';
+import { plazo, nombreMes, mesesParaPlanear } from '/v2/calendario/plan-logica.js';
 const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true}});
-const $=id=>document.getElementById(id);let ctx=null,canWrite=false,calendarItems=[],players=[],playersById={},items=[],filter='all',selectedDay='';
+const $=id=>document.getElementById(id);let ctx=null,canWrite=false,puedePlanear=false,abrirPlan=null,alGuardarEvento=null,calendarItems=[],players=[],playersById={},items=[],filter='all',selectedDay='';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=v=>String(v).padStart(2,'0'),dayKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const nameOf=p=>[p?.first_name,p?.last_name].filter(Boolean).join(' ')||'Tanner';
@@ -42,6 +44,8 @@ async function boot(){
   const mod=mods.find(m=>m.module_code==='calendar');
   if(!mod?.enabled||!mod?.can_read){$('deniedText').textContent='Tu rol no tiene acceso al calendario.';show('deniedView');return;}
   canWrite=!!mod.can_write;
+  // Plan del mes (fase 4): lo planean Dirección deportiva y Presidencia.
+  puedePlanear=!!(ctx.is_owner||ctx.role==='Presidencia'||mods.find(m=>m.module_code==='formacion_direccion')?.can_write);
   $('orgName').textContent=ctx.organization_name||'';
   $('roleBadge').textContent=ctx.is_owner?'Presidencia':ctx.role;
   $('addEventButton').classList.toggle('hidden',!canWrite);
@@ -52,6 +56,7 @@ async function boot(){
   await load();
   show('view');
   if(new URLSearchParams(location.search).get('action')==='evento'&&canWrite)openEventModal();
+  montaPlanDelMes();
 }
 
 async function load(){
@@ -126,6 +131,29 @@ function openEventModal(dia=''){$('eventModal').classList.remove('hidden');
   // Desde un día: la fecha ya viene puesta, a las 6 de la tarde (la hora de
   // entrenamiento); sólo falta escribir qué es.
   if(dia&&$('eventDate'))$('eventDate').value=`${dia}T18:00`;toggleAudienceFields();setTimeout(()=>$('eventTitle').focus(),30);}
+/* Plan del mes: botón y aviso de arriba. El aviso solo lo ven quienes lo
+   planean: "diciembre no está publicado" o "plan de enero · vence el 24". */
+function hoyLocal(){const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;}
+async function montaPlanDelMes(){
+  if(!puedePlanear)return;
+  abrirPlan=montaPlan({rpc,ctx,abrirEvento:(dia,cb)=>{alGuardarEvento=cb;openEventModal(dia);},alCambiar:()=>{load().catch(()=>{});pintaAvisoPlan();}});
+  $('planButton').classList.remove('hidden');
+  $('planButton').addEventListener('click',()=>abrirPlan());
+  pintaAvisoPlan();
+}
+async function pintaAvisoPlan(){
+  const box=$('planBanner');if(!box||!puedePlanear)return;
+  try{
+    const hoy=hoyLocal(),[actual,sig]=mesesParaPlanear(hoy);
+    const [pa,ps]=await Promise.all([rpc('v2_month_plan',{organization_id:ctx.organization_id,month:actual}),rpc('v2_month_plan',{organization_id:ctx.organization_id,month:sig})]);
+    let html='',mes='';
+    if(pa?.status!=='published'){mes=actual;html=`<b>${esc(nombreMes(actual))} no está publicado.</b><span>La agenda pública dice "en preparación" hasta que se publique.</span>`;}
+    else if(ps?.status!=='published'&&Number(hoy.slice(8,10))>=15){const pl=plazo(ps,hoy);mes=sig;html=`<b>Plan de ${esc(nombreMes(sig))}</b><span>${esc(pl.texto)}</span>`;box.dataset.estado=pl.estado;}
+    box.classList.toggle('hidden',!html);
+    if(html){box.innerHTML=`<div>${html}</div><button type="button" class="primary">Planear ${esc(nombreMes(mes).split(' ')[0])}</button>`;box.querySelector('button').onclick=()=>abrirPlan(mes);}
+  }catch(e){box.classList.add('hidden');}
+}
+
 function closeEventModal(){$('eventModal').classList.add('hidden');$('eventForm').reset();msg('eventMessage');toggleAudienceFields();}
 function toggleAudienceFields(){const on=$('eventNotify').checked;$('audienceRow').classList.toggle('hidden',!on);const role=$('eventAudienceType').value==='role';$('eventAudienceRole').closest('label').classList.toggle('hidden',!role);}
 
@@ -137,6 +165,7 @@ async function saveEvent(e){
     await rpc('v2_upsert_club_event_notify',{organization_id:ctx.organization_id,event_id:null,title:$('eventTitle').value.trim(),starts_at:localIso($('eventDate').value),event_type:$('eventType').value,location:$('eventLocation').value.trim()||null,status:$('eventStatus').value,rival:$('eventRival').value.trim()||null,jersey:$('eventJersey').value.trim()||null,notes:$('eventNotes').value.trim()||null,notify,audience_type:audienceType,audience_value:audienceValue});
     await load();
     closeEventModal();
+    if(alGuardarEvento){const cb=alGuardarEvento;alGuardarEvento=null;cb();}
     if(window.tosAlert)await window.tosAlert({kicker:'CALENDARIO',title:'Evento guardado',message:notify?'Se agregó a la agenda y se avisó al club.':'Se agregó a la agenda del club.'});
   }catch(err){msg('eventMessage',friendly(err));}
   finally{btn.disabled=false;}

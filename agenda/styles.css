@@ -78,3 +78,6 @@ body.ag .ag-btn:not(.pri),body.ag .ag-error button{color:var(--ag-paper);-webkit
 .ag-foot{margin:8px 0 0;text-align:center;font-size:12px;color:var(--ag-soft)}
 .ag-foot a{color:inherit}
 @media(max-width:360px){.ag-acciones{grid-template-columns:1fr}}
+.ag-prepara{margin:0;padding:14px 16px;border-radius:18px;border:1px dashed var(--ag-gold);display:grid;gap:4px}
+.ag-prepara b{font-family:AgCond,sans-serif;font-weight:800;font-size:20px;text-transform:uppercase;letter-spacing:.04em;color:var(--ag-gold)}
+.ag-prepara span{font-size:14px;color:var(--ag-soft)}

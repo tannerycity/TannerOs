@@ -67,6 +67,7 @@ function pintaLista() {
   $('agLista').innerHTML = lista.length
     ? lista.map((t) => `<article class="ag-card fam-${esc(t.familia)}${t.final ? ' final' : ''}"><div class="ag-date"><b>${t.dia}</b><span>${esc(t.wd)}</span></div><div class="ag-info"><span class="ag-chip">${esc(t.etiqueta)}</span><strong>${esc(t.titulo)}</strong><small>${esc([t.hora, t.lugar, t.detalle].filter(Boolean).join(' · '))}</small></div></article>`).join('')
     : `<p class="ag-vacio">${dia ? 'Nada este día.' : 'Todavía no hay partidos ni eventos publicados este mes.'}</p>`;
+  $('agPrepara').classList.toggle('hidden', datos.published !== false);
 }
 
 async function carga() {

@@ -74,6 +74,16 @@ prueba('el mes en tarjetas: cada día con sus horarios por categoría', () => {
   const todo = JSON.stringify(dias);
   assert.ok(!/Gilberto|Junta|Cancelado/.test(todo));
 });
+prueba('día sin entrenamiento: motivo y categorías, no cuenta como evento ni como vacío', () => {
+  const at = (d) => new Date(2026, 11, d, 12).toISOString();
+  const { dias } = diasDelMes([
+    { source: 'sin_entreno', startsAt: at(24), title: 'Nochebuena', detail: 'T10 · T12', family: 'closed', allDay: true },
+    { source: 'sin_entreno', startsAt: at(31), title: 'Fin de año', detail: null, family: 'closed', allDay: true },
+  ], { year: 2026, month: 12 });
+  assert.deepEqual(dias[23].cierres, [{ motivo: 'Nochebuena', cats: 'T10 · T12' }]);
+  assert.equal(dias[23].eventos.length, 0); assert.equal(dias[23].vacio, false);
+  assert.deepEqual(dias[30].cierres, [{ motivo: 'Fin de año', cats: '' }]);
+});
 prueba('datos raros no truenan', () => {
   assert.deepEqual(tarjetas(null), []); assert.deepEqual(marcasDelMes(undefined), {});
   assert.deepEqual(tarjetas([{ source: 'event', startsAt: 'no-fecha' }]), []);

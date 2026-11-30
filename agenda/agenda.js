@@ -46,6 +46,7 @@ export function etiqueta(x) {
     return 'Partido';
   }
   if (x.source === 'program') return 'Programa';
+  if (x.source === 'sin_entreno') return 'Sin entrenamiento';
   return KIND[x.kind] || 'Evento';
 }
 
@@ -100,12 +101,14 @@ export function diasDelMes(items, { year, month }) {
     });
     const entrenos = [...porHora.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([hora, cats]) => ({ hora, cats }));
     const partidos = del.filter((x) => x.source === 'match').map((x) => ({ etiqueta: etiqueta(x), final: etiqueta(x) === 'Final', titulo: x.title || 'Partido', lugar: x.location || '' }));
-    const eventos = del.filter((x) => x.source !== 'session' && x.source !== 'match' && familiaDe(x) !== 'admin')
+    // Días sin entrenamiento (Plan del mes): el motivo y a quién aplica (sin categorías = todo el club).
+    const cierres = del.filter((x) => x.source === 'sin_entreno').map((x) => ({ motivo: String(x.title || 'Sin entrenamiento'), cats: String(x.detail || '').trim() }));
+    const eventos = del.filter((x) => !['session', 'match', 'sin_entreno'].includes(x.source) && familiaDe(x) !== 'admin')
       .map((x) => ({ etiqueta: etiqueta(x), titulo: x.title || 'Evento', familia: familiaDe(x), hora: x.allDay ? '' : hhmm(x._d), lugar: x.location || '' }));
-    const fechas = del.filter((x) => familiaDe(x) === 'admin').map((x) => ({ titulo: x.title || etiqueta(x) }));
+    const fechas = del.filter((x) => familiaDe(x) === 'admin' && x.source !== 'sin_entreno').map((x) => ({ titulo: x.title || etiqueta(x) }));
     const clave = `${year}-${pad(month)}-${pad(d)}`;
-    dias.push({ dia: d, clave, dow: (offset + d - 1) % 7, wd: WD_LUN[(offset + d - 1) % 7], entrenos, partidos, eventos, fechas,
-      festivo: fest[clave] || null, vacio: !entrenos.length && !partidos.length && !eventos.length && !fechas.length });
+    dias.push({ dia: d, clave, dow: (offset + d - 1) % 7, wd: WD_LUN[(offset + d - 1) % 7], entrenos, partidos, eventos, fechas, cierres,
+      festivo: fest[clave] || null, vacio: !entrenos.length && !partidos.length && !eventos.length && !fechas.length && !cierres.length });
   }
   return { offset, dias };
 }

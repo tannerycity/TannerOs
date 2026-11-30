@@ -67,6 +67,16 @@ async function abre(escribe = true) {
   revisa('[ios] al abrir, hoy ya está elegido', await pg.getAttribute(`.day[data-day="${hoyKey}"]`, 'aria-pressed') === 'true');
   revisa('[ios] el título del día dice Hoy', /^Hoy/.test(await pg.textContent('#agendaTitle')), await pg.textContent('#agendaTitle'));
   revisa('[ios] agregar está a un toque desde que abre', await pg.isVisible('#addOnDay') && await pg.isVisible('#addEventButton'));
+  // Dos vistas como la agenda pública (30/11/2026): abre en Calendario.
+  revisa('[vistas] abre en Calendario: se ve el mes y no la Lista', (await pg.getAttribute('#view', 'data-vista')) === 'cal' && await pg.isVisible('#monthGrid') && !(await pg.isVisible('#listaMes')));
+  revisa('[vistas] el día trae sus chips: hora de entrenamiento y Partido', await pg.evaluate(() => { const d = document.querySelector('.day[data-day$="-13"]'); return !!d && /18:00/.test(d.textContent) && /Partido/.test(d.textContent); }));
+  await pg.click('.ic-vistas [data-vista="lista"]');
+  await pg.waitForTimeout(200);
+  const lista = await pg.evaluate(() => ({ dias: document.querySelectorAll('#listaMes .ic-dia').length, mes: document.getElementById('monthGrid').offsetParent !== null, cumple: !!document.querySelector('#listaMes .source-birthday') }));
+  revisa('[vistas] Lista: una tarjeta por día, con cumpleaños, y el mes se esconde', lista.dias >= 28 && !lista.mes && lista.cumple, JSON.stringify(lista));
+  if (process.env.QA_CAPTURA) await pg.screenshot({ path: process.env.QA_CAPTURA.replace('.png', '-lista.png') });
+  await pg.click('.ic-vistas [data-vista="cal"]');
+  await pg.waitForTimeout(150);
   revisa('[ios] sin filtros ni panel de cumpleaños que estorben', !(await pg.$('[data-filter]')) && !(await pg.$('#birthdayLead')));
 
   // El día del cumpleaños: la foto al lado del nombre, sin taparle la cara.

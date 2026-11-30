@@ -5,9 +5,9 @@ import { brandingAssetUrl } from '/v2/branding.js';
 import { posterData, drawPoster, posterBlob, posterPdf } from '/v2/calendario/poster.js';
 import { montaPlan } from '/v2/calendario/plan.js';
 import { montaAgregar } from '/v2/calendario/agregar.js';
-import { plazo, nombreMes, mesesParaPlanear } from '/v2/calendario/plan-logica.js';
+import { plazo, nombreMes, mesesParaPlanear, festivosMX } from '/v2/calendario/plan-logica.js';
 const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true}});
-const $=id=>document.getElementById(id);let ctx=null,canWrite=false,puedePlanear=false,abrirPlan=null,abrirAgregar=null,alGuardarEvento=null,calendarItems=[],players=[],playersById={},items=[],selectedDay='',estadoEntrenos={};
+const $=id=>document.getElementById(id);let ctx=null,canWrite=false,puedePlanear=false,abrirPlan=null,abrirAgregar=null,alGuardarEvento=null,calendarItems=[],players=[],playersById={},items=[],selectedDay='',estadoEntrenos={},vista='cal';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=v=>String(v).padStart(2,'0'),dayKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const nameOf=p=>[p?.first_name,p?.last_name].filter(Boolean).join(' ')||'Tanner';
@@ -103,24 +103,59 @@ const FAM_COLOR={sport:'var(--ic-sport)',community:'var(--ic-community)',admin:'
 const colorDe=x=>x.source==='match'&&/\bfinal\b/i.test(`${x.title} ${x.detail}`)?'var(--ic-final)':(FAM_COLOR[familyOf(x)]||'var(--ic-community)');
 const itemsDelDia=key=>items.filter(x=>dayKey(new Date(x.startsAt))===key).sort((a,b)=>(b.allDay?1:0)-(a.allDay?1:0)||new Date(a.startsAt)-new Date(b.startsAt));
 function diaPorOmision(){const {year,month}=monthBounds(),hoy=new Date();if(selectedDay&&selectedDay.startsWith(`${year}-${pad(month)}`))return selectedDay;return hoy.getFullYear()===year&&hoy.getMonth()+1===month?dayKey(hoy):`${year}-${pad(month)}-01`;}
+/* Mismo calendario que el público (30/11/2026): "que el que tenemos nosotros
+   sea similar al público, con sus dos vistas, para no tener dos distintos".
+   Calendario (de entrada): el mes con chips por día (horas de entrenamiento,
+   Partido/Final, puntos de evento, pago y cumpleaños) y abajo la agenda del día.
+   Lista: una tarjeta grande por día. Adentro se queda lo que solo ve el staff:
+   el +, el Reto y el plan del profe, cumpleaños y tocar un partido. */
+const hhmm=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const horaDe=x=>x.allDay?'Todo el día':hhmm(new Date(x.startsAt));
 function render(){
   const {from}=monthBounds();
   const nombre=from.toLocaleDateString('es-MX',{month:'long'});
   $('monthName').textContent=nombre.charAt(0).toUpperCase()+nombre.slice(1);
   $('monthYear').textContent=String(from.getFullYear());
   selectedDay=diaPorOmision();
-  renderMonthGrid();renderRail();
+  renderMonthGrid();renderRail();renderLista();
+}
+function chipsDelDia(del){
+  const horas=[...new Set(del.filter(x=>x.source==='session').map(x=>hhmm(new Date(x.startsAt))))].sort();
+  const partidos=del.filter(x=>x.source==='match');
+  const puntos=[...new Set(del.filter(x=>x.source!=='session'&&x.source!=='match').map(colorDe))].slice(0,3);
+  return partidos.map(x=>{const fin=/\bfinal\b/i.test(`${x.title} ${x.detail}`);return `<i class="ic-chip par${fin?' final':''}">${fin?'Final':'Partido'}</i>`;}).join('')
+    +horas.slice(0,2).map(h=>`<i class="ic-chip ent">${h}</i>`).join('')
+    +(horas.length>2?`<i class="ic-chip mas">+${horas.length-2}</i>`:'')
+    +(puntos.length?`<span class="day-dots">${puntos.map(c=>`<i style="background:${c}"></i>`).join('')}</span>`:'');
 }
 function renderMonthGrid(){
   const {year,month}=monthBounds(),first=new Date(year,month-1,1),days=new Date(year,month,0).getDate(),offset=(first.getDay()+6)%7,todayKey=dayKey(new Date()),box=$('monthGrid');
   let html=['L','M','M','J','V','S','D'].map(x=>`<span class="weekday" aria-hidden="true">${x}</span>`).join('');
   for(let i=0;i<offset;i++)html+='<span class="day blank" aria-hidden="true"></span>';
   for(let n=1;n<=days;n++){
-    const key=`${year}-${pad(month)}-${pad(n)}`,del=itemsDelDia(key),colores=[...new Set(del.map(colorDe))].slice(0,3),finde=((offset+n-1)%7)>=5;
-    html+=`<button type="button" class="day${key===todayKey?' today':''}${key===selectedDay?' selected':''}${finde?' weekend':''}" data-day="${key}" aria-pressed="${key===selectedDay}" aria-label="${n} de ${esc(first.toLocaleDateString('es-MX',{month:'long'}))}${del.length?`, ${del.length} ${del.length===1?'actividad':'actividades'}`:''}"><b>${n}</b><span class="day-dots">${colores.map(c=>`<i style="background:${c}"></i>`).join('')}</span></button>`;
+    const key=`${year}-${pad(month)}-${pad(n)}`,del=itemsDelDia(key),finde=((offset+n-1)%7)>=5;
+    html+=`<button type="button" class="day${key===todayKey?' today':''}${key===selectedDay?' selected':''}${finde?' weekend':''}${del.length?'':' vacio'}" data-day="${key}" aria-pressed="${key===selectedDay}" aria-label="${n} de ${esc(first.toLocaleDateString('es-MX',{month:'long'}))}${del.length?`, ${del.length} ${del.length===1?'actividad':'actividades'}`:''}"><b>${n}</b><span class="ic-chips">${chipsDelDia(del)}</span></button>`;
   }
   box.innerHTML=html;
   box.querySelectorAll('[data-day]').forEach(b=>b.addEventListener('click',()=>{selectedDay=b.dataset.day;renderMonthGrid();renderRail();}));
+}
+// Un renglón de la agenda (el mismo en la agenda del día y en la Lista).
+function filaHtml(x){
+  const meta=itemMeta(x.source,x),hora=horaDe(x);
+  const fin=!x.allDay&&x.endsAt?hhmm(new Date(x.endsAt)):'';
+  if(x.source==='birthday'&&x.player){
+    const url=x.player._photoUrl,foto=url?`<span class="rail-foto" style="background-image:url('${url.replace(/'/g,'%27')}')"></span>`:`<span class="rail-foto initials">${esc(initials(x.player))}</span>`;
+    return `<a class="rail-card ic-row source-birthday has-photo" href="/v2/jugadores/?player=${encodeURIComponent(x.player.id)}" style="--c:${colorDe(x)}">${foto}<span class="rail-pie"><strong>${esc(x.title)}</strong><small>${esc(x.detail||'')}</small></span><span class="ic-time"><span class="tos-icon tos-icon-cake" aria-hidden="true"></span></span></a>`;
+  }
+  const sub=[meta.label,x.location,x.detail].filter(Boolean).join(' · ');
+  // Tocar un partido abre su hoja (convocados, quién jugó, goles); tocar un
+  // entrenamiento (solo quien supervisa) lleva a Formación.
+  const est=x.source==='session'?estadoEntrenos[x.sourceId]:null;
+  const liga=x.source==='match'&&x.sourceId?`/partidos/?partido=${encodeURIComponent(x.sourceId)}`:(est?'/formacion/':'');
+  const PLAN={ready:['listo','Plan listo'],draft:['borrador','Plan en borrador'],none:['pendiente','Sin plan del profe']};
+  const extra=est?`<span class="ic-plan">${est.challenge?`<em class="ic-reto">Reto: ${esc(est.challenge)}</em>`:'<em class="ic-reto sin">Sin Reto publicado</em>'}<em class="ic-estado" data-plan="${esc(PLAN[est.plan]?.[0]||'pendiente')}">${esc(PLAN[est.plan]?.[1]||'Sin plan del profe')}</em></span>`:'';
+  const tag=liga?'a':'article';
+  return `<${tag} class="rail-card ic-row source-${esc(x.source)} fam-${esc(familyOf(x))}${liga?' ic-link':''}"${liga?` href="${esc(liga)}"`:''} style="--c:${colorDe(x)}"><span class="ic-bar" aria-hidden="true"></span><span class="ic-main"><strong>${esc(x.title||meta.label)}</strong><small>${esc(sub)}</small>${extra}</span><span class="ic-time">${esc(hora)}${fin?`<small>${esc(fin)}</small>`:''}</span>${liga?'<span class="ic-chevron" aria-hidden="true">›</span>':''}</${tag}>`;
 }
 function renderRail(){
   const key=selectedDay,rows=itemsDelDia(key),box=$('agendaRail'),fecha=new Date(`${key}T12:00:00`),esHoy=key===dayKey(new Date());
@@ -129,23 +164,26 @@ function renderRail(){
   const add=$('addOnDay');add.classList.toggle('hidden',!canWrite);add.textContent=`+ Agregar el ${fecha.toLocaleDateString('es-MX',{day:'numeric',month:'short'}).replace('.','')}`;
   $('empty').classList.toggle('hidden',rows.length>0);
   $('empty').textContent=canWrite?'Nada este día. Toca "+ Agregar" para poner algo.':'Nada este día.';
-  box.innerHTML=rows.map(x=>{
-    const d=new Date(x.startsAt),meta=itemMeta(x.source,x),hora=x.allDay?'Todo el día':d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
-    const fin=!x.allDay&&x.endsAt?new Date(x.endsAt).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}):'';
-    if(x.source==='birthday'&&x.player){
-      const url=x.player._photoUrl,foto=url?`<span class="rail-foto" style="background-image:url('${url.replace(/'/g,'%27')}')"></span>`:`<span class="rail-foto initials">${esc(initials(x.player))}</span>`;
-      return `<a class="rail-card ic-row source-birthday has-photo" href="/v2/jugadores/?player=${encodeURIComponent(x.player.id)}" style="--c:${colorDe(x)}">${foto}<span class="rail-pie"><strong>${esc(x.title)}</strong><small>${esc(x.detail||'')}</small></span><span class="ic-time"><span class="tos-icon tos-icon-cake" aria-hidden="true"></span></span></a>`;
-    }
-    const sub=[meta.label,x.location,x.detail].filter(Boolean).join(' · ');
-    // Tocar un partido abre su hoja (convocados, quién jugó, goles); tocar un
-    // entrenamiento (solo quien supervisa) lleva a Formación.
-    const est=x.source==='session'?estadoEntrenos[x.sourceId]:null;
-    const liga=x.source==='match'&&x.sourceId?`/partidos/?partido=${encodeURIComponent(x.sourceId)}`:(est?'/formacion/':'');
-    const PLAN={ready:['listo','Plan listo'],draft:['borrador','Plan en borrador'],none:['pendiente','Sin plan del profe']};
-    const extra=est?`<span class="ic-plan">${est.challenge?`<em class="ic-reto">Reto: ${esc(est.challenge)}</em>`:'<em class="ic-reto sin">Sin Reto publicado</em>'}<em class="ic-estado" data-plan="${esc(PLAN[est.plan]?.[0]||'pendiente')}">${esc(PLAN[est.plan]?.[1]||'Sin plan del profe')}</em></span>`:'';
-    const tag=liga?'a':'article';
-    return `<${tag} class="rail-card ic-row source-${esc(x.source)} fam-${esc(familyOf(x))}${liga?' ic-link':''}"${liga?` href="${esc(liga)}"`:''} style="--c:${colorDe(x)}"><span class="ic-bar" aria-hidden="true"></span><span class="ic-main"><strong>${esc(x.title||meta.label)}</strong><small>${esc(sub)}</small>${extra}</span><span class="ic-time">${esc(hora)}${fin?`<small>${esc(fin)}</small>`:''}</span>${liga?'<span class="ic-chevron" aria-hidden="true">›</span>':''}</${tag}>`;
-  }).join('');
+  box.innerHTML=rows.map(filaHtml).join('');
+}
+// Lista: una tarjeta grande por día, como la agenda pública.
+function renderLista(){
+  const box=$('listaMes');if(!box)return;
+  const {year,month}=monthBounds(),days=new Date(year,month,0).getDate(),todayKey=dayKey(new Date());
+  const fest=Object.fromEntries(festivosMX(year).map(f=>[f.date,f.name]));
+  const WD=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+  let html='';
+  for(let n=1;n<=days;n++){
+    const key=`${year}-${pad(month)}-${pad(n)}`,del=itemsDelDia(key),d=new Date(year,month-1,n),finde=d.getDay()===0||d.getDay()===6;
+    html+=`<article class="ic-dia${del.length?'':' vacio'}${key===todayKey?' hoy':''}${finde?' finde':''}" id="lista-${key}"><div class="ic-num"><b>${n}</b><span>${WD[d.getDay()]}</span>${key===todayKey?'<i>Hoy</i>':''}</div><div class="ic-dia-cosas">${del.length?del.map(filaHtml).join(''):`<p class="ic-nada">${esc(fest[key]||'Sin actividad')}</p>`}</div>${canWrite?`<button type="button" class="ic-dia-mas" data-agregar="${key}" aria-label="Agregar el ${n}">+</button>`:''}</article>`;
+  }
+  box.innerHTML=html;
+  box.querySelectorAll('[data-agregar]').forEach(b=>b.addEventListener('click',()=>{selectedDay=b.dataset.agregar;abrirAgregar?abrirAgregar(selectedDay):openEventModal(selectedDay);}));
+}
+function cambiaVista(v){
+  vista=v;$('view').dataset.vista=v;
+  document.querySelectorAll('.ic-vistas [data-vista]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vista===v)));
+  if(v==='lista'){const hoyEl=document.getElementById(`lista-${dayKey(new Date())}`);if(hoyEl)hoyEl.scrollIntoView({block:'start'});}
 }
 
 function openEventModal(dia=''){$('eventModal').classList.remove('hidden');
@@ -242,6 +280,7 @@ $('eventForm')?.addEventListener('submit',saveEvent);
 $('month')?.addEventListener('change',load);
 $('prevMonth')?.addEventListener('click',()=>shiftMonth(-1));
 $('nextMonth')?.addEventListener('click',()=>shiftMonth(1));
+document.querySelectorAll('.ic-vistas [data-vista]').forEach(b=>b.addEventListener('click',()=>cambiaVista(b.dataset.vista)));
 $('todayButton')?.addEventListener('click',()=>{$('month').value=monthValue();selectedDay=dayKey(new Date());load();});
 $('addEventButton')?.addEventListener('click',()=>abrirAgregar?abrirAgregar(selectedDay):openEventModal(selectedDay));
 $('addOnDay')?.addEventListener('click',()=>abrirAgregar?abrirAgregar(selectedDay):openEventModal(selectedDay));

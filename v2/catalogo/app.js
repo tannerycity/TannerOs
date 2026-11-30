@@ -1043,7 +1043,9 @@ function abreCodigo(c){
   $('cdCode').value=c?.code||'';
   marcaChipDe('cdTipo','data-tipo',c?.kind||'descuento');
   marcaChipDe('cdComo','data-como',c?.discountType||'pct');
-  $('cdValor').value=c?.kind==='descuento'?Number(c.discountValue):'';
+  // Nuevo: ya viene con 10% para que sea guardar y listo (30/11/2026, "menos toques").
+  $('cdValor').value=c?(c.kind==='descuento'?Number(c.discountValue):''):10;
+  codigoAuto='';
   $('cdRegalo').innerHTML=regalables().map(p=>`<option value="${esc(p.id)}">${esc(p.name)} · ${money.format(Number(p.price||0))}</option>`).join('')||'<option value="">No hay piezas de talla única</option>';
   if(c?.giftProductId)$('cdRegalo').value=c.giftProductId;
   $('cdMin').value=Number(c?.minPurchase||0)||'';
@@ -1080,6 +1082,18 @@ function pintaCodigoForm(){
   $('cdVista').innerHTML=`<b class="cupon-codigo">${esc(c.code||'TU CÓDIGO')}</b><span class="cupon-que">${esc(que||'Elige qué hace')}</span><span class="cupon-det">${esc(det)}</span>`
     +(motivo?`<span class="cd-aviso">${esc(motivo)}</span>`:'');
 }
+/* Influencer (30/11/2026, "más fácil, menos toques"): al escribir su nombre,
+   el código se arma solo (MICHEL2026) y, si no tiene fecha, vence en 30 días.
+   Si alguien ya escribió su propio código, no se toca. */
+let codigoAuto='';
+$('cdEmbNombre')?.addEventListener('input',()=>{
+  if(draft?.id)return;
+  const base=$('cdEmbNombre').value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const anio=String(new Date().getFullYear()),auto=base?(base.slice(0,20-anio.length)+anio):'';
+  if(!$('cdCode').value||normalizaCodigo($('cdCode').value)===codigoAuto){$('cdCode').value=auto;codigoAuto=auto;}
+  if(base&&!$('cdFin').value){const d=new Date();d.setDate(d.getDate()+30);$('cdFin').value=d.toISOString().slice(0,10);}
+  pintaCodigoForm();
+});
 ['cdTipo','cdComo','cdPremioTipo'].forEach(id=>$(id)?.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;marcaChip(id,b);pintaCodigoForm();}));
 ['cdCode','cdValor','cdMin','cdPremio','cdRegalo','cdFin','cdUsos'].forEach(id=>$(id)?.addEventListener('input',pintaCodigoForm));
 $('cdUnaVez')?.addEventListener('change',pintaCodigoForm);

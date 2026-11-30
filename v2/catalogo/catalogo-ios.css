@@ -234,3 +234,4 @@ body.kit-sin-scroll { overflow: hidden; }
 .kit-cta:disabled, .kit-sec:disabled { opacity: .5; cursor: default; }
 .kit-cta:focus-visible, .kit-sec:focus-visible, .kit-texto:focus-visible { outline: 2px solid #c6ac5c; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .kit-capa, .kit-hoja { transition: none; } }
+.ficha-ios p.ios-tit small { text-transform: none; letter-spacing: 0; color: #8e8e93; }

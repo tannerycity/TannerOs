@@ -238,6 +238,10 @@ revisa('[códigos] sin permiso de Finanzas no aparece "Pagar premio"', !(await a
 await adm.click('#nuevoCodigo');
 await adm.waitForSelector('#codeForm:not(.hidden)', { timeout: 3000 });
 revisa('[códigos] nace con "una vez por cliente"', await adm.isChecked('#cdUnaVez'));
+// Menos toques (30/11/2026): el nombre del influencer arma el código y la fecha; ya trae 10%.
+revisa('[códigos] el nuevo ya trae 10% de descuento', (await adm.inputValue('#cdValor')) === '10' && /10% de descuento/.test(await adm.innerText('#cdVista')));
+await adm.fill('#cdEmbNombre', 'Michél');
+revisa('[códigos] "Michél" arma MICHEL + año y vence en 30 días', /^MICHEL\d{4}$/.test(await adm.inputValue('#cdCode')) && /^\d{4}-\d{2}-\d{2}$/.test(await adm.inputValue('#cdFin')), `${await adm.inputValue('#cdCode')} ${await adm.inputValue('#cdFin')}`);
 await adm.fill('#cdCode', 'park 26');
 await adm.click('#cdComo [data-como="amount"]');
 await adm.fill('#cdValor', '200');

@@ -172,6 +172,16 @@
     cupón tal como lo va a escribir la familia; abajo, en grupos como Ajustes:
     qué hace, condiciones, embajador y nota. -->
     <div class="cupon" aria-live="polite"><span class="cupon-kicker">Cupón de la tienda</span><p id="cdVista" class="of-vista"></p></div>
+    <p class="ios-tit">¿Para quién? <small>opcional</small></p>
+    <div class="ios-grupo">
+      <label class="ios-campo"><span>Influencer</span><input id="cdEmbNombre" maxlength="60" autocomplete="off" placeholder="Michel"></label>
+      <label class="ios-campo"><span>WhatsApp</span><input id="cdEmbTel" type="tel" inputmode="tel" maxlength="20" placeholder="10 dígitos"></label>
+    </div>
+    <p class="ios-pie">Escribe su nombre y el código se arma solo (MICHEL2026). Al guardar sale su kit para compartir.</p>
+    <details id="cdEmbajador" class="cd-embajador ios-grupo ios-detalle ios-mt"><summary><span><b>Comisión</b><small>Opcional: cuánto gana por lo que vende</small></span></summary>
+      <label class="ios-campo ios-precio"><span>Premio (%)</span><input id="cdPremio" type="number" min="0" max="30" step="1" inputmode="numeric" placeholder="0"></label>
+      <div class="ios-campo ios-seg-fila"><span>Se le paga en</span><div class="chips ios-seg" id="cdPremioTipo"><button type="button" class="chip on" data-premio="dinero">Dinero</button><button type="button" class="chip" data-premio="credito">Crédito</button></div></div>
+    </details>
     <p class="ios-tit">Código</p>
     <div class="ios-grupo"><label class="ios-campo"><span>Código</span><input id="cdCode" maxlength="20" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="CURTIBROTHER"></label></div>
     <p class="ios-pie">Letras y números, sin espacios. Es lo que escribe la familia al pagar.</p>
@@ -192,13 +202,6 @@
       <label class="ios-campo"><span>Usos en total</span><input id="cdUsos" type="number" min="1" step="1" inputmode="numeric" placeholder="Sin límite"></label>
       <label class="switch-fila ios-fila" for="cdUnaVez"><span><b>Una vez por cliente</b></span><input id="cdUnaVez" type="checkbox" role="switch"></label>
     </div>
-    <p class="ios-tit">Embajador</p>
-    <details id="cdEmbajador" class="cd-embajador ios-grupo ios-detalle"><summary><span><b>Embajador</b><small>Opcional: quién lo comparte y qué gana</small></span></summary>
-      <label class="ios-campo"><span>Nombre</span><input id="cdEmbNombre" maxlength="60" placeholder="Curti"></label>
-      <label class="ios-campo"><span>WhatsApp</span><input id="cdEmbTel" type="tel" inputmode="tel" maxlength="20" placeholder="10 dígitos"></label>
-      <label class="ios-campo ios-precio"><span>Premio (%)</span><input id="cdPremio" type="number" min="0" max="30" step="1" inputmode="numeric" placeholder="0"></label>
-      <div class="ios-campo ios-seg-fila"><span>Se le paga en</span><div class="chips ios-seg" id="cdPremioTipo"><button type="button" class="chip on" data-premio="dinero">Dinero</button><button type="button" class="chip" data-premio="credito">Crédito</button></div></div>
-    </details>
     <p class="ios-tit">Nota</p>
     <div class="ios-grupo"><label class="ios-campo"><span>Nota interna</span><input id="cdNota" maxlength="200" placeholder="Campaña regreso a clases"></label></div>
     <div class="drawer-actions ios-guardar"><button id="cdGuardar" class="primary" type="button">Guardar código</button></div>

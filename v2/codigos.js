@@ -13,7 +13,7 @@
 export const TOPE_PCT = 10;
 
 export const normalizaCodigo = (v) => String(v ?? '').replace(/\s+/g, '').toUpperCase();
-export const codigoValido = (v) => /^[A-Z0-9]{3,20}$/.test(normalizaCodigo(v));
+export const codigoValido = (v) => /^[A-Z0-9]{5,20}$/.test(normalizaCodigo(v)); // h107: mínimo 5, uno de 3 se adivina
 
 const redondea = (n) => Math.round(Number(n || 0) * 100) / 100;
 
@@ -60,7 +60,7 @@ export function pesoDelCodigo(c, precioRegalo = 0) {
 /* El motivo por el que no se puede guardar, o null. Mismo orden y mismas
    palabras que private.command_save_store_code. */
 export function revisaCodigo(c, { esPresidencia = false, precioRegalo = 0, tallasRegalo = 0 } = {}) {
-  if (!codigoValido(c.code)) return 'El código lleva de 3 a 20 letras o números, sin espacios ni acentos.';
+  if (!codigoValido(c.code)) return 'El código lleva de 5 a 20 letras o números, sin espacios ni acentos (ej. MICHEL2026).';
   if (!TIPOS.some((t) => t.k === c.kind)) return 'Elige qué hace el código.';
   const reward = Number(c.rewardPct || 0);
   if (Number(c.minPurchase || 0) < 0 || reward < 0 || reward > 30) return 'Revisa la compra mínima y el premio (de 0 a 30%).';

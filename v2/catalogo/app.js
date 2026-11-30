@@ -5,6 +5,7 @@ const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publi
 import { getSignedPhotoUrl, getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { ESCALA_NINOS, ESCALA_ADULTOS, ESCALA_CLUB, TALLA_UNICA, CATEGORIAS, categoriaCanonica, ordenaTallas, textoHasta, aceptaPersonalizacion } from '/v2/tienda.js';
 import { margenesDe, mezclaDeVentas, margenPonderado } from '/v2/catalogo/costos.js';
+import { abreKit } from '/v2/catalogo/kit-cupon.js';
 import { normalizaCodigo, revisaCodigo, ESTADOS as ESTADOS_CODIGO, ligaDeCompra, ligaDelEmbajador, mensajeEmbajador } from '/v2/codigos.js';
 import { textoDestino } from '/pedido/banners.js';
 import { CATEGORIAS_TIENDA, categoriaDe } from '/pedido/catalogo.js';
@@ -1023,6 +1024,7 @@ function renderCodigos(){
       <div class="codigo-nums"><span><b>${st.uses||0}</b>${(st.uses||0)===1?'uso':'usos'}${c.maxUses?` de ${c.maxUses}`:''}</span><span><b>${money.format(Number(st.sold||0))}</b>vendido</span>
         ${premio?`<span class="${Number(st.rewardOwed||0)>0?'debe':''}"><b>${money.format(Number(st.rewardOwed||0))}</b>se le debe</span>`:`<span><b>${money.format(Number(st.discountGiven||0))}</b>descontado</span>`}</div>
       <div class="codigo-acc">
+        ${c.estado==='activo'?'<button type="button" class="codigo-kit" data-cd-acc="kit">Kit para compartir</button>':''}
         ${c.ambassadorName||c.ambassadorPhone?'<button type="button" data-cd-acc="enviar">Mandar al embajador</button>':''}
         <button type="button" data-cd-acc="liga">Copiar liga de compra</button>
         ${codigos.canPay&&premio&&(Number(st.rewardOwed||0)>0||(c.payouts||[]).length)?'<button type="button" data-cd-acc="pagar">Pagar premio</button>':''}
@@ -1041,7 +1043,9 @@ function abreCodigo(c){
   $('cdCode').value=c?.code||'';
   marcaChipDe('cdTipo','data-tipo',c?.kind||'descuento');
   marcaChipDe('cdComo','data-como',c?.discountType||'pct');
-  $('cdValor').value=c?.kind==='descuento'?Number(c.discountValue):'';
+  // Nuevo: ya viene con 10% para que sea guardar y listo (30/11/2026, "menos toques").
+  $('cdValor').value=c?(c.kind==='descuento'?Number(c.discountValue):''):10;
+  codigoAuto='';
   $('cdRegalo').innerHTML=regalables().map(p=>`<option value="${esc(p.id)}">${esc(p.name)} · ${money.format(Number(p.price||0))}</option>`).join('')||'<option value="">No hay piezas de talla única</option>';
   if(c?.giftProductId)$('cdRegalo').value=c.giftProductId;
   $('cdMin').value=Number(c?.minPurchase||0)||'';
@@ -1073,11 +1077,26 @@ function pintaCodigoForm(){
   const que=c.kind==='descuento'?(c.discountValue>0?(c.discountType==='pct'?`${c.discountValue}% de descuento`:`${money.format(c.discountValue)} de descuento`):'')
     :c.kind==='regalo'?(c._regalo?`${c._regalo.name} de regalo`:''):'Nombre y número gratis';
   const motivo=c.code?revisaCodigo(c,{esPresidencia:codigos.isPresidency,precioRegalo:Number(c._regalo?.price||0),tallasRegalo:tallasDeProd(c._regalo)}):null;
-  $('cdVista').innerHTML=(c.code&&que?`<b>${esc(c.code)}</b>: ${esc(que)}${c.minPurchase>0?` en compras desde ${esc(money.format(c.minPurchase))}`:''}`:'')
+  // El cupón (30/11/2026): el código en grande, qué hace y sus condiciones, como lo verá la familia.
+  const det=[c.minPurchase>0?`En compras desde ${money.format(c.minPurchase)}`:'Sin compra mínima',c.endsOn?textoHasta(c.endsOn):'',c.maxUsesPerCustomer===1?'Una vez por cliente':''].filter(Boolean).join(' · ');
+  $('cdVista').innerHTML=`<b class="cupon-codigo">${esc(c.code||'TU CÓDIGO')}</b><span class="cupon-que">${esc(que||'Elige qué hace')}</span><span class="cupon-det">${esc(det)}</span>`
     +(motivo?`<span class="cd-aviso">${esc(motivo)}</span>`:'');
 }
+/* Influencer (30/11/2026, "más fácil, menos toques"): al escribir su nombre,
+   el código se arma solo (MICHEL2026) y, si no tiene fecha, vence en 30 días.
+   Si alguien ya escribió su propio código, no se toca. */
+let codigoAuto='';
+$('cdEmbNombre')?.addEventListener('input',()=>{
+  if(draft?.id)return;
+  const base=$('cdEmbNombre').value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const anio=String(new Date().getFullYear()),auto=base?(base.slice(0,20-anio.length)+anio):'';
+  if(!$('cdCode').value||normalizaCodigo($('cdCode').value)===codigoAuto){$('cdCode').value=auto;codigoAuto=auto;}
+  if(base&&!$('cdFin').value){const d=new Date();d.setDate(d.getDate()+30);$('cdFin').value=d.toISOString().slice(0,10);}
+  pintaCodigoForm();
+});
 ['cdTipo','cdComo','cdPremioTipo'].forEach(id=>$(id)?.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;marcaChip(id,b);pintaCodigoForm();}));
-['cdCode','cdValor','cdMin','cdPremio','cdRegalo','cdFin'].forEach(id=>$(id)?.addEventListener('input',pintaCodigoForm));
+['cdCode','cdValor','cdMin','cdPremio','cdRegalo','cdFin','cdUsos'].forEach(id=>$(id)?.addEventListener('input',pintaCodigoForm));
+$('cdUnaVez')?.addEventListener('change',pintaCodigoForm);
 $('nuevoCodigo')?.addEventListener('click',()=>abreCodigo(null));
 $('cdGuardar')?.addEventListener('click',async()=>{
   const c=codigoDelForm();
@@ -1088,6 +1107,10 @@ $('cdGuardar')?.addEventListener('click',async()=>{
   try{
     await rpc('v2_save_store_code',{organization_id:ctx.organization_id,store_code});
     await load();closeDrawerFn();ver='codigos';pintaCabecera();
+    // Recién creado, sale el kit para compartir: crear y mandar en un solo paso.
+    const nuevo=!store_code.id&&codigos.codes.find(x=>x.code===store_code.code&&x.estado==='activo');
+    if(nuevo){const compra=ligaDeCompra(location.origin,nuevo.code),ventas=ligaDelEmbajador(location.origin,nuevo.shareToken);
+      abreKit(nuevo,{club:ctx.organization_name||'el club',liga:compra,texto:mensajeEmbajador(nuevo,{compra,ventas,club:ctx.organization_name||'el club',fmt:n=>money.format(n)})});}
   }catch(e){drawerMsg(e.message||'No se pudo guardar el código.');}
   finally{btn.disabled=false;}
 });
@@ -1131,6 +1154,8 @@ $('codigosLista')?.addEventListener('click',async e=>{
   if(acc==='editar')return abreCodigo(c);
   if(acc==='pagar')return abrePago(c);
   if(acc==='liga')return copia(compra,b);
+  // Kit para compartir (30/11/2026): la historia de Instagram y el PDF del cupón.
+  if(acc==='kit')return abreKit(c,{club:ctx.organization_name||'el club',liga:compra,texto:mensajeEmbajador(c,{compra,ventas,club:ctx.organization_name||'el club',fmt:n=>money.format(n)})});
   if(acc==='enviar'){
     const texto=mensajeEmbajador(c,{compra,ventas,club:ctx.organization_name||'el club',fmt:n=>money.format(n)});
     const tel=String(c.ambassadorPhone||'').replace(/\D/g,'');

@@ -152,3 +152,86 @@
 .ficha-ios .ios-area { position: relative; }
 .catalog-drawer:has(#productForm:not(.hidden)) .drawer-head { background: rgba(238, 242, 241, .94); }
 .ficha-ios .fotos-cab strong { margin-left: 16px; font-size: 13px; font-weight: 400; letter-spacing: .02em; text-transform: uppercase; color: #6e6e73; }
+
+/* ===== Promos estilo iOS: ofertas, códigos (cupones), banners y pagos (30/11/2026) =====
+   Presidencia: "los códigos más verga... formato iOS". Control segmentado en
+   lugar de pastillas, renglones como Ajustes y el cupón tal como lo escribe
+   la familia. */
+.catalog-drawer:has(.ficha-ios:not(.hidden)) { background: #eef2f1; }
+.catalog-drawer:has(.ficha-ios:not(.hidden)) .drawer-head { background: rgba(238, 242, 241, .94); }
+.ficha-ios .ios-mt { margin-top: 10px; }
+.ficha-ios .ios-opcional:has(.hidden) { display: none; }
+
+/* Control segmentado. */
+.ficha-ios .chips.ios-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 2px; border-radius: 9px; background: #e5e5ea; }
+.ficha-ios .chips.ios-seg.dos-filas { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ficha-ios .chips.ios-seg .chip { min-height: 34px; margin: 0; padding: 0 6px; border: 0; border-radius: 7px; background: transparent; color: #1c1c1e; font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: none; }
+.ficha-ios .chips.ios-seg .chip.on { background: #fff; color: #1c1c1e; font-weight: 600; box-shadow: 0 3px 8px rgba(0, 0, 0, .12), 0 1px 1px rgba(0, 0, 0, .04); }
+.ficha-ios .chips.ios-seg .chip:disabled { color: #c7c7cc; }
+.ficha-ios .ios-seg-fila { justify-content: space-between; }
+.ficha-ios .ios-seg-fila .chips.ios-seg { flex: 0 1 220px; }
+
+/* Selects y fechas a la derecha, como en Ajustes. */
+.ficha-ios .ios-select select, .ficha-ios .ios-campo input[type="date"] { flex: 1; min-width: 0; min-height: 48px; border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0; font: inherit; font-size: 16px; color: #0b2a33; text-align: right; text-align-last: right; -webkit-appearance: none; appearance: none; }
+.ficha-ios .ios-select::after { content: '›'; font-size: 20px; color: #c7c7cc; transform: rotate(90deg); }
+.ficha-ios .ios-campo input[type="date"]::-webkit-date-and-time-value { text-align: right; }
+
+/* Embajador: se abre como un renglón de Ajustes. */
+.ficha-ios .ios-detalle { padding: 0; }
+.ficha-ios .ios-detalle > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 16px; cursor: pointer; list-style: none; }
+.ficha-ios .ios-detalle > summary::-webkit-details-marker { display: none; }
+.ficha-ios .ios-detalle > summary span { display: grid; gap: 1px; }
+.ficha-ios .ios-detalle > summary b { font-size: 16px; font-weight: 400; color: #1c1c1e; }
+.ficha-ios .ios-detalle > summary small { font-size: 13px; color: #6e6e73; }
+.ficha-ios .ios-detalle > summary::after { content: '›'; font-size: 22px; color: #c7c7cc; transition: transform .2s ease; }
+.ficha-ios .ios-detalle[open] > summary::after { transform: rotate(90deg); }
+.ficha-ios .ios-detalle > .ios-campo::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; height: 1px; background: #e5e5ea; }
+
+/* Vista previa de ofertas y pagos: una tarjeta tranquila. */
+.ficha-ios .ios-vista { margin: 4px 0 0; padding: 14px 16px; border-radius: 12px; background: #fff; font-size: 15px; color: #1c1c1e; }
+.ficha-ios .ios-vista:empty { display: none; }
+
+/* El cupón: marino con borde punteado oro y muescas, como un boleto. */
+.ficha-ios .cupon { position: relative; margin: 4px 0 0; padding: 18px 20px 16px; border-radius: 16px; background: radial-gradient(120% 140% at 50% 0%, #0e3038 0%, #07191e 70%); color: #fff; overflow: hidden; }
+.ficha-ios .cupon::before { content: ''; position: absolute; inset: 7px; border: 1.5px dashed rgba(198, 172, 92, .55); border-radius: 11px; pointer-events: none; }
+.ficha-ios .cupon::after { content: ''; position: absolute; top: 50%; left: -9px; right: -9px; height: 18px; margin-top: -9px; background: radial-gradient(circle at 9px 9px, #eef2f1 8.5px, transparent 9px) left / 18px 18px no-repeat, radial-gradient(circle at 9px 9px, #eef2f1 8.5px, transparent 9px) right / 18px 18px no-repeat; pointer-events: none; }
+.ficha-ios .cupon-kicker { display: block; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #c6ac5c; }
+.ficha-ios .cupon #cdVista { margin: 6px 0 0; padding: 0; background: none; display: grid; gap: 4px; color: #fff; }
+.ficha-ios .cupon-codigo { font-size: 30px; font-weight: 800; letter-spacing: .04em; line-height: 1.1; overflow-wrap: anywhere; }
+.ficha-ios .cupon-que { font-size: 17px; font-weight: 600; color: #e9d19c; }
+.ficha-ios .cupon-det { font-size: 13px; color: rgba(255, 255, 255, .7); }
+.ficha-ios .cupon .cd-aviso { display: block; margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: #fff8e6; color: #8a4b00; font-size: 13px; font-weight: 600; }
+.ficha-ios #cdCode { text-transform: uppercase; font-weight: 700; letter-spacing: .04em; }
+.ficha-ios .bn-foto input[type="file"] { width: 100%; margin-top: 8px; padding: 0; border: 0 !important; background: none !important; box-shadow: none !important; font: inherit; font-size: 14px; color: #6e6e73; }
+.ficha-ios .bn-foto input[type="file"]::file-selector-button { margin-right: 10px; padding: 9px 16px; border: 0; border-radius: 999px; background: #0b2a33; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.ficha-ios .bn-foto-vista { border-radius: 12px; }
+
+/* ===== Kit para compartir (30/11/2026): la historia de Instagram del cupón ===== */
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-display: swap; src: url('/fonts/barlow-condensed-700.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 800; font-display: swap; src: url('/fonts/barlow-condensed-800.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 400; font-display: swap; src: url('/fonts/inter-400.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 600; font-display: swap; src: url('/fonts/inter-600.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 800; font-display: swap; src: url('/fonts/inter-800.woff2') format('woff2'); }
+.codigo-acc .codigo-kit { background: #0b2a33 !important; color: #fff !important; border-color: #0b2a33 !important; }
+.kit-capa { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, 0); transition: background .25s ease; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif; color: #1c1c1e; }
+.kit-capa.entra { background: rgba(0, 0, 0, .45); }
+body.kit-sin-scroll { overflow: hidden; }
+.kit-hoja { width: 100%; max-width: 480px; max-height: 96vh; max-height: 96dvh; display: flex; flex-direction: column; background: #eef2f1; border-radius: 14px 14px 0 0; overflow: hidden; transform: translateY(100%); transition: transform .32s cubic-bezier(.32, .72, 0, 1); }
+.kit-capa.entra .kit-hoja { transform: none; }
+@media (min-width: 700px) { .kit-capa { align-items: center; } .kit-hoja { border-radius: 14px; } }
+.kit-barra { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 52px; padding: 6px 8px 0; }
+.kit-barra b { font-size: 17px; font-weight: 600; }
+.kit-texto { justify-self: end; min-height: 44px; padding: 0 12px; border: 0; background: none; color: #0b2a33; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
+.kit-cuerpo { flex: 1; overflow-y: auto; padding: 4px 16px 8px; }
+.kit-vista { position: relative; display: grid; place-items: center; width: min(100%, 300px); aspect-ratio: 9 / 16; margin: 6px auto 0; border-radius: 16px; background: #07191e; overflow: hidden; box-shadow: 0 14px 40px rgba(0, 0, 0, .22); }
+.kit-vista img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.kit-cargando { color: #e5e5ea; font-size: 15px; }
+.kit-pie { margin: 12px 8px 0; font-size: 13px; line-height: 1.4; color: #6e6e73; text-align: center; }
+.kit-acciones { display: grid; gap: 8px; padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); }
+.kit-cta { min-height: 52px; border: 0; border-radius: 14px; background: #1d7a46; color: #fff; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
+.kit-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kit-sec { min-height: 48px; border: 0; border-radius: 14px; background: #fff; color: #0b2a33; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+.kit-cta:disabled, .kit-sec:disabled { opacity: .5; cursor: default; }
+.kit-cta:focus-visible, .kit-sec:focus-visible, .kit-texto:focus-visible { outline: 2px solid #c6ac5c; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .kit-capa, .kit-hoja { transition: none; } }
+.ficha-ios p.ios-tit small { text-transform: none; letter-spacing: 0; color: #8e8e93; }

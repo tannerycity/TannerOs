@@ -223,6 +223,7 @@ body:has(.tc-cristal:not(.hidden)){background:linear-gradient(160deg,#0b2a33,#0b
 .tc-icono-tienda{background:#c9a96e;color:#0a1d33}
 .tc-icono-registro{background:#ff9f0a;color:#0a1d33}
 .tc-icono-centro{background:#bf5af2;color:#fff}
+.tc-icono-calendario{background:#fff;color:#b4532a}
 /* Sesión abierta en las puertas (04/11/2026). */
 #abreStaff[data-con-sesion="1"] .tc-icono-staff{background:#fff;color:#0a1d33}
 .tc-sesion-nota{margin:-4px 0 0;text-align:center;font-size:13px;color:rgba(255,255,255,.7)}

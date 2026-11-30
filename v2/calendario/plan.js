@@ -64,10 +64,10 @@ export function montaPlan({ rpc, ctx, abrirEvento, alCambiar }) {
       return `<button type="button" class="pl-dia${d.date === st.dia ? ' sel' : ''}${d.festivo ? ' festivo' : ''}${alerta}" data-dia="${d.date}" aria-pressed="${d.date === st.dia}"><b>${d.dia}</b>${d.festivo ? `<small class="pl-fest">${esc(d.festivo.name)}</small>` : ''}${marcas.join('')}</button>`;
     };
     box.innerHTML = `<div class="pl-card" role="dialog" aria-modal="true" aria-labelledby="plTitulo">
-      <header class="pl-head">
+      <header class="pl-head ventana-cabeza">
         <div><div class="eyebrow">PLAN DEL MES · DIRECCIÓN DEPORTIVA</div><h2 id="plTitulo">${esc(nombreMes(p.month))}</h2>
           <span class="pl-estado" data-estado="${pl.estado}">${esc(pl.texto)}${p.status === 'published' && p.publishedBy ? ` · ${esc(p.publishedBy)}` : ''}</span></div>
-        <button type="button" class="secondary mini" data-cerrar aria-label="Cerrar">✕</button>
+        <button type="button" class="secondary mini ventana-cerrar" data-cerrar aria-label="Cerrar">✕</button>
       </header>
       <div class="pl-meses" role="group" aria-label="Mes">${meses.map((m) => `<button type="button" data-mes="${m}" aria-pressed="${m === String(p.month).slice(0, 10)}">${esc(nombreMes(m))}</button>`).join('')}</div>
       <p class="pl-resumen">${[[rev.entrenamientos,'entrenamiento','entrenamientos'],[rev.quitados,'quitado','quitados'],[rev.partidos,'partido','partidos'],[rev.eventos,'evento','eventos']].map(([n,a,b])=>`<b>${n}</b> ${n===1?a:b}`).join(' · ')}</p>

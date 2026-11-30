@@ -89,3 +89,15 @@ html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+/* REGLA DE LA CASA · VENTANAS (30/11/2026). Presidencia: "no tiene aire arriba y
+   cuesta cerrar; déjalo como una guía, siempre dejar aire para poder cerrar
+   arriba". Ver docs/REGLAS_UI.md. Toda ventana (.modal-backdrop con su tarjeta):
+   1. aire arriba: la zona segura del celular + 24px;
+   2. nunca más alta que la pantalla: si no cabe, se desplaza por dentro;
+   3. el encabezado con la ✕ queda pegado arriba (.ventana-cabeza);
+   4. la ✕ mide 44px como mínimo (.ventana-cerrar). */
+.modal-backdrop{padding:calc(env(safe-area-inset-top,0px) + 24px) 16px calc(env(safe-area-inset-bottom,0px) + 24px)!important}
+.modal-backdrop>*{max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 48px);overflow-y:auto;overscroll-behavior:contain;margin-left:auto;margin-right:auto}
+.ventana-cabeza{position:sticky;top:calc(-1 * var(--v-pad,20px));z-index:3;background:inherit;margin:calc(-1 * var(--v-pad,20px)) calc(-1 * var(--v-pad,20px)) 0;padding:var(--v-pad,20px) var(--v-pad,20px) 12px}
+.ventana-cerrar{min-width:44px!important;min-height:44px!important;display:inline-grid;place-items:center;font-size:18px!important;flex:none}

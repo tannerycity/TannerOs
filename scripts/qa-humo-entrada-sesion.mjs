@@ -96,7 +96,7 @@ const staff = pg => pg.$eval('#abreStaff', b => `${b.querySelector('b').textCont
   revisa('1. de fuera con sesión: se ven las puertas, no el vestidor', await enPuertas(pg) && !(await enVestidor(pg)));
   revisa('1. "Staff" dice "Entrar al vestidor" con el nombre', /^Entrar al vestidor\|Sesión abierta: Michel\. Un toque y entras$/.test(await staff(pg)), await staff(pg));
   revisa('1. sale "¿No eres tú? Cerrar sesión"', await pg.isVisible('.tc-sesion-salir'));
-  revisa('1. las demás puertas siguen ahí (Familias, Tienda, Inscribe, Centro Tanner)', (await pg.$$eval('.tc-puerta b', b => b.map(x => x.textContent))).slice(0, 4).join() === 'Familias,Tienda,Inscribe a tu hijo,Centro Tanner');
+  revisa('1. las demás puertas siguen ahí (Familias, Tienda, Inscribe, Calendario, Centro Tanner)', (await pg.$$eval('.tc-puerta b', b => b.map(x => x.textContent))).slice(0, 5).join() === 'Familias,Tienda,Inscribe a tu hijo,Calendario,Centro Tanner');
   await pg.click('#abreStaff');
   await pg.waitForSelector('#appView:not(.hidden)', { timeout: 6000 }).catch(() => {});
   revisa('2. un toque entra al vestidor sin pedir contraseña', await enVestidor(pg) && !(await pg.isVisible('#authForm')));

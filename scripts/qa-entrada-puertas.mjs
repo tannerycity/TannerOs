@@ -24,7 +24,7 @@ for (const m of css.matchAll(/([^{}]*\.tc-icono-[\w-]+[^{}]*)\{([^}]*)\}/g)) {
   const fg = (m[2].match(/(?:^|;)\s*color:\s*([^;]+)/) || [])[1]?.trim().toLowerCase();
   if (bg && fg) revisa(`el icono ${m[1].trim()} se ve (fondo ${bg}, dibujo ${fg}, contraste ${contraste(bg, fg)?.toFixed(1)})`, (contraste(bg, fg) ?? 9) >= 3);
 }
-for (const k of ['registro', 'staff', 'live', 'portal', 'tienda', 'centro'])
+for (const k of ['registro', 'staff', 'live', 'portal', 'tienda', 'centro', 'calendario'])
   revisa(`el icono ${k} tiene fondo`, new RegExp(`\\.tc-icono-${k}\\{background:`).test(css));
 
 for (const p of ['index.html', 'v2/index.html']) {
@@ -33,6 +33,7 @@ for (const p of ['index.html', 'v2/index.html']) {
   revisa(`${p}: Tanner LIVE está en las puertas`, /Tanner LIVE/.test(live) && /tc-icono-live/.test(live));
   revisa(`${p}: Tanner LIVE todavía no abre nada`, !/href=|<a |<button|onclick/.test(live) && /aria-disabled="true"/.test(live) && /Muy pronto/.test(live));
   revisa(`${p}: Inscribe a tu hijo con su icono`, /tc-icono-registro[^>]*><svg[\s\S]*?<\/svg>/.test(h));
+  revisa(`${p}: Calendario lleva a la agenda pública`, /<a class="tc-puerta" href="\/agenda\/"[^>]*>[\s\S]*?tc-icono-calendario[\s\S]*?<b>Calendario<\/b>/.test(h));
 }
 revisa('las dos entradas son iguales', readFileSync('index.html', 'utf8') === readFileSync('v2/index.html', 'utf8'));
 

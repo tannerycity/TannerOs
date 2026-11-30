@@ -287,6 +287,30 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   revisa('[Hoy] Formador: Asistencia primero y sólo lo que su permiso abre', accesos[0] === 'Asistencia' && accesos.length <= 4 && accesos.includes('Jugadores'), JSON.stringify(accesos));
   await p.close();
 }
+{
+  // 30/11/2026, "ya le estoy pasando a todos los profes... que no vean nada de
+  // los módulos que no queramos, ni dinero": el profe ve "Tus Tanners".
+  const lejos = (anios) => { const d = new Date(Date.now() + 170 * 864e5); return `${d.getFullYear() - anios}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(Math.min(d.getDate(), 28)).padStart(2, '0')}`; };
+  const mios = [
+    { id: 'm1', first_name: 'Uno', last_name: 'A', status: 'active', sex: 'M', birth_date: lejos(10), category: 'T10', school: 'Colegio Sol', docs_missing: 0, image_consent: true, has_guardian_email: true },
+    { id: 'm2', first_name: 'Dos', last_name: 'B', status: 'active', sex: 'F', birth_date: lejos(9), category: 'T10', school: 'Colegio Sol', docs_missing: 0, image_consent: true, has_guardian_email: true }];
+  const rx = { staff: 14, fichajes: { enProceso: 45, nuevos30d: 14, convertidos30d: 8 },
+    altasBajas: [{ mes: '2026-11', altas: 3, bajas: 4, sinEmpezar: 0 }],
+    asistenciaCategoria: [{ categoria: 'T10', presentes: 30, total: 40 }, { categoria: 'T6', presentes: 10, total: 20 }] };
+  const p = await abre('Formadores', { gente: [], miFecha: '1988-06-02', extra: { v2_players: mios, v2_club_radiografia: rx, v2_executive_insights: { players: { active: 72 }, attendance: { rate30d: 62 } } } });
+  await p.waitForSelector('#radiografia:not(.hidden) .rx-hero', { timeout: 4000 }).catch(() => {});
+  const t = (await p.textContent('#radiografia').catch(() => '')).replace(/\s+/g, ' ');
+  revisa('[Profe] la radiografía es de sus Tanners, no "del club"', /Radiografía de tus Tanners/.test(t) && /Tus Tanners\s*2/.test(t), t.slice(0, 200));
+  revisa('[Profe] sin altas y bajas, staff, asistencia del club ni Fichajes', !/Altas y bajas/.test(t) && !/en el staff/.test(t) && !/Fichajes/.test(t) && !/asistencia 30 días/.test(t) && !(await p.$('#radiografia a[href="/prospectos/"]')), t);
+  revisa('[Profe] sólo la asistencia de su categoría', /Asistencia de tu categoría/.test(t) && /T10/.test(t) && !/T6/.test(t), t);
+  // Sólo lo que se ve: el texto escondido (paneles de otros roles) no cuenta.
+  const todo = (await p.evaluate(() => document.getElementById('appView').innerText)).replace(/\s+/g, ' ');
+  revisa('[Profe] nada de dinero en su Inicio', !/\$\s?\d/.test(todo) && !/Cobranza|Lo de cobranza|Caja rápida/.test(todo) && !(await p.$('#attentionList .hoy-cobranza')), todo.match(/.{40}(\$\s?\d|Cobranza|Caja rápida).{40}/)?.[0] || '');
+  // La puerta pública de la tienda (para familias, antes de entrar) no cuenta: sólo lo visible ya dentro.
+  const menu = await p.$$eval('a[href]', (xs) => xs.filter((a) => a.offsetParent || a.getClientRects().length).map((a) => a.getAttribute('href')));
+  revisa('[Profe] el menú no lleva a módulos de dinero', !menu.some((h) => /^\/(taquilla|metricas|contabilidad|finanzas|tienda|patrocinadores|pedidos|cobranza)\//.test(h)), JSON.stringify(menu.filter((h) => /taquilla|metricas|contabilidad|finanzas|tienda|patrocinadores|pedidos/.test(h))));
+  await p.close();
+}
 
 /* ---------- Taquilla: ve cumpleaños, botón sólo con lo suyo ---------- */
 {

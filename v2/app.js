@@ -716,7 +716,7 @@ function renderRadiografia(){
   const el=$('radiografia');if(!el)return;
   if(!can('jugadores')||!state.players.length){el.classList.add('hidden');return;}
   const d=new Date(),hoy=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  pintaRadiografia(el,{players:state.players,executive:state.executive,rx:state.rx,hoyIso:hoy,nombreClub:nombreDelClub?.(ctx)||ctx?.organization_name});
+  pintaRadiografia(el,{players:state.players,executive:state.executive,rx:state.rx,hoyIso:hoy,nombreClub:nombreDelClub?.(ctx)||ctx?.organization_name,ve:{fichajes:can('prospectos')}});
 }
 const conRadiografia=()=>!$('radiografia')?.classList.contains('hidden');
 

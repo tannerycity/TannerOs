@@ -138,7 +138,7 @@ function anillo(p, txt) {
   return '<div class="rx-anillo-box"><div class="rx-anillo" style="--p:' + (p ?? 0) + '"><span><b>' + (p == null ? '—' : p + '%') + '</b></span></div><small>' + esc(txt) + '</small></div>';
 }
 
-export function pintaRadiografia(el, { players, executive, rx, hoyIso, nombreClub }) {
+export function pintaRadiografia(el, { players, executive, rx, hoyIso, nombreClub, ve = {} }) {
   const r = calculaRadiografia(players, hoyIso);
   if (!r.total) { el.classList.add('hidden'); return; }
   const asist = executive?.attendance?.rate30d;
@@ -151,13 +151,18 @@ export function pintaRadiografia(el, { players, executive, rx, hoyIso, nombreClu
   const uAsist = periodoGuardado('asistencia', 'semana', ['semana', 'mes', 'trimestre', 'anio']);
   const uAltas = periodoGuardado('altas', 'mes', ['mes', 'trimestre', 'anio']);
   const tarjetas = [];
+  /* 30/11/2026, profes: un formador sólo ve a los Tanners de su categoría, así
+     que la radiografía es "Tus Tanners" y no mezcla números del club (altas y
+     bajas, staff, asistencia del club) ni Fichajes, que es de Captación. Se
+     sabe porque el club tiene más activos que los que esta persona ve. */
+  const soloMios = Number(executive?.players?.active || 0) > r.total;
 
-  tarjetas.push('<article class="rx-card rx-hero"><div class="rx-hero-num"><span class="rx-eyebrow">Tanners activos</span><strong data-rx-cuenta="' + r.total + '">' + num(r.total) + '</strong></div>' +
+  tarjetas.push('<article class="rx-card rx-hero"><div class="rx-hero-num"><span class="rx-eyebrow">' + (soloMios ? 'Tus Tanners' : 'Tanners activos') + '</span><strong data-rx-cuenta="' + r.total + '">' + num(r.total) + '</strong></div>' +
     '<div class="rx-sexo"><div class="rx-sexo-barra" role="img" aria-label="' + r.sexo.M + ' niños y ' + r.sexo.F + ' niñas"><i class="m" style="--w:' + pctN + '%"></i><i class="f" style="--w:' + pctF + '%"></i></div>' +
     '<div class="rx-leyenda"><span><i class="m"></i>' + num(r.sexo.M) + (r.sexo.M === 1 ? ' niño · ' : ' niños · ') + pctN + '%</span><span><i class="f"></i>' + num(r.sexo.F) + (r.sexo.F === 1 ? ' niña · ' : ' niñas · ') + pctF + '%</span>' + (r.sexo.otro ? '<span class="sin">' + r.sexo.otro + ' sin dato</span>' : '') + '</div></div>' +
     '<div class="rx-minis">' + (r.edadPromedio != null ? mini(String(r.edadPromedio).replace('.', '.') + ' años', 'edad promedio') : '') + mini(String(r.categorias.length), r.categorias.length === 1 ? 'categoría' : 'categorías') +
-    mini(String(r.porteros), r.porteros === 1 ? 'portero' : 'porteros') + (rx?.staff != null ? mini(String(rx.staff), 'en el staff') : '') +
-    (asist != null ? mini(Math.round(asist) + '%', 'asistencia 30 días') : '') + '</div></article>');
+    mini(String(r.porteros), r.porteros === 1 ? 'portero' : 'porteros') + (!soloMios && rx?.staff != null ? mini(String(rx.staff), 'en el staff') : '') +
+    (!soloMios && asist != null ? mini(Math.round(asist) + '%', 'asistencia 30 días') : '') + '</div></article>');
 
   tarjetas.push('<article class="rx-card"><header><span class="rx-eyebrow">Plantilla</span><h3>Por categoría</h3></header>' +
     '<div class="rx-leyenda chica"><span><i class="m"></i>Niños</span><span><i class="f"></i>Niñas</span></div><div class="rx-barras">' +
@@ -169,11 +174,18 @@ export function pintaRadiografia(el, { players, executive, rx, hoyIso, nombreClu
     r.edades.map((e, i) => '<button type="button" class="rx-col" style="--i:' + i + '" data-rx-dice="' + esc(e.n + (e.n === 1 ? ' Tanner de ' : ' Tanners de ') + e.edad + ' años') + '"><span class="rx-col-barra"><i style="--h:' + Math.round((e.n / maxEdad) * 100) + '%"></i></span><small>' + e.edad + '</small></button>').join('') +
     '</div><p class="rx-dice" aria-live="polite">Años cumplidos. Toca una columna.</p></article>');
 
-  if (sem.length || asist != null) tarjetas.push('<article class="rx-card" data-rx-tarjeta="asistencia">' + tarjetaAsistencia(rx, asist, uAsist) + '</article>');
+  if (soloMios) {
+    // Sólo la asistencia de sus categorías, últimos 30 días.
+    const mias = new Set(r.categorias.map((c) => c.nombre));
+    const cat = (rx?.asistenciaCategoria || []).filter((c) => mias.has(c.categoria)).map((c) => ({ nombre: c.categoria, pct: pctDe(Number(c.presentes || 0), Number(c.total || 0)), presentes: Number(c.presentes || 0), total: Number(c.total || 0) })).filter((c) => c.pct != null);
+    if (cat.length) tarjetas.push('<article class="rx-card"><header><span class="rx-eyebrow">Últimos 30 días</span><h3>Asistencia de tu categoría</h3></header><div class="rx-barras pct">' +
+      cat.map((c, i) => '<button type="button" class="rx-fila" style="--i:' + i + '" data-rx-dice="' + esc(c.nombre + ': ' + c.pct + '% · ' + c.presentes + ' de ' + c.total) + '"><b>' + esc(c.nombre) + '</b><span class="rx-carril"><i class="m" style="--w:' + c.pct + '%"></i></span><strong>' + c.pct + '%</strong></button>').join('') +
+      '</div><p class="rx-dice" aria-live="polite">Toca una categoría.</p></article>');
+  } else if (sem.length || asist != null) tarjetas.push('<article class="rx-card" data-rx-tarjeta="asistencia">' + tarjetaAsistencia(rx, asist, uAsist) + '</article>');
 
-  if (ab.length) tarjetas.push('<article class="rx-card" data-rx-tarjeta="altas">' + tarjetaAltas(ab, uAltas) + '</article>');
+  if (!soloMios && ab.length) tarjetas.push('<article class="rx-card" data-rx-tarjeta="altas">' + tarjetaAltas(ab, uAltas) + '</article>');
 
-  if (rx?.fichajes) tarjetas.push('<a class="rx-card rx-liga" href="/prospectos/"><header><span class="rx-eyebrow">Captación</span><h3>Fichajes</h3></header><div class="rx-tres">' +
+  if (!soloMios && ve.fichajes !== false && rx?.fichajes) tarjetas.push('<a class="rx-card rx-liga" href="/prospectos/"><header><span class="rx-eyebrow">Captación</span><h3>Fichajes</h3></header><div class="rx-tres">' +
     mini(num(rx.fichajes.enProceso || 0), 'en proceso') + mini(num(rx.fichajes.nuevos30d || 0), 'nuevos en 30 días') + mini(num(rx.fichajes.convertidos30d || 0), 'ya son Tanners (30 días)') + '</div><em>Abrir Fichajes</em></a>');
 
   tarjetas.push('<article class="rx-card"><header><span class="rx-eyebrow">Expedientes</span><h3>Qué tan completos están</h3></header><div class="rx-anillos">' +
@@ -182,7 +194,7 @@ export function pintaRadiografia(el, { players, executive, rx, hoyIso, nombreClu
   if (r.escuelas.top.length) tarjetas.push('<article class="rx-card"><header><span class="rx-eyebrow">Comunidad</span><h3>De qué escuelas vienen</h3></header><p class="rx-nota">' + num(r.escuelas.distintas) + (r.escuelas.distintas === 1 ? ' escuela' : ' escuelas distintas') + '</p><ol class="rx-escuelas">' +
     r.escuelas.top.map((s) => '<li><span>' + esc(s.nombre) + '</span><b>' + s.n + '</b></li>').join('') + '</ol></article>');
 
-  el.innerHTML = '<header class="rx-head"><span class="rx-eyebrow">El club hoy</span><h2>Radiografía de ' + esc(nombreClub || 'tu club') + '</h2></header><div class="rx-grid">' + tarjetas.join('') + '</div>';
+  el.innerHTML = '<header class="rx-head"><span class="rx-eyebrow">' + (soloMios ? 'Tu categoría hoy' : 'El club hoy') + '</span><h2>' + (soloMios ? 'Radiografía de tus Tanners' : 'Radiografía de ' + esc(nombreClub || 'tu club')) + '</h2></header><div class="rx-grid">' + tarjetas.join('') + '</div>';
   el.classList.remove('hidden');
   el._rxDatos = { rx, asist };
   if (!el.dataset.rxListo) {

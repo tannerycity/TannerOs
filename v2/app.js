@@ -3,7 +3,7 @@ import { instalaDelClub } from '/v2/vocabulario.js';
 import { nombreDelClub } from '/v2/club.js';
 import { avisosDeIdeas, claveVistas } from '/v2/ideas/ideas.js';
 import { getSignedPhotoUrls, clearPhotoCache} from '/v2/photo-cache.js';
-import {credencialACorreo,mensajeDeCredencialRechazada} from '/v2/login-credencial.js';
+import {credencialACorreo,mensajeDeCredencialRechazada,esTelefono} from '/v2/login-credencial.js';
 import {iniciarUsoStaff,apagaAlSalir} from '/v2/analitica-uso.js';
 import {entraDirecto,puertasConSesion,puertasSinSesion} from '/v2/entrada-sesion.js';
 import {pintaMiSemana,pintaEquipo,pintaActivarAvisos} from '/v2/mi-semana.js';
@@ -114,7 +114,7 @@ function switchAuthMode(mode){
   $('nameField')?.classList.toggle('hidden',!signup);
   if($('authSubmit'))$('authSubmit').textContent=signup?'Crear cuenta':'Entrar';
   const credential=$('email');if(credential){credential.type=signup?'email':'text';credential.inputMode='email';credential.autocomplete=signup?'email':'username';credential.placeholder=signup?'tu@correo.com':'Ej. brandon';}
-  if($('credentialLabel'))$('credentialLabel').textContent=signup?'Correo de la invitación':'Usuario o correo';
+  if($('credentialLabel'))$('credentialLabel').textContent=signup?'Correo de la invitación':'Usuario, teléfono o correo';
   $('password')?.setAttribute('autocomplete',signup?'new-password':'current-password');
   setMessage();$('resendConfirmation')?.classList.add('hidden');
 }
@@ -151,8 +151,8 @@ function installAuthExtras(){
 async function handleAuthSubmit(event){
   event.preventDefault();setMessage();
   const emailInput=$('email'),passwordInput=$('password'),displayName=$('displayName')?.value.trim();
-  const credential=emailInput?.value.trim(),email=credencialACorreo(credential),password=passwordInput?.value||'';
-  if(!credential){setMessage(authMode==='signup'?'Escribe el correo de la invitación.':'Escribe tu usuario o correo.');emailInput?.focus();return;}
+  const credential=emailInput?.value.trim(),password=passwordInput?.value||'';let email=credencialACorreo(credential);
+  if(!credential){setMessage(authMode==='signup'?'Escribe el correo de la invitación.':'Escribe tu usuario, teléfono o correo.');emailInput?.focus();return;}
   if(authMode==='signup'&&!credential.includes('@')){setMessage('Para aceptar una invitación escribe el correo completo.');emailInput?.focus();return;}
   if(password.length<8){setMessage('La contraseña debe tener al menos 8 caracteres.');passwordInput?.focus();return;}
   const btn=$('authSubmit');btn.disabled=true;btn.textContent=authMode==='signup'?'Creando cuenta…':'Entrando…';
@@ -165,6 +165,10 @@ async function handleAuthSubmit(event){
       if(error)throw error;
       if(!data.session){setMessage('Cuenta creada. Revisa tu correo y confirma el acceso.','success');$('resendConfirmation')?.classList.remove('hidden');return;}
     }else{
+      // Con el teléfono (h109): el servidor da el correo de la cuenta sólo si la
+      // contraseña es correcta; si no, se intenta como usuario y sale el mensaje
+      // de siempre, sin decir si ese número tiene cuenta.
+      if(esTelefono(credential)){try{const {data}=await supabase.rpc('v2_public_staff_login',{identificador:credential,contrasena:password});if(data?.login)email=data.login;}catch(_){}}
       const {error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;
     }
     await loadAuthenticatedApp();

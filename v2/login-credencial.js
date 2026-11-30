@@ -14,6 +14,15 @@
 
 export const DOMINIO_INTERNO = '@staff.tanneros.invalid';
 
+// Entrar con el teléfono (30/11/2026, h109): "que puedan entrar con su número
+// si se lo ponemos... y que aplique para todos". Un teléfono son sólo dígitos,
+// espacios, paréntesis, guiones o "+", con al menos 10 dígitos. El servidor
+// busca la cuenta y sólo la devuelve si la contraseña es correcta.
+export function esTelefono(valor) {
+  const v = String(valor || '').trim();
+  return /^[\d\s()+.-]+$/.test(v) && v.replace(/\D/g, '').length >= 10;
+}
+
 export function esCorreo(valor) {
   return String(valor || '').includes('@');
 }
@@ -34,5 +43,7 @@ export function credencialACorreo(valor) {
 export function mensajeDeCredencialRechazada(valor) {
   const credencial = String(valor || '').trim();
   if (esCorreo(credencial)) return 'Usuario, correo o contraseña incorrectos.';
+  // Mismo texto para cualquier teléfono: no dice si ese número tiene cuenta.
+  if (esTelefono(credencial)) return 'No pudimos entrar con ese teléfono. Revisa tu contraseña; si sigue sin funcionar, entra con tu usuario o pide que registren tu teléfono en tu ficha.';
   return `No pudimos entrar con el usuario «${credencial}». Revisa tu contraseña, y si tu cuenta usa un correo (Gmail, iCloud, Hotmail), escríbelo completo en vez del usuario.`;
 }

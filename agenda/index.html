@@ -35,25 +35,20 @@
     <section id="agError" class="ag-error hidden"><p id="agErrorTexto"></p><button id="agReintentar" type="button">Reintentar</button></section>
 
     <div id="agView" class="hidden">
-      <section class="ag-mes">
-        <div class="ag-mes-head">
-          <button id="agPrev" type="button" class="ag-nav" aria-label="Mes anterior">‹</button>
-          <h1 id="agMes"></h1>
-          <button id="agNext" type="button" class="ag-nav" aria-label="Mes siguiente">›</button>
-        </div>
-        <div id="agGrid" class="ag-grid" aria-label="Días del mes"></div>
-        <div class="ag-leyenda" aria-hidden="true"><span data-tipo="sport">Deportivo</span><span data-tipo="final">Final</span><span data-tipo="community">Club</span><span data-tipo="admin">Fechas</span><span data-tipo="store">Tienda</span></div>
+      <section class="ag-mes-head">
+        <button id="agPrev" type="button" class="ag-nav" aria-label="Mes anterior">‹</button>
+        <h1 id="agMes"></h1>
+        <button id="agNext" type="button" class="ag-nav" aria-label="Mes siguiente">›</button>
       </section>
 
       <p id="agPrepara" class="ag-prepara hidden"><b>Calendario en preparación</b><span>Dirección deportiva está armando los partidos y entrenamientos de este mes. Mientras, aquí están las fechas importantes.</span></p>
-      <section class="ag-resumen">
-        <div id="agEntrenos" class="ag-box hidden"></div>
-        <div id="agFechas" class="ag-box hidden"></div>
-      </section>
 
-      <section class="ag-lista-wrap">
-        <div class="ag-lista-head"><h2 id="agListaTitulo">Lo que viene este mes</h2><button id="agVerTodo" type="button" class="ag-link hidden">Ver todo el mes</button></div>
-        <div id="agLista" class="ag-lista"></div>
+      <div class="ag-leyenda" aria-hidden="true"><span data-tipo="sport">Entrenamiento</span><span data-tipo="final">Partido</span><span data-tipo="community">Evento</span><span data-tipo="admin">Fechas de pago</span></div>
+      <div class="ag-cal-wd" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
+      <section id="agCal" class="ag-cal" aria-label="Días del mes"></section>
+
+      <section class="ag-resumen">
+        <div id="agFechas" class="ag-box hidden"></div>
       </section>
 
       <div class="ag-acciones">

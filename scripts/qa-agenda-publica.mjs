@@ -1,6 +1,6 @@
 // Agenda pública del club (agenda/agenda.js), sin navegador.
 import assert from 'node:assert/strict';
-import { mesDeLaLiga, rangoDelMes, mesVecino, claveMes, tituloMes, seguro, tarjetas, marcasDelMes, etiqueta } from '../agenda/agenda.js';
+import { mesDeLaLiga, rangoDelMes, mesVecino, claveMes, tituloMes, seguro, tarjetas, marcasDelMes, etiqueta, diasDelMes } from '../agenda/agenda.js';
 
 let fallos = 0, corridas = 0;
 function prueba(nombre, fn) { corridas++; try { fn(); } catch (e) { fallos++; console.error(` - ${nombre}: ${e.message}`); } }
@@ -54,6 +54,25 @@ prueba('etiquetas por tipo', () => {
   assert.equal(etiqueta({ source: 'event', kind: 'launch' }), 'Lanzamiento');
   assert.equal(etiqueta({ source: 'rule', kind: 'payment_deadline' }), 'Fecha de pago');
   assert.equal(etiqueta({ source: 'match', title: 'x', detail: 'Amistoso' }), 'Amistoso');
+});
+prueba('el mes en tarjetas: cada día con sus horarios por categoría', () => {
+  const extra = [
+    { source: 'session', startsAt: at(2, 17), detail: 'Baby Tanner', family: 'sport' },
+    { source: 'session', startsAt: at(2, 17), detail: 'T6', family: 'sport' },
+    { source: 'session', startsAt: at(2, 17, 30), detail: 'T10', family: 'sport' },
+    { source: 'session', startsAt: at(2, 17, 30), detail: 'T10', family: 'sport' },
+  ];
+  const { offset, dias } = diasDelMes([...ITEMS, ...extra], { year: 2026, month: 12 });
+  assert.equal(offset, 1); assert.equal(dias.length, 31);
+  assert.equal(dias[0].wd, 'Mar');
+  assert.deepEqual(dias[1].entrenos, [{ hora: '17:00', cats: ['Baby Tanner', 'T6'] }, { hora: '17:30', cats: ['T10'] }, { hora: '18:00', cats: ['Entrenamiento'] }]);
+  assert.equal(dias[4].partidos[0].etiqueta, 'Partido');
+  assert.equal(dias[19].partidos[0].final, true);
+  assert.equal(dias[4].fechas[0].titulo, 'Último día de pago');
+  assert.equal(dias[18].eventos[0].titulo, 'Posada');
+  assert.equal(dias[24].festivo, 'Navidad'); assert.equal(dias[24].vacio, true);
+  const todo = JSON.stringify(dias);
+  assert.ok(!/Gilberto|Junta|Cancelado/.test(todo));
 });
 prueba('datos raros no truenan', () => {
   assert.deepEqual(tarjetas(null), []); assert.deepEqual(marcasDelMes(undefined), {});

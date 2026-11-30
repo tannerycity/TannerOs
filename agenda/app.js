@@ -10,7 +10,7 @@ import { createClient } from '/v2/supabase-client.js';
 import { llaveDeLiga, propagaClub } from '/v2/club-publico.js';
 import { brandingAssetUrl } from '/v2/branding.js';
 import { posterData, drawPoster, posterBlob } from '/v2/calendario/poster.js';
-import { mesDeLaLiga, rangoDelMes, mesVecino, claveMes, tituloMes, claveDia, tarjetas, marcasDelMes } from '/agenda/agenda.js';
+import { mesDeLaLiga, rangoDelMes, mesVecino, claveMes, tituloMes, claveDia, diasDelMes } from '/agenda/agenda.js';
 
 const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
   { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
@@ -18,7 +18,7 @@ const CLUB_KEY = llaveDeLiga();
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let mes = mesDeLaLiga(location.search), datos = null, dia = '';
+let mes = mesDeLaLiga(location.search), datos = null;
 
 function show(id) { ['agLoading', 'agError', 'agView'].forEach((x) => $(x).classList.toggle('hidden', x !== id)); }
 
@@ -33,45 +33,37 @@ function aplicaMarca(club) {
   document.title = `Agenda · ${club.name || club.brand || 'Club'}`;
 }
 
-function pintaMes() {
-  const { year, month } = mes, first = new Date(year, month - 1, 1), dias = new Date(year, month, 0).getDate();
-  const offset = (first.getDay() + 6) % 7, hoy = claveDia(new Date()), marcas = marcasDelMes(datos.items);
-  let html = ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((x) => `<span class="ag-wd" aria-hidden="true">${x}</span>`).join('');
+/* El mes en tarjetas por día (30/11/2026): número grande y, en el mismo día,
+   lo que hay. En celular una tarjeta por día; en compu, la cuadrícula de 7. */
+function pintaCalendario() {
+  const { offset, dias } = diasDelMes(datos.items, mes), hoy = claveDia(new Date());
+  const linea = (cls, html) => `<p class="${cls}">${html}</p>`;
+  let html = '';
   for (let i = 0; i < offset; i++) html += '<span class="ag-blank" aria-hidden="true"></span>';
-  for (let n = 1; n <= dias; n++) {
-    const k = claveDia(new Date(year, month - 1, n)), fam = marcas[k] || [];
-    const tipo = fam.includes('final') ? 'final' : fam.includes('sport') && fam.length === 1 ? 'sport' : fam.find((f) => f !== 'sport') || (fam.length ? 'sport' : '');
-    html += `<button type="button" class="ag-day${k === hoy ? ' hoy' : ''}${k === dia ? ' sel' : ''}" data-dia="${k}" data-tipo="${tipo}" aria-pressed="${k === dia}" aria-label="${n}${fam.length ? ', con actividades' : ''}">${n}</button>`;
-  }
-  $('agGrid').innerHTML = html;
-  $('agGrid').querySelectorAll('[data-dia]').forEach((b) => b.addEventListener('click', () => { dia = dia === b.dataset.dia ? '' : b.dataset.dia; pintaMes(); pintaLista(); if (dia) $('agListaTitulo').scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+  html += dias.map((d) => {
+    const cosas = [
+      ...d.partidos.map((m) => linea(`ag-c-partido${m.final ? ' final' : ''}`, `<em>${esc(m.etiqueta)}</em><b>${esc(m.titulo)}</b>${m.lugar ? `<small>${esc(m.lugar)}</small>` : ''}`)),
+      ...d.eventos.map((e) => linea(`ag-c-evento fam-${esc(e.familia)}`, `<em>${esc(e.etiqueta)}</em><b>${esc(e.titulo)}</b>${e.hora || e.lugar ? `<small>${esc([e.hora, e.lugar].filter(Boolean).join(' · '))}</small>` : ''}`)),
+      ...d.entrenos.map((t) => linea('ag-c-entreno', `<span class="ag-hora">${esc(t.hora)}</span><span>${esc(t.cats.join(' · '))}</span>`)),
+      ...d.fechas.map((f) => linea('ag-c-fecha', esc(f.titulo))),
+    ];
+    if (d.vacio) cosas.push(linea('ag-c-nada', esc(d.festivo || 'Sin actividad')));
+    const cls = ['ag-dia', d.vacio ? 'vacio' : '', d.dow >= 5 ? 'finde' : '', d.clave === hoy ? 'hoy' : '', d.partidos.some((m) => m.final) ? 'con-final' : ''].filter(Boolean).join(' ');
+    return `<article class="${cls}" id="dia-${d.clave}" aria-label="${esc(d.wd)} ${d.dia}"><div class="ag-num"><b>${d.dia}</b><span>${esc(d.wd)}</span>${d.clave === hoy ? '<i>Hoy</i>' : ''}</div><div class="ag-cosas">${cosas.join('')}</div></article>`;
+  }).join('');
+  $('agCal').innerHTML = html;
 }
 
-function pintaResumen() {
+function pintaFechas() {
   const p = posterData(datos.items, mes);
-  $('agEntrenos').innerHTML = p.training
-    ? `<span class="ag-kicker">Entrenamientos</span><strong>${esc(p.training.days)} · ${esc(p.training.time)}</strong>${p.training.place ? `<small>${esc(p.training.place)}</small>` : ''}`
-    : '';
-  $('agEntrenos').classList.toggle('hidden', !p.training);
   $('agFechas').innerHTML = p.keyDates.length
     ? `<span class="ag-kicker">Fechas importantes</span>${p.keyDates.map((k) => `<p><span>${esc(k.label)}</span><b>${esc(k.date)}</b></p>`).join('')}`
     : '';
   $('agFechas').classList.toggle('hidden', !p.keyDates.length);
 }
 
-function pintaLista() {
-  const lista = tarjetas(datos.items, { dia });
-  const fecha = dia ? new Date(`${dia}T12:00:00`) : null;
-  $('agListaTitulo').textContent = fecha ? fecha.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }) : 'Lo que viene este mes';
-  $('agVerTodo').classList.toggle('hidden', !dia);
-  $('agLista').innerHTML = lista.length
-    ? lista.map((t) => `<article class="ag-card fam-${esc(t.familia)}${t.final ? ' final' : ''}"><div class="ag-date"><b>${t.dia}</b><span>${esc(t.wd)}</span></div><div class="ag-info"><span class="ag-chip">${esc(t.etiqueta)}</span><strong>${esc(t.titulo)}</strong><small>${esc([t.hora, t.lugar, t.detalle].filter(Boolean).join(' · '))}</small></div></article>`).join('')
-    : `<p class="ag-vacio">${dia ? 'Nada este día.' : 'Todavía no hay partidos ni eventos publicados este mes.'}</p>`;
-  $('agPrepara').classList.toggle('hidden', datos.published !== false);
-}
-
 async function carga() {
-  show('agLoading'); dia = '';
+  show('agLoading');
   const { from, to } = rangoDelMes(mes);
   try {
     const { data, error } = await supabase.rpc('v2_public_calendar', { club_key: CLUB_KEY, from_at: from.toISOString(), to_at: to.toISOString() });
@@ -85,8 +77,12 @@ async function carga() {
   aplicaMarca(datos.club || {});
   $('agMes').textContent = tituloMes(mes);
   const q = new URLSearchParams(location.search); q.set('mes', claveMes(mes)); history.replaceState(null, '', `${location.pathname}?${q}`);
-  pintaMes(); pintaResumen(); pintaLista();
+  pintaCalendario(); pintaFechas();
+  $('agPrepara').classList.toggle('hidden', datos.published !== false);
   show('agView');
+  // En el mes de hoy, el celular arranca en el día de hoy.
+  const hoyEl = document.getElementById(`dia-${claveDia(new Date())}`);
+  if (hoyEl && matchMedia('(max-width: 899px)').matches) setTimeout(() => hoyEl.scrollIntoView({ block: 'start', behavior: 'instant' in document.documentElement.style ? 'instant' : 'auto' }), 60);
 }
 
 async function poster() {
@@ -113,7 +109,6 @@ async function comparte() {
 
 $('agPrev').addEventListener('click', () => { mes = mesVecino(mes, -1); carga(); });
 $('agNext').addEventListener('click', () => { mes = mesVecino(mes, 1); carga(); });
-$('agVerTodo').addEventListener('click', () => { dia = ''; pintaMes(); pintaLista(); });
 $('agPoster').addEventListener('click', poster);
 $('agComparte').addEventListener('click', comparte);
 $('agReintentar').addEventListener('click', carga);

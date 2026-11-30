@@ -4,9 +4,10 @@ import { getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { brandingAssetUrl } from '/v2/branding.js';
 import { posterData, drawPoster, posterBlob, posterPdf } from '/v2/calendario/poster.js';
 import { montaPlan } from '/v2/calendario/plan.js';
+import { montaAgregar } from '/v2/calendario/agregar.js';
 import { plazo, nombreMes, mesesParaPlanear } from '/v2/calendario/plan-logica.js';
 const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true}});
-const $=id=>document.getElementById(id);let ctx=null,canWrite=false,puedePlanear=false,abrirPlan=null,alGuardarEvento=null,calendarItems=[],players=[],playersById={},items=[],selectedDay='';
+const $=id=>document.getElementById(id);let ctx=null,canWrite=false,puedePlanear=false,abrirPlan=null,abrirAgregar=null,alGuardarEvento=null,calendarItems=[],players=[],playersById={},items=[],selectedDay='';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=v=>String(v).padStart(2,'0'),dayKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const nameOf=p=>[p?.first_name,p?.last_name].filter(Boolean).join(' ')||'Tanner';
@@ -47,6 +48,8 @@ async function boot(){
   puedePlanear=!!(ctx.is_owner||ctx.role==='Presidencia'||mods.find(m=>m.module_code==='formacion_direccion')?.can_write);
   $('orgName').textContent=ctx.organization_name||'';
   $('roleBadge').textContent=ctx.is_owner?'Presidencia':ctx.role;
+  // Agregar (partido, entrenamiento o evento) desde aquí mismo.
+  canWrite=canWrite||puedePlanear;
   $('addEventButton').classList.toggle('hidden',!canWrite);
   $('month').value=monthValue();
   players=await rpc('v2_players',{organization_id:ctx.organization_id,status_filter:'active'})||[];
@@ -56,7 +59,10 @@ async function boot(){
   show('view');
   if(new URLSearchParams(location.search).get('action')==='evento'&&canWrite)openEventModal();
   montaPlanDelMes();
+  abrirAgregar=montaAgregar({rpc,ctx,abrirEvento:dia=>openEventModal(dia),alGuardar:t=>{load().catch(()=>{});toast(t);}});
+  if(new URLSearchParams(location.search).get('action')==='agregar'&&canWrite)abrirAgregar(selectedDay);
 }
+function toast(t){const e=$('toast');if(!e||!t)return;e.textContent=t;e.classList.remove('hidden');clearTimeout(toast._t);toast._t=setTimeout(()=>e.classList.add('hidden'),3200);}
 
 async function load(){
   const {from,to}=monthBounds();
@@ -126,7 +132,10 @@ function renderRail(){
       return `<a class="rail-card ic-row source-birthday has-photo" href="/v2/jugadores/?player=${encodeURIComponent(x.player.id)}" style="--c:${colorDe(x)}">${foto}<span class="rail-pie"><strong>${esc(x.title)}</strong><small>${esc(x.detail||'')}</small></span><span class="ic-time"><span class="tos-icon tos-icon-cake" aria-hidden="true"></span></span></a>`;
     }
     const sub=[meta.label,x.location,x.detail].filter(Boolean).join(' · ');
-    return `<article class="rail-card ic-row source-${esc(x.source)} fam-${esc(familyOf(x))}" style="--c:${colorDe(x)}"><span class="ic-bar" aria-hidden="true"></span><span class="ic-main"><strong>${esc(x.title||meta.label)}</strong><small>${esc(sub)}</small></span><span class="ic-time">${esc(hora)}${fin?`<small>${esc(fin)}</small>`:''}</span></article>`;
+    // Tocar un partido abre su hoja (convocados, quién jugó, goles).
+    const liga=x.source==='match'&&x.sourceId?`/partidos/?partido=${encodeURIComponent(x.sourceId)}`:'';
+    const tag=liga?'a':'article';
+    return `<${tag} class="rail-card ic-row source-${esc(x.source)} fam-${esc(familyOf(x))}${liga?' ic-link':''}"${liga?` href="${esc(liga)}"`:''} style="--c:${colorDe(x)}"><span class="ic-bar" aria-hidden="true"></span><span class="ic-main"><strong>${esc(x.title||meta.label)}</strong><small>${esc(sub)}</small></span><span class="ic-time">${esc(hora)}${fin?`<small>${esc(fin)}</small>`:''}</span>${liga?'<span class="ic-chevron" aria-hidden="true">›</span>':''}</${tag}>`;
   }).join('');
 }
 
@@ -225,8 +234,8 @@ $('month')?.addEventListener('change',load);
 $('prevMonth')?.addEventListener('click',()=>shiftMonth(-1));
 $('nextMonth')?.addEventListener('click',()=>shiftMonth(1));
 $('todayButton')?.addEventListener('click',()=>{$('month').value=monthValue();selectedDay=dayKey(new Date());load();});
-$('addEventButton')?.addEventListener('click',()=>openEventModal(selectedDay));
-$('addOnDay')?.addEventListener('click',()=>openEventModal(selectedDay));
+$('addEventButton')?.addEventListener('click',()=>abrirAgregar?abrirAgregar(selectedDay):openEventModal(selectedDay));
+$('addOnDay')?.addEventListener('click',()=>abrirAgregar?abrirAgregar(selectedDay):openEventModal(selectedDay));
 $('closeEventModal')?.addEventListener('click',closeEventModal);
 $('posterButton')?.addEventListener('click',openPoster);
 $('closePoster')?.addEventListener('click',closePoster);

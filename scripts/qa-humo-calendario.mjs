@@ -42,9 +42,10 @@ async function abre(escribe = true) {
   pg.on('pageerror', e => errores.push('pageerror: ' + e.message));
   await pg.addInitScript(({ ITEMS, PLAYERS, escribe }) => {
     window.__rpc = [];
-    const R = { v2_my_context: [{ organization_id:'o1', organization_name:'Tannery City FC', role:'Presidencia', is_owner:true }],
+    const R = { v2_my_context: [escribe ? { organization_id:'o1', organization_name:'Tannery City FC', role:'Presidencia', is_owner:true } : { organization_id:'o1', organization_name:'Tannery City FC', role:'Formadores', is_owner:false }],
       v2_my_modules: [{ module_code:'calendar', enabled:true, can_read:true, can_write:escribe }],
-      v2_players: PLAYERS, v2_calendar: ITEMS, v2_upsert_club_event_notify: { ok:true } };
+      v2_players: PLAYERS, v2_calendar: ITEMS, v2_upsert_club_event_notify: { ok:true },
+      v2_match_board: { canWrite:true, categories:[{ name:'T10', mine:true }, { name:'T12', mine:false }], opponents:['Leones'] }, v2_save_match_sheet: 'm-nuevo' };
     window.__fake = { auth: { getSession: async () => ({ data:{ session:{ user:{ id:'u1' } } } }), onAuthStateChange(){ return { data:{ subscription:{ unsubscribe(){} } } }; } },
       rpc: async (n, p) => { window.__rpc.push({ n, p }); return { data: R[n] ?? null, error: null }; } };
   }, { ITEMS, PLAYERS, escribe });
@@ -88,12 +89,29 @@ async function abre(escribe = true) {
   revisa('[día] su agenda: el partido y el entrenamiento, en lista', (await pg.$$('#agendaRail.dia .rail-card')).length === 2);
   if (process.env.QA_CAPTURA) await pg.screenshot({ path: process.env.QA_CAPTURA.replace('.png', '-dia.png'), fullPage: true });
   revisa('[día] botón "+ Agregar el 13 …"', /\+ Agregar el 13/.test(await pg.textContent('#addOnDay')) && await pg.isVisible('#addOnDay'), await pg.textContent('#addOnDay'));
+  revisa('[un toque] tocar el partido abre su hoja en Partidos', (await pg.getAttribute('#agendaRail a.source-match', 'href')) === '/partidos/?partido=m1');
+
+  // Partido desde aquí mismo: + → Partido → categoría, rival, tipo → guardar.
+  await pg.click('#addOnDay');
+  await pg.waitForSelector('#addModal:not(.hidden) [data-op]', { timeout: 3000 }).catch(() => {});
+  revisa('[agregar] el + pregunta: partido, entrenamiento o evento', (await pg.$$('#addModal [data-op]')).length === 3);
+  if (process.env.QA_CAPTURA) await pg.screenshot({ path: process.env.QA_CAPTURA.replace('.png', '-agregar.png') });
+  await pg.click('#addModal [data-op="partido"]');
+  await pg.waitForSelector('#agRival', { timeout: 3000 }).catch(() => {});
+  await pg.fill('#agRival', 'Pumas');
+  await pg.click('#agGuardar');
+  await pg.waitForTimeout(400);
+  const hojaP = await pg.evaluate(() => window.__rpc.filter(x => x.n === 'v2_save_match_sheet').map(x => x.p.sheet)[0]);
+  revisa('[agregar] el partido se guarda en el día elegido, con su categoría', hojaP && hojaP.date === `${Y}-${pad(M + 1)}-13` && hojaP.category === 'T10' && hojaP.opponent === 'Pumas', JSON.stringify(hojaP));
+  revisa('[agregar] avisa sin ventana extra', await pg.isVisible('#toast'));
 
   // Un día vacío: dice que no hay nada y deja agregar con la fecha puesta.
   await pg.click(`.day:not(.blank) >> text="${DIA_VACIO}"`);
   await pg.waitForTimeout(200);
   revisa('[día vacío] invita a agregar', /Toca "\+ Agregar"/.test(await pg.textContent('#empty')) && await pg.isVisible('#empty'));
   await pg.click('#addOnDay');
+  await pg.waitForSelector('#addModal:not(.hidden) [data-op="evento"]', { timeout: 3000 }).catch(() => {});
+  await pg.click('#addModal [data-op="evento"]');
   await pg.waitForSelector('#eventModal:not(.hidden)', { timeout: 3000 }).catch(() => {});
   const fecha = await pg.inputValue('#eventDate');
   revisa('[agregar] abre el formulario con la fecha de ese día, 6 pm', fecha === `${Y}-${pad(M + 1)}-${pad(DIA_VACIO)}T18:00`, fecha);
@@ -126,4 +144,4 @@ await nav.close(); srv.close();
 let mal = 0; for (const r of revisiones) if (!r.ok) { mal++; console.error(` - ${r.n}${r.d ? ' :: ' + r.d : ''}`); }
 if (errores.length) { console.error('ERRORES:'); errores.forEach(e => console.error('   ' + e)); }
 if (mal || errores.length) { console.error(`Calendario humo FAILED · ${mal} de ${revisiones.length}, ${errores.length} errores`); process.exit(1); }
-console.log(`Calendario humo OK · ${revisiones.length} revisiones: estilo iOS, hoy elegido al abrir, la cara del cumpleañero a la vista y tocar un día para agregar`);
+console.log(`Calendario humo OK · ${revisiones.length} revisiones: estilo iOS, todo desde el +, hoy elegido al abrir, la cara del cumpleañero a la vista y tocar un día para agregar`);

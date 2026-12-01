@@ -198,6 +198,13 @@ function wireSearch() {
     input.value = '';
   });
   document.addEventListener('click', (e) => { if (!box.contains(e.target) && e.target !== input) box.classList.add('hidden'); });
+  // 01/12/2026, Mich: "le jalaba para abajo... y se quedaba todo lo que
+  // estaban buscando" — la caja de resultados vive dentro de .ct-searchbar,
+  // que es sticky, así que al hacer scroll se quedaba pegada arriba,
+  // encimada sobre el contenido de la página de abajo. Si el usuario
+  // scrollea, ya no está leyendo resultados: se cierra la caja (el texto
+  // escrito se conserva, igual que al tocar afuera).
+  window.addEventListener('scroll', () => { if (!box.classList.contains('hidden')) box.classList.add('hidden'); }, { passive: true });
 }
 
 async function renderTheme(categoriesParam) {

@@ -130,8 +130,13 @@
 /* Reactivar: adeudo e inscripción a la vista antes de confirmar (TC-001/TC-005). */
 .status-reactiva-info{display:grid;gap:8px;padding:12px;border-radius:14px;background:#f7f9f8;font-size:13px;color:#42575d}
 .status-reactiva-info.con-adeudo{background:#fdecea;color:#a3443c}
+.status-reactiva-info.en-pausa{background:#eaf6f1;color:#1f6d52}
 .status-reactiva-info strong{display:block;font-size:15px}
 .status-reactiva-info .reactiva-accion{justify-self:start;border:0;background:none;padding:2px 0;font:inherit;font-size:12.5px;font-weight:800;color:#087d8e;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+/* Pausa Tanner (01/12/2026): checkbox dentro del modal de baja. */
+.status-pausa-check{display:flex!important;flex-direction:row;align-items:flex-start;gap:8px;font-weight:600!important;color:#1f6d52!important;background:#eaf6f1;border-radius:12px;padding:10px 12px}
+.status-pausa-check input{width:auto!important;flex:0 0 auto;margin-top:2px}
+.status-pausa-fecha{display:block;font-weight:800;margin-top:2px}
 #toggleStatusBtn.danger-mini{background:#fdecea;color:#a3443c}
 #toggleStatusBtn.danger-mini:hover{background:#f7d9d4}
 .num-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px}

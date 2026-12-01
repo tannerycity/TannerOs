@@ -228,7 +228,9 @@ export default function comprobar() {
   // toques de dedo reales y el selector deslizante, en Chromium. La corre navegador-qa.
   // Sube a 84 por qa-humo-login-telefono.mjs (30/11/2026): el staff entra con su
   // teléfono en la entrada real, en Chromium. La corre navegador-qa.
-  const MAX_EXCLUIDAS = 84;
+  // Sube a 85 por qa-humo-credencial-verifica.mjs (01/12/2026): la página que abre
+  // el QR de la Credencial Tanner, en Chromium. La corre navegador-qa.
+  const MAX_EXCLUIDAS = 85;
   if (excluidas.length > MAX_EXCLUIDAS)
     errors.push(`Suites: hay ${excluidas.length} excluidas y el tope son ${MAX_EXCLUIDAS}. `
       + 'Excluir una suite es ocultarla: arregla lo que falla o sube el tope a proposito.');

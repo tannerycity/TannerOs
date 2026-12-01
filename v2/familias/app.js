@@ -338,7 +338,7 @@ function imagenBlock(pw){
   return `<section class="fam-card fam-imagen ${si?'si':'no'}" id="famFotos">
     <div class="fam-card-head"><h2>Fotos y publicidad</h2><span>${si?'autorizado':'no autorizado'}</span></div>
     <p class="fam-imagen-estado"><i aria-hidden="true">${si?'✓':'⦸'}</i>
-      ${si?'Sí puede aparecer en las redes y la publicidad del club.':'No aparece en las redes ni en la publicidad del club.'}
+      ${si?'Sí puede aparecer en las redes y la publicidad del club, y su foto sale al verificar su Credencial Tanner.':'No aparece en las redes ni en la publicidad del club, y su foto no sale al verificar su Credencial Tanner.'}
       ${si&&img.decided_at?`<small>Desde el ${esc(fmtDate(img.decided_at))}</small>`:''}</p>
     <button class="fam-btn fam-btn-cambiar" type="button" data-imagen="${si?'no':'si'}">
       ${si?'Cambiar a que no salga':'Cambiar a que sí pueda salir'}</button>

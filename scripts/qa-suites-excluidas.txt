@@ -109,3 +109,4 @@ qa-humo-jugadores-lista.mjs
 qa-humo-egresos-beneficiarios.mjs
 qa-humo-gestos.mjs
 qa-humo-login-telefono.mjs
+qa-humo-credencial-verifica.mjs

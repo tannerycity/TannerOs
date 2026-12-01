@@ -203,6 +203,22 @@ const abierto = (p, id) => p.$eval(`.jrow[data-player-id="${id}"]`, b => b.paren
   await ctx.close();
 }
 
+/* Credencial Tanner (01/12/2026, h110): "Credenciales" en el encabezado de la
+   categoría baja un PDF con las de sus Tanners activos (4 por hoja). */
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+  const conBaja = [...JUGADORES, { id: 'p9', first_name: 'Beto', last_name: 'Baja', status: 'withdrawn', status_value: 'withdrawn', category: 'T10', jersey_number: '9', docs_missing: 0 }];
+  const p = await abre('Presidencia', ctx, conBaja);
+  await p.evaluate(() => { const r = window.__fakeSupabase.rpc; window.__fakeSupabase.rpc = async (n, params) => n === 'v2_credenciales' ? (window.__llamadas.push({ n, params }), { data: { p1: 'AbCdEfGhIjKlMnOpQrSt01', p2: 'AbCdEfGhIjKlMnOpQrSt02' }, error: null }) : r(n, params); });
+  revisa('[Credencial] cada categoría trae su botón "Credenciales"', !!(await p.$('.cred-link[data-credcat="T10"]')) && !!(await p.$('.cred-link[data-credcat="T12"]')));
+  const [descarga] = await Promise.all([p.waitForEvent('download', { timeout: 8000 }).catch(() => null), p.click('.cred-link[data-credcat="T10"]')]);
+  revisa('[Credencial] baja el PDF de la categoría', descarga?.suggestedFilename() === 'Credenciales-T10.pdf', descarga?.suggestedFilename());
+  const pedidos = await p.evaluate(() => window.__llamadas.filter((l) => l.n === 'v2_credenciales').map((l) => l.params.players));
+  revisa('[Credencial] sólo pide los activos de esa categoría (no el de baja ni los de T12)', JSON.stringify(pedidos) === JSON.stringify([['p1', 'p2']]), pedidos);
+  revisa('[Credencial] no abre "Números libres"', !(await p.isVisible('#freeNumsModal').catch(() => false)));
+  await ctx.close();
+}
+
 revisa('sin errores de página', !errores.length, errores.join(' | '));
 await browser.close(); srv.close();
 console.log(fallos ? `Jugadores lista FAILED · ${fallos} de ${corridas}` : `Jugadores lista OK · ${corridas} revisiones: tabla de decisión por rol, frontera del deslizar, separación del dinero, estados del renglón, posiciones y errores típicos`);

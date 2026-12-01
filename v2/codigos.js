@@ -26,7 +26,8 @@ export function descuentoDeCodigo(info, carrito = {}, subtotal = null) {
   const total = subtotal ?? lineas.reduce((s, l) => s + Number(l.total || 0), 0);
   if (info.kind === 'descuento') {
     const v = Number(info.discountValue || 0);
-    return info.discountType === 'pct' ? redondea(total * v / 100) : Math.min(v, total);
+    // h108: en pesos cerrados, igual que la base (10% de $799 = $80, no $79.90).
+    return info.discountType === 'pct' ? Math.round(total * v / 100) : Math.min(Math.round(v), total);
   }
   if (info.kind === 'personalizacion') {
     return redondea(lineas.reduce((s, l) => s + Number(l.recargoPers || 0) * Number(l.cantidad || 1), 0));

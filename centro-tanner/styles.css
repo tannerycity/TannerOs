@@ -37,6 +37,11 @@ a{color:inherit}
 .ct-search-box input{border:0;outline:0;flex:1;font:inherit;font-size:16px;background:transparent;color:var(--ct-ink)}
 .ct-search-box .tos-icon{opacity:.55;flex:0 0 auto}
 .ct-search-results{margin-top:6px;background:var(--ct-card);border:1px solid var(--ct-line);border-radius:16px;overflow-y:auto;max-height:60vh;box-shadow:0 18px 40px rgba(26,26,26,.1)}
+/* 01/12/2026, Mich: "se quedaba todo lo que estaban buscando" — esta caja
+   nunca tuvo una regla que la ocultara: .hidden solo existía para
+   .bk-solicitud. Tocar un resultado, tocar afuera o hacer scroll marcaban
+   la clase, pero visualmente no pasaba nada. */
+.ct-search-results.hidden{display:none}
 .ct-result{display:block;padding:14px 16px;text-decoration:none;color:inherit;border-bottom:1px solid var(--ct-line)}
 .ct-result:last-child{border-bottom:0}
 .ct-result:hover,.ct-result:focus{background:#f6f6f2}

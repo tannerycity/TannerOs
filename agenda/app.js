@@ -42,11 +42,12 @@ function tarjetaDia(d, hoy) {
   const cosas = [
     ...d.partidos.map((m) => linea(`ag-c-partido${m.final ? ' final' : ''}`, `<em>${esc(m.etiqueta)}</em><b>${esc(m.titulo)}</b>${m.lugar ? `<small>${esc(m.lugar)}</small>` : ''}`)),
     ...d.eventos.map((e) => linea(`ag-c-evento fam-${esc(e.familia)}`, `<em>${esc(e.etiqueta)}</em><b>${esc(e.titulo)}</b>${e.hora || e.lugar ? `<small>${esc([e.hora, e.lugar].filter(Boolean).join(' · '))}</small>` : ''}`)),
+    ...d.cierres.map((c) => linea('ag-c-cierre', `<em>Sin entrenamiento</em><b>${esc(c.motivo)}</b><small>${esc(c.cats || 'Todo el club')}</small>`)),
     ...d.entrenos.map((t) => linea('ag-c-entreno', `<span class="ag-hora">${esc(t.hora)}</span><span>${esc(t.cats.join(' · '))}</span>`)),
     ...d.fechas.map((f) => linea('ag-c-fecha', esc(f.titulo))),
   ];
   if (d.vacio) cosas.push(linea('ag-c-nada', esc(d.festivo || 'Sin actividad')));
-  const cls = ['ag-dia', d.vacio ? 'vacio' : '', d.dow >= 5 ? 'finde' : '', d.clave === hoy ? 'hoy' : '', d.partidos.some((m) => m.final) ? 'con-final' : ''].filter(Boolean).join(' ');
+  const cls = ['ag-dia', d.vacio ? 'vacio' : '', d.cierres.length ? 'cerrado' : '', d.dow >= 5 ? 'finde' : '', d.clave === hoy ? 'hoy' : '', d.partidos.some((m) => m.final) ? 'con-final' : ''].filter(Boolean).join(' ');
   return `<article class="${cls}" id="dia-${d.clave}" aria-label="${esc(d.wd)} ${d.dia}"><div class="ag-num"><b>${d.dia}</b><span>${esc(d.wd)}</span>${d.clave === hoy ? '<i>Hoy</i>' : ''}</div><div class="ag-cosas">${cosas.join('')}</div></article>`;
 }
 
@@ -63,6 +64,7 @@ function pintaCalendario() {
   // Mes compacto
   if (!dias.some((d) => d.clave === diaSel)) diaSel = (dias.find((d) => d.clave === hoy) || dias.find((d) => !d.vacio) || dias[0]).clave;
   const marcas = (d) => [
+    ...(d.cierres.length ? ['<i class="mk-cierre">Sin entreno</i>'] : []),
     ...d.partidos.map((m) => `<i class="mk-partido${m.final ? ' final' : ''}">${m.final ? 'Final' : 'Partido'}</i>`),
     ...d.entrenos.slice(0, 2).map((t) => `<i class="mk-entreno">${esc(t.hora)}</i>`),
     ...(d.entrenos.length > 2 ? [`<i class="mk-mas">+${d.entrenos.length - 2}</i>`] : []),
@@ -72,8 +74,8 @@ function pintaCalendario() {
   let g = ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((x) => `<span class="ag-m-wd" aria-hidden="true">${x}</span>`).join('');
   for (let i = 0; i < offset; i++) g += '<span class="ag-m-blank" aria-hidden="true"></span>';
   g += dias.map((d) => {
-    const cls = ['ag-m-dia', d.vacio ? 'vacio' : '', d.dow >= 5 ? 'finde' : '', d.clave === hoy ? 'hoy' : '', d.clave === diaSel ? 'sel' : '', d.partidos.some((m) => m.final) ? 'con-final' : ''].filter(Boolean).join(' ');
-    const resumen = [d.partidos.length && `${d.partidos.length} partido`, d.entrenos.length && `${d.entrenos.length} horario${d.entrenos.length === 1 ? '' : 's'} de entrenamiento`, d.eventos.length && 'evento', d.fechas.length && 'fecha de pago'].filter(Boolean).join(', ');
+    const cls = ['ag-m-dia', d.vacio ? 'vacio' : '', d.cierres.length ? 'cerrado' : '', d.dow >= 5 ? 'finde' : '', d.clave === hoy ? 'hoy' : '', d.clave === diaSel ? 'sel' : '', d.partidos.some((m) => m.final) ? 'con-final' : ''].filter(Boolean).join(' ');
+    const resumen = [d.cierres.length && `sin entrenamiento: ${d.cierres.map((c) => c.motivo).join(', ')}`, d.partidos.length && `${d.partidos.length} partido`, d.entrenos.length && `${d.entrenos.length} horario${d.entrenos.length === 1 ? '' : 's'} de entrenamiento`, d.eventos.length && 'evento', d.fechas.length && 'fecha de pago'].filter(Boolean).join(', ');
     return `<button type="button" class="${cls}" data-dia="${d.clave}" aria-pressed="${d.clave === diaSel}" aria-label="${esc(d.wd)} ${d.dia}${resumen ? `: ${resumen}` : (d.festivo ? `: ${esc(d.festivo)}` : '')}"><b>${d.dia}</b><span class="ag-m-marcas">${marcas(d)}</span></button>`;
   }).join('');
   $('agMesGrid').innerHTML = g;

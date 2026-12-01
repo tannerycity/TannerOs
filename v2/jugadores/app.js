@@ -1329,6 +1329,22 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeProfile();});
 // Reactivar revisa adeudo antes de dejar pasar (TC-001/TC-005: "liquidar
 // adeudo + nueva inscripción, salvo acuerdo de Presidencia"). Si debe algo,
 // solo Presidencia puede reactivar y tiene que explicar por qué.
+// Pausa Tanner (01/12/2026): "si se quieren suspender, que se pueda
+// suspender" — hasta 2 meses, $0, autoriza Dirección Deportiva o
+// Presidencia (private.command_pause_player ya lo exige del lado del
+// servidor; aquí solo se calcula la fecha para que se vea antes de confirmar).
+function fechaMasDosMeses(iso){
+  if(!iso)return '';
+  const d=new Date(`${iso}T12:00:00`);if(Number.isNaN(d.getTime()))return '';
+  d.setMonth(d.getMonth()+2);
+  return new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'long',year:'numeric'}).format(d);
+}
+function actualizaFechaPausa(){
+  const el=$('statusPausaFecha');if(!el)return;
+  const f=fechaMasDosMeses($('statusDate')?.value);
+  el.textContent=f?`Regresa antes del ${f} para no pagar inscripción.`:'';
+}
+$('statusDate')?.addEventListener('input',actualizaFechaPausa);
 let reactivaInfo=null;
 async function openStatusModal(forceMode){
   const p=current?.player;if(!p||!canWrite)return;
@@ -1339,6 +1355,9 @@ async function openStatusModal(forceMode){
   $('statusDate').value=today();
   $('statusReason').value='';
   $('statusReasonWrap').classList.toggle('hidden',!willWithdraw);
+  $('statusPausaWrap').classList.toggle('hidden',!willWithdraw);
+  $('statusPausa').checked=false;
+  actualizaFechaPausa();
   $('statusOverrideReason').value='';
   $('statusOverrideWrap').classList.add('hidden');
   $('statusReactivaInfo').classList.add('hidden');$('statusReactivaInfo').innerHTML='';
@@ -1361,9 +1380,16 @@ async function openStatusModal(forceMode){
 function pintaReactivaInfo(playerId){
   const box=$('statusReactivaInfo');if(!box)return;
   const deuda=Number(reactivaInfo?.balanceDue||0);
+  const enPausa=!!reactivaInfo?.isPauseActive;
   box.classList.toggle('con-adeudo',deuda>0);
-  if(deuda<=0){
-    box.innerHTML='<strong>Sin adeudo pendiente.</strong><span>Recuerda cobrar la inscripción vigente si no se ha pagado ya.</span>';
+  box.classList.toggle('en-pausa',deuda<=0&&enPausa);
+  if(deuda<=0&&enPausa){
+    const f=reactivaInfo?.pauseUntil?new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'long',year:'numeric'}).format(new Date(`${reactivaInfo.pauseUntil}T12:00:00`)):'';
+    box.innerHTML=`<strong>Viene de una Pausa Tanner vigente${f?` (hasta el ${esc(f)})`:''}.</strong><span>No se cobra inscripción.</span>`;
+    $('statusOverrideWrap').classList.add('hidden');
+  }else if(deuda<=0){
+    box.innerHTML='<strong>Sin adeudo pendiente.</strong><span>Cobra la inscripción vigente si no se ha pagado ya.</span>'+
+      `<button type="button" class="reactiva-accion" data-cobrar-ahora="${esc(playerId)}" data-que="inscripcion">Cobrar inscripción ahora</button>`;
     $('statusOverrideWrap').classList.add('hidden');
   }else{
     const puede=!!reactivaInfo?.isPresidency;
@@ -1382,11 +1408,12 @@ async function confirmStatusChange(){
   if(mode==='withdraw'){
     const reason=$('statusReason').value.trim();
     if(!reason){errBox.textContent='Escribe el motivo de la baja.';errBox.classList.remove('hidden');return;}
+    const esPausa=!!$('statusPausa')?.checked;
     btn.disabled=true;btn.textContent='Guardando…';
     try{
-      await rpc('v2_withdraw_player',{organization_id:ctx.organization_id,player_id:p.id,withdrawn_at:date,reason});
+      await rpc(esPausa?'v2_pause_player':'v2_withdraw_player',{organization_id:ctx.organization_id,player_id:p.id,withdrawn_at:date,reason});
       closeStatusModal();await loadPlayers();await loadBajasPendientes();await openProfile(p.id);
-      msg('Tanner dado de baja correctamente.','success');
+      msg(esPausa?`Pausa Tanner registrada. Regresa antes del ${fechaMasDosMeses(date)} para no pagar inscripción.`:'Tanner dado de baja correctamente.','success');
     }catch(err){errBox.textContent=friendly(err);errBox.classList.remove('hidden');}
     finally{btn.disabled=false;btn.textContent='Confirmar baja';}
   }else{
@@ -1403,9 +1430,10 @@ async function confirmStatusChange(){
 $('statusReactivaInfo')?.addEventListener('click',e=>{
   const t=e.target.closest('[data-cobrar-ahora]');if(!t)return;
   const p=current?.player;if(!p)return;
+  const preseleccion=t.dataset.que==='inscripcion'?'inscripcion':`reg:${p.id}`;
   closeStatusModal();
   abrirCobro({club:ctx.organization_name||'',rpc,org:ctx.organization_id,playerId:p.id,nombre:[p.firstName,p.lastName].filter(Boolean).join(' '),
-    nacimiento:p.birthDate,preseleccion:`reg:${p.id}`,quien:ctx.display_name||'',compartida:esCuentaCompartida(ctx),
+    nacimiento:p.birthDate,preseleccion,quien:ctx.display_name||'',compartida:esCuentaCompartida(ctx),
     foto:{bucket:p.photoBucket,path:p.photoPath,thumbPath:p.photoThumbPath}});
 });
 document.addEventListener('click',e=>{

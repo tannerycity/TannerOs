@@ -999,3 +999,8 @@ body.ficha-visor-abierto{overflow:hidden}
 #numPicker .num-legend i.free{background:#fff;border:1px solid #dfe7e5}
 #numPicker .num-legend i.taken{background:#0b2a33;border:1px solid #0b2a33}
 #numPicker .num-head h3{font-size:22px;color:#0b2a33}
+
+/* Guardar expediente (01/12/2026): en su lugar al final del formulario; sólo
+   flota abajo cuando hay cambios sin guardar, para no tapar los campos. */
+.profile-form .profile-actions{position:static;background:none;padding:14px 0 4px;margin:0}
+.profile-form.con-cambios .profile-actions{position:sticky;bottom:0;z-index:5;margin:0 -4px;padding:14px 4px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(rgba(255,255,255,0),#fff 32%)}

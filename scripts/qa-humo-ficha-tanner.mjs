@@ -234,6 +234,13 @@ async function seccion(p, k) {
   revisa('[familia] aquí sí está el formulario del tutor', await visible(p, '#guardianName') && await p.isHidden('#firstName'));
   await seccion(p, 'expediente');
   revisa('[expediente] datos y documentos', await visible(p, '#firstName') && await visible(p, '#documentChecklist'));
+  // "Se queda pegado mientras bajamos" (01/12/2026): sin cambios, el botón va al
+  // final del formulario; sólo flota abajo cuando hay algo sin guardar.
+  const pos = () => p.evaluate(() => getComputedStyle(document.querySelector('#profileForm .profile-actions')).position);
+  revisa('[guardar] sin cambios, "Guardar expediente" no flota', await pos() === 'static', await pos());
+  await p.fill('#notes', 'Nota de prueba');
+  revisa('[guardar] con cambios sin guardar, sí flota abajo', await pos() === 'sticky', await pos());
+  await p.evaluate(() => { document.getElementById('profileForm').classList.remove('con-cambios'); document.getElementById('notes').value = ''; });
   const docs = await texto(p, '#docsProgreso');
   revisa('[docs] 2 de 3 entregados', /2 de 3 entregados/.test(docs), docs);
   const dwa = await p.getAttribute('#docsProgreso .docs-wa', 'href');

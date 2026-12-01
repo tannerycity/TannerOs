@@ -951,3 +951,51 @@ body.ficha-visor-abierto{overflow:hidden}
 
 /* Credencial Tanner (01/12/2026): Credenciales y Números libres juntos en el encabezado de la categoría. */
 .cat-acciones{display:inline-flex;gap:12px;align-items:center;flex-wrap:wrap}
+
+/* "Más" agrupado estilo Apple (01/12/2026). Tres grupos en tarjetas blancas
+   sobre gris, cada renglón con su mosaico de color e icono; "Dar de baja"
+   solo y hasta abajo. Sólo colores del sistema. */
+#fichaMas{background:#f7f9f8;gap:10px}
+#fichaMasBody{display:grid;gap:12px}
+.fm-grupo{display:grid;background:#fff;border-radius:16px;border:1px solid #e4ebe9;overflow:hidden}
+.fm-grupo[hidden]{display:none}
+:is(#fichaMasBody,#catHojaBody) .ficha-mas-item{display:flex!important;align-items:center;justify-content:flex-start!important;gap:12px;min-height:50px;padding:10px 14px!important;border:0!important;border-bottom:1px solid #eef2f1!important;border-radius:0!important;background:#fff!important;color:#0b2a33!important;font-weight:600!important;font-size:16px!important;font-family:inherit!important;box-shadow:none!important;text-decoration:none;text-align:left;width:100%;cursor:pointer}
+:is(#fichaMasBody,#catHojaBody) .ficha-mas-item:last-child{border-bottom:0!important}
+:is(#fichaMasBody,#catHojaBody) .ficha-mas-item:active{background:#f7f9f8!important}
+:is(#fichaMasBody,#catHojaBody) .ficha-mas-item.hidden,:is(#fichaMasBody,#catHojaBody) .ficha-mas-item[hidden]{display:none!important}
+:is(#fichaMasBody,#catHojaBody) .ficha-mas-item::before{content:"";flex:0 0 30px;height:30px;border-radius:8px;background:#e3f1f3}
+:is(#fichaMasBody,#catHojaBody) .ficha-mas-item::after{content:"";position:absolute}
+:is(#fichaMasBody,#catHojaBody) .ficha-mas-item{position:relative}
+:is(#fichaMasBody,#catHojaBody) .ficha-mas-item[data-fm-ico]::after{left:21px;top:50%;width:16px;height:16px;margin-top:-8px;background:#087d8e;-webkit-mask:var(--fm-ico) center/contain no-repeat;mask:var(--fm-ico) center/contain no-repeat}
+:is(#fichaMasBody,#catHojaBody) .fm-grupo[data-fm="dinero"] .ficha-mas-item::before{background:#fffaf0;box-shadow:inset 0 0 0 1px #c6ac5c}
+:is(#fichaMasBody,#catHojaBody) .fm-grupo[data-fm="dinero"] .ficha-mas-item[data-fm-ico]::after{background:#c6ac5c}
+:is(#fichaMasBody,#catHojaBody) .fm-peligro .danger-mini::before,:is(#fichaMasBody,#catHojaBody) #withdrawInactiveBtn::before{background:#fdecea;box-shadow:none}
+:is(#fichaMasBody,#catHojaBody) .fm-peligro .danger-mini::after,:is(#fichaMasBody,#catHojaBody) #withdrawInactiveBtn::after{background:#b23a21}
+:is(#fichaMasBody,#catHojaBody) .fm-peligro .danger-mini,:is(#fichaMasBody,#catHojaBody) #withdrawInactiveBtn{color:#b23a21!important}
+#fichaMas .ficha-mas-cerrar{background:#fff;border:1px solid #e4ebe9}
+:is(#fichaMasBody,#catHojaBody) [data-fm-ico="credencial"]{--fm-ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%225%22%20width%3D%2218%22%20height%3D%2214%22%20rx%3D%222%22/%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2211%22%20r%3D%222.2%22/%3E%3Cpath%20d%3D%22M5.8%2016a3.4%203.4%200%200%201%206.4%200%22/%3E%3Cpath%20d%3D%22M14%2010h4M14%2014h3%22/%3E%3C/svg%3E")}
+:is(#fichaMasBody,#catHojaBody) [data-fm-ico="foto"]{--fm-ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%208h3l1.5-2h7L17%208h3v11H4z%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2213%22%20r%3D%223.5%22/%3E%3C/svg%3E")}
+:is(#fichaMasBody,#catHojaBody) [data-fm-ico="editar"]{--fm-ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2020h4L19%209l-4-4L4%2016z%22/%3E%3Cpath%20d%3D%22m13.5%206.5%204%204%22/%3E%3C/svg%3E")}
+:is(#fichaMasBody,#catHojaBody) [data-fm-ico="rendimiento"]{--fm-ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2020V10M10%2020V4M16%2020v-7M22%2020H2%22/%3E%3C/svg%3E")}
+:is(#fichaMasBody,#catHojaBody) [data-fm-ico="cuenta"]{--fm-ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%226%22%20width%3D%2218%22%20height%3D%2213%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M16%2011h5%22/%3E%3C/svg%3E")}
+:is(#fichaMasBody,#catHojaBody) [data-fm-ico="beca"]{--fm-ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%2021s-7-4.4-7-10a4%204%200%200%201%207-2.6A4%204%200%200%201%2019%2011c0%205.6-7%2010-7%2010z%22/%3E%3C/svg%3E")}
+:is(#fichaMasBody,#catHojaBody) [data-fm-ico="baja"]{--fm-ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%229%22/%3E%3Cpath%20d%3D%22M8%2012h8%22/%3E%3C/svg%3E")}
+:is(#fichaMasBody,#catHojaBody) [data-fm-ico="mas"]{--fm-ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%225%22%20cy%3D%2212%22%20r%3D%221.6%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%221.6%22/%3E%3Ccircle%20cx%3D%2219%22%20cy%3D%2212%22%20r%3D%221.6%22/%3E%3C/svg%3E")}
+#catHojaBody [data-fm-ico="dorsal"]{--fm-ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%203%206%206v4h2v11h8V10h2V6l-2-3h-2a2%202%200%200%201-4%200z%22/%3E%3C/svg%3E")}
+#catHoja{background:#f7f9f8;gap:10px}
+.cat-hoja-tit{margin:0 4px 2px;font-size:20px;font-weight:800;color:#0b2a33}
+#catHojaBody .fm-txt{display:grid;gap:2px}
+#catHojaBody .fm-txt small{font-size:13px;font-weight:500;color:#6b7c80}
+#catHojaBody .ficha-mas-item{min-height:60px}
+/* Encabezado de categoría: nombre a la izquierda, "···" redondo a la derecha. */
+.list-panel .cat-head{align-items:center}
+.cat-mas{flex:0 0 auto;width:36px;height:36px;border-radius:50%;border:1px solid #e4ebe9;background:#fff;color:#087d8e;display:grid;place-items:center;cursor:pointer;padding:0}
+.cat-mas:active{background:#eef2f1}
+/* Números libres como pizarrón de vestidor: ocupado oscuro con iniciales en
+   dorado; libre blanco, fácil de ver de un vistazo. */
+#numPicker .num-cell.free{background:#fff;border-color:#dfe7e5;color:#087d8e;cursor:default}
+#numPicker .num-cell.taken{background:#0b2a33;border-color:#0b2a33;color:#fff;cursor:default}
+#numPicker .num-cell.taken small{color:#c6ac5c;margin-top:2px}
+#numPicker .num-legend i.free{background:#fff;border:1px solid #dfe7e5}
+#numPicker .num-legend i.taken{background:#0b2a33;border:1px solid #0b2a33}
+#numPicker .num-head h3{font-size:22px;color:#0b2a33}

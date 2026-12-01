@@ -203,8 +203,8 @@ function pintaAvatar(){
   // opción de cambiar la fotografía": vivía dentro de "Más". Quien puede
   // cambiarla ve una cámara sobre la foto; un toque y ahí está "Cambiar foto".
   const cambia=puedeCambiarFoto();
-  btn.innerHTML=(img?.src?`<img src="${esc(img.src)}" alt="">`:`<span>${esc(ini)}</span>`)+`<i aria-hidden="true">${svg(cambia?'camara':img?.src?'lupa':'carta',13)}</i>`;
-  btn.setAttribute('aria-label',cambia?(img?.src?'Ver o cambiar la foto':'Agregar foto'):img?.src?'Ver la foto en grande':'Abrir Carta Tanner');
+  btn.innerHTML=(img?.src?`<img src="${esc(img.src)}" alt="">`:`<span>${esc(ini)}</span>`)+`<i aria-hidden="true">${(cambia||img?.src)?svg(cambia?'camara':'lupa',13):''}</i>`;
+  btn.setAttribute('aria-label',cambia?(img?.src?'Ver o cambiar la foto':'Agregar foto'):img?.src?'Ver la foto en grande':'Sin foto');
 }
 function pintaChips(){
   const box=$('fichaChips');if(!box||!F)return;
@@ -248,18 +248,17 @@ function pintaAcciones(){
 function fotoGrande(){const img=$('photoBox')?.querySelector('img');return img?.src?img:null;}
 function nombreDeArchivo(){return `${[F?.player?.firstName,F?.player?.lastName].filter(Boolean).join(' ').trim()||'Tanner'}.jpg`.replace(/[\\/:*?"<>|]+/g,'');}
 function abrirFoto(){
-  const img=fotoGrande();if(!img){abrirCarta();return;}
+  const img=fotoGrande();if(!img)return;
   let v=$('fichaFotoVisor');
   if(!v){
     document.body.insertAdjacentHTML('beforeend',`<div id="fichaFotoVisor" class="ficha-visor" role="dialog" aria-modal="true" aria-label="Foto del Tanner" hidden>
       <button type="button" class="ficha-visor-cerrar" data-visor-cerrar aria-label="Cerrar">${svg('x',18)}</button>
       <img id="fichaVisorImg" alt="">
-      <div class="ficha-visor-acciones"><button type="button" class="ficha-visor-btn principal" data-visor-cambiar hidden>Cambiar foto</button><button type="button" class="ficha-visor-btn" data-visor-guardar>Guardar foto</button><button type="button" class="ficha-visor-btn" data-visor-carta>Ver Carta Tanner</button></div>
+      <div class="ficha-visor-acciones"><button type="button" class="ficha-visor-btn principal" data-visor-cambiar hidden>Cambiar foto</button><button type="button" class="ficha-visor-btn" data-visor-guardar>Guardar foto</button></div>
       <p id="fichaVisorNota" class="ficha-visor-nota" hidden></p></div>`);
     v=$('fichaFotoVisor');
     v.addEventListener('click',async e=>{
       if(e.target===v||e.target.closest('[data-visor-cerrar]')){cerrarFoto();return;}
-      if(e.target.closest('[data-visor-carta]')){cerrarFoto();abrirCarta();return;}
       if(e.target.closest('[data-visor-cambiar]')){cerrarFoto();irACambiarFoto();return;}
       if(e.target.closest('[data-visor-guardar]'))await guardarFoto(e.target.closest('[data-visor-guardar]'));
     });
@@ -296,7 +295,9 @@ function asegurarMas(){
   panel.insertAdjacentHTML('beforeend','<div id="fichaMasFondo" class="ficha-hoja-fondo" hidden></div><section id="fichaMas" class="ficha-hoja" role="dialog" aria-modal="true" aria-label="Más acciones" hidden><span class="ficha-hoja-grab" aria-hidden="true"></span><div id="fichaMasBody" class="ficha-mas-lista"></div><button type="button" class="ficha-mas-cerrar" data-ficha-cerrar-mas>Cerrar</button></section>');
   const viejas=document.querySelector('.profile-quick-actions');
   const body=$('fichaMasBody');
-  body.insertAdjacentHTML('beforeend','<button type="button" class="ficha-mas-item" data-ficha-carta>Ver Carta Tanner</button><button type="button" class="ficha-mas-item" data-ficha-foto>Cambiar foto</button>');
+  // Sin "Ver Carta Tanner" (01/12/2026): Presidencia, "se duplicó la credencial
+  // con la tarjeta Tanner, quítala". La Credencial Tanner la reemplaza.
+  body.insertAdjacentHTML('beforeend','<button type="button" class="ficha-mas-item" data-ficha-foto>Cambiar foto</button>');
   if(viejas){viejas.classList.add('ficha-mas-viejas');body.appendChild(viejas);}
   $('fichaMasFondo').addEventListener('click',cerrarMas);
 }
@@ -488,7 +489,6 @@ document.addEventListener('click',e=>{
     // Sin foto y con permiso: el toque va directo a ponerla.
     if(!$('photoBox')?.querySelector('img')?.src&&puedeCambiarFoto()){irACambiarFoto();return;}
     abrirFoto();return;}
-  if(t.matches('[data-ficha-carta]')){cerrarMas();abrirCarta();return;}
   if(t.matches('#fichaCartaFondo')){cerrarCarta();return;}
   if(t.matches('[data-ficha-foto]')){
     // Abre la caja de foto (tomarla con la cámara o elegir archivo) en lugar

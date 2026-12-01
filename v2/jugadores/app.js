@@ -1325,7 +1325,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('catHoja')&&!$('c
 function openFreeNums(cat){
   const modal=$('numPicker'),grid=$('numGrid');if(!modal||!grid){return;}
   const taken={};
-  (players||[]).forEach(p=>{if(p.category===cat){const n=parseInt(p.jersey_number,10);if(!isNaN(n))taken[n]=nameOf(p);}});
+  // Presidencia (01/12/2026): "déjalo libre si se fue o fue dado de baja". Sólo
+  // aparta número quien sigue en el club; quien está en pausa lo conserva
+  // porque va a regresar.
+  const seFue=p=>['withdrawn','inactive'].includes(String(p.status_value||p.status||''));
+  (players||[]).forEach(p=>{if(p.category===cat&&!seFue(p)){const n=parseInt(p.jersey_number,10);if(!isNaN(n))taken[n]=nameOf(p);}});
   $('numPickerCat').textContent=(cat||'').toUpperCase();
   const libres=Array.from({length:30},(_,i)=>i+1).filter(n=>!taken[n]).length;
   const t=$('numPickerTitle');if(t)t.textContent=`${libres} número${libres===1?'':'s'} libre${libres===1?'':'s'}`;

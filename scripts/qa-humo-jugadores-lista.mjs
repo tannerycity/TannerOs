@@ -223,7 +223,7 @@ const abierto = (p, id) => p.$eval(`.jrow[data-player-id="${id}"]`, b => b.paren
   revisa('[Credencial] no abre "Números libres"', !(await p.isVisible('#freeNumsModal').catch(() => false)));
   await p.click('[data-catmas="T10"]'); await p.click('#catHoja .free-link');
   const tablero = await p.evaluate(() => ({ abierto: !document.getElementById('numPicker').classList.contains('hidden'), tit: document.getElementById('numPickerTitle').textContent, ocupados: [...document.querySelectorAll('#numGrid .num-cell.taken')].map((c) => c.firstChild.textContent).join(',') }));
-  revisa('[Números libres] desde el "···": dice cuántos quedan y cuáles están ocupados', tablero.abierto && tablero.tit === '27 números libres' && tablero.ocupados === '7,9,10' && await p.isHidden('#catHoja'), JSON.stringify(tablero));
+  revisa('[Números libres] desde el "···": dice cuántos quedan; el #9 de Beto (baja) queda libre', tablero.abierto && tablero.tit === '28 números libres' && tablero.ocupados === '7,10' && await p.isHidden('#catHoja'), JSON.stringify(tablero));
   await p.click('#numPicker [data-close-num]');
   await p.click('[data-catmas="T12"]'); await p.keyboard.press('Escape');
   revisa('[Credencial] Escape cierra la hoja de la categoría', await p.isHidden('#catHoja'));

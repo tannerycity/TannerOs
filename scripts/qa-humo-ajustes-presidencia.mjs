@@ -29,6 +29,13 @@
  *     Movimientos van plegados y se abren con un toque.
  */
 import { chromium } from 'playwright-core';
+/* La beca del ejemplo vence en 16 días, siempre relativo a hoy (antes era una
+   fecha fija, 20/11/2026, y la prueba se rompió al pasar esa fecha). Al
+   renovar 3 meses termina el último día del tercer mes después de su vencimiento. */
+const _fin = new Date(Date.now() + 16 * 864e5);
+const FIN_BECA = `${_fin.getFullYear()}-${String(_fin.getMonth() + 1).padStart(2, '0')}-${String(_fin.getDate()).padStart(2, '0')}`;
+const _base = new Date(new Date(`${FIN_BECA}T12:00:00`).getTime() + 864e5);
+const NUEVO_FIN_BECA = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(_base.getFullYear(), _base.getMonth() + 3, 0));
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 
 const RAIZ = path.resolve(new URL('..', import.meta.url).pathname);
@@ -61,7 +68,7 @@ const nav = await chromium.launch({ executablePath:process.env.CHROME_PATH||'/op
 async function abre(canAdjust, ancho = 390, ruta = '/v2/tanner/?id=p1', rol = 'Presidencia', conPaquete = false) {
   const p = await nav.newPage({ viewport:{ width:ancho, height:844 } });
   p.on('pageerror', e => errores.push(`pageerror: ${e.message}`));
-  await p.addInitScript(({ estado, rol, conPaquete }) => {
+  await p.addInitScript(({ estado, rol, conPaquete, FIN_BECA }) => {
     window.__conPaquete = conPaquete;
     window.__llamadas = []; window.__fallaAjuste = 1;
     const m = ['cobranza','contabilidad','taquilla','jugadores','finanzas'].map(c => ({ module_code:c, enabled:true, can_read:true, can_write:true }));
@@ -75,7 +82,7 @@ async function abre(canAdjust, ancho = 390, ruta = '/v2/tanner/?id=p1', rol = 'P
                   hasPackages:true, canEdit:rol === 'Presidencia', canRenew:rol === 'Presidencia', category:'T12', group:'tanner', period:'2026-12-01',
                   package:{ code:'tanner_4', name:'Tanner 4 días', audience:'tanner', days:4, goalkeeperDays:0, trainsWithCategory:true },
                   price:800, discount:300, fee:500, upcoming:[{ fee:900, from:'2027-01-01' }],
-                  benefits:[{ id:'b1', type:'scholarship_partial', calculation:'fixed_amount', fixed:300, reason:'Beca deportiva por desempeño', endsOn:'2026-11-20', daysLeft:16, counts:true },
+                  benefits:[{ id:'b1', type:'scholarship_partial', calculation:'fixed_amount', fixed:300, reason:'Beca deportiva por desempeño', endsOn:FIN_BECA, daysLeft:16, counts:true },
                             { id:'b2', type:'sibling_discount', calculation:'percentage', percentage:10, reason:'Hermanos Tanner', endsOn:'2027-02-28', daysLeft:116, counts:true }],
                   options:[{ code:'tanner_4', name:'Tanner 4 días', audience:'tanner', days:4, goalkeeperDays:0, trainsWithCategory:true, price:800 },
                            { code:'tanner_2', name:'Tanner 2 días', audience:'tanner', days:2, goalkeeperDays:0, trainsWithCategory:true, price:null },
@@ -96,7 +103,7 @@ async function abre(canAdjust, ancho = 390, ruta = '/v2/tanner/?id=p1', rol = 'P
       },
       channel:()=>({ on(){return this;}, subscribe(){return this;} }), removeChannel(){}
     };
-  }, { estado:ESTADO(canAdjust), rol, conPaquete });
+  }, { estado:ESTADO(canAdjust), rol, conPaquete, FIN_BECA });
   await p.route('**/v2/supabase-client.js', r => r.fulfill({ status:200, contentType:'text/javascript', body:'export function createClient(){ return window.__fakeSupabase; }' }));
   await p.route('**/v2/photo-cache.js', r => r.fulfill({ status:200, contentType:'text/javascript',
     body:'export async function getSignedPhotoUrls(){return {};}export async function getSignedPhotoUrl(){return null;}export async function getRawSignedPhotoUrl(){return null;}export async function clearPhotoCache(){}export function forgetPhoto(){}' }));
@@ -353,7 +360,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
 
   await p.click('[data-renovar="b1"]');
   await p.waitForSelector('#presSheet:not(.hidden)');
-  revisa('[renovar] dice hasta cuándo queda', /vence el 31 ene 2027/.test(await p.textContent('#presSheet')), await p.textContent('#presSheet'));
+  revisa('[renovar] dice hasta cuándo queda', (await p.textContent('#presSheet')).includes(`vence el ${NUEVO_FIN_BECA}`), NUEVO_FIN_BECA + ' :: ' + await p.textContent('#presSheet'));
   await p.click('#presForm .pres-primary');
   await p.waitForSelector('#presSheet.hidden', { state:'attached', timeout:4000 });
   revisa('[renovar] renueva esa beca', (await llamadas(p, 'v2_renew_benefit'))[0]?.params?.benefit_id === 'b1');

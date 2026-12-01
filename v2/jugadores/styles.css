@@ -948,3 +948,6 @@ body.ficha-visor-abierto{overflow:hidden}
 .ficha-mas-viejas{width:100%!important;justify-items:stretch!important;justify-content:stretch!important;align-items:stretch!important}
 .ficha-mas-viejas>a,.ficha-mas-viejas>button{max-width:none!important;justify-content:flex-start!important;text-align:left!important;margin:0!important}
 .ficha-mas-viejas>#verEstadoCuenta{display:none!important}
+
+/* Credencial Tanner (01/12/2026): Credenciales y Números libres juntos en el encabezado de la categoría. */
+.cat-acciones{display:inline-flex;gap:12px;align-items:center;flex-wrap:wrap}

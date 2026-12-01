@@ -392,7 +392,7 @@ function pintaVistaToggle(){
   const l=vistaLista();
   t.innerHTML=`<button type="button" data-vista-jug="lista" aria-pressed="${l}">Lista</button><button type="button" data-vista-jug="tarjetas" aria-pressed="${!l}">Tarjetas</button>`;
 }
-function renderList(){const q=$('search').value.trim().toLocaleLowerCase('es-MX');const rows=players.filter(p=>{const stOk=pasaFiltro(p);if(!stOk)return false;if(fCat&&p.category!==fCat)return false;if(q&&!`${p.code||''} ${nameOf(p)} ${p.category||''} ${p.player_position||''} ${p.jersey_number||''}`.toLocaleLowerCase('es-MX').includes(q))return false;return true;});pintaVistaToggle();const box=$('playerList');box.innerHTML='';$('empty').classList.toggle('hidden',rows.length>0);const NOTAS={review:{t:'Esto no es documentación faltante.',d:'Son Tanners cuyo <b>cobro</b> quedó sin configurar.'},nodocs:{t:'Expediente incompleto de verdad.',d:'Les falta al menos un documento del checklist: acta, CURP o constancia de estudios.'},beca:{t:'Tanners con beca o apoyo activo.',d:'Alguien más cubre parte o toda su cuota. Revisa que el patrocinio esté configurado.'},nocorreo:{t:'Sin correo de tutor.',d:'Sin correo no se les puede dar acceso al portal de familias ni mandarles su estado de cuenta.'},nofoto:{t:'Sin foto en el expediente.',d:'La foto se usa en la credencial y para pasar lista más rápido.'}};const nota=NOTAS[fStat];if(nota&&rows.length){const motivos=fStat==='review'?[...new Set(rows.map(p=>p.review_reason).filter(Boolean))]:[];const fuentes=fStat==='beca'?[...new Set(rows.map(p=>p.benefit_source).filter(Boolean))]:[];const extra=motivos.length?motivos:fuentes;const el=document.createElement('div');el.className='review-note';el.innerHTML=`<strong>${nota.t}</strong><span>${nota.d}${extra.length?' '+(fStat==='beca'?'Fuentes:':'Motivo'+(extra.length>1?'s':'')+':'):''}</span>`+(extra.length?`<ul>${extra.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:'');box.appendChild(el);}const ORDER=['Baby Tanner','Mini Baby Tanner','T8','T10','T12'];const groups={};rows.forEach(p=>{const k=p.category||'Sin categoría';(groups[k]=groups[k]||[]).push(p);});let cats=Object.keys(groups).sort((a,b)=>{const ia=ORDER.indexOf(a),ib=ORDER.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b);});cats.forEach(cat=>{const list=groups[cat].slice().sort((a,b)=>((parseInt(a.jersey_number,10)||999)-(parseInt(b.jersey_number,10)||999))||nameOf(a).localeCompare(nameOf(b)));const sec=document.createElement('section');sec.className='cat-section';const head=document.createElement('div');head.className='cat-head';head.innerHTML=`<h3>${esc(cat)} · ${list.length}</h3><button type="button" class="free-link" data-freecat="${esc(cat)}">Números libres</button>`;const grid=document.createElement('div');grid.className=vistaLista()?'jgrid jlista':'jgrid';list.forEach(p=>{const full=nameOf(p)||'Sin nombre',initials=full.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();const b=document.createElement('button');b.type='button';b.dataset.playerId=p.id;b.className=`jcard${p._photoUrl?' has-photo':''}${current?.player?.id===p.id?' selected':''}`;const review=p.needs_review;if(review&&p.review_reason)b.title=p.review_reason;if(vistaLista()){const av=avisosDe(p);b.classList.add('jrow');b.innerHTML=`<span class="jrow-num">${esc(p.jersey_number||'–')}</span><span class="jrow-foto">${p._photoUrl?`<img class="jcard-photo" loading="lazy" decoding="async" alt="" src="${esc(p._photoUrl)}">`:`<span class="jcard-initials">${esc(initials)}</span>`}</span><span class="jrow-txt"><span class="jcard-name">${esc(full)}</span><small${av.length?` class="falta"`:''}>${av.length?`${esc(av[0])}${av.length>1?` +${av.length-1}`:''}`:esc(p.player_position||'Por definir')}</small></span>${p.player_position?`<span class="jrow-pos" title="${esc(p.player_position)}">${esc(posCorta(p.player_position))}</span>`:''}${marcaDePublicidad(p)}<svg class="jrow-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;b.onclick=e=>{if(Date.now()-deslizado<350){e.preventDefault();return;}openProfile(p.id);};grid.appendChild(envuelveDeslizable(b,p));return;}b.innerHTML=`${p._photoUrl?`<img class="jcard-photo" loading="lazy" decoding="async" alt="" src="${esc(p._photoUrl)}">`:''}<span class="jcard-cat">${esc(cat)}</span><span class="jcard-num">#${esc(p.jersey_number||'—')}</span>${marcaDePublicidad(p)}${p._photoUrl?'':`<span class="jcard-initials">${esc(initials)}</span>`}<span class="jcard-name">${esc(full)}</span>`;b.onclick=()=>openProfile(p.id);grid.appendChild(b);});sec.appendChild(head);sec.appendChild(grid);box.appendChild(sec);});}
+function renderList(){const q=$('search').value.trim().toLocaleLowerCase('es-MX');const rows=players.filter(p=>{const stOk=pasaFiltro(p);if(!stOk)return false;if(fCat&&p.category!==fCat)return false;if(q&&!`${p.code||''} ${nameOf(p)} ${p.category||''} ${p.player_position||''} ${p.jersey_number||''}`.toLocaleLowerCase('es-MX').includes(q))return false;return true;});pintaVistaToggle();const box=$('playerList');box.innerHTML='';$('empty').classList.toggle('hidden',rows.length>0);const NOTAS={review:{t:'Esto no es documentación faltante.',d:'Son Tanners cuyo <b>cobro</b> quedó sin configurar.'},nodocs:{t:'Expediente incompleto de verdad.',d:'Les falta al menos un documento del checklist: acta, CURP o constancia de estudios.'},beca:{t:'Tanners con beca o apoyo activo.',d:'Alguien más cubre parte o toda su cuota. Revisa que el patrocinio esté configurado.'},nocorreo:{t:'Sin correo de tutor.',d:'Sin correo no se les puede dar acceso al portal de familias ni mandarles su estado de cuenta.'},nofoto:{t:'Sin foto en el expediente.',d:'La foto se usa en la credencial y para pasar lista más rápido.'}};const nota=NOTAS[fStat];if(nota&&rows.length){const motivos=fStat==='review'?[...new Set(rows.map(p=>p.review_reason).filter(Boolean))]:[];const fuentes=fStat==='beca'?[...new Set(rows.map(p=>p.benefit_source).filter(Boolean))]:[];const extra=motivos.length?motivos:fuentes;const el=document.createElement('div');el.className='review-note';el.innerHTML=`<strong>${nota.t}</strong><span>${nota.d}${extra.length?' '+(fStat==='beca'?'Fuentes:':'Motivo'+(extra.length>1?'s':'')+':'):''}</span>`+(extra.length?`<ul>${extra.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:'');box.appendChild(el);}const ORDER=['Baby Tanner','Mini Baby Tanner','T8','T10','T12'];const groups={};rows.forEach(p=>{const k=p.category||'Sin categoría';(groups[k]=groups[k]||[]).push(p);});let cats=Object.keys(groups).sort((a,b)=>{const ia=ORDER.indexOf(a),ib=ORDER.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b);});cats.forEach(cat=>{const list=groups[cat].slice().sort((a,b)=>((parseInt(a.jersey_number,10)||999)-(parseInt(b.jersey_number,10)||999))||nameOf(a).localeCompare(nameOf(b)));const sec=document.createElement('section');sec.className='cat-section';const head=document.createElement('div');head.className='cat-head';head.innerHTML=`<h3>${esc(cat)} · ${list.length}</h3><span class="cat-acciones"><button type="button" class="free-link cred-link" data-credcat="${esc(cat)}">Credenciales</button><button type="button" class="free-link" data-freecat="${esc(cat)}">Números libres</button></span>`;const grid=document.createElement('div');grid.className=vistaLista()?'jgrid jlista':'jgrid';list.forEach(p=>{const full=nameOf(p)||'Sin nombre',initials=full.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();const b=document.createElement('button');b.type='button';b.dataset.playerId=p.id;b.className=`jcard${p._photoUrl?' has-photo':''}${current?.player?.id===p.id?' selected':''}`;const review=p.needs_review;if(review&&p.review_reason)b.title=p.review_reason;if(vistaLista()){const av=avisosDe(p);b.classList.add('jrow');b.innerHTML=`<span class="jrow-num">${esc(p.jersey_number||'–')}</span><span class="jrow-foto">${p._photoUrl?`<img class="jcard-photo" loading="lazy" decoding="async" alt="" src="${esc(p._photoUrl)}">`:`<span class="jcard-initials">${esc(initials)}</span>`}</span><span class="jrow-txt"><span class="jcard-name">${esc(full)}</span><small${av.length?` class="falta"`:''}>${av.length?`${esc(av[0])}${av.length>1?` +${av.length-1}`:''}`:esc(p.player_position||'Por definir')}</small></span>${p.player_position?`<span class="jrow-pos" title="${esc(p.player_position)}">${esc(posCorta(p.player_position))}</span>`:''}${marcaDePublicidad(p)}<svg class="jrow-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;b.onclick=e=>{if(Date.now()-deslizado<350){e.preventDefault();return;}openProfile(p.id);};grid.appendChild(envuelveDeslizable(b,p));return;}b.innerHTML=`${p._photoUrl?`<img class="jcard-photo" loading="lazy" decoding="async" alt="" src="${esc(p._photoUrl)}">`:''}<span class="jcard-cat">${esc(cat)}</span><span class="jcard-num">#${esc(p.jersey_number||'—')}</span>${marcaDePublicidad(p)}${p._photoUrl?'':`<span class="jcard-initials">${esc(initials)}</span>`}<span class="jcard-name">${esc(full)}</span>`;b.onclick=()=>openProfile(p.id);grid.appendChild(b);});sec.appendChild(head);sec.appendChild(grid);box.appendChild(sec);});}
 let photoRenderSeq=0;
 function legacyPhotoSource(value){const raw=String(value||'').trim();if(/^data:image\//i.test(raw)||/^https?:\/\//i.test(raw))return raw;return null;}
 function drawPhoto(box,src,alt){box.innerHTML='';const img=document.createElement('img');img.src=src;img.alt=alt;img.decoding='async';box.appendChild(img);}
@@ -480,7 +480,7 @@ function renderPrivacy(p){
     (canWrite?`<button type="button" class="profile-badge badge-action" id="consentToggle">${p.dataConsent&&p.imageConsent?'Editar permisos':'Registrar permisos'}</button>`:'')+
     `<div id="consentBox" class="consent-box hidden">
       <label class="check"><input type="checkbox" id="cData"${p.dataConsent?' checked':''}> Autoriza el tratamiento de sus datos</label>
-      <label class="check"><input type="checkbox" id="cImage"${p.imageConsent?' checked':''}> Autoriza el uso de su imagen en redes y publicidad</label>
+      <label class="check"><input type="checkbox" id="cImage"${p.imageConsent?' checked':''}> Autoriza el uso de su imagen en redes y publicidad, y su foto en la verificación de la Credencial Tanner</label>
       <label class="consent-ev">¿Con qué evidencia?<input id="cEvidence" maxlength="160" placeholder="Carta firmada en oficina, WhatsApp del tutor…"></label>
       <small class="consent-note">Queda registrado con tu nombre, la fecha y el aviso ${esc(AVISO_VIGENTE)}. Solo hace falta al autorizar.</small>
       <div class="consent-actions"><button type="button" class="primary mini" id="cSave">Guardar</button><button type="button" class="secondary mini" id="cCancel">Cancelar</button></div>
@@ -1217,6 +1217,8 @@ document.addEventListener('click',e=>{
   }
   const demo=e.target.closest?.('[data-demo]');
   if(demo){const k=demo.dataset.demo||'';fDemo=(k&&k===fDemo)?'':k;renderFiltros();renderList();return;}
+  const cl=e.target.closest?.('.cred-link');
+  if(cl){const cat=cl.dataset.credcat;descargaCredenciales(players.filter(p=>(p.category||'Sin categoría')===cat&&pasaFiltro(p)),'hoja',cl);return;}
   const fl=e.target.closest?.('.free-link');
   if(fl){openFreeNums(fl.dataset.freecat);return;}
 });
@@ -1454,31 +1456,35 @@ document.addEventListener('click',e=>{
  * de QR que solo hacen falta si alguien toca el boton: quien entra a Jugadores
  * a revisar un pago no los descarga nunca.
  */
-$('credencialTanner')?.addEventListener('click',async()=>{
+$('credencialTanner')?.addEventListener('click',()=>{
   if(!current?.player)return;
-  const p=current.player,btn=$('credencialTanner');
-  btn.disabled=true;const antes=btn.textContent;btn.textContent='Generando…';
-  try{
-    const {renderWelcomeCard}=await import('/welcome-card.js');
-    // La foto ya esta firmada en la pantalla: se reusa en vez de pedir otra
-    // firma al Storage (docs/MEDIA_EGRESS_ARCHITECTURE.md).
-    const foto=document.querySelector('#profilePhoto img')?.src||p._photoUrl||null;
-    const {blob}=await renderWelcomeCard({
-      modo:'tanner',
-      firstName:p.firstName,lastName:p.lastName,category:p.category,code:p.code,
-      birthDate:p.birthDate,jerseyNumber:p.jerseyNumber,position:p.position,
-      dominantFoot:p.dominantFoot,school:p.school,bloodType:p.bloodType,
-      allergies:p.allergies,photoUrl:foto
-    });
-    const url=URL.createObjectURL(blob);
-    const a=document.createElement('a');
-    a.href=url;
-    a.download=`credencial-${(p.code||'tanner').toLowerCase()}.png`;
-    document.body.appendChild(a);a.click();a.remove();
-    // El objeto vive lo suficiente para que el navegador lo escriba a disco.
-    setTimeout(()=>URL.revokeObjectURL(url),30000);
-    msg('Credencial descargada. Trae su código QR: escanéalo y abre su expediente.','success');
-  }catch(err){
-    msg(`No se pudo generar la credencial: ${err.message||'intenta otra vez.'}`);
-  }finally{btn.disabled=false;btn.textContent=antes;}
+  const p=current.player;
+  // La foto ya está firmada en la pantalla: se reusa (docs/MEDIA_EGRESS_ARCHITECTURE.md).
+  const foto=document.querySelector('#profilePhoto img')?.src||p._photoUrl||null;
+  descargaCredenciales([{...p,_photoUrl:foto}],'individual',$('credencialTanner'));
 });
+
+/* ---------- Credencial Tanner en PDF (01/12/2026, h110) ----------
+ * Presidencia: "credenciales digitales de todos los jugadores... más vergas...
+ * para descargar en PDF y enseñar con código QR". El QR abre la verificación
+ * pública (/credencial/#código): dice si el Tanner está activo, y la foto
+ * sólo con permiso de imagen. Sólo los Tanners activos tienen credencial
+ * (vale mientras esté activo). Individual: tamaño credencial, frente y
+ * reverso. Categoría: hoja carta con 4 por hoja para recortar y doblar. */
+async function descargaCredenciales(lista,formato,btn){
+  const activos=(lista||[]).filter(p=>String(p.status_value||p.status||'active').toLowerCase()==='active');
+  if(!activos.length){msg('Sólo los Tanners activos tienen credencial.');return;}
+  const antes=btn?.textContent;if(btn){btn.disabled=true;btn.textContent='Generando…';}
+  try{
+    const tokens=await rpc('v2_credenciales',{organization_id:ctx.organization_id,players:activos.map(p=>p.id)});
+    const [{credencialesPdf,fotoParaPdf},{marcaDelClub}]=await Promise.all([import('/v2/credencial/pdf.js?v=20261201a'),import('/v2/cobro/recibo-pdf.js?v=20261113a')]);
+    const marca=await marcaDelClub();if(!marca.nombre)marca.nombre=nombreDelClub(ctx)||ctx.organization_name||'';
+    const datos=await Promise.all(activos.map(async p=>({...p,token:tokens?.[p.id]||null,foto:await fotoParaPdf(p._photoUrl)})));
+    const {doc,nombre}=await credencialesPdf(datos,{formato,marca});
+    doc.save(nombre);
+    msg(formato==='individual'?'Credencial lista. Su QR dice si está activo; la foto sólo sale en línea con permiso de imagen.':`${activos.length} credenciales listas: 4 por hoja, para recortar, doblar y enmicar.`,'success');
+  }catch(err){
+    msg(`No se pudo armar la credencial: ${err?.message||'intenta otra vez.'}`);
+  }finally{if(btn){btn.disabled=false;btn.textContent=antes;}}
+}
+

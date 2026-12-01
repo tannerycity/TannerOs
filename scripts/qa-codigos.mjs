@@ -17,7 +17,8 @@ revisa('sin acentos ni signos', !codigoValido('NIÑO10') && !codigoValido('PARK-
 
 /* ---- Lo que descuenta (igual que el servidor) ---- */
 const carrito = { a: { total: 1598, cantidad: 2, recargoPers: 100 }, b: { total: 550, cantidad: 1 } };
-revisa('% sobre el total del carrito', descuentoDeCodigo({ ok: true, kind: 'descuento', discountType: 'pct', discountValue: 10 }, carrito) === 214.8);
+revisa('% sobre el total del carrito, en pesos cerrados (h108: 214.80 → 215)', descuentoDeCodigo({ ok: true, kind: 'descuento', discountType: 'pct', discountValue: 10 }, carrito) === 215);
+revisa('el caso de TANNERYZUL: 10% de $799 = $80, no $79.90', descuentoDeCodigo({ ok: true, kind: 'descuento', discountType: 'pct', discountValue: 10 }, {}, 799) === 80);
 revisa('$ fijo, nunca más que la compra', descuentoDeCodigo({ ok: true, kind: 'descuento', discountType: 'amount', discountValue: 5000 }, carrito) === 2148);
 revisa('nombre y número gratis: lo que costó el estampado de cada pieza', descuentoDeCodigo({ ok: true, kind: 'personalizacion' }, carrito) === 200);
 revisa('el regalo no descuenta: se agrega a $0', descuentoDeCodigo({ ok: true, kind: 'regalo' }, carrito) === 0);

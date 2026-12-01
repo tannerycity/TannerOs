@@ -1030,7 +1030,7 @@ function renderCodigos(){
         ${codigos.canPay&&premio&&(Number(st.rewardOwed||0)>0||(c.payouts||[]).length)?'<button type="button" data-cd-acc="pagar">Pagar premio</button>':''}
         <button type="button" data-cd-acc="editar">Editar</button>
         <button type="button" data-cd-acc="${c.active?'pausar':'activar'}">${c.active?'Pausar':'Activar'}</button>
-        <button type="button" class="codigo-quita" data-cd-acc="archivar">Archivar</button>
+        ${(st.uses||0)===0&&!(c.payouts||[]).length?'<button type="button" class="codigo-quita" data-cd-acc="eliminar">Eliminar</button>':'<button type="button" class="codigo-quita" data-cd-acc="archivar">Archivar</button>'}
       </div></article>`;}).join('')
     ||'<div class="ofertas-vacio"><b>Sin códigos</b>Toca "+ Código": un descuento, un regalo o un código para un embajador.</div>';
 }
@@ -1162,6 +1162,14 @@ $('codigosLista')?.addEventListener('click',async e=>{
     const texto=mensajeEmbajador(c,{compra,ventas,club:ctx.organization_name||'el club',fmt:n=>money.format(n)});
     const tel=String(c.ambassadorPhone||'').replace(/\D/g,'');
     window.open(`https://wa.me/${tel?(tel.length===10?`52${tel}`:tel):''}?text=${encodeURIComponent(texto)}`,'_blank','noopener');
+    return;
+  }
+  // Eliminar (h108): sólo si nunca se usó; la base lo vuelve a revisar.
+  if(acc==='eliminar'){
+    if(window.tosConfirm&&!(await window.tosConfirm({kicker:'CÓDIGO',title:`¿Eliminar ${c.code}?`,message:'Nunca se usó, así que se borra para siempre.',confirmText:'Eliminar',cancelText:'Cancelar',danger:true})))return;
+    b.disabled=true;
+    try{await rpc('v2_delete_store_code',{organization_id:ctx.organization_id,code_id:c.id});await load();pintaCabecera();}
+    catch(err){b.disabled=false;avisaCat(err.message||'No se pudo eliminar.');}
     return;
   }
   if(acc==='archivar'&&window.tosConfirm&&!(await window.tosConfirm({kicker:'CÓDIGO',title:`¿Archivar ${c.code}?`,message:'Deja de funcionar en la tienda. Lo vendido y los premios se quedan en el historial.',confirmText:'Sí, archivar',cancelText:'Cancelar'})))return;

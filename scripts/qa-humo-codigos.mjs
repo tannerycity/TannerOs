@@ -66,7 +66,7 @@ await pg.route(/\/v2\/supabase-client\.js(\?.*)?$/, r => r.fulfill({ status:200,
       if(n==='v2_public_context')return{data:{organizationId:'org-qa',brand:'Club QA'},error:null};
       if(n==='v2_public_check_code')return{data:p.code==='CURTI10'?${JSON.stringify(CODIGO)}:{ok:false,motivo:'Ese código no existe. Revisa cómo se escribe.'},error:null};
       if(n==='v2_public_code_stats')return p.token==='tok123'?{data:${JSON.stringify(STATS)},error:null}:{data:null,error:{message:'Esta liga ya no existe.'}};
-      if(n==='v2_public_cart_order')return{data:{id:'o-qa',folio:'PED-QA-1',total:809.1,discount:89.9,code:'CURTI10'},error:null};
+      if(n==='v2_public_cart_order')return{data:{id:'o-qa',folio:'PED-QA-1',total:809,discount:90,code:'CURTI10'},error:null};
       return {data:null,error:null};}};}` }));
 await pg.route('**/vendor/libphonenumber-js.mjs*', r => r.fulfill({ status:200, contentType:'text/javascript', body:`
   export function AsYouType(){return{input:v=>v}}
@@ -139,8 +139,8 @@ await pg.goto(BASE + '/pedido/?codigo=curti10#/pedido');
 await pg.waitForSelector('.st-codigo.aplicado', { timeout: 4000 });
 const check = llamadas.filter(c => c.n === 'v2_public_check_code').at(-1);
 revisa('se valida con el total del carrito', check?.p?.code === 'CURTI10' && check?.p?.subtotal === 899, JSON.stringify(check?.p));
-revisa('dice qué hace el código', /10% de descuento: −\$89\.90/.test(await pg.innerText('.st-codigo')), await pg.innerText('.st-codigo'));
-revisa('el resumen enseña subtotal, descuento y total', /\$899/.test(await pg.innerText('.carrito-sub')) && /−\$89\.90/.test(await pg.innerText('.carrito-desc')) && /\$809\.10/.test(await pg.innerText('.carrito-total')), await pg.innerText('#resumenCarrito'));
+revisa('dice qué hace el código', /10% de descuento: −\$90/.test(await pg.innerText('.st-codigo')), await pg.innerText('.st-codigo'));
+revisa('el resumen enseña subtotal, descuento y total', /\$899/.test(await pg.innerText('.carrito-sub')) && /−\$90/.test(await pg.innerText('.carrito-desc')) && /\$809(?!\.)/.test(await pg.innerText('.carrito-total')), await pg.innerText('#resumenCarrito'));
 
 /* ===== 3. Uno que no sirve, y quitarlo ===== */
 await pg.click('[data-codigo-quita]');
@@ -153,7 +153,7 @@ revisa('uno que no sirve dice por qué', /no existe/.test(await pg.innerText('.s
 await pg.fill('#stCodigo', 'curti10');
 await pg.press('#stCodigo', 'Enter');
 await pg.waitForSelector('.st-codigo.aplicado', { timeout: 3000 });
-revisa('con Enter también se aplica', /\$809\.10/.test(await pg.innerText('.carrito-total')));
+revisa('con Enter también se aplica', /\$809(?!\.)/.test(await pg.innerText('.carrito-total')));
 await cabe('el pedido con código');
 
 /* ===== 4. Viaja al servidor ===== */
@@ -167,7 +167,7 @@ const envio = llamadas.find(c => c.n === 'v2_public_cart_order');
 const items = envio?.p?.items || [];
 revisa('el código va como una línea {kind:"code"}', JSON.stringify(items.at(-1)) === '{"kind":"code","code":"CURTI10"}', JSON.stringify(items));
 revisa('y el jersey con su nombre', items.some(x => x.productId === 'p-black' && x.personalizationName === 'LEO'));
-revisa('la confirmación dice el descuento', /Ya con \$89\.90 de descuento/.test(await pg.innerText('.success')), await pg.innerText('.success'));
+revisa('la confirmación dice el descuento', /Ya con \$90 de descuento/.test(await pg.innerText('.success')), await pg.innerText('.success'));
 revisa('el cliente nunca lee "comisión" ni "premio"', !/comisi[oó]n|premio/i.test(await pg.innerText('body')));
 
 /* ===== 5. La liga del embajador ===== */
@@ -192,7 +192,8 @@ const CAT = { products: [
   bundles: [], recargoMangaLarga: 50, personalizacion: { activo:false, monto:100 } };
 const CODES = { isPresidency:false, canPay:false, cap:10, codes:[{ id:'c1', code:'CURTI10', kind:'descuento', discountType:'pct', discountValue:10, minPurchase:0,
   ambassadorName:'Curti', ambassadorPhone:'4771234567', rewardPct:5, rewardKind:'dinero', active:true, estado:'activo', shareToken:'tok123', label:'10% de descuento',
-  maxUsesPerCustomer:1, stats:{ uses:3, sold:2700, rewardOwed:85, rewardEarned:135, rewardPaid:50 }, payouts:[] }] };
+  maxUsesPerCustomer:1, stats:{ uses:3, sold:2700, rewardOwed:85, rewardEarned:135, rewardPaid:50 }, payouts:[] },
+  { id:'c2', code:'NUEVO26', kind:'descuento', discountType:'amount', discountValue:100, minPurchase:0, active:true, estado:'activo', shareToken:'tok456', label:'$100 de descuento', stats:{ uses:0 }, payouts:[] }] };
 const adm = await nav.newPage({ viewport:{ width:390, height:844 } });
 const llamadasAdm = [];
 adm.on('pageerror', e => errs.push('admin pageerror: ' + e.message));
@@ -260,6 +261,13 @@ await adm.click('.codigo [data-cd-acc="pausar"]');
 await adm.waitForTimeout(200);
 const pausa = llamadasAdm.find(c => c.n === 'v2_set_store_code');
 revisa('[códigos] "Pausar" lo pausa', pausa?.p?.code_id === 'c1' && pausa?.p?.action === 'pausar', JSON.stringify(pausa?.p));
+// Eliminar (h108): sólo el que nunca se usó; el usado se archiva.
+revisa('[códigos] el usado se archiva, no se elimina', !!(await adm.$('[data-cd="c1"] [data-cd-acc="archivar"]')) && !(await adm.$('[data-cd="c1"] [data-cd-acc="eliminar"]')));
+await adm.evaluate(() => { window.tosConfirm = async () => true; });
+await adm.click('[data-cd="c2"] [data-cd-acc="eliminar"]');
+await adm.waitForTimeout(200);
+const borra = llamadasAdm.find(c => c.n === 'v2_delete_store_code');
+revisa('[códigos] el que nunca se usó se elimina', borra?.p?.code_id === 'c2', JSON.stringify(borra?.p));
 revisa('[códigos] nada se sale a 390px', await adm.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
 await adm.close();
 

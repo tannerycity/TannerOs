@@ -66,8 +66,19 @@ demo (con datos / recién dado de alta). Sin contraseña.
 
 ## pago-en-linea
 
-Pago en línea de la tienda con Mercado Pago (h50). La tienda la llama para
-abrir el pago y Mercado Pago le avisa (`?aviso=mp`) cuando un pago cambia.
+Pago en línea con Mercado Pago (h50 tienda, h110 todo). Tres puertas:
+
+- `crear` · la tienda pública, con pedido + folio.
+- `portal` · el portal de familias, **con la sesión de la familia**: sin folio
+  paga el saldo de cargos del Tanner (mensualidad, inscripción, arbitrajes,
+  recargos, estacionamiento, otros), repartido de lo más viejo a lo más nuevo
+  como en Taquilla; con folio, lo que falta de ese pedido. El candado de que el
+  Tanner sea suyo vive en la base (`portal_owns_player`).
+- `?aviso=mp` · Mercado Pago avisa cuando un pago cambia.
+
+La comisión la absorbe el club: la familia paga exactamente lo que debe. La
+base está en `supabase/pendientes/h110_pago_en_linea_todo.sql` (borrador, no
+aplicada: reemplaza a h50).
 
 - **Se despliega sin verificar JWT** (`--no-verify-jwt`): el aviso de Mercado
   Pago no trae sesión. La seguridad no depende de eso: el aviso se valida con
@@ -76,7 +87,7 @@ abrir el pago y Mercado Pago le avisa (`?aviso=mp`) cuando un pago cambia.
 - Secretos: `MP_ACCESS_TOKEN` (Access Token de producción) y
   `MP_WEBHOOK_SECRET` (clave secreta de Webhooks). Sin el token contesta "no
   configurado" y la tienda sigue con transferencia.
-- Para que la tienda enseñe "Pagar ahora", el club necesita
+- Para que la tienda y el portal enseñen el botón, el club necesita
   `settings.paymentInstructions.online.enabled = true`.
 - Las funciones de la base que usa (`v2_online_payment_*`) sólo las puede
   llamar `service_role`.

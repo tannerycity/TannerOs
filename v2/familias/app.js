@@ -41,8 +41,11 @@ const orderLabel=t=>ORDER_LABEL[t]||'';
 // Fase 2 (18/10/2026): Inicio es la primera pantalla; Calendario y Gafete
 // viven juntos en "Club". Las ligas viejas (?tab=calendario|gafete) siguen.
 const TAB_PEDIDA=new URLSearchParams(location.search).get('tab');
-const TAB_INICIAL=['inicio','cuenta','progreso','tienda','club'].includes(TAB_PEDIDA)?TAB_PEDIDA:['calendario','gafete'].includes(TAB_PEDIDA)?'club':'inicio';
-const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:TAB_PEDIDA==='gafete'?'gafete':'calendario',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},semanas:{},progress:{},paperwork:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},recompra:null};
+// Vuelta de Mercado Pago (h110): /familias/?pago=cuenta|pedido&estado=ok|pendiente|fallo
+const VUELTA_PAGO=(()=>{const q=new URLSearchParams(location.search),e=q.get('estado');
+  return q.get('pago')&&['ok','pendiente','fallo'].includes(e)?e:'';})();
+const TAB_INICIAL=VUELTA_PAGO?'cuenta':['inicio','cuenta','progreso','tienda','club'].includes(TAB_PEDIDA)?TAB_PEDIDA:['calendario','gafete'].includes(TAB_PEDIDA)?'club':'inicio';
+const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:TAB_PEDIDA==='gafete'?'gafete':'calendario',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},enLinea:{},semanas:{},progress:{},paperwork:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},recompra:null};
 
 function show(id){['loginView','passwordView','inviteView','appView'].forEach(v=>$(v)?.classList.toggle('hidden',v!==id));}
 function msg(id,text='',type='error'){
@@ -201,21 +204,53 @@ function mensajeDeComprobante(p,saldo){
   const hijo=[String(p?.first_name||'').trim().split(/\s+/)[0],p?.category&&`(${p.category})`].filter(Boolean).join(' ');
   return `Hola, soy ${tutor||'de la familia'}${hijo?`, de la familia de ${hijo}`:''}. Te mando el comprobante de mi pago${saldo>0?` por ${money.format(saldo)}`:''}.`;
 }
-function comoPagarBlock(p,saldo){
+/* Pagar con tarjeta (h110, 01/12/2026). Todo lo que debe la familia se paga
+   en Mercado Pago: el saldo de cargos (mensualidad, inscripción, arbitrajes,
+   recargos...) y cada pedido de la tienda que tenga algo por pagar. La comisión
+   la absorbe el club: la familia paga exactamente lo que debe. Si el club no
+   cobra en línea, este bloque no se pinta y queda la transferencia. */
+function enLineaBlock(info){
+  if(!info?.enabled)return '';
+  const cuenta=Number(info.cuenta||0),pedidos=(info.pedidos||[]).filter(x=>Number(x.falta)>0.004);
+  if(cuenta<=0.004&&!pedidos.length)return '';
+  const boton=(texto,folio)=>`<button type="button" class="fam-btn fam-btn-tarjeta" data-pagar-linea="${esc(folio||'')}">${texto}</button>`;
+  return `<div class="fam-pago-linea">
+    ${cuenta>0.004?boton(`Pagar ${money.format(cuenta)} con tarjeta`,''):''}
+    ${pedidos.map(x=>boton(`Pagar pedido ${esc(x.folio)} · ${money.format(Number(x.falta))}`,x.folio)).join('')}
+    <small class="fam-hint">Tarjeta de crédito o débito, OXXO o meses sin intereses con Mercado Pago. Se registra solo, sin mandar comprobante.</small>
+  </div>`;
+}
+function comoPagarBlock(p,saldo,info){
   const org=state.home?.organization||{},t=org.transfer||{};
+  const linea=enLineaBlock(info);
   const wa=org.whatsapp?`https://wa.me/${org.whatsapp}?text=${encodeURIComponent(mensajeDeComprobante(p,saldo))}`:'';
   const datos=t.clabe?`<div class="fam-pago-datos">
       ${t.bank?`<div><small>Banco</small><b>${esc(t.bank)}</b></div>`:''}
       <div class="fam-pago-clabe"><span><small>CLABE</small><b>${esc(clabeConEspacios(t.clabe))}</b></span><button type="button" class="fam-copiar" data-copiar-clabe="${esc(t.clabe)}">Copiar</button></div>
       ${t.holder?`<div><small>A nombre de</small><b>${esc(t.holder)}</b></div>`:''}
     </div>`:'<p class="fam-pago-txt">Escríbenos y te decimos cómo pagar.</p>';
-  return `<section class="fam-card fam-pago" id="famComoPagar"><div class="fam-card-head"><h2>Cómo pagar</h2><span>2 pasos</span></div>
+  return `<section class="fam-card fam-pago" id="famComoPagar"><div class="fam-card-head"><h2>Cómo pagar</h2><span>${linea?'en línea o transferencia':'2 pasos'}</span></div>
+    ${linea}${linea?'<p class="fam-pago-o">o por transferencia</p>':''}
     <ol class="fam-pago-pasos"><li>${t.clabe?'Transfiere a esta cuenta':'Pregúntanos los datos'}</li><li>Mándanos tu comprobante por WhatsApp</li></ol>
     ${datos}
     ${wa?`<a class="fam-btn fam-btn-wa" href="${esc(wa)}" target="_blank" rel="noopener">Mandar mi comprobante por WhatsApp</a>`:''}
     <small class="fam-hint">El club lo registra y tu saldo se actualiza aquí.</small></section>`;
 }
-function cableaComoPagar(){
+function cableaComoPagar(p){
+  document.querySelectorAll('[data-pagar-linea]').forEach(b=>b.addEventListener('click',async()=>{
+    const texto=b.textContent;
+    document.querySelectorAll('[data-pagar-linea]').forEach(x=>{x.disabled=true;});
+    b.textContent='Abriendo Mercado Pago…';
+    try{
+      const {data,error}=await supabase.functions.invoke('pago-en-linea',{body:{action:'portal',playerId:p.id,folio:b.dataset.pagarLinea||null,origen:location.origin}});
+      if(error){let m=error.message;try{m=(await error.context?.json())?.error||m;}catch(_){}throw new Error(m);}
+      if(!data?.url)throw new Error(data?.error||'No se pudo abrir el pago.');
+      location.href=data.url;
+    }catch(error){
+      document.querySelectorAll('[data-pagar-linea]').forEach(x=>{x.disabled=false;});b.textContent=texto;
+      await tosAlert({kicker:'PAGO',title:'No se pudo abrir el pago',message:friendly(error)});
+    }
+  }));
   document.querySelectorAll('[data-copiar-clabe]').forEach(b=>b.addEventListener('click',async()=>{
     try{await navigator.clipboard.writeText(b.dataset.copiarClabe);b.textContent='¡Copiada!';}
     catch(_){b.textContent='Mantén presionado para copiar';}
@@ -461,10 +496,16 @@ async function renderCuenta(){
     try{state.parches[p.id]=await rpc('v2_portal_patches',{player_id:p.id});}
     catch(error){console.warn('parches',error);state.parches[p.id]=[];}
   }
-  const st=state.statements[p.id],pw=state.paperwork[p.id];
+  // Pagar con tarjeta (h110): tampoco bloquea; si falla queda la transferencia.
+  if(!(p.id in state.enLinea)){
+    try{state.enLinea[p.id]=await rpc('v2_portal_online_payment',{player_id:p.id});}
+    catch(error){console.warn('pago en línea',error);state.enLinea[p.id]=null;}
+  }
+  const st=state.statements[p.id],pw=state.paperwork[p.id],linea=state.enLinea[p.id];
   const saldo=Number(st.summary?.balance||0);
-  $('famBody').innerHTML=`${playerProfileBlock(p)}${balanceBlock(st)}${acuerdoBlock(state.acuerdos[p.id])}${puntualidadBlock(state.puntualidad[p.id])}${parchesBlock(state.parches[p.id],p)}${saldo>0.004?comoPagarBlock(p,saldo):''}${monthsBlock(st)}${ledgerBlock(st)}${docsBlock(st)}${imagenBlock(pw)}${consentsBlock(pw)}${benefitBlock(pw)}${accesoBlock()}`;
-  cableaTramites(p);cableaAcceso();cableaComoPagar();cableaAcuerdo(p);
+  const pedidosPorPagar=(linea?.pedidos||[]).length>0;
+  $('famBody').innerHTML=`${playerProfileBlock(p)}${balanceBlock(st)}${acuerdoBlock(state.acuerdos[p.id])}${puntualidadBlock(state.puntualidad[p.id])}${parchesBlock(state.parches[p.id],p)}${saldo>0.004||pedidosPorPagar?comoPagarBlock(p,saldo,linea):''}${monthsBlock(st)}${ledgerBlock(st)}${docsBlock(st)}${imagenBlock(pw)}${consentsBlock(pw)}${benefitBlock(pw)}${accesoBlock()}`;
+  cableaTramites(p);cableaAcceso();cableaComoPagar(p);cableaAcuerdo(p);
 }
 
 /* El acuerdo de pago que pactó el club. La familia lo ve con sus fechas y
@@ -1281,6 +1322,19 @@ function sinConexion(error){
   $('famReintentar')?.addEventListener('click',()=>location.reload());
 }
 
+// El aviso de Mercado Pago llega aparte y puede tardar unos segundos: se dice
+// así, sin prometer que el saldo ya cambió.
+async function avisaVueltaDePago(){
+  if(!VUELTA_PAGO)return;
+  history.replaceState(null,'',location.pathname);
+  const m={
+    ok:{title:'¡Pago recibido!',message:'Mercado Pago aprobó tu pago. Tu saldo se actualiza aquí en unos momentos; no necesitas mandar comprobante.'},
+    pendiente:{title:'Pago en proceso',message:'Si pagaste en OXXO o tu banco lo está revisando, se registra solo cuando Mercado Pago lo confirme.'},
+    fallo:{title:'El pago no se completó',message:'No se hizo ningún cargo. Puedes intentar con otra tarjeta o pagar por transferencia.'},
+  }[VUELTA_PAGO];
+  await tosAlert({kicker:'PAGO',...m});
+}
+
 async function boot(){
   if(TOKEN){await muestraInvitacion();return;}
   const {data:{session}}=await supabase.auth.getSession();
@@ -1310,6 +1364,7 @@ async function boot(){
   const players=state.home?.players||[];
   if(!state.playerId&&players.length)state.playerId=players[0].id;
   renderTabs();paint();
+  avisaVueltaDePago();
   // Las fotos entran después: el saldo es a lo que la familia vino.
   const conFoto=players.filter(p=>p.photo_thumb_path);
   if(conFoto.length){

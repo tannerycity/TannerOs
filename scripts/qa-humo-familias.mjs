@@ -47,7 +47,10 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
                {date:'2026-09-14',startsAt:'2026-09-14T18:00:00Z',title:'Entrenamiento',status:'present'}] };
     const MES_VACIO = { goal:90, attended:0, absences:0, excused:0, late:0, recorded:0, pct:null, belowGoal:false, history:[] };
     window.__mesPedidos = [];
-    const STATEMENT = { summary:{ balance:0, credit_available:0, since:'2026-08-01' },
+    // Pagar con tarjeta (h110): ?enlinea=1 es un club que ya cobra con Mercado Pago.
+    const EN_LINEA = new URLSearchParams(location.search).get('enlinea') === '1';
+    const STATEMENT = { summary:{ balance:EN_LINEA?1800:0, credit_available:0, since:'2026-08-01',
+        by_type:EN_LINEA?[{type:'monthly_fee',pending:1200},{type:'other',pending:600}]:[] },
       charges:[], payments:[], orders:[] };
     // El caso real: 55 de 63 familias nunca fueron preguntadas por las fotos.
     let PAPERWORK = { documents:[], consents:[
@@ -88,6 +91,9 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
         { id:'s2', fullName:'Brandon Andrade', title:'Director deportivo', level:'direccion', photoThumbPath:null, categories:[] },
         { id:'s3', fullName:'Otro Profe', title:'Formador T6', level:'formador', photoThumbPath:null, categories:['T6'] }] };
     export const supabase = {
+      functions:{ invoke:async(name,{body}={})=>{
+        const l=JSON.parse(sessionStorage.getItem('__invoca')||'[]'); l.push({name,body}); sessionStorage.setItem('__invoca',JSON.stringify(l));
+        return {data:{url:'/v2/familias/?pago=cuenta&estado=ok',amount:1800},error:null}; } },
       auth:{ getSession:async()=>({data:{session:{user:{id:'u1'}}}}),
              getUser:async()=>({data:{user:{app_metadata:{}}}}),
              signOut:async()=>({}) } };
@@ -101,6 +107,8 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
         return params.from_date.startsWith('2026-09') ? MES : MES_VACIO;
       }
       if(name==='v2_portal_paperwork') return PAPERWORK;
+      if(name==='v2_portal_online_payment') return EN_LINEA
+        ? { enabled:true, cuenta:1800, pedidos:[{ folio:'PED-2026-00009', falta:450 }] } : { enabled:false };
       // Esta semana aprendemos (h81, 09/11/2026).
       // h90 · D: sin Reto publicado, llega el objetivo del Formador.
       if(name==='v2_portal_week' && new URLSearchParams(location.search).get('semana')==='objetivo') return { category:'T10', baby:false, weekStart:'2026-09-21', primary:null, behavior:null, objective:'Que pasen y se muevan' };
@@ -484,6 +492,28 @@ await pagina.goto('http://127.0.0.1:4601/v2/familias/?semana=objetivo', { waitUn
 await pagina.waitForSelector('.fam-semana', { timeout: 6000 }).catch(() => {});
 const objTxt = (await pagina.textContent('.fam-semana').catch(() => '')).replace(/\s+/g, ' ');
 revisa('[semana] sin Reto publicado sale el objetivo que escribió el Formador', /Esta semana trabajamos/.test(objTxt) && /OBJETIVO DE LA SEMANA/.test(objTxt) && /Que pasen y se muevan/.test(objTxt) && !/RETO/.test(objTxt.replace('OBJETIVO','')), objTxt.slice(0, 300));
+
+/* Pagar con tarjeta (h110, 01/12/2026): "todo lo que se pueda pagar por ahí". */
+await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=cuenta', { waitUntil: 'networkidle' });
+await pagina.waitForSelector('.fam-imagen', { timeout: 6000 }).catch(() => {});
+revisa('[tarjeta] un club sin Mercado Pago no enseña el botón', !(await pagina.$('[data-pagar-linea]')));
+await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=cuenta&enlinea=1', { waitUntil: 'networkidle' });
+await pagina.waitForSelector('[data-pagar-linea]', { timeout: 6000 }).catch(() => {});
+const botones = await pagina.$$eval('[data-pagar-linea]', els => els.map(e => [e.textContent.replace(/\s+/g, ' ').trim(), e.dataset.pagarLinea]));
+revisa('[tarjeta] paga todo el saldo de cargos, sin recargo', botones[0]?.[0] === 'Pagar $1,800.00 con tarjeta' && botones[0]?.[1] === '', JSON.stringify(botones));
+revisa('[tarjeta] y cada pedido con lo que le falta', botones[1]?.[0] === 'Pagar pedido PED-2026-00009 · $450.00' && botones[1]?.[1] === 'PED-2026-00009', JSON.stringify(botones));
+const pagoTxt = (await pagina.textContent('#famComoPagar')).replace(/\s+/g, ' ');
+revisa('[tarjeta] la transferencia sigue como opción', /o por transferencia/.test(pagoTxt) && /Mandar mi comprobante|Pregúntanos/.test(pagoTxt), pagoTxt.slice(0, 300));
+const alto = await pagina.$eval('[data-pagar-linea]', e => e.getBoundingClientRect().height);
+revisa('[tarjeta] el botón se toca con el dedo (44px)', alto >= 44, String(alto));
+if (process.env.SHOTS) await (await pagina.$('#famComoPagar')).screenshot({ path: `${process.env.SHOTS}/pagar-con-tarjeta.png` });
+await Promise.all([pagina.waitForURL(/estado=ok|\/familias\/$/, { timeout: 8000 }).catch(() => {}), pagina.click('[data-pagar-linea=""]')]);
+await pagina.waitForSelector('.tos-dialog, [role="dialog"], dialog', { timeout: 6000 }).catch(() => {});
+const invoca = await pagina.evaluate(() => JSON.parse(sessionStorage.getItem('__invoca') || '[]'));
+revisa('[tarjeta] pide el pago del Tanner correcto a la función, con su sesión', invoca.length === 1 && invoca[0].name === 'pago-en-linea' && invoca[0].body.action === 'portal' && invoca[0].body.playerId === 'p1' && invoca[0].body.folio === null, JSON.stringify(invoca));
+const vuelta = (await pagina.textContent('body')).replace(/\s+/g, ' ');
+revisa('[tarjeta] al volver de Mercado Pago dice que se registra solo', /¡Pago recibido!/.test(vuelta) && /no necesitas mandar comprobante/.test(vuelta), vuelta.slice(0, 200));
+revisa('[tarjeta] y limpia la liga para que no se repita al recargar', !/estado=ok/.test(pagina.url()), pagina.url());
 
 await navegador.close();
 server.close();

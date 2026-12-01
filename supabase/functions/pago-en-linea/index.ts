@@ -1,15 +1,20 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 
-// Pago en línea de la tienda con Mercado Pago (28/10/2026, h50).
-//
-// Presidencia: "ármate por mientras la pasarela de pago y ya después le
-// configuramos la cuenta". Dos puertas:
+// Pago en línea con Mercado Pago: tienda (h50, 28/10/2026) y todo lo que debe
+// una familia desde su portal (h110, 01/12/2026: "mensualidades, inscripción,
+// arbitrajes, uniformes, todo"; la comisión la absorbe el club). Tres puertas:
 //
 //   POST {action:"crear", orderId, folio, origen}
 //     La tienda, al terminar el pedido. Abre el intento en la base
 //     (v2_online_payment_start valida pedido + folio y lo que falta), crea la
 //     preferencia en Mercado Pago y regresa la liga para pagar.
+//
+//   POST {action:"portal", playerId, folio?, origen}   (con la sesión de la familia)
+//     El portal de familias. Sin folio paga el saldo de cargos del Tanner
+//     (mensualidad, inscripción, arbitrajes, recargos...); con folio, lo que
+//     falta de ese pedido. v2_online_payment_portal_start corre con la sesión de
+//     la familia: el candado de que el Tanner sea suyo vive en la base.
 //
 //   POST ?aviso=mp   (notification_url de la preferencia)
 //     Mercado Pago avisa que un pago cambió. Se revisa la firma y, sobre todo,
@@ -63,23 +68,46 @@ async function firmaValida(req: Request, dataId: string, secret: string) {
   return dif === 0;
 }
 
+const origenDe = (body: Record<string, unknown>) =>
+  ORIGENES.some((r) => r.test(String(body.origen || ""))) ? String(body.origen) : "https://app.tannerycity.com";
+const comoUsuario = (auth: string) => createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+  global: { headers: { Authorization: auth } }, auth: { persistSession: false },
+});
+
 async function crear(body: Record<string, unknown>, token: string) {
   const orderId = String(body.orderId || ""), folio = String(body.folio || "").trim();
-  const origen = ORIGENES.some((r) => r.test(String(body.origen || ""))) ? String(body.origen) : "https://app.tannerycity.com";
+  const origen = origenDe(body);
   if (!UUID.test(orderId) || !folio) throw new Error("Pedido no encontrado");
-  const db = admin();
-  const { data: intento, error } = await db.rpc("v2_online_payment_start", { order_id: orderId, folio });
+  const { data: intento, error } = await admin().rpc("v2_online_payment_start", { order_id: orderId, folio });
   if (error) throw new Error(error.message);
   const vuelta = (estado: string) => `${origen}/tienda/?pago=${encodeURIComponent(folio)}&estado=${estado}`;
+  return preferencia(intento, vuelta, token);
+}
+
+// El portal de familias: la base decide con la sesión de quien llama.
+async function portal(req: Request, body: Record<string, unknown>, token: string) {
+  const auth = req.headers.get("Authorization") || "";
+  if (!/^Bearer\s+\S+/.test(auth)) throw new Error("Vuelve a entrar a tu cuenta");
+  const playerId = String(body.playerId || ""), folio = String(body.folio || "").trim() || null;
+  if (!UUID.test(playerId)) throw new Error("Tanner no encontrado");
+  const { data: intento, error } = await comoUsuario(auth).rpc("v2_online_payment_portal_start", { player_id: playerId, folio });
+  if (error) throw new Error(error.message === "Not authorized" ? "Vuelve a entrar a tu cuenta" : error.message);
+  const origen = origenDe(body);
+  const vuelta = (estado: string) => `${origen}/familias/?pago=${encodeURIComponent(intento.kind)}&estado=${estado}`;
+  return preferencia(intento, vuelta, token);
+}
+
+async function preferencia(intento: any, vuelta: (estado: string) => string, token: string) {
+  const db = admin();
   const pref = {
-    items: [{ id: folio, title: `Pedido ${folio} · ${intento.club || "Tienda"}`, quantity: 1, unit_price: Number(intento.amount), currency_id: "MXN" }],
+    items: [{ id: intento.folio || intento.kind, title: `${intento.title} · ${intento.club || "Club"}`, quantity: 1, unit_price: Number(intento.amount), currency_id: "MXN" }],
     payer: { name: intento.customerName || undefined, email: intento.customerEmail || undefined },
     external_reference: intento.id,
     notification_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/pago-en-linea?aviso=mp`,
     back_urls: { success: vuelta("ok"), pending: vuelta("pendiente"), failure: vuelta("fallo") },
     auto_return: "approved",
     statement_descriptor: "TANNERY CITY",
-    metadata: { folio, organization_id: intento.organizationId },
+    metadata: { kind: intento.kind, folio: intento.folio || null, organization_id: intento.organizationId },
   };
   const r = await fetch(`${MP}/checkout/preferences`, {
     method: "POST",
@@ -129,8 +157,9 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, ...r });
     }
     const body = await req.json().catch(() => ({}));
-    if (body?.action !== "crear") return json({ error: "Acción no válida" }, 400);
-    return json(await crear(body, token));
+    if (body?.action === "crear") return json(await crear(body, token));
+    if (body?.action === "portal") return json(await portal(req, body, token));
+    return json({ error: "Acción no válida" }, 400);
   } catch (error) {
     // En un aviso, un 500 hace que Mercado Pago lo vuelva a mandar más tarde.
     return json({ error: reason(error) }, esAviso ? 500 : 400);

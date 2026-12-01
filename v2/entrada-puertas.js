@@ -17,7 +17,9 @@ export function instalaPuertas() {
   const pon = (ver, empuja) => {
     vista.classList.toggle('ver-staff', ver);
     if (empuja && ver && location.hash !== '#staff') history.pushState(null, '', `${location.pathname}${location.search}#staff`);
-    if (ver) setTimeout(() => q('#email')?.focus({ preventScroll: true }), 60);
+    // Sólo si nadie está escribiendo ya: si el foco ya está en un campo (p. ej. la
+    // contraseña), no se lo robamos; si no, lo tecleado caería en el usuario.
+    if (ver) setTimeout(() => { if (!document.activeElement?.matches?.('input, textarea, select')) q('#email')?.focus({ preventScroll: true }); }, 60);
   };
   if (abreStaffDeEntrada()) pon(true, false);
   q('#abreStaff')?.addEventListener('click', () => pon(true, true));

@@ -75,7 +75,7 @@ completa (I-frame) cada 2 s, 25–30 fps, 2–4 Mbps**.
 
 ## Para quien mantiene el código
 
-- Base: `supabase/migrations/20261202060000_h111_live_por_youtube.sql`
+- Base: `supabase/migrations/20261202115153_h111_live_por_youtube.sql`
   (`app.live_youtube`, `v2_live_youtube_*`). Sólo guarda el **id** de 11
   caracteres de cada directo, nunca claves.
 - Pruebas: `supabase/tests/tanner-live/pruebas-youtube.sql` (local o rama),

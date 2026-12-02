@@ -229,7 +229,7 @@ createdb live && export DB=postgres:///live
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/tanner-live/replica_local.sql
 for f in supabase/migrations/*_h101?_*.sql; do psql "$DB" -v ON_ERROR_STOP=1 -1 -f "$f"; done
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/tanner-live/pruebas.sql   # 90 pruebas
-psql "$DB" -v ON_ERROR_STOP=1 -1 -f supabase/migrations/20261202060000_h111_live_por_youtube.sql
+psql "$DB" -v ON_ERROR_STOP=1 -1 -f supabase/migrations/20261202115153_h111_live_por_youtube.sql
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/tanner-live/pruebas-youtube.sql   # 38 pruebas
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/tanner-live/reverso.sql   # deshace todo
 ```

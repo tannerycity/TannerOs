@@ -1,0 +1,16 @@
+{
+  "dvr": {
+    "host": "192.168.100.200",
+    "puerto": 554,
+    "usuario": "tannerlive",
+    "clave": "ESCRIBE-AQUI-LA-CLAVE-DEL-DVR"
+  },
+  "calidad": "principal",
+  "recodificar": false,
+  "camaras": [
+    { "nombre": "Cámara 1", "canal": 9,  "clave_youtube": "ESCRIBE-AQUI-LA-CLAVE-DE-YOUTUBE-1" },
+    { "nombre": "Cámara 2", "canal": 10, "clave_youtube": "ESCRIBE-AQUI-LA-CLAVE-DE-YOUTUBE-2" },
+    { "nombre": "Cámara 3", "canal": 11, "clave_youtube": "ESCRIBE-AQUI-LA-CLAVE-DE-YOUTUBE-3" },
+    { "nombre": "Cámara 4", "canal": 12, "clave_youtube": "ESCRIBE-AQUI-LA-CLAVE-DE-YOUTUBE-4" }
+  ]
+}

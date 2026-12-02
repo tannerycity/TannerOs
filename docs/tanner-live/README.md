@@ -3,8 +3,9 @@
 Entrenamientos en vivo, privados, para tutores y staff autorizados de Tannery
 City, desde el CCTV Dahua de Tannery City Park.
 
-**Estado (24/11/2026): la base está aplicada en producción; el código, en la
-rama `claude/peaceful-sagan-pbosrs` (sin mezclar a `main`).**
+**Estado (02/12/2026): en producción (`app.tannerycity.com`, base h101a…f).
+Nuevo: transmitir por YouTube sin servidor propio (h111), ver
+[YOUTUBE.md](YOUTUBE.md).**
 
 - Base: migraciones `h101a…f` aplicadas el 24/11/2026 y verificadas función
   por función contra lo probado en local. Módulo `live` encendido sólo para
@@ -12,8 +13,6 @@ rama `claude/peaceful-sagan-pbosrs` (sin mezclar a `main`).**
 - Ya registrados: el *XVR del parque* (Dahua DH-XVR1B16-I/T, 192.168.100.200,
   16 canales) y **4 cámaras de la cancha** por instalar (canales 9–12, rutas
   `tc-cancha-1` a `tc-cancha-4`), apagadas, sin audiencia ni horario.
-- `app.tannerycity.com` (rama `main`) todavía no tiene el código: allí no se ve
-  nada nuevo. La versión de prueba de Vercel de esta rama sí lo muestra.
 
 | Fase | Qué | Estado |
 |---|---|---|
@@ -22,6 +21,7 @@ rama `claude/peaceful-sagan-pbosrs` (sin mezclar a `main`).**
 | 3 | Diagnóstico Dahua desde la red del parque | Pantalla y RPC listos; **falta el agente** en sitio |
 | 4 | Integración real (MediaMTX + primera cámara) | Pendiente: ver [PRIMERA-CAMARA.md](PRIMERA-CAMARA.md) |
 | 5 | QA y despliegue | Pruebas automáticas listas; faltan las de carga y las de campo |
+| 6 | **Por YouTube**: laptop del parque → directos no listados → un enlace de Tanner LIVE con Cámara 1–4 | Código y pruebas listos (h111); falta activar directos en YouTube y la laptop. Ver [YOUTUBE.md](YOUTUBE.md) |
 
 ## 1. Lo que encontró la auditoría
 
@@ -229,6 +229,8 @@ createdb live && export DB=postgres:///live
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/tanner-live/replica_local.sql
 for f in supabase/migrations/*_h101?_*.sql; do psql "$DB" -v ON_ERROR_STOP=1 -1 -f "$f"; done
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/tanner-live/pruebas.sql   # 90 pruebas
+psql "$DB" -v ON_ERROR_STOP=1 -1 -f supabase/migrations/20261202060000_h111_live_por_youtube.sql
+psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/tanner-live/pruebas-youtube.sql   # 38 pruebas
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/tanner-live/reverso.sql   # deshace todo
 ```
 

@@ -65,6 +65,8 @@ async function abre(ruta, fixtures, viewport = { width: 1280, height: 900 }) {
   const errs = [];
   p.on('pageerror', e => errs.push(String(e).split('\n')[0]));
   await p.addInitScript(f => { window.__rpc = []; window.__fixtures = f; }, fixtures);
+  // Nada sale a internet (YouTube incluido): sólo el servidor de la prueba.
+  await p.route(u => !u.href.startsWith(BASE), r => r.abort());
   await p.goto(BASE + ruta, { waitUntil: 'networkidle', timeout: 20000 });
   await p.waitForTimeout(500);
   return { p, errs };
@@ -197,6 +199,8 @@ const C = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
   const { p, errs } = await abre('/v2/live/', staff({ v2_live_transmitir: { ok: true, id: 'b-1', modo: 'enlace', enlace: C, termina: '2026-11-25T05:00:00Z' } }));
   revisa('Transmitir: un solo botón en la pantalla', await p.locator('[data-abrir-tx]').count() === 1, errs.join(' | '));
   await p.click('[data-abrir-tx]');
+  revisa('sin servidor de video, Transmitir abre en YouTube', await p.locator('[data-tx-via="youtube"][aria-checked="true"]').count() === 1);
+  await p.click('[data-tx-via="parque"]');
   await p.click('[data-tx-dura="120"]');
   await p.fill('[data-tx-titulo]', 'Final Copa TCP');
   await p.click('[data-transmitir]');
@@ -212,18 +216,85 @@ const C = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
   const { p } = await abre('/v2/live/', staff({ v2_live_panel: { ...PANEL, transmisiones: [activa] }, v2_live_detener: { ok: true, sesiones_cortadas: 7 } }));
   const txt = await p.locator('.live-activa').textContent();
   revisa('la transmisión activa dice qué es y cuánta gente la ve', /Final Copa TCP/.test(txt) && /7 viendo/.test(txt), txt);
-  revisa('con la cámara transmitiendo no aparece otro botón Transmitir', await p.locator('[data-abrir-tx]').count() === 0);
+  // Transmitir sigue a la mano (YouTube no depende de una cámara libre), pero
+  // la cámara que ya transmite no se ofrece otra vez por el servidor del club.
+  await p.click('[data-abrir-tx]');
+  await p.click('[data-tx-via="parque"]');
+  revisa('una cámara que ya transmite no se ofrece otra vez', await p.locator('[data-tx-cam="cam-1"]').count() === 0
+    && /No hay cámaras libres/.test(await p.locator('.tv-hoja').textContent()) && await p.locator('[data-transmitir]').isDisabled());
+  await p.click('.tv-hoja [data-cerrar]');
   await p.click('[data-copia]');
   revisa('Compartir muestra el enlace', (await p.locator('.live-hoja-enlace').textContent()).includes(`/ver/#${C}`));
   const wa = await p.locator('.tv-hoja a[href^="https://wa.me"]').getAttribute('href');
   revisa('WhatsApp lleva el enlace', wa.startsWith('https://wa.me/?text=') && decodeURIComponent(wa).includes(`/ver/#${C}`), wa);
-  revisa('una cámara que ya transmite no se ofrece otra vez', await p.locator('[data-tx-cam="cam-1"]').count() === 0);
   await p.click('.tv-hoja [data-cerrar]');
   await p.click('[data-detener]');
   await p.waitForSelector('.tosdlg');
   await p.click('.tosdlg-ok');
   await p.waitForTimeout(300);
   revisa('Detener llama a v2_live_detener', (await p.evaluate(() => window.__rpc.find(x => x.name === 'v2_live_detener')?.params?.broadcast_id)) === 'b-1');
+  await p.close();
+}
+
+// 13. Por YouTube (02/12/2026): se pegan los enlaces y sale UN enlace de Tanner LIVE.
+{
+  const { p, errs } = await abre('/v2/live/', staff({ v2_live_youtube_transmitir: { ok: true, id: 'y-1', enlace: C, termina: '2026-11-25T05:00:00Z', canales: [] } }), { width: 390, height: 844 });
+  await p.click('[data-abrir-tx]');
+  revisa('YouTube: un campo por cámara', await p.locator('[data-tx-yt]').count() === PANEL.camaras.length, errs.join(' | '));
+  await p.fill('[data-tx-yt="0"]', 'https://vimeo.com/123456');
+  await p.click('[data-transmitir]');
+  await p.waitForTimeout(200);
+  revisa('YouTube: un enlace que no es de YouTube se avisa sin llamar a la base',
+    /no es de un directo de YouTube/.test(await p.locator('.tv-hoja .live-errores').textContent()) && !(await rpcs(p)).includes('v2_live_youtube_transmitir'));
+  await p.fill('[data-tx-yt="0"]', 'https://www.youtube.com/live/AAAAAAAAAA1?si=xyz');
+  await p.fill('[data-tx-titulo]', 'Entrenamiento T10');
+  await p.click('[data-transmitir]');
+  await p.waitForSelector('.live-hoja-enlace', { timeout: 5000 });
+  const tx = await p.evaluate(() => window.__rpc.find(x => x.name === 'v2_live_youtube_transmitir')?.params);
+  revisa('YouTube: manda sólo el id del directo, el nombre de la cámara y la duración',
+    tx?.canales?.length === 1 && tx.canales[0].video === 'AAAAAAAAAA1' && tx.canales[0].nombre === 'Cancha 1' && tx.minutos === 120 && tx.titulo === 'Entrenamiento T10', JSON.stringify(tx));
+  revisa('YouTube: entrega el enlace de Tanner LIVE', (await p.locator('.live-hoja-enlace').textContent()).trim().endsWith(`/ver/#${C}`));
+  revisa('YouTube: se puede abrir para ver cómo se ve', (await p.locator('[data-abrir-enlace]').getAttribute('href')).endsWith(`/ver/#${C}`));
+  revisa('YouTube a 390 px: sin scroll horizontal', await p.evaluate(() => document.documentElement.scrollWidth) <= 390);
+  await p.close();
+}
+{
+  const yt = { id: 'y-1', titulo: 'Entrenamiento T10', enlace: C, desde: '2026-11-25T03:00:00Z', termina: '2026-11-25T05:00:00Z', canales: [{ nombre: 'Cámara 1', video: 'AAAAAAAAAA1' }, { nombre: 'Cámara 2', video: 'BBBBBBBBBB2' }] };
+  const { p } = await abre('/v2/live/', staff({ v2_live_youtube_activas: [yt], v2_live_youtube_detener: { ok: true } }));
+  const txt = await p.locator('.live-activa').first().textContent();
+  revisa('la de YouTube aparece al aire con sus cámaras', /Entrenamiento T10/.test(txt) && /YouTube · 2 cámaras/.test(txt), txt);
+  revisa('el encabezado cuenta la de YouTube', /1 en vivo/.test(await p.locator('.tv-cab').first().textContent()));
+  revisa('al aire por YouTube, el staff ve el mismo video que la gente', /youtube-nocookie\.com\/embed\/AAAAAAAAAA1/.test(await p.locator('.tv-yt iframe').getAttribute('src')) && await p.locator('#liveReproductor').count() === 0);
+  await p.click('[data-yt-canal="1"]');
+  revisa('el staff también cambia de cámara', /embed\/BBBBBBBBBB2/.test(await p.locator('.tv-yt iframe').getAttribute('src')));
+  await p.click('.live-activa [data-detener]');
+  await p.waitForSelector('.tosdlg');
+  revisa('al detener recuerda apagar la laptop del parque', /laptop del parque/.test(await p.locator('.tosdlg').textContent()));
+  await p.click('.tosdlg-ok');
+  await p.waitForTimeout(300);
+  revisa('Detener llama a v2_live_youtube_detener', (await p.evaluate(() => window.__rpc.find(x => x.name === 'v2_live_youtube_detener')?.params?.youtube_id)) === 'y-1');
+  await p.close();
+}
+{
+  const fx = { v2_live_publico: { ok: false, motivo: 'no_existe' },
+    v2_live_youtube_publico: { ok: true, motivo: 'ok', proveedor: 'youtube', titulo: 'Final Copa TCP', termina: '2026-11-25T05:00:00Z',
+      canales: [{ nombre: 'Cámara 1', video: 'AAAAAAAAAA1' }, { nombre: 'Cámara 2', video: 'BBBBBBBBBB2' }] } };
+  const { p, errs } = await abre(`/v2/ver/#${C}`, fx, { width: 390, height: 844 });
+  revisa('enlace de YouTube: abre sin errores', !errs.length, errs.join(' | '));
+  const src = await p.locator('.tv-yt iframe').getAttribute('src');
+  revisa('enlace de YouTube: reproductor sin cookies con la cámara 1', /^https:\/\/www\.youtube-nocookie\.com\/embed\/AAAAAAAAAA1\?/.test(src) && !/autoplay=1/.test(src), src);
+  revisa('enlace de YouTube: YouTube recibe el origen (si no, no reproduce)', await p.locator('.tv-yt iframe').getAttribute('referrerpolicy') === 'strict-origin-when-cross-origin');
+  revisa('enlace de YouTube: no se pide ticket ni sesión', !(await rpcs(p)).some(n => /ticket|v2_my_context|mis_camaras/.test(n)));
+  await p.click('[data-canal="1"]');
+  revisa('enlace de YouTube: elegir Cámara 2 cambia el video', /embed\/BBBBBBBBBB2/.test(await p.locator('.tv-yt iframe').getAttribute('src')));
+  revisa('enlace de YouTube: la hora es la del club', /hasta las 11:00/i.test(await p.locator('.tv-sub').textContent()));
+  revisa('enlace de YouTube a 390 px: sin scroll horizontal', await p.evaluate(() => document.documentElement.scrollWidth) <= 390);
+  await p.close();
+}
+{
+  const fx = { v2_live_publico: { ok: false, motivo: 'no_existe' }, v2_live_youtube_publico: { ok: false, motivo: 'terminada', canales: [] } };
+  const { p } = await abre(`/v2/ver/#${C}`, fx, { width: 390, height: 844 });
+  revisa('enlace de YouTube detenido: dice que terminó y no hay video', /terminó/.test(await p.locator('#liveBody').textContent()) && await p.locator('iframe').count() === 0);
   await p.close();
 }
 

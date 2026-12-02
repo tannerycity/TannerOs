@@ -110,6 +110,8 @@ async function abre({ puede = true, rol = 'Presidencia' } = {}) {
   revisa('[expediente] tipo, cuánto cubre y cuota', /Beca parcial/.test(hoja) && /50%/.test(hoja) && /\$600/.test(hoja), hoja);
   revisa('[expediente] avisa que falta el motivo', /Sin motivo escrito/.test(hoja));
   revisa('[expediente] liga al expediente del Tanner', (await p.getAttribute('.bc-expediente', 'href')) === '/jugadores/?player=p2');
+  // "¿Por qué dice Juan si el Tanner se llama distinto?" (02/12/2026): el botón dice quién es Juan.
+  revisa('[familia] el botón dice a quién y de qué Tanner', (await p.textContent('.bc-familia')).trim() === 'Escribir a Juan, tutor de José', await p.textContent('.bc-familia'));
   const wa = await p.getAttribute('.bc-familia', 'href');
   const texto = decodeURIComponent((wa || '').split('?text=')[1] || '');
   revisa('[familia] WhatsApp al tutor con lada', /^https:\/\/wa\.me\/525522222222\?text=/.test(wa || ''), wa);

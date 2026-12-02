@@ -211,6 +211,15 @@ function primerNombre(v) {
   return p ? p.charAt(0).toLocaleUpperCase('es-MX') + p.slice(1).toLocaleLowerCase('es-MX') : '';
 }
 
+/* El texto del botón (02/12/2026). Presidencia: "¿por qué dice Juan si el
+   Tanner se llama distinto?". Juan era el tutor; ahora se dice quién es. */
+export function textoBotonFamilia({ tanner = '', tutor = '' } = {}) {
+  const t = primerNombre(tutor), n = primerNombre(tanner);
+  if (t && n) return `Escribir a ${t}, tutor de ${n}`;
+  if (n) return `Escribir a la familia de ${n}`;
+  return 'Escribir a la familia';
+}
+
 export function mensajeDeFaltas({ tanner = '', tutor = '', categoria = '', faltas = 0, pct = null,
                                   asistio = 0, marcadas = 0, club = 'el club' } = {}) {
   const hola = primerNombre(tutor);

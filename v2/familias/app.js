@@ -30,6 +30,8 @@ const chargeLabel=t=>CHARGE_LABEL[t]||'Cargo';
 // pagos de mensualidad: quien pagaba un uniforme veía el cargo y no su abono.
 const PAY_LABEL={billing:'Mensualidad',commerce:'Tienda',registration:'Inscripción',program:'Academia',other:'Otro concepto'};
 const payLabel=t=>PAY_LABEL[t]||'';
+// "cash" no le dice nada a un papá (02/12/2026).
+const METODO_PAGO={cash:'Efectivo',transfer:'Transferencia',card:'Tarjeta'};
 // Estado del pedido en español. Lo que guarda la tienda viene en inglés y un
 // papá no tiene por qué leer "delivered" en su estado de cuenta.
 const ORDER_LABEL={draft:'Por confirmar',pending:'Apartado',confirmed:'Confirmado',
@@ -274,11 +276,14 @@ function ledgerBlock(st){
         // atrasadas anteriores a julio"). Eso explica mejor que "Otro cargo · jun".
         : conceptoPropio(m)||`${chargeLabel(m.subtype)}${m.period?` · ${fmtDate(m.period).replace(/^\d+ /,'')}`:''}`;
     const detalle=pago
-      ? `${fmtDate(m.date)}${m.method?` · ${esc(m.method)}`:''}`
+      ? `${fmtDate(m.date)}${m.method?` · ${esc(METODO_PAGO[m.method]||m.method)}`:''}`
       : m.kind==='order'
         ? `${fmtDate(m.date)}${orderLabel(m.status)?` · ${orderLabel(m.status)}`:''}`
         : `${fmtDate(m.date)}${Number(m.charge_balance||0)>0?` · faltan ${money.format(Number(m.charge_balance))}`:' · liquidado'}`;
-    return `<div class="fam-mov" data-kind="${pago?'payment':'charge'}"><span><strong>${esc(titulo)}</strong><span>${detalle}</span></span><b>${pago?'−':'+'}${money.format(Math.abs(monto))}</b></div>`;
+    // Recibo en el portal (02/12/2026, opción D): cada pago trae su recibo en
+    // PDF, el mismo que da Taquilla. Lo ve sólo la familia, con su sesión.
+    const recibo=pago&&m.id?`<button type="button" class="fam-recibo" data-recibo-pago="${esc(m.id)}">Ver recibo</button>`:'';
+    return `<div class="fam-mov" data-kind="${pago?'payment':'charge'}"><span><strong>${esc(titulo)}</strong><span>${detalle}</span>${recibo}</span><b>${pago?'−':'+'}${money.format(Math.abs(monto))}</b></div>`;
   }).join('');
   // El saldo de arriba es el de mensualidades; aquí abajo va todo el dinero que
   // se movió. Sin esta línea un pago de tienda se lee como saldo a favor.
@@ -1418,6 +1423,28 @@ function ofreceInstalar(){
   box.querySelector('[data-instalar-no]').addEventListener('click',()=>{try{localStorage.setItem('fam-instalar-cerrado','1');}catch(_){}box.classList.add('hidden');});
 }
 
+/* El recibo de un pago, armado aquí con los datos del estado de cuenta. Mismo
+   folio que el que se vuelve a sacar en Taquilla (P- y el inicio del pago). */
+async function verReciboPago(id,btn){
+  const p=currentPlayer(),st=p&&state.statements[p.id];
+  const m=(st?.ledger||[]).find(x=>String(x.id)===String(id)&&x.kind==='payment');if(!m)return;
+  const ventana=window.open('','_blank');
+  const antes=btn.textContent;btn.disabled=true;btn.textContent='Preparando…';
+  try{
+    const {datosDeRecibo,reciboPdf,nombreDelRecibo,marcaDelClub}=await import('/v2/cobro/recibo-pdf.js?v=20261113a');
+    const marca=await marcaDelClub(),monto=Math.abs(Number(m.amount||0));
+    const fecha=m.date?new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short',year:'numeric'}).format(new Date(`${String(m.date).slice(0,10)}T12:00:00`)):'';
+    const datos=datosDeRecibo({club:marca.nombre,folio:`P-${String(m.id).replace(/-/g,'').slice(0,6).toUpperCase()}`,fecha,tanners:[nombreDe(p)],
+      lineas:[{label:conceptoPropio(m)||'Pago recibido',amount:monto}],metodos:[{method:m.method,amount:monto}],total:monto,referencia:m.reference||''});
+    const doc=await reciboPdf(datos,{marca}),url=URL.createObjectURL(doc.output('blob'));
+    setTimeout(()=>URL.revokeObjectURL(url),120000);
+    if(ventana)ventana.location.href=url;
+    else{const a=document.createElement('a');a.href=url;a.download=nombreDelRecibo(datos);document.body.appendChild(a);a.click();a.remove();}
+  }catch(err){console.warn('recibo',err);try{ventana?.close();}catch{/* ya no está */}btn.textContent='No se pudo, intenta de nuevo';setTimeout(()=>{btn.textContent=antes;},2500);return;}
+  finally{btn.disabled=false;}
+  btn.textContent=antes;
+}
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-recibo-pago]');if(b){e.preventDefault();verReciboPago(b.dataset.reciboPago,b);}});
 document.addEventListener('click',e=>{
   const v=e.target.closest('[data-ver]');if(!v)return;
   const i=document.getElementById(v.dataset.ver);if(!i)return;

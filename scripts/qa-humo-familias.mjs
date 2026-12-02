@@ -48,7 +48,8 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
     const MES_VACIO = { goal:90, attended:0, absences:0, excused:0, late:0, recorded:0, pct:null, belowGoal:false, history:[] };
     window.__mesPedidos = [];
     const STATEMENT = { summary:{ balance:0, credit_available:0, since:'2026-08-01' },
-      charges:[], payments:[], orders:[] };
+      charges:[], payments:[], orders:[],
+      ledger:[{id:'9f3c2a10-1111-2222-3333-444455556666',date:'2026-09-10',kind:'payment',subtype:'cash',concept:null,amount:800,status:'posted',method:'cash',reference:null}] };
     // El caso real: 55 de 63 familias nunca fueron preguntadas por las fotos.
     let PAPERWORK = { documents:[], consents:[
         { code:'reglamento', title:'Reglamento del club', body:'Texto del reglamento.',
@@ -238,6 +239,14 @@ revisa('[acuerdo] cada pago con su estado', JSON.stringify(await pagina.$$eval('
 await pagina.click('#acuerdoEnterado');
 await pagina.waitForSelector('.fam-acuerdo-visto', { timeout: 4000 });
 revisa('[acuerdo] "Enterado" queda registrado y lo dice', await pagina.evaluate(() => window.__enterados) === 1 && /Lo viste el 21 de octubre/.test(await pagina.textContent('.fam-acuerdo-visto')));
+/* Recibo en el portal (02/12/2026, opción D): cada pago trae "Ver recibo" y
+   abre el PDF del club, armado con los datos de su estado de cuenta. */
+revisa('[recibo] cada pago recibido trae "Ver recibo"', (await pagina.$$eval('.fam-mov[data-kind="payment"] .fam-recibo', b => b.map(x => x.textContent.trim()))).join('|') === 'Ver recibo');
+await pagina.evaluate(() => { window.__abierto = ''; window.open = () => ({ location: { set href(v) { window.__abierto = v; } }, close() {} }); });
+await pagina.click('.fam-recibo[data-recibo-pago]');
+await pagina.waitForFunction(() => /^blob:/.test(window.__abierto || ''), null, { timeout: 8000 }).catch(() => {});
+const pdfPortal = await pagina.evaluate(async () => { try { const b = await (await fetch(window.__abierto)).blob(); return { tipo: b.type, n: b.size, ini: (await b.slice(0, 5).text()) }; } catch (e) { return { error: String(e) }; } });
+revisa('[recibo] abre un PDF de verdad', pdfPortal.ini === '%PDF-' && pdfPortal.n > 2000, JSON.stringify(pdfPortal));
 const punt = (await pagina.textContent('.fam-punt')).replace(/\s+/g, ' ');
 revisa('[puntualidad] la familia ve sus meses y el premio', /Premio por puntualidad/.test(punt) && /6 de 11/.test(punt) && (await pagina.$$('.fam-punt-meses li')).length === 11 && await pagina.getAttribute('.fam-punt-meses li:nth-child(3)', 'data-state') === 'tarde', punt.slice(0, 160));
 revisa('[puntualidad] dice por qué ya no alcanza y lleva a las reglas', /un mes se pagó tarde/.test(punt) && await pagina.getAttribute('.fam-punt-liga', 'href') === '/centro-tanner/');

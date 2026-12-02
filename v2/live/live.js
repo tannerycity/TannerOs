@@ -172,7 +172,9 @@ export const NO_ENCIENDE = {
   consentimiento_incompleto: 'Hay jugadores sin permiso de imagen: sólo Presidencia puede encenderla.',
   falta_justificacion: 'Hay jugadores sin permiso de imagen: escribe por qué se autoriza (mínimo 10 letras).',
   horario_academia: 'Es horario de la academia en esa cámara: por enlace no se puede. Usa "Sólo familias".',
-  pausado: 'Las transmisiones están en pausa. Reanúdalas primero.'
+  pausado: 'Las transmisiones están en pausa. Reanúdalas primero.',
+  youtube_sin_canales: 'Pega el enlace del directo de YouTube de al menos una cámara.',
+  youtube_invalido: 'Uno de los enlaces no es de un directo de YouTube. Cópialo otra vez desde YouTube.'
 };
 
 // ---------- Botón "Transmitir" ----------
@@ -196,6 +198,22 @@ export function minutosHasta(horaHHMM, fecha = new Date(), tz = 'America/Mexico_
   return Math.max(15, Math.min(360, faltan));
 }
 export const DURACIONES = [['60', '1 hora'], ['120', '2 horas'], ['180', '3 horas'], ['hasta-23', 'Hasta las 11 pm']];
+
+// ---------- Por YouTube (02/12/2026) ----------
+// La laptop del parque manda cada cámara a un directo NO LISTADO de YouTube;
+// aquí se pega el enlace de cada directo. Mismo criterio que
+// private.live_youtube_video: id de 11 caracteres o un enlace de YouTube.
+export function videoDeYoutube(texto) {
+  const v = String(texto || '').trim();
+  if (/^[A-Za-z0-9_-]{11}$/.test(v)) return v;
+  if (!/^(https?:\/\/)?([a-z0-9-]+\.)?(youtube\.com|youtube-nocookie\.com|youtu\.be)\//i.test(v)) return null;
+  const m = /(?:[?&]v=|youtu\.be\/|\/live\/|\/embed\/|\/shorts\/|\/video\/)([A-Za-z0-9_-]{11})(?:[^A-Za-z0-9_-]|$)/.exec(v);
+  return m ? m[1] : null;
+}
+// Reproductor de YouTube sin cookies de seguimiento, sin sugerencias de otros
+// canales al final y que en iPhone no salta a pantalla completa solo.
+export const embedYoutube = id => `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?playsinline=1&rel=0&modestbranding=1&iv_load_policy=3`;
+export const miniaturaYoutube = id => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault_live.jpg`;
 
 // Plantilla que documenta Dahua, SIN credenciales. Sólo orientativa para quien
 // configura el gateway; el navegador nunca la usa para conectarse.

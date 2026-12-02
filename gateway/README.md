@@ -4,6 +4,10 @@ Lo que corre fuera de Vercel y de Supabase: **MediaMTX** (toma el video del DVR
 y lo entrega al navegador) y el **puente** (`puente.mjs`), que decide quién ve
 preguntándole a la base.
 
+> **Sin servidor propio:** `youtube/transmite.mjs` corre en una laptop del
+> parque y manda las cámaras del DVR a directos no listados de YouTube. Ver
+> [docs/tanner-live/YOUTUBE.md](../docs/tanner-live/YOUTUBE.md).
+
 ```
 DVR Dahua ──RTSP (red privada o túnel)──▶ MediaMTX ──WebRTC/HLS + TLS──▶ navegador
                                              │ ¿lo dejo ver?

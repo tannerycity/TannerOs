@@ -102,6 +102,9 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
         return params.from_date.startsWith('2026-09') ? MES : MES_VACIO;
       }
       if(name==='v2_portal_paperwork') return PAPERWORK;
+      // h111: el recibo con el folio del cobro, armado en el servidor.
+      if(name==='v2_portal_receipt'){ (window.__recibos=window.__recibos||[]).push(params); return { folio:'C-0071', fecha:'2026-09-10', tanners:['Gianluca Enríquez'],
+        lineas:[{label:'Mensualidad sep', amount:800}], metodos:[{method:'cash', amount:800}], total:800, referencia:null }; }
       // Esta semana aprendemos (h81, 09/11/2026).
       // h90 · D: sin Reto publicado, llega el objetivo del Formador.
       if(name==='v2_portal_week' && new URLSearchParams(location.search).get('semana')==='objetivo') return { category:'T10', baby:false, weekStart:'2026-09-21', primary:null, behavior:null, objective:'Que pasen y se muevan' };
@@ -247,6 +250,7 @@ await pagina.click('.fam-recibo[data-recibo-pago]');
 await pagina.waitForFunction(() => /^blob:/.test(window.__abierto || ''), null, { timeout: 8000 }).catch(() => {});
 const pdfPortal = await pagina.evaluate(async () => { try { const b = await (await fetch(window.__abierto)).blob(); return { tipo: b.type, n: b.size, ini: (await b.slice(0, 5).text()) }; } catch (e) { return { error: String(e) }; } });
 revisa('[recibo] abre un PDF de verdad', pdfPortal.ini === '%PDF-' && pdfPortal.n > 2000, JSON.stringify(pdfPortal));
+revisa('[recibo] lo pide al servidor con el id del pago (mismo folio que Taquilla)', JSON.stringify(await pagina.evaluate(() => window.__recibos)) === JSON.stringify([{ payment_id:'9f3c2a10-1111-2222-3333-444455556666' }]));
 const punt = (await pagina.textContent('.fam-punt')).replace(/\s+/g, ' ');
 revisa('[puntualidad] la familia ve sus meses y el premio', /Premio por puntualidad/.test(punt) && /6 de 11/.test(punt) && (await pagina.$$('.fam-punt-meses li')).length === 11 && await pagina.getAttribute('.fam-punt-meses li:nth-child(3)', 'data-state') === 'tarde', punt.slice(0, 160));
 revisa('[puntualidad] dice por qué ya no alcanza y lleva a las reglas', /un mes se pagó tarde/.test(punt) && await pagina.getAttribute('.fam-punt-liga', 'href') === '/centro-tanner/');

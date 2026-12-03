@@ -1434,8 +1434,16 @@ async function verReciboPago(id,btn){
     const {datosDeRecibo,reciboPdf,nombreDelRecibo,marcaDelClub}=await import('/v2/cobro/recibo-pdf.js?v=20261113a');
     const marca=await marcaDelClub(),monto=Math.abs(Number(m.amount||0));
     const fecha=m.date?new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short',year:'numeric'}).format(new Date(`${String(m.date).slice(0,10)}T12:00:00`)):'';
-    const datos=datosDeRecibo({club:marca.nombre,folio:`P-${String(m.id).replace(/-/g,'').slice(0,6).toUpperCase()}`,fecha,tanners:[nombreDe(p)],
-      lineas:[{label:conceptoPropio(m)||'Pago recibido',amount:monto}],metodos:[{method:m.method,amount:monto}],total:monto,referencia:m.reference||''});
+    // h111 (03/12/2026): "el folio sí debería de ser el mismo". El recibo lo
+    // arma el servidor: si el pago salió de un cobro de Taquilla, con SU folio
+    // (C-0071) y todo el cobro, igual que el del día. Si la función todavía no
+    // está, se arma aquí como antes.
+    let r=null;try{r=await rpc('v2_portal_receipt',{payment_id:m.id});}catch(err){console.warn('recibo del servidor',err);}
+    const fechaDe=d=>d?new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short',year:'numeric'}).format(new Date(`${String(d).slice(0,10)}T12:00:00`)):'';
+    const datos=r?.folio
+      ?datosDeRecibo({club:marca.nombre,folio:r.folio,fecha:fechaDe(r.fecha),tanners:r.tanners||[nombreDe(p)],lineas:r.lineas||[],metodos:r.metodos||[],total:r.total,referencia:r.referencia||''})
+      :datosDeRecibo({club:marca.nombre,folio:`P-${String(m.id).replace(/-/g,'').slice(0,6).toUpperCase()}`,fecha,tanners:[nombreDe(p)],
+        lineas:[{label:conceptoPropio(m)||'Pago recibido',amount:monto}],metodos:[{method:m.method,amount:monto}],total:monto,referencia:m.reference||''});
     const doc=await reciboPdf(datos,{marca}),url=URL.createObjectURL(doc.output('blob'));
     setTimeout(()=>URL.revokeObjectURL(url),120000);
     if(ventana)ventana.location.href=url;

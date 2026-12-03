@@ -1947,7 +1947,7 @@ function hojaAccionesConcilia(paymentId,canApprove){
   const acciones=accionesPara(x,{canApprove,esMio:Boolean(x.registeredByUserId)&&x.registeredByUserId===ctx.user_id})
     .filter(a=>a.clave!=='approve'&&a.clave!=='resubmit');
   const quien=x.playerName||x.family||'Cobro general';
-  const filas=[{clave:'recibo-enviar',etiqueta:'Enviar recibo por WhatsApp',sub:'PDF con lo que se pagó'},{clave:'recibo-ver',etiqueta:'Ver recibo'},{clave:'recibo-descargar',etiqueta:'Descargar recibo'},
+  const filas=[{clave:'recibo-enviar',etiqueta:'Enviar recibo por WhatsApp',sub:'Al número de la familia'},{clave:'recibo-ver',etiqueta:'Ver recibo'},{clave:'recibo-descargar',etiqueta:'Descargar recibo'},
     ...(puedeEditarCobro(x,canApprove)?[{clave:'editar',etiqueta:'Editar cobro',sub:'Método, día del pago o referencia'}]:[]),
     ...acciones.map(a=>({clave:a.clave,etiqueta:a.etiqueta,rojo:a.clave==='reject'}))];
   const h=hojaCC(`<div class="cc-acc-sheet"><div class="cc-acc-grupo"><p class="cc-acc-tit">${esc(quien)} · ${montoConcilia(x.amount)}</p>
@@ -1966,17 +1966,33 @@ function hojaAccionesConcilia(paymentId,canApprove){
    está h92) y el monto; nada de notas internas. */
 async function reciboDePago(x,que){
   const puedeAdjuntar=(()=>{try{return !!navigator.canShare&&navigator.canShare({files:[new File(['%PDF'],'r.pdf',{type:'application/pdf'})]});}catch{return false;}})();
-  const ventana=que==='ver'||(que==='enviar'&&!puedeAdjuntar)?window.open('','_blank'):null;
+  // "Enviar" siempre abre la ventana en el mismo toque: si la familia tiene
+  // teléfono, ahí va su chat (h111); si no, se cierra y se comparte el PDF.
+  const ventana=que==='ver'||que==='enviar'?window.open('','_blank'):null;
   try{
     const {datosDeRecibo,reciboPdf,nombreDelRecibo,marcaDelClub}=await import('/v2/cobro/recibo-pdf.js?v=20261113a');
+    // h111 (03/12/2026): "el folio sí debería de ser el mismo" y "el recibo de un
+    // pago anterior sigue sin número". El servidor da el folio del cobro (C-0071,
+    // el mismo del día) y el teléfono del tutor que paga. Sin la función, como antes.
+    let srv=null;try{srv=await rpc('v2_payment_receipt',{organization_id:org,payment_id:x.paymentId});}catch(e){console.warn('recibo del servidor',e);}
     const marca=await marcaDelClub();
     const det=detallePago.get(x.paymentId)||[];
     const fecha=x.date?new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short',year:'numeric'}).format(new Date(`${String(x.date).slice(0,10)}T12:00:00`)):'';
-    const datos=datosDeRecibo({club:ctx.organization_name||marca.nombre,folio:`P-${String(x.paymentId||'').replace(/-/g,'').slice(0,6).toUpperCase()}`,fecha,
+    const fechaSrv=srv?.fecha?new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short',year:'numeric'}).format(new Date(`${String(srv.fecha).slice(0,10)}T12:00:00`)):fecha;
+    const datos=srv?.folio?datosDeRecibo({club:ctx.organization_name||marca.nombre,folio:srv.folio,fecha:fechaSrv,tanners:srv.tanners||[x.playerName||x.family||'Cobro general'],
+      lineas:srv.lineas||[],metodos:srv.metodos||[],total:srv.total,cobro:x.registeredByIsAccount?'':(srv.cobro||''),referencia:srv.referencia||''}):datosDeRecibo({club:ctx.organization_name||marca.nombre,folio:`P-${String(x.paymentId||'').replace(/-/g,'').slice(0,6).toUpperCase()}`,fecha,
       tanners:[x.playerName||x.family||'Cobro general'],lineas:[{label:`${x.concept||'Pago'}${det.length?`: ${det.join(', ')}`:''}`,amount:x.amount}],
       metodos:[{method:metodoDe(x.method).k,amount:x.amount}],total:x.amount,cobro:x.registeredByIsAccount?'':(x.registeredBy||''),referencia:x.reference||''});
     const doc=await reciboPdf(datos,{marca}),nombre=nombreDelRecibo(datos);
-    const texto=`Hola, este es el recibo de ${datos.tanners[0]}: ${montoConcilia(x.amount)}${fecha?` del ${fecha}`:''}. ¡Gracias!`;
+    const texto=`Hola${srv?.tutor?` ${String(srv.tutor).split(/\s+/)[0]}`:''}, este es el recibo de ${datos.tanners.join(' y ')}: ${montoConcilia(datos.total)}${datos.fecha?` del ${datos.fecha}`:''}, folio ${datos.folio}. ¡Gracias!`;
+    // Al número registrado: el chat de la familia con el mensaje y la liga a su portal, donde está el PDF.
+    if(que==='enviar'&&srv?.telefono){
+      const tel=String(srv.telefono).replace(/\D/g,''),lada=tel.length===10?`52${tel}`:tel;
+      const liga=`https://wa.me/${lada}?text=${encodeURIComponent(`${texto}\n\nTu recibo en PDF está en tu portal, en Movimientos: ${location.origin}/familias`)}`;
+      if(ventana)ventana.location.href=liga;else window.open(liga,'_blank');
+      message('conciliaMessage','Se abrió el chat de la familia con el mensaje listo: sólo dale Enviar.','success');return;
+    }
+    if(que==='enviar'&&puedeAdjuntar){try{ventana?.close();}catch{}}
     if(que==='ver'){const url=URL.createObjectURL(doc.output('blob'));setTimeout(()=>URL.revokeObjectURL(url),120000);if(ventana)ventana.location.href=url;else{const {descargaPdf}=await import('/v2/produccion/pdf.js');descargaPdf(doc,nombre);}return;}
     if(que==='descargar'){const {descargaPdf}=await import('/v2/produccion/pdf.js');descargaPdf(doc,nombre);message('conciliaMessage','Recibo descargado.','success');return;}
     if(puedeAdjuntar){try{await navigator.share({files:[new File([doc.output('blob')],nombre,{type:'application/pdf'})],title:nombre,text:texto});}catch(e){if(e?.name!=='AbortError')message('conciliaMessage','No se pudo compartir. Usa Descargar recibo.');}return;}

@@ -516,6 +516,12 @@ async function fetchMonthlyFee(playerId){
 // Solicitudes de beca que mandó la familia desde el portal. Si nadie las ve,
 // pedirlas no sirve de nada: aparecen aquí, junto a las becas, que es donde
 // Presidencia ya trabaja el tema.
+// Mismas 7 modalidades que ve la familia en el Portal (02/12/2026) — para
+// que Presidencia vea el nombre, no solo el motivo libre.
+const BECA_NOMBRES={'apoyo-de-ingreso':'Apoyo de Ingreso','beca-de-apoyo-familiar':'Beca de Apoyo Familiar',
+  'beca-academica':'Beca Académica','beca-deportiva':'Beca Deportiva','beca-tanner':'Beca Tanner',
+  'beca-lealtad-tanner':'Beca Lealtad Tanner','curtibrother':'Curtibrother'};
+const nombreBeca=slug=>BECA_NOMBRES[slug]||'Beca (solicitud anterior sin modalidad)';
 let benefitRequests=[];
 async function loadBenefitRequests(playerId){
   const box=$('benefitRequests');
@@ -528,27 +534,26 @@ async function loadBenefitRequests(playerId){
 function renderBenefitRequests(playerId){
   const box=$('benefitRequests');
   if(!box)return;
-  const pend=benefitRequests.filter(r=>r.status==='pending');
-  const ultima=benefitRequests.find(r=>r.status!=='pending');
-  if(!pend.length){
-    box.innerHTML=ultima
-      ? `<div class="ben-req" data-state="${esc(ultima.status)}"><div class="ben-req-head"><strong>${
-          ultima.status==='approved'?'Solicitud aprobada':'Solicitud no aprobada'}</strong><span>${
-          esc(fechaCorta(ultima.resolvedAt))}${ultima.resolvedBy?` · ${esc(ultima.resolvedBy)}`:''}</span></div>${
-          ultima.note?`<p>${esc(ultima.note)}</p>`:''}</div>`
-      : '';
-    return;
-  }
-  box.innerHTML=pend.map(r=>`<div class="ben-req" data-state="pending">
-    <div class="ben-req-head"><strong>Pidió beca</strong><span>${esc(fechaCorta(r.requestedAt))}${
-      r.guardian?` · ${esc(r.guardian)}`:''}</span></div>
-    <p>${esc(r.reason)}</p>
-    ${canStatus?`<div class="ben-req-actions">
-      <input class="ben-req-note" data-note="${esc(r.id)}" maxlength="300" placeholder="Nota para el expediente (opcional)">
-      <button type="button" class="secondary mini" data-approve="${esc(r.id)}">Aprobar</button>
-      <button type="button" class="secondary mini danger-mini" data-reject="${esc(r.id)}">No aprobar</button>
-    </div>`:'<p class="ben-gap">Presidencia la resuelve.</p>'}
-  </div>`).join('');
+  if(!benefitRequests.length){box.innerHTML='';return;}
+  // 02/12/2026: ahora puede haber varias solicitudes a la vez (una por
+  // modalidad), así que se muestran todas, no solo la pendiente + la última.
+  box.innerHTML=benefitRequests.map(r=>{
+    const pendiente=r.status==='pending';
+    const estado=pendiente?'Pidió':r.status==='approved'?'Aprobada':'No aprobada';
+    return `<div class="ben-req" data-state="${esc(r.status)}">
+      <div class="ben-req-head"><strong>${esc(estado)} ${esc(nombreBeca(r.programSlug))}</strong><span>${
+        esc(fechaCorta(pendiente?r.requestedAt:r.resolvedAt))}${r.guardian?` · ${esc(r.guardian)}`:''}${
+        !pendiente&&r.resolvedBy?` · ${esc(r.resolvedBy)}`:''}</span></div>
+      <p>${esc(r.reason)}</p>
+      ${r.nominationDetail?`<p class="ben-req-nom"><b>Quién la nominó:</b> ${esc(r.nominationDetail)}</p>`:''}
+      ${!pendiente&&r.note?`<p>${esc(r.note)}</p>`:''}
+      ${pendiente?(canStatus?`<div class="ben-req-actions">
+        <input class="ben-req-note" data-note="${esc(r.id)}" maxlength="300" placeholder="Nota para el expediente (opcional)">
+        <button type="button" class="secondary mini" data-approve="${esc(r.id)}">Aprobar</button>
+        <button type="button" class="secondary mini danger-mini" data-reject="${esc(r.id)}">No aprobar</button>
+      </div>`:'<p class="ben-gap">Presidencia la resuelve.</p>'):''}
+    </div>`;
+  }).join('');
   box.querySelectorAll('[data-approve],[data-reject]').forEach(btn=>btn.addEventListener('click',async()=>{
     const id=btn.dataset.approve||btn.dataset.reject;
     const status=btn.dataset.approve?'approved':'rejected';

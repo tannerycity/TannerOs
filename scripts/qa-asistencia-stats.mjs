@@ -10,7 +10,7 @@ import { metaDe, estadoDeAsistencia, porcentaje, confianza, tendencia,
          rangoDe, iso, etiquetaDeEstado, desgloseDeFaltas,
          textoDeContadorOpcional, META_ORDINARIA, META_BECADO,
          barrasDeSemanas, etiquetaDeSemana, textoUltimaVez, coberturaDeListas,
-         mensajeDeFaltas }
+         mensajeDeFaltas, textoBotonFamilia }
   from '../v2/asistencia/estadisticas.js';
 
 let fallos = 0, corridas = 0;
@@ -231,6 +231,13 @@ prueba('es un mensaje de atención: nunca menciona la beca ni el 90%', () => {
 prueba('un becado sin racha pero bajo de asistencia recibe sus números', () => {
   const m = mensajeDeFaltas({ tanner: 'Bruno', categoria: 'T10', faltas: 0, pct: 66.7, asistio: 2, marcadas: 3 });
   assert.match(m, /Bruno ha venido a 2 de 3 entrenamientos de T10 este periodo/);
+});
+
+prueba('el botón dice a quién se escribe y de qué Tanner', () => {
+  // Presidencia, 02/12/2026: "¿por qué dice Juan si el Tanner se llama distinto?"
+  assert.equal(textoBotonFamilia({ tanner: 'José Ignacio Ramírez Aguilar', tutor: 'JUAN Ramírez' }), 'Escribir a Juan, tutor de José');
+  assert.equal(textoBotonFamilia({ tanner: 'Leo Paz' }), 'Escribir a la familia de Leo');
+  assert.equal(textoBotonFamilia({}), 'Escribir a la familia');
 });
 
 prueba('sin nombre del tutor el saludo no queda roto', () => {

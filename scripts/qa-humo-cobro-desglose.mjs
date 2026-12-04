@@ -405,6 +405,10 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
   revisa('[taquilla] Mensualidad pregunta de quién, con el cursor ya puesto y sin tarjetas', /Mensualidad/.test(await texto(p, '#collectTitle')) && /¿De quién es la mensualidad\?/.test(await texto(p, '#collectPlayerBox .tsearch-label')) && await p.isVisible('#collectVolver') && !(await p.isVisible('.cobrar-opciones'))
     && await p.evaluate(() => new Promise(r => setTimeout(() => r(document.activeElement?.id === 'collectPlayerSearch'), 150))));
   await p.fill('#collectPlayerSearch', 'Liam');
+  // "Está muy pequeña la ventana para buscar a los Tanners" (04/12/2026): los resultados no se cortan.
+  const caja = await p.evaluate(() => { const m = document.getElementById('collectModal').getBoundingClientRect(), r = document.getElementById('collectPlayerResults').getBoundingClientRect(), o = document.querySelector('#collectPlayerResults .tsearch-opt')?.getBoundingClientRect();
+    return { dentro: !!o && o.bottom <= m.bottom + 0.5 && r.top >= m.top, alto: Math.round(m.height), opt: o ? Math.round(o.height) : 0 }; });
+  revisa('[taquilla] los resultados de la búsqueda se ven completos dentro de la ventana', caja.dentro && caja.opt >= 40, JSON.stringify(caja));
   await p.click('#collectPlayerResults .tsearch-opt');
   await p.waitForSelector(hoja, { timeout:5000 });
   revisa('[taquilla] elegir al Tanner cierra el modal y abre su hoja con la mensualidad más vieja ya puesta', !(await p.isVisible('#collectModal')) && JSON.stringify(await lineas(p)) === '["c:c-ago"]', JSON.stringify(await lineas(p)));

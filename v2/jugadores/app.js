@@ -14,7 +14,9 @@ const $=id=>document.getElementById(id);let sinNum=null,ctx=null,players=[],cate
 const FAMILY_FIELDS=['firstName','lastName','birthDate','sex','school','bloodType','allergies','address','emergencyName','emergencyPhone','guardianName','guardianPhone','guardianEmail','guardianRelationship','canPickup','receivesBilling','notes'];
 function applyFamilyLock(){FAMILY_FIELDS.forEach(id=>{const el=$(id);if(el)el.disabled=!canFamily;});}
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function show(id){['loadingView','deniedView','view'].forEach(v=>$(v)?.classList.toggle('hidden',v!==id));}function msg(t='',type='error'){const e=$('profileMessage');e.textContent=t;e.dataset.type=type;e.classList.toggle('hidden',!t);}async function rpc(n,p={}){const {data,error}=await supabase.rpc(n,p);if(error)throw error;return data;}
+function show(id){['loadingView','deniedView','view'].forEach(v=>$(v)?.classList.toggle('hidden',v!==id));}let msgTimer=0;function msg(t='',type='error'){const e=$('profileMessage');clearTimeout(msgTimer);e.textContent=t;e.dataset.type=type;e.classList.toggle('hidden',!t);
+// Los avisos de éxito se van solos (01/12/2026): se quedaban pegados al botón y tapaban el formulario.
+if(t&&type==='success')msgTimer=setTimeout(()=>{if(e.textContent===t)e.classList.add('hidden');},6000);}async function rpc(n,p={}){const {data,error}=await supabase.rpc(n,p);if(error)throw error;return data;}
 function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}function nameOf(p){return [p.first_name,p.last_name].filter(Boolean).join(' ').trim();}
 function setText(id,value){const node=$(id);if(node)node.textContent=value??'—';}
 function positionCode(value){const label=String(value||'').toLocaleLowerCase('es-MX');if(/porter/.test(label))return'POR';if(/defen|central|lateral/.test(label))return'DEF';if(/medio|volante|contenci/.test(label))return'MED';if(/delanter|extremo|punta/.test(label))return'DEL';return value?String(value).slice(0,3).toUpperCase():'POS';}
@@ -516,6 +518,12 @@ async function fetchMonthlyFee(playerId){
 // Solicitudes de beca que mandó la familia desde el portal. Si nadie las ve,
 // pedirlas no sirve de nada: aparecen aquí, junto a las becas, que es donde
 // Presidencia ya trabaja el tema.
+// Mismas 7 modalidades que ve la familia en el Portal (02/12/2026) — para
+// que Presidencia vea el nombre, no solo el motivo libre.
+const BECA_NOMBRES={'apoyo-de-ingreso':'Apoyo de Ingreso','beca-de-apoyo-familiar':'Beca de Apoyo Familiar',
+  'beca-academica':'Beca Académica','beca-deportiva':'Beca Deportiva','beca-tanner':'Beca Tanner',
+  'beca-lealtad-tanner':'Beca Lealtad Tanner','curtibrother':'Curtibrother'};
+const nombreBeca=slug=>BECA_NOMBRES[slug]||'Beca (solicitud anterior sin modalidad)';
 let benefitRequests=[];
 async function loadBenefitRequests(playerId){
   const box=$('benefitRequests');
@@ -528,27 +536,26 @@ async function loadBenefitRequests(playerId){
 function renderBenefitRequests(playerId){
   const box=$('benefitRequests');
   if(!box)return;
-  const pend=benefitRequests.filter(r=>r.status==='pending');
-  const ultima=benefitRequests.find(r=>r.status!=='pending');
-  if(!pend.length){
-    box.innerHTML=ultima
-      ? `<div class="ben-req" data-state="${esc(ultima.status)}"><div class="ben-req-head"><strong>${
-          ultima.status==='approved'?'Solicitud aprobada':'Solicitud no aprobada'}</strong><span>${
-          esc(fechaCorta(ultima.resolvedAt))}${ultima.resolvedBy?` · ${esc(ultima.resolvedBy)}`:''}</span></div>${
-          ultima.note?`<p>${esc(ultima.note)}</p>`:''}</div>`
-      : '';
-    return;
-  }
-  box.innerHTML=pend.map(r=>`<div class="ben-req" data-state="pending">
-    <div class="ben-req-head"><strong>Pidió beca</strong><span>${esc(fechaCorta(r.requestedAt))}${
-      r.guardian?` · ${esc(r.guardian)}`:''}</span></div>
-    <p>${esc(r.reason)}</p>
-    ${canStatus?`<div class="ben-req-actions">
-      <input class="ben-req-note" data-note="${esc(r.id)}" maxlength="300" placeholder="Nota para el expediente (opcional)">
-      <button type="button" class="secondary mini" data-approve="${esc(r.id)}">Aprobar</button>
-      <button type="button" class="secondary mini danger-mini" data-reject="${esc(r.id)}">No aprobar</button>
-    </div>`:'<p class="ben-gap">Presidencia la resuelve.</p>'}
-  </div>`).join('');
+  if(!benefitRequests.length){box.innerHTML='';return;}
+  // 02/12/2026: ahora puede haber varias solicitudes a la vez (una por
+  // modalidad), así que se muestran todas, no solo la pendiente + la última.
+  box.innerHTML=benefitRequests.map(r=>{
+    const pendiente=r.status==='pending';
+    const estado=pendiente?'Pidió':r.status==='approved'?'Aprobada':'No aprobada';
+    return `<div class="ben-req" data-state="${esc(r.status)}">
+      <div class="ben-req-head"><strong>${esc(estado)} ${esc(nombreBeca(r.programSlug))}</strong><span>${
+        esc(fechaCorta(pendiente?r.requestedAt:r.resolvedAt))}${r.guardian?` · ${esc(r.guardian)}`:''}${
+        !pendiente&&r.resolvedBy?` · ${esc(r.resolvedBy)}`:''}</span></div>
+      <p>${esc(r.reason)}</p>
+      ${r.nominationDetail?`<p class="ben-req-nom"><b>Quién la nominó:</b> ${esc(r.nominationDetail)}</p>`:''}
+      ${!pendiente&&r.note?`<p>${esc(r.note)}</p>`:''}
+      ${pendiente?(canStatus?`<div class="ben-req-actions">
+        <input class="ben-req-note" data-note="${esc(r.id)}" maxlength="300" placeholder="Nota para el expediente (opcional)">
+        <button type="button" class="secondary mini" data-approve="${esc(r.id)}">Aprobar</button>
+        <button type="button" class="secondary mini danger-mini" data-reject="${esc(r.id)}">No aprobar</button>
+      </div>`:'<p class="ben-gap">Presidencia la resuelve.</p>'):''}
+    </div>`;
+  }).join('');
   box.querySelectorAll('[data-approve],[data-reject]').forEach(btn=>btn.addEventListener('click',async()=>{
     const id=btn.dataset.approve||btn.dataset.reject;
     const status=btn.dataset.approve?'approved':'rejected';
@@ -867,7 +874,7 @@ loadCobertura();
 closeInlineEvaluation();if(next){await openProfile(next.id);openInlineEvaluation();const notice=$('profileEvalMessage');notice.textContent=`Evaluación guardada · Sigue ${nameOf(next)}`;notice.dataset.type='success';notice.classList.remove('hidden');}else msg('Evaluación guardada. Perfil Tanner actualizado.','success');}catch(error){box.textContent=friendly(error);box.classList.remove('hidden');btn.disabled=false;}}
 
 async function loadSports(playerId){const seq=++sportsSeq;setCardSports({},null);$('sportsLoading').textContent='Cargando lectura deportiva…';$('sportsLoading').classList.remove('hidden');$('sportsEmpty').classList.add('hidden');$('sportsContent').classList.add('hidden');try{const data=await rpc('v2_player_sports',{organization_id:ctx.organization_id,player_id:playerId});if(seq!==sportsSeq)return;renderSports(data);(window.__tannerAvisos=window.__tannerAvisos||{})['tanner-sports']={playerId,data};document.dispatchEvent(new CustomEvent('tanner-sports',{detail:{playerId,data}}));}catch(e){if(seq!==sportsSeq)return;$('sportsLoading').textContent='No pudimos cargar el perfil deportivo en este momento.';}}
-async function openProfile(id){msg();current=await rpc('v2_player_profile',{organization_id:ctx.organization_id,player_id:id});const p=current.player,g=(current.guardians||[]).find(x=>x.isPrimary)||(current.guardians||[])[0]||null;$('profileEmpty').classList.add('hidden');$('profileView').classList.remove('hidden');$('profilePanel').classList.add('open');$('profileName').textContent=[p.firstName,p.lastName].filter(Boolean).join(' ');$('profileMeta').textContent=`${p.code||'Sin código'} · ${p.status==='active'?'Activo':'Baja'}${p.category?` · ${p.category}`:''}`;fill(p,g,current.activeEnrollment);renderCardIdentity(p);renderStatusAction(p);renderOtherGuardians(current.guardians,g);renderPrivacy(p);renderEstadoDeCuenta(p);loadPagos(id);renderPhoto(p);renderList();closeInlineEvaluation();$('openEvaluation').classList.toggle('hidden',!puedeEvaluar);loadSports(id);loadBenefits(id);{const detail={playerId:id,player:p,guardians:current.guardians||[],organizationId:ctx.organization_id,canWrite,canMoney};window.__tannerAbierto=detail;document.dispatchEvent(new CustomEvent('tanner-profile-opened',{detail}));}}
+async function openProfile(id){msg();$('profileForm')?.classList.remove('con-cambios');current=await rpc('v2_player_profile',{organization_id:ctx.organization_id,player_id:id});const p=current.player,g=(current.guardians||[]).find(x=>x.isPrimary)||(current.guardians||[])[0]||null;$('profileEmpty').classList.add('hidden');$('profileView').classList.remove('hidden');$('profilePanel').classList.add('open');$('profileName').textContent=[p.firstName,p.lastName].filter(Boolean).join(' ');$('profileMeta').textContent=`${p.code||'Sin código'} · ${p.status==='active'?'Activo':'Baja'}${p.category?` · ${p.category}`:''}`;fill(p,g,current.activeEnrollment);renderCardIdentity(p);renderStatusAction(p);renderOtherGuardians(current.guardians,g);renderPrivacy(p);renderEstadoDeCuenta(p);loadPagos(id);renderPhoto(p);renderList();closeInlineEvaluation();$('openEvaluation').classList.toggle('hidden',!puedeEvaluar);loadSports(id);loadBenefits(id);{const detail={playerId:id,player:p,guardians:current.guardians||[],organizationId:ctx.organization_id,canWrite,canMoney};window.__tannerAbierto=detail;document.dispatchEvent(new CustomEvent('tanner-profile-opened',{detail}));}}
 /* Subir de categoría con número ocupado (Presidencia, 08/10/2026, opción A).
    Antes el guardado tronaba con "duplicate key" y el niño no se podía subir
    (caso real: Hugo Beltrán, Baby #14, a T10 donde el #14 es de Oscar). Ahora,
@@ -898,7 +905,10 @@ document.querySelector('[data-close-sch]')?.addEventListener('click',()=>$('scho
 $('scholarshipModal')?.addEventListener('click',e=>{if(e.target.id==='scholarshipModal')$('scholarshipModal').classList.add('hidden');});
 $('schExport')?.addEventListener('click',exportarBecasCsv);
 $('addBenefit')?.addEventListener('click',()=>{if(current?.player?.id)formBeca(current.player.id,null);});
-$('statusFilter').addEventListener('change',loadPlayers);$('search').addEventListener('input',renderList);$('profileForm').addEventListener('submit',save);boot().catch(e=>{$('deniedText').textContent=friendly(e);show('deniedView');});
+$('statusFilter').addEventListener('change',loadPlayers);$('search').addEventListener('input',renderList);$('profileForm').addEventListener('submit',save);
+/* "Guardar expediente" sólo flota cuando hay cambios sin guardar (01/12/2026).
+   Presidencia: "se queda pegado mientras bajamos, no se desplaza el botón". */
+['input','change'].forEach(ev=>$('profileForm').addEventListener(ev,e=>{if(e.target?.type!=='file')$('profileForm').classList.add('con-cambios');}));boot().catch(e=>{$('deniedText').textContent=friendly(e);show('deniedView');});
 
 
 /* La marca en la tarjeta es la POSITIVA, y es a propósito.

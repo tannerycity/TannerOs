@@ -44,7 +44,7 @@ const orderLabel=t=>ORDER_LABEL[t]||'';
 // viven juntos en "Club". Las ligas viejas (?tab=calendario|gafete) siguen.
 const TAB_PEDIDA=new URLSearchParams(location.search).get('tab');
 const TAB_INICIAL=['inicio','cuenta','progreso','tienda','club'].includes(TAB_PEDIDA)?TAB_PEDIDA:['calendario','gafete'].includes(TAB_PEDIDA)?'club':'inicio';
-const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:TAB_PEDIDA==='gafete'?'gafete':'calendario',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},semanas:{},progress:{},paperwork:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},recompra:null};
+const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:TAB_PEDIDA==='gafete'?'gafete':'calendario',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},semanas:{},progress:{},paperwork:{},scholarships:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},recompra:null};
 
 function show(id){['loginView','passwordView','inviteView','appView'].forEach(v=>$(v)?.classList.toggle('hidden',v!==id));}
 function msg(id,text='',type='error'){
@@ -413,9 +413,31 @@ function cableaAcceso(){
   });
 }
 
-// La beca: o se ve la que ya tiene, o se pide explicando por qué.
-function benefitBlock(pw){
-  const b=pw?.benefit,r=pw?.benefit_request;
+// Las 7 modalidades de Becas Tannery City (app.scholarship_applications,
+// mismos códigos que /v2/becas/) — 02/12/2026, Mich: "en todas las becas, la
+// deportiva, la académica, pues todo, puedan tener el botón... pueden
+// solicitar en todas". Deportiva y Tanner eran solo por nominación del club;
+// ahora la familia también puede, escribiendo quién se acercó a nominar.
+const BECA_PROGRAMAS=[
+  {slug:'ingreso',titulo:'Apoyo de Ingreso',pista:'Eres nuevo y no puedes pagar completo'},
+  {slug:'apoyo_familiar',titulo:'Beca de Apoyo Familiar',pista:'Ya estás en el club y tienes problemas económicos'},
+  {slug:'academica',titulo:'Beca Académica',pista:'Tienes promedio de 9.0 o más'},
+  {slug:'deportiva',titulo:'Beca Deportiva',pista:'Destacas por tu rendimiento o potencial · por nominación'},
+  {slug:'tanner',titulo:'Beca Tanner',pista:'Representas los valores Tanner · por nominación'},
+  {slug:'lealtad',titulo:'Beca Lealtad Tanner',pista:'Llevas 18 meses o más en el club'},
+  {slug:'curtibrother',titulo:'Curtibrother',pista:'Conoces una empresa o persona que podría ayudar'}
+];
+const BECA_NOMINACION=new Set(['deportiva','tanner']);
+const BECA_ABIERTOS=new Set(['borrador','pendiente_pago','pago_recibido','enviada','en_revision_administrativa','info_pendiente','en_evaluacion','comite','presidencia']);
+const BECA_ESTADO_TXT={pendiente_pago:'Pendiente de pago',pago_recibido:'Pago recibido',enviada:'Enviada, en espera',
+  en_revision_administrativa:'En revisión',info_pendiente:'El club te pidió más información',en_evaluacion:'En evaluación',
+  comite:'En comité',presidencia:'Con Presidencia',aprobada:'Aprobada',no_aprobada:'No aprobada',retirada:'Retirada'};
+
+// La beca: o se ve la que ya tiene activa, o se eligen las modalidades. Solo
+// puede haber UNA solicitud abierta a la vez (lo exige la base de datos):
+// mientras una esté en curso, las otras 6 se ven bloqueadas, no ocultas.
+function benefitBlock(pw,apps){
+  const b=pw?.benefit;
   if(b?.has){
     const cuanto=b.percentage?`${Number(b.percentage)}% de descuento`
       :b.amount?`${money.format(Number(b.amount))} de apoyo`:'Apoyo activo';
@@ -423,19 +445,52 @@ function benefitBlock(pw){
       <div class="fam-mov"><span><strong>${esc(cuanto)}</strong><span>${
         b.since?`Desde ${fmtDate(b.since)}`:''}${b.until?` · hasta ${fmtDate(b.until)}`:''}</span></span></div></section>`;
   }
-  if(r&&r.status==='pending'){
-    return `<section class="fam-card"><div class="fam-card-head"><h2>Tu beca</h2><span>en revisión</span></div>
-      <div class="fam-mov"><span><strong>El club está revisando tu solicitud</strong><span>La mandaste el ${fmtDate(r.requested_at)}</span></span></div></section>`;
-  }
-  const previa=r&&r.status==='rejected'
-    ? `<p class="fam-muted" style="margin:0 0 10px;font-size:12.5px">Tu solicitud anterior no procedió${r.note?`: ${esc(r.note)}`:'.'} Puedes volver a pedirla.</p>`:'';
-  return `<section class="fam-card"><div class="fam-card-head"><h2>Beca</h2></div>${previa}
-    <details class="fam-doc"><summary><span><strong>Solicitar una beca</strong><span>Cuéntanos tu situación y el club la revisa</span></span><i class="fam-doc-mark" data-ok="0" aria-hidden="true"></i></summary>
-      <label for="benefitReason" class="fam-sr">Por qué necesitas la beca</label>
-      <textarea id="benefitReason" class="fam-textarea" rows="4" maxlength="2000" placeholder="Cuéntanos por qué la necesitas. Entre más claro, mejor puede ayudarte el club."></textarea>
-      <div id="benefitMessage" class="fam-message hidden"></div>
-      <button id="benefitSend" class="fam-btn" type="button">Enviar solicitud</button>
-    </details></section>`;
+  const lista=apps||[];
+  const porModalidad=new Map();
+  for(const a of lista){if(!porModalidad.has(a.modality))porModalidad.set(a.modality,a);}
+  const abierta=lista.find(a=>BECA_ABIERTOS.has(a.status));
+  const filas=BECA_PROGRAMAS.map(m=>{
+    const a=porModalidad.get(m.slug);
+    const estaAbierta=a&&BECA_ABIERTOS.has(a.status);
+    const aprobada=a&&a.status==='aprobada';
+    const rechazada=a&&(a.status==='no_aprobada'||a.status==='retirada');
+    const bloqueada=!!abierta&&!estaAbierta;
+    const sub=estaAbierta?(BECA_ESTADO_TXT[a.status]||'En revisión')
+      :aprobada?'Aprobada — revisa tu beca activa arriba'
+      :rechazada?'No procedió · puedes volver a pedirla'
+      :bloqueada?'Primero se resuelve tu otra solicitud'
+      :m.pista;
+    let cuerpo;
+    if(estaAbierta){
+      const cuota=a.feeRequired?`<p class="fam-doc-body">Cuota de evaluación: <b>${esc(money.format(Number(a.feeAmount||200)))}</b>${
+        a.feeStatus==='pending'?' · el club te dice cómo pagarla':a.feeStatus==='paid'?' · ya pagada':a.feeStatus==='waived'?' · exentada':''}</p>`:'';
+      const nom=a.nominationDetail?`<p class="fam-doc-body"><b>Quién te nominó:</b> ${esc(a.nominationDetail)}</p>`:'';
+      const info=a.status==='info_pendiente'&&a.infoRequestedNote?`<p class="fam-doc-body"><b>Qué te pidieron:</b> ${esc(a.infoRequestedNote)}</p>`:'';
+      cuerpo=`<p class="fam-doc-body">Mandaste tu solicitud el ${esc(fmtDate(a.createdAt))}. El club te va a contestar.</p>${cuota}${nom}${info}`;
+    }else if(bloqueada){
+      cuerpo=`<p class="fam-doc-body">Ya tienes una solicitud de <b>${esc(BECA_PROGRAMAS.find(x=>x.slug===abierta.modality)?.titulo||'otra beca')}</b> en curso. Cuando se resuelva, puedes pedir esta.</p>`;
+    }else{
+      const previa=rechazada
+        ?`<p class="fam-muted" style="margin:0 0 10px;font-size:12.5px">Tu solicitud anterior no procedió${a.decisionNote?`: ${esc(a.decisionNote)}`:'.'}</p>`:'';
+      const cuotaAviso=['apoyo_familiar','academica','lealtad'].includes(m.slug)
+        ?'<p class="fam-muted" style="margin:0 0 10px;font-size:12.5px">Esta modalidad tiene una cuota de evaluación de $200.</p>':'';
+      const nominacion=BECA_NOMINACION.has(m.slug)
+        ?`<label class="fam-sr" for="benefitNom-${m.slug}">Quién te nominó</label>
+          <textarea id="benefitNom-${m.slug}" class="fam-textarea" rows="2" maxlength="500" placeholder="¿Quién del área deportiva se acercó contigo para nominarte, y cuándo?"></textarea>`:'';
+      cuerpo=`${previa}${cuotaAviso}
+        <label class="fam-sr" for="benefitReason-${m.slug}">Por qué solicitas ${esc(m.titulo)}</label>
+        <textarea id="benefitReason-${m.slug}" class="fam-textarea" rows="4" maxlength="2000" placeholder="Cuéntanos por qué la necesitas. Entre más claro, mejor puede ayudarte el club."></textarea>
+        ${nominacion}
+        <div id="benefitMessage-${m.slug}" class="fam-message hidden"></div>
+        <button class="fam-btn benefit-send" type="button" data-programa="${esc(m.slug)}">Enviar solicitud</button>`;
+    }
+    return `<details class="fam-doc">
+      <summary><span><strong>${esc(m.titulo)}</strong><span>${esc(sub)}</span></span>
+        <i class="fam-doc-mark" data-ok="${aprobada?'1':'0'}" aria-hidden="true"></i></summary>
+      ${cuerpo}
+    </details>`;
+  }).join('');
+  return `<section class="fam-card" id="famBecas"><div class="fam-card-head"><h2>Becas y apoyos</h2><span>elige una modalidad</span></div>${filas}</section>`;
 }
 
 async function renderCuenta(){
@@ -466,9 +521,18 @@ async function renderCuenta(){
     try{state.parches[p.id]=await rpc('v2_portal_patches',{player_id:p.id});}
     catch(error){console.warn('parches',error);state.parches[p.id]=[];}
   }
+  // Becas Tannery City (02/12/2026): el sistema real con las 7 modalidades,
+  // cuota y revisión — reemplaza el botón genérico viejo. Una sola llamada
+  // trae las solicitudes de todos los hijos del tutor; se filtra por éste.
+  if(!(p.id in state.scholarships)){
+    try{
+      const todas=await rpc('v2_portal_scholarship_my_applications')||[];
+      state.scholarships[p.id]=todas.filter(a=>a.playerId===p.id);
+    }catch(error){console.warn('becas',error);state.scholarships[p.id]=[];}
+  }
   const st=state.statements[p.id],pw=state.paperwork[p.id];
   const saldo=Number(st.summary?.balance||0);
-  $('famBody').innerHTML=`${playerProfileBlock(p)}${balanceBlock(st)}${acuerdoBlock(state.acuerdos[p.id])}${puntualidadBlock(state.puntualidad[p.id])}${parchesBlock(state.parches[p.id],p)}${saldo>0.004?comoPagarBlock(p,saldo):''}${monthsBlock(st)}${ledgerBlock(st)}${docsBlock(st)}${imagenBlock(pw)}${consentsBlock(pw)}${benefitBlock(pw)}${accesoBlock()}`;
+  $('famBody').innerHTML=`${playerProfileBlock(p)}${balanceBlock(st)}${acuerdoBlock(state.acuerdos[p.id])}${puntualidadBlock(state.puntualidad[p.id])}${parchesBlock(state.parches[p.id],p)}${saldo>0.004?comoPagarBlock(p,saldo):''}${monthsBlock(st)}${ledgerBlock(st)}${docsBlock(st)}${imagenBlock(pw)}${consentsBlock(pw)}${benefitBlock(pw,state.scholarships[p.id])}${accesoBlock()}`;
   cableaTramites(p);cableaAcceso();cableaComoPagar();cableaAcuerdo(p);
 }
 
@@ -567,20 +631,26 @@ function cableaTramites(p){
     }
   }));
 
-  const enviar=$('benefitSend');
-  if(enviar)enviar.addEventListener('click',async()=>{
-    const motivo=$('benefitReason').value.trim();
-    if(motivo.length<20){msg('benefitMessage','Cuéntanos un poco más: al menos 20 caracteres.');return;}
+  $('famBody').querySelectorAll('.benefit-send').forEach(enviar=>enviar.addEventListener('click',async()=>{
+    const slug=enviar.dataset.programa;
+    const motivo=$(`benefitReason-${slug}`)?.value.trim()||'';
+    const msgId=`benefitMessage-${slug}`;
+    if(motivo.length<20){msg(msgId,'Cuéntanos un poco más: al menos 20 caracteres.');return;}
+    let nominacion=null;
+    if(BECA_NOMINACION.has(slug)){
+      nominacion=$(`benefitNom-${slug}`)?.value.trim()||'';
+      if(nominacion.length<10){msg(msgId,'Cuéntanos quién te nominó y cuándo: al menos 10 caracteres.');return;}
+    }
     enviar.disabled=true;enviar.textContent='Enviando…';
     try{
-      await rpc('v2_portal_request_benefit',{player_id:p.id,reason:motivo});
-      delete state.paperwork[p.id];
+      await rpc('v2_portal_scholarship_apply',{player_id:p.id,modality:slug,reason:motivo,nomination_detail:nominacion});
+      delete state.scholarships[p.id];
       await renderCuenta();
     }catch(error){
-      msg('benefitMessage',friendly(error));
+      msg(msgId,friendly(error));
       enviar.disabled=false;enviar.textContent='Enviar solicitud';
     }
-  });
+  }));
 }
 
 /* ---------- Calendario ---------- */

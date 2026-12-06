@@ -15,7 +15,7 @@ import { createClient } from '/v2/supabase-client.js';
 import { nombreDelClub } from '/v2/club.js';
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { ligaWhatsApp } from '/v2/pedido-mensajes.js';
-import { mensajeDeFaltas, rangoDe, textoUltimaVez } from '/v2/asistencia/estadisticas.js';
+import { mensajeDeFaltas, rangoDe, textoUltimaVez, textoBotonFamilia } from '/v2/asistencia/estadisticas.js?v=20261202a';
 import { META_BECA, tipoDe, cuantoCubre, cumplimiento, vencimiento, FILTROS, resumen, ordena } from '/v2/becas/becas.js';
 
 const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
@@ -167,7 +167,7 @@ function abreFicha(id) {
       ${dato('Motivo', b.notes ? esc(b.notes) : '<i class="bc-falta">Sin motivo escrito</i>', ' bc-dato-ancho')}
     </div>
     <div class="bc-acciones">
-      ${liga ? `<a class="bc-familia" href="${esc(liga)}" target="_blank" rel="noopener">Escribir a la familia${b.guardianName ? ` · ${esc(String(b.guardianName).split(/\s+/)[0])}` : ''}</a>` : '<p class="bc-sin-tel">La familia no tiene teléfono registrado.</p>'}
+      ${liga ? `<a class="bc-familia" href="${esc(liga)}" target="_blank" rel="noopener">${esc(textoBotonFamilia({ tanner: b.name, tutor: b.guardianName }))}</a>` : '<p class="bc-sin-tel">La familia no tiene teléfono registrado.</p>'}
       <a class="secondary bc-expediente" href="/jugadores/?player=${encodeURIComponent(b.playerId)}">Ver expediente y editar beca</a>
     </div>
     <div class="bc-cuidado">

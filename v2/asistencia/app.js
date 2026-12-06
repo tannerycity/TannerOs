@@ -4,8 +4,8 @@ import { getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { PERIODOS, rangoDe, estadoDeAsistencia, metaDe, confianza, tendencia,
          etiquetaDeEstado, desgloseDeFaltas, textoDeContadorOpcional,
          barrasDeSemanas, etiquetaDeSemana, textoUltimaVez, coberturaDeListas,
-         mensajeDeFaltas }
-  from '/v2/asistencia/estadisticas.js';
+         mensajeDeFaltas, textoBotonFamilia }
+  from '/v2/asistencia/estadisticas.js?v=20261202a';
 import { ligaWhatsApp } from '/v2/pedido-mensajes.js';
 const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);let ctx=null,categories=[],sessions=[],currentSession=null,currentRoster=[],rosterQuery='';
@@ -537,7 +537,7 @@ function pintarTendencia(semanas){
    cuando el servidor manda el teléfono, y sólo lo manda a quien administra. */
 function botonFamilia(t,{faltas,pct,asistio,marcadas}){
   const liga=ligaWhatsApp(t.phone,mensajeDeFaltas({tanner:t.name,tutor:t.guardianName,categoria:t.categoryName,faltas,pct,asistio,marcadas,club:ctx?.organization_name||'el club'}));
-  return liga?`<a class="as-familia" href="${esc(liga)}" target="_blank" rel="noopener">Escribir a la familia</a>`:'';
+  return liga?`<a class="as-familia" href="${esc(liga)}" target="_blank" rel="noopener">${esc(textoBotonFamilia({tanner:t.name,tutor:t.guardianName}))}</a>`:'';
 }
 const sello='<span class="as-sello">Becado</span>';
 

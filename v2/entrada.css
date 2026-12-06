@@ -267,6 +267,14 @@ body:has(.tc-cristal:not(.hidden)){background:radial-gradient(120% 70% at 50% 0%
 .tc-pie .tc-hashtag{display:inline!important;font:inherit;letter-spacing:.04em;color:inherit}
 .tc-pie a{color:rgba(255,255,255,.78);text-decoration:none;font-weight:600}
 .tc-pie a:hover{color:#fff}
+/* 06/12/2026, Mich: los mismos circulitos de redes sociales de Centro
+   Tanner, aquí también "al final" de la pantalla de entrada. */
+.tc-social{grid-column:1/-1;justify-self:center;display:flex;gap:14px;margin:4px 0 0}
+.tc-social-dot{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.10);color:#fff;
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);text-decoration:none;transition:background .2s ease}
+.tc-social-dot:hover{background:rgba(255,255,255,.14)}
+.tc-social-dot .tos-icon{width:19px;height:19px}
 @media (max-width:860px){.tc-titular{font-size:28px!important}}
 .tc-puerta-txt small,.tc-trabaja small{font-weight:400!important}
 .tc-puerta-txt b,.tc-trabaja b{font-weight:600!important}

@@ -1,8 +1,8 @@
 {
-  "migraciones": 667,
-  "bytes": 4284491,
-  "huella": "5958c423c8a86256550f62d7001fec0e",
+  "migraciones": 668,
+  "bytes": 4293585,
+  "huella": "7d94b9a6cce394890ab80adc27dab432",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
-  "ultima": "20261203000000_becas_familia_puede_nominacion.sql",
-  "verificadoContraLaBase": "2026-12-03"
+  "ultima": "20261206000000_becas_reglamento_y_uso_de_marca.sql",
+  "verificadoContraLaBase": "2026-12-06"
 }

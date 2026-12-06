@@ -470,3 +470,7 @@ a.fam-btn{display:flex;align-items:center;justify-content:center;text-decoration
 .fam-semana-reto p{margin:4px 0 0;font-size:14px;opacity:.9}
 .fam-semana-busca{margin:10px 0 0;font-size:14px}
 .fam-semana-casa{margin:6px 0 0;font-size:12.5px}
+
+/* "Ver recibo" en cada pago (02/12/2026). */
+.fam-mov .fam-recibo{display:inline-flex;align-items:center;margin-top:6px;padding:5px 10px;border:1px solid #dfe7e5;border-radius:999px;background:#fff;color:#087d8e;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.fam-mov .fam-recibo:disabled{opacity:.6}

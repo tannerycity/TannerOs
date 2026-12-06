@@ -251,7 +251,13 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
   const hecho = await texto(p, '.cobro-hecho');
   revisa('[hecho] enseña total, folio y quién cobró', /\$2,150\.00/.test(hecho) && /Folio C-0009/.test(hecho) && /cobró Mich/.test(hecho), hecho.slice(0, 200));
   // Recibo en PDF (13/11/2026): enviar por WhatsApp, ver y descargar.
-  revisa('[recibo] tres botones: Enviar por WhatsApp, Ver y Descargar', (await p.$$eval('[data-recibo]', b => b.map(x => x.textContent.trim()))).join('|') === 'Enviar recibo por WhatsApp|Ver recibo|Descargar recibo');
+  // Con teléfono registrado (02/12/2026): primero "a la familia" (chat de SU número), y el PDF se puede compartir aparte.
+  revisa('[recibo] con teléfono: a la familia, Compartir PDF, Ver y Descargar', (await p.$$eval('[data-recibo]', b => b.map(x => x.textContent.trim()))).join('|') === 'Enviar a la familia por WhatsApp|Compartir PDF|Ver recibo|Descargar recibo');
+  await p.evaluate(() => { window.__abierto = ''; });
+  await p.click('[data-recibo="familia"]');
+  const waFam = await p.evaluate(() => window.__abierto || '');
+  revisa('[recibo] "a la familia" abre el chat del número registrado con el desglose y la liga a su portal', waFam.startsWith('https://wa.me/524771234567?text=') && /Folio%20C-0009/.test(waFam) && /portal%2C%20en%20Movimientos%3A%20http%3A%2F%2F127\.0\.0\.1%3A\d+%2Ffamilias/.test(waFam), waFam.slice(0, 120));
+  revisa('[recibo] y dice que sólo falta darle Enviar', /dale Enviar/.test(await texto(p, '#cobroReciboMsg')));
   const [bajada] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }), p.click('[data-recibo="descargar"]')]);
   const ruta = await bajada.path(), pdf = ruta ? fs.readFileSync(ruta) : Buffer.alloc(0);
   revisa('[recibo] Descargar baja un PDF de verdad, con folio y nombre', bajada.suggestedFilename() === 'Recibo-C-0009-Liam-Santos.pdf' && pdf.subarray(0, 5).toString() === '%PDF-' && pdf.length > 2000, `${bajada.suggestedFilename()} ${pdf.length}`);

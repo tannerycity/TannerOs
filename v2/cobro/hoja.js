@@ -459,7 +459,8 @@ function hechoHtml() {
     <strong>${money.format(h.total)}</strong><span>Folio ${esc(folioTexto(h.folio))} · ${esc(metodos)}${h.quien ? ` · cobró ${esc(h.quien)}` : ''}</span>
     <ul class="cobro-recibo">${partes}</ul>${h.recargos ? `<p class="cobro-recargo-quitado">Se quitó el recargo de ${money.format(h.recargos)}: con esa fecha pagó a tiempo.</p>` : ''}
     <div class="cobro-recibo-pdf" role="group" aria-label="Recibo en PDF">
-      <button type="button" class="pres-primary cobro-wa" data-recibo="enviar">Enviar recibo por WhatsApp</button>
+      ${s.telefono ? `<button type="button" class="pres-primary cobro-wa" data-recibo="familia">Enviar a la familia por WhatsApp</button>
+      <button type="button" class="cobro-recibo-btn" data-recibo="enviar">Compartir PDF</button>` : `<button type="button" class="pres-primary cobro-wa" data-recibo="enviar">Enviar recibo por WhatsApp</button>`}
       <button type="button" class="cobro-recibo-btn" data-recibo="ver">Ver recibo</button>
       <button type="button" class="cobro-recibo-btn" data-recibo="descargar">Descargar recibo</button></div>
     <p class="cobro-recibo-msg" id="cobroReciboMsg" role="status" aria-live="polite">${esc(s.reciboMsg || '')}</p>
@@ -470,7 +471,23 @@ function hechoHtml() {
    En el teléfono, "Enviar" abre la hoja de compartir con el PDF adjunto
    (WhatsApp sale ahí). En la compu no se puede adjuntar solo: se descarga y se
    abre el chat con el mensaje listo, para arrastrarlo. */
+/* Recibo al número registrado (02/12/2026, opción D). Presidencia: "no lo
+   envía al número de nadie; que se envíe al número registrado". WhatsApp no
+   deja abrir el chat de un número con un archivo adjunto, así que el chat de
+   la familia se abre con el desglose y la liga a su portal, donde ya está el
+   recibo en PDF (Movimientos · Ver recibo). Un toque: Enviar. */
+export function reciboParaFamilia(origen = (typeof location !== 'undefined' ? location.origin : '')) {
+  const base = reciboTexto(); if (!base) return '';
+  return `${base}\n\nTu recibo en PDF está en tu portal, en Movimientos: ${origen}/familias`;
+}
 async function recibo(que) {
+  if (que === 'familia') {
+    if (!s?.hecho || !s.telefono) return;
+    window.open(`https://wa.me/${conLada(s.telefono)}?text=${encodeURIComponent(reciboParaFamilia())}`, '_blank');
+    s.reciboMsg = 'Se abrió el chat de la familia con el mensaje listo: sólo dale Enviar.';
+    const e = document.getElementById('cobroReciboMsg'); if (e) e.textContent = s.reciboMsg;
+    return;
+  }
   const yo = s, h = s.hecho; if (!h || s.reciboOcupado) return;
   const dice = t => { if (s === yo) { s.reciboMsg = t; const e = document.getElementById('cobroReciboMsg'); if (e) e.textContent = t; } };
   s.reciboOcupado = true; dice('Preparando el recibo…');

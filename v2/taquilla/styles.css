@@ -793,3 +793,12 @@ button.cob-tile{cursor:pointer}
 .mi-corte-fila strong.debe-caja{color:#a32920}
 .cashier-fecha input[type="date"]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;box-sizing:border-box}
 @media (prefers-reduced-motion:reduce){.aviso-deshacer,.aviso-deshacer-barra{transition:none}}
+
+/* Buscar al Tanner en "Entrada" (04/12/2026). Presidencia: "está muy pequeña
+   la ventana para buscar a los Tanners". La lista flotaba encima de la ventana
+   y la ventana la recortaba (sólo se veía el borde del primer resultado). Aquí
+   va dentro de la ventana, que crece con ella; arranca alta para no brincar. */
+#collectModal .tsearch-results{position:static;max-height:min(56dvh,460px);margin-top:8px;box-shadow:none}
+#collectModal.uno-solo,#collectModal.en-inicio:not(.en-raiz){min-height:min(560px,82dvh)}
+#collectModal .tsearch-opt{padding:13px 14px;font-size:15.5px}
+#collectModal #collectPlayerBox .tsearch-clear{top:26px}

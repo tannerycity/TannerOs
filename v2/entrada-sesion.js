@@ -1,28 +1,31 @@
-/* La entrada con la sesión abierta (04/11/2026).
+/* La entrada con la sesión abierta (04/11/2026, ajustado 07/12/2026).
 
    Presidencia: "siempre que estamos en el club, cuando ingresamos y queremos
    tocar en el inicio, nos abre luego la aplicación porque ya tenemos nuestra
    cuenta... hay ocasiones donde no queremos que eso pase... les sugiero que
    entren en modo incógnito, pero no quiero que eso siga pasando".
 
-   Regla: la portada pública (las puertas) se ve SIEMPRE que alguien llega de
-   fuera: escribió app.tannerycity.com, abrió una liga de WhatsApp o de otro
-   sitio. Con la sesión abierta, la puerta "Staff" dice "Entrar al vestidor" y
-   entra con un toque, sin contraseña.
+   07/12/2026: seguía pasando — "a veces también siempre a huevo abre la
+   aplicación... quiero que puedas ver el menú y si ya tienes iniciada la
+   sesión, que le tengas que dar a huevo clic para que entres". La excepción
+   de "viene de dentro de la app" (mismo origen en document.referrer) se
+   disparaba también al abrir la app instalada/PWA en frío, sin que nadie
+   hubiera navegado desde adentro de verdad. Se quita esa excepción: ya no
+   existe una forma automática de entrar. Solo queda:
 
-   Entra directo al vestidor (como antes) sólo si:
-     - viene de dentro de la app (el "Inicio" del menú, el logo, "‹ regresar"),
-     - la liga lo pide: ?vestidor o #staff (lo que el staff guarda en favoritos).
-   App instalada (08/11/2026): Presidencia, "cuando inicia sesión te abre la
-   sesión, no puedes coger Centro Tanner ni Inscripción". Ya no es excepción:
-   al abrirla también se ven las puertas; "Entrar al vestidor" es un toque.
-   Sin dependencias: se prueba sola (scripts/qa-entrada-sesion.mjs). */
+   Regla: la portada pública (las puertas) se ve SIEMPRE con sesión abierta.
+   La puerta "Staff" dice "Entrar al vestidor" y entra con un toque — pero
+   siempre es ese toque explícito, nunca automático.
 
-export function entraDirecto({ loc = globalThis.location, referrer = globalThis.document?.referrer || '' } = {}) {
+   Entra directo al vestidor sólo si la liga lo pide explícitamente:
+   ?vestidor o #staff (lo que el staff guarda en favoritos a propósito).
+   App instalada (08/11/2026): al abrirla también se ven las puertas;
+   "Entrar al vestidor" es un toque.
+   Sin dependencias: se prueba sola (scripts/qa-humo-entrada-sesion.mjs). */
+
+export function entraDirecto({ loc = globalThis.location } = {}) {
   const p = new URLSearchParams(loc?.search || '');
-  if (p.has('vestidor') || loc?.hash === '#staff' || p.has('staff')) return true;
-  try { if (referrer && new URL(referrer).origin === loc.origin) return true; } catch { /* referrer raro: como si viniera de fuera */ }
-  return false;
+  return p.has('vestidor') || loc?.hash === '#staff' || p.has('staff');
 }
 
 export function esAppInstalada(win = globalThis) {

@@ -1,9 +1,15 @@
-/* La entrada con la sesión abierta (04/11/2026).
+/* La entrada con la sesión abierta (04/11/2026, ajustado 07/12/2026).
  *
  * Presidencia: "siempre que estamos en el club, cuando ingresamos y queremos
  * tocar en el inicio, nos abre luego la aplicación porque ya tenemos nuestra
  * cuenta... hay ocasiones donde no queremos que eso pase... les sugiero que
  * entren en modo incógnito, pero no quiero que eso siga pasando".
+ *
+ * 07/12/2026: seguía pasando. La excepción de "viene de dentro de la app"
+ * (mismo origen en document.referrer) se disparaba también al abrir la app
+ * instalada en frío. Mich: "quiero que puedas ver el menú y si ya tienes
+ * iniciada la sesión, que le tengas que dar a huevo clic para que entres".
+ * Se quita esa excepción — ya no hay forma automática de entrar, nunca.
  *
  * Lo que se protege (index.html + v2/app.js + v2/entrada-sesion.js REALES,
  * con un Supabase falso con sesión):
@@ -12,8 +18,10 @@
  *      no se pide contraseña.
  *   2. Un toque en "Entrar al vestidor" abre el vestidor, sin login, y la
  *      dirección queda en /?vestidor.
- *   3. Entra directo (como antes) si viene de dentro de la app o si
- *      la liga trae ?vestidor o #staff. La app instalada ya enseña las puertas.
+ *   3. Entra directo solo si la liga lo pide explícitamente: ?vestidor o
+ *      #staff. Venir de dentro de la app (referrer del mismo origen) YA NO
+ *      basta — también ve las puertas y necesita el toque. La app instalada
+ *      ya enseña las puertas.
  *   4. "¿No eres tú? Cerrar sesión" cierra la sesión y la puerta vuelve a
  *      ser "Staff".
  *   5. Sin sesión, todo como siempre.
@@ -31,14 +39,12 @@ const revisa = (nombre, ok, detalle) => { corridas++; if (!ok) { fallos++; conso
 
 // 6. La regla, sola.
 const L = (ruta) => new URL(`https://app.tannerycity.com${ruta}`);
-revisa('6. escribió la dirección: puertas', entraDirecto({ loc: L('/'), referrer: '' }) === false);
-revisa('6. liga de WhatsApp: puertas', entraDirecto({ loc: L('/'), referrer: 'https://wa.me/' }) === false);
-revisa('6. www.tannerycity.com no cuenta como "dentro": puertas', entraDirecto({ loc: L('/'), referrer: 'https://www.tannerycity.com/' }) === false);
-revisa('6. desde dentro de la app: directo', entraDirecto({ loc: L('/'), referrer: 'https://app.tannerycity.com/v2/pedidos/' }) === true);
-revisa('6. app instalada al abrirla: puertas (Centro Tanner e Inscripción a la mano)', entraDirecto({ loc: L('/'), referrer: '' }) === false);
-revisa('6. ?vestidor: directo', entraDirecto({ loc: L('/?vestidor'), referrer: '' }) === true);
-revisa('6. #staff: directo', entraDirecto({ loc: L('/#staff'), referrer: '' }) === true);
-revisa('6. referrer roto: puertas', entraDirecto({ loc: L('/'), referrer: 'no es url' }) === false);
+revisa('6. escribió la dirección: puertas', entraDirecto({ loc: L('/') }) === false);
+revisa('6. liga de WhatsApp: puertas', entraDirecto({ loc: L('/') }) === false);
+revisa('6. desde dentro de la app ya NO basta: puertas', entraDirecto({ loc: L('/') }) === false);
+revisa('6. app instalada al abrirla: puertas (Centro Tanner e Inscripción a la mano)', entraDirecto({ loc: L('/') }) === false);
+revisa('6. ?vestidor: directo', entraDirecto({ loc: L('/?vestidor') }) === true);
+revisa('6. #staff: directo', entraDirecto({ loc: L('/#staff') }) === true);
 
 const RAIZ = path.resolve(new URL('..', import.meta.url).pathname);
 const T = { '.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.png':'image/png','.woff2':'font/woff2' };
@@ -104,12 +110,20 @@ const staff = pg => pg.$eval('#abreStaff', b => `${b.querySelector('b').textCont
   revisa('sin errores (de fuera)', !errs.length, errs.join(' | '));
   await ctx.close();
 }
-// 3. Entra directo.
-for (const [nombre, ruta, op] of [['?vestidor', '/?vestidor', {}], ['#staff', '/#staff', {}], ['desde dentro de la app', '/', { referer: `${BASE}/v2/pedidos/` }]]) {
+// 3. Entra directo solo con liga explícita.
+for (const [nombre, ruta, op] of [['?vestidor', '/?vestidor', {}], ['#staff', '/#staff', {}]]) {
   const { ctx, pg, errs } = await abre(ruta, op);
   await pg.waitForSelector('#appView:not(.hidden)', { timeout: 6000 }).catch(() => {});
   revisa(`3. ${nombre}: entra directo al vestidor`, await enVestidor(pg) && !(await enPuertas(pg)));
   revisa(`sin errores (${nombre})`, !errs.length, errs.join(' | '));
+  await ctx.close();
+}
+// 3c. Venir de dentro de la app (referer del mismo origen) ya NO basta: puertas.
+{
+  const { ctx, pg, errs } = await abre('/', { referer: `${BASE}/v2/pedidos/` });
+  revisa('3c. referer de dentro de la app: se ven las puertas, no entra solo', await enPuertas(pg) && !(await enVestidor(pg)));
+  revisa('3c. "Staff" sigue pidiendo el toque', /^Entrar al vestidor/.test(await staff(pg)));
+  revisa('sin errores (referer interno)', !errs.length, errs.join(' | '));
   await ctx.close();
 }
 // 3b. App instalada (08/11/2026): al abrirla, puertas; el vestidor a un toque.
@@ -160,4 +174,4 @@ for (const [nombre, ruta, op] of [['?vestidor', '/?vestidor', {}], ['#staff', '/
 }
 await nav.close(); srv.close();
 if (fallos) { console.error(`Entrada con sesión humo: ${fallos} de ${corridas} fallaron`); process.exit(1); }
-console.log(`Entrada con sesión humo OK · ${corridas} revisiones: puertas aunque haya sesión, entrar en un toque, directo desde dentro, puertas en la app instalada, cerrar sesión`);
+console.log(`Entrada con sesión humo OK · ${corridas} revisiones: puertas aunque haya sesión, entrar siempre con un toque (nunca automático), puertas en la app instalada, cerrar sesión`);

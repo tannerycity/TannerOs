@@ -1,31 +1,27 @@
-/* La entrada con la sesión abierta (04/11/2026, ajustado 07/12/2026).
+/* La entrada con la sesión abierta (04/11/2026, ajustado 07/12 y 08/12/2026).
 
    Presidencia: "siempre que estamos en el club, cuando ingresamos y queremos
    tocar en el inicio, nos abre luego la aplicación porque ya tenemos nuestra
    cuenta... hay ocasiones donde no queremos que eso pase... les sugiero que
    entren en modo incógnito, pero no quiero que eso siga pasando".
 
-   07/12/2026: seguía pasando — "a veces también siempre a huevo abre la
-   aplicación... quiero que puedas ver el menú y si ya tienes iniciada la
-   sesión, que le tengas que dar a huevo clic para que entres". La excepción
-   de "viene de dentro de la app" (mismo origen en document.referrer) se
-   disparaba también al abrir la app instalada/PWA en frío, sin que nadie
-   hubiera navegado desde adentro de verdad. Se quita esa excepción: ya no
-   existe una forma automática de entrar. Solo queda:
+   07/12: seguía pasando por la excepción de "viene de dentro de la app"
+   (referrer del mismo origen) — se quitó, pero Mich reportó que SEGUÍA
+   abriendo sola. Causa real: "Agregar a pantalla de inicio" en iOS guarda
+   como accesos directos la URL que estaba vigente en ese momento — si se
+   guardó estando ya adentro, el ícono queda apuntando a /?vestidor, y esa
+   excepción (pensada para una liga que el staff pega a propósito) se
+   disparaba en CADA apertura del ícono, siempre, sin ninguna acción nueva
+   del usuario.
 
-   Regla: la portada pública (las puertas) se ve SIEMPRE con sesión abierta.
-   La puerta "Staff" dice "Entrar al vestidor" y entra con un toque — pero
-   siempre es ese toque explícito, nunca automático.
-
-   Entra directo al vestidor sólo si la liga lo pide explícitamente:
-   ?vestidor o #staff (lo que el staff guarda en favoritos a propósito).
-   App instalada (08/11/2026): al abrirla también se ven las puertas;
-   "Entrar al vestidor" es un toque.
+   08/12: Mich, otra vez — "quiero que siempre se vea el menú al entrar".
+   Ya no hay NINGUNA excepción: entraDirecto() siempre es false. Entrar al
+   vestidor es siempre, sin excepción, un toque explícito en "Entrar al
+   vestidor" — nunca automático, venga de donde venga la liga.
    Sin dependencias: se prueba sola (scripts/qa-humo-entrada-sesion.mjs). */
 
-export function entraDirecto({ loc = globalThis.location } = {}) {
-  const p = new URLSearchParams(loc?.search || '');
-  return p.has('vestidor') || loc?.hash === '#staff' || p.has('staff');
+export function entraDirecto() {
+  return false;
 }
 
 export function esAppInstalada(win = globalThis) {

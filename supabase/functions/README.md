@@ -77,8 +77,8 @@ Pago en línea con Mercado Pago (h50 tienda, h112 todo). Tres puertas:
 - `?aviso=mp` · Mercado Pago avisa cuando un pago cambia.
 
 La comisión la absorbe el club: la familia paga exactamente lo que debe. La
-base está en `supabase/pendientes/h112_pago_en_linea_todo.sql` (borrador, no
-aplicada: reemplaza a h50).
+base es `supabase/migrations/20261207045031_h112_pago_en_linea_todo.sql`
+(aplicada el 07/12/2026; reemplaza al borrador h50). Desplegada el 07/12/2026.
 
 - **Se despliega sin verificar JWT** (`--no-verify-jwt`): el aviso de Mercado
   Pago no trae sesión. La seguridad no depende de eso: el aviso se valida con

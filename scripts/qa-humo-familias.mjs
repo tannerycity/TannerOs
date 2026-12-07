@@ -94,6 +94,9 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
     export const supabase = {
       functions:{ invoke:async(name,{body}={})=>{
         const l=JSON.parse(sessionStorage.getItem('__invoca')||'[]'); l.push({name,body}); sessionStorage.setItem('__invoca',JSON.stringify(l));
+        // Orders API: sin correo real, la función contesta 400 {falta:'correo'}.
+        if(!body.email) return {data:null,error:{message:'Edge Function returned a non-2xx status code',
+          context:{json:async()=>({error:'Mercado Pago pide un correo para mandarte tu comprobante.',falta:'correo'})}}};
         return {data:{url:'/v2/familias/?pago=cuenta&estado=ok',amount:1800},error:null}; } },
       auth:{ getSession:async()=>({data:{session:{user:{id:'u1'}}}}),
              getUser:async()=>({data:{user:{app_metadata:{}}}}),
@@ -520,10 +523,17 @@ revisa('[tarjeta] la transferencia sigue como opción', /o por transferencia/.te
 const alto = await pagina.$eval('[data-pagar-linea]', e => e.getBoundingClientRect().height);
 revisa('[tarjeta] el botón se toca con el dedo (44px)', alto >= 44, String(alto));
 if (process.env.SHOTS) await (await pagina.$('#famComoPagar')).screenshot({ path: `${process.env.SHOTS}/pagar-con-tarjeta.png` });
-await Promise.all([pagina.waitForURL(/estado=ok|\/familias\/$/, { timeout: 8000 }).catch(() => {}), pagina.click('[data-pagar-linea=""]')]);
+await pagina.click('[data-pagar-linea=""]');
+await pagina.waitForSelector('.tosdlg-field', { timeout: 6000 }).catch(() => {});
+const pideCorreo = (await pagina.textContent('body')).replace(/\s+/g, ' ');
+revisa('[tarjeta] sin correo real, se lo pide a la familia antes de ir a Mercado Pago', /¿A qué correo te mandamos el comprobante\?/.test(pideCorreo), pideCorreo.slice(0, 200));
+await pagina.fill('.tosdlg-field', 'mama.tanner@gmail.com');
+await Promise.all([pagina.waitForURL(/estado=ok|\/familias\/$/, { timeout: 8000 }).catch(() => {}), pagina.click('.tosdlg-ok')]);
 await pagina.waitForSelector('.tos-dialog, [role="dialog"], dialog', { timeout: 6000 }).catch(() => {});
 const invoca = await pagina.evaluate(() => JSON.parse(sessionStorage.getItem('__invoca') || '[]'));
-revisa('[tarjeta] pide el pago del Tanner correcto a la función, con su sesión', invoca.length === 1 && invoca[0].name === 'pago-en-linea' && invoca[0].body.action === 'portal' && invoca[0].body.playerId === 'p1' && invoca[0].body.folio === null, JSON.stringify(invoca));
+revisa('[tarjeta] pide el pago del Tanner correcto a la función, con su sesión', invoca.length === 2 && invoca[0].name === 'pago-en-linea' && invoca[0].body.action === 'portal' && invoca[0].body.playerId === 'p1' && invoca[0].body.folio === null, JSON.stringify(invoca));
+revisa('[tarjeta] y reintenta con el correo que escribió', invoca[1]?.body.email === 'mama.tanner@gmail.com', JSON.stringify(invoca[1]));
+revisa('[tarjeta] el correo se recuerda para la próxima', await pagina.evaluate(() => localStorage.getItem('tanneros.correoPago')) === 'mama.tanner@gmail.com');
 const vuelta = (await pagina.textContent('body')).replace(/\s+/g, ' ');
 revisa('[tarjeta] al volver de Mercado Pago dice que se registra solo', /¡Pago recibido!/.test(vuelta) && /no necesitas mandar comprobante/.test(vuelta), vuelta.slice(0, 200));
 revisa('[tarjeta] y limpia la liga para que no se repita al recargar', !/estado=ok/.test(pagina.url()), pagina.url());

@@ -239,15 +239,39 @@ function comoPagarBlock(p,saldo,info){
     <small class="fam-hint">El club lo registra y tu saldo se actualiza aquí.</small></section>`;
 }
 function cableaComoPagar(p){
+  // Mercado Pago (Orders API) pide el correo de quien paga. Las familias entran
+  // con su teléfono, así que se pregunta la primera vez y se recuerda aquí.
+  const CORREO_PAGO='tanneros.correoPago';
+  const correoGuardado=()=>{try{return localStorage.getItem(CORREO_PAGO)||'';}catch(_){return '';}};
+  const abrePago=async(folio,email)=>{
+    const body={action:'portal',playerId:p.id,folio:folio||null,origen:location.origin};
+    if(email)body.email=email;
+    const {data,error}=await supabase.functions.invoke('pago-en-linea',{body});
+    if(error){let r={};try{r=await error.context?.json()||{};}catch(_){}
+      const e=new Error(r.error||error.message);e.falta=r.falta;throw e;}
+    if(!data?.url)throw new Error(data?.error||'No se pudo abrir el pago.');
+    return data.url;
+  };
   document.querySelectorAll('[data-pagar-linea]').forEach(b=>b.addEventListener('click',async()=>{
     const texto=b.textContent;
     document.querySelectorAll('[data-pagar-linea]').forEach(x=>{x.disabled=true;});
     b.textContent='Abriendo Mercado Pago…';
     try{
-      const {data,error}=await supabase.functions.invoke('pago-en-linea',{body:{action:'portal',playerId:p.id,folio:b.dataset.pagarLinea||null,origen:location.origin}});
-      if(error){let m=error.message;try{m=(await error.context?.json())?.error||m;}catch(_){}throw new Error(m);}
-      if(!data?.url)throw new Error(data?.error||'No se pudo abrir el pago.');
-      location.href=data.url;
+      let email=correoGuardado(),url=null;
+      for(let intento=0;intento<3&&!url;intento++){
+        try{url=await abrePago(b.dataset.pagarLinea,email);}
+        catch(error){
+          if(error.falta!=='correo')throw error;
+          email=await tosPrompt({kicker:'PAGO',title:'¿A qué correo te mandamos el comprobante?',
+            message:error.message,placeholder:'tucorreo@gmail.com',value:email||'',maxlength:128,
+            required:true,requiredText:'Escribe tu correo',confirmText:'Seguir a Mercado Pago'});
+          if(!email){document.querySelectorAll('[data-pagar-linea]').forEach(x=>{x.disabled=false;});b.textContent=texto;return;}
+          email=email.trim();
+        }
+      }
+      if(!url)throw new Error('No se pudo abrir el pago.');
+      if(email){try{localStorage.setItem(CORREO_PAGO,email);}catch(_){}}
+      location.href=url;
     }catch(error){
       document.querySelectorAll('[data-pagar-linea]').forEach(x=>{x.disabled=false;});b.textContent=texto;
       await tosAlert({kicker:'PAGO',title:'No se pudo abrir el pago',message:friendly(error)});

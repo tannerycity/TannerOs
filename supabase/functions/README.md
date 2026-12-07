@@ -74,7 +74,13 @@ Pago en línea con Mercado Pago (h50 tienda, h112 todo). Tres puertas:
   recargos, estacionamiento, otros), repartido de lo más viejo a lo más nuevo
   como en Taquilla; con folio, lo que falta de ese pedido. El candado de que el
   Tanner sea suyo vive en la base (`portal_owns_player`).
-- `?aviso=mp` · Mercado Pago avisa cuando un pago cambia.
+- `?aviso=mp` · Mercado Pago avisa cuando una order cambia (Webhook del panel,
+  evento "Order (Mercado Pago)").
+
+Desde el 07/12/2026 usa **Checkout Pro vía Orders API** (`POST /v1/orders`,
+`GET /v1/orders/{id}`): Mercado Pago descontinúa Preferences. Orders pide el
+correo de quien paga; como las familias entran con teléfono, el portal se lo
+pregunta la primera vez y lo recuerda en ese teléfono.
 
 La comisión la absorbe el club: la familia paga exactamente lo que debe. La
 base es `supabase/migrations/20261207045031_h112_pago_en_linea_todo.sql`

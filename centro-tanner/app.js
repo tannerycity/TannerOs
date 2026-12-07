@@ -60,6 +60,16 @@ const HISTORIA_HUB_ENTRY = { title: 'Nuestra historia', desc: 'El origen de Tann
 // estática (igual que Nuestra historia) mientras Mich manda el detalle de
 // cómo funcionan las campañas; nada de cifras o fechas se inventa aquí.
 const TANNER_COMPARTE_ENTRY = { title: 'Tannery Comparte', desc: 'Nuestras campañas sociales: uniformes, casacas, balones y horas de entrenamiento para que más niños vivan el fútbol.', href: '/centro-tanner/comparte', keywords: ['comparte', 'tannery comparte', 'donamos', 'regalamos', 'campaña social', 'uniformes gratis', 'ayuda social', 'beneficencia'] };
+// 07/12/2026, Mich/Nito: "Escuela de Familias Tanner" — acompañar a las
+// familias para que sepan ser el Jugador 12 sin volverse un segundo
+// entrenador. No es un sistema de sanciones (esas ya viven en Conducta,
+// TC-060 a TC-078); esto solo enseña y acompaña, y enlaza a esas políticas
+// en vez de repetirlas.
+const EF_HUB_ENTRY = { title: 'Escuela de Familias Tanner', desc: 'El fútbol es suyo. El apoyo es nuestro. Cómo acompañar a tu Tanner dentro y fuera de la cancha.', href: '/centro-tanner/familias', keywords: ['escuela de familias', 'jugador 12', 'la grada anima', 'no dirige', 'acompañar'] };
+const EF_TOPICS = [
+  { slug: 'no-le-quites-el-amor', icon: 'check', kicker: 'CAMPAÑA 01', title: 'No le quites el amor al fútbol', desc: 'El fútbol es suyo. El apoyo es nuestro.', keywords: ['no le quites el amor al futbol', 'grita su nombre', 'no sus jugadas', 'dejalo jugar', 'dejalo equivocarse', 'dejalo sonar', 'el entrenador dirige', 'la familia alienta'] },
+  { slug: 'jugador-12-se-entrena', icon: 'bell', kicker: 'CAMPAÑA 02', title: 'El jugador 12 también se entrena', desc: 'Aprender a acompañar también es parte del fútbol.', keywords: ['jugador 12', 'provocacion', 'grada', 'acompañar', 'resiliencia', 'bullying', 'reportar'] }
+];
 
 function esc(v) { return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 // Políticas como TC-132 remiten a un reglamento externo (TCP) por su liga; el
@@ -108,6 +118,10 @@ async function renderHome() {
     </section>
     ${esTanneryCity ? `<a class="bk-banner hs-banner" href="/centro-tanner/historia">
       <div><span class="bk-banner-eyebrow">TANNERY CITY · DESDE 1850</span><strong>Nuestra historia</strong><p>El origen del club, nuestro escudo, nuestro Once Ideal, Tano el Tanner y la tradición de nombrar nuestras canchas.</p></div>
+      <span class="bk-banner-cta">Conócela →</span>
+    </a>` : ''}
+    ${esTanneryCity ? `<a class="bk-banner ef-banner" href="/centro-tanner/familias">
+      <div><span class="bk-banner-eyebrow">EL JUGADOR 12 TAMBIÉN SE ENTRENA</span><strong>Escuela de Familias Tanner</strong><p>El fútbol es suyo. El apoyo es nuestro. Cómo acompañar a tu Tanner dentro y fuera de la cancha.</p></div>
       <span class="bk-banner-cta">Conócela →</span>
     </a>` : ''}
     <a class="bk-banner" href="/centro-tanner/becas">
@@ -173,6 +187,8 @@ function wireSearch() {
         ...(coincide(TANNER_COMPARTE_ENTRY) ? [{ type: 'comparte', title: TANNER_COMPARTE_ENTRY.title, snippet: TANNER_COMPARTE_ENTRY.desc, href: TANNER_COMPARTE_ENTRY.href }] : []),
         ...(coincide(HISTORIA_HUB_ENTRY) ? [{ type: 'historia', title: HISTORIA_HUB_ENTRY.title, snippet: HISTORIA_HUB_ENTRY.desc, href: HISTORIA_HUB_ENTRY.href }] : []),
         ...HISTORIA_TOPICS.filter(coincide).map((t) => ({ type: 'historia', title: t.title, snippet: t.desc, href: `/centro-tanner/historia/${t.slug}` })),
+        ...(coincide(EF_HUB_ENTRY) ? [{ type: 'familias', title: EF_HUB_ENTRY.title, snippet: EF_HUB_ENTRY.desc, href: EF_HUB_ENTRY.href }] : []),
+        ...EF_TOPICS.filter(coincide).map((t) => ({ type: 'familias', title: t.title, snippet: t.desc, href: `/centro-tanner/familias/${t.slug}` })),
       ].slice(0, 5) : [];
       let results = [];
       try { results = (await rpc('v2_public_centro_tanner_search', { club_key: CLUB_KEY, q })) || []; }
@@ -183,7 +199,7 @@ function wireSearch() {
       if (!combined.length) { box.innerHTML = `<div class="ct-search-empty">No encontramos nada para “${esc(q)}”. Intenta con otra palabra.</div>`; return; }
       box.innerHTML = combined.map((r) => {
         const href = r.href || (r.type === 'document' ? `/centro-tanner/documento/${esc(r.slug)}` : r.type === 'policy' ? `/centro-tanner/p/${esc(r.slug)}` : (r.slug ? `/centro-tanner/p/${esc(r.slug)}` : `/centro-tanner/tema/${esc(r.category)}`));
-        const kicker = r.type === 'comparte' ? 'TANNERY COMPARTE' : r.type === 'historia' ? 'NUESTRA HISTORIA' : r.type === 'faq' ? 'PREGUNTA FRECUENTE' : r.type === 'document' ? 'DOCUMENTO' : (CATEGORY_LABELS[r.category] || 'POLÍTICA').toUpperCase();
+        const kicker = r.type === 'comparte' ? 'TANNERY COMPARTE' : r.type === 'historia' ? 'NUESTRA HISTORIA' : r.type === 'familias' ? 'ESCUELA DE FAMILIAS' : r.type === 'faq' ? 'PREGUNTA FRECUENTE' : r.type === 'document' ? 'DOCUMENTO' : (CATEGORY_LABELS[r.category] || 'POLÍTICA').toUpperCase();
         return `<a class="ct-result" href="${href}"><div class="ct-result-kicker">${esc(kicker)}</div><div class="ct-result-title">${esc(r.title)}</div><div class="ct-result-snippet">${esc(r.snippet || '')}</div></a>`;
       }).join('');
     }, 320);
@@ -712,6 +728,135 @@ async function renderHistoriaTopic(slug) {
   `);
 }
 
+// 07/12/2026 — Escuela de Familias Tanner: las dos campañas, 5 cápsulas y un
+// FAQ propio. Enlaza siempre a las políticas de Conducta ya publicadas
+// (TC-041, TC-061, TC-063, TC-064, TC-069, TC-076, TC-077, TC-080) en vez de
+// repetir sus reglas — aquí no vive ninguna sanción nueva, solo acompañamiento.
+const EF_CAPSULES = [
+  { title: 'Grita su nombre, no sus jugadas', msg: 'Alentar no es dirigir — tu voz debe sumar energía, no instrucciones.', ej: 'En vez de "¡pásala, tírale!", simplemente "¡Vamos, [nombre]!".', accion: 'Hoy, solo grita su nombre y aplaude el esfuerzo — nada de jugadas.' },
+  { title: 'El viaje de regreso también forma', msg: 'Lo que dices camino a casa pesa tanto como lo que pasó en la cancha.', ej: 'En vez de analizar el partido jugada por jugada, pregúntale si se divirtió.', accion: 'En el coche de regreso, la primera pregunta es "¿la pasaste bien?", no "¿por qué fallaste?".' },
+  { title: 'El error es parte del aprendizaje', msg: 'Un Tanner Libre se atreve a pensar y crear — y eso significa que a veces falla.', ej: 'Intentó un pase distinto y no le salió: ahí está aprendiendo, no fallando.', accion: 'La próxima vez que falle un intento valiente, felicita la intención antes que el resultado.' },
+  { title: 'Cuando alguien provoca desde la grada', msg: 'No controlamos todo lo que pasa afuera de la cancha, pero sí nuestra respuesta.', ej: 'Otra familia grita algo que te incomoda — responder con lo mismo solo escala el pleito.', accion: 'Respira, no confrontes en el momento, y repórtalo después por el canal oficial del club.' },
+  { title: 'Tu hijo necesita apoyo, no un segundo entrenador', msg: 'Un Tanner nunca tiene que ganarse tu cariño con goles o minutos jugados.', ej: 'Tuvo pocos minutos este partido — igual merece tu abrazo al salir.', accion: 'Hoy, celebra que jugó — no cuántos minutos, goles o aciertos tuvo.' }
+];
+const EF_FAQS = [
+  { q: '¿Cómo debo animar durante los partidos?', a: 'Anímalo con energía, no con instrucciones: grita su nombre, aplaude el esfuerzo y celebra los intentos, no solo los goles. Las indicaciones técnicas — qué hacer con el balón, dónde pararse — le tocan al entrenador, no a la grada.' },
+  { q: '¿Por qué los entrenadores permiten algunos errores?', a: 'Porque equivocarse es parte de cómo se aprende a jugar, pensar y resolver — nuestro valor Libre. Un niño que nunca se arriesga a fallar tampoco aprende a crear. El entrenador corrige cuando hace falta; tu trabajo es alentar el intento, no exigir el resultado.' },
+  { q: '¿Qué hago si otra familia grita instrucciones desde la grada?', a: 'No es tu lugar corregir a otra familia. Si te incomoda, repórtalo al club por el canal oficial — no confrontes directamente.', link: { href: '/centro-tanner/p/padres-y-decisiones-tecnicas', label: 'Ver política: Padres y decisiones técnicas' } },
+  { q: '¿Qué hago si no estoy de acuerdo con el árbitro?', a: 'Ninguna familia debe confrontar directamente a un árbitro, rival o entrenador rival. Respira, confía en el proceso y, si algo amerita seguimiento, repórtalo al club después del partido.', link: { href: '/centro-tanner/p/arbitros-y-rivales', label: 'Ver política: Árbitros y rivales' } },
+  { q: '¿Qué hago si mi hijo recibe insultos?', a: 'No es algo que deba aguantar en silencio. Tannery City tiene cero tolerancia a bullying, discriminación e intimidación — repórtalo de inmediato a su Formador o a Dirección Deportiva.', link: { href: '/centro-tanner/p/bullying-y-discriminacion', label: 'Ver política: Bullying y discriminación' } },
+  { q: '¿Cómo acompaño una derrota?', a: 'Pregúntale si se divirtió antes de preguntarle el marcador. Reconoce lo que intentó, no solo lo que no salió. Perder también forma — es parte de Amor por el fútbol: seguir queriendo jugar y aprender, incluso cuando se pierde.' },
+  { q: '¿Qué hago si mi hijo tiene pocos minutos de juego?', a: 'Las decisiones de minutos y titularidad son del entrenador, no un tema para resolver desde la grada ni en caliente. Si después de 24 horas sigue siendo una duda real, puedes platicarlo con su Formador.', link: { href: '/centro-tanner/p/regla-de-24-horas', label: 'Ver política: Regla de 24 horas' } }
+];
+function efFaqHtml() {
+  return EF_FAQS.map((f) => `<details class="ct-faq-item"><summary>${esc(f.q)}</summary><div class="ct-faq-body">${esc(f.a)}${f.link ? ` <a class="ct-faq-link" href="${f.link.href}">${esc(f.link.label)} →</a>` : ''}</div></details>`).join('');
+}
+function efCapsulesHtml() {
+  return EF_CAPSULES.map((c) => `<div class="ef-capsule"><strong>${esc(c.title)}</strong><p>${esc(c.msg)}</p><p><b>Ejemplo:</b> ${esc(c.ej)}</p><p><b>Hazlo hoy:</b> ${esc(c.accion)}</p></div>`).join('');
+}
+const EF_CANALES_HTML = `
+  <section class="ct-section ef-canales">
+    <h2 class="ct-section-title">Si algo te preocupa</h2>
+    <p>Habla primero con el Formador o con Área Deportiva. Si hace falta, el camino sigue hacia Dirección Deportiva y Presidencia — o usa el WhatsApp oficial del club: <strong>479 265 1338</strong>.</p>
+    <p>Ante un riesgo inmediato para un menor, lo primero es su seguridad — repórtalo de inmediato, no esperes.</p>
+    <p class="ef-canales-links"><a href="/centro-tanner/documento/codigo_convivencia">Código de Convivencia y Familias Tanner →</a> · <a href="/centro-tanner/p/canales-oficiales">Canales oficiales →</a></p>
+  </section>`;
+const EF_BODIES = {
+  'no-le-quites-el-amor': () => `
+    <p>Cuando una familia se vuelve un segundo entrenador desde la grada, el niño deja de disfrutar el juego — y eso es justo lo que más queremos cuidar.</p>
+    <div class="ef-roles-list" style="margin:14px 0">
+      <div class="ef-roles-row"><span class="ef-roles-n">01</span><strong>El entrenador</strong><span>dirige.</span></div>
+      <div class="ef-roles-row"><span class="ef-roles-n">02</span><strong>La familia</strong><span>alienta.</span></div>
+      <div class="ef-roles-row"><span class="ef-roles-n">03</span><strong>El niño</strong><span>juega.</span></div>
+    </div>
+    <img class="ef-poster" src="/centro-tanner/img/escuela-familias/01-no-le-quites-el-amor.jpg" alt="No le quites el amor al fútbol. El fútbol es suyo. El apoyo es nuestro." loading="lazy">
+    <h2>Grita su nombre, no sus jugadas</h2>
+    <p>Alienta desde afuera. Déjalo decidir dentro.</p>
+    <div class="ef-tier-list">
+      <div class="ef-tier"><strong>Dile esto</strong><p>¡Vamos, Tanner! · ¡Buen intento! · ¡Bien hecho! · aplaudir el esfuerzo.</p></div>
+      <div class="ef-tier ef-tier-alta"><strong>Evita esto</strong><p>¡Pásala! · ¡Tira! · ¡Despeja! · órdenes tácticas desde la grada · insultos al árbitro, rivales o jugadores.</p></div>
+    </div>
+    <img class="ef-poster" src="/centro-tanner/img/escuela-familias/02-grita-su-nombre.jpg" alt="Grita su nombre, no sus jugadas. Alienta desde afuera, déjalo decidir dentro." loading="lazy">
+    <h2>Déjalo jugar. Déjalo equivocarse. Déjalo soñar.</h2>
+    <p>Cada intento también forma a un Tanner — incluido el que no sale bien.</p>
+    <img class="ef-poster" src="/centro-tanner/img/escuela-familias/03-dejalo-jugar.jpg" alt="Déjalo jugar. Déjalo equivocarse. Déjalo soñar. Cada intento también forma a un Tanner." loading="lazy">
+    <h2>Después del partido</h2>
+    <ul class="ef-list">
+      <li>Pregúntale si se divirtió.</li>
+      <li>Reconoce sus intentos, no solo los goles.</li>
+      <li>Acompáñalo también cuando pierde.</li>
+    </ul>
+    <p class="hs-origin-sum">El fútbol es suyo. El apoyo es nuestro.</p>`,
+  'jugador-12-se-entrena': () => `
+    <p>No controlamos todo lo que ocurre afuera de la cancha, pero sí nuestras respuestas. Ser el jugador 12 — la familia, la afición, la comunidad — también se entrena.</p>
+    <h2>Tres cosas que no son lo mismo</h2>
+    <div class="ef-tier-list">
+      <div class="ef-tier"><strong>Crítica deportiva ordinaria</strong><p>Una opinión sobre el partido, incluso si no te gusta. No requiere respuesta.</p></div>
+      <div class="ef-tier"><strong>Provocación o comentario inapropiado</strong><p>Busca generar pleito. No lo alimentes — repórtalo al club después, nunca en el momento.</p></div>
+      <div class="ef-tier ef-tier-alta"><strong>Insultos reiterados, humillación, discriminación, amenazas o violencia</strong><p>Esto no se tolera. Repórtalo de inmediato a tu Formador, Dirección Deportiva o Presidencia.</p></div>
+    </div>
+    <h2>Cómo evitar discusiones entre adultos</h2>
+    <p>Ninguna familia debe confrontar directamente a un árbitro, rival, jugador rival o entrenador rival. Respira, aléjate del conflicto y usa el canal oficial después — nunca en caliente.</p>
+    <h2>Cómo acompañar un error, una derrota o una suplencia</h2>
+    <p>Acompañar no es dirigir. Pregunta cómo se sintió antes de analizar qué hizo mal. Un Tanner nunca tiene que ganarse tu cariño con goles o victorias — eso es Curtibrother: cuento contigo y tú conmigo, también cuando pierde o no juega.</p>
+    <h2>Resiliencia, sin normalizar el maltrato</h2>
+    <p>Enseñar a levantarse después de un golpe no es lo mismo que pedirle que aguante una agresión en silencio. Si hay riesgo real para un menor, protegerlo siempre viene primero — nunca le pidas que ignore o soporte algo que lo lastima.</p>
+    <h2>Cuándo intervenir y cómo reportarlo</h2>
+    <p>El camino es siempre el mismo: tu Formador, Área Deportiva, Dirección Deportiva y, cuando corresponde, Presidencia — o el WhatsApp oficial del club. Si el Formador está involucrado, no tienes que reportarle a él primero.</p>
+    <p class="hs-origin-sum">Acompañar no es dirigir. Proteger no es sobreproteger.</p>
+    <p class="ef-canales-links">Para saber más: <a href="/centro-tanner/p/bullying-y-discriminacion">Bullying y discriminación</a> · <a href="/centro-tanner/p/agresion-fisica-entre-jugadores">Agresión física entre jugadores</a> · <a href="/centro-tanner/p/conflictos-entre-ninos">Conflictos entre niños</a> · <a href="/centro-tanner/p/conducta-de-padres">Conducta de padres</a></p>`
+};
+async function renderEscuelaFamiliasHub() {
+  setMeta('Escuela de Familias Tanner', 'El fútbol es suyo. El apoyo es nuestro. Cómo acompañar a tu Tanner dentro y fuera de la cancha.');
+  render(`${crumb([{ href: '/centro-tanner/', label: 'Centro Tanner' }, { label: 'Escuela de Familias Tanner' }])}
+    <section class="ct-hero hs-hero">
+      <div class="ct-hero-eyebrow">CULTURA Y CONVIVENCIA · EL JUGADOR 12</div>
+      <h1>Escuela de Familias Tanner</h1>
+      <p>El fútbol es suyo. El apoyo es nuestro. Aquí te acompañamos a entender tu papel como la familia de un Tanner — dentro y fuera de la cancha.</p>
+    </section>
+    <div class="ef-roles-card">
+      <img src="/centro-tanner/img/escuela-familias/00-portada-roles.jpg" alt="El fútbol es suyo. El apoyo es nuestro. 01 El entrenador dirige. 02 La familia alienta. 03 El niño juega." loading="lazy">
+      <div class="ef-roles-list">
+        <div class="ef-roles-row"><span class="ef-roles-n">01</span><strong>El entrenador</strong><span>dirige.</span></div>
+        <div class="ef-roles-row"><span class="ef-roles-n">02</span><strong>La familia</strong><span>alienta.</span></div>
+        <div class="ef-roles-row"><span class="ef-roles-n">03</span><strong>El niño</strong><span>juega.</span></div>
+      </div>
+    </div>
+    <section class="ct-section"><h2 class="ct-section-title">Nuestras campañas</h2>
+      <div class="hs-hub-grid">${EF_TOPICS.map((t) => `<a class="hs-hub-card" href="/centro-tanner/familias/${t.slug}">
+        <span class="hs-hub-badge hs-hub-badge-${t.icon}"><span class="tos-icon tos-icon-${t.icon}" aria-hidden="true"></span></span>
+        <span class="hs-hub-body"><span class="hs-hub-kicker">${esc(t.kicker)}</span><strong>${esc(t.title)}</strong><span class="hs-hub-desc">${esc(t.desc)}</span></span>
+        <span class="hs-hub-arrow tos-icon tos-icon-chevron" aria-hidden="true"></span>
+      </a>`).join('')}</div>
+    </section>
+    <section class="ct-section"><h2 class="ct-section-title">Cápsulas para compartir</h2>
+      <div class="ef-capsule-grid">${efCapsulesHtml()}</div>
+    </section>
+    <section class="ct-section"><h2 class="ct-section-title">Preguntas frecuentes</h2>
+      <div class="ct-faq-list">${efFaqHtml()}</div>
+    </section>
+    ${EF_CANALES_HTML}
+  `);
+}
+async function renderEscuelaFamiliasTopic(slug) {
+  const t = EF_TOPICS.find((x) => x.slug === slug);
+  const body = EF_BODIES[slug];
+  if (!t || !body) return render('<div class="ct-empty"><h1>No encontramos este tema</h1><a href="/centro-tanner/familias">Volver a Escuela de Familias Tanner</a></div>');
+  setMeta(t.title, t.desc);
+  const idx = EF_TOPICS.indexOf(t);
+  const next = EF_TOPICS[(idx + 1) % EF_TOPICS.length];
+  render(`${crumb([{ href: '/centro-tanner/', label: 'Centro Tanner' }, { href: '/centro-tanner/familias', label: 'Escuela de Familias Tanner' }, { label: t.title }])}
+    <div class="ct-hero-eyebrow" style="margin-top:4px">${esc(t.kicker)}</div>
+    <h1 class="ct-policy-title" style="margin:4px 0 0">${esc(t.title)}</h1>
+    <section class="hs-card">${body()}</section>
+    <a class="hs-next-strip" href="/centro-tanner/familias/${next.slug}">
+      <span class="hs-next-label">Sigue explorando</span>
+      <strong>${esc(next.title)} →</strong>
+    </a>
+    ${EF_CANALES_HTML}
+  `);
+}
+
 function route() {
   const path = location.pathname.replace(/\/+$/, '') || '/centro-tanner';
   const parts = path.split('/').filter(Boolean); // ['centro-tanner', ...]
@@ -724,6 +869,9 @@ function route() {
   if (rest[0] === 'historia' && !esTanneryCity) return render('<div class="ct-empty"><h1>Página no disponible</h1><a href="/centro-tanner/">Volver a Centro Tanner</a></div>');
   if (rest[0] === 'historia' && rest[1]) return renderHistoriaTopic(decodeURIComponent(rest[1]));
   if (rest[0] === 'historia') return renderHistoriaHub();
+  if (rest[0] === 'familias' && !esTanneryCity) return render('<div class="ct-empty"><h1>Página no disponible</h1><a href="/centro-tanner/">Volver a Centro Tanner</a></div>');
+  if (rest[0] === 'familias' && rest[1]) return renderEscuelaFamiliasTopic(decodeURIComponent(rest[1]));
+  if (rest[0] === 'familias') return renderEscuelaFamiliasHub();
   if (rest[0] === 'tema' && rest[1]) return renderTheme(decodeURIComponent(rest[1]));
   if (rest[0] === 'p' && rest[1]) return renderPolicy(decodeURIComponent(rest[1]));
   if (rest[0] === 'documento' && rest[1]) return renderDocument(decodeURIComponent(rest[1]));

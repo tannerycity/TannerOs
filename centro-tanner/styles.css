@@ -250,6 +250,34 @@ a{color:inherit}
 .hs-shield-item strong{display:block;font-size:13.5px;font-weight:800;color:var(--ct-navy);margin-bottom:3px}
 .hs-shield-item p{margin:0;font-size:13px;color:var(--ct-muted);line-height:1.5}
 
+/* === Escuela de Familias Tanner (07/12/2026) === */
+.ef-banner{background:linear-gradient(135deg,#8f7d43,var(--ct-ink))}
+.ef-roles-card{background:var(--ct-card);border:1px solid var(--ct-line);border-radius:22px;overflow:hidden;margin-top:14px;box-shadow:0 18px 44px rgba(26,26,26,.06)}
+.ef-roles-card img{width:100%;display:block}
+.ef-roles-list{display:grid;gap:0;padding:14px 18px}
+.ef-roles-row{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--ct-line)}
+.ef-roles-row:last-child{border-bottom:none}
+.ef-roles-n{flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:var(--ct-gold);color:#fff;font-size:10.5px;font-weight:800;display:grid;place-items:center}
+.ef-roles-row strong{flex:0 0 auto;min-width:110px;font-size:13.5px;font-weight:800;color:var(--ct-navy)}
+.ef-roles-row span:last-child{font-size:13px;color:var(--ct-teal);font-weight:800;text-transform:uppercase}
+.ef-capsule-grid{display:grid;gap:12px;margin-top:4px}
+.ef-capsule{background:var(--ct-card);border:1px solid var(--ct-line);border-radius:16px;padding:16px 18px}
+.ef-capsule strong{display:block;font-size:14.5px;font-weight:800;margin-bottom:6px;color:var(--ct-navy)}
+.ef-capsule p{margin:0 0 6px;font-size:13px;line-height:1.5;color:#33403f}
+.ef-capsule p:last-child{margin-bottom:0}
+.ef-capsule b{color:var(--ct-teal)}
+.ef-tier-list{display:grid;gap:10px;margin:12px 0}
+.ef-tier{background:#f7f8f6;border-radius:14px;padding:12px 16px}
+.ef-tier strong{display:block;font-size:13.5px;font-weight:800;color:var(--ct-navy);margin-bottom:3px}
+.ef-tier p{margin:0;font-size:13px;color:var(--ct-muted);line-height:1.5}
+.ef-tier-alta{background:#fbecee;border-left:3px solid var(--ct-cherry)}
+.ef-tier-alta strong{color:var(--ct-cherry)}
+.ef-poster{width:100%;border-radius:16px;display:block;margin:16px 0}
+.ef-list{margin:0;padding-left:20px;font-size:14px;line-height:1.7;color:#33403f}
+.ef-canales{background:var(--ct-card);border:1px solid var(--ct-line);border-radius:18px;padding:18px 20px}
+.ef-canales p{margin:0 0 8px;font-size:13.5px;line-height:1.55;color:#33403f}
+.ef-canales p:last-child{margin-bottom:0}
+.ef-canales-links{font-size:13px}
 .hs-ideal-list{display:grid;gap:6px;margin-top:4px}
 .hs-ideal-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#f7f8f6;border-radius:12px;padding:9px 14px}
 .hs-ideal-row strong{flex:0 0 auto;min-width:120px;font-size:13px;font-weight:800;color:var(--ct-navy)}

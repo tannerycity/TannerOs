@@ -1,4 +1,4 @@
--- h110 · Pago en línea de TODO con Mercado Pago — BORRADOR, NO APLICADA
+-- h112 · Pago en línea de TODO con Mercado Pago — BORRADOR, NO APLICADA
 --
 -- Antes h50 (28/10/2026), que sólo cobraba pedidos de la tienda y nunca se
 -- aplicó. Presidencia (01/12/2026): "todo lo que se pueda pagar por ahí:

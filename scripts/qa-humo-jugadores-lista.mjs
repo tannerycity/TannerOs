@@ -203,6 +203,33 @@ const abierto = (p, id) => p.$eval(`.jrow[data-player-id="${id}"]`, b => b.paren
   await ctx.close();
 }
 
+/* Credencial Tanner (01/12/2026, h110): "Credenciales" en el encabezado de la
+   categoría baja un PDF con las de sus Tanners activos (4 por hoja). */
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+  const conBaja = [...JUGADORES, { id: 'p9', first_name: 'Beto', last_name: 'Baja', status: 'withdrawn', status_value: 'withdrawn', category: 'T10', jersey_number: '9', docs_missing: 0 }];
+  const p = await abre('Presidencia', ctx, conBaja);
+  await p.evaluate(() => { const r = window.__fakeSupabase.rpc; window.__fakeSupabase.rpc = async (n, params) => n === 'v2_credenciales' ? (window.__llamadas.push({ n, params }), { data: { p1: 'AbCdEfGhIjKlMnOpQrSt01', p2: 'AbCdEfGhIjKlMnOpQrSt02' }, error: null }) : r(n, params); });
+  // Rediseño (01/12/2026): un "···" por categoría abre una hoja con Credenciales y Números libres.
+  revisa('[Credencial] cada categoría trae su "···" y ya no las dos ligas sueltas', !!(await p.$('[data-catmas="T10"]')) && !!(await p.$('[data-catmas="T12"]')) && !(await p.$('.cat-head .cred-link, .cat-head .free-link')));
+  await p.click('[data-catmas="T10"]');
+  const hoja = await p.evaluate(() => ({ abierta: !document.getElementById('catHoja').hidden, tit: document.getElementById('catHojaTit').textContent, txt: document.getElementById('catHojaBody').innerText.replace(/\s+/g, ' ') }));
+  revisa('[Credencial] la hoja dice la categoría y cuántos Tanners lleva', hoja.abierta && hoja.tit === 'T10' && /Credenciales 2 Tanners/.test(hoja.txt) && /Números libres/.test(hoja.txt), JSON.stringify(hoja));
+  const [descarga] = await Promise.all([p.waitForEvent('download', { timeout: 8000 }).catch(() => null), p.click('#catHoja .cred-link[data-credcat="T10"]')]);
+  revisa('[Credencial] al elegir, la hoja se cierra', await p.isHidden('#catHoja'));
+  revisa('[Credencial] baja el PDF de la categoría', descarga?.suggestedFilename() === 'Credenciales-T10.pdf', descarga?.suggestedFilename());
+  const pedidos = await p.evaluate(() => window.__llamadas.filter((l) => l.n === 'v2_credenciales').map((l) => l.params.players));
+  revisa('[Credencial] sólo pide los activos de esa categoría (no el de baja ni los de T12)', JSON.stringify(pedidos) === JSON.stringify([['p1', 'p2']]), pedidos);
+  revisa('[Credencial] no abre "Números libres"', !(await p.isVisible('#freeNumsModal').catch(() => false)));
+  await p.click('[data-catmas="T10"]'); await p.click('#catHoja .free-link');
+  const tablero = await p.evaluate(() => ({ abierto: !document.getElementById('numPicker').classList.contains('hidden'), tit: document.getElementById('numPickerTitle').textContent, ocupados: [...document.querySelectorAll('#numGrid .num-cell.taken')].map((c) => c.firstChild.textContent).join(',') }));
+  revisa('[Números libres] desde el "···": dice cuántos quedan; el #9 de Beto (baja) queda libre', tablero.abierto && tablero.tit === '28 números libres' && tablero.ocupados === '7,10' && await p.isHidden('#catHoja'), JSON.stringify(tablero));
+  await p.click('#numPicker [data-close-num]');
+  await p.click('[data-catmas="T12"]'); await p.keyboard.press('Escape');
+  revisa('[Credencial] Escape cierra la hoja de la categoría', await p.isHidden('#catHoja'));
+  await ctx.close();
+}
+
 revisa('sin errores de página', !errores.length, errores.join(' | '));
 await browser.close(); srv.close();
 console.log(fallos ? `Jugadores lista FAILED · ${fallos} de ${corridas}` : `Jugadores lista OK · ${corridas} revisiones: tabla de decisión por rol, frontera del deslizar, separación del dinero, estados del renglón, posiciones y errores típicos`);

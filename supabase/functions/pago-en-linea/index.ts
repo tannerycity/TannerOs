@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 
 // Pago en línea con Mercado Pago: tienda (h50, 28/10/2026) y todo lo que debe
-// una familia desde su portal (h110, 01/12/2026: "mensualidades, inscripción,
+// una familia desde su portal (h112, 01/12/2026: "mensualidades, inscripción,
 // arbitrajes, uniformes, todo"; la comisión la absorbe el club). Tres puertas:
 //
 //   POST {action:"crear", orderId, folio, origen}
@@ -115,9 +115,11 @@ async function preferencia(intento: any, vuelta: (estado: string) => string, tok
     body: JSON.stringify(pref),
   });
   const p = await r.json().catch(() => ({}));
-  if (!r.ok || !p?.init_point) throw new Error("Mercado Pago no respondió. Intenta otra vez o paga por transferencia.");
+  // Con credenciales de prueba (TEST-...) la liga buena es la de sandbox.
+  const liga = token.startsWith("TEST-") ? (p?.sandbox_init_point || p?.init_point) : p?.init_point;
+  if (!r.ok || !liga) throw new Error("Mercado Pago no respondió. Intenta otra vez o paga por transferencia.");
   await db.rpc("v2_online_payment_preference", { attempt_id: intento.id, preference_id: String(p.id) });
-  return { url: p.init_point, amount: intento.amount };
+  return { url: liga, amount: intento.amount };
 }
 
 async function aviso(req: Request, token: string) {

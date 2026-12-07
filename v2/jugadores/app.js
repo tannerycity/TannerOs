@@ -14,7 +14,9 @@ const $=id=>document.getElementById(id);let sinNum=null,ctx=null,players=[],cate
 const FAMILY_FIELDS=['firstName','lastName','birthDate','sex','school','bloodType','allergies','address','emergencyName','emergencyPhone','guardianName','guardianPhone','guardianEmail','guardianRelationship','canPickup','receivesBilling','notes'];
 function applyFamilyLock(){FAMILY_FIELDS.forEach(id=>{const el=$(id);if(el)el.disabled=!canFamily;});}
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function show(id){['loadingView','deniedView','view'].forEach(v=>$(v)?.classList.toggle('hidden',v!==id));}function msg(t='',type='error'){const e=$('profileMessage');e.textContent=t;e.dataset.type=type;e.classList.toggle('hidden',!t);}async function rpc(n,p={}){const {data,error}=await supabase.rpc(n,p);if(error)throw error;return data;}
+function show(id){['loadingView','deniedView','view'].forEach(v=>$(v)?.classList.toggle('hidden',v!==id));}let msgTimer=0;function msg(t='',type='error'){const e=$('profileMessage');clearTimeout(msgTimer);e.textContent=t;e.dataset.type=type;e.classList.toggle('hidden',!t);
+// Los avisos de éxito se van solos (01/12/2026): se quedaban pegados al botón y tapaban el formulario.
+if(t&&type==='success')msgTimer=setTimeout(()=>{if(e.textContent===t)e.classList.add('hidden');},6000);}async function rpc(n,p={}){const {data,error}=await supabase.rpc(n,p);if(error)throw error;return data;}
 function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}function nameOf(p){return [p.first_name,p.last_name].filter(Boolean).join(' ').trim();}
 function setText(id,value){const node=$(id);if(node)node.textContent=value??'—';}
 function positionCode(value){const label=String(value||'').toLocaleLowerCase('es-MX');if(/porter/.test(label))return'POR';if(/defen|central|lateral/.test(label))return'DEF';if(/medio|volante|contenci/.test(label))return'MED';if(/delanter|extremo|punta/.test(label))return'DEL';return value?String(value).slice(0,3).toUpperCase():'POS';}
@@ -392,7 +394,7 @@ function pintaVistaToggle(){
   const l=vistaLista();
   t.innerHTML=`<button type="button" data-vista-jug="lista" aria-pressed="${l}">Lista</button><button type="button" data-vista-jug="tarjetas" aria-pressed="${!l}">Tarjetas</button>`;
 }
-function renderList(){const q=$('search').value.trim().toLocaleLowerCase('es-MX');const rows=players.filter(p=>{const stOk=pasaFiltro(p);if(!stOk)return false;if(fCat&&p.category!==fCat)return false;if(q&&!`${p.code||''} ${nameOf(p)} ${p.category||''} ${p.player_position||''} ${p.jersey_number||''}`.toLocaleLowerCase('es-MX').includes(q))return false;return true;});pintaVistaToggle();const box=$('playerList');box.innerHTML='';$('empty').classList.toggle('hidden',rows.length>0);const NOTAS={review:{t:'Esto no es documentación faltante.',d:'Son Tanners cuyo <b>cobro</b> quedó sin configurar.'},nodocs:{t:'Expediente incompleto de verdad.',d:'Les falta al menos un documento del checklist: acta, CURP o constancia de estudios.'},beca:{t:'Tanners con beca o apoyo activo.',d:'Alguien más cubre parte o toda su cuota. Revisa que el patrocinio esté configurado.'},nocorreo:{t:'Sin correo de tutor.',d:'Sin correo no se les puede dar acceso al portal de familias ni mandarles su estado de cuenta.'},nofoto:{t:'Sin foto en el expediente.',d:'La foto se usa en la credencial y para pasar lista más rápido.'}};const nota=NOTAS[fStat];if(nota&&rows.length){const motivos=fStat==='review'?[...new Set(rows.map(p=>p.review_reason).filter(Boolean))]:[];const fuentes=fStat==='beca'?[...new Set(rows.map(p=>p.benefit_source).filter(Boolean))]:[];const extra=motivos.length?motivos:fuentes;const el=document.createElement('div');el.className='review-note';el.innerHTML=`<strong>${nota.t}</strong><span>${nota.d}${extra.length?' '+(fStat==='beca'?'Fuentes:':'Motivo'+(extra.length>1?'s':'')+':'):''}</span>`+(extra.length?`<ul>${extra.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:'');box.appendChild(el);}const ORDER=['Baby Tanner','Mini Baby Tanner','T8','T10','T12'];const groups={};rows.forEach(p=>{const k=p.category||'Sin categoría';(groups[k]=groups[k]||[]).push(p);});let cats=Object.keys(groups).sort((a,b)=>{const ia=ORDER.indexOf(a),ib=ORDER.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b);});cats.forEach(cat=>{const list=groups[cat].slice().sort((a,b)=>((parseInt(a.jersey_number,10)||999)-(parseInt(b.jersey_number,10)||999))||nameOf(a).localeCompare(nameOf(b)));const sec=document.createElement('section');sec.className='cat-section';const head=document.createElement('div');head.className='cat-head';head.innerHTML=`<h3>${esc(cat)} · ${list.length}</h3><button type="button" class="free-link" data-freecat="${esc(cat)}">Números libres</button>`;const grid=document.createElement('div');grid.className=vistaLista()?'jgrid jlista':'jgrid';list.forEach(p=>{const full=nameOf(p)||'Sin nombre',initials=full.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();const b=document.createElement('button');b.type='button';b.dataset.playerId=p.id;b.className=`jcard${p._photoUrl?' has-photo':''}${current?.player?.id===p.id?' selected':''}`;const review=p.needs_review;if(review&&p.review_reason)b.title=p.review_reason;if(vistaLista()){const av=avisosDe(p);b.classList.add('jrow');b.innerHTML=`<span class="jrow-num">${esc(p.jersey_number||'–')}</span><span class="jrow-foto">${p._photoUrl?`<img class="jcard-photo" loading="lazy" decoding="async" alt="" src="${esc(p._photoUrl)}">`:`<span class="jcard-initials">${esc(initials)}</span>`}</span><span class="jrow-txt"><span class="jcard-name">${esc(full)}</span><small${av.length?` class="falta"`:''}>${av.length?`${esc(av[0])}${av.length>1?` +${av.length-1}`:''}`:esc(p.player_position||'Por definir')}</small></span>${p.player_position?`<span class="jrow-pos" title="${esc(p.player_position)}">${esc(posCorta(p.player_position))}</span>`:''}${marcaDePublicidad(p)}<svg class="jrow-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;b.onclick=e=>{if(Date.now()-deslizado<350){e.preventDefault();return;}openProfile(p.id);};grid.appendChild(envuelveDeslizable(b,p));return;}b.innerHTML=`${p._photoUrl?`<img class="jcard-photo" loading="lazy" decoding="async" alt="" src="${esc(p._photoUrl)}">`:''}<span class="jcard-cat">${esc(cat)}</span><span class="jcard-num">#${esc(p.jersey_number||'—')}</span>${marcaDePublicidad(p)}${p._photoUrl?'':`<span class="jcard-initials">${esc(initials)}</span>`}<span class="jcard-name">${esc(full)}</span>`;b.onclick=()=>openProfile(p.id);grid.appendChild(b);});sec.appendChild(head);sec.appendChild(grid);box.appendChild(sec);});}
+function renderList(){const q=$('search').value.trim().toLocaleLowerCase('es-MX');const rows=players.filter(p=>{const stOk=pasaFiltro(p);if(!stOk)return false;if(fCat&&p.category!==fCat)return false;if(q&&!`${p.code||''} ${nameOf(p)} ${p.category||''} ${p.player_position||''} ${p.jersey_number||''}`.toLocaleLowerCase('es-MX').includes(q))return false;return true;});pintaVistaToggle();const box=$('playerList');box.innerHTML='';$('empty').classList.toggle('hidden',rows.length>0);const NOTAS={review:{t:'Esto no es documentación faltante.',d:'Son Tanners cuyo <b>cobro</b> quedó sin configurar.'},nodocs:{t:'Expediente incompleto de verdad.',d:'Les falta al menos un documento del checklist: acta, CURP o constancia de estudios.'},beca:{t:'Tanners con beca o apoyo activo.',d:'Alguien más cubre parte o toda su cuota. Revisa que el patrocinio esté configurado.'},nocorreo:{t:'Sin correo de tutor.',d:'Sin correo no se les puede dar acceso al portal de familias ni mandarles su estado de cuenta.'},nofoto:{t:'Sin foto en el expediente.',d:'La foto se usa en la credencial y para pasar lista más rápido.'}};const nota=NOTAS[fStat];if(nota&&rows.length){const motivos=fStat==='review'?[...new Set(rows.map(p=>p.review_reason).filter(Boolean))]:[];const fuentes=fStat==='beca'?[...new Set(rows.map(p=>p.benefit_source).filter(Boolean))]:[];const extra=motivos.length?motivos:fuentes;const el=document.createElement('div');el.className='review-note';el.innerHTML=`<strong>${nota.t}</strong><span>${nota.d}${extra.length?' '+(fStat==='beca'?'Fuentes:':'Motivo'+(extra.length>1?'s':'')+':'):''}</span>`+(extra.length?`<ul>${extra.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:'');box.appendChild(el);}const ORDER=['Baby Tanner','Mini Baby Tanner','T8','T10','T12'];const groups={};rows.forEach(p=>{const k=p.category||'Sin categoría';(groups[k]=groups[k]||[]).push(p);});let cats=Object.keys(groups).sort((a,b)=>{const ia=ORDER.indexOf(a),ib=ORDER.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b);});cats.forEach(cat=>{const list=groups[cat].slice().sort((a,b)=>((parseInt(a.jersey_number,10)||999)-(parseInt(b.jersey_number,10)||999))||nameOf(a).localeCompare(nameOf(b)));const sec=document.createElement('section');sec.className='cat-section';const head=document.createElement('div');head.className='cat-head';head.innerHTML=`<h3>${esc(cat)} · ${list.length}</h3><button type="button" class="cat-mas" data-catmas="${esc(cat)}" aria-haspopup="dialog" aria-label="Acciones de ${esc(cat)}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>`;const grid=document.createElement('div');grid.className=vistaLista()?'jgrid jlista':'jgrid';list.forEach(p=>{const full=nameOf(p)||'Sin nombre',initials=full.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();const b=document.createElement('button');b.type='button';b.dataset.playerId=p.id;b.className=`jcard${p._photoUrl?' has-photo':''}${current?.player?.id===p.id?' selected':''}`;const review=p.needs_review;if(review&&p.review_reason)b.title=p.review_reason;if(vistaLista()){const av=avisosDe(p);b.classList.add('jrow');b.innerHTML=`<span class="jrow-num">${esc(p.jersey_number||'–')}</span><span class="jrow-foto">${p._photoUrl?`<img class="jcard-photo" loading="lazy" decoding="async" alt="" src="${esc(p._photoUrl)}">`:`<span class="jcard-initials">${esc(initials)}</span>`}</span><span class="jrow-txt"><span class="jcard-name">${esc(full)}</span><small${av.length?` class="falta"`:''}>${av.length?`${esc(av[0])}${av.length>1?` +${av.length-1}`:''}`:esc(p.player_position||'Por definir')}</small></span>${p.player_position?`<span class="jrow-pos" title="${esc(p.player_position)}">${esc(posCorta(p.player_position))}</span>`:''}${marcaDePublicidad(p)}<svg class="jrow-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;b.onclick=e=>{if(Date.now()-deslizado<350){e.preventDefault();return;}openProfile(p.id);};grid.appendChild(envuelveDeslizable(b,p));return;}b.innerHTML=`${p._photoUrl?`<img class="jcard-photo" loading="lazy" decoding="async" alt="" src="${esc(p._photoUrl)}">`:''}<span class="jcard-cat">${esc(cat)}</span><span class="jcard-num">#${esc(p.jersey_number||'—')}</span>${marcaDePublicidad(p)}${p._photoUrl?'':`<span class="jcard-initials">${esc(initials)}</span>`}<span class="jcard-name">${esc(full)}</span>`;b.onclick=()=>openProfile(p.id);grid.appendChild(b);});sec.appendChild(head);sec.appendChild(grid);box.appendChild(sec);});}
 let photoRenderSeq=0;
 function legacyPhotoSource(value){const raw=String(value||'').trim();if(/^data:image\//i.test(raw)||/^https?:\/\//i.test(raw))return raw;return null;}
 function drawPhoto(box,src,alt){box.innerHTML='';const img=document.createElement('img');img.src=src;img.alt=alt;img.decoding='async';box.appendChild(img);}
@@ -480,7 +482,7 @@ function renderPrivacy(p){
     (canWrite?`<button type="button" class="profile-badge badge-action" id="consentToggle">${p.dataConsent&&p.imageConsent?'Editar permisos':'Registrar permisos'}</button>`:'')+
     `<div id="consentBox" class="consent-box hidden">
       <label class="check"><input type="checkbox" id="cData"${p.dataConsent?' checked':''}> Autoriza el tratamiento de sus datos</label>
-      <label class="check"><input type="checkbox" id="cImage"${p.imageConsent?' checked':''}> Autoriza el uso de su imagen en redes y publicidad</label>
+      <label class="check"><input type="checkbox" id="cImage"${p.imageConsent?' checked':''}> Autoriza el uso de su imagen en redes y publicidad, y su foto en la verificación de la Credencial Tanner</label>
       <label class="consent-ev">¿Con qué evidencia?<input id="cEvidence" maxlength="160" placeholder="Carta firmada en oficina, WhatsApp del tutor…"></label>
       <small class="consent-note">Queda registrado con tu nombre, la fecha y el aviso ${esc(AVISO_VIGENTE)}. Solo hace falta al autorizar.</small>
       <div class="consent-actions"><button type="button" class="primary mini" id="cSave">Guardar</button><button type="button" class="secondary mini" id="cCancel">Cancelar</button></div>
@@ -516,6 +518,12 @@ async function fetchMonthlyFee(playerId){
 // Solicitudes de beca que mandó la familia desde el portal. Si nadie las ve,
 // pedirlas no sirve de nada: aparecen aquí, junto a las becas, que es donde
 // Presidencia ya trabaja el tema.
+// Mismas 7 modalidades que ve la familia en el Portal (02/12/2026) — para
+// que Presidencia vea el nombre, no solo el motivo libre.
+const BECA_NOMBRES={'apoyo-de-ingreso':'Apoyo de Ingreso','beca-de-apoyo-familiar':'Beca de Apoyo Familiar',
+  'beca-academica':'Beca Académica','beca-deportiva':'Beca Deportiva','beca-tanner':'Beca Tanner',
+  'beca-lealtad-tanner':'Beca Lealtad Tanner','curtibrother':'Curtibrother'};
+const nombreBeca=slug=>BECA_NOMBRES[slug]||'Beca (solicitud anterior sin modalidad)';
 let benefitRequests=[];
 async function loadBenefitRequests(playerId){
   const box=$('benefitRequests');
@@ -528,27 +536,26 @@ async function loadBenefitRequests(playerId){
 function renderBenefitRequests(playerId){
   const box=$('benefitRequests');
   if(!box)return;
-  const pend=benefitRequests.filter(r=>r.status==='pending');
-  const ultima=benefitRequests.find(r=>r.status!=='pending');
-  if(!pend.length){
-    box.innerHTML=ultima
-      ? `<div class="ben-req" data-state="${esc(ultima.status)}"><div class="ben-req-head"><strong>${
-          ultima.status==='approved'?'Solicitud aprobada':'Solicitud no aprobada'}</strong><span>${
-          esc(fechaCorta(ultima.resolvedAt))}${ultima.resolvedBy?` · ${esc(ultima.resolvedBy)}`:''}</span></div>${
-          ultima.note?`<p>${esc(ultima.note)}</p>`:''}</div>`
-      : '';
-    return;
-  }
-  box.innerHTML=pend.map(r=>`<div class="ben-req" data-state="pending">
-    <div class="ben-req-head"><strong>Pidió beca</strong><span>${esc(fechaCorta(r.requestedAt))}${
-      r.guardian?` · ${esc(r.guardian)}`:''}</span></div>
-    <p>${esc(r.reason)}</p>
-    ${canStatus?`<div class="ben-req-actions">
-      <input class="ben-req-note" data-note="${esc(r.id)}" maxlength="300" placeholder="Nota para el expediente (opcional)">
-      <button type="button" class="secondary mini" data-approve="${esc(r.id)}">Aprobar</button>
-      <button type="button" class="secondary mini danger-mini" data-reject="${esc(r.id)}">No aprobar</button>
-    </div>`:'<p class="ben-gap">Presidencia la resuelve.</p>'}
-  </div>`).join('');
+  if(!benefitRequests.length){box.innerHTML='';return;}
+  // 02/12/2026: ahora puede haber varias solicitudes a la vez (una por
+  // modalidad), así que se muestran todas, no solo la pendiente + la última.
+  box.innerHTML=benefitRequests.map(r=>{
+    const pendiente=r.status==='pending';
+    const estado=pendiente?'Pidió':r.status==='approved'?'Aprobada':'No aprobada';
+    return `<div class="ben-req" data-state="${esc(r.status)}">
+      <div class="ben-req-head"><strong>${esc(estado)} ${esc(nombreBeca(r.programSlug))}</strong><span>${
+        esc(fechaCorta(pendiente?r.requestedAt:r.resolvedAt))}${r.guardian?` · ${esc(r.guardian)}`:''}${
+        !pendiente&&r.resolvedBy?` · ${esc(r.resolvedBy)}`:''}</span></div>
+      <p>${esc(r.reason)}</p>
+      ${r.nominationDetail?`<p class="ben-req-nom"><b>Quién la nominó:</b> ${esc(r.nominationDetail)}</p>`:''}
+      ${!pendiente&&r.note?`<p>${esc(r.note)}</p>`:''}
+      ${pendiente?(canStatus?`<div class="ben-req-actions">
+        <input class="ben-req-note" data-note="${esc(r.id)}" maxlength="300" placeholder="Nota para el expediente (opcional)">
+        <button type="button" class="secondary mini" data-approve="${esc(r.id)}">Aprobar</button>
+        <button type="button" class="secondary mini danger-mini" data-reject="${esc(r.id)}">No aprobar</button>
+      </div>`:'<p class="ben-gap">Presidencia la resuelve.</p>'):''}
+    </div>`;
+  }).join('');
   box.querySelectorAll('[data-approve],[data-reject]').forEach(btn=>btn.addEventListener('click',async()=>{
     const id=btn.dataset.approve||btn.dataset.reject;
     const status=btn.dataset.approve?'approved':'rejected';
@@ -867,7 +874,7 @@ loadCobertura();
 closeInlineEvaluation();if(next){await openProfile(next.id);openInlineEvaluation();const notice=$('profileEvalMessage');notice.textContent=`Evaluación guardada · Sigue ${nameOf(next)}`;notice.dataset.type='success';notice.classList.remove('hidden');}else msg('Evaluación guardada. Perfil Tanner actualizado.','success');}catch(error){box.textContent=friendly(error);box.classList.remove('hidden');btn.disabled=false;}}
 
 async function loadSports(playerId){const seq=++sportsSeq;setCardSports({},null);$('sportsLoading').textContent='Cargando lectura deportiva…';$('sportsLoading').classList.remove('hidden');$('sportsEmpty').classList.add('hidden');$('sportsContent').classList.add('hidden');try{const data=await rpc('v2_player_sports',{organization_id:ctx.organization_id,player_id:playerId});if(seq!==sportsSeq)return;renderSports(data);(window.__tannerAvisos=window.__tannerAvisos||{})['tanner-sports']={playerId,data};document.dispatchEvent(new CustomEvent('tanner-sports',{detail:{playerId,data}}));}catch(e){if(seq!==sportsSeq)return;$('sportsLoading').textContent='No pudimos cargar el perfil deportivo en este momento.';}}
-async function openProfile(id){msg();current=await rpc('v2_player_profile',{organization_id:ctx.organization_id,player_id:id});const p=current.player,g=(current.guardians||[]).find(x=>x.isPrimary)||(current.guardians||[])[0]||null;$('profileEmpty').classList.add('hidden');$('profileView').classList.remove('hidden');$('profilePanel').classList.add('open');$('profileName').textContent=[p.firstName,p.lastName].filter(Boolean).join(' ');$('profileMeta').textContent=`${p.code||'Sin código'} · ${p.status==='active'?'Activo':'Baja'}${p.category?` · ${p.category}`:''}`;fill(p,g,current.activeEnrollment);renderCardIdentity(p);renderStatusAction(p);renderOtherGuardians(current.guardians,g);renderPrivacy(p);renderEstadoDeCuenta(p);loadPagos(id);renderPhoto(p);renderList();closeInlineEvaluation();$('openEvaluation').classList.toggle('hidden',!puedeEvaluar);loadSports(id);loadBenefits(id);{const detail={playerId:id,player:p,guardians:current.guardians||[],organizationId:ctx.organization_id,canWrite,canMoney};window.__tannerAbierto=detail;document.dispatchEvent(new CustomEvent('tanner-profile-opened',{detail}));}}
+async function openProfile(id){msg();$('profileForm')?.classList.remove('con-cambios');current=await rpc('v2_player_profile',{organization_id:ctx.organization_id,player_id:id});const p=current.player,g=(current.guardians||[]).find(x=>x.isPrimary)||(current.guardians||[])[0]||null;$('profileEmpty').classList.add('hidden');$('profileView').classList.remove('hidden');$('profilePanel').classList.add('open');$('profileName').textContent=[p.firstName,p.lastName].filter(Boolean).join(' ');$('profileMeta').textContent=`${p.code||'Sin código'} · ${p.status==='active'?'Activo':'Baja'}${p.category?` · ${p.category}`:''}`;fill(p,g,current.activeEnrollment);renderCardIdentity(p);renderStatusAction(p);renderOtherGuardians(current.guardians,g);renderPrivacy(p);renderEstadoDeCuenta(p);loadPagos(id);renderPhoto(p);renderList();closeInlineEvaluation();$('openEvaluation').classList.toggle('hidden',!puedeEvaluar);loadSports(id);loadBenefits(id);{const detail={playerId:id,player:p,guardians:current.guardians||[],organizationId:ctx.organization_id,canWrite,canMoney};window.__tannerAbierto=detail;document.dispatchEvent(new CustomEvent('tanner-profile-opened',{detail}));}}
 /* Subir de categoría con número ocupado (Presidencia, 08/10/2026, opción A).
    Antes el guardado tronaba con "duplicate key" y el niño no se podía subir
    (caso real: Hugo Beltrán, Baby #14, a T10 donde el #14 es de Oscar). Ahora,
@@ -898,7 +905,10 @@ document.querySelector('[data-close-sch]')?.addEventListener('click',()=>$('scho
 $('scholarshipModal')?.addEventListener('click',e=>{if(e.target.id==='scholarshipModal')$('scholarshipModal').classList.add('hidden');});
 $('schExport')?.addEventListener('click',exportarBecasCsv);
 $('addBenefit')?.addEventListener('click',()=>{if(current?.player?.id)formBeca(current.player.id,null);});
-$('statusFilter').addEventListener('change',loadPlayers);$('search').addEventListener('input',renderList);$('profileForm').addEventListener('submit',save);boot().catch(e=>{$('deniedText').textContent=friendly(e);show('deniedView');});
+$('statusFilter').addEventListener('change',loadPlayers);$('search').addEventListener('input',renderList);$('profileForm').addEventListener('submit',save);
+/* "Guardar expediente" sólo flota cuando hay cambios sin guardar (01/12/2026).
+   Presidencia: "se queda pegado mientras bajamos, no se desplaza el botón". */
+['input','change'].forEach(ev=>$('profileForm').addEventListener(ev,e=>{if(e.target?.type!=='file')$('profileForm').classList.add('con-cambios');}));boot().catch(e=>{$('deniedText').textContent=friendly(e);show('deniedView');});
 
 
 /* La marca en la tarjeta es la POSITIVA, y es a propósito.
@@ -1217,8 +1227,13 @@ document.addEventListener('click',e=>{
   }
   const demo=e.target.closest?.('[data-demo]');
   if(demo){const k=demo.dataset.demo||'';fDemo=(k&&k===fDemo)?'':k;renderFiltros();renderList();return;}
+  const cm=e.target.closest?.('[data-catmas]');
+  if(cm){abreHojaCategoria(cm.dataset.catmas);return;}
+  if(e.target.closest?.('[data-cerrar-cathoja]')||e.target.id==='catHojaFondo'){cierraHojaCategoria();return;}
+  const cl=e.target.closest?.('.cred-link');
+  if(cl){cierraHojaCategoria();const cat=cl.dataset.credcat;descargaCredenciales(players.filter(p=>(p.category||'Sin categoría')===cat&&pasaFiltro(p)),'hoja',cl);return;}
   const fl=e.target.closest?.('.free-link');
-  if(fl){openFreeNums(fl.dataset.freecat);return;}
+  if(fl){cierraHojaCategoria();openFreeNums(fl.dataset.freecat);return;}
 });
 
 
@@ -1303,14 +1318,33 @@ function exportRosterCsv(){
   const a=document.createElement('a');a.href=url;a.download=`${ctx?.organization_slug||"club"}-jugadores-${today()}.csv`;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
+/* Acciones de la categoría (01/12/2026). Presidencia: "el UX UI de las
+   credenciales y los números libres está ogetazo". Antes eran dos ligas de
+   texto que con nombres largos ("BABY TANNER · 20") se partían en dos
+   renglones. Ahora un "···" abre una hoja estilo Apple con las dos acciones. */
+function abreHojaCategoria(cat){
+  let h=$('catHoja');
+  if(!h){document.body.insertAdjacentHTML('beforeend','<div id="catHojaFondo" class="ficha-hoja-fondo" hidden></div><section id="catHoja" class="ficha-hoja" role="dialog" aria-modal="true" aria-labelledby="catHojaTit" hidden><span class="ficha-hoja-grab" aria-hidden="true"></span><h3 id="catHojaTit" class="cat-hoja-tit"></h3><div id="catHojaBody" class="fm-grupo"></div><button type="button" class="ficha-mas-cerrar" data-cerrar-cathoja>Cerrar</button></section>');h=$('catHoja');}
+  const n=players.filter(p=>(p.category||'Sin categoría')===cat&&pasaFiltro(p)).length;
+  $('catHojaTit').textContent=cat;
+  $('catHojaBody').innerHTML=`<button type="button" class="ficha-mas-item cred-link" data-credcat="${esc(cat)}" data-fm-ico="credencial"><span class="fm-txt">Credenciales<small>${n} Tanner${n===1?'':'s'} · PDF para imprimir, 4 por hoja</small></span></button><button type="button" class="ficha-mas-item free-link" data-freecat="${esc(cat)}" data-fm-ico="dorsal"><span class="fm-txt">Números libres<small>Qué dorsales quedan del 1 al 30</small></span></button>`;
+  h.hidden=false;$('catHojaFondo').hidden=false;h.querySelector('.cred-link')?.focus({preventScroll:true});
+}
+function cierraHojaCategoria(){const h=$('catHoja');if(h)h.hidden=true;const f=$('catHojaFondo');if(f)f.hidden=true;}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('catHoja')&&!$('catHoja').hidden){cierraHojaCategoria();e.stopImmediatePropagation();}},true);
 function openFreeNums(cat){
   const modal=$('numPicker'),grid=$('numGrid');if(!modal||!grid){return;}
   const taken={};
-  (players||[]).forEach(p=>{if(p.category===cat){const n=parseInt(p.jersey_number,10);if(!isNaN(n))taken[n]=nameOf(p);}});
+  // Presidencia (01/12/2026): "déjalo libre si se fue o fue dado de baja". Sólo
+  // aparta número quien sigue en el club; quien está en pausa lo conserva
+  // porque va a regresar.
+  const seFue=p=>['withdrawn','inactive'].includes(String(p.status_value||p.status||''));
+  (players||[]).forEach(p=>{if(p.category===cat&&!seFue(p)){const n=parseInt(p.jersey_number,10);if(!isNaN(n))taken[n]=nameOf(p);}});
   $('numPickerCat').textContent=(cat||'').toUpperCase();
-  const t=$('numPickerTitle');if(t)t.textContent='Números de la categoría';
+  const libres=Array.from({length:30},(_,i)=>i+1).filter(n=>!taken[n]).length;
+  const t=$('numPickerTitle');if(t)t.textContent=`${libres} número${libres===1?'':'s'} libre${libres===1?'':'s'}`;
   let html='';
-  for(let n=1;n<=30;n++){const who=taken[n];if(who){const ini=who.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();html+=`<div class="num-cell taken" title="${esc(who)}">${n}<small>${esc(ini)}</small></div>`;}else{html+=`<div class="num-cell free">${n}</div>`;}}
+  for(let n=1;n<=30;n++){const who=taken[n];if(who){const ini=who.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();html+=`<div class="num-cell taken" title="${esc(who)}" aria-label="${n}, ${esc(who)}">${n}<small>${esc(ini)}</small></div>`;}else{html+=`<div class="num-cell free" aria-label="${n}, libre">${n}</div>`;}}
   grid.innerHTML=html;modal.classList.remove('hidden');
 }
 
@@ -1327,6 +1361,22 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeProfile();});
 // Reactivar revisa adeudo antes de dejar pasar (TC-001/TC-005: "liquidar
 // adeudo + nueva inscripción, salvo acuerdo de Presidencia"). Si debe algo,
 // solo Presidencia puede reactivar y tiene que explicar por qué.
+// Pausa Tanner (01/12/2026): "si se quieren suspender, que se pueda
+// suspender" — hasta 2 meses, $0, autoriza Dirección Deportiva o
+// Presidencia (private.command_pause_player ya lo exige del lado del
+// servidor; aquí solo se calcula la fecha para que se vea antes de confirmar).
+function fechaMasDosMeses(iso){
+  if(!iso)return '';
+  const d=new Date(`${iso}T12:00:00`);if(Number.isNaN(d.getTime()))return '';
+  d.setMonth(d.getMonth()+2);
+  return new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'long',year:'numeric'}).format(d);
+}
+function actualizaFechaPausa(){
+  const el=$('statusPausaFecha');if(!el)return;
+  const f=fechaMasDosMeses($('statusDate')?.value);
+  el.textContent=f?`Regresa antes del ${f} para no pagar inscripción.`:'';
+}
+$('statusDate')?.addEventListener('input',actualizaFechaPausa);
 let reactivaInfo=null;
 async function openStatusModal(forceMode){
   const p=current?.player;if(!p||!canWrite)return;
@@ -1337,6 +1387,9 @@ async function openStatusModal(forceMode){
   $('statusDate').value=today();
   $('statusReason').value='';
   $('statusReasonWrap').classList.toggle('hidden',!willWithdraw);
+  $('statusPausaWrap').classList.toggle('hidden',!willWithdraw);
+  $('statusPausa').checked=false;
+  actualizaFechaPausa();
   $('statusOverrideReason').value='';
   $('statusOverrideWrap').classList.add('hidden');
   $('statusReactivaInfo').classList.add('hidden');$('statusReactivaInfo').innerHTML='';
@@ -1359,9 +1412,16 @@ async function openStatusModal(forceMode){
 function pintaReactivaInfo(playerId){
   const box=$('statusReactivaInfo');if(!box)return;
   const deuda=Number(reactivaInfo?.balanceDue||0);
+  const enPausa=!!reactivaInfo?.isPauseActive;
   box.classList.toggle('con-adeudo',deuda>0);
-  if(deuda<=0){
-    box.innerHTML='<strong>Sin adeudo pendiente.</strong><span>Recuerda cobrar la inscripción vigente si no se ha pagado ya.</span>';
+  box.classList.toggle('en-pausa',deuda<=0&&enPausa);
+  if(deuda<=0&&enPausa){
+    const f=reactivaInfo?.pauseUntil?new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'long',year:'numeric'}).format(new Date(`${reactivaInfo.pauseUntil}T12:00:00`)):'';
+    box.innerHTML=`<strong>Viene de una Pausa Tanner vigente${f?` (hasta el ${esc(f)})`:''}.</strong><span>No se cobra inscripción.</span>`;
+    $('statusOverrideWrap').classList.add('hidden');
+  }else if(deuda<=0){
+    box.innerHTML='<strong>Sin adeudo pendiente.</strong><span>Cobra la inscripción vigente si no se ha pagado ya.</span>'+
+      `<button type="button" class="reactiva-accion" data-cobrar-ahora="${esc(playerId)}" data-que="inscripcion">Cobrar inscripción ahora</button>`;
     $('statusOverrideWrap').classList.add('hidden');
   }else{
     const puede=!!reactivaInfo?.isPresidency;
@@ -1380,11 +1440,12 @@ async function confirmStatusChange(){
   if(mode==='withdraw'){
     const reason=$('statusReason').value.trim();
     if(!reason){errBox.textContent='Escribe el motivo de la baja.';errBox.classList.remove('hidden');return;}
+    const esPausa=!!$('statusPausa')?.checked;
     btn.disabled=true;btn.textContent='Guardando…';
     try{
-      await rpc('v2_withdraw_player',{organization_id:ctx.organization_id,player_id:p.id,withdrawn_at:date,reason});
+      await rpc(esPausa?'v2_pause_player':'v2_withdraw_player',{organization_id:ctx.organization_id,player_id:p.id,withdrawn_at:date,reason});
       closeStatusModal();await loadPlayers();await loadBajasPendientes();await openProfile(p.id);
-      msg('Tanner dado de baja correctamente.','success');
+      msg(esPausa?`Pausa Tanner registrada. Regresa antes del ${fechaMasDosMeses(date)} para no pagar inscripción.`:'Tanner dado de baja correctamente.','success');
     }catch(err){errBox.textContent=friendly(err);errBox.classList.remove('hidden');}
     finally{btn.disabled=false;btn.textContent='Confirmar baja';}
   }else{
@@ -1401,9 +1462,10 @@ async function confirmStatusChange(){
 $('statusReactivaInfo')?.addEventListener('click',e=>{
   const t=e.target.closest('[data-cobrar-ahora]');if(!t)return;
   const p=current?.player;if(!p)return;
+  const preseleccion=t.dataset.que==='inscripcion'?'inscripcion':`reg:${p.id}`;
   closeStatusModal();
   abrirCobro({club:ctx.organization_name||'',rpc,org:ctx.organization_id,playerId:p.id,nombre:[p.firstName,p.lastName].filter(Boolean).join(' '),
-    nacimiento:p.birthDate,preseleccion:`reg:${p.id}`,quien:ctx.display_name||'',compartida:esCuentaCompartida(ctx),
+    nacimiento:p.birthDate,preseleccion,quien:ctx.display_name||'',compartida:esCuentaCompartida(ctx),
     foto:{bucket:p.photoBucket,path:p.photoPath,thumbPath:p.photoThumbPath}});
 });
 document.addEventListener('click',e=>{
@@ -1426,31 +1488,35 @@ document.addEventListener('click',e=>{
  * de QR que solo hacen falta si alguien toca el boton: quien entra a Jugadores
  * a revisar un pago no los descarga nunca.
  */
-$('credencialTanner')?.addEventListener('click',async()=>{
+$('credencialTanner')?.addEventListener('click',()=>{
   if(!current?.player)return;
-  const p=current.player,btn=$('credencialTanner');
-  btn.disabled=true;const antes=btn.textContent;btn.textContent='Generando…';
-  try{
-    const {renderWelcomeCard}=await import('/welcome-card.js');
-    // La foto ya esta firmada en la pantalla: se reusa en vez de pedir otra
-    // firma al Storage (docs/MEDIA_EGRESS_ARCHITECTURE.md).
-    const foto=document.querySelector('#profilePhoto img')?.src||p._photoUrl||null;
-    const {blob}=await renderWelcomeCard({
-      modo:'tanner',
-      firstName:p.firstName,lastName:p.lastName,category:p.category,code:p.code,
-      birthDate:p.birthDate,jerseyNumber:p.jerseyNumber,position:p.position,
-      dominantFoot:p.dominantFoot,school:p.school,bloodType:p.bloodType,
-      allergies:p.allergies,photoUrl:foto
-    });
-    const url=URL.createObjectURL(blob);
-    const a=document.createElement('a');
-    a.href=url;
-    a.download=`credencial-${(p.code||'tanner').toLowerCase()}.png`;
-    document.body.appendChild(a);a.click();a.remove();
-    // El objeto vive lo suficiente para que el navegador lo escriba a disco.
-    setTimeout(()=>URL.revokeObjectURL(url),30000);
-    msg('Credencial descargada. Trae su código QR: escanéalo y abre su expediente.','success');
-  }catch(err){
-    msg(`No se pudo generar la credencial: ${err.message||'intenta otra vez.'}`);
-  }finally{btn.disabled=false;btn.textContent=antes;}
+  const p=current.player;
+  // La foto ya está firmada en la pantalla: se reusa (docs/MEDIA_EGRESS_ARCHITECTURE.md).
+  const foto=document.querySelector('#profilePhoto img')?.src||p._photoUrl||null;
+  descargaCredenciales([{...p,_photoUrl:foto}],'individual',$('credencialTanner'));
 });
+
+/* ---------- Credencial Tanner en PDF (01/12/2026, h110) ----------
+ * Presidencia: "credenciales digitales de todos los jugadores... más vergas...
+ * para descargar en PDF y enseñar con código QR". El QR abre la verificación
+ * pública (/credencial/#código): dice si el Tanner está activo, y la foto
+ * sólo con permiso de imagen. Sólo los Tanners activos tienen credencial
+ * (vale mientras esté activo). Individual: tamaño credencial, frente y
+ * reverso. Categoría: hoja carta con 4 por hoja para recortar y doblar. */
+async function descargaCredenciales(lista,formato,btn){
+  const activos=(lista||[]).filter(p=>String(p.status_value||p.status||'active').toLowerCase()==='active');
+  if(!activos.length){msg('Sólo los Tanners activos tienen credencial.');return;}
+  const antes=btn?.textContent;if(btn){btn.disabled=true;btn.textContent='Generando…';}
+  try{
+    const tokens=await rpc('v2_credenciales',{organization_id:ctx.organization_id,players:activos.map(p=>p.id)});
+    const [{credencialesPdf,fotoParaPdf},{marcaDelClub}]=await Promise.all([import('/v2/credencial/pdf.js?v=20261201c'),import('/v2/cobro/recibo-pdf.js?v=20261113a')]);
+    const marca=await marcaDelClub();if(!marca.nombre)marca.nombre=nombreDelClub(ctx)||ctx.organization_name||'';
+    const datos=await Promise.all(activos.map(async p=>({...p,token:tokens?.[p.id]||null,foto:await fotoParaPdf(p._photoUrl)})));
+    const {doc,nombre}=await credencialesPdf(datos,{formato,marca});
+    doc.save(nombre);
+    msg(formato==='individual'?'Credencial lista. Su QR dice si está activo; la foto sólo sale en línea con permiso de imagen.':`${activos.length} credenciales listas: 4 por hoja, para recortar, doblar y enmicar.`,'success');
+  }catch(err){
+    msg(`No se pudo armar la credencial: ${err?.message||'intenta otra vez.'}`);
+  }finally{if(btn){btn.disabled=false;btn.textContent=antes;}}
+}
+

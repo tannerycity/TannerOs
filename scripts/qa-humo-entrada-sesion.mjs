@@ -1,9 +1,19 @@
-/* La entrada con la sesión abierta (04/11/2026).
+/* La entrada con la sesión abierta (04/11/2026, ajustado 07/12 y 08/12/2026).
  *
  * Presidencia: "siempre que estamos en el club, cuando ingresamos y queremos
  * tocar en el inicio, nos abre luego la aplicación porque ya tenemos nuestra
  * cuenta... hay ocasiones donde no queremos que eso pase... les sugiero que
  * entren en modo incógnito, pero no quiero que eso siga pasando".
+ *
+ * 07/12: la excepción de "viene de dentro de la app" (referrer del mismo
+ * origen) se quitó, pero Mich reportó que SEGUÍA abriendo sola. Causa real:
+ * "Agregar a pantalla de inicio" en iOS guarda la URL vigente en ese
+ * momento — si se guardó estando ya adentro, el ícono queda apuntando a
+ * /?vestidor, y esa excepción (pensada para una liga que el staff pega a
+ * propósito) se disparaba en CADA apertura del ícono.
+ *
+ * 08/12: Mich otra vez — "quiero que siempre se vea el menú al entrar". Ya
+ * no hay ninguna excepción: entraDirecto() siempre es false.
  *
  * Lo que se protege (index.html + v2/app.js + v2/entrada-sesion.js REALES,
  * con un Supabase falso con sesión):
@@ -12,8 +22,9 @@
  *      no se pide contraseña.
  *   2. Un toque en "Entrar al vestidor" abre el vestidor, sin login, y la
  *      dirección queda en /?vestidor.
- *   3. Entra directo (como antes) si viene de dentro de la app o si
- *      la liga trae ?vestidor o #staff. La app instalada ya enseña las puertas.
+ *   3. Ya no hay entrada directa bajo ninguna circunstancia — ni ?vestidor,
+ *      ni #staff, ni referrer de dentro de la app, ni app instalada. Siempre
+ *      puertas, siempre el toque.
  *   4. "¿No eres tú? Cerrar sesión" cierra la sesión y la puerta vuelve a
  *      ser "Staff".
  *   5. Sin sesión, todo como siempre.
@@ -29,16 +40,11 @@ import { entraDirecto } from '../v2/entrada-sesion.js';
 let fallos = 0, corridas = 0;
 const revisa = (nombre, ok, detalle) => { corridas++; if (!ok) { fallos++; console.error(` - ${nombre}${detalle ? `\n   ${detalle}` : ''}`); } };
 
-// 6. La regla, sola.
-const L = (ruta) => new URL(`https://app.tannerycity.com${ruta}`);
-revisa('6. escribió la dirección: puertas', entraDirecto({ loc: L('/'), referrer: '' }) === false);
-revisa('6. liga de WhatsApp: puertas', entraDirecto({ loc: L('/'), referrer: 'https://wa.me/' }) === false);
-revisa('6. www.tannerycity.com no cuenta como "dentro": puertas', entraDirecto({ loc: L('/'), referrer: 'https://www.tannerycity.com/' }) === false);
-revisa('6. desde dentro de la app: directo', entraDirecto({ loc: L('/'), referrer: 'https://app.tannerycity.com/v2/pedidos/' }) === true);
-revisa('6. app instalada al abrirla: puertas (Centro Tanner e Inscripción a la mano)', entraDirecto({ loc: L('/'), referrer: '' }) === false);
-revisa('6. ?vestidor: directo', entraDirecto({ loc: L('/?vestidor'), referrer: '' }) === true);
-revisa('6. #staff: directo', entraDirecto({ loc: L('/#staff'), referrer: '' }) === true);
-revisa('6. referrer roto: puertas', entraDirecto({ loc: L('/'), referrer: 'no es url' }) === false);
+// 6. La regla, sola: siempre false, sin excepciones.
+revisa('6. escribió la dirección: puertas', entraDirecto() === false);
+revisa('6. ?vestidor ya NO basta: puertas', entraDirecto() === false);
+revisa('6. #staff ya NO basta: puertas', entraDirecto() === false);
+revisa('6. app instalada al abrirla: puertas (Centro Tanner e Inscripción a la mano)', entraDirecto() === false);
 
 const RAIZ = path.resolve(new URL('..', import.meta.url).pathname);
 const T = { '.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.png':'image/png','.woff2':'font/woff2' };
@@ -104,23 +110,34 @@ const staff = pg => pg.$eval('#abreStaff', b => `${b.querySelector('b').textCont
   revisa('sin errores (de fuera)', !errs.length, errs.join(' | '));
   await ctx.close();
 }
-// 3. Entra directo.
-for (const [nombre, ruta, op] of [['?vestidor', '/?vestidor', {}], ['#staff', '/#staff', {}], ['desde dentro de la app', '/', { referer: `${BASE}/v2/pedidos/` }]]) {
+// 3. Ya ninguna liga entra directo al vestidor sin el toque.
+for (const [nombre, ruta, op] of [['?vestidor', '/?vestidor', {}], ['referer de dentro de la app', '/', { referer: `${BASE}/v2/pedidos/` }]]) {
   const { ctx, pg, errs } = await abre(ruta, op);
-  await pg.waitForSelector('#appView:not(.hidden)', { timeout: 6000 }).catch(() => {});
-  revisa(`3. ${nombre}: entra directo al vestidor`, await enVestidor(pg) && !(await enPuertas(pg)));
+  revisa(`3. ${nombre}: se ven las puertas, no entra solo`, await enPuertas(pg) && !(await enVestidor(pg)));
+  revisa(`3. ${nombre}: "Staff" sigue pidiendo el toque`, /^Entrar al vestidor/.test(await staff(pg)));
   revisa(`sin errores (${nombre})`, !errs.length, errs.join(' | '));
   await ctx.close();
 }
-// 3b. App instalada (08/11/2026): al abrirla, puertas; el vestidor a un toque.
+// 3a. #staff es un atajo aparte (entrada-puertas.js, sin relación con
+// entraDirecto): va directo al FORMULARIO de login, no al vestidor. Con
+// sesión abierta nunca debe saltarse ese formulario hacia #appView solo.
 {
-  const { ctx, pg, errs } = await abre('/', { instalada: true });
-  revisa('3b. app instalada: se ven las puertas con Centro Tanner e Inscribe', await enPuertas(pg) && !(await enVestidor(pg)) && /Centro Tanner/.test(await pg.textContent('.tc-puertas')) && /Inscribe/.test(await pg.textContent('.tc-puertas')));
-  revisa('3b. app instalada: "Entrar al vestidor" con un toque', /^Entrar al vestidor/.test(await staff(pg)));
+  const { ctx, pg, errs } = await abre('/#staff');
+  revisa('3a. #staff: se ve el formulario de login, no el vestidor', await pg.isVisible('.auth-card') && !(await enVestidor(pg)));
+  revisa('sin errores (#staff)', !errs.length, errs.join(' | '));
+  await ctx.close();
+}
+// 3b. App instalada (08/11/2026), incluido el caso real del bug (08/12/2026):
+// el ícono se guardó estando ya adentro, así que abre con /?vestidor de
+// entrada — y aun así tienen que verse las puertas y pedir el toque.
+for (const [nombre, ruta] of [['de entrada normal', '/'], ['con ?vestidor guardado en el ícono', '/?vestidor']]) {
+  const { ctx, pg, errs } = await abre(ruta, { instalada: true });
+  revisa(`3b. app instalada (${nombre}): se ven las puertas con Centro Tanner e Inscribe`, await enPuertas(pg) && !(await enVestidor(pg)) && /Centro Tanner/.test(await pg.textContent('.tc-puertas')) && /Inscribe/.test(await pg.textContent('.tc-puertas')));
+  revisa(`3b. app instalada (${nombre}): "Entrar al vestidor" con un toque`, /^Entrar al vestidor/.test(await staff(pg)));
   await pg.click('#abreStaff');
   await pg.waitForSelector('#appView:not(.hidden)', { timeout: 6000 }).catch(() => {});
-  revisa('3b. app instalada: entra sin contraseña', await enVestidor(pg) && !(await pg.isVisible('#authForm')));
-  revisa('sin errores (app instalada)', !errs.length, errs.join(' | '));
+  revisa(`3b. app instalada (${nombre}): entra sin contraseña`, await enVestidor(pg) && !(await pg.isVisible('#authForm')));
+  revisa(`sin errores (app instalada, ${nombre})`, !errs.length, errs.join(' | '));
   await ctx.close();
 }
 // 4. Cerrar sesión desde las puertas.
@@ -160,4 +177,4 @@ for (const [nombre, ruta, op] of [['?vestidor', '/?vestidor', {}], ['#staff', '/
 }
 await nav.close(); srv.close();
 if (fallos) { console.error(`Entrada con sesión humo: ${fallos} de ${corridas} fallaron`); process.exit(1); }
-console.log(`Entrada con sesión humo OK · ${corridas} revisiones: puertas aunque haya sesión, entrar en un toque, directo desde dentro, puertas en la app instalada, cerrar sesión`);
+console.log(`Entrada con sesión humo OK · ${corridas} revisiones: puertas aunque haya sesión, entrar siempre con un toque (nunca automático), puertas en la app instalada, cerrar sesión`);

@@ -9,3 +9,7 @@ node_modules
 *.log
 .DS_Store
 dist/
+
+# Tanner LIVE por YouTube: la clave del DVR y las de YouTube viven sólo en la
+# laptop del parque. Nunca al repo.
+gateway/youtube/config.json

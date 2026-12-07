@@ -152,13 +152,15 @@ async function seccion(p, k) {
   const visor = await p.evaluate(() => { const i = document.getElementById('fichaVisorImg'), b = document.querySelector('#photoBox img');
     return { abierto: !document.getElementById('fichaFotoVisor').hidden, misma: !!i && !!b && i.src === b.src, ajuste: i && getComputedStyle(i).objectFit, carta: !document.getElementById('tannerCard') || getComputedStyle(document.getElementById('tannerCard')).display === 'none' || document.getElementById('tannerCard').offsetParent === null }; });
   revisa('[foto] tocar la foto la abre en grande (la original, sin recortar)', visor.abierto && visor.misma && visor.ajuste === 'contain', JSON.stringify(visor));
-  revisa('[foto] el visor trae "Guardar foto" y la Carta a un toque', await visible(p, '[data-visor-guardar]') && await visible(p, '[data-visor-carta]'));
+  revisa('[foto] el visor trae "Guardar foto" y ya no la Carta Tanner', await visible(p, '[data-visor-guardar]') && !(await p.$('[data-visor-carta]')));
   await p.keyboard.press('Escape');
   revisa('[foto] Escape cierra la foto', await p.isHidden('#fichaFotoVisor'));
-  await p.click('#fichaAvatar'); await p.click('[data-visor-carta]');
-  revisa('[pres] desde la foto se abre la Carta Tanner', await visible(p, '#tannerCard'));
+  // Sin Carta Tanner (01/12/2026): la Credencial la reemplaza.
+  await p.click('[data-ficha-mas]');
+  const mas = await p.textContent('#fichaMasBody');
+  revisa('[pres] "Más" ya no trae "Ver Carta Tanner", sí "Credencial"', !/Carta Tanner/.test(mas) && /Credencial/.test(mas), mas.replace(/\s+/g, ' '));
   await p.keyboard.press('Escape');
-  revisa('[pres] Escape cierra la carta', await p.isHidden('#tannerCard'));
+  revisa('[pres] la Carta no aparece por ningún lado', await p.isHidden('#tannerCard'));
   // Fase B estilo Apple: sin pestañas; una lista de secciones con su dato ya escrito.
   const filas = await p.$$eval('#fichaTabs .ficha-seccion', b => b.map(x => x.innerText.replace(/\s+/g, ' ').trim()));
   revisa('[apple B] la ficha abre en el inicio, con la lista de secciones', !(await p.isVisible('#fichaBarra')) && filas.length === 4, JSON.stringify(filas));
@@ -232,6 +234,13 @@ async function seccion(p, k) {
   revisa('[familia] aquí sí está el formulario del tutor', await visible(p, '#guardianName') && await p.isHidden('#firstName'));
   await seccion(p, 'expediente');
   revisa('[expediente] datos y documentos', await visible(p, '#firstName') && await visible(p, '#documentChecklist'));
+  // "Se queda pegado mientras bajamos" (01/12/2026): sin cambios, el botón va al
+  // final del formulario; sólo flota abajo cuando hay algo sin guardar.
+  const pos = () => p.evaluate(() => getComputedStyle(document.querySelector('#profileForm .profile-actions')).position);
+  revisa('[guardar] sin cambios, "Guardar expediente" no flota', await pos() === 'static', await pos());
+  await p.fill('#notes', 'Nota de prueba');
+  revisa('[guardar] con cambios sin guardar, sí flota abajo', await pos() === 'sticky', await pos());
+  await p.evaluate(() => { document.getElementById('profileForm').classList.remove('con-cambios'); document.getElementById('notes').value = ''; });
   const docs = await texto(p, '#docsProgreso');
   revisa('[docs] 2 de 3 entregados', /2 de 3 entregados/.test(docs), docs);
   const dwa = await p.getAttribute('#docsProgreso .docs-wa', 'href');

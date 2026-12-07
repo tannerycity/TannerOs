@@ -84,6 +84,15 @@ a{color:inherit}
 .ct-updated{margin-top:26px;font-size:12.5px;color:var(--ct-muted);text-align:center}
 .ct-updated a{color:var(--ct-teal);font-weight:700;text-decoration:none}
 
+/* 06/12/2026, Mich: "circulitos hasta abajo... no que formen una credencial,
+   un circulito abajito" — una sola fila horizontal, siempre visible al pie
+   de cualquier pantalla de Centro Tanner (vive fuera de #ctContent). */
+.ct-footer{margin-top:34px;padding:0 0 28px}
+.ct-social{display:flex;justify-content:center;gap:14px}
+.ct-social-dot{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--ct-card);border:1px solid var(--ct-line);color:var(--ct-teal);text-decoration:none;transition:transform .12s,background .12s}
+.ct-social-dot:hover{background:var(--ct-ivory);transform:translateY(-2px)}
+.ct-social-dot .tos-icon{width:19px;height:19px}
+
 .ct-breadcrumb{font-size:12.5px;color:var(--ct-muted);margin:22px 0 8px}
 .ct-breadcrumb a{color:var(--ct-teal);text-decoration:none;font-weight:600}
 

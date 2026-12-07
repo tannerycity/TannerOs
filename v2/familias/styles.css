@@ -471,7 +471,11 @@ a.fam-btn{display:flex;align-items:center;justify-content:center;text-decoration
 .fam-semana-busca{margin:10px 0 0;font-size:14px}
 .fam-semana-casa{margin:6px 0 0;font-size:12.5px}
 
-/* Pagar con tarjeta (h110). */
+/* "Ver recibo" en cada pago (02/12/2026). */
+.fam-mov .fam-recibo{display:inline-flex;align-items:center;margin-top:6px;padding:5px 10px;border:1px solid #dfe7e5;border-radius:999px;background:#fff;color:#087d8e;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.fam-mov .fam-recibo:disabled{opacity:.6}
+
+/* Pagar con tarjeta (h112). */
 .fam-pago-linea{display:grid;gap:8px;margin-bottom:6px}
 .fam-pago-linea .fam-btn{width:100%;margin:0}
 .fam-pago-linea .fam-hint{display:block;margin-top:2px}

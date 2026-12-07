@@ -1,27 +1,26 @@
-/* La entrada con la sesión abierta (04/11/2026).
+/* La entrada con la sesión abierta (04/11/2026, ajustado 07/12 y 08/12/2026).
 
    Presidencia: "siempre que estamos en el club, cuando ingresamos y queremos
    tocar en el inicio, nos abre luego la aplicación porque ya tenemos nuestra
    cuenta... hay ocasiones donde no queremos que eso pase... les sugiero que
    entren en modo incógnito, pero no quiero que eso siga pasando".
 
-   Regla: la portada pública (las puertas) se ve SIEMPRE que alguien llega de
-   fuera: escribió app.tannerycity.com, abrió una liga de WhatsApp o de otro
-   sitio. Con la sesión abierta, la puerta "Staff" dice "Entrar al vestidor" y
-   entra con un toque, sin contraseña.
+   07/12: seguía pasando por la excepción de "viene de dentro de la app"
+   (referrer del mismo origen) — se quitó, pero Mich reportó que SEGUÍA
+   abriendo sola. Causa real: "Agregar a pantalla de inicio" en iOS guarda
+   como accesos directos la URL que estaba vigente en ese momento — si se
+   guardó estando ya adentro, el ícono queda apuntando a /?vestidor, y esa
+   excepción (pensada para una liga que el staff pega a propósito) se
+   disparaba en CADA apertura del ícono, siempre, sin ninguna acción nueva
+   del usuario.
 
-   Entra directo al vestidor (como antes) sólo si:
-     - viene de dentro de la app (el "Inicio" del menú, el logo, "‹ regresar"),
-     - la liga lo pide: ?vestidor o #staff (lo que el staff guarda en favoritos).
-   App instalada (08/11/2026): Presidencia, "cuando inicia sesión te abre la
-   sesión, no puedes coger Centro Tanner ni Inscripción". Ya no es excepción:
-   al abrirla también se ven las puertas; "Entrar al vestidor" es un toque.
-   Sin dependencias: se prueba sola (scripts/qa-entrada-sesion.mjs). */
+   08/12: Mich, otra vez — "quiero que siempre se vea el menú al entrar".
+   Ya no hay NINGUNA excepción: entraDirecto() siempre es false. Entrar al
+   vestidor es siempre, sin excepción, un toque explícito en "Entrar al
+   vestidor" — nunca automático, venga de donde venga la liga.
+   Sin dependencias: se prueba sola (scripts/qa-humo-entrada-sesion.mjs). */
 
-export function entraDirecto({ loc = globalThis.location, referrer = globalThis.document?.referrer || '' } = {}) {
-  const p = new URLSearchParams(loc?.search || '');
-  if (p.has('vestidor') || loc?.hash === '#staff' || p.has('staff')) return true;
-  try { if (referrer && new URL(referrer).origin === loc.origin) return true; } catch { /* referrer raro: como si viniera de fuera */ }
+export function entraDirecto() {
   return false;
 }
 

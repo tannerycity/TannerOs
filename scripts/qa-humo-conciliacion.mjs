@@ -119,6 +119,9 @@ async function corre(rol) {
         // De qué es cada pago (h92): el pedido de Lucas trae sus prendas; los demás, nada.
         if(name==='v2_payment_details') return Object.fromEntries((params.payment_ids||[]).map(id => [id, (BANDEJA.rows||[]).find(r => r.paymentId===id)?.playerName==='Lucas Exacto'
           ? ['Kit Dúo: Short (T. 16)', 'Kit Dúo: Jersey "Pink Cantera" (T. 16)', 'Kit Dúo: Jersey "Black Edition" (T. 16)', 'Medias (T. 16)', 'Mochila'] : []]));
+        // h111: el recibo con el folio del cobro y el teléfono del tutor que paga.
+        if(name==='v2_payment_receipt') return { folio:'C-0071', fecha:'2026-09-22', tanners:['Iker Flores'], lineas:[{label:'Mensualidad sep', amount:800}],
+          metodos:[{method:'transfer', amount:800}], total:800, cobro:'Zul', referencia:'BBVA-1120', tutor:'Juan Flores', telefono:'4771234567' };
         if(name==='v2_reconcile_payment') return { status:'approved', allocationsReversed:0, selfApproved:false };
         if(name==='v2_resubmit_payment') return true;
         if(name==='v2_edit_payment') return { ok:true, date:params.payment_date, method:params.method, lateFeesWaived:0, lateFeesAmount:0 };
@@ -268,7 +271,16 @@ async function corre(rol) {
     // El recibo de un pago anterior (13/11/2026): se descarga un PDF de verdad.
     const [bajada] = await Promise.all([pagina.waitForEvent('download', { timeout: 15000 }), pagina.click('#ccHoja [data-cc-op="recibo-descargar"]')]);
     const ruta = await bajada.path(), pdf = ruta ? fs.readFileSync(ruta) : Buffer.alloc(0);
-    revisa(`[${rol}] "Descargar recibo" de un pago anterior baja un PDF con su nombre`, /^Recibo-P-[A-Z0-9]{1,6}-Iker-Flores\.pdf$/.test(bajada.suggestedFilename()) && pdf.subarray(0, 5).toString() === '%PDF-', bajada.suggestedFilename());
+    // h111 (03/12/2026): "el folio sí debería de ser el mismo": el del cobro (C-0071), no uno inventado.
+    revisa(`[${rol}] "Descargar recibo" de un pago anterior lleva el folio del cobro`, bajada.suggestedFilename() === 'Recibo-C-0071-Iker-Flores.pdf' && pdf.subarray(0, 5).toString() === '%PDF-', bajada.suggestedFilename());
+    // "El recibo de un pago anterior sigue sin número": ahora va al tutor que paga.
+    await pagina.evaluate(() => { window.__abierto = ''; window.open = () => ({ location: { set href(v) { window.__abierto = v; } }, close() {} }); });
+    await pagina.click('.concilia-card:has-text("Iker Flores") [data-mas]');
+    await pagina.waitForSelector('#ccHoja .cc-acc-sheet', { timeout: 4000 });
+    await pagina.click('#ccHoja [data-cc-op="recibo-enviar"]');
+    await pagina.waitForFunction(() => /wa\.me/.test(window.__abierto || ''), null, { timeout: 8000 }).catch(() => {});
+    const waPrev = await pagina.evaluate(() => decodeURIComponent(window.__abierto || ''));
+    revisa(`[${rol}] "Enviar recibo" de un pago anterior abre el chat del tutor, con el folio y la liga a su portal`, waPrev.startsWith('https://wa.me/524771234567?text=') && /Hola Juan/.test(waPrev) && /folio C-0071/.test(waPrev) && /\/familias$/.test(waPrev), waPrev.slice(0, 160));
     await pagina.click('.concilia-card:has-text("Iker Flores") [data-mas]');
     await pagina.waitForSelector('#ccHoja .cc-acc-sheet', { timeout: 4000 });
     await pagina.click('#ccHoja [data-cc-op="editar"]');

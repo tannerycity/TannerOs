@@ -66,7 +66,7 @@ demo (con datos / recién dado de alta). Sin contraseña.
 
 ## pago-en-linea
 
-Pago en línea con Mercado Pago (h50 tienda, h110 todo). Tres puertas:
+Pago en línea con Mercado Pago (h50 tienda, h112 todo). Tres puertas:
 
 - `crear` · la tienda pública, con pedido + folio.
 - `portal` · el portal de familias, **con la sesión de la familia**: sin folio
@@ -77,7 +77,7 @@ Pago en línea con Mercado Pago (h50 tienda, h110 todo). Tres puertas:
 - `?aviso=mp` · Mercado Pago avisa cuando un pago cambia.
 
 La comisión la absorbe el club: la familia paga exactamente lo que debe. La
-base está en `supabase/pendientes/h110_pago_en_linea_todo.sql` (borrador, no
+base está en `supabase/pendientes/h112_pago_en_linea_todo.sql` (borrador, no
 aplicada: reemplaza a h50).
 
 - **Se despliega sin verificar JWT** (`--no-verify-jwt`): el aviso de Mercado

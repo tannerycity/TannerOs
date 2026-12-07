@@ -203,8 +203,8 @@ function pintaAvatar(){
   // opción de cambiar la fotografía": vivía dentro de "Más". Quien puede
   // cambiarla ve una cámara sobre la foto; un toque y ahí está "Cambiar foto".
   const cambia=puedeCambiarFoto();
-  btn.innerHTML=(img?.src?`<img src="${esc(img.src)}" alt="">`:`<span>${esc(ini)}</span>`)+`<i aria-hidden="true">${svg(cambia?'camara':img?.src?'lupa':'carta',13)}</i>`;
-  btn.setAttribute('aria-label',cambia?(img?.src?'Ver o cambiar la foto':'Agregar foto'):img?.src?'Ver la foto en grande':'Abrir Carta Tanner');
+  btn.innerHTML=(img?.src?`<img src="${esc(img.src)}" alt="">`:`<span>${esc(ini)}</span>`)+`<i aria-hidden="true">${(cambia||img?.src)?svg(cambia?'camara':'lupa',13):''}</i>`;
+  btn.setAttribute('aria-label',cambia?(img?.src?'Ver o cambiar la foto':'Agregar foto'):img?.src?'Ver la foto en grande':'Sin foto');
 }
 function pintaChips(){
   const box=$('fichaChips');if(!box||!F)return;
@@ -248,18 +248,17 @@ function pintaAcciones(){
 function fotoGrande(){const img=$('photoBox')?.querySelector('img');return img?.src?img:null;}
 function nombreDeArchivo(){return `${[F?.player?.firstName,F?.player?.lastName].filter(Boolean).join(' ').trim()||'Tanner'}.jpg`.replace(/[\\/:*?"<>|]+/g,'');}
 function abrirFoto(){
-  const img=fotoGrande();if(!img){abrirCarta();return;}
+  const img=fotoGrande();if(!img)return;
   let v=$('fichaFotoVisor');
   if(!v){
     document.body.insertAdjacentHTML('beforeend',`<div id="fichaFotoVisor" class="ficha-visor" role="dialog" aria-modal="true" aria-label="Foto del Tanner" hidden>
       <button type="button" class="ficha-visor-cerrar" data-visor-cerrar aria-label="Cerrar">${svg('x',18)}</button>
       <img id="fichaVisorImg" alt="">
-      <div class="ficha-visor-acciones"><button type="button" class="ficha-visor-btn principal" data-visor-cambiar hidden>Cambiar foto</button><button type="button" class="ficha-visor-btn" data-visor-guardar>Guardar foto</button><button type="button" class="ficha-visor-btn" data-visor-carta>Ver Carta Tanner</button></div>
+      <div class="ficha-visor-acciones"><button type="button" class="ficha-visor-btn principal" data-visor-cambiar hidden>Cambiar foto</button><button type="button" class="ficha-visor-btn" data-visor-guardar>Guardar foto</button></div>
       <p id="fichaVisorNota" class="ficha-visor-nota" hidden></p></div>`);
     v=$('fichaFotoVisor');
     v.addEventListener('click',async e=>{
       if(e.target===v||e.target.closest('[data-visor-cerrar]')){cerrarFoto();return;}
-      if(e.target.closest('[data-visor-carta]')){cerrarFoto();abrirCarta();return;}
       if(e.target.closest('[data-visor-cambiar]')){cerrarFoto();irACambiarFoto();return;}
       if(e.target.closest('[data-visor-guardar]'))await guardarFoto(e.target.closest('[data-visor-guardar]'));
     });
@@ -293,13 +292,28 @@ function cerrarCarta(){vista()?.classList.remove('ficha-carta');const f=$('ficha
 function asegurarMas(){
   if($('fichaMas'))return;
   const panel=$('profilePanel')||document.body;
-  panel.insertAdjacentHTML('beforeend','<div id="fichaMasFondo" class="ficha-hoja-fondo" hidden></div><section id="fichaMas" class="ficha-hoja" role="dialog" aria-modal="true" aria-label="Más acciones" hidden><span class="ficha-hoja-grab" aria-hidden="true"></span><div id="fichaMasBody" class="ficha-mas-lista"></div><button type="button" class="ficha-mas-cerrar" data-ficha-cerrar-mas>Cerrar</button></section>');
+  // Estilo Apple (01/12/2026, Presidencia: "el UX UI está ogetazo"): ya no es
+  // una lista plana. Tres grupos con icono: lo del Tanner, el dinero (sólo a
+  // quien lo maneja) y "Dar de baja" solo y hasta abajo. Los botones de
+  // siempre se MUEVEN aquí (no se copian): conservan sus eventos.
+  panel.insertAdjacentHTML('beforeend','<div id="fichaMasFondo" class="ficha-hoja-fondo" hidden></div><section id="fichaMas" class="ficha-hoja" role="dialog" aria-modal="true" aria-label="Más acciones" hidden><span class="ficha-hoja-grab" aria-hidden="true"></span><div id="fichaMasBody" class="ficha-mas-lista"><div class="fm-grupo" data-fm="tanner"></div><div class="fm-grupo" data-fm="dinero" hidden></div><div class="fm-grupo fm-peligro" data-fm="peligro"></div></div><button type="button" class="ficha-mas-cerrar" data-ficha-cerrar-mas>Cerrar</button></section>');
+  const g=k=>document.querySelector(`#fichaMasBody [data-fm="${k}"]`);
   const viejas=document.querySelector('.profile-quick-actions');
-  const body=$('fichaMasBody');
-  body.insertAdjacentHTML('beforeend','<button type="button" class="ficha-mas-item" data-ficha-carta>Ver Carta Tanner</button><button type="button" class="ficha-mas-item" data-ficha-foto>Cambiar foto</button>');
-  if(viejas){viejas.classList.add('ficha-mas-viejas');body.appendChild(viejas);}
+  const mueve=(el,grupo,ico)=>{if(!el)return;el.classList.add('ficha-mas-item');el.dataset.fmIco=ico;g(grupo).appendChild(el);};
+  mueve(viejas?.querySelector('#credencialTanner'),'tanner','credencial');
+  g('tanner').insertAdjacentHTML('beforeend','<button type="button" class="ficha-mas-item" data-ficha-foto data-fm-ico="foto">Cambiar foto</button>');
+  mueve(viejas?.querySelector('a[href="#profileForm"]'),'tanner','editar');
+  mueve(viejas?.querySelector('a[href="#sportsSnapshot"]'),'tanner','rendimiento');
+  mueve(viejas?.querySelector('#toggleStatusBtn'),'peligro','baja');
+  mueve(viejas?.querySelector('#withdrawInactiveBtn'),'peligro','baja');
+  // Lo que quede (si algún día se agrega un botón) no se pierde.
+  // ("Estado de cuenta" se queda escondido: es el mismo que "Ver su cuenta en Taquilla".)
+  if(viejas)[...viejas.children].filter(el=>el.id!=='verEstadoCuenta').forEach(el=>mueve(el,'tanner','mas'));
+  viejas?.classList.add('ficha-mas-viejas');
   $('fichaMasFondo').addEventListener('click',cerrarMas);
 }
+// Un grupo sin nada visible no deja su caja vacía.
+function ajustaGrupos(){document.querySelectorAll('#fichaMasBody .fm-grupo').forEach(gr=>{gr.hidden=![...gr.children].some(el=>!el.hidden&&!el.classList.contains('hidden'));});}
 function abrirMas(){
   asegurarMas();
   const foto=document.querySelector('[data-ficha-foto]');
@@ -307,8 +321,9 @@ function abrirMas(){
   // Separación total: el único puente al dinero, sólo para quien lo maneja.
   document.querySelectorAll('#fichaMasBody .ficha-mas-dinero').forEach(el=>el.remove());
   if(F?.canMoney){
-    $('fichaMasBody').insertAdjacentHTML('afterbegin',`<a class="ficha-mas-item ficha-mas-dinero" href="/tanner/?id=${encodeURIComponent(F.playerId)}">Ver su cuenta en Taquilla</a><button type="button" class="ficha-mas-item ficha-mas-dinero" data-ficha-ir="apoyos">Beca y apoyos</button>`);
+    document.querySelector('#fichaMasBody [data-fm="dinero"]').insertAdjacentHTML('afterbegin',`<a class="ficha-mas-item ficha-mas-dinero" data-fm-ico="cuenta" href="/tanner/?id=${encodeURIComponent(F.playerId)}">Ver su cuenta en Taquilla</a><button type="button" class="ficha-mas-item ficha-mas-dinero" data-fm-ico="beca" data-ficha-ir="apoyos">Beca y apoyos</button>`);
   }
+  ajustaGrupos();
   $('fichaMas').hidden=false;$('fichaMasFondo').hidden=false;
 }
 function cerrarMas(){if($('fichaMas'))$('fichaMas').hidden=true;if($('fichaMasFondo'))$('fichaMasFondo').hidden=true;}
@@ -477,7 +492,7 @@ if($('photoBox'))fotoObs.observe($('photoBox'),{childList:true,subtree:true,attr
 if($('photoCardAction'))fotoObs.observe($('photoCardAction'),{attributes:true,attributeFilter:['class']});
 
 document.addEventListener('click',e=>{
-  const t=e.target.closest?.('[data-ficha-tab],[data-ficha-ir],[data-ficha-evaluar],[data-ficha-mas],[data-ficha-cerrar-mas],[data-ficha-carta],[data-ficha-foto],[data-ficha-permiso],#fichaAvatar,#fichaCartaFondo,#privacyBadges .profile-badge,.ficha-mas-viejas a[href^="#"]');
+  const t=e.target.closest?.('[data-ficha-tab],[data-ficha-ir],[data-ficha-evaluar],[data-ficha-mas],[data-ficha-cerrar-mas],[data-ficha-carta],[data-ficha-foto],[data-ficha-permiso],#fichaAvatar,#fichaCartaFondo,#privacyBadges .profile-badge,#fichaMasBody a[href="#profileForm"],#fichaMasBody a[href="#sportsSnapshot"]');
   if(!t||!F)return;
   if(t.matches('[data-ficha-tab]')){irA(t.dataset.fichaTab);return;}
   if(t.matches('[data-ficha-ir]')){e.preventDefault();cerrarMas();irA(t.dataset.fichaIr);return;}
@@ -488,7 +503,6 @@ document.addEventListener('click',e=>{
     // Sin foto y con permiso: el toque va directo a ponerla.
     if(!$('photoBox')?.querySelector('img')?.src&&puedeCambiarFoto()){irACambiarFoto();return;}
     abrirFoto();return;}
-  if(t.matches('[data-ficha-carta]')){cerrarMas();abrirCarta();return;}
   if(t.matches('#fichaCartaFondo')){cerrarCarta();return;}
   if(t.matches('[data-ficha-foto]')){
     // Abre la caja de foto (tomarla con la cámara o elegir archivo) en lugar
@@ -497,7 +511,7 @@ document.addEventListener('click',e=>{
   }
   if(t.matches('[data-ficha-permiso]')){abrirPermisos();return;}
   if(t.matches('#privacyBadges .profile-badge')){if(t.id!=='consentToggle'&&$('consentBox'))abrirPermisos();return;}
-  if(t.matches('.ficha-mas-viejas a[href^="#"]')){
+  if(t.matches('#fichaMasBody a[href="#profileForm"],#fichaMasBody a[href="#sportsSnapshot"]')){
     e.preventDefault();cerrarMas();
     irA(t.getAttribute('href')==='#sportsSnapshot'?'deportivo':'expediente');
   }

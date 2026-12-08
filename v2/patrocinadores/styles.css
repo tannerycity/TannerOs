@@ -639,3 +639,6 @@
   .pt-carrito{bottom:8px;margin-left:-4px;margin-right:-4px}
 }
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* "Pagado completo" en el próximo movimiento (08/12/2026): verde de "Activo". */
+.brand-card-next strong.pagado{color:#246746}

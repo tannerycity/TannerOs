@@ -1,4 +1,4 @@
--- h113 · Recordatorios de pago al celular de las familias — BORRADOR, NO APLICADA
+-- h114 · Recordatorios de pago al celular de las familias
 --
 -- Presidencia (08/12/2026): "los avisos al celular con la liga del pendiente,
 -- eso sí estaría bien". Hasta hoy a las familias sólo les llegaban los avisos
@@ -22,10 +22,8 @@
 --   · El push es best-effort, igual que private.notify_push: si falla, la
 --     corrida sigue con los demás.
 --
--- Para aplicarla: revisar, aplicar como migración nueva (renombrar con su
--- fecha en supabase/migrations/ y actualizar el MANIFIESTO) y comprobar con
---   select private.recordatorios_de_pago_familias(current_date);
--- que regresa cuántos avisos mandó.
+-- Comprobar: select private.recordatorios_de_pago_familias(current_date);
+-- regresa cuántos avisos mandó.
 
 create table if not exists private.familia_recordatorios (
   user_id uuid not null,
@@ -103,7 +101,7 @@ begin
     v_titulo := case r.momento
       when 'antes' then format('El %s vence %s de %s', v_fecha, v_concepto, coalesce(nullif(r.nombre, ''), 'tu Tanner'))
       when 'hoy' then format('Hoy es el último día: %s de %s', v_concepto, coalesce(nullif(r.nombre, ''), 'tu Tanner'))
-      else format('%s de %s sigue pendiente', initcap(v_concepto), coalesce(nullif(r.nombre, ''), 'tu Tanner')) end;
+      else format('%s de %s sigue pendiente', upper(left(v_concepto, 1)) || substr(v_concepto, 2), coalesce(nullif(r.nombre, ''), 'tu Tanner')) end;
     v_cuerpo := format('Son %s. Págalo en un toque desde el portal.', to_char(r.balance_due, 'FM$999,999,990.00'));
 
     if private.push_a_tutor(r.organization_id, r.user_id, v_titulo, v_cuerpo,

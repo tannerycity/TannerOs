@@ -663,3 +663,32 @@ a.fam-btn{display:flex;align-items:center;justify-content:center;text-decoration
   .fam-profile-dorsal{font-size:120px;top:4px;right:24px}
   .fam-profile-falta{justify-self:start}
 }
+
+/* --- Todo en un toque (08/12/2026): cada pendiente se resuelve en Inicio --- */
+.fam-pend{display:grid;gap:10px;cursor:default}
+.fam-pend-fila{display:flex;align-items:center;gap:12px}
+.fam-pend-txt small b{font:inherit;font-weight:800;letter-spacing:0;color:var(--tc-navy)}
+.fam-pend-cta{border:0;font:inherit;font-size:12px;font-weight:800;cursor:pointer;min-height:34px}
+.fam-pend-clabe{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin:0;padding:9px 12px;border-radius:12px;background:var(--tc-cream)}
+.fam-pend-clabe span{font-size:12px;font-weight:600;color:#716b57}
+.fam-pend-clabe b{font-size:15px;font-variant-numeric:tabular-nums;letter-spacing:.03em;color:var(--tc-navy)}
+.fam-pend-acciones{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.fam-accion{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 10px;white-space:nowrap;border-radius:12px;
+  border:1px solid var(--tc-line-2);background:#fff;color:var(--tc-navy);font:inherit;font-size:13.5px;font-weight:700;text-decoration:none;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;transition:background .15s,border-color .15s}
+.fam-accion:hover{border-color:var(--tc-navy)}
+.fam-accion:disabled{opacity:.55}
+.fam-accion-main{background:var(--tc-navy);border-color:var(--tc-navy);color:#fff}
+.fam-accion-main:hover{background:var(--tc-night)}
+.fam-accion-main svg{color:var(--tc-gold)}
+.fam-pend-doc{border-radius:12px;background:var(--tc-cream)}
+.fam-pend-doc>summary{min-height:40px;display:flex;align-items:center;padding:0 12px;font-size:13px;font-weight:700;color:var(--fam-teal);cursor:pointer;list-style:none}
+.fam-pend-doc>summary::-webkit-details-marker{display:none}
+.fam-pend-doc>summary::after{content:"›";margin-left:auto;transition:transform .15s}
+.fam-pend-doc[open]>summary::after{transform:rotate(90deg)}
+.fam-pend-doc .fam-doc-body{margin:0 8px 8px;max-height:260px;overflow:auto;background:#fff}
+.fam-toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;
+  padding:12px 18px;border-radius:999px;background:var(--tc-navy);color:#fff;font-weight:700;font-size:14px;
+  box-shadow:0 14px 34px -12px rgba(7,25,30,.65);animation:famToast .25s ease}
+@keyframes famToast{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(min-width:720px){.fam-toast{bottom:104px}}

@@ -297,10 +297,11 @@ function ledgerBlock(st){
   return `<section class="fam-card"><div class="fam-card-head"><h2>Movimientos</h2><span>${rows.length}</span></div><p class="fam-muted" style="margin:0 0 4px;font-size:12px">Todo lo que se te ha cobrado y todo lo que has pagado, del concepto que sea.${esc(desde)}</p>${html}</section>`;
 }
 
+const DOC_LABEL={birth_certificate:'Acta de nacimiento',curp:'CURP',studies:'Constancia de estudios'};
 function docsBlock(st){
   const docs=st.documents||[];
   if(!docs.length)return '';
-  const LABEL={birth_certificate:'Acta de nacimiento',curp:'CURP',studies:'Constancia de estudios'};
+  const LABEL=DOC_LABEL;
   const faltan=docs.filter(d=>!d.received);
   if(!faltan.length)return '';
   const nombres=faltan.map(d=>LABEL[d.type]||String(d.type).replace(/_/g,' '));
@@ -1267,7 +1268,7 @@ async function renderInicio(){
   const avisos=state.avisos||[];
   const ICO={pago:'wallet',firma:'pen',fotos:'camera',docs:'doc'};
   const pendHtml=pend.length
-    ? pend.map((x,i)=>`<button type="button" class="fam-pend" data-pend="${i}" data-tipo="${x.tipo}"><span class="fam-pend-ico" data-i="${ICO[x.tipo]}" aria-hidden="true"></span><span class="fam-pend-txt"><strong>${esc(x.titulo)}</strong>${x.monto?`<b>${money.format(x.monto)}</b>`:''}${x.detalle?`<small>${esc(x.detalle)}</small>`:''}</span><span class="fam-pend-cta">${esc(x.accion)}</span></button>`).join('')
+    ? pendientesEnUnToque(pend,players,ICO)
     : '<div class="fam-alldia"><span aria-hidden="true"></span><div><strong>Todo al día</strong><small>No tienes nada pendiente con el club. ¡Gracias!</small></div></div>';
   const avisosHtml=avisos.length
     ? avisos.slice(0,state.verTodosAvisos?30:3).map(a=>`<article class="fam-aviso-item${a.unread?' nuevo':''}"><header><strong>${esc(a.title)}</strong>${a.unread?'<span class="fam-nuevo">Nuevo</span>':''}</header>${a.body?`<p>${esc(a.body)}</p>`:''}<small>${esc([a.categoria&&`Para ${a.categoria}`,a.author,a.publishedAt&&new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(new Date(a.publishedAt)).replace('.','')].filter(Boolean).join(' · '))}</small></article>`).join('')
@@ -1293,10 +1294,93 @@ async function renderInicio(){
   body.querySelectorAll('[data-pagar-pedido]').forEach(b=>b.addEventListener('click',()=>irA('cuenta',null,b.dataset.pagarPedido)));
   body.querySelector('[data-ir-club]')?.addEventListener('click',()=>{state.clubSub='calendario';irA('club');});
   body.querySelector('[data-ver-avisos]')?.addEventListener('click',()=>{state.verTodosAvisos=true;renderInicio();});
+  cableaComoPagar();
+  cableaPendientesEnUnToque(body);
   pintaPush();
   pintaLive();
   // Vistos: el globo se apaga, pero en esta pantalla siguen marcados como nuevos.
   if(avisosSinLeer(avisos))rpc('v2_portal_avisos_vistos').then(()=>{state.avisos=avisos.map(a=>({...a,unread:false}));pintaGloboAvisos();}).catch(()=>{});
+}
+
+/* ---------- Todo en un toque (08/12/2026) ----------
+   "Que sea súper simple, los menos clicks posibles." Cada pendiente se
+   resuelve en Inicio, sin cambiar de pestaña:
+     · Pago: un solo saldo por familia, con Copiar CLABE y Mandar comprobante.
+     · Fotos: Sí / No ahí mismo, con el mismo peso (decir que no es válido).
+     · Firmas: el texto se despliega en su lugar y se firma con un toque.
+     · Documentos: el WhatsApp ya escrito con lo que falta.
+   "Detalle" sigue llevando a Cuenta para quien quiera ver todo. */
+const primerNombre=p=>String(p?.first_name||'').trim().split(/\s+/)[0]||'tu Tanner';
+function mensajeDeComprobanteFamilia(hijos,total){
+  if(hijos.length===1)return mensajeDeComprobante(hijos[0],total);
+  const tutor=String(state.home?.guardian?.name||'').trim().split(/\s+/)[0];
+  const nombres=hijos.map(p=>`${primerNombre(p)}${p.category?` (${p.category})`:''}`);
+  const lista=nombres.length>1?`${nombres.slice(0,-1).join(', ')} y ${nombres.at(-1)}`:nombres[0];
+  return `Hola, soy ${tutor||'de la familia'}, de la familia de ${lista}. Te mando el comprobante de mi pago por ${money.format(total)}.`;
+}
+function pendientesEnUnToque(pend,players,ICO){
+  const porId=new Map(players.map(p=>[String(p.id),p]));
+  const fila=(x,i,extra='')=>`<div class="fam-pend-fila"><span class="fam-pend-ico" data-i="${ICO[x.tipo]}" aria-hidden="true"></span><span class="fam-pend-txt"><strong>${esc(x.titulo)}</strong>${x.monto?`<b>${money.format(x.monto)}</b>`:''}${extra||(x.detalle?`<small>${esc(x.detalle)}</small>`:'')}</span>${i==null?'':`<button type="button" class="fam-pend-cta" data-pend="${i}">Detalle</button>`}</div>`;
+  const out=[];
+  // Un solo pago por familia: el papá transfiere una vez, no una por hijo.
+  const pagos=pend.filter(x=>x.tipo==='pago');
+  if(pagos.length){
+    const total=pagos.reduce((a,x)=>a+Number(x.monto||0),0);
+    const hijos=pagos.map(x=>porId.get(String(x.player))).filter(Boolean);
+    const org=state.home?.organization||{},t=org.transfer||{};
+    const wa=org.whatsapp?`https://wa.me/${org.whatsapp}?text=${encodeURIComponent(mensajeDeComprobanteFamilia(hijos,total))}`:'';
+    const cabeza=pagos.length===1?pagos[0]:{tipo:'pago',titulo:'Saldo de la familia',monto:total};
+    const desglose=pagos.length>1?`<small>${pagos.map(x=>`${esc(primerNombre(porId.get(String(x.player))))} ${money.format(x.monto)}`).join(' · ')}</small>`:'';
+    out.push(`<article class="fam-pend fam-pend-pago" data-tipo="pago">${fila(cabeza,pend.indexOf(pagos[0]),desglose)}
+      ${t.clabe?`<p class="fam-pend-clabe"><span>${esc([t.bank,t.holder].filter(Boolean).join(' · '))}</span><b>${esc(clabeConEspacios(t.clabe))}</b></p>`:''}
+      <div class="fam-pend-acciones">
+        ${t.clabe?`<button type="button" class="fam-accion" data-copiar-clabe="${esc(t.clabe)}">Copiar CLABE</button>`:''}
+        ${wa?`<a class="fam-accion fam-accion-main" data-comprobante href="${esc(wa)}" target="_blank" rel="noopener">${WA_ICON}Mandar comprobante</a>`:''}
+      </div></article>`);
+  }
+  pend.forEach((x,i)=>{
+    if(x.tipo==='pago')return;
+    const pid=esc(x.player);
+    if(x.tipo==='fotos'){
+      out.push(`<article class="fam-pend" data-tipo="fotos">${fila(x,null,'<small>El club usa fotos de entrenamientos y partidos. Decir que no <b>no afecta su inscripción</b>.</small>')}
+        <div class="fam-pend-acciones fam-pend-2"><button type="button" class="fam-accion" data-inicio-imagen="si" data-player="${pid}">Sí, puede salir</button><button type="button" class="fam-accion" data-inicio-imagen="no" data-player="${pid}">Prefiero que no</button></div></article>`);
+    }else if(x.tipo==='firma'){
+      const docs=((state.paperwork[x.player]||{}).consents||[]).filter(d=>d.code!=='uso_de_imagen'&&d.required&&(!d.accepted_at||d.outdated));
+      const leer=docs.map(d=>`<details class="fam-pend-doc"><summary>Leer ${esc(d.title)}</summary><p class="fam-doc-body">${esc(d.body)}</p></details>`).join('');
+      out.push(`<article class="fam-pend" data-tipo="firma">${fila(x,null)}${leer}
+        <div class="fam-pend-acciones"><button type="button" class="fam-accion fam-accion-main" data-inicio-firma="${esc(docs.map(d=>d.code).join(','))}" data-player="${pid}">${docs.length>1?`Leí y acepto los ${docs.length}`:'Leí y acepto'}</button></div></article>`);
+    }else if(x.tipo==='docs'){
+      const p=porId.get(String(x.player));
+      const nombres=((state.statements[x.player]||{}).documents||[]).filter(d=>!d.received).map(d=>DOC_LABEL[d.type]||String(d.type).replace(/_/g,' '));
+      const href=waHref(`Hola, soy familia de ${nombreDe(p)}. Les mando ${nombres.join(' y ')}.`);
+      out.push(`<article class="fam-pend" data-tipo="docs">${fila(x,i,nombres.length?`<small>${esc(nombres.join(' · '))}</small>`:'')}
+        ${href?`<div class="fam-pend-acciones"><a class="fam-accion fam-accion-main" href="${esc(href)}" target="_blank" rel="noopener">${WA_ICON}Mandar por WhatsApp</a></div>`:''}</article>`);
+    }else{
+      out.push(`<article class="fam-pend" data-tipo="${esc(x.tipo)}">${fila(x,i)}</article>`);
+    }
+  });
+  return out.join('');
+}
+function avisoBreve(texto){
+  document.getElementById('famToast')?.remove();
+  const el=document.createElement('div');el.id='famToast';el.className='fam-toast';el.setAttribute('role','status');el.textContent=texto;
+  document.body.appendChild(el);setTimeout(()=>el.remove(),2600);
+}
+function cableaPendientesEnUnToque(body){
+  const listo=async(pid,texto)=>{delete state.paperwork[pid];avisoBreve(texto);if(state.tab==='inicio')await renderInicio();};
+  body.querySelectorAll('[data-inicio-imagen]').forEach(btn=>btn.addEventListener('click',async()=>{
+    const pid=btn.dataset.player,si=btn.dataset.inicioImagen==='si',antes=btn.textContent;
+    btn.closest('.fam-pend-acciones')?.querySelectorAll('button').forEach(b=>{b.disabled=true;});btn.textContent='Guardando…';
+    try{await rpc('v2_portal_decide_image_consent',{player_id:pid,authorize:si});await listo(pid,si?'Listo: puede salir en fotos':'Listo: no saldrá en fotos');}
+    catch(error){btn.closest('.fam-pend-acciones')?.querySelectorAll('button').forEach(b=>{b.disabled=false;});btn.textContent=antes;
+      await tosAlert({kicker:'FOTOS',title:'No se pudo guardar',message:friendly(error)});}
+  }));
+  body.querySelectorAll('[data-inicio-firma]').forEach(btn=>btn.addEventListener('click',async()=>{
+    const pid=btn.dataset.player,codigos=btn.dataset.inicioFirma.split(',').filter(Boolean),antes=btn.textContent;
+    btn.disabled=true;btn.textContent='Firmando…';
+    try{for(const code of codigos)await rpc('v2_portal_accept_consent',{player_id:pid,code});await listo(pid,'Firmado. ¡Gracias!');}
+    catch(error){btn.disabled=false;btn.textContent=antes;await tosAlert({kicker:'PAPELES',title:'No se pudo firmar',message:friendly(error)});}
+  }));
 }
 
 /* Tanner LIVE (23/11/2026): la tarjeta sale sólo si el servidor dice que este

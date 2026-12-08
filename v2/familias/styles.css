@@ -726,3 +726,29 @@ a.fam-btn{display:flex;align-items:center;justify-content:center;text-decoration
 .fam-alldia strong{color:var(--tc-gold);font-family:var(--fam-cond);font-size:21px;letter-spacing:.03em;text-transform:uppercase}
 .fam-alldia small{color:rgba(255,255,255,.75)}
 @keyframes famPop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+
+/* h113 · El botón grande de PAGAR, dentro del saldo: directo a Mercado Pago. */
+.fam-btn-pagar{display:block;width:100%;min-height:58px;margin:16px 0 0;border:0;border-radius:15px;
+  background:var(--fam-teal);color:#fff;font:inherit;font-size:20px;font-weight:800;letter-spacing:.01em;
+  box-shadow:0 6px 16px rgba(8,125,142,.28);cursor:pointer;touch-action:manipulation}
+.fam-btn-pagar:active{transform:translateY(1px);box-shadow:0 3px 8px rgba(8,125,142,.28)}
+.fam-btn-pagar:disabled{opacity:.6;cursor:progress}
+.fam-btn-pagar:focus-visible{outline:3px solid var(--fam-gold);outline-offset:3px}
+.fam-balance small.fam-pagar-nota{text-align:center;margin-top:8px}
+/* Elegir qué pagar: concepto por concepto. */
+.fam-elige{display:grid;gap:6px;margin-bottom:4px}
+.fam-elige-t{margin:0 0 2px;font-size:13px;font-weight:700;color:var(--fam-ink)}
+.fam-elige-c{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin:0;min-height:44px;padding:8px 12px;border:1px solid var(--fam-line);
+  border-radius:12px;background:#fff;cursor:pointer}
+.fam-elige-c input{width:20px;height:20px;margin:0;accent-color:var(--fam-teal);flex:none}
+.fam-elige-c span{flex:1;min-width:0;font-size:14px}
+.fam-elige-c b{font-size:14px;font-variant-numeric:tabular-nums}
+.fam-elige-c:has(input:not(:checked)){opacity:.6}
+.fam-elige .fam-btn{margin-top:4px}
+
+/* h113 con la identidad del club: el botón de PAGAR es oro, el saldo manda. */
+.fam-btn-pagar{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--tc-gold);color:var(--tc-night);
+  font-family:var(--fam-display);font-weight:400;font-size:24px;letter-spacing:.03em;box-shadow:0 10px 24px -12px rgba(7,25,30,.35)}
+.fam-btn-pagar:hover{background:var(--tc-gold-2)}
+.fam-btn-pagar:active{box-shadow:0 4px 10px -6px rgba(7,25,30,.35)}
+.fam-elige-c input{accent-color:var(--tc-navy)}

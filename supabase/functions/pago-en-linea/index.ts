@@ -13,12 +13,12 @@ import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 //
 // Tres puertas:
 //
-//   POST {action:"crear", orderId, folio, origen}
+//   POST {action:"crear", orderId, folio, email?, origen}
 //     La tienda, al terminar el pedido. Abre el intento en la base
 //     (v2_online_payment_start valida pedido + folio y lo que falta), crea la
 //     order en Mercado Pago y regresa la liga para pagar.
 //
-//   POST {action:"portal", playerId, folio?, email?, origen}   (con la sesión de la familia)
+//   POST {action:"portal", playerId, folio?, chargeIds?, email?, origen}   (con la sesión de la familia)
 //     El portal de familias. Sin folio paga el saldo de cargos del Tanner
 //     (mensualidad, inscripción, arbitrajes, recargos...); con folio, lo que
 //     falta de ese pedido. v2_online_payment_portal_start corre con la sesión de
@@ -100,8 +100,19 @@ async function crear(body: Record<string, unknown>, token: string) {
   const { data: intento, error } = await admin().rpc("v2_online_payment_start", { order_id: orderId, folio });
   if (error) throw new Error(error.message);
   const vuelta = (estado: string) => `${origen}/tienda/?pago=${encodeURIComponent(folio)}&estado=${estado}`;
-  return crearOrder(intento, vuelta, token, correoReal(intento.customerEmail));
+  // Igual que el portal: si el pedido no trae un correo real, la tienda lo pide.
+  const pedido = body.email == null ? "" : correoReal(body.email);
+  const email = pedido || correoReal(intento.customerEmail);
+  if (!email) {
+    await cancelaSinCorreo(intento.id);
+    throw new FaltaCorreo(body.email != null ? "Revisa tu correo: no parece válido." : "Mercado Pago pide un correo para mandarte tu comprobante.");
+  }
+  return crearOrder(intento, vuelta, token, email);
 }
+
+// Un intento abierto sin correo no se queda colgado: se cancela.
+const cancelaSinCorreo = (id: string) => admin().rpc("v2_online_payment_notice", { attempt_id: id, provider_payment_id: `sin-correo-${id}`,
+  status: "cancelled", amount: 0, method: "", detail: "Falta el correo de quien paga" });
 
 // El portal de familias: la base decide con la sesión de quien llama.
 async function portal(req: Request, body: Record<string, unknown>, token: string) {
@@ -113,12 +124,15 @@ async function portal(req: Request, body: Record<string, unknown>, token: string
   // le pide antes de abrir el intento (sin dejar intentos huérfanos).
   const pedido = body.email == null ? "" : correoReal(body.email);
   if (body.email != null && !pedido) throw new FaltaCorreo("Revisa tu correo: no parece válido.");
-  const { data: intento, error } = await comoUsuario(auth).rpc("v2_online_payment_portal_start", { player_id: playerId, folio });
+  // Qué conceptos (h113): sin chargeIds paga todo lo que debe.
+  const chargeIds = Array.isArray(body.chargeIds) ? [...new Set(body.chargeIds.map(String))] : [];
+  if (chargeIds.length > 40 || chargeIds.some((x) => !UUID.test(x))) throw new Error("Conceptos no válidos");
+  const { data: intento, error } = await comoUsuario(auth).rpc("v2_online_payment_portal_start",
+    { player_id: playerId, folio, charge_ids: chargeIds.length && !folio ? chargeIds : null });
   if (error) throw new Error(error.message === "Not authorized" ? "Vuelve a entrar a tu cuenta" : error.message);
   const email = pedido || correoReal(intento.customerEmail);
   if (!email) {
-    await admin().rpc("v2_online_payment_notice", { attempt_id: intento.id, provider_payment_id: `sin-correo-${intento.id}`,
-      status: "cancelled", amount: 0, method: "", detail: "Falta el correo de quien paga" });
+    await cancelaSinCorreo(intento.id);
     throw new FaltaCorreo("Mercado Pago pide un correo para mandarte tu comprobante.");
   }
   const origen = origenDe(body);
@@ -127,6 +141,16 @@ async function portal(req: Request, body: Record<string, unknown>, token: string
 }
 
 const dinero = (n: unknown) => Number(n || 0).toFixed(2);
+
+// Lo que la familia ve en Mercado Pago: un renglón por concepto ("Mensualidad
+// dic", "Inscripción"...). Si por lo que sea no cuadran con el total, uno solo.
+function renglones(intento: any, titulo: string) {
+  const lineas = Array.isArray(intento.lines) ? intento.lines : [];
+  const items = lineas.map((l: any) => ({ title: String(l.label || "Cargo").slice(0, 120), unit_price: dinero(l.amount), quantity: 1 }));
+  const suma = items.reduce((t: number, i: any) => t + Math.round(Number(i.unit_price) * 100), 0);
+  return items.length && items.length <= 40 && suma === Math.round(Number(intento.amount) * 100)
+    ? items : [{ title: titulo, unit_price: dinero(intento.amount), quantity: 1 }];
+}
 
 // Checkout Pro vía Orders API. La X-Idempotency-Key es el id del intento: un
 // reintento no crea otra order.
@@ -141,7 +165,7 @@ async function crearOrder(intento: any, vuelta: (estado: string) => string, toke
     external_reference: intento.id,
     description: titulo,
     payer: { email, first_name: nombre[0] || undefined, last_name: nombre.slice(1).join(" ") || undefined },
-    items: [{ title: titulo, unit_price: dinero(intento.amount), quantity: 1 }],
+    items: renglones(intento, titulo),
     config: {
       statement_descriptor: "TANNERY CITY",
       online: { success_url: vuelta("ok"), pending_url: vuelta("pendiente"), failure_url: vuelta("fallo"), auto_return: "approved" },

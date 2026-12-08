@@ -220,13 +220,28 @@ function mensajeDeComprobante(p,saldo){
 function enLineaBlock(info){
   if(!info?.enabled)return '';
   const cuenta=Number(info.cuenta||0),pedidos=(info.pedidos||[]).filter(x=>Number(x.falta)>0.004);
+  const cargos=(info.cargos||[]).filter(c=>Number(c.amount)>0.004);
   if(cuenta<=0.004&&!pedidos.length)return '';
+  // h113 (08/12/2026): "pagar eso, pagar el otro o todo junto". El botón grande
+  // del saldo paga todo; aquí se elige concepto por concepto.
+  const elegir=cuenta>0.004&&cargos.length>1?`<div class="fam-elige" role="group" aria-label="Elige qué pagar">
+      <p class="fam-elige-t">¿Prefieres pagar sólo una parte? Elige qué:</p>
+      ${cargos.map(c=>`<label class="fam-elige-c"><input type="checkbox" data-cargo="${esc(c.chargeId)}" data-monto="${Number(c.amount)}" checked><span>${esc(c.label)}</span><b>${money.format(Number(c.amount))}</b></label>`).join('')}
+      <button type="button" class="fam-btn fam-btn-tarjeta" data-pagar-linea="" data-elegidos>Pagar todo · ${money.format(cuenta)}</button>
+    </div>`:'';
   const boton=(texto,folio)=>`<button type="button" class="fam-btn fam-btn-tarjeta" data-pagar-linea="${esc(folio||'')}">${texto}</button>`;
   return `<div class="fam-pago-linea">
-    ${cuenta>0.004?boton(`Pagar ${money.format(cuenta)} con tarjeta`,''):''}
+    ${elegir}
     ${pedidos.map(x=>boton(`Pagar pedido ${esc(x.folio)} · ${money.format(Number(x.falta))}`,x.folio)).join('')}
     <small class="fam-hint">Tarjeta de crédito o débito, OXXO o meses sin intereses con Mercado Pago. Se registra solo, sin mandar comprobante.</small>
   </div>`;
+}
+// El botón grande (h113): en el saldo, directo a Mercado Pago con todo lo que debe.
+function botonPagar(info){
+  const cuenta=Number(info?.cuenta||0);
+  if(!info?.enabled||cuenta<=0.004)return '';
+  return `<button type="button" class="fam-btn-pagar" data-pagar-linea="">Pagar ${money.format(cuenta)}</button>
+    <small class="fam-pagar-nota">Tarjeta, OXXO o meses sin intereses · Mercado Pago</small>`;
 }
 function comoPagarBlock(p,saldo,info){
   const org=state.home?.organization||{},t=org.transfer||{};
@@ -249,8 +264,9 @@ function cableaComoPagar(p){
   // con su teléfono, así que se pregunta la primera vez y se recuerda aquí.
   const CORREO_PAGO='tanneros.correoPago';
   const correoGuardado=()=>{try{return localStorage.getItem(CORREO_PAGO)||'';}catch(_){return '';}};
-  const abrePago=async(pid,folio,email)=>{
+  const abrePago=async(pid,folio,email,chargeIds)=>{
     const body={action:'portal',playerId:pid,folio:folio||null,origen:location.origin};
+    if(chargeIds?.length)body.chargeIds=chargeIds;
     if(email)body.email=email;
     const {data,error}=await supabase.functions.invoke('pago-en-linea',{body});
     if(error){let r={};try{r=await error.context?.json()||{};}catch(_){}
@@ -258,14 +274,30 @@ function cableaComoPagar(p){
     if(!data?.url)throw new Error(data?.error||'No se pudo abrir el pago.');
     return data.url;
   };
+  // Elegir conceptos: el botón dice cuánto y si es todo.
+  const casillas=[...document.querySelectorAll('[data-cargo]')];
+  const elegidos=()=>casillas.filter(c=>c.checked);
+  const botonElegidos=document.querySelector('[data-elegidos]');
+  const linea=(p&&state.enLinea[p.id])||{};
+  casillas.forEach(c=>c.addEventListener('change',()=>{
+    const sel=elegidos(),todo=sel.length===casillas.length;
+    const monto=todo?Number(linea.cuenta||0):sel.reduce((t,x)=>t+Number(x.dataset.monto||0),0);
+    botonElegidos.disabled=!sel.length;
+    botonElegidos.textContent=!sel.length?'Elige al menos uno':todo?`Pagar todo · ${money.format(monto)}`
+      :`Pagar ${sel.length===1?'1 concepto':`${sel.length} conceptos`} · ${money.format(monto)}`;
+  }));
   document.querySelectorAll('[data-pagar-linea]').forEach(b=>b.addEventListener('click',async()=>{
     const texto=b.textContent;
+    // Sin casillas, o con todas marcadas, es "todo" (y descuenta el saldo a favor).
+    const sel='elegidos' in b.dataset?elegidos():[];
+    if('elegidos' in b.dataset&&!sel.length)return;
+    const chargeIds=sel.length&&sel.length<casillas.length?sel.map(c=>c.dataset.cargo):null;
     document.querySelectorAll('[data-pagar-linea]').forEach(x=>{x.disabled=true;});
     b.textContent='Abriendo Mercado Pago…';
     try{
       let email=correoGuardado(),url=null;
       for(let intento=0;intento<3&&!url;intento++){
-        try{url=await abrePago(b.dataset.player||p?.id,b.dataset.pagarLinea,email);}
+        try{url=await abrePago(b.dataset.player||p?.id,b.dataset.pagarLinea,email,chargeIds);}
         catch(error){
           if(error.falta!=='correo')throw error;
           email=await tosPrompt({kicker:'PAGO',title:'¿A qué correo te mandamos el comprobante?',
@@ -290,7 +322,7 @@ function cableaComoPagar(p){
   }));
 }
 
-function balanceBlock(st){
+function balanceBlock(st,info){
   const s=st.summary||{};
   const saldo=Number(s.balance||0),aFavor=Number(s.credit_available||0);
   const estado=saldo>0?'due':aFavor>0?'credit':'clear';
@@ -301,8 +333,9 @@ function balanceBlock(st){
     : aFavor>0?'Se aplicará automáticamente a tu próximo cargo':'No tienes nada pendiente. ¡Gracias!';
   const partes=(s.by_type||[]).map(t=>
     `<div class="fam-chip-val"><span>${esc(chargeLabel(t.type))}</span><b>${money.format(Number(t.pending||0))}</b></div>`).join('');
-  const cta=saldo>0?'<a class="fam-balance-cta" href="#famComoPagar" data-ir-pagar>Cómo pagar</a>':'';
-  return `<section class="fam-balance" id="famSaldo" data-state="${estado}"><div class="fam-balance-top"><span>${titulo}</span>${cta}</div><strong>${cifra}</strong><small>${esc(sub)}</small>${partes?`<div class="fam-split">${partes}</div>`:''}</section>`;
+  const pagar=saldo>0?botonPagar(info):'';
+  const cta=saldo>0&&!pagar?'<a class="fam-balance-cta" href="#famComoPagar" data-ir-pagar>Cómo pagar</a>':'';
+  return `<section class="fam-balance" id="famSaldo" data-state="${estado}"><div class="fam-balance-top"><span>${titulo}</span>${cta}</div><strong>${cifra}</strong><small>${esc(sub)}</small>${partes?`<div class="fam-split">${partes}</div>`:''}${pagar}</section>`;
 }
 
 function monthsBlock(st){
@@ -613,7 +646,7 @@ async function renderCuenta(){
   let cuerpo='';
   if(sub==='movimientos')cuerpo=ledgerBlock(st)||'<div class="fam-empty">Todavía no hay movimientos en tu cuenta.</div>';
   else if(sub==='tramites')cuerpo=`${docsBlock(st)}${imagenBlock(pw)}${consentsBlock(pw)}${benefitBlock(pw,state.scholarships[p.id])}${accesoBlock()}`;
-  else cuerpo=`${balanceBlock(st)}${acuerdoBlock(state.acuerdos[p.id])}${saldo>0.004||pedidosPorPagar?comoPagarBlock(p,saldo,linea):''}${monthsBlock(st)}${puntualidadBlock(state.puntualidad[p.id])}`;
+  else cuerpo=`${balanceBlock(st,linea)}${acuerdoBlock(state.acuerdos[p.id])}${saldo>0.004||pedidosPorPagar?comoPagarBlock(p,saldo,linea):''}${monthsBlock(st)}${puntualidadBlock(state.puntualidad[p.id])}`;
   $('famBody').innerHTML=seg+cuerpo;
   $('famBody').querySelectorAll('[data-cuenta]').forEach(b=>b.addEventListener('click',()=>{state.cuentaSub=b.dataset.cuenta;renderCuenta();}));
   $('famBody').querySelector('[data-ir-pagar]')?.addEventListener('click',e=>{e.preventDefault();document.getElementById('famComoPagar')?.scrollIntoView({behavior:'smooth',block:'start'});});

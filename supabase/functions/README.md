@@ -70,9 +70,13 @@ Pago en línea con Mercado Pago (h50 tienda, h112 todo). Tres puertas:
 
 - `crear` · la tienda pública, con pedido + folio.
 - `portal` · el portal de familias, **con la sesión de la familia**: sin folio
-  paga el saldo de cargos del Tanner (mensualidad, inscripción, arbitrajes,
-  recargos, estacionamiento, otros), repartido de lo más viejo a lo más nuevo
-  como en Taquilla; con folio, lo que falta de ese pedido. El candado de que el
+  paga cargos del Tanner (mensualidad, inscripción, arbitrajes, recargos,
+  estacionamiento, otros): todos (el botón grande **Pagar** del saldo) o sólo
+  los que la familia elige (`chargeIds`, h113). Como en Taquilla, queda **un
+  pago por concepto**, con la categoría del cargo, aplicado a ese cargo, y en
+  notas la order de Mercado Pago con el desglose de lo que se pagó junto. En
+  Mercado Pago se ve un renglón por concepto. Con folio, lo que falta de ese
+  pedido (las notas llevan los productos). El candado de que el
   Tanner sea suyo vive en la base (`portal_owns_player`).
 - `?aviso=mp` · Mercado Pago avisa cuando una order cambia (Webhook del panel,
   evento "Order (Mercado Pago)").
@@ -80,11 +84,15 @@ Pago en línea con Mercado Pago (h50 tienda, h112 todo). Tres puertas:
 Desde el 07/12/2026 usa **Checkout Pro vía Orders API** (`POST /v1/orders`,
 `GET /v1/orders/{id}`): Mercado Pago descontinúa Preferences. Orders pide el
 correo de quien paga; como las familias entran con teléfono, el portal se lo
-pregunta la primera vez y lo recuerda en ese teléfono.
+pregunta la primera vez y lo recuerda en ese teléfono. La tienda hace lo mismo
+junto al botón de pagar (h113).
 
 La comisión la absorbe el club: la familia paga exactamente lo que debe. La
 base es `supabase/migrations/20261207045031_h112_pago_en_linea_todo.sql`
-(aplicada el 07/12/2026; reemplaza al borrador h50). Desplegada el 07/12/2026.
+(aplicada el 07/12/2026; reemplaza al borrador h50) y
+`20261208030000_h113_pago_en_linea_por_concepto.sql` (aplicada el 08/12/2026).
+Primera prueba real en modo prueba el 07/12/2026 (tarjeta APRO): el pago entró
+solo y se aplicó. Desplegada el 08/12/2026.
 
 - **Se despliega sin verificar JWT** (`--no-verify-jwt`): el aviso de Mercado
   Pago no trae sesión. La seguridad no depende de eso: el aviso se valida con

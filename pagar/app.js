@@ -37,7 +37,9 @@ async function carga() {
   const { data, error } = await supabase.rpc('v2_public_payment_link', { token: TOKEN });
   if (error) { estado('mal', 'No pudimos abrir tu liga', 'Intenta en unos minutos.', '<button type="button" class="pg-btn sec" data-recarga>Reintentar</button>'); return; }
   info = data;
-  if (info?.club?.name) { $('pgClub').textContent = info.club.name; document.title = `Pagar · ${info.club.name}`; }
+  // El club llega como texto (pago_en_linea_club); se acepta también {name}.
+  const club = typeof info?.club === 'string' ? info.club : info?.club?.name;
+  if (club) { $('pgClub').textContent = club; document.title = `Pagar · ${club}`; }
   if (!info?.ok) {
     if (info?.motivo === 'apagado') estado('mal', 'Por ahora no hay pago con tarjeta', 'Paga por transferencia o en la caja del club.');
     else estado('mal', 'Esta liga ya venció', 'Pide una nueva al club por WhatsApp. Duran 30 días.');

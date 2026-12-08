@@ -47,8 +47,8 @@ await pg.route(/\/v2\/supabase-client\.js(\?.*)?$/, (r) => r.fulfill({ status: 2
       if (n !== 'v2_public_payment_link') return { data: null, error: { message: 'x' } };
       const modo = ss('qa.liga') || 'ok';
       if (modo === 'vencida') return { data: { ok: false, motivo: 'vencida' }, error: null };
-      if (modo === 'pagado') return { data: { ok: true, club: { name: 'Club QA' }, tanner: 'Jorge', total: 0, cargos: [] }, error: null };
-      return { data: { ok: true, club: { name: 'Club QA' }, tanner: 'Jorge', total: 1950, cargos: ${JSON.stringify(CARGOS)} }, error: null };
+      if (modo === 'pagado') return { data: { ok: true, club: 'Club QA', tanner: 'Jorge', total: 0, cargos: [] }, error: null };
+      return { data: { ok: true, club: 'Club QA', tanner: 'Jorge', total: 1950, cargos: ${JSON.stringify(CARGOS)} }, error: null };
     },
     functions: { invoke: async (n, o) => {
       if (o.body.action === 'estado') return { data: { estado: ss('qa.estado') || 'pendiente' }, error: null };

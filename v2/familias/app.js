@@ -186,7 +186,7 @@ const nombreDe=p=>[p?.first_name,p?.last_name].filter(Boolean).join(' ')||'mi Ta
 function insigniaDe(p,chica){
   if(!p||!state.paperwork[p.id]||!state.statements[p.id])return '';
   const t=temporadaDe([p],state.statements,state.paperwork);
-  return `<span class="fam-insignia${chica?' chica':''}" data-rango="${esc(t.rango)}" title="Insignia de la temporada: ${t.hechos} de ${t.total} logros"><i aria-hidden="true"></i>Familia ${esc(t.rango)}</span>`;
+  return `<span class="fam-insignia${chica?' chica':''}" data-rango="${esc(t.rango)}" title="Insignia ilustrativa del juego de familia: ${t.hechos} de ${t.total} trámites. No evalúa al jugador."><i aria-hidden="true"></i>Familia ${esc(t.rango)}</span>`;
 }
 function playerProfileBlock(p){
   const name=[p.first_name,p.last_name].filter(Boolean).join(' ')||'Tanner';
@@ -1535,16 +1535,21 @@ function llegaDeUnAviso(body){
    toque cada una (leer y aceptar, contestar las fotos, mandar documentos y,
    al final, el pago). Cada misión cumplida suma puntos y al terminar se
    celebra con su rango nuevo. */
+const AVISO_JUEGO='Es un juego de familia para completar el expediente de tu Tanner. Los rangos (Cantera, Titular, Capitán y Leyenda) son ilustrativos: sólo cuentan los trámites hechos y no dicen nada de cómo juega tu hijo. Lo que debas no cuenta y el rango nunca baja.';
+function queEsElJuego(){
+  return `<details class="fam-temp-que"><summary>¿Qué es este juego?</summary><p>${esc(AVISO_JUEGO)}</p><a href="/centro-tanner/" target="_blank" rel="noopener">Más en Centro Tanner</a></details>`;
+}
 function temporadaBlock(players){
   const t=temporadaDe(players,state.statements,state.paperwork);
   const misiones=misionesDe(players,state.statements,state.paperwork);
   const n=misiones.length;
   return `<section class="fam-temporada" data-rango="${esc(t.rango)}">
     <div class="fam-temp-top"><span class="fam-temp-escudo" aria-hidden="true"></span>
-      <div><small>Tu temporada Tanner</small><strong>Familia ${esc(t.rango)}</strong></div>
+      <div><small>Juego de familia</small><strong>Familia ${esc(t.rango)}</strong></div>
       <b class="fam-temp-xp"><span>${t.xp}</span> pts</b></div>
     <div class="fam-temp-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${t.pct}" aria-label="Avance de la temporada"><i style="width:${t.pct}%"></i></div>
-    <small class="fam-temp-pie">${t.hechos} de ${t.total} logros${t.siguiente?` · siguiente rango: ${esc(t.siguiente)}`:' · ¡temporada completa!'}</small>
+    <small class="fam-temp-pie">${t.hechos} de ${t.total} trámites del expediente${t.siguiente?` · siguiente rango: ${esc(t.siguiente)}`:' · ¡expediente completo!'}</small>
+    ${queEsElJuego()}
     ${n?`<button type="button" class="fam-temp-jugar" data-jugar><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg> Jugar ${n===1?'1 misión':`${n} misiones`}</button>`
       :'<p class="fam-temp-listo">Sin misiones pendientes. Así se juega en el club.</p>'}
   </section>`;
@@ -1678,6 +1683,7 @@ async function pintaVictoria(){
       <div class="fam-victoria-rango${subio?' subio':''}"><small>${subio?'¡Subieron de rango!':'Tu rango'}</small><strong>Familia ${esc(t.rango)}</strong></div>
       <div class="fam-temp-barra fam-victoria-barra"><i style="width:${mision.antes.pct}%" data-a="${t.pct}"></i></div>
       <small class="fam-temp-pie">${t.hechos} de ${t.total} logros · ${t.xp} pts${t.siguiente?` · siguiente: ${esc(t.siguiente)}`:''}</small>
+      <small class="fam-victoria-nota">Rango ilustrativo del juego de familia: mide el expediente, no cómo juega tu Tanner.</small>
       <button type="button" class="fam-mision-btn" data-m="cerrar"><span>Volver al inicio</span></button>
     </div>`;
   card.querySelectorAll('[data-m="cerrar"]').forEach(b=>b.addEventListener('click',cierraMisiones));

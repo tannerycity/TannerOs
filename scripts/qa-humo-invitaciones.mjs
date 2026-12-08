@@ -270,9 +270,10 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   await p.waitForSelector('.fam-temporada', { timeout: 8000 });
   const orden = await p.$$eval('#famBody section', s => s.map(x => x.className));
   revisa('[insignia] chiquita en la tarjeta del hijo', /Familia Cantera/.test(await p.textContent('.fam-hijo .fam-insignia')));
+  revisa('[juego] dice que es un juego de familia y que los rangos son ilustrativos', /Juego de familia/.test(await p.textContent('.fam-temporada')) && /ilustrativos/.test(await p.textContent('.fam-temp-que')) && await p.getAttribute('.fam-temp-que a', 'href') === '/centro-tanner/');
   revisa('[juego] la temporada va arriba, antes de los pendientes', orden.findIndex(c => /fam-temporada/.test(c)) < orden.findIndex(c => /fam-pendientes/.test(c)), JSON.stringify(orden));
   revisa('[juego] rango, puntos y "Jugar 3 misiones"', /Familia Cantera/.test(await p.textContent('.fam-temporada')) && /Jugar 3 misiones/.test(await p.textContent('[data-jugar]')));
-  if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-temporada.png') });
+  if (process.env.QA_CAPTURA) { await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-temporada.png') }); await p.click('.fam-temp-que summary'); await p.locator('.fam-temporada').screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-aviso.png') }); await p.click('.fam-temp-que summary'); }
   await p.click('[data-jugar]');
   await p.waitForSelector('#famMision .fam-mision-cuerpo[data-tipo="firma"]', { timeout: 4000 });
   revisa('[juego] la misión es una ventana con cabeza y cerrar', await p.isVisible('#famMision.modal-backdrop .ventana-cabeza .ventana-cerrar') && /Misión 1 de 3/.test(await p.textContent('.fam-mision-num')));
@@ -289,6 +290,7 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   await p.click('.fam-mision-luego[data-m="saltar"]');
   await p.waitForSelector('.fam-victoria', { timeout: 5000 }).catch(() => {});
   revisa('[juego] al terminar se celebra con el rango', await p.isVisible('.fam-victoria') && /Leyenda/.test(await p.textContent('.fam-victoria-rango')));
+  revisa('[juego] la victoria aclara que el rango es ilustrativo', /no cómo juega/.test(await p.textContent('.fam-victoria-nota')));
   await p.waitForTimeout(700);
   if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-victoria.png') });
   await p.click('.fam-victoria .fam-mision-btn');

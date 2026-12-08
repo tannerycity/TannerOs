@@ -862,3 +862,11 @@ a.fam-btn{display:flex;align-items:center;justify-content:center;text-decoration
 .fam-insignia[data-rango="Leyenda"]{background:linear-gradient(90deg,var(--tc-gold),var(--tc-gold-2));color:var(--tc-night);border-color:transparent;box-shadow:0 0 12px rgba(198,172,92,.4)}
 .fam-insignia[data-rango="Leyenda"] i{filter:brightness(.2)}
 .fam-hijo>span:nth-child(2){display:grid;justify-items:start}
+
+/* Aviso del juego (08/12/2026): los rangos son ilustrativos. */
+.fam-temp-que{margin:-8px 0 -4px;font-size:12.5px;color:rgba(255,255,255,.72)}
+.fam-temp-que summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;font-weight:700;color:var(--tc-gold-2);text-decoration:underline;text-underline-offset:3px;list-style:none}
+.fam-temp-que summary::-webkit-details-marker{display:none}
+.fam-temp-que p{margin:0 0 6px;line-height:1.5}
+.fam-temp-que a{color:var(--tc-gold);font-weight:700}
+.fam-victoria-nota{max-width:34ch;font-size:12px;line-height:1.45;color:rgba(255,255,255,.6)}

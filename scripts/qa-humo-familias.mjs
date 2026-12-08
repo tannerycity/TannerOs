@@ -112,7 +112,10 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
       }
       if(name==='v2_portal_paperwork') return PAPERWORK;
       if(name==='v2_portal_online_payment') return EN_LINEA
-        ? { enabled:true, cuenta:1800, pedidos:[{ folio:'PED-2026-00009', falta:450 }] } : { enabled:false };
+        ? { enabled:true, cuenta:1800, pedidos:[{ folio:'PED-2026-00009', falta:450 }],
+            cargos:[{ chargeId:'c0000000-0000-4000-8000-000000000001', label:'Mensualidad oct', category:'Mensualidad', amount:600 },
+                    { chargeId:'c0000000-0000-4000-8000-000000000002', label:'Mensualidad nov', category:'Mensualidad', amount:600 },
+                    { chargeId:'c0000000-0000-4000-8000-000000000003', label:'Inscripción', category:'Inscripción', amount:600 }] } : { enabled:false };
       // h111: el recibo con el folio del cobro, armado en el servidor.
       if(name==='v2_portal_receipt'){ (window.__recibos=window.__recibos||[]).push(params); return { folio:'C-0071', fecha:'2026-09-10', tanners:['Gianluca Enríquez'],
         lineas:[{label:'Mensualidad sep', amount:800}], metodos:[{method:'cash', amount:800}], total:800, referencia:null }; }
@@ -516,13 +519,16 @@ revisa('[tarjeta] un club sin Mercado Pago no enseña el botón', !(await pagina
 await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=cuenta&enlinea=1', { waitUntil: 'networkidle' });
 await pagina.waitForSelector('[data-pagar-linea]', { timeout: 6000 }).catch(() => {});
 const botones = await pagina.$$eval('[data-pagar-linea]', els => els.map(e => [e.textContent.replace(/\s+/g, ' ').trim(), e.dataset.pagarLinea]));
-revisa('[tarjeta] paga todo el saldo de cargos, sin recargo', botones[0]?.[0] === 'Pagar $1,800.00 con tarjeta' && botones[0]?.[1] === '', JSON.stringify(botones));
-revisa('[tarjeta] y cada pedido con lo que le falta', botones[1]?.[0] === 'Pagar pedido PED-2026-00009 · $450.00' && botones[1]?.[1] === 'PED-2026-00009', JSON.stringify(botones));
+revisa('[tarjeta] botón grande de PAGAR en el saldo: todo, sin recargo', botones[0]?.[0] === 'Pagar $1,800.00' && botones[0]?.[1] === '' && !!(await pagina.$('#famSaldo .fam-btn-pagar')), JSON.stringify(botones));
+revisa('[tarjeta] o elige concepto por concepto (todos marcados)', await pagina.$$eval('[data-cargo]', els => els.length === 3 && els.every(e => e.checked)) && botones[1]?.[0] === 'Pagar todo · $1,800.00', JSON.stringify(botones));
+revisa('[tarjeta] y cada pedido con lo que le falta', botones[2]?.[0] === 'Pagar pedido PED-2026-00009 · $450.00' && botones[2]?.[1] === 'PED-2026-00009', JSON.stringify(botones));
+const grande = await pagina.$eval('.fam-btn-pagar', e => e.getBoundingClientRect().height);
+revisa('[tarjeta] el botón de PAGAR es grandote (≥56px)', grande >= 56, String(grande));
 const pagoTxt = (await pagina.textContent('#famComoPagar')).replace(/\s+/g, ' ');
 revisa('[tarjeta] la transferencia sigue como opción', /o por transferencia/.test(pagoTxt) && /Mandar mi comprobante|Pregúntanos/.test(pagoTxt), pagoTxt.slice(0, 300));
 const alto = await pagina.$eval('[data-pagar-linea]', e => e.getBoundingClientRect().height);
 revisa('[tarjeta] el botón se toca con el dedo (44px)', alto >= 44, String(alto));
-if (process.env.SHOTS) await (await pagina.$('#famComoPagar')).screenshot({ path: `${process.env.SHOTS}/pagar-con-tarjeta.png` });
+if (process.env.SHOTS) { await (await pagina.$('#famComoPagar')).screenshot({ path: `${process.env.SHOTS}/pagar-con-tarjeta.png` }); await (await pagina.$('#famSaldo')).screenshot({ path: `${process.env.SHOTS}/boton-pagar.png` }); }
 await pagina.click('[data-pagar-linea=""]');
 await pagina.waitForSelector('.tosdlg-field', { timeout: 6000 }).catch(() => {});
 const pideCorreo = (await pagina.textContent('body')).replace(/\s+/g, ' ');
@@ -537,6 +543,16 @@ revisa('[tarjeta] el correo se recuerda para la próxima', await pagina.evaluate
 const vuelta = (await pagina.textContent('body')).replace(/\s+/g, ' ');
 revisa('[tarjeta] al volver de Mercado Pago dice que se registra solo', /¡Pago recibido!/.test(vuelta) && /no necesitas mandar comprobante/.test(vuelta), vuelta.slice(0, 200));
 revisa('[tarjeta] y limpia la liga para que no se repita al recargar', !/estado=ok/.test(pagina.url()), pagina.url());
+// h113: pagar sólo una parte. Se desmarca un concepto y viajan los otros dos.
+await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=cuenta&enlinea=1', { waitUntil: 'networkidle' });
+await pagina.waitForSelector('[data-cargo]', { timeout: 6000 }).catch(() => {});
+await pagina.evaluate(() => sessionStorage.removeItem('__invoca'));
+await pagina.click('[data-cargo="c0000000-0000-4000-8000-000000000003"]');
+const txtParte = (await pagina.textContent('[data-elegidos]')).trim();
+revisa('[tarjeta] al desmarcar uno, el botón dice cuántos y cuánto', txtParte === 'Pagar 2 conceptos · $1,200.00', txtParte);
+await Promise.all([pagina.waitForURL(/estado=ok|\/familias\/$/, { timeout: 8000 }).catch(() => {}), pagina.click('[data-elegidos]')]);
+const invocaParte = await pagina.evaluate(() => JSON.parse(sessionStorage.getItem('__invoca') || '[]'));
+revisa('[tarjeta] y manda sólo esos conceptos, con el correo recordado', invocaParte.length === 1 && JSON.stringify(invocaParte[0].body.chargeIds) === JSON.stringify(['c0000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000002']) && invocaParte[0].body.email === 'mama.tanner@gmail.com', JSON.stringify(invocaParte));
 
 await navegador.close();
 server.close();

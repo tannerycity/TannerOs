@@ -29,6 +29,8 @@ export function conLigaDePago(rpc) {
       const r = await rpc('v2_payment_link_create', { player_id: a.dataset.ligaPago });
       if (r?.enabled && r.path) href = textoConLiga(href, r.path);
     } catch (err) { console.warn('liga de pago', err); }
-    if (ventana) ventana.location.href = href; else location.href = href;
+    // Si el navegador no dio la ventana, se pide otra vez con la liga ya armada;
+    // nunca se saca al usuario de la pantalla de cobranza.
+    if (ventana) ventana.location.href = href; else window.open(href, '_blank', 'noopener');
   });
 }

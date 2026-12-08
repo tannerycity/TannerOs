@@ -475,8 +475,7 @@ a.fam-btn{display:flex;align-items:center;justify-content:center;text-decoration
 .fam-mov .fam-recibo{display:inline-flex;align-items:center;margin-top:6px;padding:5px 10px;border:1px solid #dfe7e5;border-radius:999px;background:#fff;color:#087d8e;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .fam-mov .fam-recibo:disabled{opacity:.6}
 
-/* =====================================================================
-   IDENTIDAD TANNERY CITY (rediseño 08/12/2026)
+/* ==============================================================   IDENTIDAD TANNERY CITY (rediseño 08/12/2026)
    El portal se veía como un formulario genérico: todo del mismo tamaño,
    botones gigantes y ningún rasgo del club. Esta capa le da la casa:
    azul noche + oro, tipografía condensada de camiseta (Barlow / Anton),
@@ -692,3 +691,38 @@ a.fam-btn{display:flex;align-items:center;justify-content:center;text-decoration
   box-shadow:0 14px 34px -12px rgba(7,25,30,.65);animation:famToast .25s ease}
 @keyframes famToast{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(min-width:720px){.fam-toast{bottom:104px}}
+=======
+/* Pagar con tarjeta (h112). */
+.fam-pago-linea{display:grid;gap:8px;margin-bottom:6px}
+.fam-pago-linea .fam-btn{width:100%;margin:0}
+.fam-pago-linea .fam-hint{display:block;margin-top:2px}
+.fam-pago-o{margin:12px 0 8px;font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--fam-muted, #68777d);text-align:center}
+
+/* Pagar con tarjeta desde Inicio (h112 + un toque): lo primero de la tarjeta de pago. */
+.fam-pend-tarjeta{display:grid;gap:8px}
+.fam-accion-tarjeta{min-height:50px;font-size:15px;background:var(--tc-gold);border-color:var(--tc-gold);color:var(--tc-night)}
+.fam-accion-tarjeta:hover{background:var(--tc-gold-2);border-color:var(--tc-gold-2)}
+.fam-accion-main.fam-accion-tarjeta svg{color:var(--tc-night)}
+.fam-pend-tarjeta small{font-size:12px;color:#716b57;text-align:center}
+.fam-pend-trans{border-top:1px solid var(--tc-line);padding-top:4px}
+.fam-pend-trans>summary{min-height:40px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--fam-teal);cursor:pointer;list-style:none}
+.fam-pend-trans>summary::-webkit-details-marker{display:none}
+.fam-pend-trans[open]{display:grid;gap:10px}
+.fam-btn.fam-btn-tarjeta{background:var(--tc-gold);color:var(--tc-night)}
+.fam-btn.fam-btn-tarjeta:hover{background:var(--tc-gold-2)}
+
+/* Pulido final (08/12/2026): esqueleto al cargar y "Todo al día" que se celebra. */
+.fam-esqueleto{display:grid;gap:12px}
+.fam-esqueleto i{display:block;height:92px;border-radius:18px;background:linear-gradient(100deg,rgba(7,25,30,.06) 30%,rgba(7,25,30,.03) 50%,rgba(7,25,30,.06) 70%);
+  background-size:300% 100%;animation:famBrillo 1.3s ease-in-out infinite}
+.fam-esqueleto i.alto{height:150px;background-color:var(--tc-navy);background-image:linear-gradient(100deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.06) 50%,rgba(255,255,255,0) 70%)}
+.fam-esqueleto i.bajo{height:56px}
+@keyframes famBrillo{from{background-position:100% 0}to{background-position:0 0}}
+@media(prefers-reduced-motion:reduce){.fam-esqueleto i{animation:none}}
+.fam-alldia{padding:16px;border-radius:16px;background:linear-gradient(135deg,var(--tc-navy-2),var(--tc-night));color:#fff}
+.fam-alldia span{flex-basis:44px;height:44px;background-color:var(--tc-gold);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.4l2.5 2.4L12 5.3' fill='none' stroke='%2307191e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  animation:famPop .5s cubic-bezier(.2,1.6,.4,1)}
+.fam-alldia strong{color:var(--tc-gold);font-family:var(--fam-cond);font-size:21px;letter-spacing:.03em;text-transform:uppercase}
+.fam-alldia small{color:rgba(255,255,255,.75)}
+@keyframes famPop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}

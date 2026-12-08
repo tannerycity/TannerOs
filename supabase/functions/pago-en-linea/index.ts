@@ -1,32 +1,54 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 
-// Pago en línea de la tienda con Mercado Pago (28/10/2026, h50).
+// Pago en línea con Mercado Pago: tienda (h50, 28/10/2026) y todo lo que debe
+// una familia desde su portal (h112, 01/12/2026: "mensualidades, inscripción,
+// arbitrajes, uniformes, todo"; la comisión la absorbe el club).
 //
-// Presidencia: "ármate por mientras la pasarela de pago y ya después le
-// configuramos la cuenta". Dos puertas:
+// Checkout Pro vía Orders API (07/12/2026): Mercado Pago descontinúa
+// Preferences. Se crea una order (POST /v1/orders, type "online", processing_mode
+// "manual") y la familia va a su checkout_url. El aviso llega por el Webhook del
+// panel (evento "Order (Mercado Pago)", type "order", data.id ORD...) y la order
+// se CONSULTA con GET /v1/orders/{id}. Docs: developers/es/docs/checkout-pro-orders.
+//
+// Tres puertas:
 //
 //   POST {action:"crear", orderId, folio, origen}
 //     La tienda, al terminar el pedido. Abre el intento en la base
 //     (v2_online_payment_start valida pedido + folio y lo que falta), crea la
-//     preferencia en Mercado Pago y regresa la liga para pagar.
+//     order en Mercado Pago y regresa la liga para pagar.
 //
-//   POST ?aviso=mp   (notification_url de la preferencia)
-//     Mercado Pago avisa que un pago cambió. Se revisa la firma y, sobre todo,
+//   POST {action:"portal", playerId, folio?, email?, origen}   (con la sesión de la familia)
+//     El portal de familias. Sin folio paga el saldo de cargos del Tanner
+//     (mensualidad, inscripción, arbitrajes, recargos...); con folio, lo que
+//     falta de ese pedido. v2_online_payment_portal_start corre con la sesión de
+//     la familia: el candado de que el Tanner sea suyo vive en la base.
+//
+//   POST ?aviso=mp   (URL del Webhook en el panel de la aplicación)
+//     Mercado Pago avisa que una order cambió. Se revisa la firma y, sobre todo,
 //     se CONSULTA el pago en la API de Mercado Pago: el cuerpo del aviso nunca
 //     se cree. Con eso, v2_online_payment_notice registra el pago del pedido
 //     (o lo marca rechazado, pendiente, reembolsado). Repetir el aviso no
 //     duplica.
 //
 // Secretos (Supabase → Edge Functions → Secrets):
-//   MP_ACCESS_TOKEN     Access Token de producción de la cuenta del club.
-//   MP_WEBHOOK_SECRET   "Clave secreta" de Webhooks en Mercado Pago.
+//   MP_ACCESS_TOKEN     Access Token de la aplicación (prueba o producción; en
+//                       Checkout Pro los dos empiezan con APP_USR-).
+//   MP_WEBHOOK_SECRET   "Firma secreta" de Webhooks de la aplicación.
 // Sin MP_ACCESS_TOKEN la función contesta "no configurado" y la tienda sigue
 // con transferencia.
 
 const ORIGENES = [/^https:\/\/app\.tannerycity\.com$/, /^https:\/\/[a-z0-9-]+\.vercel\.app$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const MP = "https://api.mercadopago.com";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CORREO = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
+// Las cuentas de familia entran con teléfono: su correo de sesión es inventado.
+const correoReal = (c: unknown) => {
+  const v = String(c || "").trim().toLowerCase();
+  return CORREO.test(v) && v.length <= 128 && !/@(example\.com|[a-z0-9.-]*\.invalid)$/.test(v) ? v : "";
+};
+// Orders API: la familia corrige el correo y lo vuelve a pedir.
+class FaltaCorreo extends Error {}
 
 function cors(origin: string | null) {
   const ok = origin && ORIGENES.some((r) => r.test(origin));
@@ -55,41 +77,100 @@ async function firmaValida(req: Request, dataId: string, secret: string) {
   const partes = Object.fromEntries((req.headers.get("x-signature") || "").split(",").map((p) => p.trim().split("=", 2)));
   const ts = partes.ts, v1 = partes.v1, rid = req.headers.get("x-request-id") || "";
   if (!ts || !v1) return false;
+  // Lo que no venga en el aviso se quita del manifiesto (docs de Mercado Pago).
   const id = /^[a-z0-9]+$/i.test(dataId) ? dataId.toLowerCase() : dataId;
-  const esperado = await hmacHex(secret, `id:${id};request-id:${rid};ts:${ts};`);
+  const manifiesto = [id && `id:${id}`, rid && `request-id:${rid}`, `ts:${ts}`].filter(Boolean).join(";") + ";";
+  const esperado = await hmacHex(secret, manifiesto);
   if (esperado.length !== v1.length) return false;
   let dif = 0;
   for (let i = 0; i < esperado.length; i++) dif |= esperado.charCodeAt(i) ^ v1.charCodeAt(i);
   return dif === 0;
 }
 
+const origenDe = (body: Record<string, unknown>) =>
+  ORIGENES.some((r) => r.test(String(body.origen || ""))) ? String(body.origen) : "https://app.tannerycity.com";
+const comoUsuario = (auth: string) => createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+  global: { headers: { Authorization: auth } }, auth: { persistSession: false },
+});
+
 async function crear(body: Record<string, unknown>, token: string) {
   const orderId = String(body.orderId || ""), folio = String(body.folio || "").trim();
-  const origen = ORIGENES.some((r) => r.test(String(body.origen || ""))) ? String(body.origen) : "https://app.tannerycity.com";
+  const origen = origenDe(body);
   if (!UUID.test(orderId) || !folio) throw new Error("Pedido no encontrado");
-  const db = admin();
-  const { data: intento, error } = await db.rpc("v2_online_payment_start", { order_id: orderId, folio });
+  const { data: intento, error } = await admin().rpc("v2_online_payment_start", { order_id: orderId, folio });
   if (error) throw new Error(error.message);
   const vuelta = (estado: string) => `${origen}/tienda/?pago=${encodeURIComponent(folio)}&estado=${estado}`;
-  const pref = {
-    items: [{ id: folio, title: `Pedido ${folio} · ${intento.club || "Tienda"}`, quantity: 1, unit_price: Number(intento.amount), currency_id: "MXN" }],
-    payer: { name: intento.customerName || undefined, email: intento.customerEmail || undefined },
+  return crearOrder(intento, vuelta, token, correoReal(intento.customerEmail));
+}
+
+// El portal de familias: la base decide con la sesión de quien llama.
+async function portal(req: Request, body: Record<string, unknown>, token: string) {
+  const auth = req.headers.get("Authorization") || "";
+  if (!/^Bearer\s+\S+/.test(auth)) throw new Error("Vuelve a entrar a tu cuenta");
+  const playerId = String(body.playerId || ""), folio = String(body.folio || "").trim() || null;
+  if (!UUID.test(playerId)) throw new Error("Tanner no encontrado");
+  // Mercado Pago pide el correo de quien paga. Si el tutor no tiene uno real, se
+  // le pide antes de abrir el intento (sin dejar intentos huérfanos).
+  const pedido = body.email == null ? "" : correoReal(body.email);
+  if (body.email != null && !pedido) throw new FaltaCorreo("Revisa tu correo: no parece válido.");
+  const { data: intento, error } = await comoUsuario(auth).rpc("v2_online_payment_portal_start", { player_id: playerId, folio });
+  if (error) throw new Error(error.message === "Not authorized" ? "Vuelve a entrar a tu cuenta" : error.message);
+  const email = pedido || correoReal(intento.customerEmail);
+  if (!email) {
+    await admin().rpc("v2_online_payment_notice", { attempt_id: intento.id, provider_payment_id: `sin-correo-${intento.id}`,
+      status: "cancelled", amount: 0, method: "", detail: "Falta el correo de quien paga" });
+    throw new FaltaCorreo("Mercado Pago pide un correo para mandarte tu comprobante.");
+  }
+  const origen = origenDe(body);
+  const vuelta = (estado: string) => `${origen}/familias/?pago=${encodeURIComponent(intento.kind)}&estado=${estado}`;
+  return crearOrder(intento, vuelta, token, email);
+}
+
+const dinero = (n: unknown) => Number(n || 0).toFixed(2);
+
+// Checkout Pro vía Orders API. La X-Idempotency-Key es el id del intento: un
+// reintento no crea otra order.
+async function crearOrder(intento: any, vuelta: (estado: string) => string, token: string, email: string) {
+  if (!email) throw new FaltaCorreo("Mercado Pago pide un correo para mandarte tu comprobante.");
+  const nombre = String(intento.customerName || "").trim().split(/\s+/);
+  const titulo = `${intento.title} · ${intento.club || "Club"}`.slice(0, 120);
+  const order = {
+    type: "online",
+    processing_mode: "manual",
+    total_amount: dinero(intento.amount),
     external_reference: intento.id,
-    notification_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/pago-en-linea?aviso=mp`,
-    back_urls: { success: vuelta("ok"), pending: vuelta("pendiente"), failure: vuelta("fallo") },
-    auto_return: "approved",
-    statement_descriptor: "TANNERY CITY",
-    metadata: { folio, organization_id: intento.organizationId },
+    description: titulo,
+    payer: { email, first_name: nombre[0] || undefined, last_name: nombre.slice(1).join(" ") || undefined },
+    items: [{ title: titulo, unit_price: dinero(intento.amount), quantity: 1 }],
+    config: {
+      statement_descriptor: "TANNERY CITY",
+      online: { success_url: vuelta("ok"), pending_url: vuelta("pendiente"), failure_url: vuelta("fallo"), auto_return: "approved" },
+    },
   };
-  const r = await fetch(`${MP}/checkout/preferences`, {
+  const r = await fetch(`${MP}/v1/orders`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "X-Idempotency-Key": intento.id },
-    body: JSON.stringify(pref),
+    body: JSON.stringify(order),
   });
-  const p = await r.json().catch(() => ({}));
-  if (!r.ok || !p?.init_point) throw new Error("Mercado Pago no respondió. Intenta otra vez o paga por transferencia.");
-  await db.rpc("v2_online_payment_preference", { attempt_id: intento.id, preference_id: String(p.id) });
-  return { url: p.init_point, amount: intento.amount };
+  const o = await r.json().catch(() => ({}));
+  if (!r.ok || !o?.checkout_url || !o?.id) {
+    console.error("Mercado Pago order", r.status, JSON.stringify(o).slice(0, 600));
+    throw new Error("Mercado Pago no respondió. Intenta otra vez o paga por transferencia.");
+  }
+  // preference_id guarda el id de la order (ORD...): es lo que se consulta después.
+  await admin().rpc("v2_online_payment_preference", { attempt_id: intento.id, preference_id: String(o.id) });
+  return { url: o.checkout_url, amount: intento.amount };
+}
+
+// Estado de la order → el vocabulario que entiende la base (el de un pago de MP).
+function estadoDeOrder(o: any) {
+  const st = String(o?.status || ""), det = String(o?.status_detail || "");
+  if (st === "processed" && det === "partially_refunded") return "refunded";
+  if (st === "processed") return "approved";
+  if (st === "refunded") return "refunded";
+  if (st === "failed") return "rejected";
+  if (st === "canceled") return "cancelled";
+  return "pending"; // created, processing, action_required
 }
 
 async function aviso(req: Request, token: string) {
@@ -97,18 +178,21 @@ async function aviso(req: Request, token: string) {
   const cuerpo = await req.json().catch(() => ({} as Record<string, unknown>));
   const tipo = String(url.searchParams.get("type") || url.searchParams.get("topic") || (cuerpo as any)?.type || "");
   const dataId = String(url.searchParams.get("data.id") || url.searchParams.get("id") || (cuerpo as any)?.data?.id || "");
-  if (tipo !== "payment" || !/^\d+$/.test(dataId)) return { ignorado: true };
+  if (!["order", "orders_v2"].includes(tipo) || !/^[A-Za-z0-9]{6,64}$/.test(dataId)) return { ignorado: true };
   const secreto = Deno.env.get("MP_WEBHOOK_SECRET");
-  if (secreto && !(await firmaValida(req, dataId, secreto))) return { status: 401, error: "Firma inválida" };
-  // La verdad: el pago consultado en Mercado Pago con la llave del club.
-  const r = await fetch(`${MP}/v1/payments/${dataId}`, { headers: { Authorization: `Bearer ${token}` } });
+  if (secreto && !(await firmaValida(req, url.searchParams.get("data.id") || "", secreto))) return { status: 401, error: "Firma inválida" };
+  // La verdad: la order consultada en Mercado Pago con la llave del club.
+  const r = await fetch(`${MP}/v1/orders/${encodeURIComponent(dataId)}`, { headers: { Authorization: `Bearer ${token}` } });
   if (!r.ok) throw new Error(`Mercado Pago ${r.status}`);
-  const pago = await r.json();
-  if (!UUID.test(String(pago.external_reference || ""))) return { ignorado: true };
+  const o = await r.json();
+  if (!UUID.test(String(o.external_reference || ""))) return { ignorado: true };
+  const pago = (o.transactions?.payments || [])[0] || {};
+  const estado = estadoDeOrder(o);
   const { data, error } = await admin().rpc("v2_online_payment_notice", {
-    attempt_id: pago.external_reference, provider_payment_id: String(pago.id), status: String(pago.status || ""),
-    amount: Number(pago.transaction_amount || 0), method: String(pago.payment_type_id || ""),
-    detail: [pago.payment_method_id, pago.status_detail].filter(Boolean).join(" · ") || null,
+    attempt_id: o.external_reference, provider_payment_id: String(o.id), status: estado,
+    amount: Number(estado === "approved" ? o.total_paid_amount || o.total_amount : o.total_amount || 0),
+    method: String(pago.payment_method?.type || ""),
+    detail: [pago.payment_method?.id, o.status_detail].filter(Boolean).join(" · ") || null,
   });
   if (error) throw new Error(error.message);
   return data;
@@ -129,9 +213,11 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, ...r });
     }
     const body = await req.json().catch(() => ({}));
-    if (body?.action !== "crear") return json({ error: "Acción no válida" }, 400);
-    return json(await crear(body, token));
+    if (body?.action === "crear") return json(await crear(body, token));
+    if (body?.action === "portal") return json(await portal(req, body, token));
+    return json({ error: "Acción no válida" }, 400);
   } catch (error) {
+    if (error instanceof FaltaCorreo) return json({ error: error.message, falta: "correo" }, 400);
     // En un aviso, un 500 hace que Mercado Pago lo vuelva a mandar más tarde.
     return json({ error: reason(error) }, esAviso ? 500 : 400);
   }

@@ -49,14 +49,14 @@ const revisiones = [], errores = [];
 const revisa = (n, ok, d='') => revisiones.push({ nombre:n, ok, detalle:d });
 const nav = await chromium.launch({ executablePath:process.env.CHROME_PATH||'/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args:['--no-sandbox'] });
 
-async function abre({ falla=false } = {}) {
+async function abre({ falla=false, lenta=false } = {}) {
   const p = await nav.newPage({ viewport:{ width:390, height:844 } });
   p.on('pageerror', e => errores.push(`pageerror: ${e.message}`));
-  await p.addInitScript(({ PROSPECTOS, falla }) => {
+  await p.addInitScript(({ PROSPECTOS, falla, lenta }) => {
     const mk = l => l.map(([c,w]) => ({ module_code:c, enabled:true, can_read:true, can_write:w }));
     const R = {
       v2_my_context:[{ user_id:'zul', display_name:'Zul Hernández', organization_id:'o1', organization_name:'Tannery City FC', role:'Operaciones', is_owner:false }],
-      v2_my_modules:mk([['prospects',true],['players',true]]),
+      v2_my_modules:mk(lenta ? [['prospects',true],['players',true],['scouting',false]] : [['prospects',true],['players',true]]),
       v2_my_navigation:mk([['prospectos',true],['jugadores',true],['taquilla',true],['cobranza',true],['tienda',true],['estacionamiento',true],['contabilidad',false]]),
       v2_prospects:PROSPECTOS, v2_player_categories:[], v2_scouting_reports:[],
       v2_stale_prospects:[{ id:'p1', days:12 },{ id:'p3', days:40 }],
@@ -67,14 +67,16 @@ async function abre({ falla=false } = {}) {
     window.open = (u) => { window.__abiertos.push(u); return null; };
     window.__fakeSupabase = {
       auth:{ getSession:async()=>({data:{session:{user:{id:'zul'}}}}), getUser:async()=>({data:{user:{id:'zul'}}}), onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}) },
-      rpc:async (n, params) => { if (n==='v2_log_prospect_message') window.__logs.push(params); return (falla && n==='v2_stale_prospects') ? { data:null, error:{ message:'boom' } } : { data:R[n] ?? null, error:null }; },
+      rpc:async (n, params) => { if (n==='v2_log_prospect_message') window.__logs.push(params); if (lenta && n==='v2_scouting_reports') return { data:null, error:{ message:'se cayó' } }; return (falla && n==='v2_stale_prospects') ? { data:null, error:{ message:'boom' } } : { data:R[n] ?? null, error:null }; },
       storage:{ from:()=>({ createSignedUrl:async()=>({data:null}), createSignedUrls:async()=>({data:[]}) }) },
       channel:()=>({ on(){return this;}, subscribe(){return this;} }), removeChannel(){}
     };
-  }, { PROSPECTOS, falla });
+  }, { PROSPECTOS: lenta ? PROSPECTOS.map(x => x.id==='p2' ? { ...x, photo_path:'p2/grande.jpg', photo_thumb_path:'p2/mini.jpg' } : x) : PROSPECTOS, falla, lenta });
   await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await p.route('**/v2/supabase-client.js', r => r.fulfill({ status:200, contentType:'text/javascript', body:'export function createClient(){ return window.__fakeSupabase; }' }));
-  await p.route('**/v2/photo-cache.js', r => r.fulfill({ status:200, contentType:'text/javascript',
+  if (lenta) await p.route('**/v2/photo-cache.js', r => r.fulfill({ status:200, contentType:'text/javascript',
+    body:'const MINI="data:image/gif;base64,R0lGODlhAQABAAAAACw=";export async function getSignedPhotoUrls(){return {};}export async function getSignedPhotoUrl(s,b,p){return /mini/.test(p)?MINI:new Promise(()=>{});}export async function getRawSignedPhotoUrl(){return null;}export async function clearPhotoCache(){}export function forgetPhoto(){}' }));
+  else await p.route('**/v2/photo-cache.js', r => r.fulfill({ status:200, contentType:'text/javascript',
     body:'export async function getSignedPhotoUrls(){return {};}export async function getSignedPhotoUrl(){return null;}export async function getRawSignedPhotoUrl(){return null;}export async function clearPhotoCache(){}export function forgetPhoto(){}' }));
   await p.goto('http://127.0.0.1:4796/v2/prospectos/', { waitUntil:'domcontentloaded' });
   await p.waitForSelector('#prospectList .prospect-row', { timeout:8000 });
@@ -153,6 +155,18 @@ const filas = p => p.$$eval('#prospectList .prospect-row', r => r.map(x => x.inn
   // Desde 19/10/2026 Fichajes trae su propia acción: "Nuevo prospecto" (la
   // misma liga del formulario), y la general repetida ya no sale dos veces.
   revisa('[fab] en Fichajes, "Nuevo prospecto" va primero y no se repite el formulario', acciones[0] === 'Nuevo prospecto' && !acciones.includes('Registrar jugador'), JSON.stringify(acciones));
+  await p.close();
+}
+{
+  /* "Le das click a los fichajes y algunos no abren" (08/12/2026): la ficha
+     esperaba la foto completa (hasta 3.4 MB) y el historial antes de abrirse. */
+  const p = await abre({ lenta:true });
+  await p.click('#prospectList .prospect-row:has-text("Mateo Reciente") >> text=Ver ficha');
+  const abierta = await p.waitForSelector('#prospectDrawer:not(.hidden)', { timeout:2000 }).then(() => true, () => false);
+  revisa('[abrir] la ficha se abre aunque la foto grande no termine de bajar', abierta);
+  revisa('[abrir] mientras, ya se ve la miniatura', /^data:image/.test(await p.getAttribute('#prospectPhotoBox img', 'src').catch(() => '') || ''));
+  await p.waitForTimeout(300);
+  revisa('[abrir] si el historial de scouting falla, lo dice en vez de quedarse sin abrir', /No se pudieron cargar las evaluaciones/.test(await p.textContent('#scoutingHistory')), await p.textContent('#scoutingHistory'));
   await p.close();
 }
 {

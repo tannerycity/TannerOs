@@ -99,6 +99,9 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
           'export async function getRawSignedPhotoUrl(){ return null; }','export async function clearPhotoCache(){}','export function forgetPhoto(){}'].join('\n') }));
   await pagina.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await pagina.goto('http://127.0.0.1:4751/?vestidor', { waitUntil: 'domcontentloaded' });
+  // Desde el 08/12/2026 la entrada nunca abre el vestidor sola (ni con ?vestidor):
+  // con sesión, hay que tocar "Entrar al vestidor", como lo hace el staff.
+  await (await pagina.waitForSelector('#abreStaff[data-con-sesion="1"]', { timeout: 8000 })).click();
   await pagina.waitForSelector('#appView:not(.hidden)', { timeout: 8000 });
   await pagina.waitForFunction(() => window.__llamadas.some(l => l.name === 'v2_birthdays'), null, { timeout: 6000 });
   await pagina.waitForTimeout(250);
@@ -345,6 +348,7 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   await p.click('#cumpleLuego'); await p.waitForTimeout(100);
   revisa('[Ahora no] la franja se va', await p.isHidden('#cumpleStrip'));
   await p.reload({ waitUntil: 'domcontentloaded' });
+  await (await p.waitForSelector('#abreStaff[data-con-sesion="1"]', { timeout: 8000 })).click(); // al recargar vuelven las puertas
   await p.waitForSelector('#appView:not(.hidden)', { timeout: 8000 });
   await p.waitForFunction(() => window.__llamadas.some(l => l.name === 'v2_birthdays'), null, { timeout: 6000 });
   await p.waitForTimeout(250);

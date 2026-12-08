@@ -11,7 +11,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 // panel (evento "Order (Mercado Pago)", type "order", data.id ORD...) y la order
 // se CONSULTA con GET /v1/orders/{id}. Docs: developers/es/docs/checkout-pro-orders.
 //
-// Tres puertas:
+// Cuatro puertas:
 //
 //   POST {action:"crear", orderId, folio, email?, origen}
 //     La tienda, al terminar el pedido. Abre el intento en la base
@@ -23,6 +23,10 @@ import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 //     (mensualidad, inscripción, arbitrajes, recargos...); con folio, lo que
 //     falta de ese pedido. v2_online_payment_portal_start corre con la sesión de
 //     la familia: el candado de que el Tanner sea suyo vive en la base.
+//
+//   POST {action:"revisar", organizationId, attemptId?}   (Caja, con la sesión del staff)
+//     "Revisar con Mercado Pago" (h114): consulta las orders abiertas (o una) y
+//     registra las que sí se pagaron aunque el aviso no haya llegado.
 //
 //   POST ?aviso=mp   (URL del Webhook en el panel de la aplicación)
 //     Mercado Pago avisa que una order cambió. Se revisa la firma y, sobre todo,
@@ -189,7 +193,7 @@ async function crearOrder(intento: any, vuelta: (estado: string) => string, toke
 // Estado de la order → el vocabulario que entiende la base (el de un pago de MP).
 function estadoDeOrder(o: any) {
   const st = String(o?.status || ""), det = String(o?.status_detail || "");
-  if (st === "processed" && det === "partially_refunded") return "refunded";
+  if (st === "processed" && det === "partially_refunded") return "partially_refunded";
   if (st === "processed") return "approved";
   if (st === "refunded") return "refunded";
   if (st === "failed") return "rejected";
@@ -205,8 +209,13 @@ async function aviso(req: Request, token: string) {
   if (!["order", "orders_v2"].includes(tipo) || !/^[A-Za-z0-9]{6,64}$/.test(dataId)) return { ignorado: true };
   const secreto = Deno.env.get("MP_WEBHOOK_SECRET");
   if (secreto && !(await firmaValida(req, url.searchParams.get("data.id") || "", secreto))) return { status: 401, error: "Firma inválida" };
-  // La verdad: la order consultada en Mercado Pago con la llave del club.
-  const r = await fetch(`${MP}/v1/orders/${encodeURIComponent(dataId)}`, { headers: { Authorization: `Bearer ${token}` } });
+  return await procesaOrder(dataId, token);
+}
+
+// La verdad: la order consultada en Mercado Pago con la llave del club. La usan
+// el aviso y "Revisar con Mercado Pago" (h114).
+async function procesaOrder(ordenId: string, token: string) {
+  const r = await fetch(`${MP}/v1/orders/${encodeURIComponent(ordenId)}`, { headers: { Authorization: `Bearer ${token}` } });
   if (!r.ok) throw new Error(`Mercado Pago ${r.status}`);
   const o = await r.json();
   if (!UUID.test(String(o.external_reference || ""))) return { ignorado: true };
@@ -220,6 +229,28 @@ async function aviso(req: Request, token: string) {
   });
   if (error) throw new Error(error.message);
   return data;
+}
+
+// Caja (h114): "Revisar con Mercado Pago". Con la sesión de quien revisa, la base
+// dice qué orders puede revisar (las abiertas, o una); cada una se consulta en
+// Mercado Pago y se registra igual que si hubiera llegado el aviso.
+async function revisar(req: Request, body: Record<string, unknown>, token: string) {
+  const auth = req.headers.get("Authorization") || "";
+  if (!/^Bearer\s+\S+/.test(auth)) throw new Error("Vuelve a entrar a tu cuenta");
+  const org = String(body.organizationId || ""), id = body.attemptId ? String(body.attemptId) : null;
+  if (!UUID.test(org) || (id && !UUID.test(id))) throw new Error("Datos no válidos");
+  const { data: lista, error } = await comoUsuario(auth).rpc("v2_online_payments_to_check", { organization_id: org, attempt_id: id });
+  if (error) throw new Error(error.message === "Not authorized" ? "No tienes permiso para revisar pagos" : error.message);
+  const resultados = [];
+  for (const x of (lista || []).slice(0, 25)) {
+    try {
+      const r: any = await procesaOrder(String(x.orden), token);
+      resultados.push({ id: x.id, estado: r?.estado || (r?.ignorado ? "ignorado" : "sin cambio"), registrado: !!r?.paymentId });
+    } catch (e) {
+      resultados.push({ id: x.id, error: reason(e) });
+    }
+  }
+  return { revisados: resultados.length, registrados: resultados.filter((r: any) => r.registrado).length, resultados };
 }
 
 Deno.serve(async (req: Request) => {
@@ -239,6 +270,7 @@ Deno.serve(async (req: Request) => {
     const body = await req.json().catch(() => ({}));
     if (body?.action === "crear") return json(await crear(body, token));
     if (body?.action === "portal") return json(await portal(req, body, token));
+    if (body?.action === "revisar") return json(await revisar(req, body, token));
     return json({ error: "Acción no válida" }, 400);
   } catch (error) {
     if (error instanceof FaltaCorreo) return json({ error: error.message, falta: "correo" }, 400);

@@ -2201,7 +2201,10 @@ const VISTAS=[
   { clave:'montos',   etiqueta:'Montos',        panel:'montosPanel',      puede:()=>canViewMontos },
   { clave:'caja',     etiqueta:'Caja',          panel:'vistaCaja',        puede:()=>canViewLedger },
   { clave:'concilia', etiqueta:'Conciliar', panel:'conciliaPanel',
-    puede:()=>canSeeConcilia&&(Boolean(conciliaData?.seesEverything)||pendientesDeConcilia()>0) }
+    puede:()=>canSeeConcilia&&(Boolean(conciliaData?.seesEverything)||pendientesDeConcilia()>0) },
+  // h114: sólo si el club cobra en línea o ya hubo pagos con Mercado Pago.
+  { clave:'enlinea', etiqueta:'En línea', panel:'enLineaPanel',
+    puede:()=>Boolean(enLineaData)&&(Boolean(enLineaData.enabled)||(enLineaData.items||[]).length>0) }
 ];
 
 function pendientesDeConcilia(){
@@ -2226,6 +2229,7 @@ function mostrarVista(clave,desplazar){
   pintaVerTabs();
   if(vistaActual==='montos')preparaMontos();
   if(vistaActual==='concilia'){ if(!conciliaData)cargaConcilia(); else pintaConcilia(); }
+  if(vistaActual==='enlinea'){ pintaEnLinea(); revisaEnLinea(true); }
   if(desplazar&&elegida)$(elegida.panel)?.scrollIntoView({behavior:'smooth',block:'start'});
 }
 
@@ -2236,7 +2240,8 @@ const ICONO_VISTA={
   cobranza:'<path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/>',
   montos:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
   caja:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
-  concilia:'<path d="M20 6 9 17l-5-5"/>'
+  concilia:'<path d="M20 6 9 17l-5-5"/>',
+  enlinea:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/>'
 };
 function pintaVerTabs(){
   const nav=$('verTabs');if(!nav)return;
@@ -2246,7 +2251,7 @@ function pintaVerTabs(){
   // para abrirla.
   nav.classList.toggle('hidden',lista.length<1);
   nav.innerHTML=lista.map(v=>{
-    const pend=v.clave==='concilia'?pendientesDeConcilia():0;
+    const pend=v.clave==='concilia'?pendientesDeConcilia():v.clave==='enlinea'?Number(enLineaData?.resumen?.atencion||0):0;
     const activa=v.clave===vistaActual;
     return `<button type="button" role="tab" aria-selected="${activa}" class="${activa?'active':''}" data-vista="${esc(v.clave)}"${pend?` aria-label="${esc(v.etiqueta)}: ${pend} pendientes"`:''}><span class="ver-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONO_VISTA[v.clave]||''}</svg>${pend?`<span class="ver-badge">${pend}</span>`:''}</span><span class="ver-txt">${esc(v.etiqueta)}</span></button>`;
   }).join('');
@@ -2261,6 +2266,63 @@ function pintaVerTabs(){
 // consulta en ese momento sería justo el segundo en que la ventanilla tiene al
 // papá enfrente.
 if(canViewMontos)cargaMontos();
+
+/* ===== En línea (h114, 08/12/2026) =====
+   Mich: "¿y si el pago no fue reflejado... hay una forma de revertir?". Aquí
+   se ve cada pago con Mercado Pago y lo que necesita. Al abrir la vista se
+   revisan solas las orders abiertas (un aviso que no llegó se registra igual);
+   las devoluciones completas y contracargos se deshacen solos en la base. Lo
+   que queda en rojo es lo que hay que hacer a mano. */
+let enLineaData=null,revisandoEnLinea=false;
+const ESTADO_EN_LINEA={creado:['No terminó de pagar','void'],pendiente:['En proceso','pending'],aprobado:['Pagado','posted'],
+  rechazado:['Rechazado','void'],cancelado:['Cancelado','void'],reembolsado:['Devuelto','refunded'],reembolso_parcial:['Devolución parcial','pending']};
+async function cargaEnLinea(){
+  try{enLineaData=await rpc('v2_online_payments',{organization_id:org,max_rows:120});}
+  catch(e){enLineaData=null;}
+  if(vistasListas)pintaVerTabs();
+  if(vistaActual==='enlinea')pintaEnLinea();
+}
+function pintaEnLinea(){
+  const d=enLineaData||{},r=d.resumen||{},items=d.items||[];
+  $('enLineaKpis').innerHTML=`<article><span>Cobrado este mes</span><strong>${money.format(Number(r.aprobadoMes||0))}</strong><small>${Number(r.pagosMes||0)} pagos</small></article>
+    <article class="${Number(r.atencion)?'is-alert':''}"><span>Por atender</span><strong>${Number(r.atencion||0)}</strong><small>${Number(r.atencion)?'Revisa los marcados en rojo':'Todo en orden'}</small></article>`;
+  $('enLineaSub').textContent=d.enabled===false?'El pago en línea está apagado: las familias no ven el botón.':'Las devoluciones completas de Mercado Pago se deshacen solas. Lo marcado en rojo se corrige a mano.';
+  $('enLineaEmpty').classList.toggle('hidden',items.length>0);
+  $('enLineaList').innerHTML=items.map(x=>{
+    const [txt,cls]=ESTADO_EN_LINEA[x.status]||[x.status,'void'];
+    const cuando=x.createdAt?new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(new Date(x.createdAt)):'';
+    const que=x.conceptos||(x.kind==='pedido'?'Pedido':'Saldo de la cuenta');
+    return `<article class="enl-item${x.atencion?' is-alert':''}" data-enl="${esc(x.id)}">
+      <div class="enl-main"><strong>${esc(x.tanner||'—')}</strong><span>${esc(que)}</span>
+        <small>${esc(cuando)}${x.metodo?` · ${esc(x.metodo)}`:''}${x.orden?` · ${esc(x.orden)}`:''}${x.pagos>1?` · ${x.pagos} pagos`:''}</small>
+        ${x.atencion?`<p class="enl-atencion">${esc(x.atencion)}</p>`:''}</div>
+      <div class="enl-side"><b>${money.format(Number(x.amount||0))}</b><span class="status-pill ${cls}">${esc(txt)}</span>
+        ${x.porRevisar||/revisa con Mercado Pago/i.test(x.atencion||'')?`<button type="button" class="enl-uno" data-revisar-uno="${esc(x.id)}">Revisar</button>`:''}</div>
+    </article>`;}).join('');
+  $('enLineaList').querySelectorAll('[data-revisar-uno]').forEach(b=>b.addEventListener('click',()=>revisaEnLinea(false,b.dataset.revisarUno,b)));
+}
+// Consulta Mercado Pago (función pago-en-linea, acción "revisar") y recarga.
+async function revisaEnLinea(callado,attemptId,boton){
+  if(revisandoEnLinea)return;
+  if(callado&&!Number(enLineaData?.resumen?.porRevisar||0))return;
+  revisandoEnLinea=true;
+  const btn=boton||$('enLineaRevisar'),texto=btn?.textContent,msg=$('enLineaMessage');
+  if(btn){btn.disabled=true;btn.textContent='Revisando…';}
+  try{
+    const body={action:'revisar',organizationId:org};if(attemptId)body.attemptId=attemptId;
+    const {data,error}=await supabase.functions.invoke('pago-en-linea',{body});
+    if(error){let m='';try{m=(await error.context?.json())?.error;}catch(_){}throw new Error(m||error.message);}
+    await cargaEnLinea();
+    if(!callado){
+      const n=Number(data?.registrados||0),t=Number(data?.revisados||0);
+      msg.textContent=!t?'No hay pagos abiertos por revisar.':n===1?'Se registró 1 pago que no había llegado.':n?`Se registraron ${n} pagos que no habían llegado.`:`Se revisaron ${t} en Mercado Pago: nada nuevo por registrar.`;
+      msg.dataset.type='success';msg.classList.remove('hidden');
+    }
+  }catch(e){if(!callado){msg.textContent=(e&&e.message)||'No se pudo revisar.';delete msg.dataset.type;msg.classList.remove('hidden');}}
+  finally{revisandoEnLinea=false;if(btn){btn.disabled=false;btn.textContent=texto;}}
+}
+$('enLineaRevisar')?.addEventListener('click',()=>revisaEnLinea(false));
+cargaEnLinea();
 
 vistasListas=true;
 // ?ver=montos entra directo a esa vista. Sirve para que otros módulos enlacen

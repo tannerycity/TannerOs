@@ -94,10 +94,10 @@ export function piezaTexto(i = {}) {
    Node (qa-familias-inicio). */
 export const XP_POR_LOGRO = 50;
 export const RANGOS = [
-  { desde: 0, nombre: 'Novato' },
+  { desde: 0, nombre: 'Cantera' },
   { desde: 40, nombre: 'Titular' },
   { desde: 70, nombre: 'Capitán' },
-  { desde: 100, nombre: 'Leyenda Tanner' },
+  { desde: 100, nombre: 'Leyenda' },
 ];
 
 /* Las misiones por jugar, en el orden del juego: primero los papeles de cada
@@ -122,20 +122,24 @@ export function misionesDe(players = [], statements = {}, paperwork = {}) {
 }
 
 /* Cómo va la temporada de la familia: logros cumplidos de todos los posibles.
-   Cuenta los papeles obligatorios, la respuesta de fotos, los documentos y
-   estar al corriente. El opcional no resta: sólo suma si se firma. */
+   Cuenta los papeles obligatorios, la respuesta de fotos y los documentos
+   (el pago NO: ver abajo). El opcional no resta: sólo suma si se firma. */
 export function temporadaDe(players = [], statements = {}, paperwork = {}) {
   let total = 0, hechos = 0;
   for (const p of players) {
     const pw = paperwork[p.id] || {}, st = statements[p.id] || {};
+    /* Psicología del juego (08/12/2026):
+       - El rango premia lo que la familia HACE, nunca lo que debe: el saldo no
+         cuenta, para que ningún niño cargue una insignia baja por dinero.
+       - El rango nunca baja: si el club actualiza un papel, lo ya firmado
+         sigue contando (la misión de firmar de nuevo sí aparece). */
     for (const d of (pw.consents || [])) {
       if (d.code === 'uso_de_imagen') continue;
-      const firmado = !!d.accepted_at && !d.outdated;
+      const firmado = !!d.accepted_at;
       if (d.required || firmado) { total++; if (firmado) hechos++; }
     }
     if (pw.image_consent) { total++; if (pw.image_consent.status !== 'sin_preguntar') hechos++; }
     for (const d of (st.documents || [])) { total++; if (d.received) hechos++; }
-    total++; if (Number(st.summary?.balance ?? p.balance ?? 0) <= 0.004) hechos++;
   }
   const pct = total ? Math.round(hechos * 100 / total) : 100;
   const rango = [...RANGOS].reverse().find(r => pct >= r.desde) || RANGOS[0];

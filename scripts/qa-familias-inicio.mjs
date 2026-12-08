@@ -96,10 +96,12 @@ prueba('misiones: sin pendientes no hay misiones', () => {
 });
 prueba('temporada: cuenta logros, puntos y rango', () => {
   const t = temporadaDe([P1], { p1: { summary: { balance: 0 }, documents: [{ type: 'curp', received: true }] } }, { p1: PW });
-  // privacidad(no) + reglamento(actualizado: no) + fotos(no) + curp(sí) + al corriente(sí) = 2 de 5
-  assert.deepEqual([t.hechos, t.total, t.pct, t.xp, t.rango, t.siguiente], [2, 5, 40, 100, 'Titular', 'Capitán']);
+  // privacidad(no) + reglamento(actualizado: sigue contando, no baja) + fotos(no) + curp(sí) = 2 de 4; el saldo no cuenta
+  assert.deepEqual([t.hechos, t.total, t.pct, t.xp, t.rango, t.siguiente], [2, 4, 50, 100, 'Titular', 'Capitán']);
+  const debe = temporadaDe([P1], { p1: { summary: { balance: 5000 }, documents: [{ type: 'curp', received: true }] } }, { p1: { image_consent: { status: 'autoriza' } } });
+  assert.equal(debe.rango, 'Leyenda', 'deber dinero no baja la insignia');
   const todo = temporadaDe([P1], { p1: { summary: { balance: 0 } } }, { p1: { image_consent: { status: 'no_autoriza' }, consents: [{ code: 'r', required: true, accepted_at: '2026-10-01' }] } });
-  assert.equal(todo.rango, 'Leyenda Tanner'); assert.equal(todo.pct, 100); assert.equal(todo.siguiente, null);
+  assert.equal(todo.rango, 'Leyenda'); assert.equal(todo.pct, 100); assert.equal(todo.siguiente, null);
 });
 
 if (fallos) { console.error(`Inicio familias QA FAILED · ${fallos} de ${corridas}`); process.exit(1); }

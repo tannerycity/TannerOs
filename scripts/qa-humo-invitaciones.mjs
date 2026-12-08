@@ -269,8 +269,9 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   const p = await abre('/v2/familias/index.html', { conSesion: true, debe: true });
   await p.waitForSelector('.fam-temporada', { timeout: 8000 });
   const orden = await p.$$eval('#famBody section', s => s.map(x => x.className));
+  revisa('[insignia] chiquita en la tarjeta del hijo', /Familia Cantera/.test(await p.textContent('.fam-hijo .fam-insignia')));
   revisa('[juego] la temporada va arriba, antes de los pendientes', orden.findIndex(c => /fam-temporada/.test(c)) < orden.findIndex(c => /fam-pendientes/.test(c)), JSON.stringify(orden));
-  revisa('[juego] rango, puntos y "Jugar 3 misiones"', /Novato|Titular/.test(await p.textContent('.fam-temporada')) && /Jugar 3 misiones/.test(await p.textContent('[data-jugar]')));
+  revisa('[juego] rango, puntos y "Jugar 3 misiones"', /Familia Cantera/.test(await p.textContent('.fam-temporada')) && /Jugar 3 misiones/.test(await p.textContent('[data-jugar]')));
   if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-temporada.png') });
   await p.click('[data-jugar]');
   await p.waitForSelector('#famMision .fam-mision-cuerpo[data-tipo="firma"]', { timeout: 4000 });
@@ -287,7 +288,7 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   revisa('[juego] las fotos se contestan y el pago va al final', JSON.stringify(await llamadas(p, 'v2_portal_decide_image_consent')) === JSON.stringify([{ player_id: 'p1', authorize: true }]) && /1,250/.test(await p.textContent('.fam-mision-cuerpo')));
   await p.click('.fam-mision-luego[data-m="saltar"]');
   await p.waitForSelector('.fam-victoria', { timeout: 5000 }).catch(() => {});
-  revisa('[juego] al terminar se celebra con el rango', await p.isVisible('.fam-victoria') && /Titular|Capitán|Leyenda/.test(await p.textContent('.fam-victoria-rango')));
+  revisa('[juego] al terminar se celebra con el rango', await p.isVisible('.fam-victoria') && /Leyenda/.test(await p.textContent('.fam-victoria-rango')));
   await p.waitForTimeout(700);
   if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-victoria.png') });
   await p.click('.fam-victoria .fam-mision-btn');
@@ -295,7 +296,11 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   const quedan = await p.$$eval('.fam-pend', b => b.map(x => x.dataset.tipo));
   revisa('[juego] al volver ya no están la firma ni las fotos', !(await p.$('#famMision')) && JSON.stringify(quedan) === '["pago"]', JSON.stringify(quedan));
   revisa('[juego] Escape no deja la página sin scroll', !(await p.evaluate(() => document.body.classList.contains('fam-sin-scroll'))));
-  await p.click('.fam-nav-item[data-tab="cuenta"]');
+  revisa('[insignia] sube a Familia Leyenda en Inicio', /Familia Leyenda/.test(await p.textContent('.fam-hijo .fam-insignia')));
+  await p.click('.fam-nav-item[data-tab="progreso"]');
+  await p.waitForSelector('.fam-player-profile .fam-insignia', { timeout: 5000 }).catch(() => {});
+  revisa('[insignia] en la credencial de Mi Tanner', /Familia Leyenda/.test(await p.textContent('.fam-player-profile .fam-insignia').catch(() => '')));
+  if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-insignia.png') });
   await p.close();
 }
 

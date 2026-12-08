@@ -181,6 +181,13 @@ const conceptoPropio=m=>{
 };
 const nombreDe=p=>[p?.first_name,p?.last_name].filter(Boolean).join(' ')||'mi Tanner';
 
+/* Insignia de familia (08/12/2026): chiquita, en la credencial y en Inicio.
+   Es de la FAMILIA ("Familia Capitán"), no del niño: a él no se le califica. */
+function insigniaDe(p,chica){
+  if(!p||!state.paperwork[p.id]||!state.statements[p.id])return '';
+  const t=temporadaDe([p],state.statements,state.paperwork);
+  return `<span class="fam-insignia${chica?' chica':''}" data-rango="${esc(t.rango)}" title="Insignia de la temporada: ${t.hechos} de ${t.total} logros"><i aria-hidden="true"></i>Familia ${esc(t.rango)}</span>`;
+}
 function playerProfileBlock(p){
   const name=[p.first_name,p.last_name].filter(Boolean).join(' ')||'Tanner';
   const age=ageOf(p.birth_date);
@@ -195,7 +202,7 @@ function playerProfileBlock(p){
   return `<section class="fam-player-profile">
     <span class="fam-profile-dorsal" aria-hidden="true">${esc(p.jersey_number||'')}</span>
     <span class="fam-profile-photo" data-profile-photo="${esc(p.id)}">${p._photo?`<img src="${esc(p._photo)}" alt="Foto de ${esc(name)}">`:esc(initials(p))}</span>
-    <span class="fam-profile-main"><small>Mi Tanner</small><strong>${esc(name)}</strong><span>${esc([p.category,position].filter(Boolean).join(' · ')||'Tanner')}</span></span>
+    <span class="fam-profile-main"><small>Mi Tanner</small><strong>${esc(name)}</strong><span>${esc([p.category,position].filter(Boolean).join(' · ')||'Tanner')}</span>${insigniaDe(p)}</span>
     <span class="fam-profile-facts">
       <span><small>Nacimiento</small><b>${p.birth_date?`${fmtDate(p.birth_date)}${age!==null?` · ${age} años`:''}`:'—'}</b></span>
       <span><small>Número</small><b>${p.jersey_number?`#${esc(p.jersey_number)}`:'Por asignar'}</b></span>
@@ -857,12 +864,15 @@ function semanaBlock(w,p,conNombre){
 async function renderProgreso(){
   const p=currentPlayer();
   if(!p){$('famBody').innerHTML='<div class="fam-empty">Tu cuenta todavía no tiene un Tanner ligado. Avísale al club.</div>';return;}
+  const paraInsignia=Promise.all([
+    state.statements[p.id]?null:rpc('v2_portal_statement',{player_id:p.id}).then(r=>{state.statements[p.id]=r;}).catch(()=>{}),
+    state.paperwork[p.id]?null:rpc('v2_portal_paperwork',{player_id:p.id}).then(r=>{state.paperwork[p.id]=r||{};}).catch(()=>{})]);
   if(!state.progress[p.id]){
     $('famBody').innerHTML='<div class="fam-empty">Cargando cómo va tu Tanner…</div>';
-    try{state.progress[p.id]=await rpc('v2_portal_progress',{player_id:p.id});}
+    try{[state.progress[p.id]]=await Promise.all([rpc('v2_portal_progress',{player_id:p.id}),paraInsignia]);}
     catch(error){$('famBody').innerHTML=`<div class="fam-empty">${esc(friendly(error))}</div>`;return;}
-  }
-  const d=state.progress[p.id],a=d.attendance||{},nombre=nombreDe(p);
+  }else await paraInsignia;
+  const d=state.progress[p.id]||{},a=d.attendance||{},nombre=nombreDe(p);
   const pct=a.percent==null?null:Number(a.percent);
   const hero=`${playerProfileBlock(p)}<section class="fam-hero">
     <small class="fam-hero-nota">En toda la temporada</small>
@@ -1381,7 +1391,7 @@ async function renderInicio(){
     ? avisos.slice(0,state.verTodosAvisos?30:3).map(a=>`<article class="fam-aviso-item${a.unread?' nuevo':''}"><header><strong>${esc(a.title)}</strong>${a.unread?'<span class="fam-nuevo">Nuevo</span>':''}</header>${a.body?`<p>${esc(a.body)}</p>`:''}<small>${esc([a.categoria&&`Para ${a.categoria}`,a.author,a.publishedAt&&new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(new Date(a.publishedAt)).replace('.','')].filter(Boolean).join(' · '))}</small></article>`).join('')
       +(avisos.length>3&&!state.verTodosAvisos?`<button type="button" class="fam-link fam-ver-todos" data-ver-avisos>Ver los ${avisos.length} avisos</button>`:'')
     : '<p class="fam-muted fam-sin">Cuando el club publique un aviso, aquí lo ves (y en tu celular si activas los avisos).</p>';
-  const hijos=players.map(p=>`<button type="button" class="fam-hijo" data-hijo="${esc(p.id)}"><span class="fam-hijo-cara" data-profile-photo="${esc(p.id)}">${p._photo?`<img src="${esc(p._photo)}" alt="">`:esc(initials(p))}</span><span><strong>${esc(String(p.first_name||'').trim().split(/\s+/)[0]||'Tanner')}</strong><small>${esc([p.category,p.jersey_number&&`#${p.jersey_number}`].filter(Boolean).join(' · '))}</small></span><i aria-hidden="true">›</i></button>`).join('');
+  const hijos=players.map(p=>`<button type="button" class="fam-hijo" data-hijo="${esc(p.id)}"><span class="fam-hijo-cara" data-profile-photo="${esc(p.id)}">${p._photo?`<img src="${esc(p._photo)}" alt="">`:esc(initials(p))}</span><span><strong>${esc(String(p.first_name||'').trim().split(/\s+/)[0]||'Tanner')}</strong><small>${esc([p.category,p.jersey_number&&`#${p.jersey_number}`].filter(Boolean).join(' · '))}</small>${insigniaDe(p,true)}</span><i aria-hidden="true">›</i></button>`).join('');
   body.innerHTML=`
     <section class="fam-inicio-hero">
       <p>${esc(state.home?.organization?.name||'Tu club')}</p>
@@ -1531,7 +1541,7 @@ function temporadaBlock(players){
   const n=misiones.length;
   return `<section class="fam-temporada" data-rango="${esc(t.rango)}">
     <div class="fam-temp-top"><span class="fam-temp-escudo" aria-hidden="true"></span>
-      <div><small>Tu temporada Tanner</small><strong>${esc(t.rango)}</strong></div>
+      <div><small>Tu temporada Tanner</small><strong>Familia ${esc(t.rango)}</strong></div>
       <b class="fam-temp-xp"><span>${t.xp}</span> pts</b></div>
     <div class="fam-temp-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${t.pct}" aria-label="Avance de la temporada"><i style="width:${t.pct}%"></i></div>
     <small class="fam-temp-pie">${t.hechos} de ${t.total} logros${t.siguiente?` · siguiente rango: ${esc(t.siguiente)}`:' · ¡temporada completa!'}</small>
@@ -1665,7 +1675,7 @@ async function pintaVictoria(){
       <span class="fam-victoria-escudo" aria-hidden="true"></span>
       <p class="fam-mision-kicker">${mision.ganado?'¡Misión cumplida!':'Modo misión'}</p>
       <h2 id="famMisionT">${mision.ganado?`+${mision.ganado} puntos`:'Aquí sigues cuando quieras'}</h2>
-      <div class="fam-victoria-rango${subio?' subio':''}"><small>${subio?'¡Subiste de rango!':'Tu rango'}</small><strong>${esc(t.rango)}</strong></div>
+      <div class="fam-victoria-rango${subio?' subio':''}"><small>${subio?'¡Subieron de rango!':'Tu rango'}</small><strong>Familia ${esc(t.rango)}</strong></div>
       <div class="fam-temp-barra fam-victoria-barra"><i style="width:${mision.antes.pct}%" data-a="${t.pct}"></i></div>
       <small class="fam-temp-pie">${t.hechos} de ${t.total} logros · ${t.xp} pts${t.siguiente?` · siguiente: ${esc(t.siguiente)}`:''}</small>
       <button type="button" class="fam-mision-btn" data-m="cerrar"><span>Volver al inicio</span></button>

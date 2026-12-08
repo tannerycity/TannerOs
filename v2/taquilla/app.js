@@ -13,6 +13,7 @@ import {estadoDe,validacionDe,accionesPara,requiereMotivo,diferenciaDe,
 import {abrirCobro,esCuentaCompartida} from '/v2/cobro/hoja.js';
 import {leeMonto,leeMontoOpcional,escribeMonto,parteDe,resta} from '/v2/dinero.js?v=20261113a';
 import {preparaCobro,ligaDeCobro} from '/v2/cobranza-whatsapp.js';
+import {conLigaDePago} from '/v2/liga-de-pago.js';
 import {resumenCobranza,filtraCobranza,textoEstado} from '/v2/taquilla/cobranza.js';
 import {pegaSelector} from '/v2/beneficiarios.js';
 
@@ -261,7 +262,7 @@ function pintaRecordarTodos(){
   const deben=(tablero?.players||[]).filter(p=>p.state==='atrasado');
   box.innerHTML=`<p class="cob-nota">Un toque abre WhatsApp con el mensaje listo. Lo que ya mandaste hoy queda marcado.</p>`+deben.map(p=>{
     const liga=ligaRecordar(p);
-    return `<div class="cob-rec-fila"><span><strong>${esc(p.name)}</strong><small>${esc(textoEstado(p,fechaCorta,money))}</small></span>${liga?`<a class="cob-wa${ya.has(p.playerId)?' hecho':''}" href="${esc(liga)}" target="_blank" rel="noopener" data-cob-recordado="${esc(p.playerId)}">${ya.has(p.playerId)?'Enviado':'Recordar'}</a>`:'<small class="cob-sin">Sin WhatsApp</small>'}</div>`;
+    return `<div class="cob-rec-fila"><span><strong>${esc(p.name)}</strong><small>${esc(textoEstado(p,fechaCorta,money))}</small></span>${liga?`<a class="cob-wa${ya.has(p.playerId)?' hecho':''}" href="${esc(liga)}" target="_blank" rel="noopener" data-cob-recordado="${esc(p.playerId)}" data-liga-pago="${esc(p.playerId)}">${ya.has(p.playerId)?'Enviado':'Recordar'}</a>`:'<small class="cob-sin">Sin WhatsApp</small>'}</div>`;
   }).join('');
 }
 async function renderCollections(){
@@ -295,7 +296,7 @@ async function renderCollections(){
       <span class="collections-face"${photoAttrs}><b aria-hidden="true">${esc(initials)}</b></span>
       <a class="collections-info collections-edo" href="/tanner/?id=${encodeURIComponent(p.playerId)}" title="Ver su estado de cuenta"><strong>${esc(p.name)}</strong><span class="collections-concept">${esc(textoEstado(p,fechaCorta,money))}</span></a>
       <div class="collections-status"><span class="cob-pill" data-estado="${esc(p.state)}">${pill}</span>${acuerdoChip(p.playerId)}${debe>0?`<b class="cob-debe">${money.format(debe)}</b>`:''}</div>
-      <div class="cob-acciones">${liga?`<a class="cob-wa${ya.has(p.playerId)?' hecho':''}" href="${esc(liga)}" target="_blank" rel="noopener" data-cob-recordado="${esc(p.playerId)}">${ya.has(p.playerId)?'Enviado':'Recordar'}</a>`:''}${canCashWrite&&debe>0?`<button type="button" class="collections-collect" data-quick-collect="${esc(p.playerId)}" data-name="${esc(p.name||'')}" data-amount="${Math.round(debe)}">Ya pagó</button>`:''}</div>
+      <div class="cob-acciones">${liga?`<a class="cob-wa${ya.has(p.playerId)?' hecho':''}" href="${esc(liga)}" target="_blank" rel="noopener" data-cob-recordado="${esc(p.playerId)}" data-liga-pago="${esc(p.playerId)}">${ya.has(p.playerId)?'Enviado':'Recordar'}</a>`:''}${canCashWrite&&debe>0?`<button type="button" class="collections-collect" data-quick-collect="${esc(p.playerId)}" data-name="${esc(p.name||'')}" data-amount="${Math.round(debe)}">Ya pagó</button>`:''}</div>
     </div>`;
   }).join('');
   signCollectionsPhotos();
@@ -1050,6 +1051,7 @@ document.addEventListener('click',e=>{
   }
 });
 
+conLigaDePago(rpc);
 await Promise.all([loadPlayers(),load(),loadReceivables()]);renderCollections();
 
 

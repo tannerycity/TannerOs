@@ -14,6 +14,7 @@
 import { rpc, money, $, moduleAccess } from '/v2/shell.js';
 import { preparaCobro, ligaDeCobro, faltaConfigurarElClub } from '/v2/cobranza-whatsapp.js';
 import { cargosDeCobranza, etapaDeCobro, mensajeSegunEtapa } from '/v2/cobranza-etapas.js';
+import { conLigaDePago } from '/v2/liga-de-pago.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -64,7 +65,7 @@ function pintaPorVencer(lista, phoneMap, club) {
   box.hidden = false;
   const filas = lista.map((x, i) => {
     const c = preparaCobro(x.playerId ? phoneMap[x.playerId] : '', club?.whatsapp || '');
-    const wa = c.estado === 'ok' ? '<a class="cobrar-btn wa" target="_blank" rel="noopener" href="' + esc(ligaSegunEtapa(c, club, x)) + '">Recordar</a>' : '<span class="cobrar-btn falta" title="Sin teléfono con lada">Sin WhatsApp</span>';
+    const wa = c.estado === 'ok' ? '<a class="cobrar-btn wa" target="_blank" rel="noopener"' + (x.playerId ? ' data-liga-pago="' + esc(x.playerId) + '"' : '') + ' href="' + esc(ligaSegunEtapa(c, club, x)) + '">Recordar</a>' : '<span class="cobrar-btn falta" title="Sin teléfono con lada">Sin WhatsApp</span>';
     return '<li class="cobrar-fila" style="--i:' + Math.min(i, 12) + '"' + (i >= VISIBLES ? ' hidden' : '') + '><span class="cobrar-quien"><b>' + esc(x.name || 'Tanner') + '</b><small>Vence el ' + esc(fechaCorta(x.etapa.vence)) + '</small></span><strong>' + money.format(x.amount) + '</strong><span class="cobrar-acciones">' + wa + '</span></li>';
   }).join('');
   box.innerHTML = '<details><summary><b>Recordar antes del día de pago</b><small>' + lista.length + (lista.length === 1 ? ' familia' : ' familias') + ' con la mensualidad por vencer · "Recuerda, evita recargos"</small></summary><ol class="cobrar-lista">' + filas + '</ol>' + (lista.length > VISIBLES ? '<button type="button" class="cobrar-mas">Ver las ' + lista.length + '</button>' : '') + '</details>';
@@ -82,7 +83,7 @@ function pintaDeben(d, phoneMap, club) {
     const c = cobros.get(x) || { estado: 'sin_telefono' };
     const ficha = x.playerId ? '/tanner/?id=' + encodeURIComponent(x.playerId) : '/jugadores/';
     const wa = c.estado === 'ok'
-      ? '<a class="cobrar-btn wa" target="_blank" rel="noopener" href="' + esc(ligaSegunEtapa(c, club, x)) + '">WhatsApp</a>'
+      ? '<a class="cobrar-btn wa" target="_blank" rel="noopener"' + (x.playerId ? ' data-liga-pago="' + esc(x.playerId) + '"' : '') + ' href="' + esc(ligaSegunEtapa(c, club, x)) + '">WhatsApp</a>'
       : '<a class="cobrar-btn falta" href="' + esc(x.playerId ? '/jugadores/?player=' + encodeURIComponent(x.playerId) : '/jugadores/') + '" title="' + esc(c.estado === 'sin_telefono' ? 'No tiene teléfono registrado' : 'Su teléfono no trae lada de país') + '">' + (c.estado === 'sin_telefono' ? 'Falta teléfono' : 'Revisar teléfono') + '</a>';
     const cobra = x.playerId ? '<a class="cobrar-btn pri" href="/v2/taquilla/?action=cobrar&player=' + encodeURIComponent(x.playerId) + '&amount=' + Math.round(x.amount) + '&name=' + encodeURIComponent(x.name || '') + '">Cobrar</a>' : '';
     return '<li class="cobrar-fila" style="--i:' + Math.min(i, 12) + '"' + (i >= VISIBLES ? ' hidden' : '') + '>' +
@@ -124,6 +125,7 @@ export async function montaCobrar({ ctx, navigation }) {
   (idx || []).forEach((p) => { if (p?.id && p.phones) phoneMap[p.id] = String(p.phones).split(' ')[0]; });
   const hoy = new Date().toISOString().slice(0, 10);
   $('secCobrar').hidden = false;
+  conLigaDePago(rpc);
   const lista = deudores(rec, hoy);
   pintaDeben(lista, phoneMap, club);
   pintaPorVencer(lista.porVencer, phoneMap, club);

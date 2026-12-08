@@ -1,0 +1,47 @@
+/* /pagar — liga de pago sin cuenta (h115). Una pantalla, un botón. */
+:root{--tinta:#0b1f3a;--suave:#5b6b80;--linea:#e6e9ef;--fondo:#f4f6f9;--carta:#fff;--ok:#0f766e;--ok-2:#0d9488;--mal:#b42318;--radio:22px}
+@media (prefers-color-scheme:dark){:root{--tinta:#eef2f7;--suave:#9aa8ba;--linea:#243246;--fondo:#0b1422;--carta:#121d2e}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.pg{max-width:440px;margin:0 auto;padding:28px 16px calc(24px + env(safe-area-inset-bottom));min-height:100dvh;display:flex;flex-direction:column;gap:18px}
+.pg-club{display:flex;align-items:center;gap:10px;justify-content:center;font-weight:600;letter-spacing:.01em}
+.pg-club img{border-radius:50%;background:#fff}
+.pg-card{background:var(--carta);border-radius:var(--radio);padding:28px 22px;box-shadow:0 1px 2px rgba(11,31,58,.06),0 12px 32px rgba(11,31,58,.08)}
+.pg-quien{margin:0;color:var(--suave);font-size:15px;text-align:center}
+.pg-monto{margin:6px 0 2px;font-size:46px;line-height:1.1;font-weight:700;letter-spacing:-.02em;text-align:center;font-variant-numeric:tabular-nums}
+.pg-sub{margin:0 0 20px;text-align:center;color:var(--suave);font-size:14px}
+.pg-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:58px;border:0;border-radius:16px;background:var(--ok);color:#fff;font-family:inherit;font-weight:650;font-size:18px;line-height:1;letter-spacing:.005em;cursor:pointer;transition:transform .08s,background .15s}
+.pg-btn:hover{background:var(--ok-2)}.pg-btn:active{transform:scale(.985)}
+.pg-btn[disabled]{opacity:.6;cursor:progress}
+.pg-btn.sec{background:transparent;color:var(--ok);min-height:48px;font-size:16px}
+.pg-detalle{margin:18px 0 0;border-top:1px solid var(--linea);padding-top:14px}
+.pg-detalle summary{cursor:pointer;color:var(--suave);font-size:14px;list-style:none;text-align:center}
+.pg-detalle summary::-webkit-details-marker{display:none}
+.pg-detalle summary::after{content:" ›";display:inline-block;transition:transform .15s}
+.pg-detalle[open] summary::after{transform:rotate(90deg)}
+.pg-lista{list-style:none;margin:12px 0 0;padding:0}
+.pg-lista label{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid var(--linea);cursor:pointer}
+.pg-lista li:last-child label{border-bottom:0}
+.pg-lista input{width:20px;height:20px;accent-color:var(--ok);flex:none}
+.pg-lista span{flex:1}
+.pg-lista b{font-variant-numeric:tabular-nums;font-weight:600}
+.pg-correo{display:grid;gap:8px;margin:0 0 14px}
+.pg-correo label{font-size:14px;color:var(--suave)}
+.pg-correo input{width:100%;min-height:52px;border:1px solid var(--linea);border-radius:14px;padding:0 14px;font:inherit;background:var(--fondo);color:var(--tinta)}
+.pg-correo input:focus{outline:2px solid var(--ok);outline-offset:1px}
+.pg-msg{margin:12px 0 0;text-align:center;font-size:14px;color:var(--mal)}
+.pg-msg[hidden]{display:none}
+.pg-estado{text-align:center}
+.pg-icono{width:68px;height:68px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;background:rgba(15,118,110,.12);color:var(--ok)}
+.pg-icono svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.pg-icono.mal{background:rgba(180,35,24,.1);color:var(--mal)}
+.pg-estado h1{margin:0 0 6px;font-size:24px;letter-spacing:-.01em}
+.pg-estado p{margin:0 0 18px;color:var(--suave)}
+.pg-cargando{display:grid;place-items:center;gap:10px;padding:26px 0;color:var(--suave)}
+.pg-spinner{width:30px;height:30px;border-radius:50%;border:3px solid rgba(15,118,110,.2);border-top-color:var(--ok);animation:pgGira .8s linear infinite}
+@keyframes pgGira{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.pg-spinner{animation-duration:2.4s}.pg-btn{transition:none}}
+.pg-pie{margin-top:auto;text-align:center;color:var(--suave);font-size:13px}
+.pg-pie p{margin:4px 0;display:flex;gap:6px;align-items:center;justify-content:center}
+.pg-pie svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2}
+.pg-ojo{opacity:.8}

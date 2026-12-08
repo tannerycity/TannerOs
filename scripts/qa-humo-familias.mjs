@@ -93,11 +93,13 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
         { id:'s3', fullName:'Otro Profe', title:'Formador T6', level:'formador', photoThumbPath:null, categories:['T6'] }] };
     export const supabase = {
       functions:{ invoke:async(name,{body}={})=>{
+        // h115: la vuelta pregunta el estado real al servidor.
+        if(body.action==='estado') return {data:{estado:sessionStorage.getItem('qa.estado')||'ok'},error:null};
         const l=JSON.parse(sessionStorage.getItem('__invoca')||'[]'); l.push({name,body}); sessionStorage.setItem('__invoca',JSON.stringify(l));
         // Orders API: sin correo real, la función contesta 400 {falta:'correo'}.
         if(!body.email) return {data:null,error:{message:'Edge Function returned a non-2xx status code',
           context:{json:async()=>({error:'Mercado Pago pide un correo para mandarte tu comprobante.',falta:'correo'})}}};
-        return {data:{url:'/v2/familias/?pago=cuenta&estado=ok',amount:1800},error:null}; } },
+        return {data:{url:'/v2/familias/?pago=cuenta&i=11111111-1111-4111-8111-111111111111&estado=ok',amount:1800},error:null}; } },
       auth:{ getSession:async()=>({data:{session:{user:{id:'u1'}}}}),
              getUser:async()=>({data:{user:{app_metadata:{}}}}),
              signOut:async()=>({}) } };
@@ -536,13 +538,21 @@ revisa('[tarjeta] sin correo real, se lo pide a la familia antes de ir a Mercado
 await pagina.fill('.tosdlg-field', 'mama.tanner@gmail.com');
 await Promise.all([pagina.waitForURL(/estado=ok|\/familias\/$/, { timeout: 8000 }).catch(() => {}), pagina.click('.tosdlg-ok')]);
 await pagina.waitForSelector('.tos-dialog, [role="dialog"], dialog', { timeout: 6000 }).catch(() => {});
-const invoca = await pagina.evaluate(() => JSON.parse(sessionStorage.getItem('__invoca') || '[]'));
+const invoca = await pagina.evaluate(() => JSON.parse(sessionStorage.getItem('__invoca') || '[]')).then(l => l.filter(x => x.body?.action !== 'estado'));
 revisa('[tarjeta] pide el pago del Tanner correcto a la función, con su sesión', invoca.length === 2 && invoca[0].name === 'pago-en-linea' && invoca[0].body.action === 'portal' && invoca[0].body.playerId === 'p1' && invoca[0].body.folio === null, JSON.stringify(invoca));
 revisa('[tarjeta] y reintenta con el correo que escribió', invoca[1]?.body.email === 'mama.tanner@gmail.com', JSON.stringify(invoca[1]));
 revisa('[tarjeta] el correo se recuerda para la próxima', await pagina.evaluate(() => localStorage.getItem('tanneros.correoPago')) === 'mama.tanner@gmail.com');
 const vuelta = (await pagina.textContent('body')).replace(/\s+/g, ' ');
-revisa('[tarjeta] al volver de Mercado Pago dice que se registra solo', /¡Pago recibido!/.test(vuelta) && /no necesitas mandar comprobante/.test(vuelta), vuelta.slice(0, 200));
+revisa('[tarjeta] al volver de Mercado Pago dice que se registra solo', /¡Pago recibido!/.test(vuelta) && /No necesitas mandar comprobante/.test(vuelta), vuelta.slice(0, 200));
 revisa('[tarjeta] y limpia la liga para que no se repita al recargar', !/estado=ok/.test(pagina.url()), pagina.url());
+// h115: un papá escribe ?estado=ok a mano; el servidor dice que no hay pago.
+await pagina.evaluate(() => sessionStorage.setItem('qa.estado', 'pendiente'));
+await pagina.goto('http://127.0.0.1:4601/v2/familias/?pago=cuenta&i=11111111-1111-4111-8111-111111111111&estado=ok', { waitUntil: 'networkidle' });
+await pagina.waitForSelector('.tosdlg-ok', { timeout: 12000 }).catch(() => {});
+const falsa = await pagina.evaluate(() => (document.querySelector('.tosdlg-ok')?.closest('dialog,[role=dialog],.tosdlg,.tos-dialog')?.textContent || '').replace(/\s+/g, ' '));
+revisa('[blindaje] ?estado=ok falso NO dice "¡Pago recibido!"', !/¡Pago recibido!/.test(falsa) && /Pago en proceso/.test(falsa), falsa.slice(0, 200));
+await pagina.evaluate(() => sessionStorage.removeItem('qa.estado'));
+await pagina.click('.tosdlg-ok').catch(() => {});
 // h113: pagar sólo una parte. Se desmarca un concepto y viajan los otros dos.
 await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=cuenta&enlinea=1', { waitUntil: 'networkidle' });
 await pagina.waitForSelector('[data-cargo]', { timeout: 6000 }).catch(() => {});

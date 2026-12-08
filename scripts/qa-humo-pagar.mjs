@@ -51,7 +51,9 @@ await pg.route(/\/v2\/supabase-client\.js(\?.*)?$/, (r) => r.fulfill({ status: 2
       return { data: { ok: true, club: 'Club QA', tanner: 'Jorge', total: 1950, cargos: ${JSON.stringify(CARGOS)} }, error: null };
     },
     functions: { invoke: async (n, o) => {
-      if (o.body.action === 'estado') return { data: { estado: ss('qa.estado') || 'pendiente' }, error: null };
+      if (o.body.action === 'estado') { const e = ss('qa.estado') || 'pendiente';
+        return { data: { estado: e, recibo: e === 'ok' ? { folio: 'P-9D4B02', fecha: '2026-12-08', tanner: 'Jorge', total: 1950, operacion: 'ORDQA1', club: 'Club QA', whatsapp: '524790000000',
+          conceptos: ${JSON.stringify(CARGOS.map(({ label, amount }) => ({ label, amount })))} } : null }, error: null }; }
       anota(o.body);
       if (!o.body.email && ss('qa.pideCorreo')) return { data: null, error: { message: 'non-2xx', context: { json: async () => ({ error: 'Mercado Pago pide un correo para mandarte tu comprobante.', falta: 'correo' }) } } };
       return { data: { url: '/qa-mp/checkout' }, error: null };
@@ -72,10 +74,12 @@ revisa('[liga] el total grande y UN botón "Pagar $1,950.00"', (await texto('#pg
 revisa('[liga] el club se ve arriba', (await texto('#pgClub')) === 'Club QA');
 revisa('[liga] el botón se toca con el dedo (≥ 48px)', (await pg.$eval('#pgPagar', (b) => b.getBoundingClientRect().height)) >= 48);
 revisa('[liga] nada se sale a 390px', !(await desborda()));
-revisa('[liga] el detalle está guardado (no estorba)', !(await pg.$eval('.pg-detalle', (d) => d.open)));
+revisa('[liga] lo que paga se ve SIN tocar nada (los 3 conceptos y el total)', (await pg.$$('.pg-lista li')).length === 3 && /Mensualidad oct/.test(await texto('.pg-ticket')) && (await texto('#pgTotal')) === '$1,950.00', await texto('.pg-ticket'));
+revisa('[liga] sin casillas hasta que elige pagar una parte', !(await pg.isVisible('[data-cargo]')));
 
 // 2. Sólo una parte
-await pg.click('.pg-detalle summary');
+await pg.click('#pgElegir');
+revisa('[parte] "Pagar sólo una parte" pone casillas', await pg.isVisible('[data-cargo]'));
 await pg.click('[data-cargo="c0000000-0000-4000-8000-000000000003"]');
 revisa('[parte] al quitar el recargo baja a $1,800.00', (await texto('#pgMonto')) === '$1,800.00' && (await texto('#pgPagar')) === 'Pagar $1,800.00', await texto('#pgPagar'));
 revisa('[parte] y dice "2 de 3 conceptos"', (await texto('#pgSub')) === '2 de 3 conceptos', await texto('#pgSub'));
@@ -125,8 +129,16 @@ revisa('[blindaje] ?estado=ok falso NO dice "¡Pago recibido!"', !/Pago recibido
 revisa('[blindaje] y limpia la barra (sin estado ni intento)', !/estado=|&i=/.test(pg.url()), pg.url());
 await pg.evaluate(() => sessionStorage.setItem('qa.estado', 'ok'));
 await pg.goto(`${BASE}/pagar/?t=${TOKEN}&i=${I}&estado=ok`);
-await pg.waitForSelector('.pg-estado', { timeout: 12000 });
+await pg.waitForSelector('.pg-estado, .pg-recibo', { timeout: 12000 });
 revisa('[vuelta] con el servidor diciendo ok: "¡Pago recibido!"', /Pago recibido/.test(await texto('#pgCard')));
+revisa('[recibo] con folio, fecha, el total y qué se pagó', /Recibo P-9D4B02/.test(await texto('.pg-ticket-recibo')) && /8 de diciembre de 2026/.test(await texto('.pg-ticket-recibo'))
+  && /Recargo nov/.test(await texto('.pg-ticket-recibo')) && /\$1,950\.00/.test(await texto('.pg-hero-monto')), await texto('#pgCard'));
+const wa = await pg.getAttribute('#pgWa', 'href').catch(() => '');
+const waTexto = decodeURIComponent((wa || '').split('text=')[1] || '');
+revisa('[recibo] "Enviar al club por WhatsApp" va al WhatsApp del club', (wa || '').startsWith('https://wa.me/524790000000?text='), wa);
+revisa('[recibo] y el mensaje lleva Tanner, folio, conceptos y total', /Tanner: Jorge/.test(waTexto) && /Recibo P-9D4B02/.test(waTexto) && /• Mensualidad oct: \$900\.00/.test(waTexto) && /Total: \$1,950\.00/.test(waTexto), waTexto);
+revisa('[recibo] nada se sale a 390px', !(await desborda()));
+if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/liga-recibo.png`, fullPage: true });
 await pg.evaluate(() => sessionStorage.setItem('qa.estado', 'fallo'));
 await pg.goto(`${BASE}/pagar/?t=${TOKEN}&i=${I}&estado=fallo`);
 await pg.waitForSelector('.pg-estado', { timeout: 12000 });

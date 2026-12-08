@@ -14,19 +14,37 @@
 
 const ESPERAS = [0, 2000, 3000];
 
-export async function verificaPago(invoke, { attemptId, clave } = {}) {
-  if (!/^[0-9a-f-]{36}$/i.test(String(attemptId || ''))) return 'pendiente';
-  let ultimo = 'pendiente';
+export async function verificaPago(invoke, opciones = {}) {
+  return (await verificaPagoConRecibo(invoke, opciones)).estado;
+}
+
+// Lo mismo, con el recibo cuando ya quedó pagado (h116): { estado, recibo }.
+export async function verificaPagoConRecibo(invoke, { attemptId, clave } = {}) {
+  if (!/^[0-9a-f-]{36}$/i.test(String(attemptId || ''))) return { estado: 'pendiente', recibo: null };
+  let ultimo = { estado: 'pendiente', recibo: null };
   for (const ms of ESPERAS) {
     if (ms) await new Promise((r) => setTimeout(r, ms));
     try {
       const { data, error } = await invoke('pago-en-linea', { body: { action: 'estado', attemptId, ...(clave ? { clave } : {}) } });
       if (error || !data?.estado) continue;
-      ultimo = data.estado;
-      if (ultimo !== 'pendiente') return ultimo;
+      ultimo = { estado: data.estado, recibo: data.recibo || null };
+      if (ultimo.estado !== 'pendiente') return ultimo;
     } catch { /* red: se reintenta */ }
   }
   return ultimo;
+}
+
+// El mensaje para mandarle al club por WhatsApp: qué se pagó, con su folio.
+export function mensajeDeRecibo(recibo, money) {
+  if (!recibo) return '';
+  const f = recibo.fecha ? new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${recibo.fecha}T12:00:00Z`)) : '';
+  const lineas = (recibo.conceptos || []).map((c) => `• ${c.label}: ${money.format(Number(c.amount || 0))}`).join('\n');
+  return [`Hola, ya pagué en línea.`, '',
+    recibo.tanner ? `Tanner: ${recibo.tanner}` : '',
+    `Recibo ${recibo.folio || ''}${f ? ` · ${f}` : ''}`.trim(),
+    '', lineas, '',
+    `Total: ${money.format(Number(recibo.total || 0))} con tarjeta (Mercado Pago${recibo.operacion ? `, operación ${recibo.operacion}` : ''})`,
+  ].filter((x, i, a) => x !== '' || (a[i - 1] !== '' && i > 0)).join('\n').trim();
 }
 
 // Los textos, iguales en el portal, la tienda y la liga.

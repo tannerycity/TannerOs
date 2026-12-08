@@ -217,7 +217,9 @@ async function estado(req: Request, body: Record<string, unknown>, token: string
   }
   const e = String(v.estado || "");
   return { estado: e === "aprobado" ? "ok" : e === "revision" ? "revision" : ["creado", "pendiente"].includes(e) ? "pendiente"
-    : e === "reembolsado" || e === "reembolso_parcial" ? "devuelto" : "fallo", amount: v.amount };
+    : e === "reembolsado" || e === "reembolso_parcial" ? "devuelto" : "fallo", amount: v.amount,
+    // h116: con el pago aplicado, el recibo (qué se pagó, folio, WhatsApp del club).
+    recibo: e === "aprobado" ? v.recibo || null : null };
 }
 
 const dinero = (n: unknown) => Number(n || 0).toFixed(2);

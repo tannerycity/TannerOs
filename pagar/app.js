@@ -7,7 +7,7 @@
 // Qué ve quien tenga la liga: el nombre de pila del Tanner, los conceptos que
 // debe y el total. Nada más. El token vale 30 días y sólo paga esa cuenta.
 import { createClient } from '/v2/supabase-client.js';
-import { verificaPago } from '/v2/pago-verificado.js';
+import { verificaPagoConRecibo, mensajeDeRecibo } from '/v2/pago-verificado.js';
 
 const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG');
 const $ = (id) => document.getElementById(id);
@@ -50,22 +50,31 @@ async function carga() {
 }
 
 function elegidos() { return [...document.querySelectorAll('[data-cargo]')].filter((x) => x.checked); }
+let eligiendo = false;
 
+// h116: lo que se paga SIEMPRE a la vista ("¿por qué me cobran esto?"), como
+// un ticket. "Elegir" pone casillas para pagar sólo una parte.
 function pinta(mensaje = '', pideCorreo = false) {
   const cargos = info.cargos || [];
-  const sel = new Set((elegidos().length ? elegidos() : null)?.map((x) => x.dataset.cargo) || cargos.map((c) => c.chargeId));
+  const sel = new Set(elegidos().length || document.querySelector('[data-cargo]') ? elegidos().map((x) => x.dataset.cargo) : cargos.map((c) => c.chargeId));
   const varios = cargos.length > 1;
+  const credito = Math.round((cargos.reduce((t, c) => t + Number(c.amount || 0), 0) - Number(info.total || 0)) * 100) / 100;
   card(`<p class="pg-quien">${info.tanner ? `Cuenta de <b>${esc(info.tanner)}</b>` : 'Tu cuenta'}</p>
     <p class="pg-monto" id="pgMonto">${money.format(info.total)}</p>
-    <p class="pg-sub" id="pgSub">${varios ? `${cargos.length} conceptos` : esc(cargos[0]?.label || '')}</p>
+    <section class="pg-ticket" aria-label="Lo que pagas">
+      <header class="pg-ticket-head"><span>Lo que pagas</span>${varios ? `<button type="button" class="pg-elegir" id="pgElegir" aria-pressed="${eligiendo}">${eligiendo ? 'Listo' : 'Pagar sólo una parte'}</button>` : ''}</header>
+      <ul class="pg-lista${eligiendo ? ' eligiendo' : ''}">
+        ${cargos.map((c) => `<li><label><input type="checkbox" data-cargo="${esc(c.chargeId)}" data-monto="${Number(c.amount)}"${sel.has(c.chargeId) ? ' checked' : ''}${eligiendo ? '' : ' tabindex="-1"'}><span>${esc(c.label)}</span><b>${money.format(c.amount)}</b></label></li>`).join('')}
+      </ul>
+      ${credito > 0.004 ? `<p class="pg-credito">Saldo a favor <b>− ${money.format(credito)}</b></p>` : ''}
+      <p class="pg-ticket-total"><span id="pgSub">${varios ? `${cargos.length} conceptos` : '1 concepto'}</span><b id="pgTotal">${money.format(info.total)}</b></p>
+    </section>
     ${pideCorreo ? `<div class="pg-correo"><label for="pgCorreo">Tu correo, para mandarte el comprobante</label>
       <input id="pgCorreo" type="email" inputmode="email" autocomplete="email" placeholder="nombre@correo.com" value="${esc(lee(LLAVE_CORREO))}" required></div>` : ''}
     <button type="button" class="pg-btn" id="pgPagar">Pagar ${money.format(info.total)}</button>
-    <p class="pg-msg" id="pgMsg" role="alert"${mensaje ? '' : ' hidden'}>${esc(mensaje)}</p>
-    ${varios ? `<details class="pg-detalle"><summary>Ver detalle o pagar sólo una parte</summary><ul class="pg-lista">
-      ${cargos.map((c) => `<li><label><input type="checkbox" data-cargo="${esc(c.chargeId)}" data-monto="${Number(c.amount)}"${sel.has(c.chargeId) ? ' checked' : ''}><span>${esc(c.label)}</span><b>${money.format(c.amount)}</b></label></li>`).join('')}
-    </ul></details>` : ''}`);
+    <p class="pg-msg" id="pgMsg" role="alert"${mensaje ? '' : ' hidden'}>${esc(mensaje)}</p>`);
   document.querySelectorAll('[data-cargo]').forEach((x) => x.addEventListener('change', actualiza));
+  $('pgElegir')?.addEventListener('click', () => { eligiendo = !eligiendo; pinta(mensaje, pideCorreo); });
   $('pgPagar').addEventListener('click', paga);
   if (pideCorreo) $('pgCorreo')?.focus();
   actualiza();
@@ -81,7 +90,11 @@ function montoElegido() {
 function actualiza() {
   const { monto, ids } = montoElegido();
   $('pgMonto').textContent = money.format(monto);
-  $('pgSub').textContent = ids ? `${ids.length} de ${(info.cargos || []).length} conceptos` : (info.cargos || []).length > 1 ? `${info.cargos.length} conceptos` : (info.cargos?.[0]?.label || '');
+  $('pgTotal').textContent = money.format(monto);
+  const n = (info.cargos || []).length;
+  $('pgSub').textContent = ids ? `${ids.length} de ${n} conceptos` : n > 1 ? `${n} conceptos` : '1 concepto';
+  document.querySelector('.pg-credito')?.toggleAttribute('hidden', !!ids);
+  document.querySelectorAll('.pg-lista li').forEach((li) => li.classList.toggle('fuera', !li.querySelector('input').checked));
   const b = $('pgPagar');
   b.disabled = monto <= 0.004;
   b.textContent = monto > 0.004 ? `Pagar ${money.format(monto)}` : 'Elige qué pagar';
@@ -107,12 +120,50 @@ async function paga() {
   }
 }
 
+const ICONO_WA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>';
+const fechaLarga = (iso) => iso ? new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`)) : '';
+
+// El recibo, con la marca del club: escudo dorado, qué se pagó, folio, y
+// mandárselo al club por WhatsApp en un toque (h116).
+function pintaRecibo(r) {
+  document.body.classList.add('pg-pagado');
+  if (r.club) $('pgClub').textContent = r.club;
+  const texto = mensajeDeRecibo(r, money);
+  const wa = r.whatsapp ? `https://wa.me/${encodeURIComponent(r.whatsapp)}?text=${encodeURIComponent(texto)}` : '';
+  card(`<div class="pg-recibo">
+    <div class="pg-hero">
+      <img src="/brand/crest-gold.png" alt="" width="58" height="58">
+      <div class="pg-hero-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>
+      <h1>¡Pago recibido!</h1>
+      <p class="pg-hero-monto">${money.format(r.total)}</p>
+      <p class="pg-hero-sub">${r.tanner ? `Cuenta de ${esc(r.tanner)} · ` : ''}quedó registrado</p>
+    </div>
+    <div class="pg-ticket pg-ticket-recibo">
+      <header class="pg-ticket-head"><span>Recibo ${esc(r.folio || '')}</span><span>${esc(fechaLarga(r.fecha))}</span></header>
+      <ul class="pg-lista">${(r.conceptos || []).map((c) => `<li><label><span>${esc(c.label)}</span><b>${money.format(c.amount)}</b></label></li>`).join('')}</ul>
+      <p class="pg-ticket-total"><span>Pagado con tarjeta</span><b>${money.format(r.total)}</b></p>
+      ${r.operacion ? `<p class="pg-operacion">Mercado Pago · ${esc(r.operacion)}</p>` : ''}
+    </div>
+    ${wa ? `<a class="pg-btn pg-wa" id="pgWa" href="${esc(wa)}" target="_blank" rel="noopener">${ICONO_WA}Enviar al club por WhatsApp</a>` : ''}
+    <button type="button" class="pg-btn sec" id="pgCompartir">${navigator.share ? 'Compartir recibo' : 'Copiar recibo'}</button>
+    <p class="pg-nota">No necesitas mandar comprobante: el club ya lo tiene. Mercado Pago también te lo mandó a tu correo.</p>
+  </div>`);
+  $('pgCompartir').addEventListener('click', async () => {
+    try {
+      if (navigator.share) { await navigator.share({ title: `Recibo ${r.folio || ''}`.trim(), text: texto }); return; }
+      await navigator.clipboard.writeText(texto);
+      $('pgCompartir').textContent = 'Copiado ✓';
+    } catch { /* cancelado */ }
+  });
+}
+
 async function vuelta() {
   history.replaceState(null, '', `/pagar/?t=${encodeURIComponent(TOKEN)}`);
   card('<div class="pg-cargando"><span class="pg-spinner" aria-hidden="true"></span><p>Confirmando tu pago con Mercado Pago…</p></div>');
-  const real = await verificaPago((n, o) => supabase.functions.invoke(n, o), { attemptId: INTENTO, clave: TOKEN });
+  const { estado: real, recibo } = await verificaPagoConRecibo((n, o) => supabase.functions.invoke(n, o), { attemptId: INTENTO, clave: TOKEN });
   const otra = '<button type="button" class="pg-btn" data-recarga>Intentar otra vez</button>';
-  if (real === 'ok') estado('ok', '¡Pago recibido!', 'Quedó registrado en la cuenta. Mercado Pago te manda el comprobante a tu correo.');
+  if (real === 'ok' && recibo) pintaRecibo(recibo);
+  else if (real === 'ok') estado('ok', '¡Pago recibido!', 'Quedó registrado en la cuenta. Mercado Pago te manda el comprobante a tu correo.');
   else if (real === 'revision') estado('ok', 'Recibimos tu pago', 'El club lo está confirmando. No tienes que hacer nada más.');
   else if (real === 'pendiente') estado('espera', 'Tu pago está en proceso', 'En cuanto Mercado Pago lo acredite, queda registrado solo. Si pagaste en OXXO, paga tu ficha antes de que venza.');
   else if (real === 'devuelto') estado('mal', 'Este pago se devolvió', 'Mercado Pago regresó el dinero a tu tarjeta.');

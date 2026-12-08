@@ -265,6 +265,40 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   await p.close();
 }
 
+{ // Temporada Tanner (08/12/2026): los trámites como videojuego
+  const p = await abre('/v2/familias/index.html', { conSesion: true, debe: true });
+  await p.waitForSelector('.fam-temporada', { timeout: 8000 });
+  const orden = await p.$$eval('#famBody section', s => s.map(x => x.className));
+  revisa('[juego] la temporada va arriba, antes de los pendientes', orden.findIndex(c => /fam-temporada/.test(c)) < orden.findIndex(c => /fam-pendientes/.test(c)), JSON.stringify(orden));
+  revisa('[juego] rango, puntos y "Jugar 3 misiones"', /Novato|Titular/.test(await p.textContent('.fam-temporada')) && /Jugar 3 misiones/.test(await p.textContent('[data-jugar]')));
+  if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-temporada.png') });
+  await p.click('[data-jugar]');
+  await p.waitForSelector('#famMision .fam-mision-cuerpo[data-tipo="firma"]', { timeout: 4000 });
+  revisa('[juego] la misión es una ventana con cabeza y cerrar', await p.isVisible('#famMision.modal-backdrop .ventana-cabeza .ventana-cerrar') && /Misión 1 de 3/.test(await p.textContent('.fam-mision-num')));
+  revisa('[juego] trae el texto para leer ahí mismo', /Reglamento del club/.test(await p.textContent('#famMision')) && await p.isVisible('.fam-mision-texto'));
+  await p.waitForTimeout(450);
+  if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-mision.png') });
+  revisa('[juego] cabe a 390px', await cabe(p));
+  await p.click('[data-m="firmar"]');
+  await p.waitForSelector('.fam-mision-cuerpo[data-tipo="fotos"]', { timeout: 4000 }).catch(() => {});
+  revisa('[juego] firmar guarda, suma puntos y pasa a la siguiente', JSON.stringify(await llamadas(p, 'v2_portal_accept_consent')) === JSON.stringify([{ player_id: 'p1', code: 'reglamento' }]) && /50/.test(await p.textContent('.fam-mision-pts')));
+  await p.click('[data-m="fotos-si"]');
+  await p.waitForSelector('.fam-mision-cuerpo[data-tipo="pago"]', { timeout: 4000 }).catch(() => {});
+  revisa('[juego] las fotos se contestan y el pago va al final', JSON.stringify(await llamadas(p, 'v2_portal_decide_image_consent')) === JSON.stringify([{ player_id: 'p1', authorize: true }]) && /1,250/.test(await p.textContent('.fam-mision-cuerpo')));
+  await p.click('.fam-mision-luego[data-m="saltar"]');
+  await p.waitForSelector('.fam-victoria', { timeout: 5000 }).catch(() => {});
+  revisa('[juego] al terminar se celebra con el rango', await p.isVisible('.fam-victoria') && /Titular|Capitán|Leyenda/.test(await p.textContent('.fam-victoria-rango')));
+  await p.waitForTimeout(700);
+  if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-victoria.png') });
+  await p.click('.fam-victoria .fam-mision-btn');
+  await p.waitForFunction(() => !document.getElementById('famMision'), null, { timeout: 4000 }).catch(() => {});
+  const quedan = await p.$$eval('.fam-pend', b => b.map(x => x.dataset.tipo));
+  revisa('[juego] al volver ya no están la firma ni las fotos', !(await p.$('#famMision')) && JSON.stringify(quedan) === '["pago"]', JSON.stringify(quedan));
+  revisa('[juego] Escape no deja la página sin scroll', !(await p.evaluate(() => document.body.classList.contains('fam-sin-scroll'))));
+  await p.click('.fam-nav-item[data-tab="cuenta"]');
+  await p.close();
+}
+
 { // Al día: sin pendientes lo dice
   const p = await abre('/v2/familias/index.html', { conSesion: true });
   await p.waitForSelector('.fam-pendientes', { timeout: 8000 });

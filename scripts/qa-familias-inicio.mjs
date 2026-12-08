@@ -1,6 +1,6 @@
 // Inicio del portal de familias: las reglas (v2/familias/inicio.js), sin navegador.
 import assert from 'node:assert/strict';
-import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto } from '../v2/familias/inicio.js';
+import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto, misionesDe, temporadaDe } from '../v2/familias/inicio.js';
 
 let fallos = 0, corridas = 0;
 function prueba(nombre, fn) { corridas++; try { fn(); } catch (e) { fallos++; console.error(` - ${nombre}: ${e.message}`); } }
@@ -79,5 +79,28 @@ prueba('mi pedido: cada pieza se lee como la pidió', () => {
   assert.equal(piezaTexto({ description: 'Calcetas', quantity: 2 }), '2 × Calcetas');
 });
 
+/* Temporada Tanner (08/12/2026): los trámites como juego. */
+const PW = { image_consent: { status: 'sin_preguntar' }, consents: [
+  { code: 'privacidad', title: 'Aviso de privacidad', body: 'T', required: true, accepted_at: null },
+  { code: 'reglamento', title: 'Reglamento', body: 'T', required: true, accepted_at: '2026-10-01', outdated: true },
+  { code: 'visorias', title: 'Términos para visorías', body: 'T', required: false, accepted_at: null },
+  { code: 'uso_de_imagen', title: 'Imagen', required: false, accepted_at: null }] };
+prueba('misiones: papeles uno por uno, luego fotos, documentos y el pago al final', () => {
+  const m = misionesDe([P1, P2], { p1: { summary: { balance: 0 }, documents: [{ type: 'curp', received: false }] }, p2: { summary: { balance: 300 } } }, { p1: PW, p2: {} });
+  assert.deepEqual(m.map(x => x.tipo + (x.code ? ':' + x.code : '')), ['firma:privacidad', 'firma:reglamento', 'firma:visorias', 'fotos', 'docs', 'pago']);
+  assert.equal(m[1].actualizado, true); assert.equal(m[2].opcional, true);
+  assert.equal(m.at(-1).monto, 300);
+});
+prueba('misiones: sin pendientes no hay misiones', () => {
+  assert.deepEqual(misionesDe([P1], { p1: { summary: { balance: 0 } } }, { p1: { image_consent: { status: 'autoriza' } } }), []);
+});
+prueba('temporada: cuenta logros, puntos y rango', () => {
+  const t = temporadaDe([P1], { p1: { summary: { balance: 0 }, documents: [{ type: 'curp', received: true }] } }, { p1: PW });
+  // privacidad(no) + reglamento(actualizado: no) + fotos(no) + curp(sí) + al corriente(sí) = 2 de 5
+  assert.deepEqual([t.hechos, t.total, t.pct, t.xp, t.rango, t.siguiente], [2, 5, 40, 100, 'Titular', 'Capitán']);
+  const todo = temporadaDe([P1], { p1: { summary: { balance: 0 } } }, { p1: { image_consent: { status: 'no_autoriza' }, consents: [{ code: 'r', required: true, accepted_at: '2026-10-01' }] } });
+  assert.equal(todo.rango, 'Leyenda Tanner'); assert.equal(todo.pct, 100); assert.equal(todo.siguiente, null);
+});
+
 if (fallos) { console.error(`Inicio familias QA FAILED · ${fallos} de ${corridas}`); process.exit(1); }
-console.log(`Inicio familias QA OK · ${corridas} casos: pendientes, lo próximo, cuándo es, saludo, avisos sin leer y mi pedido`);
+console.log(`Inicio familias QA OK · ${corridas} casos: pendientes, lo próximo, cuándo es, saludo, avisos sin leer, mi pedido y la temporada (misiones y rango)`);

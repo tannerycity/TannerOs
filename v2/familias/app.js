@@ -1,5 +1,5 @@
 import {supabase,rpc,money,$,PUSH_PUBLIC_KEY,urlBase64ToUint8Array} from '/v2/shell.js';
-import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto } from '/v2/familias/inicio.js';
+import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto, misionesDe, temporadaDe, XP_POR_LOGRO } from '/v2/familias/inicio.js';
 import { instalaDelClub } from '/v2/vocabulario.js';
 import { parcheHtml, numerosDeCampeon } from '/v2/parches/parches.js';
 import { llaveDeLiga } from '/v2/club-publico.js';
@@ -259,7 +259,7 @@ function comoPagarBlock(p,saldo,info){
     ${wa?`<a class="fam-btn fam-btn-wa" href="${esc(wa)}" target="_blank" rel="noopener">Mandar mi comprobante por WhatsApp</a>`:''}
     <small class="fam-hint">El club lo registra y tu saldo se actualiza aquí.</small></section>`;
 }
-function cableaComoPagar(p){
+function cableaComoPagar(p,root=document){
   // Mercado Pago (Orders API) pide el correo de quien paga. Las familias entran
   // con su teléfono, así que se pregunta la primera vez y se recuerda aquí.
   const CORREO_PAGO='tanneros.correoPago';
@@ -275,9 +275,9 @@ function cableaComoPagar(p){
     return data.url;
   };
   // Elegir conceptos: el botón dice cuánto y si es todo.
-  const casillas=[...document.querySelectorAll('[data-cargo]')];
+  const casillas=[...root.querySelectorAll('[data-cargo]')];
   const elegidos=()=>casillas.filter(c=>c.checked);
-  const botonElegidos=document.querySelector('[data-elegidos]');
+  const botonElegidos=root.querySelector('[data-elegidos]');
   const linea=(p&&state.enLinea[p.id])||{};
   casillas.forEach(c=>c.addEventListener('change',()=>{
     const sel=elegidos(),todo=sel.length===casillas.length;
@@ -286,13 +286,13 @@ function cableaComoPagar(p){
     botonElegidos.textContent=!sel.length?'Elige al menos uno':todo?`Pagar todo · ${money.format(monto)}`
       :`Pagar ${sel.length===1?'1 concepto':`${sel.length} conceptos`} · ${money.format(monto)}`;
   }));
-  document.querySelectorAll('[data-pagar-linea]').forEach(b=>b.addEventListener('click',async()=>{
+  root.querySelectorAll('[data-pagar-linea]').forEach(b=>b.addEventListener('click',async()=>{
     const texto=b.textContent;
     // Sin casillas, o con todas marcadas, es "todo" (y descuenta el saldo a favor).
     const sel='elegidos' in b.dataset?elegidos():[];
     if('elegidos' in b.dataset&&!sel.length)return;
     const chargeIds=sel.length&&sel.length<casillas.length?sel.map(c=>c.dataset.cargo):null;
-    document.querySelectorAll('[data-pagar-linea]').forEach(x=>{x.disabled=true;});
+    root.querySelectorAll('[data-pagar-linea]').forEach(x=>{x.disabled=true;});
     b.textContent='Abriendo Mercado Pago…';
     try{
       let email=correoGuardado(),url=null;
@@ -303,7 +303,7 @@ function cableaComoPagar(p){
           email=await tosPrompt({kicker:'PAGO',title:'¿A qué correo te mandamos el comprobante?',
             message:error.message,placeholder:'tucorreo@gmail.com',value:email||'',maxlength:128,
             required:true,requiredText:'Escribe tu correo',confirmText:'Seguir a Mercado Pago'});
-          if(!email){document.querySelectorAll('[data-pagar-linea]').forEach(x=>{x.disabled=false;});b.textContent=texto;return;}
+          if(!email){root.querySelectorAll('[data-pagar-linea]').forEach(x=>{x.disabled=false;});b.textContent=texto;return;}
           email=email.trim();
         }
       }
@@ -311,11 +311,11 @@ function cableaComoPagar(p){
       if(email){try{localStorage.setItem(CORREO_PAGO,email);}catch(_){}}
       location.href=url;
     }catch(error){
-      document.querySelectorAll('[data-pagar-linea]').forEach(x=>{x.disabled=false;});b.textContent=texto;
+      root.querySelectorAll('[data-pagar-linea]').forEach(x=>{x.disabled=false;});b.textContent=texto;
       await tosAlert({kicker:'PAGO',title:'No se pudo abrir el pago',message:friendly(error)});
     }
   }));
-  document.querySelectorAll('[data-copiar-clabe]').forEach(b=>b.addEventListener('click',async()=>{
+  root.querySelectorAll('[data-copiar-clabe]').forEach(b=>b.addEventListener('click',async()=>{
     try{await navigator.clipboard.writeText(b.dataset.copiarClabe);b.textContent='¡Copiada!';}
     catch(_){b.textContent='Mantén presionado para copiar';}
     setTimeout(()=>{b.textContent='Copiar';},2200);
@@ -645,9 +645,10 @@ async function renderCuenta(){
     <button type="button" role="tab" data-cuenta="tramites" aria-selected="${sub==='tramites'}">Trámites${tramitesPend?`<em class="alerta">${tramitesPend}</em>`:''}</button></div>`;
   let cuerpo='';
   if(sub==='movimientos')cuerpo=ledgerBlock(st)||'<div class="fam-empty">Todavía no hay movimientos en tu cuenta.</div>';
-  else if(sub==='tramites')cuerpo=`${docsBlock(st)}${imagenBlock(pw)}${consentsBlock(pw)}${benefitBlock(pw,state.scholarships[p.id])}${accesoBlock()}`;
+  else if(sub==='tramites')cuerpo=`${lanzaMisionBlock(p)}${docsBlock(st)}${imagenBlock(pw)}${consentsBlock(pw)}${benefitBlock(pw,state.scholarships[p.id])}${accesoBlock()}`;
   else cuerpo=`${balanceBlock(st,linea)}${acuerdoBlock(state.acuerdos[p.id])}${saldo>0.004||pedidosPorPagar?comoPagarBlock(p,saldo,linea):''}${monthsBlock(st)}${puntualidadBlock(state.puntualidad[p.id])}`;
   $('famBody').innerHTML=seg+cuerpo;
+  $('famBody').querySelector('[data-jugar-tanner]')?.addEventListener('click',()=>abreMisiones(misionesDe([p],{[p.id]:st},{[p.id]:pw}).filter(m=>m.tipo!=='pago')));
   $('famBody').querySelectorAll('[data-cuenta]').forEach(b=>b.addEventListener('click',()=>{state.cuentaSub=b.dataset.cuenta;renderCuenta();}));
   $('famBody').querySelector('[data-ir-pagar]')?.addEventListener('click',e=>{e.preventDefault();document.getElementById('famComoPagar')?.scrollIntoView({behavior:'smooth',block:'start'});});
   cableaTramites(p);cableaAcceso();cableaComoPagar(p);cableaAcuerdo(p);
@@ -1387,6 +1388,7 @@ async function renderInicio(){
       <h1>${esc(saludo())}${tutor?`, ${esc(tutor)}`:''}</h1>
       <div class="fam-hijos">${hijos}</div>
     </section>
+    ${temporadaBlock(players)}
     <section class="fam-card fam-pendientes"><div class="fam-card-head"><h2>Pendientes</h2><span>${nPend?`${nPend} por hacer`:'al día'}</span></div>${pendHtml}</section>
     ${prox?`<section class="fam-card fam-prox"><div class="fam-card-head"><h2>Lo próximo</h2><button type="button" class="fam-link" data-ir-club>Ver calendario</button></div>
       <div class="fam-prox-ev"><span class="fam-prox-cuando">${esc(cuandoEs(prox.starts_at))}</span><strong>${esc(prox.title||'Entrenamiento')}</strong><small>${esc([prox.location,prox.category].filter(Boolean).join(' · '))}</small></div></section>`:''}
@@ -1402,6 +1404,7 @@ async function renderInicio(){
   body.querySelector('[data-ver-avisos]')?.addEventListener('click',()=>{state.verTodosAvisos=true;renderInicio();});
   cableaComoPagar();
   cableaPendientesEnUnToque(body);
+  body.querySelector('[data-jugar]')?.addEventListener('click',()=>abreMisiones(misionesDe(players,state.statements,state.paperwork)));
   pintaPush();
   pintaLive();
   llegaDeUnAviso(body);
@@ -1513,6 +1516,162 @@ function llegaDeUnAviso(body){
   if(!destino)return;
   requestAnimationFrame(()=>{destino.scrollIntoView({behavior:'smooth',block:'center'});
     destino.classList.add('fam-resalta');setTimeout(()=>destino.classList.remove('fam-resalta'),1800);});
+}
+
+/* ---------- Temporada Tanner: los trámites como videojuego (08/12/2026) ----------
+   "Que fuera aún más fácil y no viniera hasta el final… estilo videojuego."
+   Arriba en Inicio: el rango de la familia, sus puntos y UN botón: Jugar.
+   El modo misión pasa por todo lo pendiente, una pantalla por misión y un
+   toque cada una (leer y aceptar, contestar las fotos, mandar documentos y,
+   al final, el pago). Cada misión cumplida suma puntos y al terminar se
+   celebra con su rango nuevo. */
+function temporadaBlock(players){
+  const t=temporadaDe(players,state.statements,state.paperwork);
+  const misiones=misionesDe(players,state.statements,state.paperwork);
+  const n=misiones.length;
+  return `<section class="fam-temporada" data-rango="${esc(t.rango)}">
+    <div class="fam-temp-top"><span class="fam-temp-escudo" aria-hidden="true"></span>
+      <div><small>Tu temporada Tanner</small><strong>${esc(t.rango)}</strong></div>
+      <b class="fam-temp-xp"><span>${t.xp}</span> pts</b></div>
+    <div class="fam-temp-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${t.pct}" aria-label="Avance de la temporada"><i style="width:${t.pct}%"></i></div>
+    <small class="fam-temp-pie">${t.hechos} de ${t.total} logros${t.siguiente?` · siguiente rango: ${esc(t.siguiente)}`:' · ¡temporada completa!'}</small>
+    ${n?`<button type="button" class="fam-temp-jugar" data-jugar><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg> Jugar ${n===1?'1 misión':`${n} misiones`}</button>`
+      :'<p class="fam-temp-listo">Sin misiones pendientes. Así se juega en el club.</p>'}
+  </section>`;
+}
+function lanzaMisionBlock(p){
+  const n=misionesDe([p],state.statements,state.paperwork).filter(m=>m.tipo!=='pago').length;
+  if(!n)return '';
+  return `<button type="button" class="fam-temp-jugar fam-temp-jugar-cuenta" data-jugar-tanner><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg> Hacerlo en modo misión · ${n===1?'1 paso':`${n} pasos`}</button>`;
+}
+let mision=null;
+function abreMisiones(lista){
+  if(!lista?.length)return;
+  const players=state.home?.players||[];
+  mision={lista,i:0,ganado:0,tocados:new Set(),antes:temporadaDe(players,state.statements,state.paperwork)};
+  pintaMision();
+}
+async function cierraMisiones(){
+  $('famMision')?.remove();document.body.classList.remove('fam-sin-scroll');
+  const tocados=mision?[...mision.tocados]:[];mision=null;
+  tocados.forEach(id=>{delete state.paperwork[id];});
+  if(state.tab==='cuenta')await renderCuenta(); else if(state.tab==='inicio')await renderInicio();
+}
+function ventanaMision(){
+  let box=$('famMision');
+  if(box)return box;
+  box=document.createElement('div');box.id='famMision';box.className='modal-backdrop fam-mision-fondo';
+  box.innerHTML='<div class="fam-mision" role="dialog" aria-modal="true" aria-labelledby="famMisionT" style="--v-pad:18px"></div>';
+  document.body.appendChild(box);document.body.classList.add('fam-sin-scroll');
+  box.addEventListener('keydown',e=>{if(e.key==='Escape')cierraMisiones();});
+  return box;
+}
+function ganaXp(boton){
+  mision.ganado+=XP_POR_LOGRO;
+  const r=boton.getBoundingClientRect(),f=document.createElement('span');
+  f.className='fam-xp-flota';f.textContent=`+${XP_POR_LOGRO}`;f.style.left=`${r.left+r.width/2}px`;f.style.top=`${r.top}px`;
+  document.body.appendChild(f);setTimeout(()=>f.remove(),900);
+}
+function siguienteMision(){mision.i++;setTimeout(pintaMision,380);}
+function pintaMision(){
+  if(!mision)return;
+  const box=ventanaMision(),card=box.firstElementChild,m=mision.lista[mision.i];
+  if(!m)return pintaVictoria();
+  const n=mision.lista.length,pct=Math.round(mision.i*100/n);
+  const cabeza=`<div class="ventana-cabeza fam-mision-cabeza">
+      <span class="fam-mision-num">Misión ${mision.i+1} de ${n}</span>
+      <span class="fam-mision-pts">★ ${mision.antes.xp+mision.ganado} pts</span>
+      <button type="button" class="ventana-cerrar fam-mision-x" data-m="cerrar" aria-label="Salir del modo misión">✕</button>
+    </div>
+    <div class="fam-mision-barra"><i style="width:${pct}%"></i></div>
+    <ol class="fam-mision-puntos" aria-hidden="true">${mision.lista.map((_,k)=>`<li class="${k<mision.i?'hecha':k===mision.i?'actual':''}"></li>`).join('')}</ol>`;
+  const quien=m.nombre?` · ${esc(m.nombre)}`:'';
+  let cuerpo='';
+  if(m.tipo==='firma'){
+    cuerpo=`<p class="fam-mision-kicker">${m.opcional?'Misión extra':'Papeles del club'}${quien}</p>
+      <h2 id="famMisionT">${esc(m.titulo)}</h2>
+      ${m.actualizado?'<p class="fam-mision-nota">El club actualizó este documento: léelo y vuelve a aceptarlo.</p>':''}
+      <div class="fam-mision-texto" tabindex="0">${esc(m.texto)}</div>
+      <div class="fam-mision-acciones">
+        <button type="button" class="fam-mision-btn" data-m="firmar"><span>✓ Leí y acepto</span><em>+${XP_POR_LOGRO}</em></button>
+        ${m.opcional?'<button type="button" class="fam-mision-btn2" data-m="saltar">Ahora no</button>':''}
+      </div>`;
+  }else if(m.tipo==='fotos'){
+    cuerpo=`<p class="fam-mision-kicker">Fotos y video${quien}</p>
+      <h2 id="famMisionT">¿Puede salir en las fotos del club?</h2>
+      <p class="fam-mision-p">El club comparte fotos de entrenamientos y partidos en sus redes. Las dos respuestas valen igual: decir que no <b>no afecta su inscripción</b> y lo puedes cambiar cuando quieras.</p>
+      <div class="fam-mision-acciones fam-mision-2">
+        <button type="button" class="fam-mision-btn" data-m="fotos-si"><span>Sí, puede salir</span><em>+${XP_POR_LOGRO}</em></button>
+        <button type="button" class="fam-mision-btn" data-m="fotos-no"><span>Prefiero que no</span><em>+${XP_POR_LOGRO}</em></button>
+      </div>`;
+  }else if(m.tipo==='docs'){
+    const p=(state.home?.players||[]).find(x=>String(x.id)===String(m.player));
+    const nombres=m.docs.map(d=>DOC_LABEL[d]||String(d).replace(/_/g,' '));
+    const href=waHref(`Hola, soy familia de ${nombreDe(p)}. Les mando ${nombres.join(' y ')}.`);
+    cuerpo=`<p class="fam-mision-kicker">Documentos${quien}</p>
+      <h2 id="famMisionT">Manda ${nombres.length===1?'este documento':'estos documentos'}</h2>
+      <ul class="fam-mision-lista">${nombres.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+      <p class="fam-mision-p">Una foto clara por WhatsApp basta. El club lo marca como recibido.</p>
+      <div class="fam-mision-acciones">
+        ${href?`<a class="fam-mision-btn" href="${esc(href)}" target="_blank" rel="noopener" data-m="docs-wa"><span>${WA_ICON} Mandar por WhatsApp</span></a>`:''}
+        <button type="button" class="fam-mision-btn2" data-m="saltar">Siguiente</button>
+      </div>`;
+  }else if(m.tipo==='pago'){
+    const org=state.home?.organization||{},t=org.transfer||{};
+    const players=state.home?.players||[];
+    const conTarjeta=players.filter(p=>state.enLinea[p.id]?.enabled&&Number(state.enLinea[p.id].cuenta)>0.004);
+    const tarjeta=conTarjeta.map(p=>`<button type="button" class="fam-mision-btn fam-mision-oro" data-pagar-linea="" data-player="${esc(p.id)}"><span>${TARJETA_ICON} ${conTarjeta.length===1?`Pagar ${money.format(Number(state.enLinea[p.id].cuenta))}`:`Pagar ${esc(primerNombre(p))} · ${money.format(Number(state.enLinea[p.id].cuenta))}`}</span></button>`).join('');
+    const hijos=players.filter(p=>Number(state.statements[p.id]?.summary?.balance||0)>0.004);
+    const wa=org.whatsapp?`https://wa.me/${org.whatsapp}?text=${encodeURIComponent(mensajeDeComprobanteFamilia(hijos,m.monto))}`:'';
+    cuerpo=`<p class="fam-mision-kicker">Misión final</p>
+      <h2 id="famMisionT">Ponte al corriente</h2>
+      <strong class="fam-mision-monto">${money.format(m.monto)}</strong>
+      <div class="fam-mision-acciones">
+        ${tarjeta}
+        ${t.clabe?`<p class="fam-mision-clabe"><span>${esc([t.bank,t.holder].filter(Boolean).join(' · '))}</span><b>${esc(clabeConEspacios(t.clabe))}</b></p>
+          <div class="fam-mision-2"><button type="button" class="fam-mision-btn2" data-copiar-clabe="${esc(t.clabe)}">Copiar CLABE</button>${wa?`<a class="fam-mision-btn2" href="${esc(wa)}" target="_blank" rel="noopener">${WA_ICON} Comprobante</a>`:''}</div>`:''}
+        <button type="button" class="fam-mision-btn2 fam-mision-luego" data-m="saltar">Lo hago después</button>
+      </div>`;
+  }
+  card.innerHTML=cabeza+`<div class="fam-mision-cuerpo" data-tipo="${esc(m.tipo)}">${cuerpo}</div>`;
+  card.querySelector('[data-m="cerrar"]').addEventListener('click',cierraMisiones);
+  card.querySelectorAll('[data-m="saltar"]').forEach(b=>b.addEventListener('click',siguienteMision));
+  card.querySelector('[data-m="docs-wa"]')?.addEventListener('click',()=>{setTimeout(siguienteMision,600);});
+  const accion=(sel,fn)=>card.querySelector(sel)?.addEventListener('click',async e=>{
+    const b=e.currentTarget;card.querySelectorAll('button').forEach(x=>{x.disabled=true;});
+    try{await fn();mision.tocados.add(m.player);ganaXp(b);b.classList.add('ganada');siguienteMision();}
+    catch(error){card.querySelectorAll('button').forEach(x=>{x.disabled=false;});
+      await tosAlert({kicker:'MISIÓN',title:'No se pudo guardar',message:friendly(error)});}
+  });
+  accion('[data-m="firmar"]',()=>rpc('v2_portal_accept_consent',{player_id:m.player,code:m.code}));
+  accion('[data-m="fotos-si"]',()=>rpc('v2_portal_decide_image_consent',{player_id:m.player,authorize:true}));
+  accion('[data-m="fotos-no"]',()=>rpc('v2_portal_decide_image_consent',{player_id:m.player,authorize:false}));
+  if(m.tipo==='pago')cableaComoPagar(null,card);
+  card.scrollTop=0;
+  (card.querySelector('.fam-mision-btn')||card.querySelector('h2'))?.focus?.({preventScroll:true});
+}
+async function pintaVictoria(){
+  const box=ventanaMision(),card=box.firstElementChild;
+  const players=state.home?.players||[];
+  // Lo que cambió se vuelve a pedir: el rango nuevo es el de verdad, no uno supuesto.
+  await Promise.all([...mision.tocados].map(id=>rpc('v2_portal_paperwork',{player_id:id}).then(r=>{state.paperwork[id]=r||{};}).catch(()=>{})));
+  if(!mision)return;
+  const t=temporadaDe(players,state.statements,state.paperwork),subio=t.rango!==mision.antes.rango;
+  const confeti=Array.from({length:28},(_,k)=>`<i style="--x:${(k*37)%100}%;--d:${(k%7)*0.12}s;--r:${(k*53)%360}deg;--c:${['var(--tc-gold)','#fff','var(--tc-gold-2)','var(--fam-teal)'][k%4]}"></i>`).join('');
+  card.innerHTML=`<div class="ventana-cabeza fam-mision-cabeza"><span class="fam-mision-num">Temporada Tanner</span><span class="fam-mision-pts">${mision.ganado} pts</span>
+      <button type="button" class="ventana-cerrar fam-mision-x" data-m="cerrar" aria-label="Cerrar">✕</button></div>
+    <div class="fam-victoria" role="status">
+      <div class="fam-confeti" aria-hidden="true">${confeti}</div>
+      <span class="fam-victoria-escudo" aria-hidden="true"></span>
+      <p class="fam-mision-kicker">${mision.ganado?'¡Misión cumplida!':'Modo misión'}</p>
+      <h2 id="famMisionT">${mision.ganado?`+${mision.ganado} puntos`:'Aquí sigues cuando quieras'}</h2>
+      <div class="fam-victoria-rango${subio?' subio':''}"><small>${subio?'¡Subiste de rango!':'Tu rango'}</small><strong>${esc(t.rango)}</strong></div>
+      <div class="fam-temp-barra fam-victoria-barra"><i style="width:${mision.antes.pct}%" data-a="${t.pct}"></i></div>
+      <small class="fam-temp-pie">${t.hechos} de ${t.total} logros · ${t.xp} pts${t.siguiente?` · siguiente: ${esc(t.siguiente)}`:''}</small>
+      <button type="button" class="fam-mision-btn" data-m="cerrar"><span>Volver al inicio</span></button>
+    </div>`;
+  card.querySelectorAll('[data-m="cerrar"]').forEach(b=>b.addEventListener('click',cierraMisiones));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{const i=card.querySelector('[data-a]');if(i)i.style.width=`${i.dataset.a}%`;}));
 }
 
 /* Tanner LIVE (23/11/2026): la tarjeta sale sólo si el servidor dice que este

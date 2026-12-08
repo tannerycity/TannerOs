@@ -85,3 +85,64 @@ export function piezaTexto(i = {}) {
   const extra = [i.talla ? `Talla ${i.talla}` : null, i.manga === 'larga' ? 'manga larga' : null, i.nombre, i.numero ? `#${i.numero}` : null].filter(Boolean).join(' · ');
   return `${Number(i.quantity || 1) > 1 ? `${i.quantity} × ` : ''}${i.description || 'Pieza'}${extra ? ` · ${extra}` : ''}`;
 }
+
+/* ---------- Temporada Tanner: los trámites como juego (08/12/2026) ----------
+   Mich: "que fuera aún más fácil y no viniera hasta el final lo de aceptar
+   estas cosas… estilo videojuego". Cada cosa que la familia tiene que hacer es
+   una MISIÓN; todas juntas se juegan de corrido, una pantalla por misión, un
+   toque cada una. Cumplir suma puntos y sube de rango. Sin DOM: se prueba en
+   Node (qa-familias-inicio). */
+export const XP_POR_LOGRO = 50;
+export const RANGOS = [
+  { desde: 0, nombre: 'Cantera' },
+  { desde: 40, nombre: 'Titular' },
+  { desde: 70, nombre: 'Capitán' },
+  { desde: 100, nombre: 'Leyenda' },
+];
+
+/* Las misiones por jugar, en el orden del juego: primero los papeles de cada
+   hijo (uno por pantalla), luego las fotos, luego documentos y al final el
+   pago (el "jefe final"). Los papeles opcionales entran pero se pueden saltar. */
+export function misionesDe(players = [], statements = {}, paperwork = {}) {
+  const out = [];
+  for (const p of players) {
+    const pw = paperwork[p.id] || {}, st = statements[p.id] || {};
+    for (const d of (pw.consents || [])) {
+      if (d.code === 'uso_de_imagen') continue;
+      const firmado = !!d.accepted_at && !d.outdated;
+      if (!firmado) out.push({ tipo: 'firma', player: p.id, nombre: nombre(p), code: d.code, titulo: d.title, texto: d.body || '', opcional: !d.required, actualizado: !!d.outdated });
+    }
+    if (pw.image_consent?.status === 'sin_preguntar') out.push({ tipo: 'fotos', player: p.id, nombre: nombre(p) });
+    const docs = (st.documents || []).filter(d => !d.received);
+    if (docs.length) out.push({ tipo: 'docs', player: p.id, nombre: nombre(p), docs: docs.map(d => d.type) });
+  }
+  const saldo = players.reduce((t, p) => t + Math.max(0, Number((statements[p.id] || {}).summary?.balance ?? p.balance ?? 0)), 0);
+  if (saldo > 0.004) out.push({ tipo: 'pago', monto: Math.round(saldo * 100) / 100 });
+  return out;
+}
+
+/* Cómo va la temporada de la familia: logros cumplidos de todos los posibles.
+   Cuenta los papeles obligatorios, la respuesta de fotos y los documentos
+   (el pago NO: ver abajo). El opcional no resta: sólo suma si se firma. */
+export function temporadaDe(players = [], statements = {}, paperwork = {}) {
+  let total = 0, hechos = 0;
+  for (const p of players) {
+    const pw = paperwork[p.id] || {}, st = statements[p.id] || {};
+    /* Psicología del juego (08/12/2026):
+       - El rango premia lo que la familia HACE, nunca lo que debe: el saldo no
+         cuenta, para que ningún niño cargue una insignia baja por dinero.
+       - El rango nunca baja: si el club actualiza un papel, lo ya firmado
+         sigue contando (la misión de firmar de nuevo sí aparece). */
+    for (const d of (pw.consents || [])) {
+      if (d.code === 'uso_de_imagen') continue;
+      const firmado = !!d.accepted_at;
+      if (d.required || firmado) { total++; if (firmado) hechos++; }
+    }
+    if (pw.image_consent) { total++; if (pw.image_consent.status !== 'sin_preguntar') hechos++; }
+    for (const d of (st.documents || [])) { total++; if (d.received) hechos++; }
+  }
+  const pct = total ? Math.round(hechos * 100 / total) : 100;
+  const rango = [...RANGOS].reverse().find(r => pct >= r.desde) || RANGOS[0];
+  const siguiente = RANGOS.find(r => r.desde > pct) || null;
+  return { total, hechos, pct, xp: hechos * XP_POR_LOGRO, rango: rango.nombre, siguiente: siguiente?.nombre || null };
+}

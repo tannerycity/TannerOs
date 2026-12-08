@@ -50,7 +50,15 @@ export async function entra(perfil) {
   }
 }
 
-document.querySelectorAll('.dm-variante').forEach(b => b.addEventListener('click', () => { variante = b.dataset.variante; pintaVariante(); msg(); }));
+// Elegir el club NO entra: es el paso 1. Se lleva la vista al paso 2 y los
+// perfiles destellan, para que quede claro dónde se toca (08/12: "le doy
+// click a club en marcha y no abre nada").
+function llamaPerfiles() {
+  const caja = $('dmPerfiles');
+  $('dmPaso2').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  caja.classList.remove('llama'); void caja.offsetWidth; caja.classList.add('llama');
+}
+document.querySelectorAll('.dm-variante').forEach(b => b.addEventListener('click', () => { variante = b.dataset.variante; pintaVariante(); msg(); llamaPerfiles(); }));
 document.querySelectorAll('.dm-perfil').forEach(b => b.addEventListener('click', () => entra(b.dataset.perfil)));
 const pedida = new URLSearchParams(location.search).get('club');
 if (pedida === 'vacio' || pedida === 'nuevo') variante = 'vacio';

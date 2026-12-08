@@ -435,6 +435,16 @@ async function renderBecasHome() {
       </div>
     </section>
     <div class="bk-disclaimer">IMPORTANTE: Las becas y apoyos de ${esc(becasNombre.replace(/^Becas\s*/, '') || 'el club')} no son automáticos ni permanentes. Cada solicitud o nominación es evaluada individualmente. El club determina la aprobación, porcentaje, duración, cobertura y condiciones de cada apoyo. Los apoyos pueden comenzar desde el ${esc(cfg.minPercentage)}%; el club determina el porcentaje final.</div>
+    <section class="ct-section">
+      <h2 class="ct-section-title">Cómo funciona tu solicitud</h2>
+      <div class="bk-steps">
+        <div class="bk-step"><span class="bk-step-n">1</span><div class="bk-step-body"><strong>Solicítala cuando quieras</strong><p>Puedes pedir tu beca en cualquier momento del mes — no hay fechas límite para solicitarla.</p></div></div>
+        <div class="bk-step"><span class="bk-step-n">2</span><div class="bk-step-body"><strong>Resolución en 7 a 10 días hábiles</strong><p>Revisamos tu caso y te damos una resolución —aprobada o no aprobada— en ese plazo.</p></div></div>
+        <div class="bk-step"><span class="bk-step-n">3</span><div class="bk-step-body"><strong>Cubre la cuota, si tu modalidad la requiere</strong><p>Beca de Apoyo Familiar, Beca Académica y Beca Lealtad Tanner tienen una cuota de evaluación de $200 MXN para que tu solicitud proceda. <a href="/centro-tanner/p/cuota-de-evaluacion-de-beca">Ver detalles →</a></p></div></div>
+        <div class="bk-step"><span class="bk-step-n">4</span><div class="bk-step-body"><strong>La decide el Comité de Becas</strong><p>La resolución final depende de su evaluación; Presidencia tiene la última palabra sobre cada caso.</p></div></div>
+        <div class="bk-step"><span class="bk-step-n">5</span><div class="bk-step-body"><strong>Si se aprueba, aplica hasta tu siguiente mensualidad</strong><p>No es retroactiva al mes en curso — por eso te recomendamos solicitarla antes del día 15 de cada mes, para que la resolución llegue a tiempo y tu beca ya aplique desde el siguiente ciclo.</p></div></div>
+      </div>
+    </section>
     <section class="ct-section" id="bkGrid">
       <h2 class="ct-section-title">Las 7 modalidades</h2>
       <div class="bk-grid">${BECAS_MODALIDADES.map(becasCard).join('')}</div>

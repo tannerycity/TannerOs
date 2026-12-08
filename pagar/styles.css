@@ -1,0 +1,88 @@
+/* /pagar — liga de pago sin cuenta (h115). Una pantalla, un botón.
+   h116: colores del club (crema, petróleo, oro), el detalle siempre a la vista
+   como ticket, y el recibo con escudo dorado y "Enviar al club por WhatsApp". */
+:root{--tinta:#0b2a33;--hondo:#0e3038;--petroleo:#087d8e;--oro:#c6ac5c;--oro-2:#e2c977;
+  --suave:#5f7276;--linea:#e4dfd1;--fondo:#f6f2e8;--carta:#fff;--mal:#bd2e22;--wa:#1fa855;--radio:22px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--tinta:#eef2f1;--suave:#9fb1b4;--linea:#25404a;--fondo:#081c22;--carta:#0f2a31}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.pg{max-width:440px;margin:0 auto;padding:24px 16px calc(24px + env(safe-area-inset-bottom));min-height:100dvh;display:flex;flex-direction:column;gap:16px}
+.pg-club{display:flex;align-items:center;gap:10px;justify-content:center;font-weight:650;letter-spacing:.01em}
+.pg-club img{border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--oro)}
+.pg-card{background:var(--carta);border-radius:var(--radio);padding:26px 20px 22px;box-shadow:0 1px 2px rgba(11,42,51,.06),0 14px 34px rgba(11,42,51,.09)}
+.pg-quien{margin:0;color:var(--suave);font-size:15px;text-align:center}
+.pg-monto{margin:4px 0 18px;font-size:46px;line-height:1.1;font-weight:750;letter-spacing:-.02em;text-align:center;font-variant-numeric:tabular-nums}
+
+/* El ticket: lo que se paga, siempre a la vista. */
+.pg-ticket{background:var(--fondo);border:1px solid var(--linea);border-radius:16px;padding:4px 14px 2px;margin:0 0 18px}
+.pg-ticket-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0 8px;border-bottom:1px dashed var(--linea);
+  font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--suave)}
+.pg-elegir{border:1px solid var(--petroleo);background:transparent;color:var(--petroleo);border-radius:999px;padding:7px 12px;min-height:34px;
+  font:inherit;font-size:12.5px;font-weight:650;letter-spacing:0;text-transform:none;cursor:pointer}
+.pg-elegir[aria-pressed="true"]{background:var(--petroleo);color:#fff}
+.pg-lista{list-style:none;margin:0;padding:0}
+.pg-lista label{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--linea);font-size:15px}
+.pg-lista li:last-child label{border-bottom:0}
+.pg-lista input{display:none;width:22px;height:22px;accent-color:var(--petroleo);flex:none;margin:0}
+.pg-lista.eligiendo input{display:block}
+.pg-lista.eligiendo label{cursor:pointer}
+.pg-lista span{flex:1}
+.pg-lista b{font-variant-numeric:tabular-nums;font-weight:650}
+.pg-lista li.fuera span,.pg-lista li.fuera b{color:var(--suave);text-decoration:line-through;text-decoration-color:rgba(95,114,118,.5)}
+.pg-credito{display:flex;justify-content:space-between;margin:0;padding:9px 0;border-top:1px solid var(--linea);color:var(--petroleo);font-size:14px}
+.pg-ticket-total{display:flex;justify-content:space-between;align-items:baseline;margin:0;padding:11px 0 12px;border-top:2px solid var(--tinta);font-weight:700}
+.pg-ticket-total span{font-size:14px;font-weight:600;color:var(--suave)}
+.pg-ticket-total b{font-size:18px;font-variant-numeric:tabular-nums}
+
+.pg-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;border:0;border-radius:16px;background:var(--petroleo);color:#fff;
+  font-family:inherit;font-weight:700;font-size:18px;line-height:1;text-decoration:none;cursor:pointer;transition:transform .08s,filter .15s;
+  box-shadow:0 8px 20px rgba(8,125,142,.25)}
+.pg-btn:hover{filter:brightness(1.06)}.pg-btn:active{transform:scale(.985)}
+.pg-btn[disabled]{opacity:.6;cursor:progress;box-shadow:none}
+.pg-btn.sec{background:transparent;color:var(--petroleo);min-height:50px;font-size:16px;box-shadow:none;margin-top:6px}
+.pg-btn svg{width:22px;height:22px;flex:none}
+.pg-wa{background:var(--wa);box-shadow:0 8px 20px rgba(31,168,85,.28)}
+.pg-correo{display:grid;gap:8px;margin:0 0 14px}
+.pg-correo label{font-size:14px;color:var(--suave)}
+.pg-correo input{width:100%;min-height:52px;border:1px solid var(--linea);border-radius:14px;padding:0 14px;font:inherit;background:var(--fondo);color:var(--tinta)}
+.pg-correo input:focus{outline:2px solid var(--petroleo);outline-offset:1px}
+.pg-msg{margin:12px 0 0;text-align:center;font-size:14px;color:var(--mal)}
+.pg-msg[hidden]{display:none}
+
+/* Estados sencillos (vencida, en proceso, no pasó). */
+.pg-estado{text-align:center}
+.pg-icono{width:68px;height:68px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;background:rgba(8,125,142,.12);color:var(--petroleo)}
+.pg-icono svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.pg-icono.mal{background:rgba(189,46,34,.1);color:var(--mal)}
+.pg-estado h1{margin:0 0 6px;font-size:24px;letter-spacing:-.01em}
+.pg-estado p{margin:0 0 18px;color:var(--suave)}
+.pg-cargando{display:grid;place-items:center;gap:10px;padding:26px 0;color:var(--suave)}
+.pg-spinner{width:30px;height:30px;border-radius:50%;border:3px solid rgba(8,125,142,.2);border-top-color:var(--petroleo);animation:pgGira .8s linear infinite}
+@keyframes pgGira{to{transform:rotate(360deg)}}
+
+/* El recibo, con la marca del club. */
+.pg-pagado .pg-card{padding:0;overflow:hidden}
+.pg-hero{position:relative;text-align:center;color:#fff;padding:26px 20px 24px;
+  background:radial-gradient(120% 90% at 50% 0%,#14505a 0%,var(--hondo) 55%,#082128 100%)}
+.pg-hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,transparent,var(--oro),transparent)}
+.pg-hero img{display:block;margin:0 auto 6px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
+.pg-hero-ok{width:34px;height:34px;border-radius:50%;margin:-18px auto 10px;position:relative;left:22px;display:grid;place-items:center;
+  background:linear-gradient(145deg,var(--oro),var(--oro-2));color:var(--hondo);box-shadow:0 0 0 3px var(--hondo);animation:pgSello .5s cubic-bezier(.2,1.4,.4,1) both .15s}
+.pg-hero-ok svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.pg-hero h1{margin:0;font-size:25px;letter-spacing:-.01em}
+.pg-hero-monto{margin:4px 0 2px;font-size:40px;font-weight:750;letter-spacing:-.02em;color:var(--oro-2);font-variant-numeric:tabular-nums}
+.pg-hero-sub{margin:0;color:rgba(255,255,255,.75);font-size:14.5px}
+.pg-recibo{padding-bottom:20px}
+.pg-recibo>.pg-ticket,.pg-recibo>.pg-btn,.pg-recibo>.pg-nota{margin-left:18px;margin-right:18px;width:auto}
+.pg-ticket-recibo{margin-top:18px;background:var(--carta)}
+.pg-ticket-recibo .pg-ticket-head span:last-child{text-transform:none;letter-spacing:0;font-weight:600}
+.pg-operacion{margin:0 0 10px;font-size:11.5px;color:var(--suave);word-break:break-all;text-align:center}
+.pg-nota{margin:12px 0 0;text-align:center;font-size:13px;color:var(--suave)}
+@keyframes pgSello{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.pg-spinner{animation-duration:2.4s}.pg-btn{transition:none}.pg-hero-ok{animation:none}}
+
+.pg-pie{margin-top:auto;text-align:center;color:var(--suave);font-size:13px}
+.pg-pie p{margin:4px 0;display:flex;gap:6px;align-items:center;justify-content:center}
+.pg-pie svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2}
+.pg-ojo{opacity:.8}
+.pg-lema{font-weight:650;letter-spacing:.04em;color:var(--oro)}

@@ -78,8 +78,22 @@ Pago en línea con Mercado Pago (h50 tienda, h112 todo). Tres puertas:
   Mercado Pago se ve un renglón por concepto. Con folio, lo que falta de ese
   pedido (las notas llevan los productos). El candado de que el
   Tanner sea suyo vive en la base (`portal_owns_player`).
+- `revisar` · Caja → **En línea**, con la sesión del staff (h114): consulta en
+  Mercado Pago las orders abiertas (o una) y registra las que sí se pagaron
+  aunque el aviso no haya llegado. La vista lo hace sola al abrirse.
+- `liga` · la liga de pago **sin cuenta** (h115) que Cobranza manda por
+  WhatsApp (`/pagar/?t=…`). El token (144 bits, en la base sólo su sha256,
+  vence en 30 días) sólo paga la cuenta de ESE Tanner y sólo enseña su nombre
+  de pila y lo que debe.
+- `estado` · la pantalla de regreso pregunta aquí (h115): **nunca** se cree en
+  `?estado=ok` de la URL. Con la sesión de la familia o con la clave que ya
+  tiene quien pagó (folio del pedido o token de la liga); si sigue abierto,
+  consulta a Mercado Pago (máximo cada 15 s por intento).
 - `?aviso=mp` · Mercado Pago avisa cuando una order cambia (Webhook del panel,
-  evento "Order (Mercado Pago)").
+  evento "Order (Mercado Pago)"). Devolución completa o contracargo: los pagos
+  se **deshacen solos** (como "Reembolsar" en Caja) y el cargo vuelve a
+  deberse; el pedido vuelve a "por pagar". Devolución parcial: queda marcada en
+  rojo en Caja → En línea para corregirla a mano.
 
 Desde el 07/12/2026 usa **Checkout Pro vía Orders API** (`POST /v1/orders`,
 `GET /v1/orders/{id}`): Mercado Pago descontinúa Preferences. Orders pide el
@@ -90,7 +104,16 @@ junto al botón de pagar (h113).
 La comisión la absorbe el club: la familia paga exactamente lo que debe. La
 base es `supabase/migrations/20261207045031_h112_pago_en_linea_todo.sql`
 (aplicada el 07/12/2026; reemplaza al borrador h50) y
-`20261208030000_h113_pago_en_linea_por_concepto.sql` (aplicada el 08/12/2026).
+`20261208030000_h113_pago_en_linea_por_concepto.sql` y
+`20261208060000_h114_pagos_en_linea_reversa_y_caja.sql` y
+`20261208090000_h115_pagos_en_linea_blindaje_y_liga.sql` (aplicadas el 08/12/2026).
+
+**Blindaje (h115, auditoría del 08/12/2026):** sólo orígenes del club (no hay
+redirección abierta), avisos sin `MP_WEBHOOK_SECRET` se rechazan, un intento
+igual abierto se reutiliza (sin doble cobro), monto que no cuadra / otra order /
+segundo cobro / disputa quedan en "Por atender" en vez de registrarse a ciegas,
+freno de intentos por pedido (8/h) y por Tanner (12/h), y los logs no llevan el
+correo de quien paga.
 Primera prueba real en modo prueba el 07/12/2026 (tarjeta APRO): el pago entró
 solo y se aplicó. Desplegada el 08/12/2026.
 

@@ -102,7 +102,10 @@ async function corre(rol) {
                    approvedToday: 0, withDifference: 1, differenceTotal: -50, total: esPres?3:2 }
       };
       window.__rpc = [];
-      export const supabase = { auth:{
+      // h114: pagos en línea. invoke anota lo que se le pide a la función.
+      window.__invoca = [];
+      export const supabase = { functions:{ invoke:async(name,{body}={})=>{ window.__invoca.push({name,body});
+          return { data:{ revisados:1, registrados:1, resultados:[] }, error:null }; } }, auth:{
         getSession:async()=>({data:{session:{user:{id:YO}}}}),
         getUser:async()=>({data:{user:{id:YO,app_metadata:{}}}}),
         signOut:async()=>({}),
@@ -141,6 +144,13 @@ async function corre(rol) {
             method:'Efectivo', amount:600, status:'posted', source:'cashier', reference:null,
             playerId:null, registeredBy:'Michel', registeredByIsAccount:false }],
           canViewLedger: esPres };
+        if(name==='v2_online_payments') return { enabled:true, resumen:{ aprobadoMes:1800, pagosMes:2, atencion:1, porRevisar:1 }, items:[
+          { id:'op1', createdAt:'2026-12-08T02:42:12Z', kind:'cuenta', status:'aprobado', amount:1200, tanner:'Liam Santos', conceptos:'Mensualidad nov, Mensualidad dic',
+            metodo:'visa · accredited', orden:'ORD01ABC', pagos:2, atencion:null, porRevisar:false },
+          { id:'op2', createdAt:'2026-12-08T03:00:00Z', kind:'cuenta', status:'reembolso_parcial', amount:600, tanner:'Gabriel García', conceptos:'Mensualidad dic, Recargo dic',
+            metodo:'master', orden:'ORD02DEF', pagos:2, atencion:'Mercado Pago devolvió una parte: corrige el pago en Caja', porRevisar:false },
+          { id:'op3', createdAt:'2026-12-08T04:00:00Z', kind:'pedido', status:'creado', amount:450, tanner:'Ana Sofía', conceptos:'Pedido PED-2026-00009',
+            metodo:null, orden:'ORD03GHI', pagos:0, atencion:null, porRevisar:true }] };
         if(name==='v2_billing_players') return [];
         if(name==='v2_open_receivables') return [];
         return null;
@@ -400,6 +410,26 @@ async function corre(rol) {
     revisa(`[${rol}] la cruz cierra el detalle`, await pagina.isHidden('#auditModal'));
   }
 
+  // h114 · En línea: la pestaña con el número rojo de lo que hay que atender.
+  const tabEnLinea = await pagina.$('[data-vista="enlinea"]');
+  // Ventanilla sólo ve Conciliar (su trabajo); En línea lo atiende quien revisa.
+  if (rol === 'Taquilla') revisa('[Taquilla] Ventanilla no ve En línea', !tabEnLinea);
+  else revisa(`[${rol}] hay pestaña En línea con 1 por atender`, !!tabEnLinea && /1 pendientes/.test(await tabEnLinea.getAttribute('aria-label') || ''));
+  if (tabEnLinea) {
+    await tabEnLinea.click();
+    await pagina.waitForSelector('.enl-item', { timeout: 4000 }).catch(() => {});
+    const enl = (await pagina.textContent('#enLineaPanel')).replace(/\s+/g, ' ');
+    revisa(`[${rol}] En línea: cobrado del mes, qué se pagó y el estado`, /\$1,800\.00/.test(enl) && /Mensualidad nov, Mensualidad dic/.test(enl) && /Pagado/.test(enl) && /No terminó de pagar/.test(enl), enl.slice(0, 300));
+    revisa(`[${rol}] la devolución parcial sale en rojo con qué hacer`, (await pagina.$$('.enl-item.is-alert')).length === 1 && /corrige el pago en Caja/.test(await pagina.textContent('.enl-item.is-alert')));
+    await pagina.waitForFunction(() => window.__invoca.length >= 1, null, { timeout: 4000 }).catch(() => {});
+    const auto = await pagina.evaluate(() => window.__invoca.slice());
+    revisa(`[${rol}] al abrir, revisa sola las orders abiertas con Mercado Pago`, auto[0]?.name === 'pago-en-linea' && auto[0]?.body?.action === 'revisar' && auto[0]?.body?.organizationId === 'o1' && !auto[0]?.body?.attemptId, JSON.stringify(auto));
+    await pagina.click('[data-revisar-uno="op3"]');
+    await pagina.waitForSelector('#enLineaMessage:not(.hidden)', { timeout: 4000 }).catch(() => {});
+    const uno = await pagina.evaluate(() => window.__invoca.at(-1));
+    revisa(`[${rol}] "Revisar" de un pago manda sólo ese y dice qué pasó`, uno?.body?.attemptId === 'op3' && /Se registró 1 pago/.test(await pagina.textContent('#enLineaMessage')), JSON.stringify(uno));
+    if (process.env.SHOTS && rol === 'Presidencia') await (await pagina.$('#enLineaPanel')).screenshot({ path: `${process.env.SHOTS}/taquilla-en-linea.png` });
+  }
   const desborde = await pagina.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   revisa(`[${rol}] no hay scroll horizontal en iPhone`, !desborde);
 

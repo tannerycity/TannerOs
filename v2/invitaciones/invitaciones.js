@@ -54,7 +54,7 @@ export function mensajeDeInvitacion({ club, tutor, hijos, liga, usuario, purpose
     return `${hola}, te saluda ${club}. Aquí está tu liga para elegir una contraseña nueva del portal de familias:\n\n${liga}\n\nTu usuario es: ${conEspacios(usuario)}`;
   }
   const quien = hijosEnTexto((hijos || []).map(h => ({ ...h, categoria: null })));
-  return `${hola}, te saluda ${club}.\n\nYa puedes ver todo lo de ${quien || 'tu Tanner'} desde tu celular: pagos, asistencia, cómo va con sus profes, la tienda y los avisos del club.\n\nEntra aquí y crea tu contraseña (1 minuto):\n${liga}\n\nTu usuario será tu teléfono: ${conEspacios(usuario)}`;
+  return `${hola}, te saluda ${club}.\n\nYa puedes ver todo lo de ${quien || 'tu Tanner'} desde tu celular: pagos, asistencia, cómo va con sus profes, la tienda y los avisos del club. Y pagar con tarjeta en un toque, sin mandar comprobantes.\n\nEntra aquí y crea tu contraseña (1 minuto):\n${liga}\n\nTu usuario será tu teléfono: ${conEspacios(usuario)}`;
 }
 
 export const ligaWhatsApp = (tel, texto) => `https://wa.me/${tel ? `52${tel}` : ''}?text=${encodeURIComponent(texto)}`;

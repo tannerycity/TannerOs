@@ -87,7 +87,10 @@ await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
 await pg.route(/\/v2\/supabase-client\.js(\?.*)?$/, r => r.fulfill({ status:200, contentType:'text/javascript', body:`
   export function createClient(){return{
     auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange(){return{data:{subscription:{unsubscribe(){}}}}}},
-    functions:{invoke:async(n,o)=>{await window.__anota('fn:'+n, JSON.parse(JSON.stringify(o.body)));
+    functions:{invoke:async(n,o)=>{
+      // h115: la vuelta pregunta el estado REAL; aquí lo decide la prueba.
+      if(o.body.action==='estado')return{data:{estado:sessionStorage.getItem('qa.estado')||'fallo'},error:null};
+      await window.__anota('fn:'+n, JSON.parse(JSON.stringify(o.body)));
       // h113: pedido sin correo real → la función contesta 400 {falta:'correo'}.
       if(!o.body.email&&sessionStorage.getItem('qa.pideCorreo'))return{data:null,error:{message:'non-2xx',context:{json:async()=>({error:'Mercado Pago pide un correo para mandarte tu comprobante.',falta:'correo'})}}};
       return{data:{url:'/qa-mp/checkout'},error:null};}},
@@ -311,8 +314,9 @@ await pg.click('#pagarEnLinea');
 await pg.waitForURL(/\/qa-mp\/checkout/, { timeout:4000 }).catch(() => {});
 const fn = llamadas.filter(c => c.n === 'fn:pago-en-linea');
 revisa('[en línea] abre Mercado Pago con el pedido y su folio', /\/qa-mp\/checkout/.test(pg.url()) && fn[0]?.p?.action === 'crear' && fn[0]?.p?.orderId === 'o-qa' && fn[0]?.p?.folio === 'PED-QA-1', JSON.stringify(fn));
-await pg.goto(BASE + '/pedido/?pago=PED-QA-1&estado=fallo&collection_status=rejected');
+await pg.goto(BASE + '/pedido/?pago=PED-QA-1&estado=fallo&collection_status=rejected&i=11111111-1111-4111-8111-111111111111');
 await pg.waitForSelector('.success', { timeout:6000 });
+await pg.waitForSelector('#pagarEnLinea', { timeout:12000 }).catch(() => {});
 revisa('[en línea] si el pago no pasó, lo dice y deja reintentar con el mismo pedido', /El pago no se completó/.test(await pg.textContent('.success')) && /Intentar otra vez · \$4,898/.test(await pg.textContent('#pagarEnLinea').catch(() => '')));
 revisa('[en línea] la barra queda limpia, sin los datos de Mercado Pago', await pg.evaluate(() => !/pago=|collection_status/.test(location.search)), await pg.evaluate(() => location.href));
 await pg.click('#pagarEnLinea');
@@ -320,7 +324,7 @@ await pg.waitForURL(/\/qa-mp\/checkout/, { timeout:4000 }).catch(() => {});
 const fn2 = llamadas.filter(c => c.n === 'fn:pago-en-linea');
 revisa('[en línea] el reintento manda el mismo pedido', fn2.length === 2 && fn2[1]?.p?.orderId === 'o-qa' && fn2[1]?.p?.folio === 'PED-QA-1', JSON.stringify(fn2));
 // h113: si el pedido no trae correo, se pide junto al botón y se recuerda.
-await pg.goto(BASE + '/pedido/?pago=PED-QA-1&estado=fallo');
+await pg.goto(BASE + '/pedido/?pago=PED-QA-1&estado=fallo&i=11111111-1111-4111-8111-111111111111');
 await pg.waitForSelector('#pagarEnLinea', { timeout:6000 });
 await pg.evaluate(() => { sessionStorage.setItem('qa.pideCorreo', '1'); localStorage.removeItem('tanneros.correoPago'); });
 await pg.click('#pagarEnLinea');
@@ -333,9 +337,19 @@ const fn3 = llamadas.filter(c => c.n === 'fn:pago-en-linea');
 revisa('[en línea] y sigue a Mercado Pago con ese correo (recordado)', /\/qa-mp\/checkout/.test(pg.url()) && fn3[fn3.length - 1]?.p?.email === 'papa.tanner@gmail.com'
   && await pg.evaluate(() => localStorage.getItem('tanneros.correoPago')) === 'papa.tanner@gmail.com', JSON.stringify(fn3.slice(-2)));
 await pg.evaluate(() => sessionStorage.removeItem('qa.pideCorreo'));
+// h115: alguien escribe ?estado=ok a mano, pero el servidor dice que no se ha pagado.
+await pg.evaluate(() => sessionStorage.setItem('qa.estado', 'pendiente'));
+await pg.goto(BASE + '/pedido/?pago=PED-QA-1&estado=ok&i=11111111-1111-4111-8111-111111111111');
+await pg.waitForFunction(() => /en proceso|Recibido|completó/i.test(document.querySelector('.success h2')?.textContent || ''), null, { timeout:12000 }).catch(() => {});
+revisa('[blindaje] ?estado=ok falso NO enseña "¡Pago recibido!"', !/¡Pago recibido!/.test(await pg.textContent('.success')) && /en proceso/.test(await pg.textContent('.success')), await pg.textContent('.success'));
 await pg.goto(BASE + '/pedido/?pago=PED-QA-1&estado=ok');
-await pg.waitForSelector('.success', { timeout:6000 });
-revisa('[en línea] pagado: "¡Pago recibido!" sin pedir comprobante', /¡Pago recibido!/.test(await pg.textContent('.success')) && !(await pg.$('#pagarEnLinea')));
+await pg.waitForFunction(() => !/Confirmando/.test(document.querySelector('.success h2')?.textContent || ''), null, { timeout:12000 }).catch(() => {});
+revisa('[blindaje] sin id del intento tampoco se cree la URL', !/¡Pago recibido!/.test(await pg.textContent('.success')));
+await pg.evaluate(() => sessionStorage.setItem('qa.estado', 'ok'));
+await pg.goto(BASE + '/pedido/?pago=PED-QA-1&estado=ok&i=11111111-1111-4111-8111-111111111111');
+await pg.waitForFunction(() => !/Confirmando/.test(document.querySelector('.success h2')?.textContent || ''), null, { timeout:12000 }).catch(() => {});
+revisa('[en línea] pagado (lo confirma el servidor): "¡Pago recibido!" sin pedir comprobante', /¡Pago recibido!/.test(await pg.textContent('.success')) && !(await pg.$('#pagarEnLinea')));
+await pg.evaluate(() => sessionStorage.removeItem('qa.estado'));
 
 /* ===== 7. Quitar renglones ===== */
 await pg.goto(BASE + '/pedido/#/p/p-black');

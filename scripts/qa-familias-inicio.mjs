@@ -1,7 +1,7 @@
 // Inicio del portal de familias: las reglas (v2/familias/inicio.js), sin navegador.
 import assert from 'node:assert/strict';
 import { tiempoEnClub, resultadoProtocolo, PROTOCOLO_PARTIDO, PASOS_BECA, CONDUCTA_TANNER, nombreDeBeca } from '../v2/familias/guia.js';
-import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto, misionesDe, temporadaDe } from '../v2/familias/inicio.js';
+import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto, misionesDe, temporadaDe, versionParaNino } from '../v2/familias/inicio.js';
 
 let fallos = 0, corridas = 0;
 function prueba(nombre, fn) { corridas++; try { fn(); } catch (e) { fallos++; console.error(` - ${nombre}: ${e.message}`); } }
@@ -131,6 +131,16 @@ prueba('Jugador 12: cada situación tiene 3 opciones, una correcta y su regla', 
   assert.equal(resultadoProtocolo(7, 7).titulo, 'Jugador 12 de élite');
   assert.equal(resultadoProtocolo(5, 7).titulo, 'Jugador 12 en forma');
   assert.equal(resultadoProtocolo(2, 7).perfecto, false);
+});
+
+prueba('leer con el niño: el Código del Jugador va al final de los papeles, antes del pago', () => {
+  const pw = { image_consent: { status: 'sin_preguntar' }, consents: [
+    { code: 'codigo_jugador', title: 'Código del Jugador Tanner', body: 'Versión para el niño (60 segundos): «Soy Tanner.»', required: true, accepted_at: null },
+    { code: 'reglamento', title: 'Reglamento', body: 'T', required: true, accepted_at: null }] };
+  const m = misionesDe([P1, P2], { p1: { summary: { balance: 100 } }, p2: {} }, { p1: pw, p2: { consents: [{ code: 'privacidad', title: 'P', required: true, accepted_at: null }] } });
+  assert.deepEqual(m.map(x => x.tipo + (x.code ? ':' + x.code : '')), ['firma:reglamento', 'fotos', 'firma:privacidad', 'firma:codigo_jugador', 'pago']);
+  assert.equal(m[3].conTanner, true); assert.equal(m[3].paraNino, 'Soy Tanner.');
+  assert.equal(versionParaNino('sin versión'), null);
 });
 
 if (fallos) { console.error(`Inicio familias QA FAILED · ${fallos} de ${corridas}`); process.exit(1); }

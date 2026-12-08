@@ -936,3 +936,13 @@ a.fam-btn{display:flex;align-items:center;justify-content:center;text-decoration
 .fam-beca-avisos li{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:10px;border:1px solid rgba(11,42,51,.12);font-size:13.5px}
 .fam-beca-avisos small{color:#42575d}
 .fam-btn-claro{background:var(--tc-cream);color:var(--tc-night)}
+
+/* Leer con el niño (08/12/2026): la versión corta, grande y para voz alta. */
+.fam-mision-nino{margin:0;padding:14px 16px;border-radius:16px;background:var(--tc-paper);color:var(--tc-night);
+  font-size:16px;line-height:1.55;font-weight:600;border-left:5px solid var(--tc-gold)}
+.fam-mision-nino small{display:block;margin-bottom:6px;font-family:var(--fam-cond);font-size:12.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--tc-gold-ink)}
+.fam-mision-completo summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;font-size:13.5px;font-weight:700;color:var(--tc-gold-2);text-decoration:underline;text-underline-offset:3px}
+.fam-mision-completo .fam-mision-texto{max-height:min(30dvh,240px)}
+.fam-mision-chico{font-size:13px!important;color:rgba(255,255,255,.7)!important}
+.fam-mision-cuerpo[data-tipo="firma"] .fam-mision-btn2{width:100%}
+.fam-pend-nino{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--tc-cream);border-left:4px solid var(--tc-gold);font-size:14px;line-height:1.5;color:var(--tc-night)}

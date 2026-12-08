@@ -1,5 +1,5 @@
 import {supabase,rpc,money,$,PUSH_PUBLIC_KEY,urlBase64ToUint8Array} from '/v2/shell.js';
-import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto, misionesDe, temporadaDe, XP_POR_LOGRO } from '/v2/familias/inicio.js';
+import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto, misionesDe, temporadaDe, XP_POR_LOGRO, LEER_CON_TANNER, versionParaNino } from '/v2/familias/inicio.js';
 import { instalaDelClub } from '/v2/vocabulario.js';
 import { CENTRO, PROTOCOLO_PARTIDO, PASOS_BECA, AMONESTACIONES, CONDUCTA_TANNER, CAUSA_AVISO, nombreDeBeca, tiempoEnClub, resultadoProtocolo } from '/v2/familias/guia.js';
 import { parcheHtml, numerosDeCampeon } from '/v2/parches/parches.js';
@@ -475,7 +475,7 @@ function consentsBlock(pw){
       <summary><span><strong>${esc(d.title)}</strong><span>${esc(pie)}</span></span>
         <i class="fam-doc-mark" data-ok="${firmado?'1':'0'}" aria-hidden="true"></i></summary>
       <p class="fam-doc-body">${esc(d.body)}</p>
-      ${firmado?'':`<button class="fam-btn fam-doc-sign" type="button" data-consent="${esc(d.code)}">Leí y acepto</button>`}
+      ${firmado?'':`<button class="fam-btn fam-doc-sign" type="button" data-consent="${esc(d.code)}">${LEER_CON_TANNER.has(d.code)?'La leímos juntos':'Leí y acepto'}</button>`}
     </details>`;
   }).join('');
   // Un documento que el club cambió después de firmarlo también avisa, aunque
@@ -740,7 +740,7 @@ function cableaTramites(p){
       await renderCuenta();
     }catch(error){
       await tosAlert({kicker:'PAPELES',title:'No se pudo firmar',message:friendly(error)});
-      btn.disabled=false;btn.textContent='Leí y acepto';
+      btn.disabled=false;btn.textContent=LEER_CON_TANNER.has(btn.dataset.consent)?'La leímos juntos':'Leí y acepto';
     }
   }));
   $('famBody').querySelectorAll('[data-imagen]').forEach(btn=>btn.addEventListener('click',async()=>{
@@ -1448,7 +1448,7 @@ function mensajeDeComprobanteFamilia(hijos,total){
 function pendientesEnUnToque(pend,players,ICO){
   const porId=new Map(players.map(p=>[String(p.id),p]));
   const fila=(x,i,extra='')=>`<div class="fam-pend-fila"><span class="fam-pend-ico" data-i="${ICO[x.tipo]}" aria-hidden="true"></span><span class="fam-pend-txt"><strong>${esc(x.titulo)}</strong>${x.monto?`<b>${money.format(x.monto)}</b>`:''}${extra||(x.detalle?`<small>${esc(x.detalle)}</small>`:'')}</span>${i==null?'':`<button type="button" class="fam-pend-cta" data-pend="${i}">Detalle</button>`}</div>`;
-  const out=[];
+  const out=[],despues=[];
   // Un solo pago por familia: el papá transfiere una vez, no una por hijo.
   const pagos=pend.filter(x=>x.tipo==='pago');
   if(pagos.length){
@@ -1479,10 +1479,17 @@ function pendientesEnUnToque(pend,players,ICO){
       out.push(`<article class="fam-pend" data-tipo="fotos">${fila(x,null,'<small>El club usa fotos de entrenamientos y partidos. Decir que no <b>no afecta su inscripción</b>.</small>')}
         <div class="fam-pend-acciones fam-pend-2"><button type="button" class="fam-accion" data-inicio-imagen="si" data-player="${pid}">Sí, puede salir</button><button type="button" class="fam-accion" data-inicio-imagen="no" data-player="${pid}">Prefiero que no</button></div></article>`);
     }else if(x.tipo==='firma'){
-      const docs=((state.paperwork[x.player]||{}).consents||[]).filter(d=>d.code!=='uso_de_imagen'&&d.required&&(!d.accepted_at||d.outdated));
+      const todos=((state.paperwork[x.player]||{}).consents||[]).filter(d=>d.code!=='uso_de_imagen'&&d.required&&(!d.accepted_at||d.outdated));
+      const docs=todos.filter(d=>!LEER_CON_TANNER.has(d.code)),juntos=todos.filter(d=>LEER_CON_TANNER.has(d.code));
       const leer=docs.map(d=>`<details class="fam-pend-doc"><summary>Leer ${esc(d.title)}</summary><p class="fam-doc-body">${esc(d.body)}</p></details>`).join('');
-      out.push(`<article class="fam-pend" data-tipo="firma">${fila(x,null)}${leer}
+      if(docs.length)out.push(`<article class="fam-pend" data-tipo="firma">${fila(x,null)}${leer}
         <div class="fam-pend-acciones"><button type="button" class="fam-accion fam-accion-main" data-inicio-firma="${esc(docs.map(d=>d.code).join(','))}" data-player="${pid}">${docs.length>1?`Leí y acepto los ${docs.length}`:'Leí y acepto'}</button></div></article>`);
+      // Tarea para leer con el niño: siempre al final de los pendientes.
+      const p=porId.get(String(x.player)),nino=esc(primerNombre(p)||'tu Tanner');
+      juntos.forEach(d=>{const corto=versionParaNino(d.body);despues.push(`<article class="fam-pend" data-tipo="leer-juntos">
+        <div class="fam-pend-fila"><span class="fam-pend-ico" data-i="${ICO.firma}" aria-hidden="true"></span><span class="fam-pend-txt"><strong>Leer con ${nino}: ${esc(d.title)}</strong><small>Un minuto juntos para que sepa qué espera el club de un Tanner.</small></span></div>
+        ${corto?`<blockquote class="fam-pend-nino">«${esc(corto)}»</blockquote>`:''}<details class="fam-pend-doc"><summary>Ver el código completo</summary><p class="fam-doc-body">${esc(d.body)}</p></details>
+        <div class="fam-pend-acciones"><button type="button" class="fam-accion fam-accion-main" data-inicio-firma="${esc(d.code)}" data-player="${pid}">✓ La leímos juntos</button></div></article>`);});
     }else if(x.tipo==='docs'){
       const p=porId.get(String(x.player));
       const nombres=((state.statements[x.player]||{}).documents||[]).filter(d=>!d.received).map(d=>DOC_LABEL[d.type]||String(d.type).replace(/_/g,' '));
@@ -1493,7 +1500,7 @@ function pendientesEnUnToque(pend,players,ICO){
       out.push(`<article class="fam-pend" data-tipo="${esc(x.tipo)}">${fila(x,i)}</article>`);
     }
   });
-  return out.join('');
+  return [...out,...despues].join('');
 }
 function avisoBreve(texto){
   document.getElementById('famToast')?.remove();
@@ -1737,7 +1744,19 @@ function pintaMision(){
     <ol class="fam-mision-puntos" aria-hidden="true">${mision.lista.map((_,k)=>`<li class="${k<mision.i?'hecha':k===mision.i?'actual':''}"></li>`).join('')}</ol>`;
   const quien=m.nombre?` · ${esc(m.nombre)}`:'';
   let cuerpo='';
-  if(m.tipo==='firma'){
+  if(m.tipo==='firma'&&m.conTanner){
+    const nino=esc(m.nombre||'tu Tanner');
+    cuerpo=`<p class="fam-mision-kicker">Para leer con ${nino} · 1 minuto</p>
+      <h2 id="famMisionT">${esc(m.titulo)}</h2>
+      ${m.paraNino?`<blockquote class="fam-mision-nino"><small>Léanlo juntos en voz alta</small>«${esc(m.paraNino)}»</blockquote>
+      <details class="fam-mision-completo"><summary>Ver el código completo</summary><div class="fam-mision-texto" tabindex="0">${esc(m.texto)}</div></details>`
+      :`<div class="fam-mision-texto" tabindex="0">${esc(m.texto)}</div>`}
+      <p class="fam-mision-p fam-mision-chico">La idea es que ${nino} sepa qué espera el club de un Tanner. Al tocar, lo aceptas como tutor y confirmas que lo platicaron.</p>
+      <div class="fam-mision-acciones">
+        <button type="button" class="fam-mision-btn" data-m="firmar"><span>✓ La leímos juntos</span><em>+${XP_POR_LOGRO}</em></button>
+        <button type="button" class="fam-mision-btn2" data-m="saltar">Leerla con ${nino} en otro momento</button>
+      </div>`;
+  }else if(m.tipo==='firma'){
     cuerpo=`<p class="fam-mision-kicker">${m.opcional?'Misión extra':'Papeles del club'}${quien}</p>
       <h2 id="famMisionT">${esc(m.titulo)}</h2>
       ${m.actualizado?'<p class="fam-mision-nota">El club actualizó este documento: léelo y vuelve a aceptarlo.</p>':''}

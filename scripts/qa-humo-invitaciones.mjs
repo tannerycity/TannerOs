@@ -55,9 +55,10 @@ async function abre(ruta, opts = {}) {
       v2_save_my_contact_email: prm => ({ ok: true, email: prm.email }),
       v2_portal_home: () => { if (opts.caido && !window.__reintento) throw new Error('Failed to fetch'); return { guardian: { name: 'Adriana Elizabeth Sánchez', phone: '+524773979631', email: null }, organization: { name: 'Tannery City FC', whatsapp: '524792651338', transfer: { bank: 'Banregio / Hey Banco', clabe: '167210000079567650', holder: 'Proyecto Leyenda SA de CV' } }, players: [{ id: 'p1', first_name: 'Jorge Alfonso', last_name: 'Sánchez', category: 'T10', jersey_number: '9' }] }; },
       v2_portal_statement: () => ({ summary: { balance: opts.debe ? 1250 : 0 }, ledger: [], documents: [] }),
-      v2_portal_paperwork: () => opts.debe ? { image_consent: { status: sessionStorage.getItem('__fotos') || 'sin_preguntar' }, consents: [{ code: 'reglamento', title: 'Reglamento del club', body: 'Texto', required: true, accepted_at: sessionStorage.getItem('__firmado') }] } : {},
+      v2_portal_paperwork: () => opts.debe ? { image_consent: { status: sessionStorage.getItem('__fotos') || 'sin_preguntar' }, consents: [{ code: 'reglamento', title: 'Reglamento del club', body: 'Texto', required: true, accepted_at: sessionStorage.getItem('__firmado') },
+        ...(opts.juntos ? [{ code: 'codigo_jugador', title: 'Código del Jugador Tanner', body: 'Para la familia.\n\nVersión para el niño (60 segundos): «Soy Tanner. Me gusta jugar y ser equipo.»\n\nFÚTBOL CURTIDO', required: true, accepted_at: sessionStorage.getItem('__juntos') }] : [])] } : {},
       // Todo en un toque (08/12/2026): firmar y contestar las fotos desde Inicio.
-      v2_portal_accept_consent: () => { sessionStorage.setItem('__firmado', '2026-12-08T12:00:00Z'); return { ok: true }; },
+      v2_portal_accept_consent: prm => { sessionStorage.setItem(prm.code === 'codigo_jugador' ? '__juntos' : '__firmado', '2026-12-08T12:00:00Z'); return { ok: true }; },
       v2_portal_decide_image_consent: prm => { sessionStorage.setItem('__fotos', prm.authorize ? 'autoriza' : 'no_autoriza'); return { ok: true }; },
       v2_portal_avisos: () => [{ id: 'a1', title: 'No hay entrenamiento el lunes', body: 'Por el puente.', categoria: 'T10', author: 'Mich', publishedAt: new Date().toISOString(), unread: true },
                                { id: 'a2', title: 'Foto oficial', body: null, author: 'Mich', publishedAt: '2026-10-01T12:00:00Z', unread: false }],
@@ -340,6 +341,39 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   await p.click('[data-guia-beca]');
   await p.waitForSelector('#famBecas', { timeout: 4000 }).catch(() => {});
   revisa('[guía] "Pedir una beca" lleva a Cuenta › Trámites › Becas', await p.getAttribute('.fam-nav-item[data-tab="cuenta"]', 'aria-current') === 'page' && await p.isVisible('#famBecas'));
+  await p.close();
+}
+
+{ // Leer con el niño (08/12/2026): el Código del Jugador va al final y se lee juntos
+  const p = await abre('/v2/familias/index.html', { conSesion: true, debe: true, juntos: true });
+  await p.waitForSelector('.fam-temporada', { timeout: 8000 });
+  const pend = await p.$$eval('.fam-pend', b => b.map(x => x.dataset.tipo));
+  revisa('[juntos] en Inicio es su propia tarea, al final', pend.at(-1) === 'leer-juntos' && pend.includes('firma'), JSON.stringify(pend));
+  revisa('[juntos] la tarea dice con quién y trae la versión para el niño', /Leer con Jorge/.test(await p.textContent('.fam-pend[data-tipo="leer-juntos"]')) && /Soy Tanner/.test(await p.textContent('.fam-pend-nino')));
+  revisa('[juntos] "Leí y acepto" del reglamento no firma el código', await p.getAttribute('.fam-pend[data-tipo="firma"] [data-inicio-firma]', 'data-inicio-firma') === 'reglamento');
+  await p.click('[data-jugar]');
+  await p.waitForSelector('#famMision .fam-mision-cuerpo', { timeout: 4000 });
+  await p.click('[data-m="firmar"]');
+  await p.waitForSelector('.fam-mision-cuerpo[data-tipo="fotos"]', { timeout: 4000 });
+  await p.click('[data-m="fotos-si"]');
+  await p.waitForSelector('.fam-mision-nino', { timeout: 4000 }).catch(() => {});
+  revisa('[juntos] es la última misión de papeles (antes del pago)', /Para leer con Jorge/.test(await p.textContent('.fam-mision-kicker')) && /Misión 3 de 4/.test(await p.textContent('.fam-mision-num')));
+  revisa('[juntos] la versión para el niño en grande y el código completo plegado', /Soy Tanner/.test(await p.textContent('.fam-mision-nino')) && !(await p.isVisible('.fam-mision-completo .fam-mision-texto')));
+  revisa('[juntos] botones: "La leímos juntos" y "en otro momento"', /La leímos juntos/.test(await p.textContent('[data-m="firmar"]')) && /Leerla con Jorge en otro momento/.test(await p.textContent('.fam-mision-cuerpo [data-m="saltar"]')));
+  revisa('[juntos] cabe a 390px', await cabe(p));
+  if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-juntos.png') });
+  await p.click('.fam-mision-cuerpo [data-m="saltar"]');
+  await p.waitForSelector('.fam-mision-cuerpo[data-tipo="pago"]', { timeout: 4000 }).catch(() => {});
+  revisa('[juntos] "en otro momento" no firma y pasa al pago', !(await llamadas(p, 'v2_portal_accept_consent')).some(x => x.code === 'codigo_jugador') && await p.isVisible('.fam-mision-cuerpo[data-tipo="pago"]'));
+  await p.click('.fam-mision-luego[data-m="saltar"]');
+  await p.waitForSelector('.fam-victoria', { timeout: 5000 }).catch(() => {});
+  await p.click('.fam-victoria .fam-mision-btn');
+  await p.waitForFunction(() => !document.getElementById('famMision'), null, { timeout: 4000 }).catch(() => {});
+  await p.waitForSelector('.fam-pend[data-tipo="leer-juntos"]', { timeout: 4000 }).catch(() => {});
+  revisa('[juntos] se queda como tarea pendiente', await p.isVisible('.fam-pend[data-tipo="leer-juntos"]'));
+  await p.click('.fam-pend[data-tipo="leer-juntos"] [data-inicio-firma]');
+  await p.waitForFunction(() => !document.querySelector('.fam-pend[data-tipo="leer-juntos"]'), null, { timeout: 4000 }).catch(() => {});
+  revisa('[juntos] "La leímos juntos" desde Inicio la acepta y se va', (await llamadas(p, 'v2_portal_accept_consent')).some(x => x.code === 'codigo_jugador') && !(await p.$('.fam-pend[data-tipo="leer-juntos"]')));
   await p.close();
 }
 

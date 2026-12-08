@@ -103,19 +103,36 @@ export const RANGOS = [
 /* Las misiones por jugar, en el orden del juego: primero los papeles de cada
    hijo (uno por pantalla), luego las fotos, luego documentos y al final el
    pago (el "jefe final"). Los papeles opcionales entran pero se pueden saltar. */
+/* Documentos que se leen CON el niño (08/12/2026, Mich: "esta parte la
+   leyeran con su hijo... y la otra que diga leerla en otro momento, y que se
+   quede como tarea pendiente... puede ser la última"). Van al final de las
+   misiones y se aceptan con "La leímos juntos". */
+export const LEER_CON_TANNER = new Set(['codigo_jugador']);
+
+/* La versión para el niño viene dentro del texto: «…» después de
+   "Versión para el niño". Si no está, null. */
+export function versionParaNino(texto = '') {
+  const m = String(texto).match(/Versi[oó]n para (?:el|la) ni[ñn][oa][^«]*«([^»]+)»/i);
+  return m ? m[1].trim() : null;
+}
+
 export function misionesDe(players = [], statements = {}, paperwork = {}) {
-  const out = [];
+  const out = [], conTanner = [];
   for (const p of players) {
     const pw = paperwork[p.id] || {}, st = statements[p.id] || {};
     for (const d of (pw.consents || [])) {
       if (d.code === 'uso_de_imagen') continue;
       const firmado = !!d.accepted_at && !d.outdated;
-      if (!firmado) out.push({ tipo: 'firma', player: p.id, nombre: nombre(p), code: d.code, titulo: d.title, texto: d.body || '', opcional: !d.required, actualizado: !!d.outdated });
+      if (firmado) continue;
+      const m = { tipo: 'firma', player: p.id, nombre: nombre(p), code: d.code, titulo: d.title, texto: d.body || '', opcional: !d.required, actualizado: !!d.outdated };
+      if (LEER_CON_TANNER.has(d.code)) conTanner.push({ ...m, conTanner: true, paraNino: versionParaNino(d.body) });
+      else out.push(m);
     }
     if (pw.image_consent?.status === 'sin_preguntar') out.push({ tipo: 'fotos', player: p.id, nombre: nombre(p) });
     const docs = (st.documents || []).filter(d => !d.received);
     if (docs.length) out.push({ tipo: 'docs', player: p.id, nombre: nombre(p), docs: docs.map(d => d.type) });
   }
+  out.push(...conTanner);
   const saldo = players.reduce((t, p) => t + Math.max(0, Number((statements[p.id] || {}).summary?.balance ?? p.balance ?? 0)), 0);
   if (saldo > 0.004) out.push({ tipo: 'pago', monto: Math.round(saldo * 100) / 100 });
   return out;

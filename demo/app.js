@@ -40,6 +40,9 @@ export async function entra(perfil) {
     await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
     const { error } = await supabase.auth.setSession({ access_token: d.access_token, refresh_token: d.refresh_token });
     if (error) throw error;
+    // Pase de un solo uso: ya tocó el perfil, que entre directo al club demo
+    // y no se quede en la portada (v2/entrada-sesion.js).
+    try { sessionStorage.setItem('tc-demo-entra', '1'); } catch {}
     location.href = d.landing || '/';
   } catch (e) {
     msg(e?.message || 'No se pudo abrir la demo.');
@@ -47,7 +50,15 @@ export async function entra(perfil) {
   }
 }
 
-document.querySelectorAll('.dm-variante').forEach(b => b.addEventListener('click', () => { variante = b.dataset.variante; pintaVariante(); msg(); }));
+// Elegir el club NO entra: es el paso 1. Se lleva la vista al paso 2 y los
+// perfiles destellan, para que quede claro dónde se toca (08/12: "le doy
+// click a club en marcha y no abre nada").
+function llamaPerfiles() {
+  const caja = $('dmPerfiles');
+  $('dmPaso2').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  caja.classList.remove('llama'); void caja.offsetWidth; caja.classList.add('llama');
+}
+document.querySelectorAll('.dm-variante').forEach(b => b.addEventListener('click', () => { variante = b.dataset.variante; pintaVariante(); msg(); llamaPerfiles(); }));
 document.querySelectorAll('.dm-perfil').forEach(b => b.addEventListener('click', () => entra(b.dataset.perfil)));
 const pedida = new URLSearchParams(location.search).get('club');
 if (pedida === 'vacio' || pedida === 'nuevo') variante = 'vacio';

@@ -47,7 +47,10 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
                {date:'2026-09-14',startsAt:'2026-09-14T18:00:00Z',title:'Entrenamiento',status:'present'}] };
     const MES_VACIO = { goal:90, attended:0, absences:0, excused:0, late:0, recorded:0, pct:null, belowGoal:false, history:[] };
     window.__mesPedidos = [];
-    const STATEMENT = { summary:{ balance:0, credit_available:0, since:'2026-08-01' },
+    // Pagar con tarjeta (h112): ?enlinea=1 es un club que ya cobra con Mercado Pago.
+    const EN_LINEA = new URLSearchParams(location.search).get('enlinea') === '1';
+    const STATEMENT = { summary:{ balance:EN_LINEA?1800:0, credit_available:0, since:'2026-08-01',
+        by_type:EN_LINEA?[{type:'monthly_fee',pending:1200},{type:'other',pending:600}]:[] },
       charges:[], payments:[], orders:[],
       ledger:[{id:'9f3c2a10-1111-2222-3333-444455556666',date:'2026-09-10',kind:'payment',subtype:'cash',concept:null,amount:800,status:'posted',method:'cash',reference:null}] };
     // El caso real: 55 de 63 familias nunca fueron preguntadas por las fotos.
@@ -89,6 +92,12 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
         { id:'s2', fullName:'Brandon Andrade', title:'Director deportivo', level:'direccion', photoThumbPath:null, categories:[] },
         { id:'s3', fullName:'Otro Profe', title:'Formador T6', level:'formador', photoThumbPath:null, categories:['T6'] }] };
     export const supabase = {
+      functions:{ invoke:async(name,{body}={})=>{
+        const l=JSON.parse(sessionStorage.getItem('__invoca')||'[]'); l.push({name,body}); sessionStorage.setItem('__invoca',JSON.stringify(l));
+        // Orders API: sin correo real, la función contesta 400 {falta:'correo'}.
+        if(!body.email) return {data:null,error:{message:'Edge Function returned a non-2xx status code',
+          context:{json:async()=>({error:'Mercado Pago pide un correo para mandarte tu comprobante.',falta:'correo'})}}};
+        return {data:{url:'/v2/familias/?pago=cuenta&estado=ok',amount:1800},error:null}; } },
       auth:{ getSession:async()=>({data:{session:{user:{id:'u1'}}}}),
              getUser:async()=>({data:{user:{app_metadata:{}}}}),
              signOut:async()=>({}) } };
@@ -102,6 +111,11 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
         return params.from_date.startsWith('2026-09') ? MES : MES_VACIO;
       }
       if(name==='v2_portal_paperwork') return PAPERWORK;
+      if(name==='v2_portal_online_payment') return EN_LINEA
+        ? { enabled:true, cuenta:1800, pedidos:[{ folio:'PED-2026-00009', falta:450 }],
+            cargos:[{ chargeId:'c0000000-0000-4000-8000-000000000001', label:'Mensualidad oct', category:'Mensualidad', amount:600 },
+                    { chargeId:'c0000000-0000-4000-8000-000000000002', label:'Mensualidad nov', category:'Mensualidad', amount:600 },
+                    { chargeId:'c0000000-0000-4000-8000-000000000003', label:'Inscripción', category:'Inscripción', amount:600 }] } : { enabled:false };
       // h111: el recibo con el folio del cobro, armado en el servidor.
       if(name==='v2_portal_receipt'){ (window.__recibos=window.__recibos||[]).push(params); return { folio:'C-0071', fecha:'2026-09-10', tanners:['Gianluca Enríquez'],
         lineas:[{label:'Mensualidad sep', amount:800}], metodos:[{method:'cash', amount:800}], total:800, referencia:null }; }
@@ -232,7 +246,9 @@ revisa('sólo pide la asistencia de su propio Tanner',
    aquí es que el "no" sea una respuesta de primera clase: mismo peso que el
    "sí", guardada igual, y que la familia pueda cambiar de opinión después. */
 await pagina.click('.fam-nav-item[data-tab="cuenta"]');
-await pagina.waitForSelector('.fam-imagen', { timeout: 6000 });
+// Rediseño 08/12/2026: Cuenta abre en "Pagos"; movimientos y trámites viven en su pestaña.
+await pagina.waitForSelector('.fam-acuerdo', { timeout: 6000 });
+revisa('[cuenta] abre en Pagos con tres pestañas', await pagina.getAttribute('[data-cuenta="pagos"]', 'aria-selected') === 'true' && (await pagina.$$('[data-cuenta]')).length === 3);
 
 /* Acuerdo de pago (21/10/2026): "que lo puedan ver y haya registro". */
 const acuerdo = (await pagina.textContent('.fam-acuerdo')).replace(/\s+/g, ' ');
@@ -244,6 +260,8 @@ await pagina.waitForSelector('.fam-acuerdo-visto', { timeout: 4000 });
 revisa('[acuerdo] "Enterado" queda registrado y lo dice', await pagina.evaluate(() => window.__enterados) === 1 && /Lo viste el 21 de octubre/.test(await pagina.textContent('.fam-acuerdo-visto')));
 /* Recibo en el portal (02/12/2026, opción D): cada pago trae "Ver recibo" y
    abre el PDF del club, armado con los datos de su estado de cuenta. */
+await pagina.click('[data-cuenta="movimientos"]');
+await pagina.waitForSelector('.fam-mov[data-kind="payment"]', { timeout: 4000 });
 revisa('[recibo] cada pago recibido trae "Ver recibo"', (await pagina.$$eval('.fam-mov[data-kind="payment"] .fam-recibo', b => b.map(x => x.textContent.trim()))).join('|') === 'Ver recibo');
 await pagina.evaluate(() => { window.__abierto = ''; window.open = () => ({ location: { set href(v) { window.__abierto = v; } }, close() {} }); });
 await pagina.click('.fam-recibo[data-recibo-pago]');
@@ -251,16 +269,25 @@ await pagina.waitForFunction(() => /^blob:/.test(window.__abierto || ''), null, 
 const pdfPortal = await pagina.evaluate(async () => { try { const b = await (await fetch(window.__abierto)).blob(); return { tipo: b.type, n: b.size, ini: (await b.slice(0, 5).text()) }; } catch (e) { return { error: String(e) }; } });
 revisa('[recibo] abre un PDF de verdad', pdfPortal.ini === '%PDF-' && pdfPortal.n > 2000, JSON.stringify(pdfPortal));
 revisa('[recibo] lo pide al servidor con el id del pago (mismo folio que Taquilla)', JSON.stringify(await pagina.evaluate(() => window.__recibos)) === JSON.stringify([{ payment_id:'9f3c2a10-1111-2222-3333-444455556666' }]));
+await pagina.click('[data-cuenta="pagos"]');
+await pagina.waitForSelector('.fam-punt', { timeout: 4000 });
 const punt = (await pagina.textContent('.fam-punt')).replace(/\s+/g, ' ');
 revisa('[puntualidad] la familia ve sus meses y el premio', /Premio por puntualidad/.test(punt) && /6 de 11/.test(punt) && (await pagina.$$('.fam-punt-meses li')).length === 11 && await pagina.getAttribute('.fam-punt-meses li:nth-child(3)', 'data-state') === 'tarde', punt.slice(0, 160));
 revisa('[puntualidad] dice por qué ya no alcanza y lleva a las reglas', /un mes se pagó tarde/.test(punt) && await pagina.getAttribute('.fam-punt-liga', 'href') === '/centro-tanner/');
 revisa('[puntualidad] la familia ve SU código del kit, con vigencia y un uso', /Tu código para el kit/.test(punt) && /PUNTUAL27RTYE/.test(punt) && /un solo uso/.test(punt) && /31 de agosto/.test(punt), punt.slice(0, 300));
+// Los parches viven ahora en Mi Tanner, junto a su ficha.
+await pagina.click('.fam-nav-item[data-tab="progreso"]');
+await pagina.waitForSelector('.par-seccion-portal', { timeout: 6000 });
 const parc = (await pagina.textContent('.par-seccion-portal').catch(() => '')).replace(/\s+/g, ' ');
 revisa('[parches] la familia ve los parches de su hijo, con fecha y de qué fue', /Sus parches/.test(parc) && /Iniciación/.test(parc) && /Campeón/.test(parc) && /Copa León 2026/.test(parc) && /8 nov 2026/.test(parc), parc.slice(0, 200));
 revisa('[parches] sin quién lo registró ni conteos', !/Brandon|registr|faltan|de \d/i.test(parc), parc.slice(0, 200));
 revisa('[parches] el de Campeón con su arte', /campeon-azul-sin-numero\.png/.test(await pagina.getAttribute('.par-seccion-portal .par-item:nth-child(2) img', 'src').catch(() => '') || '') && (await pagina.textContent('.par-seccion-portal .par-num').catch(() => '')) === '1');
+await pagina.click('.fam-nav-item[data-tab="cuenta"]');
+await pagina.waitForSelector('.fam-acuerdo', { timeout: 6000 });
 if (process.env.SHOTS) { await pagina.$eval('.fam-punt', e => e.scrollIntoView({ block:'center' })); await pagina.screenshot({ path:`${process.env.SHOTS}/familias-puntualidad.png` }); }
 revisa('[acuerdo] ya no vuelve a pedir "Enterado"', !(await pagina.$('#acuerdoEnterado')));
+await pagina.click('[data-cuenta="tramites"]');
+await pagina.waitForSelector('.fam-imagen', { timeout: 4000 });
 const tarjeta = (await pagina.textContent('.fam-imagen')).replace(/\s+/g, ' ');
 revisa('se le pregunta por las fotos, no se asume', /¿Podemos publicar sus fotos\?/.test(tarjeta), tarjeta.slice(0, 160));
 revisa('dice que decir que no no afecta la inscripción',
@@ -497,6 +524,66 @@ await pagina.goto('http://127.0.0.1:4601/v2/familias/?semana=objetivo', { waitUn
 await pagina.waitForSelector('.fam-semana', { timeout: 6000 }).catch(() => {});
 const objTxt = (await pagina.textContent('.fam-semana').catch(() => '')).replace(/\s+/g, ' ');
 revisa('[semana] sin Reto publicado sale el objetivo que escribió el Formador', /Esta semana trabajamos/.test(objTxt) && /OBJETIVO DE LA SEMANA/.test(objTxt) && /Que pasen y se muevan/.test(objTxt) && !/RETO/.test(objTxt.replace('OBJETIVO','')), objTxt.slice(0, 300));
+
+/* Pagar con tarjeta (h112, 01/12/2026): "todo lo que se pueda pagar por ahí". */
+await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=cuenta', { waitUntil: 'networkidle' });
+await pagina.waitForSelector('.fam-imagen', { timeout: 6000 }).catch(() => {});
+revisa('[tarjeta] un club sin Mercado Pago no enseña el botón', !(await pagina.$('[data-pagar-linea]')));
+await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=cuenta&enlinea=1', { waitUntil: 'networkidle' });
+await pagina.waitForSelector('[data-pagar-linea]', { timeout: 6000 }).catch(() => {});
+const botones = await pagina.$$eval('[data-pagar-linea]', els => els.map(e => [e.textContent.replace(/\s+/g, ' ').trim(), e.dataset.pagarLinea]));
+revisa('[tarjeta] botón grande de PAGAR en el saldo: todo, sin recargo', botones[0]?.[0] === 'Pagar $1,800.00' && botones[0]?.[1] === '' && !!(await pagina.$('#famSaldo .fam-btn-pagar')), JSON.stringify(botones));
+revisa('[tarjeta] o elige concepto por concepto (todos marcados)', await pagina.$$eval('[data-cargo]', els => els.length === 3 && els.every(e => e.checked)) && botones[1]?.[0] === 'Pagar todo · $1,800.00', JSON.stringify(botones));
+revisa('[tarjeta] y cada pedido con lo que le falta', botones[2]?.[0] === 'Pagar pedido PED-2026-00009 · $450.00' && botones[2]?.[1] === 'PED-2026-00009', JSON.stringify(botones));
+const grande = await pagina.$eval('.fam-btn-pagar', e => e.getBoundingClientRect().height);
+revisa('[tarjeta] el botón de PAGAR es grandote (≥56px)', grande >= 56, String(grande));
+const pagoTxt = (await pagina.textContent('#famComoPagar')).replace(/\s+/g, ' ');
+revisa('[tarjeta] la transferencia sigue como opción', /o por transferencia/.test(pagoTxt) && /Mandar mi comprobante|Pregúntanos/.test(pagoTxt), pagoTxt.slice(0, 300));
+const alto = await pagina.$eval('[data-pagar-linea]', e => e.getBoundingClientRect().height);
+revisa('[tarjeta] el botón se toca con el dedo (44px)', alto >= 44, String(alto));
+if (process.env.SHOTS) { await (await pagina.$('#famComoPagar')).screenshot({ path: `${process.env.SHOTS}/pagar-con-tarjeta.png` }); await (await pagina.$('#famSaldo')).screenshot({ path: `${process.env.SHOTS}/boton-pagar.png` }); }
+await pagina.click('[data-pagar-linea=""]');
+await pagina.waitForSelector('.tosdlg-field', { timeout: 6000 }).catch(() => {});
+const pideCorreo = (await pagina.textContent('body')).replace(/\s+/g, ' ');
+revisa('[tarjeta] sin correo real, se lo pide a la familia antes de ir a Mercado Pago', /¿A qué correo te mandamos el comprobante\?/.test(pideCorreo), pideCorreo.slice(0, 200));
+await pagina.fill('.tosdlg-field', 'mama.tanner@gmail.com');
+await Promise.all([pagina.waitForURL(/estado=ok|\/familias\/$/, { timeout: 8000 }).catch(() => {}), pagina.click('.tosdlg-ok')]);
+await pagina.waitForSelector('.tos-dialog, [role="dialog"], dialog', { timeout: 6000 }).catch(() => {});
+const invoca = await pagina.evaluate(() => JSON.parse(sessionStorage.getItem('__invoca') || '[]'));
+revisa('[tarjeta] pide el pago del Tanner correcto a la función, con su sesión', invoca.length === 2 && invoca[0].name === 'pago-en-linea' && invoca[0].body.action === 'portal' && invoca[0].body.playerId === 'p1' && invoca[0].body.folio === null, JSON.stringify(invoca));
+revisa('[tarjeta] y reintenta con el correo que escribió', invoca[1]?.body.email === 'mama.tanner@gmail.com', JSON.stringify(invoca[1]));
+revisa('[tarjeta] el correo se recuerda para la próxima', await pagina.evaluate(() => localStorage.getItem('tanneros.correoPago')) === 'mama.tanner@gmail.com');
+const vuelta = (await pagina.textContent('body')).replace(/\s+/g, ' ');
+revisa('[tarjeta] al volver de Mercado Pago dice que se registra solo', /¡Pago recibido!/.test(vuelta) && /no necesitas mandar comprobante/.test(vuelta), vuelta.slice(0, 200));
+revisa('[tarjeta] y limpia la liga para que no se repita al recargar', !/estado=ok/.test(pagina.url()), pagina.url());
+// h113: pagar sólo una parte. Se desmarca un concepto y viajan los otros dos.
+await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=cuenta&enlinea=1', { waitUntil: 'networkidle' });
+await pagina.waitForSelector('[data-cargo]', { timeout: 6000 }).catch(() => {});
+await pagina.evaluate(() => sessionStorage.removeItem('__invoca'));
+await pagina.click('[data-cargo="c0000000-0000-4000-8000-000000000003"]');
+const txtParte = (await pagina.textContent('[data-elegidos]')).trim();
+revisa('[tarjeta] al desmarcar uno, el botón dice cuántos y cuánto', txtParte === 'Pagar 2 conceptos · $1,200.00', txtParte);
+await Promise.all([pagina.waitForURL(/estado=ok|\/familias\/$/, { timeout: 8000 }).catch(() => {}), pagina.click('[data-elegidos]')]);
+const invocaParte = await pagina.evaluate(() => JSON.parse(sessionStorage.getItem('__invoca') || '[]'));
+revisa('[tarjeta] y manda sólo esos conceptos, con el correo recordado', invocaParte.length === 1 && JSON.stringify(invocaParte[0].body.chargeIds) === JSON.stringify(['c0000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000002']) && invocaParte[0].body.email === 'mama.tanner@gmail.com', JSON.stringify(invocaParte));
+
+/* Todo en un toque (08/12/2026): con Mercado Pago, la tarjeta de pago de
+   Inicio abre con "Pagar con tarjeta" y la transferencia queda plegada. */
+await pagina.goto('http://127.0.0.1:4601/v2/familias/?enlinea=1', { waitUntil: 'networkidle' });
+await pagina.waitForSelector('.fam-pend[data-tipo="pago"]', { timeout: 6000 }).catch(() => {});
+const tarjetaInicio = (await pagina.textContent('.fam-pend[data-tipo="pago"] [data-pagar-linea]').catch(() => '')).replace(/\s+/g, ' ').trim();
+revisa('[inicio tarjeta] pagar con tarjeta es lo primero en Inicio', tarjetaInicio === 'Pagar $1,800.00 con tarjeta', tarjetaInicio);
+revisa('[inicio tarjeta] la transferencia sigue ahí, plegada', await pagina.$('.fam-pend[data-tipo="pago"] details.fam-pend-trans [data-copiar-clabe]') !== null || await pagina.$('.fam-pend[data-tipo="pago"] details.fam-pend-trans') !== null);
+await pagina.evaluate(() => sessionStorage.removeItem('__invoca'));
+await Promise.all([pagina.waitForURL(/estado=ok|\/familias\/$/, { timeout: 8000 }).catch(() => {}), pagina.click('.fam-pend[data-tipo="pago"] [data-pagar-linea]')]);
+const invocaInicio = await pagina.evaluate(() => JSON.parse(sessionStorage.getItem('__invoca') || '[]'));
+revisa('[inicio tarjeta] un toque y va a Mercado Pago por la cuenta de ese Tanner', invocaInicio[0]?.body.action === 'portal' && invocaInicio[0]?.body.playerId === 'p1' && invocaInicio[0]?.body.folio === null && invocaInicio[0]?.body.email === 'mama.tanner@gmail.com', JSON.stringify(invocaInicio));
+
+/* Liga directa (08/12/2026): el aviso al celular abre ?ir=fotos y cae en esa tarjeta. */
+await pagina.goto('http://127.0.0.1:4601/v2/familias/?ir=fotos&tanner=p1', { waitUntil: 'networkidle' });
+await pagina.waitForSelector('.fam-pend[data-tipo="fotos"].fam-resalta', { timeout: 6000 }).catch(() => {});
+revisa('[liga directa] ?ir=fotos abre Inicio y resalta la tarjeta de fotos', await pagina.getAttribute('.fam-nav-item[data-tab="inicio"]', 'aria-current') === 'page' && !!(await pagina.$('.fam-pend[data-tipo="fotos"].fam-resalta')));
+revisa('[liga directa] y limpia la liga para que no se repita', !/ir=/.test(pagina.url()), pagina.url());
 
 await navegador.close();
 server.close();

@@ -55,7 +55,10 @@ async function abre(ruta, opts = {}) {
       v2_save_my_contact_email: prm => ({ ok: true, email: prm.email }),
       v2_portal_home: () => { if (opts.caido && !window.__reintento) throw new Error('Failed to fetch'); return { guardian: { name: 'Adriana Elizabeth Sánchez', phone: '+524773979631', email: null }, organization: { name: 'Tannery City FC', whatsapp: '524792651338', transfer: { bank: 'Banregio / Hey Banco', clabe: '167210000079567650', holder: 'Proyecto Leyenda SA de CV' } }, players: [{ id: 'p1', first_name: 'Jorge Alfonso', last_name: 'Sánchez', category: 'T10', jersey_number: '9' }] }; },
       v2_portal_statement: () => ({ summary: { balance: opts.debe ? 1250 : 0 }, ledger: [], documents: [] }),
-      v2_portal_paperwork: () => opts.debe ? { image_consent: { status: 'sin_preguntar' }, consents: [{ code: 'reglamento', title: 'Reglamento del club', body: 'Texto', required: true, accepted_at: null }] } : {},
+      v2_portal_paperwork: () => opts.debe ? { image_consent: { status: sessionStorage.getItem('__fotos') || 'sin_preguntar' }, consents: [{ code: 'reglamento', title: 'Reglamento del club', body: 'Texto', required: true, accepted_at: sessionStorage.getItem('__firmado') }] } : {},
+      // Todo en un toque (08/12/2026): firmar y contestar las fotos desde Inicio.
+      v2_portal_accept_consent: () => { sessionStorage.setItem('__firmado', '2026-12-08T12:00:00Z'); return { ok: true }; },
+      v2_portal_decide_image_consent: prm => { sessionStorage.setItem('__fotos', prm.authorize ? 'autoriza' : 'no_autoriza'); return { ok: true }; },
       v2_portal_avisos: () => [{ id: 'a1', title: 'No hay entrenamiento el lunes', body: 'Por el puente.', categoria: 'T10', author: 'Mich', publishedAt: new Date().toISOString(), unread: true },
                                { id: 'a2', title: 'Foto oficial', body: null, author: 'Mich', publishedAt: '2026-10-01T12:00:00Z', unread: false }],
       v2_portal_calendar: () => { const m = new Date(); m.setDate(m.getDate() + 1); m.setHours(17, 0, 0, 0); return [{ kind: 'session', title: 'Entrenamiento T10', starts_at: m.toISOString(), location: 'Cancha 1', category: 'T10' }]; },
@@ -200,6 +203,9 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
 
 { // Cuenta: Tu acceso, con qué entra y su correo
   const p = await abre('/v2/familias/index.html?tab=cuenta', { conSesion: true });
+  // Rediseño 08/12/2026: "Tu acceso" vive en la pestaña Trámites de Cuenta.
+  await p.waitForSelector('[data-cuenta="tramites"]', { timeout: 8000 });
+  await p.click('[data-cuenta="tramites"]');
   await p.waitForSelector('#famAcceso', { timeout: 8000 });
   revisa('[acceso] dice que entra con su teléfono', /477 397 9631/.test(await p.textContent('#famAcceso')));
   revisa('[acceso] explica cuánto dura la sesión', /hasta que toques\s*Salir/.test(await p.textContent('#famAcceso')));
@@ -225,7 +231,21 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   revisa('[avisos] abrir Inicio los marca como vistos', (await llamadas(p, 'v2_portal_avisos_vistos')).length === 1);
   revisa('[push] ofrece activar los avisos en el celular', await p.isVisible('.fam-push [data-push]'));
   revisa('[inicio] cabe a 390px', await cabe(p));
-  await p.click('.fam-pend[data-tipo="pago"]');
+  /* Todo en un toque (08/12/2026): el pago, la firma y las fotos se
+     resuelven en Inicio, sin cambiar de pestaña. */
+  revisa('[un toque] el pago trae Copiar CLABE y Mandar comprobante ahí mismo', await p.isVisible('.fam-pend[data-tipo="pago"] [data-copiar-clabe]') && /1672 1000 0079 5676 50/.test(await p.textContent('.fam-pend[data-tipo="pago"]')));
+  const waInicio = decodeURIComponent(await p.getAttribute('.fam-pend[data-tipo="pago"] [data-comprobante]', 'href') || '');
+  revisa('[un toque] el comprobante sale ya escrito desde Inicio', /Hola, soy Adriana, de la familia de Jorge \(T10\)\. Te mando el comprobante de mi pago por \$1,250\.00/.test(waInicio), waInicio);
+  revisa('[un toque] las fotos: Sí y No a la misma altura, en Inicio', (await p.$$('.fam-pend[data-tipo="fotos"] [data-inicio-imagen]')).length === 2 && /no afecta su inscripción/.test(await p.textContent('.fam-pend[data-tipo="fotos"]')));
+  await p.click('.fam-pend[data-tipo="fotos"] [data-inicio-imagen="no"]');
+  await p.waitForFunction(() => !document.querySelector('.fam-pend[data-tipo="fotos"]'), null, { timeout: 4000 }).catch(() => {});
+  revisa('[un toque] decir que no se guarda y el pendiente se va', JSON.stringify(await llamadas(p, 'v2_portal_decide_image_consent')) === JSON.stringify([{ player_id: 'p1', authorize: false }]) && !(await p.$('.fam-pend[data-tipo="fotos"]')));
+  revisa('[un toque] el texto del reglamento se puede leer ahí mismo', /Leer Reglamento del club/.test(await p.textContent('.fam-pend[data-tipo="firma"]')));
+  await p.click('[data-inicio-firma]');
+  await p.waitForFunction(() => !document.querySelector('.fam-pend[data-tipo="firma"]'), null, { timeout: 4000 }).catch(() => {});
+  revisa('[un toque] firmar es un toque y el pendiente se va', JSON.stringify(await llamadas(p, 'v2_portal_accept_consent')) === JSON.stringify([{ player_id: 'p1', code: 'reglamento' }]) && !(await p.$('.fam-pend[data-tipo="firma"]')));
+  revisa('[un toque] cabe a 390px', await cabe(p));
+  await p.click('.fam-pend[data-tipo="pago"] [data-pend]');
   await p.waitForSelector('#famSaldo', { timeout: 4000 }).catch(() => {});
   revisa('[pendiente] "Ver cómo pagar" lleva a Cuenta, a su saldo', await p.getAttribute('.fam-nav-item[data-tab="cuenta"]', 'aria-current') === 'page' && await p.isVisible('#famSaldo'));
   await p.waitForSelector('#famComoPagar', { timeout: 4000 }).catch(() => {});
@@ -242,6 +262,47 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   await p.click('[data-club="gafete"]');
   await p.waitForSelector('#gafeteForm', { timeout: 4000 }).catch(() => {});
   revisa('[club] Estacionamiento en la misma pestaña', await p.isVisible('#gafeteForm') && await p.getAttribute('[data-club="gafete"]', 'aria-selected') === 'true');
+  await p.close();
+}
+
+{ // Temporada Tanner (08/12/2026): los trámites como videojuego
+  const p = await abre('/v2/familias/index.html', { conSesion: true, debe: true });
+  await p.waitForSelector('.fam-temporada', { timeout: 8000 });
+  const orden = await p.$$eval('#famBody section', s => s.map(x => x.className));
+  revisa('[insignia] chiquita en la tarjeta del hijo', /Familia Cantera/.test(await p.textContent('.fam-hijo .fam-insignia')));
+  revisa('[juego] dice que es un juego de familia y que los rangos son ilustrativos', /Juego de familia/.test(await p.textContent('.fam-temporada')) && /ilustrativos/.test(await p.textContent('.fam-temp-que')) && await p.getAttribute('.fam-temp-que a', 'href') === '/centro-tanner/');
+  revisa('[juego] la temporada va arriba, antes de los pendientes', orden.findIndex(c => /fam-temporada/.test(c)) < orden.findIndex(c => /fam-pendientes/.test(c)), JSON.stringify(orden));
+  revisa('[juego] rango, puntos y "Jugar 3 misiones"', /Familia Cantera/.test(await p.textContent('.fam-temporada')) && /Jugar 3 misiones/.test(await p.textContent('[data-jugar]')));
+  if (process.env.QA_CAPTURA) { await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-temporada.png') }); await p.click('.fam-temp-que summary'); await p.locator('.fam-temporada').screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-aviso.png') }); await p.click('.fam-temp-que summary'); }
+  await p.click('[data-jugar]');
+  await p.waitForSelector('#famMision .fam-mision-cuerpo[data-tipo="firma"]', { timeout: 4000 });
+  revisa('[juego] la misión es una ventana con cabeza y cerrar', await p.isVisible('#famMision.modal-backdrop .ventana-cabeza .ventana-cerrar') && /Misión 1 de 3/.test(await p.textContent('.fam-mision-num')));
+  revisa('[juego] trae el texto para leer ahí mismo', /Reglamento del club/.test(await p.textContent('#famMision')) && await p.isVisible('.fam-mision-texto'));
+  await p.waitForTimeout(450);
+  if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-mision.png') });
+  revisa('[juego] cabe a 390px', await cabe(p));
+  await p.click('[data-m="firmar"]');
+  await p.waitForSelector('.fam-mision-cuerpo[data-tipo="fotos"]', { timeout: 4000 }).catch(() => {});
+  revisa('[juego] firmar guarda, suma puntos y pasa a la siguiente', JSON.stringify(await llamadas(p, 'v2_portal_accept_consent')) === JSON.stringify([{ player_id: 'p1', code: 'reglamento' }]) && /50/.test(await p.textContent('.fam-mision-pts')));
+  await p.click('[data-m="fotos-si"]');
+  await p.waitForSelector('.fam-mision-cuerpo[data-tipo="pago"]', { timeout: 4000 }).catch(() => {});
+  revisa('[juego] las fotos se contestan y el pago va al final', JSON.stringify(await llamadas(p, 'v2_portal_decide_image_consent')) === JSON.stringify([{ player_id: 'p1', authorize: true }]) && /1,250/.test(await p.textContent('.fam-mision-cuerpo')));
+  await p.click('.fam-mision-luego[data-m="saltar"]');
+  await p.waitForSelector('.fam-victoria', { timeout: 5000 }).catch(() => {});
+  revisa('[juego] al terminar se celebra con el rango', await p.isVisible('.fam-victoria') && /Leyenda/.test(await p.textContent('.fam-victoria-rango')));
+  revisa('[juego] la victoria aclara que el rango es ilustrativo', /no cómo juega/.test(await p.textContent('.fam-victoria-nota')));
+  await p.waitForTimeout(700);
+  if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-victoria.png') });
+  await p.click('.fam-victoria .fam-mision-btn');
+  await p.waitForFunction(() => !document.getElementById('famMision'), null, { timeout: 4000 }).catch(() => {});
+  const quedan = await p.$$eval('.fam-pend', b => b.map(x => x.dataset.tipo));
+  revisa('[juego] al volver ya no están la firma ni las fotos', !(await p.$('#famMision')) && JSON.stringify(quedan) === '["pago"]', JSON.stringify(quedan));
+  revisa('[juego] Escape no deja la página sin scroll', !(await p.evaluate(() => document.body.classList.contains('fam-sin-scroll'))));
+  revisa('[insignia] sube a Familia Leyenda en Inicio', /Familia Leyenda/.test(await p.textContent('.fam-hijo .fam-insignia')));
+  await p.click('.fam-nav-item[data-tab="progreso"]');
+  await p.waitForSelector('.fam-player-profile .fam-insignia', { timeout: 5000 }).catch(() => {});
+  revisa('[insignia] en la credencial de Mi Tanner', /Familia Leyenda/.test(await p.textContent('.fam-player-profile .fam-insignia').catch(() => '')));
+  if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-insignia.png') });
   await p.close();
 }
 

@@ -1862,16 +1862,33 @@ async function renderEmbajador(token) {
    transferencia sigue abajo para quien la prefiera. El último pedido se
    recuerda en el teléfono para poder reintentar si el pago no pasó. */
 const LLAVE_ULTIMO = `tiendaUltimoPedido:${CLUB_KEY}`;
+// Mercado Pago (Orders API) pide el correo de quien paga. Si el pedido no lo
+// trae, se pide aquí mismo, junto al botón, y se recuerda en el teléfono (h113).
+const LLAVE_CORREO_PAGO = 'tanneros.correoPago';
 async function pagaEnLinea(pedido) {
-  const btn = $('pagarEnLinea'), msg = $('pagoLineaMsg');
+  const btn = $('pagarEnLinea'), msg = $('pagoLineaMsg'), campo = $('pagoCorreo');
+  let email = (campo?.value || '').trim();
+  if (!email) { try { email = localStorage.getItem(LLAVE_CORREO_PAGO) || ''; } catch { email = ''; } }
+  if (campo && !campo.value.trim() && !email) { campo.focus(); if (msg) { msg.textContent = 'Escribe tu correo para seguir.'; msg.hidden = false; } return; }
   if (btn) { btn.disabled = true; btn.textContent = 'Abriendo Mercado Pago…'; }
   if (msg) msg.hidden = true;
   try {
-    const { data, error } = await supabase.functions.invoke('pago-en-linea', { body: { action: 'crear', orderId: pedido.id, folio: pedido.folio, origen: location.origin } });
-    if (error) { let m = ''; try { m = (await error.context.json())?.error; } catch {} throw new Error(m || 'No se pudo abrir el pago.'); }
+    const body = { action: 'crear', orderId: pedido.id, folio: pedido.folio, origen: location.origin };
+    if (email) body.email = email;
+    const { data, error } = await supabase.functions.invoke('pago-en-linea', { body });
+    if (error) { let r = {}; try { r = (await error.context.json()) || {}; } catch {} const e = new Error(r.error || 'No se pudo abrir el pago.'); e.falta = r.falta; throw e; }
     if (!data?.url) throw new Error(data?.error || 'No se pudo abrir el pago.');
+    if (email) { try { localStorage.setItem(LLAVE_CORREO_PAGO, email); } catch {} }
     location.assign(data.url);
   } catch (err) {
+    if (err.falta === 'correo' && btn) {
+      if (!$('pagoCorreo')) btn.insertAdjacentHTML('beforebegin', `<label class="st-campo pago-correo"><span>¿A qué correo te mandamos el comprobante?</span><input id="pagoCorreo" type="email" inputmode="email" autocomplete="email" maxlength="128" placeholder="tucorreo@gmail.com"></label>`);
+      const c = $('pagoCorreo'); if (c && email && !c.value) c.value = email;
+      if (msg) { msg.textContent = err.message; msg.hidden = false; }
+      btn.disabled = false; btn.textContent = 'Seguir a Mercado Pago';
+      c?.focus();
+      return;
+    }
     if (msg) { msg.textContent = `${err.message || 'No se pudo abrir el pago.'} También puedes pagar por transferencia.`; msg.hidden = false; }
     if (btn) { btn.disabled = false; btn.textContent = 'Intentar otra vez'; }
   }

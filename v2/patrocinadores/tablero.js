@@ -24,6 +24,16 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
 const fechaCorta = f => { const [, m, d] = String(f).slice(0, 10).split('-').map(Number); return `${d} ${MESES[m - 1]}`; };
 const dinero = n => '$' + Math.round(Number(n) || 0).toLocaleString('es-MX');
 
+/* Un paso de cobro que ya se cubrió (08/12/2026). Presidencia: "ya están
+   registrados los pagos completos del patrocinador Don Trapo y aún dice que
+   debe". El "próximo movimiento" es texto libre ("Cobro de la segunda parte /
+   pago $7,500") con fecha: no se entera de los pagos. Si habla de cobrar y ya
+   no falta nada por cobrar, ese paso está hecho y no es un atraso. */
+export const COBRO_EN_TEXTO = /cobr|pag[oa]|abon|parcialidad|segunda parte|liquid/i;
+export function pasoDeCobroCubierto(marca, { valor = 0, porCobrar = 0 } = {}) {
+  return Boolean(marca?.nextAction) && COBRO_EN_TEXTO.test(marca.nextAction) && valor > 0 && porCobrar <= 0.004;
+}
+
 export function saludDeMarca(marca, { agreements = [], items = [], payments = [], hoy, etapa = marca?.stage } = {}) {
   const acuerdos = agreements.filter(a => a.sponsorId === marca.id && a.status !== 'cancelled');
   const ids = new Set(acuerdos.map(a => a.id));
@@ -50,7 +60,8 @@ export function saludDeMarca(marca, { agreements = [], items = [], payments = []
 
   const avisos = [];
   const aviso = (tipo, nivel, texto, accion) => avisos.push({ tipo, nivel, texto, accion, marcaId: marca.id, marca: marca.name });
-  if (!CERRADAS.includes(etapa)) {
+  const cobroCubierto = pasoDeCobroCubierto(marca, { valor, porCobrar });
+  if (!CERRADAS.includes(etapa) && !cobroCubierto) {
     if (marca.nextAction && diasPaso !== null && diasPaso < 0)
       aviso('atrasado', 'alta', `${marca.nextAction} · ${-diasPaso > 14 ? `atrasado desde el ${fechaCorta(marca.nextActionAt)}` : `atrasado ${-diasPaso} ${-diasPaso === 1 ? 'día' : 'días'}`}`, 'seguimiento');
     else if (marca.nextAction && diasPaso !== null && diasPaso <= 2)
@@ -71,7 +82,7 @@ export function saludDeMarca(marca, { agreements = [], items = [], payments = []
   if (borradores.length > 1) aviso('repetidos', 'baja', `Tiene ${borradores.length} acuerdos en Borrador: deja sólo uno`, 'acuerdo');
 
   return { id: marca.id, nombre: marca.name, etapa, conNosotros, recibimos: { hechos: recibimos.hechos, total: recibimos.total },
-    damos: { hechos: damos.hechos, total: damos.total }, valor, cobrado: valor ? cobrado : 0, porCobrar, finActivo, diasFin,
+    damos: { hechos: damos.hechos, total: damos.total }, valor, cobrado: valor ? cobrado : 0, porCobrar, finActivo, diasFin, cobroCubierto,
     avisos: avisos.sort((a, b) => NIVEL[a.nivel] - NIVEL[b.nivel]) };
 }
 

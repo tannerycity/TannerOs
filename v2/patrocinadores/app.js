@@ -596,6 +596,11 @@ function render() {
 }
 
 const hoyIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+// "Pagado completo" en vez de un paso de cobro vencido (08/12/2026, Don Trapo).
+function cobroCubiertoDe(sponsor) {
+  return Boolean(sponsor?.nextAction) && saludDeMarca(sponsor, { agreements, items: agreementItems, payments, hoy: hoyIso(), etapa: normalizeStage(sponsor.stage, sponsor.status) }).cobroCubierto;
+}
+const PAGADO_COMPLETO = 'Pagado completo';
 function saludes() {
   const hoy = hoyIso();
   return sponsors.map((sponsor) => saludDeMarca(sponsor, { agreements, items: agreementItems, payments, hoy, etapa: normalizeStage(sponsor.stage, sponsor.status) }));
@@ -679,7 +684,7 @@ function renderSummary() {
       : !h.conNosotros ? (h.valor ? 'Propuesta de ' + money.format(h.valor) : 'Propuesta de intercambio')
       : h.valor ? (h.porCobrar ? 'Falta cobrar ' + money.format(h.porCobrar) + ' de ' + money.format(h.valor) : 'Cobrado completo · ' + money.format(h.valor))
       : 'Intercambio en especie';
-    const paso = sponsor?.nextAction ? sponsor.nextAction + (sponsor.nextActionAt ? ' · ' + timingLabel(sponsor.nextActionAt) : '') : (h.conNosotros ? '' : 'Sin siguiente paso');
+    const paso = h.cobroCubierto ? PAGADO_COMPLETO : sponsor?.nextAction ? sponsor.nextAction + (sponsor.nextActionAt ? ' · ' + timingLabel(sponsor.nextActionAt) : '') : (h.conNosotros ? '' : 'Sin siguiente paso');
     return '<button class="pt-marca' + (alta ? ' urge' : '') + '" data-sponsor-id="' + esc(h.id) + '" type="button">' +
       '<span class="pt-marca-top"><span class="brand-monogram small-monogram">' + esc(String(h.nombre || 'T').charAt(0).toUpperCase()) + '</span>' +
         '<span class="pt-marca-nombre"><strong>' + esc(h.nombre) + '</strong><small>' + esc(RELATIONSHIPS[normalizeRelation(sponsor?.relationshipType)] || '') + '</small></span>' +
@@ -724,7 +729,8 @@ function renderRoute() {
 function brandCard(sponsor) {
   const stage = normalizeStage(sponsor.stage, sponsor.status);
   const relation = normalizeRelation(sponsor.relationshipType);
-  const next = sponsor.nextAction && sponsor.nextActionAt ? sponsor.nextAction + ' · ' + timingLabel(sponsor.nextActionAt) : 'Sin seguimiento';
+  const cubierto = cobroCubiertoDe(sponsor);
+  const next = cubierto ? PAGADO_COMPLETO : sponsor.nextAction && sponsor.nextActionAt ? sponsor.nextAction + ' · ' + timingLabel(sponsor.nextActionAt) : 'Sin seguimiento';
   const staleDays = isOpenSponsor(sponsor) ? daysSince(sponsor.stageChangedAt) : null;
   const staleBadge = (staleDays !== null && staleDays >= STALE_DAYS_THRESHOLD) ? '<span class="stage-stale">' + staleDays + ' días sin avanzar</span>' : '';
   return '<button class="brand-card" data-sponsor-id="' + esc(sponsor.id) + '" type="button">' +
@@ -733,7 +739,7 @@ function brandCard(sponsor) {
       '<span class="brand-card-title"><strong>' + esc(sponsor.name || 'Marca') + '</strong><small>' + esc(RELATIONSHIPS[relation]) + '</small></span>' +
       '<span class="stage-cell"><span class="stage-chip stage-' + esc(stage) + '">' + esc(stageLabel(stage)) + '</span>' + staleBadge + '</span>' +
     '</span>' +
-    '<span class="brand-card-next"><small>Próximo movimiento</small><strong class="' + (next === 'Sin seguimiento' ? 'missing' : '') + '">' + esc(next) + '</strong></span>' +
+    '<span class="brand-card-next"><small>Próximo movimiento</small><strong class="' + (next === 'Sin seguimiento' ? 'missing' : cubierto ? 'pagado' : '') + '">' + esc(next) + '</strong></span>' +
     '<span class="brand-card-foot"><span>' + (sponsor.contactName ? esc(sponsor.contactName) : 'Sin contacto') + '</span><b>' + (sponsor.potentialValue != null ? money.format(Number(sponsor.potentialValue)) : '—') + '</b></span>' +
   '</button>';
 }
@@ -1447,7 +1453,7 @@ function renderBrandDrawer() {
   $('drawerStage').textContent = stageLabel(stage);
   $('drawerStage').className = 'stage-chip stage-' + stage;
   const hasFollowup = sponsor.nextAction && sponsor.nextActionAt;
-  $('drawerFollowup').textContent = hasFollowup ? timingLabel(sponsor.nextActionAt) : 'Sin seguimiento';
+  $('drawerFollowup').textContent = cobroCubiertoDe(sponsor) ? PAGADO_COMPLETO : hasFollowup ? timingLabel(sponsor.nextActionAt) : 'Sin seguimiento';
   $('drawerFollowup').className = 'followup-chip ' + (hasFollowup ? '' : 'missing');
   renderBrandSummary(sponsor);
   renderExchangeSummary(sponsor);
@@ -1507,7 +1513,9 @@ function bindAccionesRapidas() {
 
 function renderBrandSummary(sponsor) {
   const relation = normalizeRelation(sponsor.relationshipType);
-  const nextText = sponsor.nextAction && sponsor.nextActionAt
+  const nextText = cobroCubiertoDe(sponsor)
+    ? '<strong>' + PAGADO_COMPLETO + '</strong><span>«' + esc(sponsor.nextAction) + '» ya quedó cubierto con los pagos registrados. Toca «Ya lo hice» para poner lo que sigue.</span>'
+    : sponsor.nextAction && sponsor.nextActionAt
     ? '<strong>' + esc(sponsor.nextAction) + '</strong><span>' + esc(longDate(sponsor.nextActionAt)) + ' · ' + esc(timingLabel(sponsor.nextActionAt)) + '</span>'
     : '<strong>Sin seguimiento</strong><span>Esta marca necesita próximo movimiento y fecha.</span>';
   $('brandSummaryBody').innerHTML =

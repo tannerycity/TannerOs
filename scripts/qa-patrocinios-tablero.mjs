@@ -24,6 +24,15 @@ ok('avisa atrasado, cobrar, renovar, debemos y repetidos', ['atrasado', 'cobrar'
 ok('lo urgente primero', s.avisos[0].nivel === 'alta' && s.avisos.at(-1).nivel === 'baja', s.avisos.map(a => a.nivel));
 ok('atrasado de hace mucho dice desde cuándo', /atrasado desde el 11 ago/.test(s.avisos.find(a => a.tipo === 'atrasado').texto), s.avisos[0].texto);
 
+// "Ya están registrados los pagos completos de Don Trapo y aún dice que debe" (08/12/2026).
+ok('con la mitad pagada, el paso de cobro sigue pendiente y atrasado', !s.cobroCubierto && tipos.includes('atrasado'), s.cobroCubierto);
+s = saludDeMarca(trapo, { agreements: ag, items, payments: [{ agreementId: 'a1', amount: 7500 }, { agreementId: 'a1', amount: 7500 }], hoy: HOY });
+ok('con los $15,000 pagados, "Cobro de la segunda parte" queda cubierto', s.cobroCubierto === true && s.porCobrar === 0, [s.cobroCubierto, s.porCobrar]);
+ok('y ya no sale como atrasado ni como "falta cobrar"', !s.avisos.some(a => a.tipo === 'atrasado' || a.tipo === 'cobrar'), s.avisos.map(a => a.tipo));
+s = saludDeMarca({ ...trapo, nextAction: 'Llevar la lona al partido' }, { agreements: ag, items, payments: [{ agreementId: 'a1', amount: 15000 }], hoy: HOY });
+ok('un paso que no es de cobro sigue atrasado aunque esté pagado', !s.cobroCubierto && s.avisos.some(a => a.tipo === 'atrasado'), s.avisos.map(a => a.tipo));
+s = saludDeMarca(trapo, { agreements: ag, items, payments: [{ agreementId: 'a1', amount: 7500 }], hoy: HOY });
+
 // Si el compromiso de dinero ya se palomeó, cuenta como cobrado aunque no haya pagos.
 s = saludDeMarca(trapo, { agreements: ag, items: items.map(i => i.id === 'm' ? { ...i, fulfilled: true } : i), payments: [], hoy: HOY });
 ok('el dinero entregado cuenta como cobrado', s.porCobrar === 0 && !s.avisos.some(a => a.tipo === 'cobrar'), s);

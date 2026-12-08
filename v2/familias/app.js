@@ -1,6 +1,8 @@
 import {supabase,rpc,money,$,PUSH_PUBLIC_KEY,urlBase64ToUint8Array} from '/v2/shell.js';
 import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto, misionesDe, temporadaDe, XP_POR_LOGRO, LEER_CON_TANNER, versionParaNino } from '/v2/familias/inicio.js';
 import { instalaDelClub } from '/v2/vocabulario.js';
+import { formaDe, rachaDe, suFuerte, tonoAsistencia, arcoDe, acentoDe } from '/v2/familias/metricas.js';
+import { proximaVentana, textoVentana } from '/v2/live/live.js';
 import { CENTRO, PROTOCOLO_PARTIDO, PASOS_BECA, AMONESTACIONES, CONDUCTA_TANNER, CAUSA_AVISO, nombreDeBeca, tiempoEnClub, resultadoProtocolo } from '/v2/familias/guia.js';
 import { parcheHtml, numerosDeCampeon } from '/v2/parches/parches.js';
 import { llaveDeLiga } from '/v2/club-publico.js';
@@ -200,7 +202,7 @@ function playerProfileBlock(p){
   const href=faltantes.length?waHref(`Hola, soy familia de ${name}. Les paso lo que falta en su expediente: ${faltantes.join(', ')}.`):'';
   // Rediseño 12/2026: la ficha es una credencial del club. El número manda,
   // y lo que falta del expediente es una liga discreta, no un botón gigante.
-  return `<section class="fam-player-profile">
+  return `<section class="fam-player-profile" data-acento="${acentoDeJugador(p)}">
     <span class="fam-profile-dorsal" aria-hidden="true">${esc(p.jersey_number||'')}</span>
     <span class="fam-profile-photo" data-profile-photo="${esc(p.id)}">${p._photo?`<img src="${esc(p._photo)}" alt="Foto de ${esc(name)}">`:esc(initials(p))}</span>
     <span class="fam-profile-main"><small>Mi Tanner</small><strong>${esc(name)}</strong><span>${esc([p.category,position].filter(Boolean).join(' · ')||'Tanner')}</span>${insigniaDe(p)}</span>
@@ -876,14 +878,7 @@ async function renderProgreso(){
   }else await paraInsignia;
   const d=state.progress[p.id]||{},a=d.attendance||{},nombre=nombreDe(p);
   const pct=a.percent==null?null:Number(a.percent);
-  const hero=`${playerProfileBlock(p)}${tiempoBlock(p)}${becaBlock(p)}<section class="fam-hero">
-    <small class="fam-hero-nota">En toda la temporada</small>
-    <div class="fam-stats" style="width:100%">
-      <div class="fam-stat" data-tone="${pct==null?'':pct>=80?'ok':'warn'}"><b>${pct==null?'—':`${pct}%`}</b><span>ASISTENCIA</span></div>
-      <div class="fam-stat"><b>${Number(a.present||0)}</b><span>PRESENTE</span></div>
-      <div class="fam-stat"><b>${Number(a.absent||0)}</b><span>FALTAS</span></div>
-    </div>
-  </section>`;
+  const hero=`${playerProfileBlock(p)}${tableroBlock(p)}${tiempoBlock(p)}${becaBlock(p)}`;
   // Antes decia solo "Asistió" o "Faltó": un retardo salia como falta y una
   // justificada tambien, sin decir que estaba justificada. El estado real de
   // la base tiene cuatro valores y la familia merece verlos.
@@ -1310,17 +1305,18 @@ async function renderGafete(){
 async function renderTabs(){
   const players=state.home?.players||[];
   const box=$('playerTabs');
-  box.classList.toggle('hidden',players.length<2);
+  box.classList.toggle('hidden',players.length<2||['inicio','club'].includes(state.tab));
   if(players.length<2){box.innerHTML='';return;}
-  box.innerHTML=players.map(p=>{
+  box.innerHTML=players.map((p,i)=>{
     const debe=Number(p.balance||0)>0;
-    return `<button class="fam-tab" role="tab" type="button" data-player="${esc(p.id)}" aria-selected="${String(p.id)===String(state.playerId)}"><span class="fam-tab-face">${p._photo?`<img src="${esc(p._photo)}" alt="">`:esc(initials(p))}</span>${esc(p.first_name||'Tanner')}${debe?'<span class="fam-tab-dot" aria-label="con saldo"></span>':''}</button>`;
+    return `<button class="fam-tab" data-acento="${acentoDe(i)}" role="tab" type="button" data-player="${esc(p.id)}" aria-selected="${String(p.id)===String(state.playerId)}"><span class="fam-tab-face">${p._photo?`<img src="${esc(p._photo)}" alt="">`:esc(initials(p))}</span>${esc(p.first_name||'Tanner')}${debe?'<span class="fam-tab-dot" aria-label="con saldo"></span>':''}</button>`;
   }).join('');
   box.querySelectorAll('[data-player]').forEach(b=>b.addEventListener('click',()=>{
     state.playerId=b.dataset.player;renderTabs();paint();
   }));
 }
 function paint(){
+  const tabs=$('playerTabs');if(tabs)tabs.classList.toggle('hidden',(state.home?.players||[]).length<2||['inicio','club'].includes(state.tab));
   document.querySelectorAll('.fam-nav-item').forEach(b=>
     b.setAttribute('aria-current',b.dataset.tab===state.tab?'page':'false'));
   document.getElementById('famCart')?.remove();
@@ -1376,6 +1372,7 @@ async function renderInicio(){
     ...players.map(p=>state.paperwork[p.id]?null:rpc('v2_portal_paperwork',{player_id:p.id}).then(r=>{state.paperwork[p.id]=r||{};}).catch(()=>{state.paperwork[p.id]={};})),
     ...players.map(p=>(state.pedidos||={})[p.id]?null:rpc('v2_portal_orders',{player_id:p.id}).then(r=>{state.pedidos[p.id]=Array.isArray(r)?r:[];}).catch(()=>{state.pedidos[p.id]=[];})),
     ...players.map(cargaSemana),
+    ...players.map(p=>(p.id in state.progress)?null:rpc('v2_portal_progress',{player_id:p.id}).then(r=>{state.progress[p.id]=r||{};}).catch(()=>{})),
     // Pagar con tarjeta (h112): si falla, queda la transferencia.
     ...players.map(p=>(p.id in state.enLinea)?null:rpc('v2_portal_online_payment',{player_id:p.id}).then(r=>{state.enLinea[p.id]=r;}).catch(()=>{state.enLinea[p.id]=null;}))
   ]);
@@ -1395,25 +1392,24 @@ async function renderInicio(){
     ? avisos.slice(0,state.verTodosAvisos?30:3).map(a=>`<article class="fam-aviso-item${a.unread?' nuevo':''}"><header><strong>${esc(a.title)}</strong>${a.unread?'<span class="fam-nuevo">Nuevo</span>':''}</header>${a.body?`<p>${esc(a.body)}</p>`:''}<small>${esc([a.categoria&&`Para ${a.categoria}`,a.author,a.publishedAt&&new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(new Date(a.publishedAt)).replace('.','')].filter(Boolean).join(' · '))}</small></article>`).join('')
       +(avisos.length>3&&!state.verTodosAvisos?`<button type="button" class="fam-link fam-ver-todos" data-ver-avisos>Ver los ${avisos.length} avisos</button>`:'')
     : '<p class="fam-muted fam-sin">Cuando el club publique un aviso, aquí lo ves (y en tu celular si activas los avisos).</p>';
-  const hijos=players.map(p=>`<button type="button" class="fam-hijo" data-hijo="${esc(p.id)}"><span class="fam-hijo-cara" data-profile-photo="${esc(p.id)}">${p._photo?`<img src="${esc(p._photo)}" alt="">`:esc(initials(p))}</span><span><strong>${esc(String(p.first_name||'').trim().split(/\s+/)[0]||'Tanner')}</strong><small>${esc([p.category,p.jersey_number&&`#${p.jersey_number}`].filter(Boolean).join(' · '))}</small>${insigniaDe(p,true)}</span><i aria-hidden="true">›</i></button>`).join('');
   body.innerHTML=`
     <section class="fam-inicio-hero">
       <p>${esc(state.home?.organization?.name||'Tu club')}</p>
       <h1>${esc(saludo())}${tutor?`, ${esc(tutor)}`:''}</h1>
-      <div class="fam-hijos">${hijos}</div>
     </section>
+    <section class="fam-fichas${players.length>1?' varias':''}" aria-label="${players.length>1?'Tus Tanners':'Tu Tanner'}">${players.map(fichaBlock).join('')}</section>
     ${temporadaBlock(players)}
     <section class="fam-card fam-pendientes"><div class="fam-card-head"><h2>Pendientes</h2><span>${nPend?`${nPend} por hacer`:'al día'}</span></div>${pendHtml}</section>
+    <div id="famLive"></div>
     ${prox?`<section class="fam-card fam-prox"><div class="fam-card-head"><h2>Lo próximo</h2><button type="button" class="fam-link" data-ir-club>Ver calendario</button></div>
       <div class="fam-prox-ev"><span class="fam-prox-cuando">${esc(cuandoEs(prox.starts_at))}</span><strong>${esc(prox.title||'Entrenamiento')}</strong><small>${esc([prox.location,prox.category].filter(Boolean).join(' · '))}</small></div></section>`:''}
     ${j12Hecho()?'':j12Block(true)}
     <section class="fam-card fam-avisos" id="famAvisos"><div class="fam-card-head"><h2>Avisos del club</h2><span>${avisosSinLeer(avisos)?`${avisosSinLeer(avisos)} nuevo${avisosSinLeer(avisos)===1?'':'s'}`:''}</span></div>${avisosHtml}</section>
     <div id="famPush"></div>
-    <div id="famLive"></div>
     ${misPedidosBlock(players)}
-    ${players.map(p=>semanaBlock(state.semanas[p.id],p,players.length>1)).join('')}`;
+`;
   body.querySelectorAll('[data-pend]').forEach(b=>b.addEventListener('click',()=>{const x=pend[Number(b.dataset.pend)];irA(x.tab,x.ancla,x.player);}));
-  body.querySelectorAll('[data-hijo]').forEach(b=>b.addEventListener('click',()=>irA('progreso',null,b.dataset.hijo)));
+  body.querySelectorAll('[data-hijo],[data-ficha]').forEach(b=>b.addEventListener('click',()=>irA('progreso',null,b.dataset.hijo||b.dataset.ficha)));
   body.querySelectorAll('[data-pagar-pedido]').forEach(b=>b.addEventListener('click',()=>irA('cuenta',null,b.dataset.pagarPedido)));
   body.querySelector('[data-ir-club]')?.addEventListener('click',()=>{state.clubSub='calendario';irA('club');});
   body.querySelector('[data-ver-avisos]')?.addEventListener('click',()=>{state.verTodosAvisos=true;renderInicio();});
@@ -1571,6 +1567,85 @@ function lanzaMisionBlock(p){
   const n=misionesDe([p],state.statements,state.paperwork).filter(m=>m.tipo!=='pago').length;
   if(!n)return '';
   return `<button type="button" class="fam-temp-jugar fam-temp-jugar-cuenta" data-jugar-tanner><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg> Hacerlo en modo misión · ${n===1?'1 paso':`${n} pasos`}</button>`;
+}
+
+
+/* ===== Rediseño 08/12/2026: fichas por hijo, métricas y Tanner LIVE =====
+   Mich: "salen juntas las estadísticas de los hermanos... debería verse
+   distinto... métricas deportivas cool... que se sientan como un club de
+   primera división, pero que sepa que es de niños". Cada hijo tiene su color
+   (oro, teal, crema) en las pestañas, su ficha y su tablero. */
+const acentoDeJugador=p=>acentoDe(Math.max(0,(state.home?.players||[]).findIndex(x=>String(x.id)===String(p?.id))));
+function anillo(pct,tono,grande){
+  const {total,lleno}=arcoDe(pct);
+  return `<svg class="fam-anillo${grande?' grande':''}" viewBox="0 0 100 100" data-tono="${tono}" aria-hidden="true"><circle cx="50" cy="50" r="42" class="fondo"/><circle cx="50" cy="50" r="42" class="lleno" stroke-dasharray="${lleno} ${total}" transform="rotate(-90 50 50)"/></svg>`;
+}
+const FORMA_TXT={si:'Vino',tarde:'Llegó tarde',just:'Falta justificada',no:'Falta'};
+function formaHtml(forma){
+  if(!forma.length)return '<span class="fam-forma-vacia">Sin listas todavía</span>';
+  return `<span class="fam-forma" role="img" aria-label="Últimos ${forma.length} entrenamientos: ${forma.map(f=>FORMA_TXT[f]).join(', ')}">${forma.map(f=>`<i data-f="${f}"></i>`).join('')}</span>`;
+}
+/* Ficha del hijo en Inicio: quién es, cómo va y su reto de la semana. */
+function fichaBlock(p){
+  const d=state.progress[p.id]||{},a=d.attendance||{};
+  const pct=a.percent==null?null:Number(a.percent);
+  const conBeca=!!state.paperwork[p.id]?.benefit?.has;
+  const t=temporadaDe([p],state.statements,state.paperwork);
+  const racha=rachaDe(d.recent),forma=formaDe(d.recent,8);
+  const w=state.semanas[p.id];const reto=w?.primary?.name||w?.objective;
+  const nombre=String(p.first_name||'').trim().split(/\s+/)[0]||'Tanner';
+  return `<button type="button" class="fam-ficha" data-acento="${acentoDeJugador(p)}" data-ficha="${esc(p.id)}">
+    <span class="fam-ficha-dorsal" aria-hidden="true">${esc(p.jersey_number||'')}</span>
+    <span class="fam-ficha-top"><span class="fam-ficha-cara" data-profile-photo="${esc(p.id)}">${p._photo?`<img src="${esc(p._photo)}" alt="">`:esc(initials(p))}</span>
+      <span class="fam-ficha-nombre"><strong>${esc(nombre)}</strong><small>${esc([p.category,p.jersey_number&&`#${p.jersey_number}`].filter(Boolean).join(' · '))}</small>${insigniaDe(p,true)}</span>
+      <span class="fam-ficha-ir" aria-hidden="true">›</span></span>
+    <span class="fam-ficha-stats">
+      <span class="fam-ficha-stat"><span class="fam-ficha-anillo">${anillo(pct,tonoAsistencia(pct,conBeca))}<b>${pct==null?'—':`${pct}%`}</b></span><small>Asistencia</small></span>
+      <span class="fam-ficha-stat"><b class="num">${racha}</b><small>${racha===1?'Entreno seguido':'Entrenos seguidos'}</small></span>
+      <span class="fam-ficha-stat"><b class="num">${t.pct}%</b><small>Expediente</small></span>
+    </span>
+    <span class="fam-ficha-forma"><small>Forma</small>${formaHtml(forma)}</span>
+    ${reto?`<span class="fam-ficha-reto"><small>${w.primary?(w.baby?'Mundo':'Reto'):'Objetivo'} de la semana</small><strong>${esc(reto)}</strong></span>`:''}
+  </button>`;
+}
+/* Tablero de Mi Tanner: la temporada en números, como la ficha de un profesional. */
+function tableroBlock(p){
+  const d=state.progress[p.id]||{},a=d.attendance||{};
+  const pct=a.percent==null?null:Number(a.percent);
+  const conBeca=!!state.expediente[p.id]?.beca||!!state.paperwork[p.id]?.benefit?.has;
+  const tono=tonoAsistencia(pct,conBeca);
+  const racha=rachaDe(d.recent),forma=formaDe(d.recent,10),fuerte=suFuerte(d.evaluations);
+  const meta=conBeca?90:80;
+  return `<section class="fam-tablero" data-acento="${acentoDeJugador(p)}">
+    <div class="fam-tablero-cab"><small>En toda la temporada</small></div>
+    <div class="fam-tablero-main">
+      <div class="fam-tablero-anillo">${anillo(pct,tono,true)}<span><b>${pct==null?'—':`${pct}%`}</b><small>Asistencia</small></span></div>
+      <div class="fam-tablero-datos">
+        <span><b>${racha}</b><small>${racha===1?'entreno seguido':'entrenos seguidos'}</small></span>
+        <span><b>${Number(a.present||0)}</b><small>entrenamientos</small></span>
+        <span><b>${Number(a.absent||0)}</b><small>faltas</small></span>
+      </div>
+    </div>
+    <p class="fam-tablero-meta" data-tono="${tono}">${pct==null?'Cuando el profe tome lista, aquí aparece su asistencia.':pct>=meta?`Arriba de la meta del club (${meta}%). ¡Así se entrena!`:`La meta del club es ${meta}%: cada entrenamiento cuenta.`}</p>
+    <div class="fam-tablero-forma"><small>Forma · últimos ${forma.length||10}</small>${formaHtml(forma)}</div>
+    ${fuerte?`<div class="fam-tablero-fuerte"><small>Su fuerte según su profe</small><strong>${esc(fuerte.nombre)}</strong><b>${fuerte.valor}<i>/10</i></b></div>`:''}
+  </section>`;
+}
+/* Tanner LIVE como transmisión: EN VIVO cuando hay señal en su horario, o
+   cuándo es la próxima. */
+function liveBlock(r){
+  const cams=r?.camaras||[];
+  const ventanas=cams.map(c=>({c,v:proximaVentana(c.horario,new Date(),'America/Mexico_City')})).filter(x=>x.v);
+  const enVivo=!r?.pausado&&cams.some(c=>c.motivo==='ok'&&c.estado==='online'&&ventanas.find(x=>x.c===c&&x.v.ahora));
+  const prox=ventanas.sort((x,y)=>x.v.orden-y.v.orden)[0];
+  const cuando=enVivo?'Transmitiendo ahora':prox?textoVentana(prox.v):'El club te avisa cuando haya transmisión';
+  return `<section class="fam-live${enVivo?' en-vivo':''}">
+    <div class="fam-live-cab"><span class="fam-live-marca">Tanner <b>LIVE</b></span>${enVivo?'<span class="fam-live-chip"><i></i>EN VIVO</span>':`<span class="fam-live-chip apagado">${cams.length===1?'1 cámara':`${cams.length} cámaras`}</span>`}</div>
+    <div class="fam-live-pantalla" aria-hidden="true"><span class="fam-live-play"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg></span></div>
+    <div class="fam-live-pie"><span><strong>${enVivo?'Mira el entrenamiento en vivo':'Próxima transmisión'}</strong><small>${esc(cuando)}</small></span>
+      <a class="fam-live-btn" href="/familias/live/">${enVivo?'Ver ahora':'Abrir'}</a></div>
+    <p class="fam-live-nota"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Privado para familias · sin audio · sin grabación</p>
+  </section>`;
 }
 
 /* ===== Guía Tanner (08/12/2026) =====
@@ -1851,9 +1926,7 @@ async function pintaLive(){
   const caja=$('famLive');if(!caja)return;
   let r=null;try{r=await rpc('v2_live_mis_camaras',{});}catch(_){return;}
   const n=(r?.camaras||[]).length;if(!n||!$('famLive'))return;
-  $('famLive').innerHTML=`<section class="fam-card"><div class="fam-card-head"><h2>Tanner LIVE</h2><span>${n===1?'1 cámara':`${n} cámaras`}</span></div>
-    <p class="fam-muted">Mira el entrenamiento en vivo, en su horario. Privado, sin audio y sin grabación.</p>
-    <a class="fam-btn" href="/familias/live/">Ver entrenamiento</a></section>`;
+  $('famLive').innerHTML=liveBlock(r);
 }
 
 /* Avisos en el celular: se pide permiso sólo cuando la familia toca el botón.

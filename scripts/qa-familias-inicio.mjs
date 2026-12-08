@@ -1,5 +1,6 @@
 // Inicio del portal de familias: las reglas (v2/familias/inicio.js), sin navegador.
 import assert from 'node:assert/strict';
+import { formaDe, rachaDe, suFuerte, tonoAsistencia, arcoDe, acentoDe } from '../v2/familias/metricas.js';
 import { tiempoEnClub, resultadoProtocolo, PROTOCOLO_PARTIDO, PASOS_BECA, CONDUCTA_TANNER, nombreDeBeca } from '../v2/familias/guia.js';
 import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto, misionesDe, temporadaDe, versionParaNino } from '../v2/familias/inicio.js';
 
@@ -143,5 +144,17 @@ prueba('leer con el niño: el Código del Jugador va al final de los papeles, an
   assert.equal(versionParaNino('sin versión'), null);
 });
 
+prueba('métricas: forma, racha, su fuerte, tono y color por hermano', () => {
+  const recent = [{ status: 'present' }, { status: 'late' }, { status: 'absent' }, { status: 'present' }, { status: 'excused' }, { status: null }];
+  assert.deepEqual(formaDe(recent), ['just', 'si', 'no', 'tarde', 'si']);
+  assert.equal(rachaDe(recent), 2);
+  assert.equal(rachaDe([]), 0);
+  assert.deepEqual(suFuerte([{ scores: { tecnica: 7, valores: 9, goalkeeper: {} } }]), { clave: 'valores', nombre: 'Valores', valor: 9 });
+  assert.equal(suFuerte([]), null);
+  assert.deepEqual([tonoAsistencia(85), tonoAsistencia(85, true), tonoAsistencia(60), tonoAsistencia(null)], ['ok', 'atencion', 'bajo', 'sindato']);
+  assert.ok(Math.abs(arcoDe(50).lleno * 2 - arcoDe(50).total) < 0.05); assert.equal(arcoDe(150).lleno, arcoDe(150).total);
+  assert.deepEqual([0, 1, 2, 3].map(acentoDe), ['oro', 'teal', 'crema', 'oro']);
+});
+
 if (fallos) { console.error(`Inicio familias QA FAILED · ${fallos} de ${corridas}`); process.exit(1); }
-console.log(`Inicio familias QA OK · ${corridas} casos: pendientes, lo próximo, cuándo es, saludo, avisos sin leer, mi pedido, la temporada (misiones y rango) y la Guía Tanner`);
+console.log(`Inicio familias QA OK · ${corridas} casos: pendientes, lo próximo, cuándo es, saludo, avisos sin leer, mi pedido, la temporada (misiones y rango) la Guía Tanner y las métricas`);

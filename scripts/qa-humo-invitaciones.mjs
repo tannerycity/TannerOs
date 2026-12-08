@@ -224,7 +224,7 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   await p.waitForSelector('.fam-pendientes', { timeout: 8000 });
   if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-inicio.png'), fullPage: true });
   revisa('[inicio] abre en Inicio y saluda a la tutora', await p.getAttribute('.fam-nav-item[data-tab="inicio"]', 'aria-current') === 'page' && /Adriana/.test(await p.textContent('.fam-inicio-hero')));
-  revisa('[inicio] su hijo con categoría y número', /Jorge/.test(await p.textContent('.fam-hijo')) && /T10 · #9/.test(await p.textContent('.fam-hijo')));
+  revisa('[inicio] la ficha de su hijo con categoría y número', /Jorge/.test(await p.textContent('.fam-ficha')) && /T10 · #9/.test(await p.textContent('.fam-ficha')));
   const pend = await p.$$eval('.fam-pend', b => b.map(x => x.dataset.tipo));
   revisa('[inicio] pendientes en orden: pagar, firmar, fotos', JSON.stringify(pend) === '["pago","firma","fotos"]', JSON.stringify(pend));
   revisa('[inicio] el pago dice cuánto', /\$1,250\.00/.test(await p.textContent('.fam-pend[data-tipo="pago"]')));
@@ -272,7 +272,7 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   const p = await abre('/v2/familias/index.html', { conSesion: true, debe: true });
   await p.waitForSelector('.fam-temporada', { timeout: 8000 });
   const orden = await p.$$eval('#famBody section', s => s.map(x => x.className));
-  revisa('[insignia] chiquita en la tarjeta del hijo', /Familia Cantera/.test(await p.textContent('.fam-hijo .fam-insignia')));
+  revisa('[insignia] chiquita en la tarjeta del hijo', /Familia Cantera/.test(await p.textContent('.fam-ficha .fam-insignia')));
   revisa('[juego] dice que es un juego de familia y que los rangos son ilustrativos', /Juego de familia/.test(await p.textContent('.fam-temporada')) && /ilustrativos/.test(await p.textContent('.fam-temp-que')) && await p.getAttribute('.fam-temp-que a', 'href') === '/centro-tanner/');
   revisa('[juego] la temporada va arriba, antes de los pendientes', orden.findIndex(c => /fam-temporada/.test(c)) < orden.findIndex(c => /fam-pendientes/.test(c)), JSON.stringify(orden));
   revisa('[juego] rango, puntos y "Jugar 3 misiones"', /Familia Cantera/.test(await p.textContent('.fam-temporada')) && /Jugar 3 misiones/.test(await p.textContent('[data-jugar]')));
@@ -301,7 +301,7 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   const quedan = await p.$$eval('.fam-pend', b => b.map(x => x.dataset.tipo));
   revisa('[juego] al volver ya no están la firma ni las fotos', !(await p.$('#famMision')) && JSON.stringify(quedan) === '["pago"]', JSON.stringify(quedan));
   revisa('[juego] Escape no deja la página sin scroll', !(await p.evaluate(() => document.body.classList.contains('fam-sin-scroll'))));
-  revisa('[insignia] sube a Familia Leyenda en Inicio', /Familia Leyenda/.test(await p.textContent('.fam-hijo .fam-insignia')));
+  revisa('[insignia] sube a Familia Leyenda en Inicio', /Familia Leyenda/.test(await p.textContent('.fam-ficha .fam-insignia')));
   await p.click('.fam-nav-item[data-tab="progreso"]');
   await p.waitForSelector('.fam-player-profile .fam-insignia', { timeout: 5000 }).catch(() => {});
   revisa('[insignia] en la credencial de Mi Tanner', /Familia Leyenda/.test(await p.textContent('.fam-player-profile .fam-insignia').catch(() => '')));

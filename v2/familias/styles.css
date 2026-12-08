@@ -946,3 +946,120 @@ a.fam-btn{display:flex;align-items:center;justify-content:center;text-decoration
 .fam-mision-chico{font-size:13px!important;color:rgba(255,255,255,.7)!important}
 .fam-mision-cuerpo[data-tipo="firma"] .fam-mision-btn2{width:100%}
 .fam-pend-nino{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--tc-cream);border-left:4px solid var(--tc-gold);font-size:14px;line-height:1.5;color:var(--tc-night)}
+
+/* =====================================================================
+   REDISEÑO 08/12/2026 · Fichas por hijo, tablero y Tanner LIVE
+   Primera división, pero de niños: oscuro y deportivo, sin ser infantil.
+   Cada hermano tiene su color (oro, teal, crema) en todo el portal.
+   ===================================================================== */
+[data-acento="oro"]{--kid:var(--tc-gold);--kid-2:var(--tc-gold-2);--kid-soft:rgba(198,172,92,.24)}
+[data-acento="teal"]{--kid:var(--fam-teal);--kid-2:var(--fam-teal);--kid-soft:rgba(8,116,134,.35)}
+[data-acento="crema"]{--kid:var(--tc-cream);--kid-2:#fff;--kid-soft:rgba(255,255,255,.18)}
+
+/* Pestañas del encabezado con el color de cada hijo */
+.fam-tab[data-acento] .fam-tab-face{box-shadow:0 0 0 2px var(--kid)}
+.fam-tab[data-acento][aria-selected="true"]{background:var(--kid);border-color:var(--kid);color:var(--tc-night)}
+.fam-tab[data-acento="teal"][aria-selected="true"]{color:#fff}
+.fam-tab[data-acento="teal"][aria-selected="true"] .fam-tab-face{color:var(--fam-teal)}
+
+/* --- Fichas de Inicio --- */
+.fam-fichas{display:grid;gap:12px;margin:0 0 12px}
+.fam-fichas.varias{grid-auto-flow:column;grid-auto-columns:88%;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px 12px;padding:0 16px 4px;scrollbar-width:none}
+.fam-fichas.varias::-webkit-scrollbar{display:none}
+@media(min-width:760px){.fam-fichas.varias{grid-auto-flow:row;grid-template-columns:1fr 1fr;grid-auto-columns:auto;overflow:visible;margin:0 0 12px;padding:0}}
+.fam-ficha{position:relative;overflow:hidden;display:grid;gap:12px;width:100%;padding:16px;border:0;border-radius:22px;text-align:left;cursor:pointer;scroll-snap-align:start;
+  font:inherit;color:#fff;background:radial-gradient(130% 90% at 100% 0%,var(--kid-soft),transparent 60%),linear-gradient(160deg,var(--tc-navy-2),var(--tc-night));
+  box-shadow:inset 0 3px 0 var(--kid),0 18px 40px -24px rgba(7,25,30,.65);-webkit-tap-highlight-color:transparent;transition:transform .15s}
+.fam-ficha:active{transform:scale(.985)}
+.fam-ficha-dorsal{position:absolute;right:10px;top:-14px;font-family:var(--fam-display);font-size:120px;line-height:1;color:var(--kid);opacity:.12;pointer-events:none}
+.fam-ficha-top{position:relative;display:flex;align-items:center;gap:12px}
+.fam-ficha-cara{flex:0 0 52px;height:52px;display:grid;place-items:center;overflow:hidden;border-radius:16px;background:var(--kid);color:var(--tc-night);
+  font-family:var(--fam-cond);font-size:20px;font-weight:800}
+.fam-ficha[data-acento="teal"] .fam-ficha-cara{color:#fff}
+.fam-ficha-cara img{width:100%;height:100%;object-fit:cover}
+.fam-ficha-nombre{flex:1;display:grid;justify-items:start;gap:1px;min-width:0}
+.fam-ficha-nombre strong{font-family:var(--fam-cond);font-size:28px;font-weight:800;line-height:1;text-transform:uppercase;letter-spacing:.01em}
+.fam-ficha-nombre small{font-size:12.5px;color:rgba(255,255,255,.65)}
+.fam-ficha-ir{font-size:26px;color:var(--kid)}
+.fam-ficha-stats{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fam-ficha-stat{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;min-height:86px;padding:8px 4px;border-radius:14px;background:rgba(255,255,255,.06);text-align:center}
+.fam-ficha-stat b{font-family:var(--fam-display);font-weight:400;font-size:22px;line-height:1;color:#fff}
+.fam-ficha-stat b.num{font-size:32px;color:var(--kid-2)}
+.fam-ficha-stat small{font-size:11px;line-height:1.2;color:rgba(255,255,255,.62)}
+.fam-ficha-anillo{position:relative;display:grid;place-items:center;width:52px;height:52px}
+.fam-ficha-anillo .fam-anillo{position:absolute;inset:0;width:100%;height:100%}
+.fam-ficha-anillo b{position:relative;font-size:15px!important}
+.fam-player-profile[data-acento] .fam-profile-photo{background:var(--kid);color:var(--tc-night)}
+.fam-player-profile[data-acento="teal"] .fam-profile-photo{color:#fff}
+.fam-ficha-forma{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fam-ficha-forma>small,.fam-ficha-reto small{font-family:var(--fam-cond);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.55)}
+.fam-ficha-reto{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--kid-soft);background:rgba(255,255,255,.04)}
+.fam-ficha-reto strong{font-family:var(--fam-cond);font-size:18px;font-weight:800;text-transform:uppercase;color:var(--kid-2)}
+.fam-ficha .fam-insignia{margin-top:4px}
+
+/* Anillo de asistencia */
+.fam-anillo .fondo{fill:none;stroke:rgba(255,255,255,.12);stroke-width:10}
+.fam-anillo .lleno{fill:none;stroke:var(--kid,var(--tc-gold));stroke-width:10;stroke-linecap:round;transition:stroke-dasharray 1s ease}
+.fam-anillo[data-tono="bajo"] .lleno{stroke:#d6452e}
+.fam-anillo[data-tono="sindato"] .lleno{stroke:transparent}
+
+/* Forma: los últimos entrenamientos */
+.fam-forma{display:inline-flex;gap:5px}
+.fam-forma i{width:12px;height:12px;border-radius:50%}
+.fam-forma i[data-f="si"]{background:var(--kid,var(--tc-gold))}
+.fam-forma i[data-f="tarde"]{background:var(--kid-soft,rgba(198,172,92,.24));box-shadow:inset 0 0 0 2px var(--kid,var(--tc-gold))}
+.fam-forma i[data-f="just"]{background:rgba(255,255,255,.18)}
+.fam-forma i[data-f="no"]{background:transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+.fam-forma-vacia{font-size:12px;color:rgba(255,255,255,.5)}
+
+/* --- Tablero de Mi Tanner --- */
+.fam-tablero{display:grid;gap:12px;margin:0 0 12px;padding:16px;border-radius:22px;color:#fff;
+  background:radial-gradient(120% 90% at 0% 0%,var(--kid-soft),transparent 60%),linear-gradient(160deg,var(--tc-navy-2),var(--tc-night));
+  box-shadow:inset 0 3px 0 var(--kid),0 18px 40px -24px rgba(7,25,30,.65)}
+.fam-tablero-cab small,.fam-tablero-forma small,.fam-tablero-fuerte small{font-family:var(--fam-cond);font-size:12.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+.fam-tablero-main{display:flex;align-items:center;gap:16px}
+.fam-tablero-anillo{position:relative;flex:0 0 132px;height:132px}
+.fam-tablero-anillo .fam-anillo{width:100%;height:100%}
+.fam-tablero-anillo>span{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center}
+.fam-tablero-anillo b{font-family:var(--fam-display);font-weight:400;font-size:38px;line-height:1}
+.fam-tablero-anillo small{font-size:11.5px;color:rgba(255,255,255,.65)}
+.fam-tablero-datos{flex:1;display:grid;gap:8px}
+.fam-tablero-datos span{display:flex;align-items:baseline;gap:8px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.06)}
+.fam-tablero-datos b{font-family:var(--fam-display);font-weight:400;font-size:26px;line-height:1;color:var(--kid-2)}
+.fam-tablero-datos small{font-size:12.5px;color:rgba(255,255,255,.7)}
+.fam-tablero-meta{margin:0;font-size:13px;color:rgba(255,255,255,.78)}
+.fam-tablero-meta[data-tono="ok"]{color:var(--kid-2)}
+.fam-tablero-forma{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.1)}
+.fam-tablero-fuerte{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06)}
+.fam-tablero-fuerte small{flex:1}
+.fam-tablero-fuerte strong{font-family:var(--fam-cond);font-size:18px;font-weight:800;text-transform:uppercase;color:var(--kid-2)}
+.fam-tablero-fuerte b{font-family:var(--fam-display);font-weight:400;font-size:24px}
+.fam-tablero-fuerte b i{font-style:normal;font-size:13px;color:rgba(255,255,255,.55)}
+.fam-player-profile[data-acento]{box-shadow:inset 0 3px 0 var(--kid)}
+
+/* --- Tanner LIVE como transmisión --- */
+.fam-live{display:grid;gap:12px;margin:0 0 12px;padding:14px;border-radius:22px;color:#fff;background:linear-gradient(170deg,var(--tc-night),var(--tc-navy));
+  box-shadow:0 18px 40px -24px rgba(7,25,30,.65)}
+.fam-live-cab{display:flex;align-items:center;justify-content:space-between}
+.fam-live-marca{font-family:var(--fam-display);font-size:22px;letter-spacing:.02em;text-transform:uppercase}
+.fam-live-marca b{font-weight:400;color:var(--tc-gold)}
+.fam-live-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:#d6452e;font-family:var(--fam-cond);font-size:13px;font-weight:800;letter-spacing:.1em}
+.fam-live-chip i{width:8px;height:8px;border-radius:50%;background:#fff;animation:famPulso 1.2s ease-in-out infinite}
+.fam-live-chip.apagado{background:rgba(255,255,255,.1);color:rgba(255,255,255,.75);letter-spacing:.04em}
+@keyframes famPulso{0%,100%{opacity:1}50%{opacity:.25}}
+.fam-live-pantalla{position:relative;display:grid;place-items:center;aspect-ratio:16/8;border-radius:16px;overflow:hidden;
+  background:radial-gradient(60% 80% at 50% 50%,rgba(8,116,134,.35),transparent 70%),
+    linear-gradient(90deg,transparent calc(50% - 1px),rgba(255,255,255,.14) calc(50% - 1px),rgba(255,255,255,.14) calc(50% + 1px),transparent calc(50% + 1px)),
+    linear-gradient(160deg,var(--tc-navy-2),var(--tc-night))}
+.fam-live-pantalla::before{content:"";position:absolute;left:50%;top:50%;width:84px;height:84px;border-radius:50%;border:2px solid rgba(255,255,255,.14);transform:translate(-50%,-50%)}
+.fam-live-pantalla::after{content:"";position:absolute;inset:10px;border-radius:10px;border:2px solid rgba(255,255,255,.1)}
+.fam-live-play{position:relative;z-index:1;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.14);backdrop-filter:blur(4px);color:#fff}
+.fam-live.en-vivo .fam-live-play{background:#d6452e}
+.fam-live-pie{display:flex;align-items:center;gap:12px}
+.fam-live-pie>span{flex:1;display:grid;gap:2px}
+.fam-live-pie strong{font-size:16px}
+.fam-live-pie small{font-size:13px;color:rgba(255,255,255,.7)}
+.fam-live-btn{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:12px;background:var(--tc-gold);color:var(--tc-night);font-weight:800;text-decoration:none}
+.fam-live.en-vivo .fam-live-btn{background:#fff}
+.fam-live-nota{display:flex;align-items:center;gap:6px;margin:0;font-size:12px;color:rgba(255,255,255,.55)}
+@media(prefers-reduced-motion:reduce){.fam-live-chip i{animation:none}}

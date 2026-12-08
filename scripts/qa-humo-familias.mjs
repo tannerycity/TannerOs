@@ -520,7 +520,7 @@ revisa('la liga vieja ?tab=gafete abre Club en Estacionamiento',
   && await pagina.getAttribute('[data-club="gafete"]', 'aria-selected') === 'true');
 
 // h90 · D (12/11/2026): sin Reto publicado, la familia ve el objetivo del Formador.
-await pagina.goto('http://127.0.0.1:4601/v2/familias/?semana=objetivo', { waitUntil: 'networkidle' });
+await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=progreso&semana=objetivo', { waitUntil: 'networkidle' });
 await pagina.waitForSelector('.fam-semana', { timeout: 6000 }).catch(() => {});
 const objTxt = (await pagina.textContent('.fam-semana').catch(() => '')).replace(/\s+/g, ' ');
 revisa('[semana] sin Reto publicado sale el objetivo que escribió el Formador', /Esta semana trabajamos/.test(objTxt) && /OBJETIVO DE LA SEMANA/.test(objTxt) && /Que pasen y se muevan/.test(objTxt) && !/RETO/.test(objTxt.replace('OBJETIVO','')), objTxt.slice(0, 300));

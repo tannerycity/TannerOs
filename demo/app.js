@@ -40,6 +40,9 @@ export async function entra(perfil) {
     await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
     const { error } = await supabase.auth.setSession({ access_token: d.access_token, refresh_token: d.refresh_token });
     if (error) throw error;
+    // Pase de un solo uso: ya tocó el perfil, que entre directo al club demo
+    // y no se quede en la portada (v2/entrada-sesion.js).
+    try { sessionStorage.setItem('tc-demo-entra', '1'); } catch {}
     location.href = d.landing || '/';
   } catch (e) {
     msg(e?.message || 'No se pudo abrir la demo.');

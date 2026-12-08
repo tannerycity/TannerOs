@@ -21,6 +21,4 @@ html,body{margin:0}
 .dm-perfil:disabled{opacity:.45;cursor:not-allowed}
 .dm-msg{margin:0;padding:10px 14px;border-radius:12px;background:#5a1f1a;color:#ffe3de;font-weight:700}
 .dm-msg[data-type="info"]{background:rgba(255,255,255,.08);color:var(--dm-crema)}
-.dm-pie{margin:6px 0 0;color:var(--dm-tenue);font-size:14px}
-.dm-pie a{color:var(--dm-crema);font-weight:800}
 .hidden{display:none!important}

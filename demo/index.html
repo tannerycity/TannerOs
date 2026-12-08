@@ -17,9 +17,10 @@
     <header class="dm-cab">
       <p class="dm-eyebrow">Demo · sin registrarte</p>
       <h1>Mira <span data-plataforma>Mi Club FC</span> por dentro</h1>
-      <p class="dm-lema">Elige el club y entra con un toque como cualquier persona del club. Puedes ver todo; nada de lo que hagas se guarda.</p>
+      <p class="dm-lema">Dos pasos: elige el club y toca un perfil para entrar. Puedes ver todo; nada de lo que hagas se guarda.</p>
     </header>
 
+    <h2 class="dm-paso"><span>1</span>Elige el club</h2>
     <section class="dm-variantes" role="radiogroup" aria-label="Qué club quieres ver">
       <button type="button" class="dm-variante activa" data-variante="datos" role="radio" aria-checked="true">
         <strong>Club en marcha</strong><span>Halcones FC: 40 jugadores, pagos, entrenamientos y partidos de ejemplo.</span>
@@ -29,7 +30,8 @@
       </button>
     </section>
 
-    <section class="dm-perfiles" aria-label="Entrar como">
+    <h2 class="dm-paso" id="dmPaso2"><span>2</span>Toca un perfil para entrar</h2>
+    <section class="dm-perfiles" id="dmPerfiles" aria-label="Entrar como">
       <button type="button" class="dm-perfil" data-perfil="presidencia"><b>Presidencia</b><span>Todo el club: dinero, jugadores, equipo y ajustes.</span></button>
       <button type="button" class="dm-perfil" data-perfil="direccion"><b>Dirección deportiva</b><span>Categorías, horarios, planeación y asistencia.</span></button>
       <button type="button" class="dm-perfil" data-perfil="formador"><b>Formador</b><span>Su semana, la sesión de hoy en la cancha y su lista.</span></button>
@@ -39,7 +41,6 @@
     </section>
 
     <p id="dmMsg" class="dm-msg hidden" role="status"></p>
-    <p class="dm-pie">¿Ya tienes club en <span data-plataforma>Mi Club FC</span>? <a href="/">Entra con tu cuenta</a></p>
   </main>
   <script type="module" src="/demo/app.js"></script>
 </body>

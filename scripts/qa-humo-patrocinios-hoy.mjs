@@ -96,7 +96,7 @@ const FAKE = `
       if(n==='v2_set_sponsor_quote_status'){const q=Q.find(x=>x.id===p.quote_id);q.status=p.status;return ok(q);}
       if(n==='v2_my_context')return ok([{organization_id:'o1',organization_name:'Tannery City FC',role:'Operaciones'}]);
       if(n==='v2_my_modules')return ok([{module_code:'sponsors',enabled:true,can_read:true,can_write:true}]);
-      if(n==='v2_sponsor_admin')return ok(D);
+      if(n==='v2_sponsor_admin')return ok(window.__extraPagos?{...D,payments:D.payments.concat(window.__extraPagos)}:D);
       if(n==='v2_set_sponsor_logo')return ok({id:p.sponsor_id,logoPath:p.logo_path,logoBucket:'tanneros-private'});
       if(n==='v2_set_sponsor_item_fulfillment'){const i=D.agreementItems.find(x=>x.id===p.item_id);if(i)i.fulfilled=p.fulfilled;return ok(true);}
       if(n==='v2_sponsor_funded_players'||n==='v2_club_people'||n==='v2_billing_players')return ok([]);
@@ -111,8 +111,9 @@ const LOGO = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQV
 const nav = await chromium.launch({ executablePath:process.env.CHROME_PATH||'/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args:['--no-sandbox'] });
 let fallos = 0, corridas = 0;
 const revisa = (n, ok, d) => { corridas++; if (!ok) { fallos++; console.error(` - ${n}${d ? `\n   ${d}` : ''}`); } };
-async function abre(ancho) {
+async function abre(ancho, extraPagos = null) {
   const pg = await nav.newPage({ viewport:{ width:ancho, height:900 } });
+  if (extraPagos) await pg.addInitScript(x => { window.__extraPagos = x; }, extraPagos);
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
   await pg.route(/^https?:\/\/(?!127)/, r => r.abort());
   await pg.route('**/v2/supabase-client.js', r => r.fulfill({ contentType:'text/javascript', body:FAKE }));
@@ -357,6 +358,14 @@ const txt = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' ').
   revisa('19. en el celular el carrito cabe en la pantalla', barra.l >= 0 && barra.r <= 390 && barra.w <= 390, JSON.stringify(barra));
   if (process.env.SHOTS) await pg.screenshot({ path:`${process.env.SHOTS}/patrocinios-vender-cel.png`, fullPage:true });
   revisa('sin errores en celular', errs.length === 0, errs.join(' | '));
+}
+/* "Ya están registrados los pagos completos de Don Trapo y aún dice que debe" (08/12/2026). */
+{
+  const { pg, errs } = await abre(1280, [{ id:'p2', agreementId:'a-trapo', amount:7500, paidOn:'2026-10-25' }]);
+  const tarjeta = (await pg.textContent('#routeList .brand-card[data-sponsor-id="s-trapo"]').catch(() => '')).replace(/\s+/g, ' ');
+  revisa('23. con los $15,000 pagados, la tarjeta dice "Pagado completo" y no "Atrasado"', /Pagado completo/.test(tarjeta) && !/Atrasado|atrasado/.test(tarjeta), tarjeta);
+  revisa('sin errores con el pago completo', errs.length === 0, errs.join(' | '));
+  await pg.close();
 }
 await nav.close(); srv.close();
 if (fallos) { console.error(`Patrocinios Hoy humo: ${fallos} de ${corridas} fallaron`); process.exit(1); }

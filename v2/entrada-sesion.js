@@ -20,7 +20,15 @@
    vestidor" — nunca automático, venga de donde venga la liga.
    Sin dependencias: se prueba sola (scripts/qa-humo-entrada-sesion.mjs). */
 
-export function entraDirecto() {
+export const PASE_DEMO = 'tc-demo-entra';
+export function entraDirecto({ store = globalThis.sessionStorage } = {}) {
+  /* 08/12: la única excepción es la demo. En /demo/ la persona YA tocó un
+     perfil ("Entrar como Presidencia"): ese es su toque explícito. Sin esto
+     la demo abría la sesión y la dejaba en las puertas de Tannery City, sin
+     entrar nunca al club demo. El pase es de un solo uso y vive en
+     sessionStorage (esa pestaña, ese momento): un ícono guardado o una liga
+     nunca lo traen. */
+  try { if (store?.getItem(PASE_DEMO) === '1') { store.removeItem(PASE_DEMO); return true; } } catch {}
   return false;
 }
 

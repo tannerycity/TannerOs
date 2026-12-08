@@ -76,6 +76,9 @@ async function abre(rol, ruta = '/', ancho = 1280) {
   await pg.route('**/v2/supabase-client.js', r => r.fulfill({ status:200, contentType:'text/javascript', body:'export function createClient(){ return window.__fakeSupabase; }' }));
   await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await pg.goto('http://127.0.0.1:4761' + ruta, { waitUntil: 'domcontentloaded' });
+  // Desde el 08/12/2026 la entrada nunca abre el vestidor sola (ni con ?vestidor):
+  // con sesión, hay que tocar "Entrar al vestidor", como lo hace el staff.
+  if (/^\/(\?|$)/.test(ruta)) await (await pg.waitForSelector('#abreStaff[data-con-sesion="1"]', { timeout: 8000 })).click();
   await pg.waitForSelector('#shellSearch', { timeout: 8000 });
   await pg.waitForTimeout(500);
   return pg;

@@ -41,25 +41,35 @@ const THEME_GROUPS = [
 // cada tema sale en HISTORIA_BODIES; esto solo es el índice/metadata (usado
 // también por el buscador, que antes no encontraba nada de esto).
 const HISTORIA_TOPICS = [
-  { slug: 'tano', icon: 'glove', kicker: 'NUESTRA MASCOTA', title: 'Tano el Tanner', desc: 'El portero luchador que es la cara de Tannery City', keywords: ['tano', 'mascota', 'portero', 'luchador', 'carbajal'] },
-  { slug: 'raices', icon: 'calendar', kicker: 'DESDE 1850', title: 'Nuestras raíces', desc: 'El lema que define a León y cómo "curtimos" mejores personas', keywords: ['raices', 'historia', '1850', 'leon', 'tenerias', 'lema fundador'] },
+  { slug: 'raices', icon: 'calendar', kicker: 'DESDE 1850', title: 'Nuestras raíces', desc: 'La leyenda de nuestro origen y cómo "curtimos" mejores personas', keywords: ['raices', 'historia', '1850', 'leon', 'tenerias', 'leyenda', 'chavicos', 'lema fundador'] },
   { slug: 'origen', icon: 'target', kicker: 'NUESTRO ADN DE FORMACIÓN', title: 'El origen de Tannery City', desc: 'La fórmula de 6 países detrás de cómo formamos', keywords: ['origen', 'formacion', 'paises', 'holanda', 'espana', 'pachuca', 'italia', 'inglaterra', 'formar entender proyectar'] },
+  { slug: 'valores', icon: 'check', kicker: '11 NOS DEFINEN · EL 12 NOS UNE', title: 'Nuestro Once Ideal', desc: 'Misión, visión y los 8 valores que vivimos dentro y fuera de la cancha', keywords: ['once ideal', 'valores', 'mision', 'vision 2034', 'trifuerza', 'amor por el futbol', 'capitan', 'de palabra', 'curtibrother', 'tribunero', 'energia', 'aura', 'libre'] },
   { slug: 'escudo', icon: 'trophy', kicker: 'CADA PARTE CUENTA ALGO', title: 'Nuestro escudo', desc: 'Qué significa cada parte de nuestro monograma', keywords: ['escudo', 'monograma', 'corona', 'cuero', 'logo'] },
-  { slug: 'valores', icon: 'check', kicker: 'LO QUE NOS DEFINE', title: 'Nuestros valores', desc: 'Los 6 valores dentro y fuera de la cancha', keywords: ['valores', 'resiliencia', 'energia', 'unidad', 'curtibrother', 'bajio'] },
+  { slug: 'adn', icon: 'ball', kicker: 'FÚTBOL CURTIDO', title: 'Nuestro ADN de juego', desc: 'Energía para competir, inteligencia para decidir, libertad para resolver', keywords: ['adn', 'futbol curtido', 'estilo de juego', 'metodologia', 'perfil tanner', 'trifuerza', 'retos del juego'] },
   { slug: 'canchas', icon: 'pin', kicker: 'TRADICIÓN TANNER', title: 'Nuestras canchas', desc: 'Por qué llevan el nombre de alguien', keywords: ['cancha', 'canchas', 'lechuguilla', 'chavicos', 'placa', 'enriquez'] },
-  { slug: 'adn', icon: 'ball', kicker: 'FÚTBOL CURTIDO', title: 'Nuestro ADN de juego', desc: 'El estilo que enseñamos desde la formación', keywords: ['adn', 'futbol curtido', 'tiki tanner', 'estilo de juego', 'metodologia', 'joga bonito'] },
-  { slug: 'lema', icon: 'bell', kicker: 'LO QUE NOS UNE', title: 'Nuestro lema', desc: '"To our City, to our Family, to our Tanners"', keywords: ['lema', 'slogan', 'to our city', 'familia', 'tanners'] }
+  { slug: 'lema', icon: 'bell', kicker: 'LO QUE NOS UNE', title: 'Nuestra regla de identidad', desc: '"Curtimos campeones del mundo. Una vez Tanner, siempre Tanner."', keywords: ['lema', 'slogan', 'regla de identidad', 'curtimos campeones', 'una vez tanner', 'to our city', 'jugador 12', 'familia', 'tanners'] },
+  { slug: 'tano', icon: 'glove', kicker: 'NUESTRA MASCOTA', title: 'Tano el Tanner', desc: 'El portero luchador que es la cara de Tannery City', keywords: ['tano', 'mascota', 'portero', 'luchador', 'carbajal'] }
 ];
 function normalizar(s) { return String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
 // El hub en sí ("Nuestra historia") no es un HISTORIA_TOPICS — por eso buscar
 // justo la palabra "Historia" no encontraba nada (10/11/2026, screenshot de Mich).
-const HISTORIA_HUB_ENTRY = { title: 'Nuestra historia', desc: 'El origen de Tannery City, nuestro escudo, nuestros valores y la tradición de nombrar nuestras canchas.', href: '/centro-tanner/historia', keywords: ['historia', 'nuestra historia', 'tano el tanner', 'quien es tano'] };
+const HISTORIA_HUB_ENTRY = { title: 'Nuestra historia', desc: 'El origen de Tannery City, nuestro escudo, nuestro Once Ideal y la tradición de nombrar nuestras canchas.', href: '/centro-tanner/historia', keywords: ['historia', 'nuestra historia', 'tano el tanner', 'quien es tano'] };
 // 26/11/2026, Mich: "tenemos campañas sociales que se llaman Tanner y
 // Comparte... regalamos uniformes, casacas, balones, horas de
 // entrenamiento... con un tono cherry para que se escuche chido". Página
 // estática (igual que Nuestra historia) mientras Mich manda el detalle de
 // cómo funcionan las campañas; nada de cifras o fechas se inventa aquí.
 const TANNER_COMPARTE_ENTRY = { title: 'Tannery Comparte', desc: 'Nuestras campañas sociales: uniformes, casacas, balones y horas de entrenamiento para que más niños vivan el fútbol.', href: '/centro-tanner/comparte', keywords: ['comparte', 'tannery comparte', 'donamos', 'regalamos', 'campaña social', 'uniformes gratis', 'ayuda social', 'beneficencia'] };
+// 07/12/2026, Mich/Nito: "Escuela de Familias Tanner" — acompañar a las
+// familias para que sepan ser el Jugador 12 sin volverse un segundo
+// entrenador. No es un sistema de sanciones (esas ya viven en Conducta,
+// TC-060 a TC-078); esto solo enseña y acompaña, y enlaza a esas políticas
+// en vez de repetirlas.
+const EF_HUB_ENTRY = { title: 'Escuela de Familias Tanner', desc: 'El fútbol es suyo. El apoyo es nuestro. Cómo acompañar a tu Tanner dentro y fuera de la cancha.', href: '/centro-tanner/familias', keywords: ['escuela de familias', 'jugador 12', 'la grada anima', 'no dirige', 'acompañar'] };
+const EF_TOPICS = [
+  { slug: 'no-le-quites-el-amor', icon: 'check', kicker: 'CAMPAÑA 01', title: 'No le quites el amor al fútbol', desc: 'El fútbol es suyo. El apoyo es nuestro.', keywords: ['no le quites el amor al futbol', 'grita su nombre', 'no sus jugadas', 'dejalo jugar', 'dejalo equivocarse', 'dejalo sonar', 'el entrenador dirige', 'la familia alienta'] },
+  { slug: 'jugador-12-se-entrena', icon: 'bell', kicker: 'CAMPAÑA 02', title: 'El jugador 12 también se entrena', desc: 'Aprender a acompañar también es parte del fútbol.', keywords: ['jugador 12', 'provocacion', 'grada', 'acompañar', 'resiliencia', 'bullying', 'reportar'] }
+];
 
 function esc(v) { return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 // Políticas como TC-132 remiten a un reglamento externo (TCP) por su liga; el
@@ -106,6 +116,14 @@ async function renderHome() {
       <h1>Centro Tanner</h1>
       <p>Todo lo que necesitas saber sobre ${esc(clubNombre)}.</p>
     </section>
+    ${esTanneryCity ? `<a class="bk-banner hs-banner" href="/centro-tanner/historia">
+      <div><span class="bk-banner-eyebrow">TANNERY CITY · DESDE 1850</span><strong>Nuestra historia</strong><p>El origen del club, nuestro escudo, nuestro Once Ideal, Tano el Tanner y la tradición de nombrar nuestras canchas.</p></div>
+      <span class="bk-banner-cta">Conócela →</span>
+    </a>` : ''}
+    ${esTanneryCity ? `<a class="bk-banner ef-banner" href="/centro-tanner/familias">
+      <div><span class="bk-banner-eyebrow">EL JUGADOR 12 TAMBIÉN SE ENTRENA</span><strong>Escuela de Familias Tanner</strong><p>El fútbol es suyo. El apoyo es nuestro. Cómo acompañar a tu Tanner dentro y fuera de la cancha.</p></div>
+      <span class="bk-banner-cta">Conócela →</span>
+    </a>` : ''}
     <a class="bk-banner" href="/centro-tanner/becas">
       <div><span class="bk-banner-eyebrow">MÉRITO + NECESIDAD + COMUNIDAD</span><strong>${esc(becasNombre)}</strong><p>Queremos que el talento, la disciplina y las ganas de crecer encuentren oportunidades.</p></div>
       <span class="bk-banner-cta">Descubre qué apoyo podría aplicar para ti →</span>
@@ -113,10 +131,6 @@ async function renderHome() {
     ${esTanneryCity ? `<a class="bk-banner tc-banner" href="/centro-tanner/comparte">
       <div><span class="bk-banner-eyebrow">COMUNIDAD · TANNERY COMPARTE</span><strong>Tannery Comparte</strong><p>Cuando un Tanner crece, no crece solo: compartimos uniformes, casacas, balones y horas de entrenamiento.</p></div>
       <span class="bk-banner-cta">Conoce cómo compartimos →</span>
-    </a>` : ''}
-    ${esTanneryCity ? `<a class="bk-banner hs-banner" href="/centro-tanner/historia">
-      <div><span class="bk-banner-eyebrow">TANNERY CITY · DESDE 1850</span><strong>Nuestra historia</strong><p>Quién es Tano el Tanner, el origen del club, nuestro escudo, valores y la tradición de nombrar nuestras canchas.</p></div>
-      <span class="bk-banner-cta">Conócela →</span>
     </a>` : ''}
     <section class="ct-section" id="ctFaqSection"><h2 class="ct-section-title">Preguntas frecuentes</h2><div id="ctFaqList" class="ct-faq-list"><div class="ct-loading">Cargando…</div></div></section>
     <section class="ct-section"><h2 class="ct-section-title">Explorar por tema</h2><div id="ctThemeGrid" class="ct-theme-grid"></div></section>
@@ -173,6 +187,8 @@ function wireSearch() {
         ...(coincide(TANNER_COMPARTE_ENTRY) ? [{ type: 'comparte', title: TANNER_COMPARTE_ENTRY.title, snippet: TANNER_COMPARTE_ENTRY.desc, href: TANNER_COMPARTE_ENTRY.href }] : []),
         ...(coincide(HISTORIA_HUB_ENTRY) ? [{ type: 'historia', title: HISTORIA_HUB_ENTRY.title, snippet: HISTORIA_HUB_ENTRY.desc, href: HISTORIA_HUB_ENTRY.href }] : []),
         ...HISTORIA_TOPICS.filter(coincide).map((t) => ({ type: 'historia', title: t.title, snippet: t.desc, href: `/centro-tanner/historia/${t.slug}` })),
+        ...(coincide(EF_HUB_ENTRY) ? [{ type: 'familias', title: EF_HUB_ENTRY.title, snippet: EF_HUB_ENTRY.desc, href: EF_HUB_ENTRY.href }] : []),
+        ...EF_TOPICS.filter(coincide).map((t) => ({ type: 'familias', title: t.title, snippet: t.desc, href: `/centro-tanner/familias/${t.slug}` })),
       ].slice(0, 5) : [];
       let results = [];
       try { results = (await rpc('v2_public_centro_tanner_search', { club_key: CLUB_KEY, q })) || []; }
@@ -183,7 +199,7 @@ function wireSearch() {
       if (!combined.length) { box.innerHTML = `<div class="ct-search-empty">No encontramos nada para “${esc(q)}”. Intenta con otra palabra.</div>`; return; }
       box.innerHTML = combined.map((r) => {
         const href = r.href || (r.type === 'document' ? `/centro-tanner/documento/${esc(r.slug)}` : r.type === 'policy' ? `/centro-tanner/p/${esc(r.slug)}` : (r.slug ? `/centro-tanner/p/${esc(r.slug)}` : `/centro-tanner/tema/${esc(r.category)}`));
-        const kicker = r.type === 'comparte' ? 'TANNERY COMPARTE' : r.type === 'historia' ? 'NUESTRA HISTORIA' : r.type === 'faq' ? 'PREGUNTA FRECUENTE' : r.type === 'document' ? 'DOCUMENTO' : (CATEGORY_LABELS[r.category] || 'POLÍTICA').toUpperCase();
+        const kicker = r.type === 'comparte' ? 'TANNERY COMPARTE' : r.type === 'historia' ? 'NUESTRA HISTORIA' : r.type === 'familias' ? 'ESCUELA DE FAMILIAS' : r.type === 'faq' ? 'PREGUNTA FRECUENTE' : r.type === 'document' ? 'DOCUMENTO' : (CATEGORY_LABELS[r.category] || 'POLÍTICA').toUpperCase();
         return `<a class="ct-result" href="${href}"><div class="ct-result-kicker">${esc(kicker)}</div><div class="ct-result-title">${esc(r.title)}</div><div class="ct-result-snippet">${esc(r.snippet || '')}</div></a>`;
       }).join('');
     }, 320);
@@ -570,7 +586,7 @@ async function renderHistoriaHub() {
     <section class="ct-hero hs-hero">
       <div class="ct-hero-eyebrow">TANNERY CITY · DESDE 1850</div>
       <h1>Nuestra historia</h1>
-      <p>Quién es Tano el Tanner, de dónde venimos, qué significa nuestro escudo y los valores que nos forman — tócale a lo que quieras y métete a investigar.</p>
+      <p>De dónde venimos, qué significa nuestro escudo, nuestro Once Ideal y quién es Tano el Tanner — tócale a lo que quieras y métete a investigar.</p>
     </section>
     <section class="ct-section">
       <h2 class="ct-section-title">Explora</h2>
@@ -583,6 +599,54 @@ async function renderHistoriaHub() {
 // el siguiente) para que se sienta como algo que se recorre, no un solo
 // documento larguísimo. El contenido de cada una vive en HISTORIA_BODIES.
 const HISTORIA_BODIES = {
+  raices: () => `
+    <p style="margin:0;font-size:14.5px;line-height:1.65;color:#33403f">Cuentan que, por allá de <strong>1850</strong>, un grupo de ingleses llegó a León, Guanajuato, con historias, costumbres y un juego de pelota. En su camino se encontraron con los curtidores de la ciudad — y entre conversaciones, cuero y fútbol, imaginaron un equipo que uniera ambos mundos: <strong>Tannery City</strong>, la Ciudad de las Tenerías. Dicen que incluso existió un escudo, perdido con el paso de los años. La idea quedó atrás; la pasión por el fútbol siguió viva.</p>
+    <p style="margin:12px 0 0;font-size:14.5px;line-height:1.65;color:#33403f">Generaciones después, esa pasión encontró nuevos capítulos en la familia Chavicos, profundamente ligada al fútbol de León — y se convirtió también en amistad: charlas interminables, experiencias compartidas y personas que creyeron en construir un club propio. Así nació el Tannery City de hoy.</p>
+    <p style="margin:12px 0 0;font-size:14.5px;line-height:1.65;color:#33403f">No olvidamos nuestras raíces, porque nos recuerdan de dónde venimos — y porque esta es una historia de toda la comunidad, no de una lista de nombres. <strong>Heredamos una historia. Ahora te toca escribir la tuya.</strong></p>
+    <p style="margin:14px 0 0;font-size:14px;font-style:italic;color:var(--ct-teal);font-weight:700">"El trabajo todo lo vence" — el lema que define a León.</p>`,
+  origen: () => `
+    <div class="hs-origin-grid">
+      <div class="hs-origin-item"><span class="hs-origin-flag">Países Bajos</span><span class="hs-origin-word">Formar</span><span class="hs-origin-desc">Formar por etapas: primero crecer, luego competir.</span></div>
+      <div class="hs-origin-item"><span class="hs-origin-flag">España</span><span class="hs-origin-word">Entender</span><span class="hs-origin-desc">Entender, relacionarse y decidir dentro del juego.</span></div>
+      <div class="hs-origin-item"><span class="hs-origin-flag">Pachuca, MX</span><span class="hs-origin-word">Proyectar</span><span class="hs-origin-desc">Proyectar oportunidades de alto rendimiento.</span></div>
+      <div class="hs-origin-item"><span class="hs-origin-flag">Italia</span><span class="hs-origin-word">Representar</span><span class="hs-origin-desc">Representar una identidad con orgullo.</span></div>
+      <div class="hs-origin-item"><span class="hs-origin-flag">Inglaterra</span><span class="hs-origin-word">Competir</span><span class="hs-origin-desc">Competir con intensidad y valentía.</span></div>
+      <div class="hs-origin-item"><span class="hs-origin-flag">León</span><span class="hs-origin-word">Pertenecer</span><span class="hs-origin-desc">Pertenecer: raíces, familia, amistad y ciudad.</span></div>
+    </div>
+    <p class="hs-origin-sum">Formar + Entender + Proyectar + Representar + Competir + Pertenecer = Tannery City<br>Curtimos futbolistas. Formamos personas.</p>
+    <p style="margin-top:12px;font-size:12.5px;color:var(--ct-muted);line-height:1.5;text-align:center">Son influencias narrativas y metodológicas que elegimos como club — no implican afiliación, certificación ni enseñanza recibida de esas instituciones.</p>`,
+  valores: () => `
+    <p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#33403f"><strong>11 nos definen. El 12 nos une.</strong> Así resumimos quiénes somos: 11 ideas que todo Tanner lleva dentro y fuera de la cancha, más el jugador 12 — nuestra comunidad — que siempre nos acompaña.</p>
+    <div class="hs-ideal-list">
+      <div class="hs-ideal-row hs-ideal-anchor"><span class="hs-ideal-n">01</span><strong>Misión</strong><span>Formamos futbolistas y personas capaces de alcanzar grandes sueños.</span></div>
+      <div class="hs-ideal-row"><span class="hs-ideal-n">02</span><strong>Amor por el fútbol</strong><span>Juego porque me encanta.</span></div>
+      <div class="hs-ideal-row"><span class="hs-ideal-n">03</span><strong>Capitán</strong><span>Doy el ejemplo.</span></div>
+      <div class="hs-ideal-row"><span class="hs-ideal-n">04</span><strong>De palabra</strong><span>Digo la verdad y cumplo.</span></div>
+      <div class="hs-ideal-row"><span class="hs-ideal-n">05</span><strong>Curtibrother</strong><span>Cuento contigo y tú conmigo.</span></div>
+      <div class="hs-ideal-row"><span class="hs-ideal-n">06</span><strong>Tribunero</strong><span>Juego con alegría y me atrevo a emocionar.</span></div>
+      <div class="hs-ideal-row"><span class="hs-ideal-n">07</span><strong>Energía</strong><span>Encuentro las ganas de empezar.</span></div>
+      <div class="hs-ideal-row"><span class="hs-ideal-n">08</span><strong>Aura</strong><span>Doy ese extra que hace la diferencia.</span></div>
+      <div class="hs-ideal-row"><span class="hs-ideal-n">09</span><strong>Libre</strong><span>Me atrevo a pensar y crear.</span></div>
+      <div class="hs-ideal-row"><span class="hs-ideal-n">10</span><strong>Fútbol Curtido</strong><span>Aprendo a jugar, pensar y resolver.</span></div>
+      <div class="hs-ideal-row hs-ideal-anchor"><span class="hs-ideal-n">11</span><strong>Visión 2034+</strong><span>Soñamos con formar campeones de la Copa del Mundo.</span></div>
+    </div>
+    <div class="hs-values-grid" style="margin-top:18px">
+      <div class="hs-value"><strong>02 · Amor por el fútbol</strong><p>«Juego porque me encanta.» En la cancha: perdimos, pero quiero seguir jugando y aprendiendo. — Disfrute, pasión y motivación por el juego.</p></div>
+      <div class="hs-value"><strong>03 · Capitán</strong><p>«Doy el ejemplo.» En la cancha: ayudo a recoger los conos aunque nadie me lo pida. — Liderazgo, disciplina, responsabilidad y humildad.</p></div>
+      <div class="hs-value"><strong>04 · De palabra</strong><p>«Digo la verdad y cumplo.» En la cancha: reconozco que fui el último en tocar el balón. — Honestidad, compromiso y juego limpio.</p></div>
+      <div class="hs-value"><strong>05 · Curtibrother</strong><p>«Cuento contigo y tú conmigo.» En la cancha: acompaño a mi amigo después de fallar un penal. — Amistad, lealtad, servicio y gratitud.</p></div>
+      <div class="hs-value"><strong>06 · Tribunero</strong><p>«Juego con alegría y me atrevo a emocionar.» En la cancha: intento una jugada creativa sin faltar al respeto. — Juego expresivo, valiente y disfrutable.</p></div>
+      <div class="hs-value"><strong>07 · Energía</strong><p>«Encuentro las ganas de empezar.» En la cancha: aunque hoy me cueste arrancar, participo a mi ritmo. — Iniciativa, entusiasmo y hábitos de acción.</p></div>
+      <div class="hs-value"><strong>08 · Aura</strong><p>«Doy ese extra que hace la diferencia.» En la cancha: cuando el equipo se desanima, lo aliento. — Confianza, resiliencia e influencia positiva.</p></div>
+      <div class="hs-value"><strong>09 · Libre</strong><p>«Me atrevo a pensar y crear.» En la cancha: pruebo un pase distinto y aprendo si no me sale. — Autonomía, imaginación y toma de decisiones.</p></div>
+    </div>
+    <div class="hs-triangle-wrap">
+      <div class="hs-triangle">
+        <span class="hs-triangle-top">Trifuerza: Mente</span>
+        <span class="hs-triangle-bottom"><span>Cuerpo</span><span>Espíritu</span></span>
+      </div>
+    </div>
+    <p style="margin-top:16px;font-size:12.5px;color:var(--ct-muted);text-align:center">2034 es nuestro horizonte y nuestra ambición — no una garantía de título ni una fecha límite para ningún jugador en formación.</p>`,
   tano: () => `
     <div class="hs-tano-grid">
       <div class="hs-tano-badge">T</div>
@@ -604,19 +668,6 @@ const HISTORIA_BODIES = {
         </div>
       </div>
     </div>`,
-  raices: () => `
-    <p style="margin:0;font-size:14.5px;line-height:1.65;color:#33403f">Nuestra historia comienza en <strong>1850</strong>, con el lema que define a León: <strong>“el trabajo todo lo vence”</strong>. Es una historia de hacer posible lo imposible — contada por el equipo, la afición y los deportistas. Una historia sobre la creación de las estrellas del mañana, y de cómo <strong>“curtimos”</strong> humanos que se convierten en <strong>mejores personas</strong>. No olvidamos nuestras raíces, porque nos recuerdan de dónde venimos.</p>
-    <p style="margin:12px 0 0;font-size:14px;font-style:italic;color:var(--ct-teal);font-weight:700">To our city, to our family, to our Tanners.</p>`,
-  origen: () => `
-    <div class="hs-origin-grid">
-      <div class="hs-origin-item"><span class="hs-origin-flag">Holanda</span><span class="hs-origin-word">Formar</span><span class="hs-origin-desc">Desarrollar al jugador por etapas. Primero crecer, luego competir.</span></div>
-      <div class="hs-origin-item"><span class="hs-origin-flag">España</span><span class="hs-origin-word">Entender</span><span class="hs-origin-desc">Jugar pensando. Técnica, posición, relación y decisión.</span></div>
-      <div class="hs-origin-item"><span class="hs-origin-flag">Pachuca, MX</span><span class="hs-origin-word">Proyectar</span><span class="hs-origin-desc">La formación debe abrir camino al alto rendimiento y al profesionalismo.</span></div>
-      <div class="hs-origin-item"><span class="hs-origin-flag">Italia</span><span class="hs-origin-word">Representar</span><span class="hs-origin-desc">Identidad, detalle, presencia y orgullo por la camiseta.</span></div>
-      <div class="hs-origin-item"><span class="hs-origin-flag">Inglaterra</span><span class="hs-origin-word">Competir</span><span class="hs-origin-desc">Energía, intensidad, ritmo y hambre de jugar.</span></div>
-      <div class="hs-origin-item"><span class="hs-origin-flag">León</span><span class="hs-origin-word">Pertenecer</span><span class="hs-origin-desc">Ciudad, familia, barrio e identidad propia.</span></div>
-    </div>
-    <p class="hs-origin-sum">Formar + Entender + Proyectar + Representar + Competir + Pertenecer = Tannery City<br>Curtimos futbolistas. Formamos personas.</p>`,
   escudo: () => `
     <div class="hs-shield-grid">
       <div class="hs-shield-item"><strong>La corona de la bandera de León</strong><p>La parte superior de nuestro escudo se asemeja a una "corona mural", un tributo a la ciudad que nos vio nacer. Representa fortaleza, historia y grandeza.</p></div>
@@ -624,22 +675,8 @@ const HISTORIA_BODIES = {
       <div class="hs-shield-item"><strong>Silueta del cuero</strong><p>Un homenaje a los curtidores que han dado vida a la ciudad de León. Es la piel de nuestra historia y compromiso con la excelencia.</p></div>
       <div class="hs-shield-item"><strong>Ascenso hacia la grandeza</strong><p>Las astas de las "T" ascienden desde la base y convergen en el travesaño, como dos caminos separados que gradualmente se encuentran: crecimiento constante, ambición y deseo de alcanzar nuevos desafíos.</p></div>
       <div class="hs-shield-item"><strong>Unión y reflejo</strong><p>Nuestro escudo es un monograma que comienza con dos letras "T" unidas, espejadas verticalmente: la unión de la tradición y la modernidad, herencia y evolución.</p></div>
-    </div>`,
-  valores: () => `
-    <div class="hs-values-grid">
-      <div class="hs-value"><strong>Resiliencia</strong><p>Los Tanners deben estar preparados para superar adversidades en el campo y fuera de él.</p></div>
-      <div class="hs-value"><strong>Energía</strong><p>En Tannery City todo trata de energía: la de quien sale a trabajar por la mañana, la de marcar el gol de la victoria, la de la afición cantando nuestro himno, la que vemos en la ciudad todos los días. Esa energía es la que nos mueve.</p></div>
-      <div class="hs-value"><strong>Unidad</strong><p>Ciudad, familia, Tanners y sponsors. Jugamos como una unidad, donde cada quien entiende su rol y contribuye al éxito colectivo. Cuando las cosas se ponen difíciles permanecemos unidos; cuando hay éxito, lo celebramos eufóricos.</p></div>
-      <div class="hs-value"><strong>Pies en la tierra</strong><p>Trabajamos todos los días para ser los mejores, todos los días. Sabemos que podemos superar cualquier obstáculo, pero siempre con humildad deportiva. Cuando hagas las cosas bien, serás felicitado con el orgullo que mereces. Pero si algo no sale como debería, también seremos los primeros en decírtelo, porque solo con autocrítica podemos mejorar.</p></div>
-      <div class="hs-value"><strong>Del Bajío para el mundo</strong><p>Confiamos y conocemos la calidad de los deportistas y personas en esta zona geográfica. Somos un puente para materializar tus sueños, solo tienes que estar dispuesto a pagar el precio.</p></div>
-      <div class="hs-value"><strong>Curtibrother</strong><p>Tannery City pertenece a personas como tú y yo: a quien va a una maquila a trabajar, va a la escuela, viaja en "la oruga" para ir a entrenar, come una guacamaya o se toma una lechuguilla para el calor. Tannery City está en cada esquina de nuestra ciudad, porque de ahí saldrán los próximos campeones mundiales.</p></div>
     </div>
-    <div class="hs-triangle-wrap">
-      <div class="hs-triangle">
-        <span class="hs-triangle-top">Mente</span>
-        <span class="hs-triangle-bottom"><span>Cuerpo</span><span>Espíritu</span></span>
-      </div>
-    </div>`,
+    <p style="margin-top:14px;font-size:12.5px;color:var(--ct-muted);line-height:1.5;text-align:center">Este es el escudo que usamos hoy — distinto al que, cuenta la leyenda, se perdió con el paso de los años.</p>`,
   canchas: () => `
     <p style="margin:0;font-size:14px;line-height:1.6;color:#33403f">En Tannery City, a nuestras canchas siempre les ponemos nombres en honor a alguien o a algo que representa nuestras raíces. Es nuestra manera de que la historia del club se siga contando cada vez que alguien juega en ellas.</p>
     <div class="hs-plaque">
@@ -656,19 +693,22 @@ const HISTORIA_BODIES = {
       <div class="hs-plaque-meta">Fundada el 15 de agosto de 2025 · Dedicada por Tannery City, Salvador “Chavicos” Enríquez y su familia</div>
     </div>`,
   adn: () => `
-    <p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#33403f">Nuestro ADN combina la filosofía del "joga bonito" con un enfoque táctico y disciplinado, inspirado en las mejores academias del mundo pero arraigado en la cultura mexicana. Jugamos para la afición: por eso nuestro estilo es tribunero, le llamamos <strong>Fútbol Curtido / Tiki Tanner</strong>. Todavía estamos construyendo el camino para jugar siempre así — es justo por eso que enseñamos toda nuestra metodología desde la formación, para que este sea el estilo que se priorice en cada categoría.</p>
+    <p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#33403f"><strong>Fútbol Curtido</strong> es la forma en que enseñamos a jugar, pensar y resolver — inspirada en las mejores academias del mundo, pero arraigada en la cultura mexicana y leonesa.</p>
     <div class="hs-dna-list">
-      <div class="hs-dna-item"><strong>Posesión y creatividad</strong><p>Priorizamos el control del balón con transiciones rápidas, movimientos inteligentes y desmarques constantes.</p></div>
-      <div class="hs-dna-item"><strong>Presión alta y recuperación rápida</strong><p>Cuando no tenemos el balón, el objetivo es recuperarlo lo más rápido posible, cerrando líneas de pase.</p></div>
-      <div class="hs-dna-item"><strong>Velocidad en las transiciones</strong><p>De defensa a ataque en pocos toques, con ataques directos y contundentes en el último tercio.</p></div>
-      <div class="hs-dna-item"><strong>Flexibilidad táctica</strong><p>Adaptación a diferentes formaciones según el rival, siempre manteniendo una identidad ofensiva.</p></div>
-    </div>`,
+      <div class="hs-dna-item"><strong>Energía</strong><p>Para competir — con intensidad, sin bajar los brazos.</p></div>
+      <div class="hs-dna-item"><strong>Inteligencia</strong><p>Para decidir — jugando pensando, no solo corriendo.</p></div>
+      <div class="hs-dna-item"><strong>Libertad</strong><p>Para resolver — con autonomía y creatividad dentro del sistema.</p></div>
+    </div>
+    <p class="hs-origin-sum">Perfil Tanner: Técnica + Juego + Cuerpo + Mentalidad + Espíritu</p>
+    <p style="margin-top:12px;font-size:12.5px;color:var(--ct-muted);line-height:1.5;text-align:center">Los Nueve Retos del Juego, los bancos de tareas y los manuales deportivos con el detalle técnico de cada categoría viven en sus propios documentos — este espacio cuenta quiénes somos, no reemplaza la metodología deportiva vigente.</p>`,
   lema: () => `
     <div class="hs-slogan">
+      <div class="hs-slogan-es">Curtimos campeones del mundo.</div>
+      <p class="hs-slogan-quote" style="font-weight:800;font-style:normal;color:var(--ct-ink);margin:10px 0 18px">Una vez Tanner, siempre Tanner.</p>
       <div class="hs-slogan-en">“To our City, to our Family, to our Tanners.”</div>
-      <div class="hs-slogan-es">Por la ciudad, por nuestra familia, por los Tanners.</div>
-      <p class="hs-slogan-quote">“Recuerden todo lo que tuvimos que pasar para llegar a este momento y salgan a disfrutar, háganlo por la ciudad, por su familia y por los Tanners.”</p>
-    </div>`
+      <p class="hs-slogan-quote" style="margin-top:10px">Por nuestra ciudad. Por nuestra familia. Por nuestros Tanners.</p>
+    </div>
+    <p style="margin-top:18px;font-size:13px;line-height:1.6;color:var(--ct-muted);text-align:center">Las familias, amistades, afición, barrio y ciudad son nuestro <strong>jugador 12</strong>: la grada anima, no dirige — y la pertenencia de ningún niño depende de que su familia pueda asistir a los partidos.</p>`
 };
 async function renderHistoriaTopic(slug) {
   const t = HISTORIA_TOPICS.find((x) => x.slug === slug);
@@ -688,6 +728,135 @@ async function renderHistoriaTopic(slug) {
   `);
 }
 
+// 07/12/2026 — Escuela de Familias Tanner: las dos campañas, 5 cápsulas y un
+// FAQ propio. Enlaza siempre a las políticas de Conducta ya publicadas
+// (TC-041, TC-061, TC-063, TC-064, TC-069, TC-076, TC-077, TC-080) en vez de
+// repetir sus reglas — aquí no vive ninguna sanción nueva, solo acompañamiento.
+const EF_CAPSULES = [
+  { title: 'Grita su nombre, no sus jugadas', msg: 'Alentar no es dirigir — tu voz debe sumar energía, no instrucciones.', ej: 'En vez de "¡pásala, tírale!", simplemente "¡Vamos, [nombre]!".', accion: 'Hoy, solo grita su nombre y aplaude el esfuerzo — nada de jugadas.' },
+  { title: 'El viaje de regreso también forma', msg: 'Lo que dices camino a casa pesa tanto como lo que pasó en la cancha.', ej: 'En vez de analizar el partido jugada por jugada, pregúntale si se divirtió.', accion: 'En el coche de regreso, la primera pregunta es "¿la pasaste bien?", no "¿por qué fallaste?".' },
+  { title: 'El error es parte del aprendizaje', msg: 'Un Tanner Libre se atreve a pensar y crear — y eso significa que a veces falla.', ej: 'Intentó un pase distinto y no le salió: ahí está aprendiendo, no fallando.', accion: 'La próxima vez que falle un intento valiente, felicita la intención antes que el resultado.' },
+  { title: 'Cuando alguien provoca desde la grada', msg: 'No controlamos todo lo que pasa afuera de la cancha, pero sí nuestra respuesta.', ej: 'Otra familia grita algo que te incomoda — responder con lo mismo solo escala el pleito.', accion: 'Respira, no confrontes en el momento, y repórtalo después por el canal oficial del club.' },
+  { title: 'Tu hijo necesita apoyo, no un segundo entrenador', msg: 'Un Tanner nunca tiene que ganarse tu cariño con goles o minutos jugados.', ej: 'Tuvo pocos minutos este partido — igual merece tu abrazo al salir.', accion: 'Hoy, celebra que jugó — no cuántos minutos, goles o aciertos tuvo.' }
+];
+const EF_FAQS = [
+  { q: '¿Cómo debo animar durante los partidos?', a: 'Anímalo con energía, no con instrucciones: grita su nombre, aplaude el esfuerzo y celebra los intentos, no solo los goles. Las indicaciones técnicas — qué hacer con el balón, dónde pararse — le tocan al entrenador, no a la grada.' },
+  { q: '¿Por qué los entrenadores permiten algunos errores?', a: 'Porque equivocarse es parte de cómo se aprende a jugar, pensar y resolver — nuestro valor Libre. Un niño que nunca se arriesga a fallar tampoco aprende a crear. El entrenador corrige cuando hace falta; tu trabajo es alentar el intento, no exigir el resultado.' },
+  { q: '¿Qué hago si otra familia grita instrucciones desde la grada?', a: 'No es tu lugar corregir a otra familia. Si te incomoda, repórtalo al club por el canal oficial — no confrontes directamente.', link: { href: '/centro-tanner/p/padres-y-decisiones-tecnicas', label: 'Ver política: Padres y decisiones técnicas' } },
+  { q: '¿Qué hago si no estoy de acuerdo con el árbitro?', a: 'Ninguna familia debe confrontar directamente a un árbitro, rival o entrenador rival. Respira, confía en el proceso y, si algo amerita seguimiento, repórtalo al club después del partido.', link: { href: '/centro-tanner/p/arbitros-y-rivales', label: 'Ver política: Árbitros y rivales' } },
+  { q: '¿Qué hago si mi hijo recibe insultos?', a: 'No es algo que deba aguantar en silencio. Tannery City tiene cero tolerancia a bullying, discriminación e intimidación — repórtalo de inmediato a su Formador o a Dirección Deportiva.', link: { href: '/centro-tanner/p/bullying-y-discriminacion', label: 'Ver política: Bullying y discriminación' } },
+  { q: '¿Cómo acompaño una derrota?', a: 'Pregúntale si se divirtió antes de preguntarle el marcador. Reconoce lo que intentó, no solo lo que no salió. Perder también forma — es parte de Amor por el fútbol: seguir queriendo jugar y aprender, incluso cuando se pierde.' },
+  { q: '¿Qué hago si mi hijo tiene pocos minutos de juego?', a: 'Las decisiones de minutos y titularidad son del entrenador, no un tema para resolver desde la grada ni en caliente. Si después de 24 horas sigue siendo una duda real, puedes platicarlo con su Formador.', link: { href: '/centro-tanner/p/regla-de-24-horas', label: 'Ver política: Regla de 24 horas' } }
+];
+function efFaqHtml() {
+  return EF_FAQS.map((f) => `<details class="ct-faq-item"><summary>${esc(f.q)}</summary><div class="ct-faq-body">${esc(f.a)}${f.link ? ` <a class="ct-faq-link" href="${f.link.href}">${esc(f.link.label)} →</a>` : ''}</div></details>`).join('');
+}
+function efCapsulesHtml() {
+  return EF_CAPSULES.map((c) => `<div class="ef-capsule"><strong>${esc(c.title)}</strong><p>${esc(c.msg)}</p><p><b>Ejemplo:</b> ${esc(c.ej)}</p><p><b>Hazlo hoy:</b> ${esc(c.accion)}</p></div>`).join('');
+}
+const EF_CANALES_HTML = `
+  <section class="ct-section ef-canales">
+    <h2 class="ct-section-title">Si algo te preocupa</h2>
+    <p>Habla primero con el Formador o con Área Deportiva. Si hace falta, el camino sigue hacia Dirección Deportiva y Presidencia — o usa el WhatsApp oficial del club: <strong>479 265 1338</strong>.</p>
+    <p>Ante un riesgo inmediato para un menor, lo primero es su seguridad — repórtalo de inmediato, no esperes.</p>
+    <p class="ef-canales-links"><a href="/centro-tanner/documento/codigo_convivencia">Código de Convivencia y Familias Tanner →</a> · <a href="/centro-tanner/p/canales-oficiales">Canales oficiales →</a></p>
+  </section>`;
+const EF_BODIES = {
+  'no-le-quites-el-amor': () => `
+    <p>Cuando una familia se vuelve un segundo entrenador desde la grada, el niño deja de disfrutar el juego — y eso es justo lo que más queremos cuidar.</p>
+    <div class="ef-roles-list" style="margin:14px 0">
+      <div class="ef-roles-row"><span class="ef-roles-n">01</span><strong>El entrenador</strong><span>dirige.</span></div>
+      <div class="ef-roles-row"><span class="ef-roles-n">02</span><strong>La familia</strong><span>alienta.</span></div>
+      <div class="ef-roles-row"><span class="ef-roles-n">03</span><strong>El niño</strong><span>juega.</span></div>
+    </div>
+    <img class="ef-poster" src="/centro-tanner/img/escuela-familias/01-no-le-quites-el-amor.jpg" alt="No le quites el amor al fútbol. El fútbol es suyo. El apoyo es nuestro." loading="lazy">
+    <h2>Grita su nombre, no sus jugadas</h2>
+    <p>Alienta desde afuera. Déjalo decidir dentro.</p>
+    <div class="ef-tier-list">
+      <div class="ef-tier"><strong>Dile esto</strong><p>¡Vamos, Tanner! · ¡Buen intento! · ¡Bien hecho! · aplaudir el esfuerzo.</p></div>
+      <div class="ef-tier ef-tier-alta"><strong>Evita esto</strong><p>¡Pásala! · ¡Tira! · ¡Despeja! · órdenes tácticas desde la grada · insultos al árbitro, rivales o jugadores.</p></div>
+    </div>
+    <img class="ef-poster" src="/centro-tanner/img/escuela-familias/02-grita-su-nombre.jpg" alt="Grita su nombre, no sus jugadas. Alienta desde afuera, déjalo decidir dentro." loading="lazy">
+    <h2>Déjalo jugar. Déjalo equivocarse. Déjalo soñar.</h2>
+    <p>Cada intento también forma a un Tanner — incluido el que no sale bien.</p>
+    <img class="ef-poster" src="/centro-tanner/img/escuela-familias/03-dejalo-jugar.jpg" alt="Déjalo jugar. Déjalo equivocarse. Déjalo soñar. Cada intento también forma a un Tanner." loading="lazy">
+    <h2>Después del partido</h2>
+    <ul class="ef-list">
+      <li>Pregúntale si se divirtió.</li>
+      <li>Reconoce sus intentos, no solo los goles.</li>
+      <li>Acompáñalo también cuando pierde.</li>
+    </ul>
+    <p class="hs-origin-sum">El fútbol es suyo. El apoyo es nuestro.</p>`,
+  'jugador-12-se-entrena': () => `
+    <p>No controlamos todo lo que ocurre afuera de la cancha, pero sí nuestras respuestas. Ser el jugador 12 — la familia, la afición, la comunidad — también se entrena.</p>
+    <h2>Tres cosas que no son lo mismo</h2>
+    <div class="ef-tier-list">
+      <div class="ef-tier"><strong>Crítica deportiva ordinaria</strong><p>Una opinión sobre el partido, incluso si no te gusta. No requiere respuesta.</p></div>
+      <div class="ef-tier"><strong>Provocación o comentario inapropiado</strong><p>Busca generar pleito. No lo alimentes — repórtalo al club después, nunca en el momento.</p></div>
+      <div class="ef-tier ef-tier-alta"><strong>Insultos reiterados, humillación, discriminación, amenazas o violencia</strong><p>Esto no se tolera. Repórtalo de inmediato a tu Formador, Dirección Deportiva o Presidencia.</p></div>
+    </div>
+    <h2>Cómo evitar discusiones entre adultos</h2>
+    <p>Ninguna familia debe confrontar directamente a un árbitro, rival, jugador rival o entrenador rival. Respira, aléjate del conflicto y usa el canal oficial después — nunca en caliente.</p>
+    <h2>Cómo acompañar un error, una derrota o una suplencia</h2>
+    <p>Acompañar no es dirigir. Pregunta cómo se sintió antes de analizar qué hizo mal. Un Tanner nunca tiene que ganarse tu cariño con goles o victorias — eso es Curtibrother: cuento contigo y tú conmigo, también cuando pierde o no juega.</p>
+    <h2>Resiliencia, sin normalizar el maltrato</h2>
+    <p>Enseñar a levantarse después de un golpe no es lo mismo que pedirle que aguante una agresión en silencio. Si hay riesgo real para un menor, protegerlo siempre viene primero — nunca le pidas que ignore o soporte algo que lo lastima.</p>
+    <h2>Cuándo intervenir y cómo reportarlo</h2>
+    <p>El camino es siempre el mismo: tu Formador, Área Deportiva, Dirección Deportiva y, cuando corresponde, Presidencia — o el WhatsApp oficial del club. Si el Formador está involucrado, no tienes que reportarle a él primero.</p>
+    <p class="hs-origin-sum">Acompañar no es dirigir. Proteger no es sobreproteger.</p>
+    <p class="ef-canales-links">Para saber más: <a href="/centro-tanner/p/bullying-y-discriminacion">Bullying y discriminación</a> · <a href="/centro-tanner/p/agresion-fisica-entre-jugadores">Agresión física entre jugadores</a> · <a href="/centro-tanner/p/conflictos-entre-ninos">Conflictos entre niños</a> · <a href="/centro-tanner/p/conducta-de-padres">Conducta de padres</a></p>`
+};
+async function renderEscuelaFamiliasHub() {
+  setMeta('Escuela de Familias Tanner', 'El fútbol es suyo. El apoyo es nuestro. Cómo acompañar a tu Tanner dentro y fuera de la cancha.');
+  render(`${crumb([{ href: '/centro-tanner/', label: 'Centro Tanner' }, { label: 'Escuela de Familias Tanner' }])}
+    <section class="ct-hero hs-hero">
+      <div class="ct-hero-eyebrow">CULTURA Y CONVIVENCIA · EL JUGADOR 12</div>
+      <h1>Escuela de Familias Tanner</h1>
+      <p>El fútbol es suyo. El apoyo es nuestro. Aquí te acompañamos a entender tu papel como la familia de un Tanner — dentro y fuera de la cancha.</p>
+    </section>
+    <div class="ef-roles-card">
+      <img src="/centro-tanner/img/escuela-familias/00-portada-roles.jpg" alt="El fútbol es suyo. El apoyo es nuestro. 01 El entrenador dirige. 02 La familia alienta. 03 El niño juega." loading="lazy">
+      <div class="ef-roles-list">
+        <div class="ef-roles-row"><span class="ef-roles-n">01</span><strong>El entrenador</strong><span>dirige.</span></div>
+        <div class="ef-roles-row"><span class="ef-roles-n">02</span><strong>La familia</strong><span>alienta.</span></div>
+        <div class="ef-roles-row"><span class="ef-roles-n">03</span><strong>El niño</strong><span>juega.</span></div>
+      </div>
+    </div>
+    <section class="ct-section"><h2 class="ct-section-title">Nuestras campañas</h2>
+      <div class="hs-hub-grid">${EF_TOPICS.map((t) => `<a class="hs-hub-card" href="/centro-tanner/familias/${t.slug}">
+        <span class="hs-hub-badge hs-hub-badge-${t.icon}"><span class="tos-icon tos-icon-${t.icon}" aria-hidden="true"></span></span>
+        <span class="hs-hub-body"><span class="hs-hub-kicker">${esc(t.kicker)}</span><strong>${esc(t.title)}</strong><span class="hs-hub-desc">${esc(t.desc)}</span></span>
+        <span class="hs-hub-arrow tos-icon tos-icon-chevron" aria-hidden="true"></span>
+      </a>`).join('')}</div>
+    </section>
+    <section class="ct-section"><h2 class="ct-section-title">Cápsulas para compartir</h2>
+      <div class="ef-capsule-grid">${efCapsulesHtml()}</div>
+    </section>
+    <section class="ct-section"><h2 class="ct-section-title">Preguntas frecuentes</h2>
+      <div class="ct-faq-list">${efFaqHtml()}</div>
+    </section>
+    ${EF_CANALES_HTML}
+  `);
+}
+async function renderEscuelaFamiliasTopic(slug) {
+  const t = EF_TOPICS.find((x) => x.slug === slug);
+  const body = EF_BODIES[slug];
+  if (!t || !body) return render('<div class="ct-empty"><h1>No encontramos este tema</h1><a href="/centro-tanner/familias">Volver a Escuela de Familias Tanner</a></div>');
+  setMeta(t.title, t.desc);
+  const idx = EF_TOPICS.indexOf(t);
+  const next = EF_TOPICS[(idx + 1) % EF_TOPICS.length];
+  render(`${crumb([{ href: '/centro-tanner/', label: 'Centro Tanner' }, { href: '/centro-tanner/familias', label: 'Escuela de Familias Tanner' }, { label: t.title }])}
+    <div class="ct-hero-eyebrow" style="margin-top:4px">${esc(t.kicker)}</div>
+    <h1 class="ct-policy-title" style="margin:4px 0 0">${esc(t.title)}</h1>
+    <section class="hs-card">${body()}</section>
+    <a class="hs-next-strip" href="/centro-tanner/familias/${next.slug}">
+      <span class="hs-next-label">Sigue explorando</span>
+      <strong>${esc(next.title)} →</strong>
+    </a>
+    ${EF_CANALES_HTML}
+  `);
+}
+
 function route() {
   const path = location.pathname.replace(/\/+$/, '') || '/centro-tanner';
   const parts = path.split('/').filter(Boolean); // ['centro-tanner', ...]
@@ -700,6 +869,9 @@ function route() {
   if (rest[0] === 'historia' && !esTanneryCity) return render('<div class="ct-empty"><h1>Página no disponible</h1><a href="/centro-tanner/">Volver a Centro Tanner</a></div>');
   if (rest[0] === 'historia' && rest[1]) return renderHistoriaTopic(decodeURIComponent(rest[1]));
   if (rest[0] === 'historia') return renderHistoriaHub();
+  if (rest[0] === 'familias' && !esTanneryCity) return render('<div class="ct-empty"><h1>Página no disponible</h1><a href="/centro-tanner/">Volver a Centro Tanner</a></div>');
+  if (rest[0] === 'familias' && rest[1]) return renderEscuelaFamiliasTopic(decodeURIComponent(rest[1]));
+  if (rest[0] === 'familias') return renderEscuelaFamiliasHub();
   if (rest[0] === 'tema' && rest[1]) return renderTheme(decodeURIComponent(rest[1]));
   if (rest[0] === 'p' && rest[1]) return renderPolicy(decodeURIComponent(rest[1]));
   if (rest[0] === 'documento' && rest[1]) return renderDocument(decodeURIComponent(rest[1]));

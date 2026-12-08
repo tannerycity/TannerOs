@@ -45,6 +45,12 @@ revisa('6. escribió la dirección: puertas', entraDirecto() === false);
 revisa('6. ?vestidor ya NO basta: puertas', entraDirecto() === false);
 revisa('6. #staff ya NO basta: puertas', entraDirecto() === false);
 revisa('6. app instalada al abrirla: puertas (Centro Tanner e Inscripción a la mano)', entraDirecto() === false);
+// 6b. Única excepción (08/12): el pase de un solo uso que deja /demo/ tras tocar un perfil.
+{ const m = new Map(); const store = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) };
+  revisa('6b. sin pase de demo: puertas', entraDirecto({ store }) === false);
+  store.setItem('tc-demo-entra', '1');
+  revisa('6b. con pase de demo: entra directo al club demo', entraDirecto({ store }) === true);
+  revisa('6b. el pase es de un solo uso: la siguiente vez, puertas', entraDirecto({ store }) === false); }
 
 const RAIZ = path.resolve(new URL('..', import.meta.url).pathname);
 const T = { '.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.png':'image/png','.woff2':'font/woff2' };

@@ -272,6 +272,7 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   const p = await abre('/v2/familias/index.html', { conSesion: true, debe: true });
   await p.waitForSelector('.fam-temporada', { timeout: 8000 });
   const orden = await p.$$eval('#famBody section', s => s.map(x => x.className));
+  revisa('[adn] Inicio trae el valor Tanner de la semana', await p.isVisible('.fam-adn-mini') && /Valor Tanner de la semana/.test(await p.textContent('.fam-adn-mini')));
   revisa('[insignia] chiquita en la tarjeta del hijo', /Familia Cantera/.test(await p.textContent('.fam-ficha .fam-insignia')));
   revisa('[juego] dice que es un juego de familia y que los rangos son ilustrativos', /Juego de familia/.test(await p.textContent('.fam-temporada')) && /ilustrativos/.test(await p.textContent('.fam-temp-que')) && await p.getAttribute('.fam-temp-que a', 'href') === '/centro-tanner/');
   revisa('[juego] la temporada va arriba, antes de los pendientes', orden.findIndex(c => /fam-temporada/.test(c)) < orden.findIndex(c => /fam-pendientes/.test(c)), JSON.stringify(orden));
@@ -312,6 +313,28 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   revisa('[expediente] su beca: modalidad, porcentaje y 1 de 3 avisos', /Beca Académica/.test(await p.textContent('.fam-beca')) && /25%/.test(await p.textContent('.fam-beca')) && /1 de 3 avisos/.test(await p.textContent('.fam-beca')) && /Asistencia/.test(await p.textContent('.fam-beca-avisos')));
   revisa('[expediente] cabe a 390px', await cabe(p));
   if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-expediente.png'), fullPage: true });
+  /* ADN Tanner (08/12/2026): lo que aprende en Mi Tanner, el índice en Club */
+  revisa('[adn] Mi Tanner dice lo que aprende con las 5 del Perfil Tanner', (await p.$$('.fam-aprende-dims li')).length === 5 && /Tengo herramientas/.test(await p.textContent('.fam-aprende')));
+  await p.click('.fam-aprende [data-ir-adn]');
+  await p.waitForSelector('.fam-adn-valores', { timeout: 5000 }).catch(() => {});
+  revisa('[adn] "Sus valores Tanner" abre Club › ADN Tanner', await p.getAttribute('[data-club="adn"]', 'aria-selected') === 'true');
+  revisa('[adn] los 8 valores del Once Ideal, uno marcado como el de esta semana', (await p.$$('.fam-adn-valor')).length === 8 && (await p.$$('.fam-adn-valor.semana')).length === 1);
+  revisa('[adn] índice: botones grandes y reglas hacia Centro Tanner', (await p.$$('.fam-adn-tile[href^="/centro-tanner/"]')).length === 6 && (await p.$$('.fam-adn-regla[href^="/centro-tanner/"]')).length === 8);
+  revisa('[adn] sin puntos ni marcador', !/\+\d+|puntos|XP/.test(await p.textContent('#famBody')));
+  revisa('[adn] cabe a 390px', await cabe(p));
+  if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-adn.png'), fullPage: true });
+  await p.click('details.fam-adn-dim[data-dim="mentalidad"] summary');
+  revisa('[adn] tocar una dimensión enseña lo que observa su profe', await p.isVisible('details.fam-adn-dim[data-dim="mentalidad"] .fam-adn-dim-mas li'));
+  await p.click('.fam-adn-valor[data-v="curtibrother"]');
+  await p.waitForSelector('#famMision .fam-valor-hoja', { timeout: 4000 }).catch(() => {});
+  revisa('[adn] cada valor abre su hoja: cancha, lo que forma y pregúntale hoy', /Curtibrother/.test(await p.textContent('#famMisionT')) && /Pregúntale hoy/.test(await p.textContent('.fam-valor-cuerpo')) && await p.isVisible('#famMision .ventana-cerrar'));
+  if (process.env.QA_CAPTURA) { await p.waitForTimeout(600); await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-valor.png') }); }
+  await p.click('[data-vh="sig"]');
+  revisa('[adn] se recorre al siguiente valor', /Tribunero/.test(await p.textContent('#famMisionT')));
+  await p.keyboard.press('ArrowLeft');
+  revisa('[adn] con flechas también', /Curtibrother/.test(await p.textContent('#famMisionT')));
+  await p.keyboard.press('Escape');
+  revisa('[adn] Escape cierra y regresa el scroll', !(await p.$('#famMision')) && !(await p.evaluate(() => document.body.classList.contains('fam-sin-scroll'))));
   await p.click('.fam-nav-item[data-tab="club"]');
   await p.click('[data-club="guia"]');
   await p.waitForSelector('.fam-j12', { timeout: 5000 });

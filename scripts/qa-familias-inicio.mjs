@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { formaDe, rachaDe, suFuerte, tonoAsistencia, arcoDe, acentoDe } from '../v2/familias/metricas.js';
 import { tiempoEnClub, resultadoProtocolo, PROTOCOLO_PARTIDO, PASOS_BECA, CONDUCTA_TANNER, nombreDeBeca } from '../v2/familias/guia.js';
+import { VALORES_TANNER, valorDeLaSemana, semanaIso, TRIFUERZA, INDICE_IDENTIDAD, INDICE_REGLAS, ICONOS, icono } from '../v2/familias/adn.js';
+import { TANNER_DIMENSIONS } from '../v2/evaluation-guidance.js';
 import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto, misionesDe, temporadaDe, versionParaNino } from '../v2/familias/inicio.js';
 
 let fallos = 0, corridas = 0;
@@ -156,5 +158,19 @@ prueba('métricas: forma, racha, su fuerte, tono y color por hermano', () => {
   assert.deepEqual([0, 1, 2, 3].map(acentoDe), ['oro', 'teal', 'crema', 'oro']);
 });
 
+prueba('ADN Tanner: 8 valores del Once Ideal, uno por semana, todo con ícono y liga', () => {
+  assert.equal(VALORES_TANNER.length, 8);
+  assert.deepEqual(VALORES_TANNER.map(v => v.n), ['02', '03', '04', '05', '06', '07', '08', '09']);
+  for (const v of VALORES_TANNER) { assert.ok(v.frase && v.cancha && v.forma && v.pregunta, v.id); assert.ok(ICONOS[v.id], v.id); }
+  assert.equal(semanaIso(new Date(2026, 11, 8)), 50); assert.equal(semanaIso(new Date(2027, 0, 1)), 53);
+  // Lunes a domingo es el mismo valor; el lunes siguiente cambia.
+  assert.equal(valorDeLaSemana(new Date(2026, 11, 7)), valorDeLaSemana(new Date(2026, 11, 13)));
+  assert.notEqual(valorDeLaSemana(new Date(2026, 11, 13)), valorDeLaSemana(new Date(2026, 11, 14)));
+  // Perfil Tanner: cada dimensión del profe tiene ícono y cae en la trifuerza.
+  for (const d of TANNER_DIMENSIONS) { assert.ok(ICONOS[d.key], d.key); assert.ok(TRIFUERZA.some(t => t.dims.includes(d.key)), d.key); }
+  for (const x of [...INDICE_IDENTIDAD, ...INDICE_REGLAS]) { assert.match(x.href, /^\/centro-tanner\//); assert.ok(ICONOS[x.icono], x.icono); }
+  assert.match(icono('amor'), /^<svg[^>]+aria-hidden="true"/); assert.equal(icono('no-existe'), '');
+});
+
 if (fallos) { console.error(`Inicio familias QA FAILED · ${fallos} de ${corridas}`); process.exit(1); }
-console.log(`Inicio familias QA OK · ${corridas} casos: pendientes, lo próximo, cuándo es, saludo, avisos sin leer, mi pedido, la temporada (misiones y rango) la Guía Tanner y las métricas`);
+console.log(`Inicio familias QA OK · ${corridas} casos: pendientes, lo próximo, cuándo es, saludo, avisos sin leer, mi pedido, la temporada (misiones y rango) la Guía Tanner, las métricas y el ADN Tanner`);

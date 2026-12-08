@@ -1063,3 +1063,145 @@ a.fam-btn{display:flex;align-items:center;justify-content:center;text-decoration
 .fam-live.en-vivo .fam-live-btn{background:#fff}
 .fam-live-nota{display:flex;align-items:center;gap:6px;margin:0;font-size:12px;color:rgba(255,255,255,.55)}
 @media(prefers-reduced-motion:reduce){.fam-live-chip i{animation:none}}
+
+/* ===== ADN Tanner (08/12/2026): valores, lo que aprende e índice del club ===== */
+.fam-seg-4{display:grid;grid-template-columns:repeat(4,1fr)}
+.fam-seg-4 button{font-size:12.5px;padding:0 4px}
+/* Tono por valor: dorado, teal, rojo club y crema sobre la noche del club. */
+[data-v]{--v:var(--tc-gold);--v-ink:var(--tc-night)}
+[data-v="capitan"],[data-v="aura"]{--v:var(--tc-gold-2)}
+[data-v="palabra"],[data-v="libre"]{--v:var(--fam-teal);--v-ink:#fff}
+[data-v="curtibrother"],[data-v="energia"]{--v:#d6452e;--v-ink:#fff}
+[data-v="tribunero"]{--v:var(--tc-cream)}
+
+.fam-adn-hero{position:relative;overflow:hidden;margin:0 0 14px;padding:22px 20px 18px;border-radius:24px;color:#fff;
+  background:radial-gradient(90% 70% at 100% 0%,rgba(198,172,92,.28),transparent 60%),linear-gradient(160deg,var(--tc-navy-2),var(--tc-night))}
+.fam-adn-hero::after{content:"12";position:absolute;right:-6px;bottom:-34px;font-family:var(--fam-display);font-size:150px;line-height:1;color:rgba(198,172,92,.12);pointer-events:none}
+.fam-adn-hero small{font-family:var(--fam-cond);font-size:13px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--tc-gold)}
+.fam-adn-hero h1{margin:6px 0 8px;font-family:var(--fam-display);font-size:32px;line-height:1;letter-spacing:.01em;text-transform:uppercase}
+.fam-adn-hero h1 span{color:var(--tc-gold)}
+.fam-adn-hero p{position:relative;z-index:1;margin:0 0 14px;max-width:34ch;font-size:14px;line-height:1.5;color:rgba(255,255,255,.82)}
+.fam-adn-mision{position:relative;z-index:1;display:grid;gap:2px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(198,172,92,.22)}
+.fam-adn-mision b{font-family:var(--fam-cond);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--tc-gold)}
+.fam-adn-mision span{font-size:13.5px;line-height:1.45}
+
+.fam-adn-bloque{margin:0 0 18px}
+.fam-adn-titulo{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 2px 10px}
+.fam-adn-titulo h2{margin:0;font-family:var(--fam-display);font-size:22px;letter-spacing:.01em;text-transform:uppercase;color:var(--tc-night)}
+.fam-adn-titulo span{font-family:var(--fam-cond);font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--tc-gold-ink)}
+.fam-adn-sub{margin:14px 2px 8px;font-family:var(--fam-cond);font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#42575d}
+
+/* Carrusel de valores: tarjetas tipo cromo, se desliza con el dedo. */
+.fam-adn-valores{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,44%);gap:10px;overflow-x:auto;
+  scroll-snap-type:x mandatory;padding:4px 2px 12px;margin:0 -2px;scrollbar-width:none}
+.fam-adn-valores::-webkit-scrollbar{display:none}
+.fam-adn-valor{position:relative;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:188px;
+  padding:14px 13px;border:0;border-radius:20px;text-align:left;font:inherit;color:#fff;cursor:pointer;overflow:hidden;
+  background:radial-gradient(110% 70% at 100% 0%,color-mix(in srgb,var(--v) 40%,transparent),transparent 65%),linear-gradient(165deg,var(--tc-navy-2),var(--tc-night));
+  box-shadow:0 10px 24px -14px rgba(7,25,30,.7);transition:transform .18s ease}
+.fam-adn-valor:active{transform:scale(.97)}
+.fam-adn-valor:focus-visible{outline:3px solid var(--tc-gold);outline-offset:2px}
+.fam-adn-valor.semana{box-shadow:0 0 0 2px var(--tc-gold),0 12px 26px -12px rgba(198,172,92,.55)}
+.fam-adn-valor-ico{display:grid;place-items:center;width:54px;height:54px;margin-bottom:6px;border-radius:16px;background:var(--v);color:var(--v-ink);box-shadow:0 6px 16px -6px rgba(0,0,0,.5)}
+.fam-adn-valor-n{position:absolute;top:8px;right:12px;font-family:var(--fam-display);font-size:34px;line-height:1;color:rgba(255,255,255,.12)}
+.fam-adn-valor strong{font-family:var(--fam-cond);font-size:19px;font-weight:800;line-height:1.05;text-transform:uppercase;letter-spacing:.02em}
+.fam-adn-valor small{font-size:12.5px;line-height:1.35;color:rgba(255,255,255,.78)}
+.fam-adn-tag{position:absolute;top:12px;right:10px;padding:3px 8px;border-radius:99px;background:var(--tc-gold);color:var(--tc-night);font-family:var(--fam-cond);font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.fam-adn-valor.semana .fam-adn-valor-n{display:none}
+
+/* Valor de la semana (Inicio). */
+.fam-adn-mini{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 14px;padding:12px 14px;border:0;border-radius:20px;text-align:left;font:inherit;color:#fff;cursor:pointer;
+  background:radial-gradient(90% 120% at 0% 50%,color-mix(in srgb,var(--v) 30%,transparent),transparent 60%),linear-gradient(160deg,var(--tc-navy-2),var(--tc-night))}
+.fam-adn-mini-ico{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:var(--v);color:var(--v-ink)}
+.fam-adn-mini-txt{flex:1;display:grid;gap:1px;min-width:0}
+.fam-adn-mini-txt small{font-family:var(--fam-cond);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--tc-gold)}
+.fam-adn-mini-txt strong{font-family:var(--fam-cond);font-size:20px;font-weight:800;text-transform:uppercase;line-height:1.05}
+.fam-adn-mini-txt em{font-style:normal;font-size:13px;color:rgba(255,255,255,.8)}
+.fam-adn-mini-ir{font-size:28px;color:var(--tc-gold)}
+
+/* Hoja de cada valor (ventana). */
+.fam-valor-hoja{background:radial-gradient(100% 60% at 50% 0%,color-mix(in srgb,var(--v) 32%,transparent),transparent 62%),linear-gradient(170deg,var(--tc-navy-2),var(--tc-night))}
+.fam-valor-cuerpo{display:grid;justify-items:center;gap:8px;padding:10px 2px 4px;text-align:center;animation:famEntra .25s ease}
+.fam-valor-ico{display:grid;place-items:center;width:84px;height:84px;border-radius:26px;background:var(--v);color:var(--v-ink);box-shadow:0 14px 30px -12px rgba(0,0,0,.7);animation:famPop .45s cubic-bezier(.2,1.6,.4,1)}
+.fam-valor-cuerpo h2{margin:6px 0 0;font-family:var(--fam-display);font-size:30px;line-height:1;text-transform:uppercase}
+.fam-valor-frase{margin:0 0 6px;font-size:17px;font-weight:700;color:var(--tc-gold)}
+.fam-valor-caja{width:100%;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.07);text-align:left}
+.fam-valor-caja small{display:block;margin-bottom:2px;font-family:var(--fam-cond);font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+.fam-valor-caja p{margin:0;font-size:14.5px;line-height:1.45}
+.fam-valor-caja.pregunta{background:rgba(198,172,92,.16);border:1px solid rgba(198,172,92,.35)}
+.fam-valor-caja.pregunta small{color:var(--tc-gold)}
+.fam-valor-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0}
+.fam-valor-nav button{width:48px;height:48px;border:0;border-radius:14px;background:rgba(255,255,255,.1);color:#fff;font-size:26px;cursor:pointer}
+.fam-valor-nav ol{display:flex;gap:6px;margin:0;padding:0;list-style:none}
+.fam-valor-nav li{width:7px;height:7px;border-radius:99px;background:rgba(255,255,255,.25);transition:width .2s ease}
+.fam-valor-nav li.actual{width:20px;background:var(--tc-gold)}
+.fam-valor-leer{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:6px;font-size:13.5px;font-weight:700;color:var(--tc-gold)}
+
+/* Lo que aprendo: trifuerza + perfil. */
+.fam-adn-trifuerza{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:12px;margin:0 0 10px;padding:12px;border-radius:18px;background:var(--tc-paper);border:1px solid var(--tc-line)}
+.fam-adn-tri{width:100%;height:auto;color:var(--tc-navy)}
+.fam-adn-tri circle{fill:var(--tc-gold);stroke:var(--tc-navy);stroke-width:3}
+.fam-adn-tri text{font-family:var(--fam-cond);font-size:15px;font-weight:800;fill:var(--tc-night);text-transform:uppercase}
+.fam-adn-trifuerza p{margin:0;font-size:13.5px;line-height:1.45;color:#42575d}
+.fam-adn-dims{display:grid;gap:8px}
+.fam-adn-dim{border-radius:16px;background:var(--tc-paper);border:1px solid var(--tc-line);overflow:hidden}
+.fam-adn-dim summary{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 12px;cursor:pointer;list-style:none}
+.fam-adn-dim summary::-webkit-details-marker{display:none}
+.fam-adn-dim-ico{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--tc-navy);color:var(--tc-gold)}
+.fam-adn-dim-txt{flex:1;display:grid;gap:1px}
+.fam-adn-dim-txt strong{font-family:var(--fam-cond);font-size:18px;font-weight:800;text-transform:uppercase;color:var(--tc-night)}
+.fam-adn-dim-txt small{font-size:13px;color:#42575d}
+.fam-adn-dim em{font-style:normal;font-family:var(--fam-cond);font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border-radius:99px;background:var(--tc-cream);color:var(--tc-gold-ink)}
+.fam-adn-dim[open] summary{background:var(--tc-cream)}
+.fam-adn-dim[open] .fam-adn-dim-ico{background:var(--tc-gold);color:var(--tc-night)}
+.fam-adn-dim-mas{padding:4px 14px 12px 66px;animation:famEntra .2s ease}
+.fam-adn-dim-mas>p{margin:6px 0 4px;font-family:var(--fam-cond);font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--tc-gold-ink)}
+.fam-adn-dim-mas ul{margin:0;padding-left:16px;display:grid;gap:3px;font-size:13.5px;line-height:1.4;color:var(--tc-night)}
+.fam-adn-ojo{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:var(--tc-cream);font-size:12.5px;line-height:1.4;color:#42575d}
+.fam-adn-etapas{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.fam-adn-etapas li{display:grid;gap:2px;padding:10px 12px;border-radius:14px;border-left:4px solid var(--tc-gold);background:var(--tc-paper)}
+.fam-adn-etapas b{font-family:var(--fam-cond);font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--tc-night)}
+.fam-adn-etapas span{font-size:13.5px;line-height:1.45;color:#42575d}
+.fam-adn-juego{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fam-adn-juego li{display:grid;align-content:start;gap:2px;padding:12px 10px;border-radius:16px;background:var(--tc-navy);color:#fff}
+.fam-adn-juego strong{font-family:var(--fam-cond);font-size:16px;font-weight:800;text-transform:uppercase;color:var(--tc-gold)}
+.fam-adn-juego small{font-size:11.5px;font-weight:700;color:rgba(255,255,255,.7)}
+.fam-adn-juego span{font-size:12px;line-height:1.35;color:rgba(255,255,255,.85)}
+
+/* Índice: botones grandes con imagen hacia Centro Tanner. */
+.fam-adn-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fam-adn-tile{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;min-height:124px;padding:12px;border-radius:20px;overflow:hidden;
+  color:#fff;text-decoration:none;background:radial-gradient(100% 80% at 100% 0%,rgba(198,172,92,.3),transparent 60%),linear-gradient(160deg,var(--tc-navy-2),var(--tc-night));
+  transition:transform .18s ease}
+.fam-adn-tile:active{transform:scale(.97)}
+.fam-adn-tile:nth-child(3n+2){background:radial-gradient(100% 80% at 100% 0%,rgba(8,116,134,.5),transparent 60%),linear-gradient(160deg,var(--tc-navy-2),var(--tc-night))}
+.fam-adn-tile:first-child{grid-column:1/-1;min-height:110px}
+.fam-adn-tile.foto{grid-column:1/-1;min-height:160px;background:linear-gradient(180deg,rgba(7,25,30,.05) 20%,rgba(7,25,30,.88)),var(--foto) center 78%/cover}
+.fam-adn-tile-ico{position:absolute;top:12px;left:12px;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.1);color:var(--tc-gold);backdrop-filter:blur(4px)}
+.fam-adn-tile strong{font-family:var(--fam-cond);font-size:18px;font-weight:800;line-height:1.05;text-transform:uppercase}
+.fam-adn-tile small{font-size:12px;line-height:1.3;color:rgba(255,255,255,.75)}
+.fam-adn-reglas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.fam-adn-regla{display:grid;justify-items:center;align-content:center;gap:6px;min-height:84px;padding:10px 4px;border-radius:16px;background:var(--tc-paper);border:1px solid var(--tc-line);
+  color:var(--tc-navy);text-decoration:none;text-align:center;transition:transform .18s ease}
+.fam-adn-regla:active{transform:scale(.95)}
+.fam-adn-regla svg{color:var(--tc-gold-ink)}
+.fam-adn-regla span{font-size:12px;font-weight:700;line-height:1.2}
+.fam-adn-pie{margin:6px 0 20px;text-align:center;font-family:var(--fam-display);font-size:18px;text-transform:uppercase;color:var(--tc-gold-ink)}
+
+/* Mi Tanner: lo que aprende. */
+.fam-aprende-etapa{margin:0 0 10px;font-size:14px;line-height:1.5;color:#42575d}
+.fam-aprende-dims{margin:0 0 12px;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.fam-aprende-dims li{display:flex;align-items:center;gap:8px;padding:8px;border-radius:12px;background:var(--tc-cream)}
+.fam-aprende-dims li:last-child{grid-column:1/-1}
+.fam-aprende-ico{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--tc-navy);color:var(--tc-gold)}
+.fam-aprende-dims b{display:block;font-family:var(--fam-cond);font-size:15px;text-transform:uppercase;color:var(--tc-night)}
+.fam-aprende-dims small{font-size:12px;color:#42575d}
+.fam-adn-ir{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 14px;border:0;border-radius:16px;text-align:left;font:inherit;cursor:pointer;color:#fff;
+  background:radial-gradient(80% 120% at 100% 50%,rgba(198,172,92,.3),transparent 60%),linear-gradient(160deg,var(--tc-navy-2),var(--tc-night))}
+.fam-adn-ir-ico{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--tc-gold);color:var(--tc-night)}
+.fam-adn-ir>span:nth-child(2){flex:1;display:grid}
+.fam-adn-ir strong{font-family:var(--fam-cond);font-size:17px;font-weight:800;text-transform:uppercase}
+.fam-adn-ir small{font-size:12.5px;color:rgba(255,255,255,.75)}
+.fam-adn-ir i{font-style:normal;font-size:26px;color:var(--tc-gold)}
+@media (min-width:720px){.fam-adn-valores{grid-auto-columns:minmax(170px,24%)}.fam-adn-tiles{grid-template-columns:repeat(3,1fr)}.fam-adn-tile.foto{grid-column:span 2}.fam-adn-tile:first-child{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){.fam-valor-ico,.fam-valor-cuerpo,.fam-adn-dim-mas{animation:none}}

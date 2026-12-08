@@ -3,6 +3,8 @@ import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PED
 import { instalaDelClub } from '/v2/vocabulario.js';
 import { formaDe, rachaDe, suFuerte, tonoAsistencia, arcoDe, acentoDe } from '/v2/familias/metricas.js';
 import { proximaVentana, textoVentana } from '/v2/live/live.js';
+import { VALORES_TANNER, valorDeLaSemana, TRIFUERZA, ADN_JUEGO, INDICE_IDENTIDAD, INDICE_REGLAS, HISTORIA, icono } from '/v2/familias/adn.js';
+import { TANNER_DIMENSIONS, guidanceForCategory } from '/v2/evaluation-guidance.js';
 import { CENTRO, PROTOCOLO_PARTIDO, PASOS_BECA, AMONESTACIONES, CONDUCTA_TANNER, CAUSA_AVISO, nombreDeBeca, tiempoEnClub, resultadoProtocolo } from '/v2/familias/guia.js';
 import { parcheHtml, numerosDeCampeon } from '/v2/parches/parches.js';
 import { llaveDeLiga } from '/v2/club-publico.js';
@@ -53,8 +55,8 @@ const VUELTA_PAGO=(()=>{const q=new URLSearchParams(location.search),e=q.get('es
    /familias/?ir=pagar|firmar|fotos|docs|avisos y el portal cae justo en esa
    tarjeta de Inicio, lista para resolverse con un toque. */
 const IR_A=(()=>{const v=new URLSearchParams(location.search).get('ir');return ['pagar','firmar','fotos','docs','avisos'].includes(v)?v:'';})();
-const TAB_INICIAL=IR_A?'inicio':VUELTA_PAGO?'cuenta':['inicio','cuenta','progreso','tienda','club'].includes(TAB_PEDIDA)?TAB_PEDIDA:['calendario','gafete','guia'].includes(TAB_PEDIDA)?'club':'inicio';
-const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:['gafete','guia'].includes(TAB_PEDIDA)?TAB_PEDIDA:'calendario',expediente:{},cuentaSub:'pagos',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},enLinea:{},semanas:{},progress:{},paperwork:{},scholarships:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},recompra:null};
+const TAB_INICIAL=IR_A?'inicio':VUELTA_PAGO?'cuenta':['inicio','cuenta','progreso','tienda','club'].includes(TAB_PEDIDA)?TAB_PEDIDA:['calendario','gafete','guia','adn'].includes(TAB_PEDIDA)?'club':'inicio';
+const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:['gafete','guia','adn'].includes(TAB_PEDIDA)?TAB_PEDIDA:'calendario',expediente:{},cuentaSub:'pagos',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},enLinea:{},semanas:{},progress:{},paperwork:{},scholarships:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},recompra:null};
 
 function show(id){['loginView','passwordView','inviteView','appView'].forEach(v=>$(v)?.classList.toggle('hidden',v!==id));}
 function msg(id,text='',type='error'){
@@ -878,7 +880,7 @@ async function renderProgreso(){
   }else await paraInsignia;
   const d=state.progress[p.id]||{},a=d.attendance||{},nombre=nombreDe(p);
   const pct=a.percent==null?null:Number(a.percent);
-  const hero=`${playerProfileBlock(p)}${tableroBlock(p)}${tiempoBlock(p)}${becaBlock(p)}`;
+  const hero=`${playerProfileBlock(p)}${tableroBlock(p)}${tiempoBlock(p)}${becaBlock(p)}${aprendeBlock(p)}`;
   // Antes decia solo "Asistió" o "Faltó": un retardo salia como falta y una
   // justificada tambien, sin decir que estaba justificada. El estado real de
   // la base tiene cuatro valores y la familia merece verlos.
@@ -902,6 +904,7 @@ async function renderProgreso(){
   $('famBody').innerHTML=hero+semanaBlock(state.semanas[p.id],p,false)+parchesBlock(state.parches[p.id],p)+'<div id="famStaff"></div>'+tarjetaDelMes(p)+valoraciones+(recientes?'':listaAsistencia);
   $('famBody').querySelector('[data-ir-beca]')?.addEventListener('click',()=>irA('cuenta','famBecas'));
   $('famBody').querySelector('[data-ir-guia-beca]')?.addEventListener('click',()=>{state.clubSub='guia';irA('club','famGuiaBeca');});
+  cableaAdn($('famBody'));
   cargarMesDeAsistencia(p);
   pintaStaffDelHijo(p);
   // La foto llega firmada aparte, igual que en Cuenta.
@@ -1404,6 +1407,7 @@ async function renderInicio(){
     ${prox?`<section class="fam-card fam-prox"><div class="fam-card-head"><h2>Lo próximo</h2><button type="button" class="fam-link" data-ir-club>Ver calendario</button></div>
       <div class="fam-prox-ev"><span class="fam-prox-cuando">${esc(cuandoEs(prox.starts_at))}</span><strong>${esc(prox.title||'Entrenamiento')}</strong><small>${esc([prox.location,prox.category].filter(Boolean).join(' · '))}</small></div></section>`:''}
     ${j12Hecho()?'':j12Block(true)}
+    ${valorSemanaBlock()}
     <section class="fam-card fam-avisos" id="famAvisos"><div class="fam-card-head"><h2>Avisos del club</h2><span>${avisosSinLeer(avisos)?`${avisosSinLeer(avisos)} nuevo${avisosSinLeer(avisos)===1?'':'s'}`:''}</span></div>${avisosHtml}</section>
     <div id="famPush"></div>
     ${misPedidosBlock(players)}
@@ -1412,6 +1416,7 @@ async function renderInicio(){
   body.querySelectorAll('[data-hijo],[data-ficha]').forEach(b=>b.addEventListener('click',()=>irA('progreso',null,b.dataset.hijo||b.dataset.ficha)));
   body.querySelectorAll('[data-pagar-pedido]').forEach(b=>b.addEventListener('click',()=>irA('cuenta',null,b.dataset.pagarPedido)));
   body.querySelector('[data-ir-club]')?.addEventListener('click',()=>{state.clubSub='calendario';irA('club');});
+  cableaAdn(body);
   body.querySelector('[data-ver-avisos]')?.addEventListener('click',()=>{state.verTodosAvisos=true;renderInicio();});
   cableaComoPagar();
   cableaPendientesEnUnToque(body);
@@ -1747,6 +1752,114 @@ function pintaProtocolo(){
   card.querySelector('[data-op]')?.focus();
 }
 
+/* ===== ADN Tanner (08/12/2026) =====
+   Mich: "mis valores como Tanner, lo que aprendo... botones chidos con
+   imágenes... como un índice... súper interactivo". Contenido oficial en
+   adn.js. Sin puntos ni marcadores: los valores no se ganan, se viven. */
+function valorSemanaBlock(){
+  const v=valorDeLaSemana(),i=VALORES_TANNER.indexOf(v);
+  return `<button type="button" class="fam-adn-mini" data-valor="${i}" data-v="${v.id}">
+    <span class="fam-adn-mini-ico">${icono(v.id,26)}</span>
+    <span class="fam-adn-mini-txt"><small>Valor Tanner de la semana</small><strong>${esc(v.nombre)}</strong><em>«${esc(v.frase)}»</em></span>
+    <span class="fam-adn-mini-ir" aria-hidden="true">›</span></button>`;
+}
+function aprendeBlock(p){
+  const g=guidanceForCategory(p.category);
+  const dims=TANNER_DIMENSIONS.map(d=>`<li><span class="fam-aprende-ico">${icono(d.key,20)}</span><span><b>${esc(d.name)}</b><small>${esc(d.claim)}</small></span></li>`).join('');
+  return `<section class="fam-card fam-aprende"><div class="fam-card-head"><h2>Lo que aprende ${esc(primerNombre(p))}</h2><span>${esc(g.stage)}</span></div>
+    <p class="fam-aprende-etapa">${esc(g.text)}</p>
+    <ul class="fam-aprende-dims">${dims}</ul>
+    <button type="button" class="fam-adn-ir" data-ir-adn><span class="fam-adn-ir-ico">${icono('valores',22)}</span><span><strong>Sus valores Tanner</strong><small>El Once Ideal, lo que aprende y todo el club</small></span><i aria-hidden="true">›</i></button></section>`;
+}
+function cableaAdn(raiz){
+  raiz?.querySelectorAll('[data-valor]').forEach(b=>b.addEventListener('click',()=>abreValor(Number(b.dataset.valor))));
+  raiz?.querySelectorAll('[data-ir-adn]').forEach(b=>b.addEventListener('click',()=>{state.clubSub='adn';irA('club');}));
+}
+const TRIFUERZA_SVG=`<svg class="fam-adn-tri" viewBox="0 0 220 120" role="img" aria-label="Trifuerza Tanner: Mente, Cuerpo y Espíritu">
+  <path d="M110 18 L186 100 L34 100 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 5" opacity=".45"/>
+  <circle cx="110" cy="18" r="9"/><circle cx="34" cy="100" r="9"/><circle cx="186" cy="100" r="9"/>
+  <text x="128" y="23">Mente</text><text x="34" y="119" text-anchor="middle">Cuerpo</text><text x="186" y="119" text-anchor="middle">Espíritu</text></svg>`;
+function renderAdn(){
+  const semana=valorDeLaSemana();
+  const valores=VALORES_TANNER.map((v,i)=>`<button type="button" class="fam-adn-valor${v===semana?' semana':''}" data-valor="${i}" data-v="${v.id}" role="listitem">
+      ${v===semana?'<span class="fam-adn-tag">Esta semana</span>':''}
+      <span class="fam-adn-valor-ico">${icono(v.id,30)}</span>
+      <span class="fam-adn-valor-n">${v.n}</span>
+      <strong>${esc(v.nombre)}</strong><small>«${esc(v.frase)}»</small></button>`).join('');
+  const dims=TANNER_DIMENSIONS.map(d=>{
+    const t=TRIFUERZA.find(x=>x.dims.includes(d.key));
+    return `<details class="fam-adn-dim" data-dim="${d.key}"><summary><span class="fam-adn-dim-ico">${icono(d.key,22)}</span><span class="fam-adn-dim-txt"><strong>${esc(d.name)}</strong><small>«${esc(d.claim)}»</small></span><em>${esc(t?.nombre||'')}</em></summary>
+      <div class="fam-adn-dim-mas"><p>Lo que su profe observa</p><ul>${d.observations.map(o=>`<li>${esc(o)}</li>`).join('')}</ul>${d.warning?`<p class="fam-adn-ojo">${esc(d.warning)}</p>`:''}</div></details>`;
+  }).join('');
+  const etapas=(state.home?.players||[]).filter(p=>p.category).map(p=>{const g=guidanceForCategory(p.category);
+    return `<li><b>${esc(primerNombre(p))} · ${esc(g.stage)}</b><span>${esc(g.text)}</span></li>`;}).join('');
+  const juego=ADN_JUEGO.map(a=>`<li><strong>${esc(a.nombre)}</strong><small>${esc(a.para)}</small><span>${esc(a.texto)}</span></li>`).join('');
+  const ident=INDICE_IDENTIDAD.map(x=>`<a class="fam-adn-tile${x.foto?' foto':''}" data-tile="${x.id}" href="${esc(x.href)}" target="_blank" rel="noopener"${x.foto?` style="--foto:url('${esc(x.foto)}')"`:''}>
+      <span class="fam-adn-tile-ico">${icono(x.icono,26)}</span><strong>${esc(x.titulo)}</strong><small>${esc(x.sub)}</small></a>`).join('');
+  const reglas=INDICE_REGLAS.map(x=>`<a class="fam-adn-regla" data-regla="${x.id}" href="${esc(x.href)}" target="_blank" rel="noopener">${icono(x.icono,22)}<span>${esc(x.titulo)}</span></a>`).join('');
+  $('famBody').innerHTML=`
+    <section class="fam-adn-hero"><small>ADN Tanner</small><h1>11 nos definen.<br><span>El 12 nos une.</span></h1>
+      <p>Lo que vive tu Tanner dentro y fuera de la cancha. Toca cada valor y platíquenlo en casa.</p>
+      <div class="fam-adn-mision"><b>Misión</b><span>Formamos futbolistas y personas capaces de alcanzar grandes sueños.</span></div></section>
+    <section class="fam-adn-bloque" id="famAdnValores"><div class="fam-adn-titulo"><h2>Mis valores Tanner</h2><span>Once Ideal</span></div>
+      <div class="fam-adn-valores" role="list">${valores}</div></section>
+    <section class="fam-adn-bloque" id="famAdnAprendo"><div class="fam-adn-titulo"><h2>Lo que aprendo</h2><span>Perfil Tanner</span></div>
+      <div class="fam-adn-trifuerza">${TRIFUERZA_SVG}<p>Así crece un Tanner: mente, cuerpo y espíritu. Toca cada parte para ver qué observa su profe.</p></div>
+      <div class="fam-adn-dims">${dims}</div>
+      ${etapas?`<ul class="fam-adn-etapas">${etapas}</ul>`:''}
+      <p class="fam-adn-sub">Nuestro ADN de juego · Fútbol Curtido</p>
+      <ul class="fam-adn-juego">${juego}</ul></section>
+    <section class="fam-adn-bloque" id="famAdnIndice"><div class="fam-adn-titulo"><h2>Explora el club</h2><span>Centro Tanner</span></div>
+      <div class="fam-adn-tiles">${ident}</div>
+      <p class="fam-adn-sub">Reglas y trámites</p>
+      <div class="fam-adn-reglas">${reglas}</div></section>
+    <p class="fam-adn-pie">Una vez Tanner, siempre Tanner.</p>`;
+  cableaAdn($('famBody'));
+}
+let valorAbierto=-1;
+function cierraValor(){$('famMision')?.remove();document.body.classList.remove('fam-sin-scroll');valorAbierto=-1;}
+function abreValor(i){
+  const nueva=!$('famMision');
+  valorAbierto=i;
+  const box=ventanaMision(cierraValor);
+  if(nueva){
+    box.addEventListener('click',e=>{if(e.target===box)cierraValor();});
+    box.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){valorAbierto--;pintaValor('ant');}else if(e.key==='ArrowRight'){valorAbierto++;pintaValor('sig');}});
+    const card=box.querySelector('.fam-mision');let x0=null;
+    card.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;},{passive:true});
+    card.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;
+      if(Math.abs(dx)>50){valorAbierto+=dx<0?1:-1;pintaValor(dx<0?'sig':'ant');}},{passive:true});
+  }
+  pintaValor();
+}
+function pintaValor(foco){
+  const card=$('famMision')?.querySelector('.fam-mision');if(!card||valorAbierto<-99)return;
+  const n=VALORES_TANNER.length,i=((valorAbierto%n)+n)%n;valorAbierto=i;
+  const v=VALORES_TANNER[i];
+  card.classList.add('fam-valor-hoja');card.dataset.v=v.id;
+  const enAdn=state.tab==='club'&&state.clubSub==='adn';
+  card.innerHTML=`<div class="ventana-cabeza fam-mision-cabeza"><span class="fam-mision-num">Once Ideal · ${v.n}</span><span class="fam-mision-pts">${i+1} de ${n}</span>
+      <button type="button" class="ventana-cerrar fam-mision-x" data-vh="cerrar" aria-label="Cerrar">✕</button></div>
+    <div class="fam-valor-cuerpo" aria-live="polite">
+      <span class="fam-valor-ico">${icono(v.id,44)}</span>
+      <h2 id="famMisionT">${esc(v.nombre)}</h2>
+      <p class="fam-valor-frase">«${esc(v.frase)}»</p>
+      <div class="fam-valor-caja"><small>Así se ve en la cancha</small><p>${esc(v.cancha)}</p></div>
+      <div class="fam-valor-caja"><small>Lo que forma</small><p>${esc(v.forma)}</p></div>
+      <div class="fam-valor-caja pregunta"><small>Pregúntale hoy</small><p>${esc(v.pregunta)}</p></div>
+    </div>
+    <div class="fam-valor-nav"><button type="button" data-vh="ant" aria-label="Valor anterior">‹</button>
+      <ol aria-hidden="true">${VALORES_TANNER.map((_,k)=>`<li class="${k===i?'actual':''}"></li>`).join('')}</ol>
+      <button type="button" data-vh="sig" aria-label="Valor siguiente">›</button></div>
+    ${enAdn?'':'<button type="button" class="fam-mision-btn" data-vh="adn">Ver todo el ADN Tanner</button>'}
+    <a class="fam-valor-leer" href="${esc(HISTORIA('valores'))}" target="_blank" rel="noopener">Leer el Once Ideal en Centro Tanner</a>`;
+  card.querySelector('[data-vh="cerrar"]').addEventListener('click',cierraValor);
+  card.querySelector('[data-vh="ant"]').addEventListener('click',()=>{valorAbierto--;pintaValor('ant');});
+  card.querySelector('[data-vh="sig"]').addEventListener('click',()=>{valorAbierto++;pintaValor('sig');});
+  card.querySelector('[data-vh="adn"]')?.addEventListener('click',()=>{cierraValor();state.clubSub='adn';irA('club');});
+  card.querySelector(`[data-vh="${foco||'cerrar'}"]`)?.focus();
+}
+
 /* ===== Mi Tanner: tiempo en el club y su beca (08/12/2026) ===== */
 function tiempoBlock(p){
   const t=tiempoEnClub(p.joined_at||state.expediente[p.id]?.joined_at);
@@ -1967,12 +2080,13 @@ async function pintaPush(){
 
 /* ---------- Club: calendario y estacionamiento ---------- */
 async function renderClub(){
-  if(state.clubSub==='gafete')await renderGafete(); else if(state.clubSub==='guia')renderGuia(); else await renderCalendario();
+  if(state.clubSub==='gafete')await renderGafete(); else if(state.clubSub==='guia')renderGuia(); else if(state.clubSub==='adn')renderAdn(); else await renderCalendario();
   if(state.tab!=='club')return;
-  $('famBody').insertAdjacentHTML('afterbegin',`<div class="fam-seg fam-seg-3" role="tablist" aria-label="Club">
+  $('famBody').insertAdjacentHTML('afterbegin',`<div class="fam-seg fam-seg-4" role="tablist" aria-label="Club">
     <button type="button" role="tab" data-club="calendario" aria-selected="${state.clubSub==='calendario'}">Calendario</button>
-    <button type="button" role="tab" data-club="guia" aria-selected="${state.clubSub==='guia'}">Guía Tanner</button>
-    <button type="button" role="tab" data-club="gafete" aria-selected="${state.clubSub==='gafete'}">Estacionamiento</button></div>`);
+    <button type="button" role="tab" data-club="adn" aria-selected="${state.clubSub==='adn'}">ADN Tanner</button>
+    <button type="button" role="tab" data-club="guia" aria-selected="${state.clubSub==='guia'}">Guía</button>
+    <button type="button" role="tab" data-club="gafete" aria-selected="${state.clubSub==='gafete'}">Parking</button></div>`);
   $('famBody').querySelectorAll('[data-club]').forEach(b=>b.addEventListener('click',()=>{state.clubSub=b.dataset.club;renderClub();}));
 }
 

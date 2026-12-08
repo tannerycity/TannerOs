@@ -200,6 +200,9 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
 
 { // Cuenta: Tu acceso, con qué entra y su correo
   const p = await abre('/v2/familias/index.html?tab=cuenta', { conSesion: true });
+  // Rediseño 08/12/2026: "Tu acceso" vive en la pestaña Trámites de Cuenta.
+  await p.waitForSelector('[data-cuenta="tramites"]', { timeout: 8000 });
+  await p.click('[data-cuenta="tramites"]');
   await p.waitForSelector('#famAcceso', { timeout: 8000 });
   revisa('[acceso] dice que entra con su teléfono', /477 397 9631/.test(await p.textContent('#famAcceso')));
   revisa('[acceso] explica cuánto dura la sesión', /hasta que toques\s*Salir/.test(await p.textContent('#famAcceso')));

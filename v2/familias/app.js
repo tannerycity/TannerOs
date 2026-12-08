@@ -44,7 +44,7 @@ const orderLabel=t=>ORDER_LABEL[t]||'';
 // viven juntos en "Club". Las ligas viejas (?tab=calendario|gafete) siguen.
 const TAB_PEDIDA=new URLSearchParams(location.search).get('tab');
 const TAB_INICIAL=['inicio','cuenta','progreso','tienda','club'].includes(TAB_PEDIDA)?TAB_PEDIDA:['calendario','gafete'].includes(TAB_PEDIDA)?'club':'inicio';
-const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:TAB_PEDIDA==='gafete'?'gafete':'calendario',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},semanas:{},progress:{},paperwork:{},scholarships:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},recompra:null};
+const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:TAB_PEDIDA==='gafete'?'gafete':'calendario',cuentaSub:'pagos',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},semanas:{},progress:{},paperwork:{},scholarships:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},recompra:null};
 
 function show(id){['loginView','passwordView','inviteView','appView'].forEach(v=>$(v)?.classList.toggle('hidden',v!==id));}
 function msg(id,text='',type='error'){
@@ -177,22 +177,24 @@ const nombreDe=p=>[p?.first_name,p?.last_name].filter(Boolean).join(' ')||'mi Ta
 function playerProfileBlock(p){
   const name=[p.first_name,p.last_name].filter(Boolean).join(' ')||'Tanner';
   const age=ageOf(p.birth_date);
-  const position=[p.position,p.dominant_foot&&`Pie ${p.dominant_foot}`].filter(Boolean).join(' · ')||'Perfil deportivo';
+  const position=[p.position,p.dominant_foot&&`Pie ${p.dominant_foot}`].filter(Boolean).join(' · ');
   const faltantes=[
     !p.birth_date&&'fecha de nacimiento',
     !p.joined_at&&'desde cuándo está en el club'
   ].filter(Boolean);
+  const href=faltantes.length?waHref(`Hola, soy familia de ${name}. Les paso lo que falta en su expediente: ${faltantes.join(', ')}.`):'';
+  // Rediseño 12/2026: la ficha es una credencial del club. El número manda,
+  // y lo que falta del expediente es una liga discreta, no un botón gigante.
   return `<section class="fam-player-profile">
+    <span class="fam-profile-dorsal" aria-hidden="true">${esc(p.jersey_number||'')}</span>
     <span class="fam-profile-photo" data-profile-photo="${esc(p.id)}">${p._photo?`<img src="${esc(p._photo)}" alt="Foto de ${esc(name)}">`:esc(initials(p))}</span>
-    <span class="fam-profile-main"><small>MI TANNER</small><strong>${esc(name)}</strong><span>${esc([p.category,position].filter(Boolean).join(' · '))}</span></span>
+    <span class="fam-profile-main"><small>Mi Tanner</small><strong>${esc(name)}</strong><span>${esc([p.category,position].filter(Boolean).join(' · ')||'Tanner')}</span></span>
     <span class="fam-profile-facts">
-      <span><small>Nacimiento</small><b>${p.birth_date?`${fmtDate(p.birth_date)}${age!==null?` · ${age} años`:''}`:'Por registrar'}</b></span>
-      <span><small>Número</small><b>${esc(p.jersey_number||'Por asignar')}</b></span>
-      <span><small>En el club</small><b>${p.joined_at?`Desde ${fmtDate(p.joined_at)}`:'Por registrar'}</b></span>
+      <span><small>Nacimiento</small><b>${p.birth_date?`${fmtDate(p.birth_date)}${age!==null?` · ${age} años`:''}`:'—'}</b></span>
+      <span><small>Número</small><b>${p.jersey_number?`#${esc(p.jersey_number)}`:'Por asignar'}</b></span>
+      <span><small>En el club</small><b>${p.joined_at?`Desde ${fmtDate(p.joined_at)}`:'—'}</b></span>
     </span>
-    ${faltantes.length?waBoton(
-      `Hola, soy familia de ${name}. Les paso lo que falta en su expediente: ${faltantes.join(', ')}.`,
-      'Mandarle mis datos al club'):''}
+    ${href?`<a class="fam-profile-falta" href="${esc(href)}" target="_blank" rel="noopener">${WA_ICON}<span>Falta ${esc(faltantes.join(' y '))}</span><b>Completar</b></a>`:''}
   </section>`;
 }
 /* Cómo pagar (19/10/2026). Los pagos siguen por WhatsApp (Presidencia): el
@@ -236,7 +238,8 @@ function balanceBlock(st){
     : aFavor>0?'Se aplicará automáticamente a tu próximo cargo':'No tienes nada pendiente. ¡Gracias!';
   const partes=(s.by_type||[]).map(t=>
     `<div class="fam-chip-val"><span>${esc(chargeLabel(t.type))}</span><b>${money.format(Number(t.pending||0))}</b></div>`).join('');
-  return `<section class="fam-balance" id="famSaldo" data-state="${estado}"><span>${titulo}</span><strong>${cifra}</strong><small>${esc(sub)}</small>${partes?`<div class="fam-split">${partes}</div>`:''}</section>`;
+  const cta=saldo>0?'<a class="fam-balance-cta" href="#famComoPagar" data-ir-pagar>Cómo pagar</a>':'';
+  return `<section class="fam-balance" id="famSaldo" data-state="${estado}"><div class="fam-balance-top"><span>${titulo}</span>${cta}</div><strong>${cifra}</strong><small>${esc(sub)}</small>${partes?`<div class="fam-split">${partes}</div>`:''}</section>`;
 }
 
 function monthsBlock(st){
@@ -516,11 +519,6 @@ async function renderCuenta(){
     try{state.puntualidad[p.id]=await rpc('v2_portal_punctuality',{player_id:p.id});}
     catch(error){console.warn('puntualidad',error);state.puntualidad[p.id]=null;}
   }
-  // Parches (h78, 09/11/2026): la historia de su hijo en el club. Tampoco bloquea.
-  if(!(p.id in state.parches)){
-    try{state.parches[p.id]=await rpc('v2_portal_patches',{player_id:p.id});}
-    catch(error){console.warn('parches',error);state.parches[p.id]=[];}
-  }
   // Becas Tannery City (02/12/2026): el sistema real con las 7 modalidades,
   // cuota y revisión — reemplaza el botón genérico viejo. Una sola llamada
   // trae las solicitudes de todos los hijos del tutor; se filtra por éste.
@@ -532,7 +530,23 @@ async function renderCuenta(){
   }
   const st=state.statements[p.id],pw=state.paperwork[p.id];
   const saldo=Number(st.summary?.balance||0);
-  $('famBody').innerHTML=`${playerProfileBlock(p)}${balanceBlock(st)}${acuerdoBlock(state.acuerdos[p.id])}${puntualidadBlock(state.puntualidad[p.id])}${parchesBlock(state.parches[p.id],p)}${saldo>0.004?comoPagarBlock(p,saldo):''}${monthsBlock(st)}${ledgerBlock(st)}${docsBlock(st)}${imagenBlock(pw)}${consentsBlock(pw)}${benefitBlock(pw,state.scholarships[p.id])}${accesoBlock()}`;
+  // Rediseño 12/2026: Cuenta eran 14 tarjetas en una sola tira. Ahora son
+  // tres vistas: lo que debes y cómo pagarlo, lo que se ha movido, y los
+  // trámites. Cada pestaña dice si tiene algo pendiente.
+  const sub=state.cuentaSub||'pagos';
+  const tramitesPend=pendientesDe([p],{[p.id]:st},{[p.id]:pw}).filter(x=>x.tipo!=='pago').length;
+  const movs=(st.ledger||[]).filter(m=>m.kind!=='payment'||m.status==='posted').length;
+  const seg=`<div class="fam-seg fam-seg-3" role="tablist" aria-label="Cuenta">
+    <button type="button" role="tab" data-cuenta="pagos" aria-selected="${sub==='pagos'}">Pagos${saldo>0.004?'<i class="fam-seg-dot" aria-label="con saldo"></i>':''}</button>
+    <button type="button" role="tab" data-cuenta="movimientos" aria-selected="${sub==='movimientos'}">Movimientos${movs?`<em>${movs}</em>`:''}</button>
+    <button type="button" role="tab" data-cuenta="tramites" aria-selected="${sub==='tramites'}">Trámites${tramitesPend?`<em class="alerta">${tramitesPend}</em>`:''}</button></div>`;
+  let cuerpo='';
+  if(sub==='movimientos')cuerpo=ledgerBlock(st)||'<div class="fam-empty">Todavía no hay movimientos en tu cuenta.</div>';
+  else if(sub==='tramites')cuerpo=`${docsBlock(st)}${imagenBlock(pw)}${consentsBlock(pw)}${benefitBlock(pw,state.scholarships[p.id])}${accesoBlock()}`;
+  else cuerpo=`${balanceBlock(st)}${acuerdoBlock(state.acuerdos[p.id])}${saldo>0.004?comoPagarBlock(p,saldo):''}${monthsBlock(st)}${puntualidadBlock(state.puntualidad[p.id])}`;
+  $('famBody').innerHTML=seg+cuerpo;
+  $('famBody').querySelectorAll('[data-cuenta]').forEach(b=>b.addEventListener('click',()=>{state.cuentaSub=b.dataset.cuenta;renderCuenta();}));
+  $('famBody').querySelector('[data-ir-pagar]')?.addEventListener('click',e=>{e.preventDefault();document.getElementById('famComoPagar')?.scrollIntoView({behavior:'smooth',block:'start'});});
   cableaTramites(p);cableaAcceso();cableaComoPagar();cableaAcuerdo(p);
 }
 
@@ -746,10 +760,7 @@ async function renderProgreso(){
   }
   const d=state.progress[p.id],a=d.attendance||{},nombre=nombreDe(p);
   const pct=a.percent==null?null:Number(a.percent);
-  const hero=`<section class="fam-hero">
-    <span class="fam-hero-photo" data-profile-photo="${esc(p.id)}">${p._photo?`<img src="${esc(p._photo)}" alt="Foto de ${esc(nombre)}">`:esc(initials(p))}</span>
-    <h2>${esc(nombre)}</h2>
-    <p>${esc([p.category,p.position,p.jersey_number&&`#${p.jersey_number}`].filter(Boolean).join(' · ')||'Tanner')}</p>
+  const hero=`${playerProfileBlock(p)}<section class="fam-hero">
     <small class="fam-hero-nota">En toda la temporada</small>
     <div class="fam-stats" style="width:100%">
       <div class="fam-stat" data-tone="${pct==null?'':pct>=80?'ok':'warn'}"><b>${pct==null?'—':`${pct}%`}</b><span>ASISTENCIA</span></div>
@@ -773,9 +784,11 @@ async function renderProgreso(){
     : `<section class="fam-card"><div class="fam-card-head"><h2>Valoración</h2></div><p class="fam-muted" style="margin:0;font-size:12.5px">Sus profes todavía no capturan una valoración. Aquí la vas a ver en cuanto la hagan.</p></section>`;
   // La lista de entrenamientos ya vive en "Asistencia del mes" (con meses
   // para atrás); repetirla abajo enseñaba otro porcentaje y confundía.
-  await cargaSemana(p);
+  // Parches (h78): la historia de su hijo en el club vive con su ficha. No bloquea.
+  await Promise.all([cargaSemana(p),(p.id in state.parches)?null:
+    rpc('v2_portal_patches',{player_id:p.id}).then(r=>{state.parches[p.id]=r||[];}).catch(e=>{console.warn('parches',e);state.parches[p.id]=[];})]);
   if(currentPlayer()?.id!==p.id)return;
-  $('famBody').innerHTML=hero+semanaBlock(state.semanas[p.id],p,false)+'<div id="famStaff"></div>'+tarjetaDelMes(p)+valoraciones+(recientes?'':listaAsistencia);
+  $('famBody').innerHTML=hero+semanaBlock(state.semanas[p.id],p,false)+parchesBlock(state.parches[p.id],p)+'<div id="famStaff"></div>'+tarjetaDelMes(p)+valoraciones+(recientes?'':listaAsistencia);
   cargarMesDeAsistencia(p);
   pintaStaffDelHijo(p);
   // La foto llega firmada aparte, igual que en Cuenta.
@@ -1202,6 +1215,7 @@ function paint(){
 // Ir a una pestaña y, si se pide, a una sección de ella (los pendientes de Inicio).
 async function irA(tab,ancla,playerId){
   if(playerId&&playerId!==state.playerId){state.playerId=playerId;renderTabs();}
+  if(tab==='cuenta')state.cuentaSub=['famPapeles','famFotos','famDocs','famBecas','famAcceso'].includes(ancla)?'tramites':'pagos';
   state.tab=tab;window.scrollTo(0,0);await paint();
   if(ancla){const el=document.getElementById(ancla);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('fam-resalta');setTimeout(()=>el.classList.remove('fam-resalta'),1800);}}
 }
@@ -1266,14 +1280,14 @@ async function renderInicio(){
       <h1>${esc(saludo())}${tutor?`, ${esc(tutor)}`:''}</h1>
       <div class="fam-hijos">${hijos}</div>
     </section>
-    <div id="famPush"></div>
-    <div id="famLive"></div>
-    ${misPedidosBlock(players)}
-    ${players.map(p=>semanaBlock(state.semanas[p.id],p,players.length>1)).join('')}
     <section class="fam-card fam-pendientes"><div class="fam-card-head"><h2>Pendientes</h2><span>${pend.length?`${pend.length} por hacer`:'al día'}</span></div>${pendHtml}</section>
     ${prox?`<section class="fam-card fam-prox"><div class="fam-card-head"><h2>Lo próximo</h2><button type="button" class="fam-link" data-ir-club>Ver calendario</button></div>
       <div class="fam-prox-ev"><span class="fam-prox-cuando">${esc(cuandoEs(prox.starts_at))}</span><strong>${esc(prox.title||'Entrenamiento')}</strong><small>${esc([prox.location,prox.category].filter(Boolean).join(' · '))}</small></div></section>`:''}
-    <section class="fam-card fam-avisos" id="famAvisos"><div class="fam-card-head"><h2>Avisos del club</h2><span>${avisosSinLeer(avisos)?`${avisosSinLeer(avisos)} nuevo${avisosSinLeer(avisos)===1?'':'s'}`:''}</span></div>${avisosHtml}</section>`;
+    <section class="fam-card fam-avisos" id="famAvisos"><div class="fam-card-head"><h2>Avisos del club</h2><span>${avisosSinLeer(avisos)?`${avisosSinLeer(avisos)} nuevo${avisosSinLeer(avisos)===1?'':'s'}`:''}</span></div>${avisosHtml}</section>
+    <div id="famPush"></div>
+    <div id="famLive"></div>
+    ${misPedidosBlock(players)}
+    ${players.map(p=>semanaBlock(state.semanas[p.id],p,players.length>1)).join('')}`;
   body.querySelectorAll('[data-pend]').forEach(b=>b.addEventListener('click',()=>{const x=pend[Number(b.dataset.pend)];irA(x.tab,x.ancla,x.player);}));
   body.querySelectorAll('[data-hijo]').forEach(b=>b.addEventListener('click',()=>irA('progreso',null,b.dataset.hijo)));
   body.querySelectorAll('[data-pagar-pedido]').forEach(b=>b.addEventListener('click',()=>irA('cuenta',null,b.dataset.pagarPedido)));
@@ -1382,6 +1396,8 @@ async function boot(){
   if(state.tab!=='inicio')cargaAvisos();
   const org=state.home?.organization?.name;
   if(org)$('orgName').textContent=org;
+  // El escudo del club en la barra: la casa se reconoce antes de leer.
+  if(/tannery/i.test(org||''))document.querySelectorAll('.fam-top [data-escudo]').forEach(el=>{el.innerHTML='<img src="/brand/crest-gold.png" alt="">';el.classList.add('con-escudo');});
   const players=state.home?.players||[];
   if(!state.playerId&&players.length)state.playerId=players[0].id;
   renderTabs();paint();

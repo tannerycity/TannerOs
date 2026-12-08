@@ -232,7 +232,9 @@ revisa('sólo pide la asistencia de su propio Tanner',
    aquí es que el "no" sea una respuesta de primera clase: mismo peso que el
    "sí", guardada igual, y que la familia pueda cambiar de opinión después. */
 await pagina.click('.fam-nav-item[data-tab="cuenta"]');
-await pagina.waitForSelector('.fam-imagen', { timeout: 6000 });
+// Rediseño 08/12/2026: Cuenta abre en "Pagos"; movimientos y trámites viven en su pestaña.
+await pagina.waitForSelector('.fam-acuerdo', { timeout: 6000 });
+revisa('[cuenta] abre en Pagos con tres pestañas', await pagina.getAttribute('[data-cuenta="pagos"]', 'aria-selected') === 'true' && (await pagina.$$('[data-cuenta]')).length === 3);
 
 /* Acuerdo de pago (21/10/2026): "que lo puedan ver y haya registro". */
 const acuerdo = (await pagina.textContent('.fam-acuerdo')).replace(/\s+/g, ' ');
@@ -244,6 +246,8 @@ await pagina.waitForSelector('.fam-acuerdo-visto', { timeout: 4000 });
 revisa('[acuerdo] "Enterado" queda registrado y lo dice', await pagina.evaluate(() => window.__enterados) === 1 && /Lo viste el 21 de octubre/.test(await pagina.textContent('.fam-acuerdo-visto')));
 /* Recibo en el portal (02/12/2026, opción D): cada pago trae "Ver recibo" y
    abre el PDF del club, armado con los datos de su estado de cuenta. */
+await pagina.click('[data-cuenta="movimientos"]');
+await pagina.waitForSelector('.fam-mov[data-kind="payment"]', { timeout: 4000 });
 revisa('[recibo] cada pago recibido trae "Ver recibo"', (await pagina.$$eval('.fam-mov[data-kind="payment"] .fam-recibo', b => b.map(x => x.textContent.trim()))).join('|') === 'Ver recibo');
 await pagina.evaluate(() => { window.__abierto = ''; window.open = () => ({ location: { set href(v) { window.__abierto = v; } }, close() {} }); });
 await pagina.click('.fam-recibo[data-recibo-pago]');
@@ -251,16 +255,25 @@ await pagina.waitForFunction(() => /^blob:/.test(window.__abierto || ''), null, 
 const pdfPortal = await pagina.evaluate(async () => { try { const b = await (await fetch(window.__abierto)).blob(); return { tipo: b.type, n: b.size, ini: (await b.slice(0, 5).text()) }; } catch (e) { return { error: String(e) }; } });
 revisa('[recibo] abre un PDF de verdad', pdfPortal.ini === '%PDF-' && pdfPortal.n > 2000, JSON.stringify(pdfPortal));
 revisa('[recibo] lo pide al servidor con el id del pago (mismo folio que Taquilla)', JSON.stringify(await pagina.evaluate(() => window.__recibos)) === JSON.stringify([{ payment_id:'9f3c2a10-1111-2222-3333-444455556666' }]));
+await pagina.click('[data-cuenta="pagos"]');
+await pagina.waitForSelector('.fam-punt', { timeout: 4000 });
 const punt = (await pagina.textContent('.fam-punt')).replace(/\s+/g, ' ');
 revisa('[puntualidad] la familia ve sus meses y el premio', /Premio por puntualidad/.test(punt) && /6 de 11/.test(punt) && (await pagina.$$('.fam-punt-meses li')).length === 11 && await pagina.getAttribute('.fam-punt-meses li:nth-child(3)', 'data-state') === 'tarde', punt.slice(0, 160));
 revisa('[puntualidad] dice por qué ya no alcanza y lleva a las reglas', /un mes se pagó tarde/.test(punt) && await pagina.getAttribute('.fam-punt-liga', 'href') === '/centro-tanner/');
 revisa('[puntualidad] la familia ve SU código del kit, con vigencia y un uso', /Tu código para el kit/.test(punt) && /PUNTUAL27RTYE/.test(punt) && /un solo uso/.test(punt) && /31 de agosto/.test(punt), punt.slice(0, 300));
+// Los parches viven ahora en Mi Tanner, junto a su ficha.
+await pagina.click('.fam-nav-item[data-tab="progreso"]');
+await pagina.waitForSelector('.par-seccion-portal', { timeout: 6000 });
 const parc = (await pagina.textContent('.par-seccion-portal').catch(() => '')).replace(/\s+/g, ' ');
 revisa('[parches] la familia ve los parches de su hijo, con fecha y de qué fue', /Sus parches/.test(parc) && /Iniciación/.test(parc) && /Campeón/.test(parc) && /Copa León 2026/.test(parc) && /8 nov 2026/.test(parc), parc.slice(0, 200));
 revisa('[parches] sin quién lo registró ni conteos', !/Brandon|registr|faltan|de \d/i.test(parc), parc.slice(0, 200));
 revisa('[parches] el de Campeón con su arte', /campeon-azul-sin-numero\.png/.test(await pagina.getAttribute('.par-seccion-portal .par-item:nth-child(2) img', 'src').catch(() => '') || '') && (await pagina.textContent('.par-seccion-portal .par-num').catch(() => '')) === '1');
+await pagina.click('.fam-nav-item[data-tab="cuenta"]');
+await pagina.waitForSelector('.fam-acuerdo', { timeout: 6000 });
 if (process.env.SHOTS) { await pagina.$eval('.fam-punt', e => e.scrollIntoView({ block:'center' })); await pagina.screenshot({ path:`${process.env.SHOTS}/familias-puntualidad.png` }); }
 revisa('[acuerdo] ya no vuelve a pedir "Enterado"', !(await pagina.$('#acuerdoEnterado')));
+await pagina.click('[data-cuenta="tramites"]');
+await pagina.waitForSelector('.fam-imagen', { timeout: 4000 });
 const tarjeta = (await pagina.textContent('.fam-imagen')).replace(/\s+/g, ' ');
 revisa('se le pregunta por las fotos, no se asume', /¿Podemos publicar sus fotos\?/.test(tarjeta), tarjeta.slice(0, 160));
 revisa('dice que decir que no no afecta la inscripción',

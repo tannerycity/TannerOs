@@ -870,3 +870,69 @@ a.fam-btn{display:flex;align-items:center;justify-content:center;text-decoration
 .fam-temp-que p{margin:0 0 6px;line-height:1.5}
 .fam-temp-que a{color:var(--tc-gold);font-weight:700}
 .fam-victoria-nota{max-width:34ch;font-size:12px;line-height:1.45;color:rgba(255,255,255,.6)}
+
+/* =====================================================================
+   GUÍA TANNER y EXPEDIENTE (08/12/2026)
+   ===================================================================== */
+.fam-j12{display:grid;gap:12px;margin:0 0 12px;padding:16px;border-radius:20px;color:#fff;
+  background:radial-gradient(120% 140% at 0% 0%,rgba(8,116,134,.35),transparent 60%),linear-gradient(150deg,var(--tc-navy-2),var(--tc-night));
+  border:1px solid rgba(198,172,92,.24);box-shadow:0 18px 40px -24px rgba(7,25,30,.65)}
+.fam-j12-top{display:flex;gap:12px;align-items:center}
+.fam-j12-num{flex:0 0 auto;display:grid;place-items:center;width:58px;height:58px;border-radius:16px;background:var(--tc-gold);color:var(--tc-night);
+  font-family:var(--fam-display);font-size:34px;line-height:1;box-shadow:0 5px 0 var(--tc-gold-ink)}
+.fam-j12-num.grande{width:96px;height:96px;font-size:58px;border-radius:24px}
+.fam-j12-top small{font-family:var(--fam-cond);font-size:12.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+.fam-j12-top strong{display:block;font-family:var(--fam-cond);font-size:24px;font-weight:800;line-height:1.05;text-transform:uppercase;color:var(--tc-gold)}
+.fam-j12-top p{margin:4px 0 0;font-size:13px;line-height:1.4;color:rgba(255,255,255,.75)}
+.fam-j12.chico .fam-temp-jugar{min-height:48px;font-size:19px}
+.fam-j12-sit{font-size:24px!important;line-height:1.15!important;text-transform:none!important}
+.fam-j12-opciones{display:grid;gap:8px}
+.fam-j12-op{min-height:54px;padding:10px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);
+  color:#fff;font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fam-j12-op:active{transform:translateY(1px)}
+.fam-j12-op.bien{background:var(--tc-gold);border-color:var(--tc-gold);color:var(--tc-night)}
+.fam-j12-op.mal{border-color:rgba(255,255,255,.5);opacity:.55;text-decoration:line-through}
+.fam-j12-op:disabled{cursor:default}
+.fam-j12-porque{display:grid;gap:8px;padding:12px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(198,172,92,.3);animation:famSube .25s ease}
+.fam-j12-porque strong{font-family:var(--fam-cond);font-size:18px;font-weight:800;text-transform:uppercase;color:var(--tc-gold)}
+.fam-j12-porque p{margin:0;font-size:14px;line-height:1.5;color:rgba(255,255,255,.85)}
+.fam-j12-porque a{color:var(--tc-gold-2);font-size:13px;font-weight:700}
+.fam-guia-intro{margin:0 0 10px;font-size:14px;line-height:1.5;color:#42575d}
+.fam-guia-reglas{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.fam-guia-reglas li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--tc-cream);font-size:14px;font-weight:600;color:var(--tc-night)}
+.fam-guia-reglas li span{flex:1}
+.fam-guia-reglas a{display:grid;place-items:center;min-width:44px;min-height:44px;margin:-10px -8px -10px 0;font-size:22px;color:var(--tc-gold-ink);text-decoration:none}
+.fam-guia-pasos{margin:0 0 12px;padding:0;list-style:none;display:grid;gap:10px}
+.fam-guia-pasos li{display:flex;gap:12px;align-items:flex-start}
+.fam-guia-pasos li>b{flex:0 0 30px;height:30px;display:grid;place-items:center;border-radius:50%;background:var(--tc-navy);color:var(--tc-gold);font-family:var(--fam-cond);font-size:15px}
+.fam-guia-pasos li>span{display:grid;gap:2px;font-size:13.5px;line-height:1.45;color:#42575d}
+.fam-guia-pasos li strong{font-size:15px;color:var(--tc-night)}
+.fam-guia-faltas li>b{border-radius:10px;width:auto;padding:0 8px}
+.fam-guia-nota{margin:0 0 8px;padding:10px 12px;border-radius:12px;background:var(--tc-cream);font-size:13px;line-height:1.45;color:#42575d}
+.fam-guia-leer{display:inline-flex;align-items:center;min-height:44px;margin-top:4px;font-size:13.5px;font-weight:700;color:var(--fam-teal)}
+.fam-guia .fam-btn{width:100%}
+.fam-guia-todo{display:flex;align-items:center;justify-content:center;min-height:52px;margin:4px 0 16px;border-radius:14px;background:var(--tc-navy);color:#fff;font-weight:800;text-decoration:none}
+.fam-tiempo{display:grid;gap:8px;margin:0 0 12px;padding:16px;border-radius:20px;background:var(--tc-paper);border:1px solid rgba(198,172,92,.35)}
+.fam-tiempo-cifra{display:flex;align-items:center;gap:12px}
+.fam-tiempo-cifra b{font-family:var(--fam-display);font-weight:400;font-size:72px;line-height:.9;color:var(--tc-navy)}
+.fam-tiempo-cifra span{font-family:var(--fam-cond);font-size:20px;font-weight:800;line-height:1.05;letter-spacing:.04em;text-transform:uppercase;color:var(--tc-gold-ink)}
+.fam-tiempo p{margin:0;font-size:13.5px;color:#42575d}
+.fam-tiempo-meta{display:grid;gap:6px}
+.fam-tiempo-meta .fam-temp-barra{background:rgba(11,42,51,.1)}
+.fam-tiempo-meta small{font-size:12.5px;color:#42575d}
+.fam-tiempo-lealtad{min-height:48px;border:0;border-radius:12px;background:var(--tc-gold);color:var(--tc-night);font:inherit;font-weight:800;cursor:pointer}
+.fam-beca-top{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.fam-beca-top>b{font-family:var(--fam-display);font-weight:400;font-size:40px;line-height:1;color:var(--tc-navy)}
+.fam-beca-top>span{display:grid;gap:2px}
+.fam-beca-top strong{font-size:16px;color:var(--tc-night)}
+.fam-beca-top small{font-size:12.5px;color:#42575d}
+.fam-beca-semaforo{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--tc-cream)}
+.fam-beca-semaforo>span:last-child{display:grid;gap:2px;font-size:14px;color:var(--tc-night)}
+.fam-beca-semaforo small{font-size:12.5px;color:#42575d}
+.fam-beca-puntos{display:flex;gap:4px}
+.fam-beca-puntos i{width:12px;height:12px;border-radius:50%;border:2px solid var(--tc-navy)}
+.fam-beca-puntos i.lleno{background:var(--tc-gold);border-color:var(--tc-gold-ink)}
+.fam-beca-avisos{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:4px}
+.fam-beca-avisos li{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:10px;border:1px solid rgba(11,42,51,.12);font-size:13.5px}
+.fam-beca-avisos small{color:#42575d}
+.fam-btn-claro{background:var(--tc-cream);color:var(--tc-night)}

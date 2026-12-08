@@ -1,6 +1,7 @@
 import {supabase,rpc,money,$,PUSH_PUBLIC_KEY,urlBase64ToUint8Array} from '/v2/shell.js';
 import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto, misionesDe, temporadaDe, XP_POR_LOGRO } from '/v2/familias/inicio.js';
 import { instalaDelClub } from '/v2/vocabulario.js';
+import { CENTRO, PROTOCOLO_PARTIDO, PASOS_BECA, AMONESTACIONES, CONDUCTA_TANNER, CAUSA_AVISO, nombreDeBeca, tiempoEnClub, resultadoProtocolo } from '/v2/familias/guia.js';
 import { parcheHtml, numerosDeCampeon } from '/v2/parches/parches.js';
 import { llaveDeLiga } from '/v2/club-publico.js';
 import { correoDeEntrada, tokenDeLiga, primeraPalabra, conEspacios } from '/v2/invitaciones/invitaciones.js';
@@ -50,8 +51,8 @@ const VUELTA_PAGO=(()=>{const q=new URLSearchParams(location.search),e=q.get('es
    /familias/?ir=pagar|firmar|fotos|docs|avisos y el portal cae justo en esa
    tarjeta de Inicio, lista para resolverse con un toque. */
 const IR_A=(()=>{const v=new URLSearchParams(location.search).get('ir');return ['pagar','firmar','fotos','docs','avisos'].includes(v)?v:'';})();
-const TAB_INICIAL=IR_A?'inicio':VUELTA_PAGO?'cuenta':['inicio','cuenta','progreso','tienda','club'].includes(TAB_PEDIDA)?TAB_PEDIDA:['calendario','gafete'].includes(TAB_PEDIDA)?'club':'inicio';
-const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:TAB_PEDIDA==='gafete'?'gafete':'calendario',cuentaSub:'pagos',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},enLinea:{},semanas:{},progress:{},paperwork:{},scholarships:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},recompra:null};
+const TAB_INICIAL=IR_A?'inicio':VUELTA_PAGO?'cuenta':['inicio','cuenta','progreso','tienda','club'].includes(TAB_PEDIDA)?TAB_PEDIDA:['calendario','gafete','guia'].includes(TAB_PEDIDA)?'club':'inicio';
+const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:['gafete','guia'].includes(TAB_PEDIDA)?TAB_PEDIDA:'calendario',expediente:{},cuentaSub:'pagos',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},enLinea:{},semanas:{},progress:{},paperwork:{},scholarships:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},recompra:null};
 
 function show(id){['loginView','passwordView','inviteView','appView'].forEach(v=>$(v)?.classList.toggle('hidden',v!==id));}
 function msg(id,text='',type='error'){
@@ -866,7 +867,8 @@ async function renderProgreso(){
   if(!p){$('famBody').innerHTML='<div class="fam-empty">Tu cuenta todavía no tiene un Tanner ligado. Avísale al club.</div>';return;}
   const paraInsignia=Promise.all([
     state.statements[p.id]?null:rpc('v2_portal_statement',{player_id:p.id}).then(r=>{state.statements[p.id]=r;}).catch(()=>{}),
-    state.paperwork[p.id]?null:rpc('v2_portal_paperwork',{player_id:p.id}).then(r=>{state.paperwork[p.id]=r||{};}).catch(()=>{})]);
+    state.paperwork[p.id]?null:rpc('v2_portal_paperwork',{player_id:p.id}).then(r=>{state.paperwork[p.id]=r||{};}).catch(()=>{}),
+    (p.id in state.expediente)?null:rpc('v2_portal_expediente',{player_id:p.id}).then(r=>{state.expediente[p.id]=r||null;}).catch(()=>{state.expediente[p.id]=null;})]);
   if(!state.progress[p.id]){
     $('famBody').innerHTML='<div class="fam-empty">Cargando cómo va tu Tanner…</div>';
     try{[state.progress[p.id]]=await Promise.all([rpc('v2_portal_progress',{player_id:p.id}),paraInsignia]);}
@@ -874,7 +876,7 @@ async function renderProgreso(){
   }else await paraInsignia;
   const d=state.progress[p.id]||{},a=d.attendance||{},nombre=nombreDe(p);
   const pct=a.percent==null?null:Number(a.percent);
-  const hero=`${playerProfileBlock(p)}<section class="fam-hero">
+  const hero=`${playerProfileBlock(p)}${tiempoBlock(p)}${becaBlock(p)}<section class="fam-hero">
     <small class="fam-hero-nota">En toda la temporada</small>
     <div class="fam-stats" style="width:100%">
       <div class="fam-stat" data-tone="${pct==null?'':pct>=80?'ok':'warn'}"><b>${pct==null?'—':`${pct}%`}</b><span>ASISTENCIA</span></div>
@@ -903,6 +905,8 @@ async function renderProgreso(){
     rpc('v2_portal_patches',{player_id:p.id}).then(r=>{state.parches[p.id]=r||[];}).catch(e=>{console.warn('parches',e);state.parches[p.id]=[];})]);
   if(currentPlayer()?.id!==p.id)return;
   $('famBody').innerHTML=hero+semanaBlock(state.semanas[p.id],p,false)+parchesBlock(state.parches[p.id],p)+'<div id="famStaff"></div>'+tarjetaDelMes(p)+valoraciones+(recientes?'':listaAsistencia);
+  $('famBody').querySelector('[data-ir-beca]')?.addEventListener('click',()=>irA('cuenta','famBecas'));
+  $('famBody').querySelector('[data-ir-guia-beca]')?.addEventListener('click',()=>{state.clubSub='guia';irA('club','famGuiaBeca');});
   cargarMesDeAsistencia(p);
   pintaStaffDelHijo(p);
   // La foto llega firmada aparte, igual que en Cuenta.
@@ -1402,6 +1406,7 @@ async function renderInicio(){
     <section class="fam-card fam-pendientes"><div class="fam-card-head"><h2>Pendientes</h2><span>${nPend?`${nPend} por hacer`:'al día'}</span></div>${pendHtml}</section>
     ${prox?`<section class="fam-card fam-prox"><div class="fam-card-head"><h2>Lo próximo</h2><button type="button" class="fam-link" data-ir-club>Ver calendario</button></div>
       <div class="fam-prox-ev"><span class="fam-prox-cuando">${esc(cuandoEs(prox.starts_at))}</span><strong>${esc(prox.title||'Entrenamiento')}</strong><small>${esc([prox.location,prox.category].filter(Boolean).join(' · '))}</small></div></section>`:''}
+    ${j12Hecho()?'':j12Block(true)}
     <section class="fam-card fam-avisos" id="famAvisos"><div class="fam-card-head"><h2>Avisos del club</h2><span>${avisosSinLeer(avisos)?`${avisosSinLeer(avisos)} nuevo${avisosSinLeer(avisos)===1?'':'s'}`:''}</span></div>${avisosHtml}</section>
     <div id="famPush"></div>
     <div id="famLive"></div>
@@ -1415,6 +1420,7 @@ async function renderInicio(){
   cableaComoPagar();
   cableaPendientesEnUnToque(body);
   body.querySelector('[data-jugar]')?.addEventListener('click',()=>abreMisiones(misionesDe(players,state.statements,state.paperwork)));
+  body.querySelector('[data-j12]')?.addEventListener('click',abreProtocolo);
   pintaPush();
   pintaLive();
   llegaDeUnAviso(body);
@@ -1559,6 +1565,135 @@ function lanzaMisionBlock(p){
   if(!n)return '';
   return `<button type="button" class="fam-temp-jugar fam-temp-jugar-cuenta" data-jugar-tanner><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg> Hacerlo en modo misión · ${n===1?'1 paso':`${n} pasos`}</button>`;
 }
+
+/* ===== Guía Tanner (08/12/2026) =====
+   La conducta Tanner, cómo pedir una beca y qué pasa si hay una falta, con
+   el texto oficial de Centro Tanner a un toque. Y "Entrena al Jugador 12":
+   el protocolo de partido como juego de situaciones. */
+const J12_LLAVE='tc-familias-j12';
+function j12Hecho(){try{return JSON.parse(localStorage.getItem(J12_LLAVE)||'null');}catch{return null;}}
+const leerEnCentro=slug=>`<a class="fam-guia-leer" href="${esc(CENTRO(slug))}" target="_blank" rel="noopener">Leer en Centro Tanner</a>`;
+function j12Block(chico){
+  const hecho=j12Hecho();
+  const t=PROTOCOLO_PARTIDO.length;
+  return `<section class="fam-j12${chico?' chico':''}">
+    <div class="fam-j12-top"><span class="fam-j12-num" aria-hidden="true">12</span>
+      <div><small>Protocolo de partido</small><strong>Entrena al Jugador 12</strong>
+      <p>${hecho?`Tu marca: ${hecho.aciertos} de ${hecho.total} · ${esc(hecho.titulo)}`:`${t} situaciones reales de partido. ¿Sabes qué hacer? Toma 2 minutos.`}</p></div></div>
+    <button type="button" class="fam-temp-jugar" data-j12><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg> ${hecho?'Volver a jugar':'Jugar'}</button>
+  </section>`;
+}
+function renderGuia(){
+  const conducta=CONDUCTA_TANNER.map(c=>`<li><span>${esc(c.texto)}</span><a href="${esc(CENTRO(c.politica))}" target="_blank" rel="noopener" aria-label="Leer la regla en Centro Tanner">›</a></li>`).join('');
+  const pasos=PASOS_BECA.map((p,i)=>`<li><b>${i+1}</b><span><strong>${esc(p.titulo)}</strong>${esc(p.texto)}</span></li>`).join('');
+  const faltas=AMONESTACIONES.map(a=>`<li><b>${esc(a.n)}</b><span>${esc(a.texto)}</span></li>`).join('');
+  $('famBody').innerHTML=`${j12Block()}
+    <section class="fam-card fam-guia"><div class="fam-card-head"><h2>Conducta Tanner</h2><span>para familias</span></div>
+      <p class="fam-guia-intro">El jugador 12 también se entrena. Esto es lo que esperamos de cada familia en la cancha y en los grupos.</p>
+      <ul class="fam-guia-reglas">${conducta}</ul></section>
+    <section class="fam-card fam-guia" id="famGuiaBeca"><div class="fam-card-head"><h2>¿Quieres pedir una beca?</h2><span>paso a paso</span></div>
+      <ol class="fam-guia-pasos">${pasos}</ol>
+      <button type="button" class="fam-btn" data-guia-beca>Pedir una beca</button>${leerEnCentro('becas')}</section>
+    <section class="fam-card fam-guia"><div class="fam-card-head"><h2>Si hay una falta</h2><span>amonestaciones</span></div>
+      <p class="fam-guia-intro">El club te lo comunica directamente. Así avanza:</p>
+      <ol class="fam-guia-pasos fam-guia-faltas">${faltas}</ol>
+      <p class="fam-guia-nota">Una falta grave puede saltarse estos pasos. Una sanción al papá no sanciona al hijo, y una sanción al jugador no sanciona al papá, salvo por seguridad.</p>
+      ${leerEnCentro('sistema-de-amonestaciones')}</section>
+    <a class="fam-guia-todo" href="/centro-tanner/" target="_blank" rel="noopener">Todo el reglamento en Centro Tanner</a>`;
+  $('famBody').querySelector('[data-j12]')?.addEventListener('click',abreProtocolo);
+  $('famBody').querySelector('[data-guia-beca]')?.addEventListener('click',()=>{state.cuentaSub='tramites';irA('cuenta','famBecas');});
+}
+let j12=null;
+function cierraProtocolo(){
+  $('famMision')?.remove();document.body.classList.remove('fam-sin-scroll');j12=null;
+  if(state.tab==='club')renderClub(); else if(state.tab==='inicio')renderInicio();
+}
+function abreProtocolo(){
+  j12={i:0,aciertos:0};
+  ventanaMision(cierraProtocolo);
+  pintaProtocolo();
+}
+function pintaProtocolo(){
+  const card=$('famMision')?.querySelector('.fam-mision');if(!card||!j12)return;
+  const n=PROTOCOLO_PARTIDO.length;
+  const cabeza=(izq,der)=>`<div class="ventana-cabeza fam-mision-cabeza"><span class="fam-mision-num">${izq}</span><span class="fam-mision-pts">${der}</span>
+      <button type="button" class="ventana-cerrar fam-mision-x" data-j="cerrar" aria-label="Salir del juego">✕</button></div>`;
+  if(j12.i>=n){
+    const r=resultadoProtocolo(j12.aciertos,n);
+    try{localStorage.setItem(J12_LLAVE,JSON.stringify({aciertos:r.aciertos,total:r.total,titulo:r.titulo}));}catch{}
+    card.innerHTML=`${cabeza('Jugador 12',`${r.aciertos} de ${r.total}`)}
+      <div class="fam-victoria" role="status">
+        ${r.perfecto?`<div class="fam-confeti" aria-hidden="true">${Array.from({length:24},(_,k)=>`<i style="--x:${(k*37)%100}%;--d:${(k%8)*0.07}s;--r:${(k*47)%360}deg;--c:${['var(--tc-gold)','#fff','var(--tc-gold-2)','var(--fam-teal)'][k%4]}"></i>`).join('')}</div>`:''}
+        <span class="fam-j12-num grande" aria-hidden="true">12</span>
+        <p class="fam-mision-kicker">${r.perfecto?'¡Protocolo perfecto!':'Protocolo completado'}</p>
+        <h2 id="famMisionT">${esc(r.titulo)}</h2>
+        <small class="fam-victoria-nota">${r.perfecto?'Sabes exactamente qué hacer en un partido. Gracias por alentar como Tanner.':'Repasa las que fallaste cuando quieras: el jugador 12 también se entrena.'}</small>
+        <button type="button" class="fam-mision-btn" data-j="cerrar">Listo</button>
+      </div>`;
+    card.querySelectorAll('[data-j="cerrar"]').forEach(b=>b.addEventListener('click',cierraProtocolo));
+    card.querySelector('[data-j="cerrar"]')?.focus();
+    return;
+  }
+  const q=PROTOCOLO_PARTIDO[j12.i];
+  const puntos=PROTOCOLO_PARTIDO.map((_,k)=>`<li class="${k<j12.i?'hecha':k===j12.i?'actual':''}"></li>`).join('');
+  card.innerHTML=`${cabeza(`Situación ${j12.i+1} de ${n}`,`${j12.aciertos} ${j12.aciertos===1?'acierto':'aciertos'}`)}
+    <div class="fam-mision-barra"><i style="width:${Math.round(j12.i*100/n)}%"></i></div>
+    <ol class="fam-mision-puntos" aria-hidden="true">${puntos}</ol>
+    <div class="fam-mision-cuerpo" data-tipo="j12">
+      <p class="fam-mision-kicker">En el partido…</p>
+      <h2 id="famMisionT" class="fam-j12-sit">${esc(q.situacion)}</h2>
+      <p class="fam-mision-p">¿Qué haces?</p>
+      <div class="fam-j12-opciones">${q.opciones.map((o,k)=>`<button type="button" class="fam-j12-op" data-op="${k}">${esc(o)}</button>`).join('')}</div>
+      <div class="fam-j12-porque" hidden></div>
+    </div>`;
+  card.querySelector('[data-j="cerrar"]').addEventListener('click',cierraProtocolo);
+  card.querySelectorAll('[data-op]').forEach(b=>b.addEventListener('click',()=>{
+    const k=Number(b.dataset.op),bien=k===q.correcta;
+    if(bien)j12.aciertos++;
+    card.querySelectorAll('[data-op]').forEach(x=>{x.disabled=true;const kk=Number(x.dataset.op);
+      if(kk===q.correcta)x.classList.add('bien');else if(kk===k)x.classList.add('mal');});
+    const caja=card.querySelector('.fam-j12-porque');
+    caja.hidden=false;caja.dataset.bien=bien?'1':'0';
+    caja.innerHTML=`<strong>${bien?'¡Eso es Tanner!':'Casi. La respuesta Tanner:'}</strong><p>${esc(q.porque)}</p>
+      <a href="${esc(CENTRO(q.politica))}" target="_blank" rel="noopener">Leer la regla en Centro Tanner</a>
+      <button type="button" class="fam-mision-btn" data-j="sigue">${j12.i+1<n?'Siguiente situación':'Ver mi resultado'}</button>`;
+    card.querySelector('.fam-mision-pts').textContent=`${j12.aciertos} ${j12.aciertos===1?'acierto':'aciertos'}`;
+    const sig=caja.querySelector('[data-j="sigue"]');
+    sig.addEventListener('click',()=>{j12.i++;pintaProtocolo();});
+    sig.focus();
+  }));
+  card.querySelector('[data-op]')?.focus();
+}
+
+/* ===== Mi Tanner: tiempo en el club y su beca (08/12/2026) ===== */
+function tiempoBlock(p){
+  const t=tiempoEnClub(p.joined_at||state.expediente[p.id]?.joined_at);
+  if(!t)return '';
+  const beca=state.expediente[p.id]?.beca;
+  const lealtad=beca?'':t.faltanLealtad>0
+    ?`<div class="fam-tiempo-meta"><div class="fam-temp-barra" aria-hidden="true"><i style="width:${Math.round(Math.min(t.meses,18)*100/18)}%"></i></div><small>A ${t.faltanLealtad} ${t.faltanLealtad===1?'mes':'meses'} de poder pedir la Beca Lealtad Tanner</small></div>`
+    :`<button type="button" class="fam-tiempo-lealtad" data-ir-beca>Ya puede pedir la Beca Lealtad Tanner ›</button>`;
+  return `<section class="fam-tiempo"><div class="fam-tiempo-cifra"><b>${t.meses}</b><span>${t.meses===1?'mes':'meses'}<br>en el club</span></div>
+    <p>${esc(t.texto)} siendo Tanner · desde ${esc(fmtDate(p.joined_at||state.expediente[p.id]?.joined_at))}</p>${lealtad}</section>`;
+}
+function becaBlock(p){
+  const e=state.expediente[p.id];
+  if(!e)return '';
+  const b=e.beca;
+  if(!b)return `<section class="fam-card fam-beca"><div class="fam-card-head"><h2>Su beca</h2><span>sin beca activa</span></div>
+    <p class="fam-guia-intro">Hay 7 modalidades de beca y apoyo. Te decimos paso a paso cómo pedir una.</p>
+    <button type="button" class="fam-btn fam-btn-claro" data-ir-guia-beca>Ver cómo pedir una beca</button></section>`;
+  const cuanto=b.percentage?`${Number(b.percentage)}%`:b.amount?money.format(Number(b.amount)):'Activa';
+  const avisos=b.warnings||[],max=Number(b.max_warnings||3);
+  const puntos=Array.from({length:max},(_,k)=>`<i class="${k<avisos.length?'lleno':''}"></i>`).join('');
+  const lista=avisos.length?`<ul class="fam-beca-avisos">${avisos.map(a=>`<li><span>${esc(CAUSA_AVISO[a.cause]||'Aviso')}</span><small>${esc(fmtDate(String(a.at).slice(0,10)))}</small></li>`).join('')}</ul>`:'';
+  return `<section class="fam-card fam-beca"><div class="fam-card-head"><h2>Su beca</h2><span>activa</span></div>
+    <div class="fam-beca-top"><b>${esc(cuanto)}</b><span><strong>${esc(nombreDeBeca(b))}</strong><small>${b.since?`Desde ${esc(fmtDate(b.since))}`:''}${b.until?` · hasta ${esc(fmtDate(b.until))}`:''}${b.next_review?` · revisión ${esc(fmtDate(b.next_review))}`:''}</small></span></div>
+    <div class="fam-beca-semaforo" data-n="${avisos.length}"><span class="fam-beca-puntos" aria-hidden="true">${puntos}</span>
+      <span><strong>${avisos.length?`${avisos.length} de ${max} avisos`:'Sin avisos'}</strong><small>${avisos.length?`Con ${max} avisos la beca pasa a revisión formal.`:'Va muy bien: 90% de asistencia y buena conducta la cuidan.'}</small></span></div>
+    ${lista}${leerEnCentro('becas')}</section>`;
+}
+
 let mision=null;
 function abreMisiones(lista){
   if(!lista?.length)return;
@@ -1572,13 +1707,13 @@ async function cierraMisiones(){
   tocados.forEach(id=>{delete state.paperwork[id];});
   if(state.tab==='cuenta')await renderCuenta(); else if(state.tab==='inicio')await renderInicio();
 }
-function ventanaMision(){
+function ventanaMision(cerrar=cierraMisiones){
   let box=$('famMision');
   if(box)return box;
   box=document.createElement('div');box.id='famMision';box.className='modal-backdrop fam-mision-fondo';
   box.innerHTML='<div class="fam-mision" role="dialog" aria-modal="true" aria-labelledby="famMisionT" style="--v-pad:18px"></div>';
   document.body.appendChild(box);document.body.classList.add('fam-sin-scroll');
-  box.addEventListener('keydown',e=>{if(e.key==='Escape')cierraMisiones();});
+  box.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar();});
   return box;
 }
 function ganaXp(boton){
@@ -1740,10 +1875,11 @@ async function pintaPush(){
 
 /* ---------- Club: calendario y estacionamiento ---------- */
 async function renderClub(){
-  if(state.clubSub==='gafete')await renderGafete(); else await renderCalendario();
+  if(state.clubSub==='gafete')await renderGafete(); else if(state.clubSub==='guia')renderGuia(); else await renderCalendario();
   if(state.tab!=='club')return;
-  $('famBody').insertAdjacentHTML('afterbegin',`<div class="fam-seg" role="tablist" aria-label="Club">
+  $('famBody').insertAdjacentHTML('afterbegin',`<div class="fam-seg fam-seg-3" role="tablist" aria-label="Club">
     <button type="button" role="tab" data-club="calendario" aria-selected="${state.clubSub==='calendario'}">Calendario</button>
+    <button type="button" role="tab" data-club="guia" aria-selected="${state.clubSub==='guia'}">Guía Tanner</button>
     <button type="button" role="tab" data-club="gafete" aria-selected="${state.clubSub==='gafete'}">Estacionamiento</button></div>`);
   $('famBody').querySelectorAll('[data-club]').forEach(b=>b.addEventListener('click',()=>{state.clubSub=b.dataset.club;renderClub();}));
 }

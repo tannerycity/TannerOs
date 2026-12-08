@@ -1,5 +1,6 @@
 // Inicio del portal de familias: las reglas (v2/familias/inicio.js), sin navegador.
 import assert from 'node:assert/strict';
+import { tiempoEnClub, resultadoProtocolo, PROTOCOLO_PARTIDO, PASOS_BECA, CONDUCTA_TANNER, nombreDeBeca } from '../v2/familias/guia.js';
 import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto, misionesDe, temporadaDe } from '../v2/familias/inicio.js';
 
 let fallos = 0, corridas = 0;
@@ -104,5 +105,33 @@ prueba('temporada: cuenta logros, puntos y rango', () => {
   assert.equal(todo.rango, 'Leyenda'); assert.equal(todo.pct, 100); assert.equal(todo.siguiente, null);
 });
 
+/* Guía Tanner (08/12/2026): tiempo en el club, beca y el juego del Jugador 12. */
+prueba('tiempo en el club: meses completos, texto y cuánto falta para Lealtad', () => {
+  const hoy = new Date('2026-12-08T12:00:00');
+  assert.deepEqual(tiempoEnClub('2025-03-10', hoy), { meses: 20, anios: 1, texto: '1 año y 8 meses', faltanLealtad: 0 });
+  assert.deepEqual(tiempoEnClub('2026-02-15', hoy), { meses: 9, anios: 0, texto: '9 meses', faltanLealtad: 9 });
+  assert.equal(tiempoEnClub('2026-11-20', hoy).texto, 'Recién llegado');
+  assert.equal(tiempoEnClub('2024-12-08', hoy).texto, '2 años');
+  assert.equal(tiempoEnClub(null), null);
+});
+prueba('beca: nombre por modalidad o por tipo', () => {
+  assert.equal(nombreDeBeca({ modality: 'lealtad', type: 'scholarship_partial' }), 'Beca Lealtad Tanner');
+  assert.equal(nombreDeBeca({ type: 'sibling_discount' }), 'Beneficio Hermanos Tanners');
+  assert.equal(nombreDeBeca(null), '');
+});
+prueba('Jugador 12: cada situación tiene 3 opciones, una correcta y su regla', () => {
+  assert.ok(PROTOCOLO_PARTIDO.length >= 5);
+  for (const q of PROTOCOLO_PARTIDO) {
+    assert.equal(q.opciones.length, 3, q.id);
+    assert.ok(q.correcta >= 0 && q.correcta < 3, q.id);
+    assert.match(q.politica, /^[a-z0-9-]+$/, q.id);
+  }
+  assert.ok(new Set(PROTOCOLO_PARTIDO.map(q => q.correcta)).size > 1, 'la correcta no siempre está en el mismo lugar');
+  assert.ok([...PASOS_BECA, ...CONDUCTA_TANNER].every(x => /^[a-z0-9-]+$/.test(x.politica)));
+  assert.equal(resultadoProtocolo(7, 7).titulo, 'Jugador 12 de élite');
+  assert.equal(resultadoProtocolo(5, 7).titulo, 'Jugador 12 en forma');
+  assert.equal(resultadoProtocolo(2, 7).perfecto, false);
+});
+
 if (fallos) { console.error(`Inicio familias QA FAILED · ${fallos} de ${corridas}`); process.exit(1); }
-console.log(`Inicio familias QA OK · ${corridas} casos: pendientes, lo próximo, cuándo es, saludo, avisos sin leer, mi pedido y la temporada (misiones y rango)`);
+console.log(`Inicio familias QA OK · ${corridas} casos: pendientes, lo próximo, cuándo es, saludo, avisos sin leer, mi pedido, la temporada (misiones y rango) y la Guía Tanner`);

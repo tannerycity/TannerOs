@@ -62,7 +62,9 @@ async function abre(ruta, opts = {}) {
       v2_portal_avisos: () => [{ id: 'a1', title: 'No hay entrenamiento el lunes', body: 'Por el puente.', categoria: 'T10', author: 'Mich', publishedAt: new Date().toISOString(), unread: true },
                                { id: 'a2', title: 'Foto oficial', body: null, author: 'Mich', publishedAt: '2026-10-01T12:00:00Z', unread: false }],
       v2_portal_calendar: () => { const m = new Date(); m.setDate(m.getDate() + 1); m.setHours(17, 0, 0, 0); return [{ kind: 'session', title: 'Entrenamiento T10', starts_at: m.toISOString(), location: 'Cancha 1', category: 'T10' }]; },
-      v2_portal_parking: () => ({ price: 500, season: 2026, passes: [] })
+      v2_portal_parking: () => ({ price: 500, season: 2026, passes: [] }),
+      // Expediente (08/12/2026): tiempo en el club, beca y sus avisos.
+      v2_portal_expediente: () => ({ joined_at: '2025-03-10', beca: opts.debe ? { type: 'scholarship_partial', modality: 'academica', percentage: 25, since: '2026-08-01', until: '2027-01-31', max_warnings: 3, warnings: [{ cause: 'ausentismo', at: '2026-11-03T12:00:00Z' }] } : null })
     };
     const sesion = () => sessionStorage.getItem('__sesion') ? { user: { id: 'u9', app_metadata: {} } } : (opts.staff ? { user: { id: 'u1' } } : null);
     window.__fakeSupabase = {
@@ -303,6 +305,41 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   await p.waitForSelector('.fam-player-profile .fam-insignia', { timeout: 5000 }).catch(() => {});
   revisa('[insignia] en la credencial de Mi Tanner', /Familia Leyenda/.test(await p.textContent('.fam-player-profile .fam-insignia').catch(() => '')));
   if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-insignia.png') });
+  /* Guía Tanner y expediente (08/12/2026) */
+  await p.waitForSelector('.fam-tiempo', { timeout: 5000 }).catch(() => {});
+  revisa('[expediente] tiempo en el club en grande', /^\s*\d+\s*$/.test(await p.textContent('.fam-tiempo-cifra b').catch(() => '')) && /1 año y \d+ meses/.test(await p.textContent('.fam-tiempo')));
+  revisa('[expediente] su beca: modalidad, porcentaje y 1 de 3 avisos', /Beca Académica/.test(await p.textContent('.fam-beca')) && /25%/.test(await p.textContent('.fam-beca')) && /1 de 3 avisos/.test(await p.textContent('.fam-beca')) && /Asistencia/.test(await p.textContent('.fam-beca-avisos')));
+  revisa('[expediente] cabe a 390px', await cabe(p));
+  if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-expediente.png'), fullPage: true });
+  await p.click('.fam-nav-item[data-tab="club"]');
+  await p.click('[data-club="guia"]');
+  await p.waitForSelector('.fam-j12', { timeout: 5000 });
+  revisa('[guía] Conducta Tanner con liga a cada regla en Centro Tanner', (await p.$$('.fam-guia-reglas a[href^="/centro-tanner/p/"]')).length >= 5);
+  revisa('[guía] cómo pedir una beca, paso a paso', (await p.$$('#famGuiaBeca .fam-guia-pasos li')).length === 6);
+  revisa('[guía] qué pasa si hay una falta', /Revisión de permanencia/.test(await p.textContent('#famBody')) && /no sanciona al hijo/.test(await p.textContent('#famBody')));
+  revisa('[guía] cabe a 390px', await cabe(p));
+  if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-guia.png'), fullPage: true });
+  await p.click('[data-j12]');
+  await p.waitForSelector('#famMision [data-tipo="j12"]', { timeout: 4000 });
+  revisa('[jugador 12] la situación abre en ventana con cerrar', await p.isVisible('#famMision.modal-backdrop .ventana-cerrar') && /Situación 1 de 7/.test(await p.textContent('.fam-mision-num')));
+  await p.click('[data-op="1"]');
+  revisa('[jugador 12] acertar explica por qué y liga a la regla', /Eso es Tanner/.test(await p.textContent('.fam-j12-porque')) && await p.getAttribute('.fam-j12-porque a', 'href') === '/centro-tanner/p/arbitros-y-rivales');
+  await p.waitForTimeout(250);
+  if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-j12.png') });
+  await p.click('[data-j="sigue"]');
+  await p.click('[data-op="0"]');
+  revisa('[jugador 12] fallar no castiga: marca la correcta y explica', /respuesta Tanner/.test(await p.textContent('.fam-j12-porque')) && (await p.$$('.fam-j12-op.bien')).length === 1);
+  for (let k = 2; k < 7; k++) { await p.click('[data-j="sigue"]'); await p.click('[data-op="1"]'); }
+  await p.click('[data-j="sigue"]');
+  await p.waitForSelector('.fam-victoria', { timeout: 3000 }).catch(() => {});
+  const marca = await p.textContent('.fam-victoria').catch(() => '');
+  revisa('[jugador 12] resultado con título', /Jugador 12 en forma|Jugador 12 de élite|pretemporada/.test(marca), marca.slice(0, 80));
+  await p.click('.fam-victoria [data-j="cerrar"]');
+  await p.waitForFunction(() => !document.getElementById('famMision'), null, { timeout: 3000 }).catch(() => {});
+  revisa('[jugador 12] queda su marca en la Guía', /Tu marca: \d de 7/.test(await p.textContent('.fam-j12')) && !(await p.evaluate(() => document.body.classList.contains('fam-sin-scroll'))));
+  await p.click('[data-guia-beca]');
+  await p.waitForSelector('#famBecas', { timeout: 4000 }).catch(() => {});
+  revisa('[guía] "Pedir una beca" lleva a Cuenta › Trámites › Becas', await p.getAttribute('.fam-nav-item[data-tab="cuenta"]', 'aria-current') === 'page' && await p.isVisible('#famBecas'));
   await p.close();
 }
 

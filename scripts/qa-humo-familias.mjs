@@ -475,6 +475,13 @@ await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=tienda', { waitUntil: 
 await pagina.waitForSelector('#appView:not(.hidden)', { timeout: 8000 });
 revisa('?tab=tienda abre el portal en la Tienda',
   await pagina.getAttribute('.fam-nav-item[data-tab="tienda"]', 'aria-current') === 'page');
+// Una sola tienda (09/12/2026): arriba la vitrina y UNA puerta a la tienda
+// oficial; ya no está la tarjeta "Tienda del club" repetida.
+await pagina.waitForSelector('.fam-vitrina', { timeout: 6000 });
+revisa('la Tienda abre con la vitrina y una sola puerta a la tienda oficial',
+  await pagina.getAttribute('.fam-vitrina [data-tienda-oficial]', 'href') === '/tienda'
+  && await pagina.locator('[data-tienda-oficial]').count() === 1
+  && !/Tienda del club/.test(await pagina.textContent('#famBody')));
 // Comprar otra vez: la tarjeta con lo de la vez pasada, el aviso de talla y
 // lo que ya no se vende; un toque lo deja en el carrito con nombre y manga.
 await pagina.waitForSelector('[data-otravez]', { timeout: 6000 });
@@ -522,7 +529,7 @@ revisa('la liga vieja ?tab=gafete abre Club en Estacionamiento',
   && await pagina.getAttribute('[data-club="gafete"]', 'aria-selected') === 'true');
 
 // h90 · D (12/11/2026): sin Reto publicado, la familia ve el objetivo del Formador.
-await pagina.goto('http://127.0.0.1:4601/v2/familias/?semana=objetivo', { waitUntil: 'networkidle' });
+await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=progreso&semana=objetivo', { waitUntil: 'networkidle' });
 await pagina.waitForSelector('.fam-semana', { timeout: 6000 }).catch(() => {});
 const objTxt = (await pagina.textContent('.fam-semana').catch(() => '')).replace(/\s+/g, ' ');
 revisa('[semana] sin Reto publicado sale el objetivo que escribió el Formador', /Esta semana trabajamos/.test(objTxt) && /OBJETIVO DE LA SEMANA/.test(objTxt) && /Que pasen y se muevan/.test(objTxt) && !/RETO/.test(objTxt.replace('OBJETIVO','')), objTxt.slice(0, 300));

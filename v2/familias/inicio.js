@@ -86,53 +86,58 @@ export function piezaTexto(i = {}) {
   return `${Number(i.quantity || 1) > 1 ? `${i.quantity} × ` : ''}${i.description || 'Pieza'}${extra ? ` · ${extra}` : ''}`;
 }
 
-/* ---------- Temporada Tanner: los trámites como juego (08/12/2026) ----------
-   Mich: "que fuera aún más fácil y no viniera hasta el final lo de aceptar
-   estas cosas… estilo videojuego". Cada cosa que la familia tiene que hacer es
-   una MISIÓN; todas juntas se juegan de corrido, una pantalla por misión, un
-   toque cada una. Cumplir suma puntos y sube de rango. Sin DOM: se prueba en
-   Node (qa-familias-inicio). */
-export const XP_POR_LOGRO = 50;
-export const RANGOS = [
-  { desde: 0, nombre: 'Cantera' },
-  { desde: 40, nombre: 'Titular' },
-  { desde: 70, nombre: 'Capitán' },
-  { desde: 100, nombre: 'Leyenda' },
-];
-
+/* ---------- Expediente de temporada (08/12/2026, P0 09/12/2026) ----------
+   Cada cosa que la familia tiene que hacer es un PASO; todos juntos se hacen
+   de corrido, una pantalla por paso, un toque cada uno.
+   P0 (09/12/2026): los trámites NO dan puntos ni rangos. Firmar o pagar es
+   serio, como en un club de primera; el juego vive en lo que el niño hace en
+   la cancha. El pago tampoco entra aquí: va en Pendientes y en Cuenta.
+   Sin DOM: se prueba en Node (qa-familias-inicio). */
 /* Las misiones por jugar, en el orden del juego: primero los papeles de cada
    hijo (uno por pantalla), luego las fotos, luego documentos y al final el
    pago (el "jefe final"). Los papeles opcionales entran pero se pueden saltar. */
+/* Documentos que se leen CON el niño (08/12/2026, Mich: "esta parte la
+   leyeran con su hijo... y la otra que diga leerla en otro momento, y que se
+   quede como tarea pendiente... puede ser la última"). Van al final de las
+   misiones y se aceptan con "La leímos juntos". */
+export const LEER_CON_TANNER = new Set(['codigo_jugador']);
+
+/* La versión para el niño viene dentro del texto: «…» después de
+   "Versión para el niño". Si no está, null. */
+export function versionParaNino(texto = '') {
+  const m = String(texto).match(/Versi[oó]n para (?:el|la) ni[ñn][oa][^«]*«([^»]+)»/i);
+  return m ? m[1].trim() : null;
+}
+
 export function misionesDe(players = [], statements = {}, paperwork = {}) {
-  const out = [];
+  const out = [], conTanner = [];
   for (const p of players) {
     const pw = paperwork[p.id] || {}, st = statements[p.id] || {};
     for (const d of (pw.consents || [])) {
       if (d.code === 'uso_de_imagen') continue;
       const firmado = !!d.accepted_at && !d.outdated;
-      if (!firmado) out.push({ tipo: 'firma', player: p.id, nombre: nombre(p), code: d.code, titulo: d.title, texto: d.body || '', opcional: !d.required, actualizado: !!d.outdated });
+      if (firmado) continue;
+      const m = { tipo: 'firma', player: p.id, nombre: nombre(p), code: d.code, titulo: d.title, texto: d.body || '', opcional: !d.required, actualizado: !!d.outdated };
+      if (LEER_CON_TANNER.has(d.code)) conTanner.push({ ...m, conTanner: true, paraNino: versionParaNino(d.body) });
+      else out.push(m);
     }
     if (pw.image_consent?.status === 'sin_preguntar') out.push({ tipo: 'fotos', player: p.id, nombre: nombre(p) });
     const docs = (st.documents || []).filter(d => !d.received);
     if (docs.length) out.push({ tipo: 'docs', player: p.id, nombre: nombre(p), docs: docs.map(d => d.type) });
   }
-  const saldo = players.reduce((t, p) => t + Math.max(0, Number((statements[p.id] || {}).summary?.balance ?? p.balance ?? 0)), 0);
-  if (saldo > 0.004) out.push({ tipo: 'pago', monto: Math.round(saldo * 100) / 100 });
+  out.push(...conTanner);
   return out;
 }
 
-/* Cómo va la temporada de la familia: logros cumplidos de todos los posibles.
-   Cuenta los papeles obligatorios, la respuesta de fotos y los documentos
-   (el pago NO: ver abajo). El opcional no resta: sólo suma si se firma. */
+/* Cómo va el expediente: trámites hechos de todos los posibles. Cuenta los
+   papeles obligatorios, la respuesta de fotos y los documentos (el pago NO).
+   El opcional no resta: sólo suma si se firma. */
 export function temporadaDe(players = [], statements = {}, paperwork = {}) {
   let total = 0, hechos = 0;
   for (const p of players) {
     const pw = paperwork[p.id] || {}, st = statements[p.id] || {};
-    /* Psicología del juego (08/12/2026):
-       - El rango premia lo que la familia HACE, nunca lo que debe: el saldo no
-         cuenta, para que ningún niño cargue una insignia baja por dinero.
-       - El rango nunca baja: si el club actualiza un papel, lo ya firmado
-         sigue contando (la misión de firmar de nuevo sí aparece). */
+    /* El saldo no cuenta, y si el club actualiza un papel lo ya firmado sigue
+       contando (el paso de firmar de nuevo sí aparece). */
     for (const d of (pw.consents || [])) {
       if (d.code === 'uso_de_imagen') continue;
       const firmado = !!d.accepted_at;
@@ -142,7 +147,5 @@ export function temporadaDe(players = [], statements = {}, paperwork = {}) {
     for (const d of (st.documents || [])) { total++; if (d.received) hechos++; }
   }
   const pct = total ? Math.round(hechos * 100 / total) : 100;
-  const rango = [...RANGOS].reverse().find(r => pct >= r.desde) || RANGOS[0];
-  const siguiente = RANGOS.find(r => r.desde > pct) || null;
-  return { total, hechos, pct, xp: hechos * XP_POR_LOGRO, rango: rango.nombre, siguiente: siguiente?.nombre || null };
+  return { total, hechos, pct, completo: hechos >= total };
 }

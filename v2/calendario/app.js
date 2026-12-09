@@ -6,6 +6,7 @@ import { posterData, drawPoster, posterBlob, posterPdf } from '/v2/calendario/po
 import { montaPlan } from '/v2/calendario/plan.js';
 import { montaAgregar } from '/v2/calendario/agregar.js';
 import { plazo, nombreMes, mesesParaPlanear, festivosMX } from '/v2/calendario/plan-logica.js';
+import {colorDeMundo,tintaSobre} from '/v2/formacion/motor.js?v=20261209d';
 const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id);let ctx=null,canWrite=false,puedePlanear=false,abrirPlan=null,abrirAgregar=null,alGuardarEvento=null,calendarItems=[],players=[],playersById={},items=[],selectedDay='',estadoEntrenos={},vista='cal';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -64,6 +65,23 @@ async function boot(){
 }
 function toast(t){const e=$('toast');if(!e||!t)return;e.textContent=t;e.classList.remove('hidden');clearTimeout(toast._t);toast._t=setTimeout(()=>e.classList.add('hidden'),3200);}
 
+/* Retos (h118, 09/12/2026): qué entrena cada categoría, semana por semana,
+   con su lugar en el ciclo de 12 semanas. Sólo lo publicado y sólo para el
+   personal con calendario (v2_calendar_retos); la agenda pública no lo trae.
+   Las familias lo ven en su portal ("Esta semana aprendemos"). */
+let retosMes=[],retoCat='';
+const ymdLocal=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+function renderRetos(){
+  const box=$('retosMes');if(!box)return;
+  const cats=[...new Map(retosMes.map(r=>[r.categoryId,r.category])).entries()];
+  const filas=retosMes.filter(r=>!retoCat||r.categoryId===retoCat);
+  const semanas=[...new Set(filas.map(r=>r.weekStart))].sort();
+  const rango=ws=>{const a=new Date(`${ws}T12:00:00`),b=new Date(a);b.setDate(b.getDate()+6);const f=d=>d.toLocaleDateString('es-MX',{day:'numeric',month:'short'}).replace('.','');return `${f(a)} – ${f(b)}`;};
+  const filtro=cats.length>1?`<div class="ic-retos-filtro" role="group" aria-label="Categoría"><button type="button" data-reto-cat="" aria-pressed="${!retoCat}">Todas</button>${cats.map(([id,n])=>`<button type="button" data-reto-cat="${esc(id)}" aria-pressed="${retoCat===id}">${esc(n)}</button>`).join('')}</div>`:'';
+  box.innerHTML=filtro+(semanas.length?semanas.map(ws=>`<article class="ic-retos-semana"><h3>Semana ${esc(rango(ws))}</h3>${filas.filter(r=>r.weekStart===ws).map(r=>`<div class="ic-reto-fila" style="--rc:${colorDeMundo(r.code,r.baby?'baby':'tanner')};--rt:${tintaSobre(colorDeMundo(r.code,r.baby?'baby':'tanner'))}"><span class="ic-reto-cat">${esc(r.category)}</span><span class="ic-reto-txt"><b>${r.baby?'Mundo':'Reto'}: ${esc(r.name)}</b>${r.behavior?`<small>Buscamos: ${esc(r.behavior)}</small>`:''}</span><span class="ic-reto-ciclo">Semana ${r.semana} de 12</span></div>`).join('')}</article>`).join('')
+    :'<p class="ic-nada">Todavía no hay Retos publicados este mes. Dirección los publica en Formación.</p>');
+  box.querySelectorAll('[data-reto-cat]').forEach(b=>b.addEventListener('click',()=>{retoCat=b.dataset.retoCat;renderRetos();}));
+}
 async function load(){
   const {from,to}=monthBounds();
   const raw=await rpc('v2_calendar',{organization_id:ctx.organization_id,from_at:from.toISOString(),to_at:to.toISOString()});
@@ -81,6 +99,7 @@ async function load(){
   // familias y la agenda pública nunca reciben este dato.
   estadoEntrenos={};
   if(puedePlanear){try{const st=await rpc('v2_calendar_training_status',{organization_id:ctx.organization_id,from_at:from.toISOString(),to_at:to.toISOString()});(st||[]).forEach(x=>{estadoEntrenos[x.sessionId]=x;});}catch(e){}}
+  try{const {from:f0,to:t0}=monthBounds(),fin=new Date(t0);fin.setDate(fin.getDate()-1);retosMes=await rpc('v2_calendar_retos',{organization_id:ctx.organization_id,from_date:ymdLocal(f0),to_date:ymdLocal(fin)})||[];}catch(e){retosMes=[];}
   render();
 }
 
@@ -117,7 +136,7 @@ function render(){
   $('monthName').textContent=nombre.charAt(0).toUpperCase()+nombre.slice(1);
   $('monthYear').textContent=String(from.getFullYear());
   selectedDay=diaPorOmision();
-  renderMonthGrid();renderRail();renderLista();
+  renderMonthGrid();renderRail();renderLista();renderRetos();
 }
 function chipsDelDia(del){
   const horas=[...new Set(del.filter(x=>x.source==='session').map(x=>hhmm(new Date(x.startsAt))))].sort();

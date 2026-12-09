@@ -374,6 +374,22 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   await p.close();
 }
 
+// Hoy entrenas (h120): el profe abre la app y ve qué entrena hoy.
+{
+  const hoyIso = new Date().toISOString();
+  const p = await abre('Formadores', { gente: [], miFecha: '1988-06-02', navMas: [['formacion', true]], extra: {
+    v2_my_today: { sessions: [{ sessionId: 's1', category: 'T6', startsAt: hoyIso, week: { primary: 'uno_v_uno', behavior: 'Que se atrevan a encarar' }, plan: { status: 'ready', challenge: 'uno_v_uno', items: [{ block: 'tarea', taskId: 't1' }] } }] },
+    v2_formation_catalog: { concepts: [{ kind: 'reto', code: 'uno_v_uno', name: '1V1' }], tasks: [{ id: 't1', name: 'Dos Salidas' }] } } });
+  await p.waitForSelector('#hoyEntrenas .he-card', { timeout: 5000 }).catch(() => {});
+  const t = ((await p.textContent('#hoyEntrenas').catch(() => '')) || '').replace(/\s+/g, ' ');
+  revisa('[hoy entrenas] el Inicio del profe dice Reto, lo que buscamos y su jugada', /HOY ENTRENAS · T6/.test(t) && /Reto: 1V1/.test(t) && /Tu jugada: Dos Salidas/.test(t) && /Ver mi sesión/.test(t), t);
+  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-inicio-hoy.png' });
+  await p.close();
+  const q = await abre('Formadores', { gente: [], miFecha: '1988-06-02' });
+  await q.waitForTimeout(400);
+  revisa('[hoy entrenas] sin Formación, el Inicio no la pinta ni la pide', !(await q.$('#hoyEntrenas')) && !(await q.evaluate(() => window.__llamadas.some(x => x.name === 'v2_my_today'))));
+  await q.close();
+}
 await navegador.close(); srv.close();
 let mal = 0;
 for (const r of revisiones) { if (!r.ok) { mal++; console.error(` - ${r.nombre}${r.detalle ? ' :: ' + r.detalle : ''}`); } }

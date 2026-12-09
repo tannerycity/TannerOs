@@ -30,11 +30,11 @@ const revisiones = [], errores = [];
 const revisa = (n, ok, d = '') => revisiones.push({ nombre: n, ok, detalle: d });
 const nav = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
 
-async function abre({ mias = true, escribe = true, guardada = false, porteros = false } = {}) {
+async function abre({ mias = true, escribe = true, guardada = false, porteros = false, formacion = false } = {}) {
   const p = await nav.newPage({ viewport: { width: 390, height: 844 } });
   p.on('pageerror', e => errores.push(`pageerror: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error') errores.push(`console: ${m.text()}`); });
-  await p.addInitScript(({ mias, escribe, guardada, porteros }) => {
+  await p.addInitScript(({ mias, escribe, guardada, porteros, formacion }) => {
     const hoy = new Date(); hoy.setHours(18, 0, 0, 0);
     const nombres = ['Damián López Luna', 'Dario Montalvo Díaz', 'Iker Ramírez', 'Mateo Hernández'];
     let roster = nombres.map((n, i) => ({ player_id: 'p' + i, code: 'Tanner0' + (10 + i), player_name: n,
@@ -43,7 +43,10 @@ async function abre({ mias = true, escribe = true, guardada = false, porteros = 
     window.__llamadas = [];
     const R = {
       v2_my_context: () => [{ organization_id: 'o1', organization_name: 'Tannery City FC', role: 'Formadores', is_owner: false }],
-      v2_my_modules: () => [{ module_code: 'attendance', enabled: true, can_read: true, can_write: escribe }],
+      v2_my_modules: () => [{ module_code: 'attendance', enabled: true, can_read: true, can_write: escribe }, ...(formacion ? [{ module_code: 'formacion', enabled: true, can_read: true, can_write: true }] : [])],
+      v2_my_today: () => ({ sessions: [{ sessionId: 's1', category: 'T10', startsAt: hoy.toISOString(), closure: null, week: { primary: 'uno_v_uno', behavior: 'Que se atrevan a encarar' }, plan: { status: 'ready', challenge: 'uno_v_uno', items: [{ block: 'calentar', taskId: 'tx' }, { block: 'tarea', taskId: 't1' }] } }] }),
+      v2_formation_catalog: () => ({ concepts: [{ kind: 'reto', code: 'uno_v_uno', name: '1V1' }], tasks: [{ id: 't1', name: 'Dos Salidas' }] }),
+      v2_close_session: () => ({ ok: true }),
       v2_attendance_categories: () => [
         { category_id: 'c1', code: 'MBT', name: 'Mini Baby Tanner', active_players: 4, mine: mias },
         { category_id: 'c2', code: 'T10', name: 'T10', active_players: 4, mine: mias },
@@ -64,7 +67,7 @@ async function abre({ mias = true, escribe = true, guardada = false, porteros = 
       rpc: async (n, prm) => { window.__llamadas.push({ n, prm }); return { data: R[n] ? R[n](prm) : null, error: null }; },
       channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {}
     };
-  }, { mias, escribe, guardada, porteros });
+  }, { mias, escribe, guardada, porteros, formacion });
   await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await p.route('**/v2/supabase-client.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export function createClient(){ return window.__fakeSupabase; }' }));
   await p.route('**/v2/photo-cache.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: [
@@ -223,6 +226,28 @@ async function abreLista(p, cat) {
   const d = g?.prm?.records?.find(r => r.player_id === 'p0'), otro = g?.prm?.records?.find(r => r.player_id === 'p2');
   revisa('[porteros] se guarda justificada con la nota "Con porteros", y al otro portero nada raro', d?.status === 'excused' && d?.notes === 'Con porteros' && otro?.status === 'present' && otro?.notes === null, JSON.stringify(g?.prm?.records));
   revisa('[porteros] tras guardar sigue diciendo Con porteros', (await estados(p))[0] === 'Con porteros');
+  await p.close();
+}
+
+// --- Hoy entrenas (h120): qué se entrena y "¿Apareció?" en un toque ---
+{
+  const p = await abre({ formacion: true });
+  await abreLista(p, 'c2');
+  await p.waitForSelector('#rosterHoy .he-card', { timeout: 4000 });
+  const t = (await p.textContent('#rosterHoy')).replace(/\s+/g, ' ');
+  revisa('[hoy entrenas] la lista dice el Reto, lo que buscamos y la jugada', /Reto: 1V1/.test(t) && /Buscamos: Que se atrevan a encarar/.test(t) && /Tu jugada: Dos Salidas/.test(t), t);
+  await p.click('#rosterHoy [data-he-cierre="a_veces"]');
+  await p.waitForFunction(() => document.querySelector('#rosterHoy [data-he-cierre="a_veces"]')?.classList.contains('activa'), null, { timeout: 4000 });
+  const [c] = await llamadas(p, 'v2_close_session');
+  revisa('[hoy entrenas] "¿Apareció?" se guarda en un toque', c?.prm?.session_id === 's1' && c?.prm?.closure === 'a_veces', JSON.stringify(c?.prm || null));
+  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-asistencia-hoy.png' });
+  await p.close();
+}
+{
+  const p = await abre();
+  await abreLista(p, 'c2');
+  await p.waitForTimeout(200);
+  revisa('[hoy entrenas] sin acceso a Formación no sale nada', !(await p.$('#rosterHoy .he-card')));
   await p.close();
 }
 

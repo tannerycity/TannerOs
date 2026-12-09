@@ -147,6 +147,26 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   revisa('[formador] barra de avance: una lista, una armada, una esperando', JSON.stringify(await p.$$eval('.fm-xp i', i => i.map(x => x.className))) === '["ok","lista","gris"]', JSON.stringify(await p.$$eval('.fm-xp i', i => i.map(x => x.className))));
   await cabe(p, 'formador');
   if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-formador.png' });
+  // h119: ayuda (?) arriba y Modo guiado: una pregunta, una lista, avanzar solo.
+  revisa('[ayuda] el héroe ofrece "¿Primera vez?" con el Modo guiado', !!(await p.$('.fm-game [data-guiado]')));
+  await p.click('#fmAyudaBtn');
+  await p.waitForSelector('.fm-faq');
+  const faq = await p.$$eval('.fm-faq summary', s => s.map(x => x.textContent));
+  revisa('[ayuda] "¿Quieres que te ayude?" y Cómo se hace en pasos', /Quieres que te ayude/.test(await p.textContent('.fm-guia-cta')) && faq[0] === '¿Cómo dejo lista mi semana?' && faq.length === 5, JSON.stringify(faq));
+  await p.click('.fm-faq details >> nth=0');
+  revisa('[ayuda] cada pregunta trae 3 pasos numerados', (await p.$$eval('.fm-faq details[open] li', l => l.length)) === 3);
+  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-ayuda.png' });
+  await p.click('#fmHoja [data-guiado]');
+  await p.waitForSelector('.fm-guia-ops');
+  revisa('[guiado] paso 1 de 1: la jugada de la sesión pendiente, la recomendada primero', (await p.textContent('.fm-guia-top span')) === 'PASO 1 DE 1' && /T6/.test(await p.textContent('.fm-guia-eti')) && /Recomendada/.test(await p.textContent('.fm-guia-op >> nth=0')), await p.textContent('.fm-guia-eti'));
+  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-guiado.png' });
+  await p.click('.fm-guia-op >> nth=0');
+  await p.waitForSelector('.fm-guia-fin');
+  revisa('[guiado] al final: ¡Nivel completado! y un solo botón Confirmar mi semana', /Nivel completado/.test(await p.textContent('.fm-guia-fin h3')) && /Confirmar mi semana/.test(await p.textContent('.fm-guia-fin [data-fin]')));
+  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-guiado-fin.png' });
+  await p.click('#fmHoja [data-atras]');
+  revisa('[guiado] Atrás regresa a la pregunta', !!(await p.$('.fm-guia-ops')));
+  await p.click('#fmHoja [data-cerrar]');
   await p.click('.fm-ses3-cab[data-ses="s2"]');
   await p.waitForSelector('#fmHoja:not(.hidden) .fm-reto-card');
   revisa('[sesión] la cabeza de la tarjeta abre la sesión completa', /T6/.test(await p.textContent('#fmHojaTitulo')) && /mié/i.test(await p.textContent('#fmHojaTitulo')), await p.textContent('#fmHojaTitulo'));
@@ -489,6 +509,13 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   revisa('[trazabilidad] la tarjeta dice quién la tocó al último', /Último cambio: Mich/.test(pies[2]), pies[2]);
   await cabe(p, 'dirección');
   if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-direccion.png', fullPage: true });
+  await p.click('.fm-game [data-guiado]');
+  await p.waitForSelector('.fm-guia-ops');
+  revisa('[guiado dirección] paso 1 de 4: Baby, con su mundo sugerido primero', (await p.textContent('.fm-guia-top span')) === 'PASO 1 DE 4' && /Baby/.test(await p.textContent('.fm-guia-eti')) && /Movimiento/.test(await p.textContent('.fm-guia-op >> nth=0')) && /Sugerido/.test(await p.textContent('.fm-guia-op >> nth=0')));
+  for (let k = 0; k < 4; k++) { await p.click('.fm-guia-op >> nth=0'); }
+  await p.waitForSelector('.fm-guia-fin');
+  revisa('[guiado dirección] termina en Publicar semana (3) sin haber guardado nada', /Publicar semana \(3\)/.test(await p.textContent('.fm-guia-fin [data-fin]')) && (await p.textContent('#fmPublicarTodo')).trim() === 'Publicar semana (3)');
+  await p.click('#fmHoja [data-cerrar]');
   // Baby: sus 4 mundos y su guía.
   await p.click('[data-catcard="cb"]');
   await p.waitForSelector('.fm-grid-retos');

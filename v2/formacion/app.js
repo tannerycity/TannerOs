@@ -177,7 +177,7 @@ function pintaSemana() {
   }).join('');
   const segs = cats.map(c => estadoCat(c)[2]);
   const listo = st.n && st.publicadas === st.n;
-  const cta = st.sinPublicar ? `<button type="button" id="fmPublicarTodo" class="fm-play">${ICO.play}<span>Publicar semana (${st.sinPublicar})</span></button>`
+  const cta = st.sinPublicar ? `<button type="button" id="fmPublicarTodo" class="fm-play">${ICO.play}<span>Publicar semana (${st.sinPublicar})</span></button>${LINK_GUIA}`
     : listo ? '' : `<button type="button" class="fm-play" disabled><span>Elige los Retos para publicar</span></button>`;
   return `<section class="fm-game${listo ? ' ganada' : ''}">
       <div class="fm-game-top"><span>SEMANA TANNER · ${esc(rangoSemana(d.weekStart))}</span>${segPlan()}</div>
@@ -351,7 +351,7 @@ function pintaSesiones() {
       <button type="button" class="fm-ses3-cab" data-ses="${esc(s.sessionId)}"><span class="fm-ses-dia">${esc(dia(s.startsAt))}</span>
         <span class="fm-ses-txt"><b>${esc(s.category)}</b><small>${esc(hora(s.startsAt))}–${esc(hora(s.endsAt))}${reto ? ` · ${esc(nombreReto(reto))}` : ''}</small></span>
         <span class="fm-pill ${pill[0]}">${pill[1]}</span></button>
-      ${!lista && !a.lista ? `<p class="fm-ses3-falta">Dirección aún no publica el Reto. Toca la sesión para escribir tu objetivo.</p>`
+      ${!lista && !a.lista ? `<p class="fm-ses3-falta">Dirección aún no publica el Reto. No tienes que hacer nada: te avisamos con la campana.</p>`
         : principales.map(([it, i], k) => jugadaBtn(s, it, i, principales.length > 1 ? `JUGADA ${k + 1}` : 'TU JUGADA', lista)).join('')}
     </article>`;
   };
@@ -372,7 +372,7 @@ function pintaSesiones() {
       <h1>${titulo}</h1><p>${sub}</p>
       ${barraXP(segs)}
       ${r.completa ? '' : chipReloj(d.deadline, `corte ${fecha(d.deadline, { weekday: 'short' }).replace('.', '')} ${hora(d.deadline)}`)}
-      ${confirmables ? `<button type="button" id="fmConfirmarTodo" class="fm-play">${ICO.play}<span>Confirmar mi semana (${confirmables})</span></button>` : ''}
+      ${confirmables ? `<button type="button" id="fmConfirmarTodo" class="fm-play">${ICO.play}<span>Confirmar mi semana (${confirmables})</span></button>${LINK_GUIA}` : ''}
       ${sinReto && !r.completa ? `<p class="fm-game-nota">${sinReto} ${sinReto === 1 ? 'sesión espera' : 'sesiones esperan'} el Reto de Dirección.</p>` : ''}
     </section>
     ${vistaSemana === 'calendario' ? `<div class="fm-cal">${calendario}</div>` : `<div class="fm-lista">${ses.map(tarjeta).join('')}</div>`}
@@ -383,7 +383,7 @@ function pintaSesiones() {
 const BASE = ['calentar', 'llegada', 'jugar'];
 
 // Cambiar una jugada: las 3 recomendadas con su porqué. Un toque y queda.
-function hojaJugada(s, i) {
+function opcionesJugada(s, i) {
   const ses = dataMia.sessions, deCat = ses.filter(x => x.categoryId === s.categoryId).sort((a, b) => String(a.startsAt).localeCompare(String(b.startsAt)));
   const esBaby = esBabyEtapa(s.stage), minutos = (new Date(s.endsAt) - new Date(s.startsAt)) / 60000;
   const bloque = bloquesDeSesion(minutos, esBaby)[i];
@@ -393,6 +393,10 @@ function hojaJugada(s, i) {
   ses.filter(x => x.plan?.status === 'ready').forEach(x => (x.plan.items || []).forEach(it => { if (it.taskId) usos[it.taskId] = (usos[it.taskId] || 0) + 1; }));
   const { opciones, aviso: av } = recomiendaConPorque({ tareas: catalogo.tasks, etapa: s.stage, esBaby, reto: s.week?.primary || s.plan?.challenge, secundario: s.week?.secondary,
     bloque, indiceSesion: deCat.findIndex(x => x.sessionId === s.sessionId), totalSesiones: deCat.length, usos, nombre: nombreReto });
+  return { opciones, av, bloque, actual };
+}
+function hojaJugada(s, i) {
+  const { opciones, av, bloque, actual } = opcionesJugada(s, i);
   abreHoja(`${bloque?.nombre || 'Tu jugada'} · ${dia(s.startsAt)} · ${s.category}`, `<p class="fm-ayuda">Te recomendamos estas ${opciones.length}. Toca una y listo.</p>
     <div class="fm-recos">${opciones.map(({ tarea: t, porque }) => `<button type="button" data-elige-j="${esc(t.id)}" class="${t.id === actual ? 'activa' : ''}" style="${estiloMundo(t.primary, t.bank)}"><b>${esc(t.name)}</b><small>${esc(t.buscamos)}</small><span class="fm-porque">${porque.map(p => `<i>${esc(p)}</i>`).join('')}</span></button>`).join('')}
       ${av ? `<p class="fm-recos-aviso">${esc(av)}</p>` : ''}</div>`,
@@ -824,6 +828,125 @@ function eligeSesion(t, mias) {
   $('fmHoja').onclick = e => { const b = e.target.closest('[data-va]'); if (!b) return; const ses = mias.find(x => x.sessionId === b.dataset.va); cierraHoja(); hojaSesion(ses, t.id); };
 }
 
+/* ---------- Ayuda y Modo guiado (h119) ----------
+   "Que no se puedan confundir." Dos ayudas, siempre a un toque:
+   1) El botón ? de arriba: "¿Quieres que te ayude?" + Cómo se hace, en 3 pasos.
+   2) Modo guiado: una pregunta por pantalla y una lista para escoger. La
+      primera opción es la recomendada; escoger avanza solo, como en un juego.
+   Nada se guarda hasta el último toque (Confirmar / Publicar), igual que en
+   la pantalla normal: el modo guiado sólo cambia cómo se recorre. */
+const LINK_GUIA = '<button type="button" class="fm-guia-link" data-guiado>¿Primera vez? Te llevo paso a paso</button>';
+const AYUDA = {
+  formador: [
+    ['¿Cómo dejo lista mi semana?', ['Abre <b>Mi semana</b> (abajo).', 'Mira tus sesiones: cada una ya trae su jugada.', 'Toca <b>Confirmar mi semana</b>. Listo.'], 'Hazlo antes del corte del domingo. El reloj amarillo te dice cuánto falta.'],
+    ['¿Cómo cambio una jugada?', ['Toca la jugada de color.', 'Escoge una de las 3 recomendadas.', 'Toca <b>Confirmar mi semana</b>.']],
+    ['¿Qué hago el día de la sesión?', ['Abre Formación: arriba sale la tarjeta <b>HOY</b>.', 'Tócala y entra a <b>Modo Cancha</b>.', 'Al terminar responde: ¿Apareció? <b>Sí / A veces / Todavía no</b>.']],
+    ['¿Y si no confirmo a tiempo?', ['TannerOS deja la jugada recomendada.', 'Las familias nunca ven una semana vacía.', 'Pero no cuenta como planeada a tiempo para tu Bono.']],
+    ['¿Qué significa cada etiqueta?', ['<b>Propuesta</b>: la armó TannerOS, falta tu toque.', '<b>Lista</b>: ya la confirmaste.', '<b>Falta el Reto</b>: espera a Dirección; tú no haces nada.']]
+  ],
+  direccion: [
+    ['¿Cómo publico la semana?', ['Abre <b>Planear</b> (abajo).', 'Revisa el Reto de cada categoría: ya viene el que sigue.', 'Toca <b>Publicar semana</b>. Listo.'], 'Si nadie publica, el viernes 22:00 se publica sola la propuesta.'],
+    ['¿Cómo cambio un Reto?', ['Toca la categoría.', 'Toca otro Reto de la lista.', 'Toca <b>Publicar semana</b>.']],
+    ['¿Cómo cambio "Queremos ver"?', ['Toca la categoría.', 'Escribe la frase en <b>Queremos ver en la cancha</b>.', 'Toca <b>Listo</b> y luego <b>Publicar semana</b>.'], 'Cada cambio queda en el Historial: quién y cuándo.'],
+    ['¿Cómo planeo el mes completo?', ['En <b>Planear</b> toca <b>Mes</b>.', 'Cambia el Reto de la semana que quieras.', 'Toca <b>Publicar</b>.']],
+    ['¿Dónde veo quién cambió qué?', ['Toca la categoría.', 'Abre <b>Historial</b>.', 'Ahí está cada cambio con nombre y fecha.']]
+  ]
+};
+function botonAyuda() {
+  if ($('fmAyudaBtn')) return;
+  const top = document.querySelector('.tos-top-right'); if (!top) return;
+  top.insertAdjacentHTML('afterbegin', '<button type="button" id="fmAyudaBtn" class="fm-ayuda-btn" aria-label="Ayuda: cómo se hace">?</button>');
+  $('fmAyudaBtn').addEventListener('click', hojaAyuda);
+}
+function hojaAyuda() {
+  const lista = esDireccion ? [...AYUDA.direccion, ...AYUDA.formador.slice(0, 3)] : AYUDA.formador;
+  abreHoja('Ayuda', `<section class="fm-guia-cta"><b>¿Quieres que te ayude?</b><p>Te llevo paso a paso. Tú sólo escoges de una lista.</p>
+      <button type="button" class="fm-play" data-guiado>${ICO.play}<span>Modo guiado</span></button></section>
+    <p class="fm-paso-eti">CÓMO SE HACE</p>
+    <div class="fm-faq">${lista.map(([q, pasos, nota]) => `<details><summary>${esc(q)}</summary><ol>${pasos.map(x => `<li><span>${x}</span></li>`).join('')}</ol>${nota ? `<p class="fm-faq-nota">${esc(nota)}</p>` : ''}</details>`).join('')}</div>`,
+    '<button type="button" class="secondary" data-practica-ayuda>Practicar 1 minuto (no se guarda nada)</button>');
+  $('fmHoja').onclick = e => {
+    if (e.target.closest('[data-guiado]')) { cierraHoja(); modoGuiado(); return; }
+    if (e.target.closest('[data-practica-ayuda]')) { cierraHoja(); practica(); }
+  };
+}
+// Un paso por pantalla: arriba el avance, en medio la pregunta, abajo la lista.
+function asistente(pasos, final) {
+  let k = 0;
+  const n = pasos.length;
+  const muestra = () => {
+    if (k >= n) { final(() => { k = n - 1; muestra(); }); return; }
+    const p = pasos[k]();
+    abreHoja('Modo guiado', `<div class="fm-guia-top"><span>PASO ${k + 1} DE ${n}</span>${barraXP(pasos.map((_, j) => j < k ? 'ok' : j === k ? 'lista' : 'gris'))}</div>
+      <p class="fm-guia-eti">${esc(p.eti)}</p><h3 class="fm-guia-preg">${esc(p.pregunta)}</h3>
+      <div class="fm-guia-ops">${p.opciones.map((o, j) => `<button type="button" class="fm-guia-op${o.actual ? ' activa' : ''}" data-op="${j}"${o.estilo ? ` style="${o.estilo}"` : ''}>${o.ico || ''}<span><b>${esc(o.nombre)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span>${o.reco ? `<i class="fm-guia-reco">★ ${esc(o.reco)}</i>` : ''}</button>`).join('')}</div>`,
+      k ? '<button type="button" class="secondary" data-atras>‹ Atrás</button>' : '');
+    $('fmHoja').onclick = e => {
+      const b = e.target.closest('[data-op]');
+      if (b) { p.opciones[+b.dataset.op].elige(); k++; muestra(); return; }
+      if (e.target.closest('[data-atras]')) { k = Math.max(0, k - 1); muestra(); }
+    };
+  };
+  muestra();
+}
+function finGuia({ titulo, sub, boton, accion, atras }) {
+  abreHoja('Modo guiado', `<div class="fm-guia-fin">${ICO.copa}<h3>${esc(titulo)}</h3><p>${esc(sub)}</p>
+    ${boton ? `<button type="button" class="fm-play" data-fin>${ICO.play}<span>${esc(boton)}</span></button>` : ''}</div>`,
+    atras ? '<button type="button" class="secondary" data-atras>‹ Atrás</button>' : '<button type="button" class="secondary" data-cerrar>Cerrar</button>');
+  $('fmHoja').onclick = e => {
+    if (e.target.closest('[data-fin]')) { cierraHoja(); pinta(); accion(); return; }
+    if (atras && e.target.closest('[data-atras]')) atras();
+  };
+}
+function modoGuiado() {
+  if (esDireccion && tab !== 'sesiones') { tab = 'semana'; modoMes = false; pinta(); guiaDireccion(); return; }
+  if (tab !== 'sesiones') { tab = 'sesiones'; pinta(); }
+  guiaFormador();
+}
+function guiaFormador() {
+  const a = armadaActual();
+  const ses = (dataMia?.sessions || []).filter(s => s.plan?.status !== 'ready' && a[s.sessionId]?.lista);
+  if (!ses.length) {
+    const todas = (dataMia?.sessions || []).length && (dataMia.sessions).every(s => s.plan?.status === 'ready');
+    finGuia(todas ? { titulo: '¡Tu semana ya está lista!', sub: 'No tienes que hacer nada. Nos vemos en la cancha.' }
+      : { titulo: 'Por ahora no hay nada que hacer', sub: 'Dirección aún no publica el Reto. Te avisamos con la campana.' });
+    return;
+  }
+  const pasos = ses.flatMap(s => { const pr = a[s.sessionId].items.map((it, i) => [it, i]).filter(([it]) => it.principal); return pr.map(([, i], q) => () => {
+    const { opciones } = opcionesJugada(s, i);
+    const actual = armadaActual()[s.sessionId]?.items[i]?.taskId;
+    const reto = s.week?.primary || s.plan?.challenge;
+    return {
+      eti: `${dia(s.startsAt)} · ${s.category} · ${hora(s.startsAt)}${reto ? ` · ${nombreReto(reto)}` : ''}`,
+      pregunta: pr.length > 1 ? `¿Qué jugada ${q + 1} de ${pr.length} hacemos?` : '¿Qué jugada hacemos?',
+      opciones: opciones.map(({ tarea: t }, j) => ({ nombre: t.name, sub: t.buscamos, estilo: estiloMundo(t.primary, t.bank), ico: iconoMundo(t.primary), actual: t.id === actual, reco: j === 0 ? 'Recomendada' : '',
+        elige: () => { elecciones[s.sessionId] = { ...(elecciones[s.sessionId] || {}), [i]: t.id }; } }))
+    };
+  }); });
+  asistente(pasos, atras => finGuia({ titulo: '¡Nivel completado!', sub: `Escogiste ${pasos.length} ${pasos.length === 1 ? 'jugada' : 'jugadas'}. Un toque más y tu semana queda lista.`, boton: 'Confirmar mi semana',
+    accion: () => { const b = $('fmConfirmarTodo'); if (b) confirmarSemana(b); }, atras }));
+}
+function guiaDireccion() {
+  const cats = dataDir?.categories || [];
+  if (!cats.length) { finGuia({ titulo: 'Sin categorías esa semana', sub: 'Ninguna categoría tiene horario esa semana.' }); return; }
+  const pasos = cats.map(c => () => {
+    const baby = !c.usesChallenges, kind = baby ? 'mundo_baby' : 'reto', actual = semanaDe(c)?.primary;
+    const ops = catalogo.concepts.filter(x => x.kind === kind).sort((x, y) => (y.code === actual) - (x.code === actual));
+    return {
+      eti: `${c.category} · ${rangoSemana(dataDir.weekStart)}`,
+      pregunta: `¿Qué ${baby ? 'mundo' : 'Reto'} entrenamos esta semana?`,
+      opciones: ops.map(o => ({ nombre: o.name, sub: `Queremos ver: ${conductaDe(o)}`, estilo: estiloMundo(o.code, baby ? 'baby' : 'tanner'), ico: iconoMundo(o.code), actual: o.code === actual, reco: o.code === actual ? 'Sugerido' : '',
+        elige: () => { if (o.code !== actual) borrador[c.categoryId] = { primary: o.code, secondary: '', behavior: conductaDe(o) }; } }))
+    };
+  });
+  asistente(pasos, atras => {
+    const st = pasosDeSemana(cats, borrador);
+    finGuia(st.sinPublicar
+      ? { titulo: '¡Nivel completado!', sub: `${cats.length} ${cats.length === 1 ? 'categoría revisada' : 'categorías revisadas'}. Publica y tus Formadores la ven.`, boton: `Publicar semana (${st.sinPublicar})`, accion: () => publica($('fmPublicarTodo')), atras }
+      : { titulo: '¡Semana ya publicada!', sub: 'No hay cambios por publicar.', atras });
+  });
+}
+
 /* ---------- Hoja inferior ---------- */
 function abreHoja(titulo, cuerpo, pie) { $('fmHojaTitulo').textContent = titulo; $('fmHojaCuerpo').innerHTML = cuerpo; $('fmHojaPie').innerHTML = pie || ''; $('fmHoja').classList.remove('hidden'); document.body.classList.add('fm-sin-scroll'); }
 function cierraHoja() { $('fmHoja').onclick = null; $('fmHoja').classList.remove('fm-hoja-practica'); clearInterval(reloj); try { wakeLock?.release(); } catch {} wakeLock = null; $('fmHoja').classList.remove('fm-cancha'); $('fmHoja').classList.add('hidden'); $('fmHojaCuerpo').onclick = null; document.body.classList.remove('fm-sin-scroll'); }
@@ -867,6 +990,7 @@ $('fmVista').addEventListener('click', e => {
   const ses = e.target.closest('[data-ses]'); if (ses) { hojaSesion(dataMia.sessions.find(s => s.sessionId === ses.dataset.ses)); return; }
   const vi = e.target.closest('[data-vista]'); if (vi) { vistaSemana = vi.dataset.vista; try { localStorage.setItem('tos:fm:vista', vistaSemana); } catch {} pinta(); return; }
   if (e.target.closest('[data-practica]')) { practica(); return; }
+  if (e.target.closest('[data-guiado]')) { modoGuiado(); return; }
   const bn = e.target.closest('[data-banco]'); if (bn) { album.banco = bn.dataset.banco; album.mundo = ''; album.nivel = 0; pinta(); return; }
   const mu = e.target.closest('[data-mundo]'); if (mu) { album.mundo = mu.dataset.mundo; pinta(); return; }
   const ni = e.target.closest('[data-nivel]'); if (ni) { album.nivel = +ni.dataset.nivel; pinta(); return; }
@@ -916,6 +1040,7 @@ async function carga() {
 }
 
 catalogo = await rpc('v2_formation_catalog', { organization_id: org }).catch(() => ({ concepts: [], tasks: [] }));
+botonAyuda();
 await carga();
 // Si todas sus sesiones son de Baby, el Álbum abre en Baby.
 if ((dataMia?.sessions || []).length && dataMia.sessions.every(x => esBabyEtapa(x.stage))) album.banco = 'baby';

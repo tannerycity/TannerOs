@@ -21,14 +21,14 @@ const FUERA = new Set(['.git', 'node_modules', 'vendor', 'dist', 'docs', 'script
 // usar var(--tos-*) y quitarla de aquí. La meta es una lista vacía.
 const PALETAS_PENDIENTES = new Set([
   'agenda/styles.css', 'centro-tanner/styles.css', 'costos/styles.css', 'demo/styles.css',
-  'encuesta/styles.css', 'pagar/styles.css', 'pedido/tienda.css', 'polish.css',
+  'encuesta/styles.css', 'pagar/styles.css', 'pedido/tienda.css',
   'precios/estilos.css', 'public-form.css', 'trabaja/styles.css', 'v2/admin/club/styles.css',
   'v2/admin/clubes/styles.css', 'v2/asistencia/styles.css', 'v2/becas/styles.css', 'v2/calendario/styles.css',
   'v2/candidatos/styles.css', 'v2/credencial/styles.css', 'v2/encuestas/styles.css', 'v2/entrada.css',
   'v2/estacionamiento/styles.css', 'v2/familias/styles.css', 'v2/invitaciones/styles.css', 'v2/live/styles.css',
   'v2/mensajes/styles.css', 'v2/metricas/styles.css', 'v2/partidos/styles.css', 'v2/pedidos/entrega.css',
   'v2/pedidos/tienda.css', 'v2/programas/styles.css', 'v2/qa/styles.css', 'v2/shell.css',
-  'v2/styles.css', 'v2/taquilla/styles.css', 'v2/utileria/styles.css', 'v2/visorias/styles.css',
+  'v2/taquilla/styles.css', 'v2/utileria/styles.css', 'v2/visorias/styles.css',
   'v2/vitrina.css', 'visoria/styles.css',
 ]);
 // Hojas que aún declaran @font-face. Migrar = borrar el bloque y cargar /fonts.css.
@@ -40,7 +40,7 @@ const LETRAS_PENDIENTES = new Set([
   'welcome-card.css',
 ]);
 // #hex sueltos en todas las hojas (fuera de tokens.css). Sólo baja.
-const MAX_HEX_SUELTOS = 8225;
+const MAX_HEX_SUELTOS = 8207;
 
 function hojas(dir = '.', fuera = []) {
   for (const n of fs.readdirSync(dir)) {

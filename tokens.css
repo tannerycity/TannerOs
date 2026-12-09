@@ -10,14 +10,20 @@
  *   3. ALIAS     · los nombres viejos (--ink, --tc-*, --fam-*, --oro…) apuntan
  *                  aquí para no romper nada. Se borran módulo por módulo.
  *
- * Valores marcados [DECIDIR] esperan visto bueno de Presidencia; los demás
- * son los que ya ganaron por uso (conteo en el documento).
+ * Valores aprobados por Presidencia el 09/12/2026 tras revisión de contraste
+ * (WCAG 2.2 AA y APCA) y daltonismo: docs/SISTEMA_DE_DISENO.md §4.
+ * Reglas de uso que salen de esa revisión:
+ *   - El oro NUNCA es texto sobre claro (2.2:1). Para eso: --tos-oro-tinta.
+ *   - Texto en petróleo: --tos-acento-texto (el petróleo puro es para rellenos).
+ *   - --tos-texto-tenue sólo para deshabilitado o decoración, no para leer.
+ *   - Un estado (ok/aviso/peligro) nunca se dice sólo con color: siempre
+ *     ícono o palabra (aviso y peligro se ven iguales con deuteranopía).
  */
 
 :root{
   /* ================= 1. MARCA (white-label) ================= */
-  --tos-marca-primario:#0b2a33;   /* azul noche del club · texto fuerte y botón principal [DECIDIR] */
-  --tos-marca-secundario:#087d8e; /* petróleo · acciones, enlaces, activo            [DECIDIR] */
+  --tos-marca-primario:#0b2a33;   /* azul noche del club · texto fuerte y botón principal · 15:1 */
+  --tos-marca-secundario:#087d8e; /* petróleo · rellenos y activo · blanco encima 4.8:1 */
   --tos-marca-acento:#c6ac5c;     /* oro del escudo (brand/crest-gold.png ≈ #c8a860) */
   --tos-marca-fondo:#f7f9f8;      /* fondo de la app                                  */
 
@@ -27,16 +33,18 @@
   --tos-tinta:var(--tos-marca-primario);
   --tos-tinta-2:#123a43;
   --tos-texto:#10252b;
-  --tos-texto-suave:#6b7c80;
-  --tos-texto-tenue:#8a969b;
+  --tos-texto-suave:#5f7076;      /* 4.6:1 aun sobre fondo-2 (el #6b7c80 daba 3.9) */
+  --tos-texto-tenue:#8a969b;      /* 3:1 · sólo deshabilitado o decoración */
   --tos-fondo:var(--tos-marca-fondo);
   --tos-fondo-2:#eef2f1;          /* bloques y renglones alternos */
   --tos-tarjeta:#ffffff;
   --tos-linea:#dfe7e5;
   --tos-linea-fuerte:#cedbd8;
+  --tos-linea-control:#7f8c91;    /* borde de campos y casillas: 3:1 (WCAG 1.4.11) */
 
   /* Marca derivada */
   --tos-acento:var(--tos-marca-secundario);
+  --tos-acento-texto:color-mix(in srgb,var(--tos-marca-secundario) 82%,#000); /* enlaces: 6.5:1 */
   --tos-acento-suave:color-mix(in srgb,var(--tos-marca-secundario) 10%,#fff);
   --tos-oro:var(--tos-marca-acento);
   --tos-oro-claro:#e2c977;
@@ -49,10 +57,10 @@
   --tos-aviso:#8a6410;   --tos-aviso-suave:#fdf2dc;
   --tos-peligro:#bd2e22; --tos-peligro-suave:#fdecea;
   --tos-info:var(--tos-acento); --tos-info-suave:#e3f1f3;
-  --tos-whatsapp:#25d366;
+  --tos-whatsapp:#25d366; --tos-whatsapp-texto:var(--tos-noche); /* blanco encima da 2:1 */
 
   /* Letra */
-  --tos-font-texto:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,sans-serif; /* [DECIDIR] sistema vs Inter */
+  --tos-font-texto:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,sans-serif; /* estilo Apple */
   --tos-font-titulo:'Barlow Condensed','Arial Narrow',sans-serif;
   --tos-font-cartel:'Anton',Impact,'Arial Black',sans-serif;
   --tos-font-mono:ui-monospace,SFMono-Regular,Menlo,monospace;
@@ -75,7 +83,7 @@
 
   /* ================= 3. ALIAS (nombres viejos → fuente única) ================= */
   /* Sistema "TannerOS clásico" (v2/styles.css, public-form.css) */
-  --ink:var(--tos-noche); --teal:var(--tos-acento); --gold:var(--tos-oro);
+  --ink:var(--tos-noche); --teal:var(--tos-acento-texto); --gold:var(--tos-oro);
   --line:var(--tos-linea); --muted:var(--tos-texto-suave); --card:var(--tos-tarjeta);
   /* Sistema "shell / estilo Apple" (v2/shell.css, polish.css) */
   --tos-ink:var(--tos-tinta); --tos-ink-deep:var(--tos-tinta-2); --tos-teal:var(--tos-acento);

@@ -71,7 +71,7 @@ Era cierto. Además había 35 paletas de módulo encima de esos tres.
 | Fase | Qué | Riesgo visual | Estado |
 |---|---|---|---|
 | **0** | Crear `tokens.css`, `fonts.css`, la barrera y este documento | Ninguno (aún no se cargan) | ✅ Hecho |
-| **1** | Cargar `/fonts.css` + `/tokens.css` **primero** en todas las páginas. Quitar el `:root` de `polish.css` y de `v2/styles.css` (los alias toman su lugar) | Bajo: el shell queda en `#0b2a33` / `#087d8e` / `#c6ac5c` | Pendiente de visto bueno |
+| **1** | Cargar `/fonts.css` + `/tokens.css` **primero** en todas las páginas (72). Quitar el `:root` de `polish.css` y de `v2/styles.css` (los alias toman su lugar) | Bajo: en pantallas con sesión manda la marca guardada en la base (ver §4.4) | ✅ Hecho |
 | **2** | `branding.js` escribe sólo las 4 variables de marca, y la marca blanca llega a todo | Ninguno para Tannery; corrige otros clubes | Pendiente |
 | **3** | Migrar módulo por módulo, de mayor a menor peso: Jugadores (115 KB), Taquilla, Familias, Tienda, Formación, Patrocinadores… Cada PR cambia `#hex` → `var(--tos-*)`, borra su paleta y baja el tope de la barrera | Bajo, con captura antes/después por módulo | Pendiente |
 | **4** | Borrar alias y nombres de letra viejos cuando tengan 0 usos | Ninguno | Pendiente |
@@ -83,3 +83,56 @@ Era cierto. Además había 35 paletas de módulo encima de esos tres.
 - [ ] Capturas antes/después en 390 px y 1280 px
 - [ ] Se probó con la marca de un club demo (Mi Club FC) y los colores cambian en el módulo
 - [ ] `node scripts/qa-static.mjs` en verde
+
+---
+
+## 4. Revisión de color: ¿sirven al ojo humano? (09/12/2026)
+
+Criterios: **WCAG 2.2 AA** (texto ≥ 4.5:1; texto grande y bordes de controles ≥ 3:1), **APCA** (Lc ≥ 75 para texto de lectura, ≥ 60 para texto de contenido y ≥ 45 para títulos grandes) y simulación de **daltonismo** (Machado 2009, distancia ΔE). Es lo mismo que piden Apple (Human Interface Guidelines) y Material para apps.
+
+### 4.1 Lo que pasa sin cambios
+
+| Par | WCAG | APCA Lc | Uso |
+|---|---|---|---|
+| Tinta `#0b2a33` sobre fondo / blanco | 14.3 / 15.1 | 98 / 102 | Texto principal |
+| Blanco sobre botón tinta | 15.1 | 105 | Botón principal |
+| Blanco sobre petróleo `#087d8e` | 4.8 | 79 | Botón secundario |
+| Oro `#c6ac5c` sobre noche `#07191e` | 8.1 | 57 | Oro sobre oscuro (títulos, escudo) |
+| Noche sobre botón oro | 8.1 | 59 | Botón dorado |
+| Oro tinta `#745f22` sobre blanco / crema | 6.2 / 5.5 | 81 / 73 | Oro en texto sobre claro |
+| OK / Aviso / Peligro sobre su fondo suave | 6.0 / 4.8 / 5.1 | 76 / 69 / 69 | Etiquetas de estado |
+
+### 4.2 Lo que fallaba y cómo quedó
+
+| Problema | Antes | Corrección en `tokens.css` | Después |
+|---|---|---|---|
+| Texto suave en bloques grises | `#6b7c80`: 3.9:1 | `--tos-texto-suave: #5f7076` (ya tenía 109 usos) | 4.6:1 |
+| Enlaces en petróleo sobre gris | 4.3:1 | `--tos-acento-texto` (petróleo 18% más oscuro) | 6.5:1 (5.8 sobre gris) |
+| Bordes de campos de formulario | `#dfe7e5`: 1.3:1 (no se ve dónde escribir) | `--tos-linea-control: #7f8c91` | 3.5:1 |
+| Oro como texto sobre claro | 2.2:1 | Regla: nunca; usar `--tos-oro-tinta` | 6.2:1 |
+| Texto blanco en botón de WhatsApp | 2.0:1 | `--tos-whatsapp-texto` = noche | 9.1:1 |
+| Texto tenue `#8a969b` | 3.0:1 | Sólo para deshabilitado o decoración (WCAG lo exime) | n/a |
+
+### 4.3 Daltonismo (1 de cada 12 hombres)
+
+| Par | Normal | Deuteranopía | Protanopía | Veredicto |
+|---|---|---|---|---|
+| Petróleo vs oro | 69 | 69 | 62 | ✅ La pareja de marca se distingue siempre |
+| Tinta vs petróleo | 37 | 33 | 35 | ✅ |
+| OK vs peligro | 93 | 30 | **9** | ⚠️ Con protanopía casi se confunden |
+| Aviso vs peligro | 48 | **1.5** | 21 | ❌ Con deuteranopía se ven idénticos |
+
+**Regla (WCAG 1.4.1):** un estado nunca se comunica sólo con color. Siempre lleva ícono o palabra: "Pagado ✓", "Atrasado ⚠", "Vence hoy". No se cambian los colores, porque rojo, verde y ámbar son la convención que todo mundo entiende; lo que se exige es la redundancia.
+
+### 4.4 Hallazgo: hay una cuarta fuente de color, en la base de datos
+
+En las pantallas con sesión, `v2/branding.js` escribe encima los colores guardados en `organizations.branding`, y esos ganan sobre cualquier CSS. Hoy Tannery City FC tiene guardado:
+
+| Rol | En la base | Evaluación |
+|---|---|---|
+| Primario | `#184159` | Es el azul del escudo oficial (`crest-navy.png` ≈ `#184058`); 10.8:1 con blanco ✅ |
+| Secundario | `#247C8F` | 4.8:1 con blanco ✅; 4.3:1 sobre la crema `#F5F3EB` (justo) |
+| Acento | `#9A9169` | ❌ Oro apagado: no es el del escudo; 3.4:1 sobre el primario |
+| Fondo | `#F5F3EB` | Crema, distinto del `#f7f9f8` del CSS |
+
+Además, `branding.js` y la migración de marca blanca traen su propio valor por omisión (`#012A3A`). La fase 2 debe dejar **una** fuente: la marca guardada en la base alimenta sólo las 4 variables `--tos-marca-*`, y la base de Tannery se actualiza a los valores aprobados.

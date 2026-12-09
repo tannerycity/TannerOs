@@ -1,5 +1,5 @@
 /* Lenguaje visual compartido: directo, calmado y fácil de tocar. */
-:root{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif!important;--ink:#173d4c;--teal:#17677a;--gold:#a78e49;--line:#e3e4e1;--muted:#6f777b;--card:#fff;--tos-gold:#a78e49;--tos-bg:#f6f6f4;--tos-line:#e3e4e1;--tos-muted:#6f777b;color:#17262c;background:#f6f6f4}
+:root{font-family:var(--tos-font-texto)!important;color:var(--tos-texto);background:var(--tos-fondo)}
 body,body.tos-body{background:#f6f6f4;color:#17262c}
 .eyebrow{letter-spacing:.035em!important;text-transform:none!important;color:#647378;font-weight:600!important}
 .hero,.tos-welcome{background:#fff!important;color:#17262c!important;border:1px solid var(--line)!important;box-shadow:0 7px 24px rgba(23,61,76,.04)!important;padding:26px!important;border-radius:22px!important}
@@ -72,7 +72,7 @@ html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 /* --- Movimiento ---
    Curva de desaceleración tipo Apple: arranca rápido y asienta suave.
    'ease' (el default) es simétrico y se siente lento y blando. */
-:root{--tos-ease-out:cubic-bezier(.22,1,.36,1)}
+
 :where(button,a,input,select,textarea,.kpi-card,.tos-nav-item,.prospect-row,.player-row,.tos-quick-action,.tos-hub-card,.tos-list-row){transition-timing-function:var(--tos-ease-out)}
 :where(button,.kpi-card,.tos-nav-item,.prospect-row,.player-row,.tos-quick-action,.tos-hub-card):active{transform:scale(.978);transition-duration:.09s}
 

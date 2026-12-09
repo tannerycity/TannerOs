@@ -93,23 +93,21 @@ const PW = { image_consent: { status: 'sin_preguntar' }, consents: [
   { code: 'reglamento', title: 'Reglamento', body: 'T', required: true, accepted_at: '2026-10-01', outdated: true },
   { code: 'visorias', title: 'Términos para visorías', body: 'T', required: false, accepted_at: null },
   { code: 'uso_de_imagen', title: 'Imagen', required: false, accepted_at: null }] };
-prueba('misiones: papeles uno por uno, luego fotos, documentos y el pago al final', () => {
+prueba('pasos: papeles uno por uno, luego fotos y documentos; el pago NO entra (P0)', () => {
   const m = misionesDe([P1, P2], { p1: { summary: { balance: 0 }, documents: [{ type: 'curp', received: false }] }, p2: { summary: { balance: 300 } } }, { p1: PW, p2: {} });
-  assert.deepEqual(m.map(x => x.tipo + (x.code ? ':' + x.code : '')), ['firma:privacidad', 'firma:reglamento', 'firma:visorias', 'fotos', 'docs', 'pago']);
+  assert.deepEqual(m.map(x => x.tipo + (x.code ? ':' + x.code : '')), ['firma:privacidad', 'firma:reglamento', 'firma:visorias', 'fotos', 'docs']);
   assert.equal(m[1].actualizado, true); assert.equal(m[2].opcional, true);
-  assert.equal(m.at(-1).monto, 300);
 });
 prueba('misiones: sin pendientes no hay misiones', () => {
   assert.deepEqual(misionesDe([P1], { p1: { summary: { balance: 0 } } }, { p1: { image_consent: { status: 'autoriza' } } }), []);
 });
-prueba('temporada: cuenta logros, puntos y rango', () => {
+prueba('expediente: cuenta trámites, sin puntos ni rangos (P0)', () => {
   const t = temporadaDe([P1], { p1: { summary: { balance: 0 }, documents: [{ type: 'curp', received: true }] } }, { p1: PW });
-  // privacidad(no) + reglamento(actualizado: sigue contando, no baja) + fotos(no) + curp(sí) = 2 de 4; el saldo no cuenta
-  assert.deepEqual([t.hechos, t.total, t.pct, t.xp, t.rango, t.siguiente], [2, 4, 50, 100, 'Titular', 'Capitán']);
+  // privacidad(no) + reglamento(actualizado: sigue contando) + fotos(no) + curp(sí) = 2 de 4; el saldo no cuenta
+  assert.deepEqual([t.hechos, t.total, t.pct, t.completo], [2, 4, 50, false]);
+  assert.equal('xp' in t || 'rango' in t, false, 'sin puntos ni rangos');
   const debe = temporadaDe([P1], { p1: { summary: { balance: 5000 }, documents: [{ type: 'curp', received: true }] } }, { p1: { image_consent: { status: 'autoriza' } } });
-  assert.equal(debe.rango, 'Leyenda', 'deber dinero no baja la insignia');
-  const todo = temporadaDe([P1], { p1: { summary: { balance: 0 } } }, { p1: { image_consent: { status: 'no_autoriza' }, consents: [{ code: 'r', required: true, accepted_at: '2026-10-01' }] } });
-  assert.equal(todo.rango, 'Leyenda'); assert.equal(todo.pct, 100); assert.equal(todo.siguiente, null);
+  assert.equal(debe.completo, true, 'deber dinero no cuenta en el expediente');
 });
 
 /* Guía Tanner (08/12/2026): tiempo en el club, beca y el juego del Jugador 12. */
@@ -140,12 +138,12 @@ prueba('Jugador 12: cada situación tiene 3 opciones, una correcta y su regla', 
   assert.equal(resultadoProtocolo(2, 7).perfecto, false);
 });
 
-prueba('leer con el niño: el Código del Jugador va al final de los papeles, antes del pago', () => {
+prueba('leer con el niño: el Código del Jugador va al final de los papeles', () => {
   const pw = { image_consent: { status: 'sin_preguntar' }, consents: [
     { code: 'codigo_jugador', title: 'Código del Jugador Tanner', body: 'Versión para el niño (60 segundos): «Soy Tanner.»', required: true, accepted_at: null },
     { code: 'reglamento', title: 'Reglamento', body: 'T', required: true, accepted_at: null }] };
   const m = misionesDe([P1, P2], { p1: { summary: { balance: 100 } }, p2: {} }, { p1: pw, p2: { consents: [{ code: 'privacidad', title: 'P', required: true, accepted_at: null }] } });
-  assert.deepEqual(m.map(x => x.tipo + (x.code ? ':' + x.code : '')), ['firma:reglamento', 'fotos', 'firma:privacidad', 'firma:codigo_jugador', 'pago']);
+  assert.deepEqual(m.map(x => x.tipo + (x.code ? ':' + x.code : '')), ['firma:reglamento', 'fotos', 'firma:privacidad', 'firma:codigo_jugador']);
   assert.equal(m[3].conTanner, true); assert.equal(m[3].paraNino, 'Soy Tanner.');
   assert.equal(versionParaNino('sin versión'), null);
 });
@@ -214,4 +212,4 @@ prueba('gafete: vigente solo pagado o de cortesía, QR a la verificación y la v
 });
 
 if (fallos) { console.error(`Inicio familias QA FAILED · ${fallos} de ${corridas}`); process.exit(1); }
-console.log(`Inicio familias QA OK · ${corridas} casos: pendientes, lo próximo, cuándo es, saludo, avisos sin leer, mi pedido, la temporada (misiones y rango) la Guía Tanner, las métricas y el ADN Tanner`);
+console.log(`Inicio familias QA OK · ${corridas} casos: pendientes, lo próximo, cuándo es, saludo, avisos sin leer, mi pedido, el expediente (pasos, sin puntos) la Guía Tanner, las métricas y el ADN Tanner`);

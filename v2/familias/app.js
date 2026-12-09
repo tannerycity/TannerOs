@@ -1,5 +1,5 @@
 import {supabase,rpc,money,$,PUSH_PUBLIC_KEY,urlBase64ToUint8Array} from '/v2/shell.js';
-import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto, misionesDe, temporadaDe, XP_POR_LOGRO, LEER_CON_TANNER, versionParaNino } from '/v2/familias/inicio.js';
+import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto, misionesDe, temporadaDe, LEER_CON_TANNER, versionParaNino } from '/v2/familias/inicio.js';
 import { instalaDelClub } from '/v2/vocabulario.js';
 import { formaDe, rachaDe, suFuerte, tonoAsistencia, arcoDe, acentoDe } from '/v2/familias/metricas.js';
 import { proximaVentana, textoVentana } from '/v2/live/live.js';
@@ -188,12 +188,13 @@ const conceptoPropio=m=>{
 };
 const nombreDe=p=>[p?.first_name,p?.last_name].filter(Boolean).join(' ')||'mi Tanner';
 
-/* Insignia de familia (08/12/2026): chiquita, en la credencial y en Inicio.
-   Es de la FAMILIA ("Familia Capitán"), no del niño: a él no se le califica. */
+/* Sello del expediente (P0 09/12/2026): ya no hay rangos por trámites. Sólo
+   cuando el expediente está completo sale un sello discreto "Expediente al día". */
 function insigniaDe(p,chica){
   if(!p||!state.paperwork[p.id]||!state.statements[p.id])return '';
   const t=temporadaDe([p],state.statements,state.paperwork);
-  return `<span class="fam-insignia${chica?' chica':''}" data-rango="${esc(t.rango)}" title="Insignia ilustrativa del juego de familia: ${t.hechos} de ${t.total} trámites. No evalúa al jugador."><i aria-hidden="true"></i>Familia ${esc(t.rango)}</span>`;
+  if(!t.completo)return '';
+  return `<span class="fam-insignia${chica?' chica':''}" data-listo="1" title="${t.hechos} de ${t.total} trámites"><i aria-hidden="true"></i>Expediente al día</span>`;
 }
 function playerProfileBlock(p){
   const name=[p.first_name,p.last_name].filter(Boolean).join(' ')||'Tanner';
@@ -663,7 +664,7 @@ async function renderCuenta(){
   else if(sub==='tramites')cuerpo=`${lanzaMisionBlock(p)}${docsBlock(st)}${imagenBlock(pw)}${consentsBlock(pw)}${benefitBlock(pw,state.scholarships[p.id])}${accesoBlock()}`;
   else cuerpo=`${balanceBlock(st,linea)}${acuerdoBlock(state.acuerdos[p.id])}${saldo>0.004||pedidosPorPagar?comoPagarBlock(p,saldo,linea):''}${monthsBlock(st)}${puntualidadBlock(state.puntualidad[p.id])}`;
   $('famBody').innerHTML=seg+cuerpo;
-  $('famBody').querySelector('[data-jugar-tanner]')?.addEventListener('click',()=>abreMisiones(misionesDe([p],{[p.id]:st},{[p.id]:pw}).filter(m=>m.tipo!=='pago')));
+  $('famBody').querySelector('[data-jugar-tanner]')?.addEventListener('click',()=>abreMisiones(misionesDe([p],{[p.id]:st},{[p.id]:pw})));
   $('famBody').querySelectorAll('[data-cuenta]').forEach(b=>b.addEventListener('click',()=>{state.cuentaSub=b.dataset.cuenta;renderCuenta();}));
   $('famBody').querySelector('[data-ir-pagar]')?.addEventListener('click',e=>{e.preventDefault();document.getElementById('famComoPagar')?.scrollIntoView({behavior:'smooth',block:'start'});});
   cableaTramites(p);cableaAcceso();cableaComoPagar(p);cableaAcuerdo(p);
@@ -1644,36 +1645,26 @@ function llegaDeUnAviso(body){
     destino.classList.add('fam-resalta');setTimeout(()=>destino.classList.remove('fam-resalta'),1800);});
 }
 
-/* ---------- Temporada Tanner: los trámites como videojuego (08/12/2026) ----------
-   "Que fuera aún más fácil y no viniera hasta el final… estilo videojuego."
-   Arriba en Inicio: el rango de la familia, sus puntos y UN botón: Jugar.
-   El modo misión pasa por todo lo pendiente, una pantalla por misión y un
-   toque cada una (leer y aceptar, contestar las fotos, mandar documentos y,
-   al final, el pago). Cada misión cumplida suma puntos y al terminar se
-   celebra con su rango nuevo. */
-const AVISO_JUEGO='Es un juego de familia para completar el expediente de tu Tanner. Los rangos (Cantera, Titular, Capitán y Leyenda) son ilustrativos: sólo cuentan los trámites hechos y no dicen nada de cómo juega tu hijo. Lo que debas no cuenta y el rango nunca baja.';
-function queEsElJuego(){
-  return `<details class="fam-temp-que"><summary>¿Qué es este juego?</summary><p>${esc(AVISO_JUEGO)}</p><a href="/centro-tanner/" target="_blank" rel="noopener">Más en Centro Tanner</a></details>`;
-}
+/* ---------- Expediente de temporada (08/12/2026, P0 09/12/2026) ----------
+   Arriba en Inicio: cuántos trámites faltan y UN botón para hacerlos de
+   corrido, una pantalla por paso. Sin puntos ni rangos: los papeles son
+   serios. El pago no entra aquí: va en Pendientes y en Cuenta. */
 function temporadaBlock(players){
   const t=temporadaDe(players,state.statements,state.paperwork);
   const misiones=misionesDe(players,state.statements,state.paperwork);
   const n=misiones.length;
-  return `<section class="fam-temporada" data-rango="${esc(t.rango)}">
+  return `<section class="fam-temporada"${t.completo?' data-listo="1"':''}>
     <div class="fam-temp-top"><span class="fam-temp-escudo" aria-hidden="true"></span>
-      <div><small>Juego de familia</small><strong>Familia ${esc(t.rango)}</strong></div>
-      <b class="fam-temp-xp"><span>${t.xp}</span> pts</b></div>
-    <div class="fam-temp-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${t.pct}" aria-label="Avance de la temporada"><i style="width:${t.pct}%"></i></div>
-    <small class="fam-temp-pie">${t.hechos} de ${t.total} trámites del expediente${t.siguiente?` · siguiente rango: ${esc(t.siguiente)}`:' · ¡expediente completo!'}</small>
-    ${queEsElJuego()}
-    ${n?`<button type="button" class="fam-temp-jugar" data-jugar><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg> Jugar ${n===1?'1 misión':`${n} misiones`}</button>`
-      :'<p class="fam-temp-listo">Sin misiones pendientes. Así se juega en el club.</p>'}
+      <div><small>Expediente de temporada</small><strong>${t.completo?'Expediente al día':`${t.hechos} de ${t.total} trámites listos`}</strong></div></div>
+    <div class="fam-temp-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${t.pct}" aria-label="Avance del expediente"><i style="width:${t.pct}%"></i></div>
+    ${n?`<button type="button" class="fam-temp-jugar" data-jugar><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg> Completar ahora · ${n===1?'1 paso':`${n} pasos`}</button>`
+      :'<p class="fam-temp-listo">Todo firmado y entregado. Gracias por hacerlo a tiempo.</p>'}
   </section>`;
 }
 function lanzaMisionBlock(p){
-  const n=misionesDe([p],state.statements,state.paperwork).filter(m=>m.tipo!=='pago').length;
+  const n=misionesDe([p],state.statements,state.paperwork).length;
   if(!n)return '';
-  return `<button type="button" class="fam-temp-jugar fam-temp-jugar-cuenta" data-jugar-tanner><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg> Hacerlo en modo misión · ${n===1?'1 paso':`${n} pasos`}</button>`;
+  return `<button type="button" class="fam-temp-jugar fam-temp-jugar-cuenta" data-jugar-tanner><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg> Completar ahora · ${n===1?'1 paso':`${n} pasos`}</button>`;
 }
 
 
@@ -1995,7 +1986,7 @@ let mision=null;
 function abreMisiones(lista){
   if(!lista?.length)return;
   const players=state.home?.players||[];
-  mision={lista,i:0,ganado:0,tocados:new Set(),antes:temporadaDe(players,state.statements,state.paperwork)};
+  mision={lista,i:0,hechos:0,tocados:new Set(),antes:temporadaDe(players,state.statements,state.paperwork)};
   pintaMision();
 }
 async function cierraMisiones(){
@@ -2013,12 +2004,6 @@ function ventanaMision(cerrar=cierraMisiones){
   box.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar();});
   return box;
 }
-function ganaXp(boton){
-  mision.ganado+=XP_POR_LOGRO;
-  const r=boton.getBoundingClientRect(),f=document.createElement('span');
-  f.className='fam-xp-flota';f.textContent=`+${XP_POR_LOGRO}`;f.style.left=`${r.left+r.width/2}px`;f.style.top=`${r.top}px`;
-  document.body.appendChild(f);setTimeout(()=>f.remove(),900);
-}
 function siguienteMision(){mision.i++;setTimeout(pintaMision,380);}
 function pintaMision(){
   if(!mision)return;
@@ -2026,9 +2011,8 @@ function pintaMision(){
   if(!m)return pintaVictoria();
   const n=mision.lista.length,pct=Math.round(mision.i*100/n);
   const cabeza=`<div class="ventana-cabeza fam-mision-cabeza">
-      <span class="fam-mision-num">Misión ${mision.i+1} de ${n}</span>
-      <span class="fam-mision-pts">★ ${mision.antes.xp+mision.ganado} pts</span>
-      <button type="button" class="ventana-cerrar fam-mision-x" data-m="cerrar" aria-label="Salir del modo misión">✕</button>
+      <span class="fam-mision-num">Paso ${mision.i+1} de ${n}</span>
+      <button type="button" class="ventana-cerrar fam-mision-x" data-m="cerrar" aria-label="Salir">✕</button>
     </div>
     <div class="fam-mision-barra"><i style="width:${pct}%"></i></div>
     <ol class="fam-mision-puntos" aria-hidden="true">${mision.lista.map((_,k)=>`<li class="${k<mision.i?'hecha':k===mision.i?'actual':''}"></li>`).join('')}</ol>`;
@@ -2043,16 +2027,16 @@ function pintaMision(){
       :`<div class="fam-mision-texto" tabindex="0">${esc(m.texto)}</div>`}
       <p class="fam-mision-p fam-mision-chico">La idea es que ${nino} sepa qué espera el club de un Tanner. Al tocar, lo aceptas como tutor y confirmas que lo platicaron.</p>
       <div class="fam-mision-acciones">
-        <button type="button" class="fam-mision-btn" data-m="firmar"><span>✓ La leímos juntos</span><em>+${XP_POR_LOGRO}</em></button>
+        <button type="button" class="fam-mision-btn" data-m="firmar"><span>✓ La leímos juntos</span></button>
         <button type="button" class="fam-mision-btn2" data-m="saltar">Leerla con ${nino} en otro momento</button>
       </div>`;
   }else if(m.tipo==='firma'){
-    cuerpo=`<p class="fam-mision-kicker">${m.opcional?'Misión extra':'Papeles del club'}${quien}</p>
+    cuerpo=`<p class="fam-mision-kicker">${m.opcional?'Opcional':'Papeles del club'}${quien}</p>
       <h2 id="famMisionT">${esc(m.titulo)}</h2>
       ${m.actualizado?'<p class="fam-mision-nota">El club actualizó este documento: léelo y vuelve a aceptarlo.</p>':''}
       <div class="fam-mision-texto" tabindex="0">${esc(m.texto)}</div>
       <div class="fam-mision-acciones">
-        <button type="button" class="fam-mision-btn" data-m="firmar"><span>✓ Leí y acepto</span><em>+${XP_POR_LOGRO}</em></button>
+        <button type="button" class="fam-mision-btn" data-m="firmar"><span>✓ Leí y acepto</span></button>
         ${m.opcional?'<button type="button" class="fam-mision-btn2" data-m="saltar">Ahora no</button>':''}
       </div>`;
   }else if(m.tipo==='fotos'){
@@ -2060,8 +2044,8 @@ function pintaMision(){
       <h2 id="famMisionT">¿Puede salir en las fotos del club?</h2>
       <p class="fam-mision-p">El club comparte fotos de entrenamientos y partidos en sus redes. Las dos respuestas valen igual: decir que no <b>no afecta su inscripción</b> y lo puedes cambiar cuando quieras.</p>
       <div class="fam-mision-acciones fam-mision-2">
-        <button type="button" class="fam-mision-btn" data-m="fotos-si"><span>Sí, puede salir</span><em>+${XP_POR_LOGRO}</em></button>
-        <button type="button" class="fam-mision-btn" data-m="fotos-no"><span>Prefiero que no</span><em>+${XP_POR_LOGRO}</em></button>
+        <button type="button" class="fam-mision-btn" data-m="fotos-si"><span>Sí, puede salir</span></button>
+        <button type="button" class="fam-mision-btn" data-m="fotos-no"><span>Prefiero que no</span></button>
       </div>`;
   }else if(m.tipo==='docs'){
     const p=(state.home?.players||[]).find(x=>String(x.id)===String(m.player));
@@ -2075,22 +2059,6 @@ function pintaMision(){
         ${href?`<a class="fam-mision-btn" href="${esc(href)}" target="_blank" rel="noopener" data-m="docs-wa"><span>${WA_ICON} Mandar por WhatsApp</span></a>`:''}
         <button type="button" class="fam-mision-btn2" data-m="saltar">Siguiente</button>
       </div>`;
-  }else if(m.tipo==='pago'){
-    const org=state.home?.organization||{},t=org.transfer||{};
-    const players=state.home?.players||[];
-    const conTarjeta=players.filter(p=>state.enLinea[p.id]?.enabled&&Number(state.enLinea[p.id].cuenta)>0.004);
-    const tarjeta=conTarjeta.map(p=>`<button type="button" class="fam-mision-btn fam-mision-oro" data-pagar-linea="" data-player="${esc(p.id)}"><span>${TARJETA_ICON} ${conTarjeta.length===1?`Pagar ${money.format(Number(state.enLinea[p.id].cuenta))}`:`Pagar ${esc(primerNombre(p))} · ${money.format(Number(state.enLinea[p.id].cuenta))}`}</span></button>`).join('');
-    const hijos=players.filter(p=>Number(state.statements[p.id]?.summary?.balance||0)>0.004);
-    const wa=org.whatsapp?`https://wa.me/${org.whatsapp}?text=${encodeURIComponent(mensajeDeComprobanteFamilia(hijos,m.monto))}`:'';
-    cuerpo=`<p class="fam-mision-kicker">Misión final</p>
-      <h2 id="famMisionT">Ponte al corriente</h2>
-      <strong class="fam-mision-monto">${money.format(m.monto)}</strong>
-      <div class="fam-mision-acciones">
-        ${tarjeta}
-        ${t.clabe?`<p class="fam-mision-clabe"><span>${esc([t.bank,t.holder].filter(Boolean).join(' · '))}</span><b>${esc(clabeConEspacios(t.clabe))}</b></p>
-          <div class="fam-mision-2"><button type="button" class="fam-mision-btn2" data-copiar-clabe="${esc(t.clabe)}">Copiar CLABE</button>${wa?`<a class="fam-mision-btn2" href="${esc(wa)}" target="_blank" rel="noopener">${WA_ICON} Comprobante</a>`:''}</div>`:''}
-        <button type="button" class="fam-mision-btn2 fam-mision-luego" data-m="saltar">Lo hago después</button>
-      </div>`;
   }
   card.innerHTML=cabeza+`<div class="fam-mision-cuerpo" data-tipo="${esc(m.tipo)}">${cuerpo}</div>`;
   card.querySelector('[data-m="cerrar"]').addEventListener('click',cierraMisiones);
@@ -2098,14 +2066,13 @@ function pintaMision(){
   card.querySelector('[data-m="docs-wa"]')?.addEventListener('click',()=>{setTimeout(siguienteMision,600);});
   const accion=(sel,fn)=>card.querySelector(sel)?.addEventListener('click',async e=>{
     const b=e.currentTarget;card.querySelectorAll('button').forEach(x=>{x.disabled=true;});
-    try{await fn();mision.tocados.add(m.player);ganaXp(b);b.classList.add('ganada');siguienteMision();}
+    try{await fn();mision.tocados.add(m.player);mision.hechos++;b.classList.add('ganada');siguienteMision();}
     catch(error){card.querySelectorAll('button').forEach(x=>{x.disabled=false;});
-      await tosAlert({kicker:'MISIÓN',title:'No se pudo guardar',message:friendly(error)});}
+      await tosAlert({kicker:'EXPEDIENTE',title:'No se pudo guardar',message:friendly(error)});}
   });
   accion('[data-m="firmar"]',()=>rpc('v2_portal_accept_consent',{player_id:m.player,code:m.code}));
   accion('[data-m="fotos-si"]',()=>rpc('v2_portal_decide_image_consent',{player_id:m.player,authorize:true}));
   accion('[data-m="fotos-no"]',()=>rpc('v2_portal_decide_image_consent',{player_id:m.player,authorize:false}));
-  if(m.tipo==='pago')cableaComoPagar(null,card);
   card.scrollTop=0;
   (card.querySelector('.fam-mision-btn')||card.querySelector('h2'))?.focus?.({preventScroll:true});
 }
@@ -2115,19 +2082,15 @@ async function pintaVictoria(){
   // Lo que cambió se vuelve a pedir: el rango nuevo es el de verdad, no uno supuesto.
   await Promise.all([...mision.tocados].map(id=>rpc('v2_portal_paperwork',{player_id:id}).then(r=>{state.paperwork[id]=r||{};}).catch(()=>{})));
   if(!mision)return;
-  const t=temporadaDe(players,state.statements,state.paperwork),subio=t.rango!==mision.antes.rango;
-  const confeti=Array.from({length:28},(_,k)=>`<i style="--x:${(k*37)%100}%;--d:${(k%7)*0.12}s;--r:${(k*53)%360}deg;--c:${['var(--tc-gold)','#fff','var(--tc-gold-2)','var(--fam-teal)'][k%4]}"></i>`).join('');
-  card.innerHTML=`<div class="ventana-cabeza fam-mision-cabeza"><span class="fam-mision-num">Temporada Tanner</span><span class="fam-mision-pts">${mision.ganado} pts</span>
+  const t=temporadaDe(players,state.statements,state.paperwork);
+  card.innerHTML=`<div class="ventana-cabeza fam-mision-cabeza"><span class="fam-mision-num">Expediente de temporada</span>
       <button type="button" class="ventana-cerrar fam-mision-x" data-m="cerrar" aria-label="Cerrar">✕</button></div>
     <div class="fam-victoria" role="status">
-      <div class="fam-confeti" aria-hidden="true">${confeti}</div>
       <span class="fam-victoria-escudo" aria-hidden="true"></span>
-      <p class="fam-mision-kicker">${mision.ganado?'¡Misión cumplida!':'Modo misión'}</p>
-      <h2 id="famMisionT">${mision.ganado?`+${mision.ganado} puntos`:'Aquí sigues cuando quieras'}</h2>
-      <div class="fam-victoria-rango${subio?' subio':''}"><small>${subio?'¡Subieron de rango!':'Tu rango'}</small><strong>Familia ${esc(t.rango)}</strong></div>
+      <p class="fam-mision-kicker">${mision.hechos?'Guardado':'Expediente'}</p>
+      <h2 id="famMisionT">${t.completo?'Expediente al día':mision.hechos?'Avanzaste tu expediente':'Aquí sigues cuando quieras'}</h2>
       <div class="fam-temp-barra fam-victoria-barra"><i style="width:${mision.antes.pct}%" data-a="${t.pct}"></i></div>
-      <small class="fam-temp-pie">${t.hechos} de ${t.total} logros · ${t.xp} pts${t.siguiente?` · siguiente: ${esc(t.siguiente)}`:''}</small>
-      <small class="fam-victoria-nota">Rango ilustrativo del juego de familia: mide el expediente, no cómo juega tu Tanner.</small>
+      <small class="fam-temp-pie">${t.hechos} de ${t.total} trámites listos</small>
       <button type="button" class="fam-mision-btn" data-m="cerrar"><span>Volver al inicio</span></button>
     </div>`;
   card.querySelectorAll('[data-m="cerrar"]').forEach(b=>b.addEventListener('click',cierraMisiones));

@@ -858,9 +858,6 @@ a.fam-btn{display:flex;align-items:center;justify-content:center;text-decoration
 .fam-insignia i{width:14px;height:16px;background:url('/brand/crest-gold.png') center/contain no-repeat}
 .fam-insignia.chica{margin-top:3px;font-size:11px;padding:2px 7px 2px 4px}
 .fam-insignia.chica i{width:12px;height:13px}
-.fam-insignia[data-rango="Cantera"]{background:rgba(255,255,255,.08);color:rgba(255,255,255,.82);border-color:rgba(255,255,255,.2)}
-.fam-insignia[data-rango="Leyenda"]{background:linear-gradient(90deg,var(--tc-gold),var(--tc-gold-2));color:var(--tc-night);border-color:transparent;box-shadow:0 0 12px rgba(198,172,92,.4)}
-.fam-insignia[data-rango="Leyenda"] i{filter:brightness(.2)}
 .fam-hijo>span:nth-child(2){display:grid;justify-items:start}
 
 /* Aviso del juego (08/12/2026): los rangos son ilustrativos. */

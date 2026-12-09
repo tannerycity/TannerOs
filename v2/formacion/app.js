@@ -13,7 +13,7 @@
 import { bootstrapProtectedShell, rpc, $, setShellHealth, moduleAccess } from '/v2/shell.js';
 import { hojaParchesGrupo } from '/v2/parches/parches.js';
 import { montaConvivencia, montaBono } from '/v2/convivencia/convivencia.js?v=20261109a';
-import { recomienda, recomiendaConPorque, verMas, semanaEnDias, bloquesDeSesion, faltaParaLista, resumenSemana, pasosDeSemana, colorDeMundo, estiloMundo, NIVEL_NUM, filtraAlbum, planDelMes, propuestaDeCategoria, armaSemana, cuentaRegresiva } from '/v2/formacion/motor.js?v=20261209a';
+import { recomienda, recomiendaConPorque, verMas, semanaEnDias, bloquesDeSesion, faltaParaLista, resumenSemana, pasosDeSemana, colorDeMundo, estiloMundo, NIVEL_NUM, filtraAlbum, planDelMes, propuestaDeCategoria, armaSemana, cuentaRegresiva, cicloDe, revisaReto, sugiereReto, CICLO } from '/v2/formacion/motor.js?v=20261209d';
 
 import { guiaDeReto, ejerciciosDelBanco, ICONOS_RETO, LEMA_RETOS, conductaDe } from '/v2/formacion/guia-retos.js?v=20261209a';
 
@@ -31,6 +31,13 @@ let catalogo = { concepts: [], tasks: [] }, semana = null, tab = TAB_URL || (esD
 let dataDir = null, dataMia = null, dataHoy = null, borrador = {};
 // h117: el Plan del mes vive en Planear (Semana | Mes) y el Formador cambia jugadas antes de confirmar.
 let modoMes = false, mes = null, elecciones = {};
+/* h118 · Ciclo de 12 semanas: historia de Retos por categoría (v2_reto_cycle).
+   Sin ella (servidor viejo), todo funciona como antes y el servidor decide. */
+let ciclo = {};
+const codesDe = c => catalogo.concepts.filter(x => x.kind === (c.usesChallenges ? 'reto' : 'mundo_baby')).map(x => x.code);
+const semanasCiclo = (c, extra = []) => { const m = new Map((ciclo[c.categoryId]?.weeks || []).map(w => [w.weekStart, w])); extra.forEach(w => m.set(w.weekStart, w)); return [...m.values()]; };
+const motivoReto = (c, weekStart, code, extra) => ciclo[c.categoryId] ? revisaReto(codesDe(c), semanasCiclo(c, extra), weekStart, code) : '';
+const textoCiclo = (c, weekStart) => { if (!ciclo[c.categoryId]) return ''; const k = cicloDe(semanasCiclo(c), weekStart); return `Ciclo ${k.numero} · semana ${k.semana} de ${CICLO.semanas}`; };
 const album = { banco: 'tanner', mundo: '', nivel: 0, busca: '' };
 // PROP-FC-002 · 1: el Formador ve su semana en Tarjetas o en Calendario. Las dos
 // se pintan de las mismas sesiones (dataMia.sessions): no hay dos planeaciones.
@@ -172,7 +179,7 @@ function pintaSemana() {
       ${w?.primary ? `<span class="fm-cat3-reto">${iconoMundo(w.primary)}<span><small>${baby ? 'MUNDO' : 'RETO'}</small><strong>${esc(nombreDe(w.primary, baby))}${w.secondary ? `<i> + ${esc(nombreReto(w.secondary))}</i>` : ''}</strong>
           <em>${String(w.behavior || '').trim() ? `Queremos ver: ${esc(w.behavior)}` : 'Toca para decir qué quieres ver'}</em></span><span class="fm-cat3-ir">${ICO.flecha}</span></span>`
         : `<span class="fm-cat3-vacia">+ Elegir ${baby ? 'mundo' : 'Reto'}</span>`}
-      <small class="fm-cat3-pie">${esc(plan)}${c.week?.lastBy ? ` · Último cambio: ${esc(c.week.lastBy)}, ${esc(haceCuanto(c.week.updatedAt))}` : ''}</small>
+      <small class="fm-cat3-pie">${textoCiclo(c, d.weekStart) ? `<b class="fm-ciclo">${esc(textoCiclo(c, d.weekStart))}</b> · ` : ''}${borrador[c.categoryId]?.repite ? 'Se repite: la semana pasada salió «Todavía no» · ' : ''}${esc(plan)}${c.week?.lastBy ? ` · Último cambio: ${esc(c.week.lastBy)}, ${esc(haceCuanto(c.week.updatedAt))}` : ''}</small>
     </button>`;
   }).join('');
   const segs = cats.map(c => estadoCat(c)[2]);
@@ -206,7 +213,8 @@ function pintaMes() {
       ${pendientes ? `<button type="button" id="fmPublicarMes" class="fm-play">${ICO.play}<span>Publicar ${pendientes} ${pendientes === 1 ? 'semana' : 'semanas'}</span></button>` : ''}
     </section>
     <div class="fm-cats3">${mes.cats.map(k => `<section class="fm-mes-cat"><h3>${esc(k.c.category)}</h3><div class="fm-mes-grid">${k.plan.map((p, i) => `<label class="fm-mes-sem${p.publicada ? ' lista' : ''}" style="${estiloMundo(p.primary, k.c.usesChallenges ? 'tanner' : 'baby')}"><span>${esc(rangoSemana(p.weekStart))}${p.publicada ? ' · Publicada' : ''}</span>
-        <select data-mes-cat="${esc(k.c.categoryId)}" data-mes-i="${i}"${p.publicada ? ' disabled' : ''}>${k.codes.map(code => `<option value="${esc(code)}"${code === p.primary ? ' selected' : ''}>${esc(nombreDe(code, !k.c.usesChallenges))}</option>`).join('')}</select></label>`).join('')}</div></section>`).join('')}</div>`;
+        <select data-mes-cat="${esc(k.c.categoryId)}" data-mes-i="${i}"${p.publicada ? ' disabled' : ''}>${k.codes.map(code => { const mot = code === p.primary ? '' : motivoReto(k.c, p.weekStart, code, k.plan.filter((_, j) => j !== i).map(x => ({ weekStart: x.weekStart, primary: x.primary })));
+          return `<option value="${esc(code)}"${code === p.primary ? ' selected' : ''}${mot ? ' disabled' : ''}>${esc(nombreDe(code, !k.c.usesChallenges))}${mot ? ` — ${esc(mot)}` : ''}</option>`; }).join('')}</select></label>`).join('')}</div></section>`).join('')}</div>`;
 }
 
 /* La hoja de una categoría (h117): un toque en un Reto y queda, con su
@@ -217,7 +225,9 @@ function hojaReto(c) {
   const opciones = catalogo.concepts.filter(x => x.kind === kind);
   let tocada = false;
   const cuerpo = `<p class="fm-paso-eti">${baby ? 'MUNDO' : 'RETO'} DE LA SEMANA · TOCA UNO</p>
-    <div class="fm-grid-retos" role="radiogroup">${opciones.map(o => `<button type="button" role="radio" data-reto="${esc(o.code)}" aria-checked="${w.primary === o.code}" class="${w.primary === o.code ? 'activa' : ''}" style="${estiloMundo(o.code, baby ? 'baby' : 'tanner')}">${iconoMundo(o.code)}<b>${esc(o.name)}</b><small>${esc(o.question || o.phrase || '')}</small></button>`).join('')}</div>
+    ${textoCiclo(c, dataDir.weekStart) ? `<p class="fm-ciclo-nota">${esc(textoCiclo(c, dataDir.weekStart))}. Máximo ${CICLO.maxSeguidas} semanas seguidas y ${CICLO.maxVeces} veces por ciclo.</p>` : ''}
+    <div class="fm-grid-retos" role="radiogroup">${opciones.map(o => { const mot = o.code === w.primary ? '' : motivoReto(c, dataDir.weekStart, o.code);
+      return `<button type="button" role="radio" data-reto="${esc(o.code)}" aria-checked="${w.primary === o.code}" class="${w.primary === o.code ? 'activa' : ''}${mot ? ' bloqueado' : ''}"${mot ? ' disabled' : ''} style="${estiloMundo(o.code, baby ? 'baby' : 'tanner')}">${iconoMundo(o.code)}<b>${esc(o.name)}</b><small>${esc(mot ? `No se puede: ${mot}` : o.question || o.phrase || '')}</small></button>`; }).join('')}</div>
     ${w.primary ? `${tipReto(w.primary, { baby })}
       <label class="fm-campo"><span>Queremos ver en la cancha</span><input id="fmConducta" maxlength="140" value="${esc(w.behavior || '')}" placeholder="${esc(conductaDe(concepto(kind, w.primary)))}"></label>
       ${baby ? '' : `<details class="fm-mas"${w.secondary ? ' open' : ''}><summary>Reto secundario (opcional)</summary><select id="fmSec"><option value="">Ninguno</option>${opciones.filter(o => o.code !== w.primary).map(o => `<option value="${esc(o.code)}"${w.secondary === o.code ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select></details>`}
@@ -270,6 +280,16 @@ async function quita(c) {
 
 /* Plan del mes: carga las 4 semanas (lo publicado se respeta; lo vacío se
    propone con el Reto que sigue) y publica de un toque. */
+// Las 4 semanas del mes con la regla del ciclo: cada propuesta cuenta las anteriores.
+function planCiclo(c, codes, filas) {
+  const extra = [];
+  return filas.map(w => {
+    const tiene = w.primary && codes.includes(w.primary);
+    const primary = tiene ? w.primary : sugiereReto(codes, semanasCiclo(c, extra), w.weekStart);
+    if (primary) extra.push({ weekStart: w.weekStart, primary });
+    return { weekStart: w.weekStart, primary, publicada: tiene && w.status === 'published', propuesta: !tiene };
+  });
+}
 async function cargaMes() {
   const inicio = dataDir.weekStart, fechas = [0, 1, 2, 3].map(i => masDias(inicio, 7 * i));
   try {
@@ -277,7 +297,7 @@ async function cargaMes() {
     const cats = (dataDir.categories || []).map(c => {
       const codes = catalogo.concepts.filter(x => x.kind === (c.usesChallenges ? 'reto' : 'mundo_baby')).map(x => x.code);
       const filas = fechas.map((f, i) => { const w = (semanas[i]?.categories || []).find(x => x.categoryId === c.categoryId)?.week; return { weekStart: f, primary: w?.primary || null, status: w?.status || null, behavior: w?.behavior || '', secondary: w?.secondary || '' }; });
-      return { c, codes, filas, plan: planDelMes(codes, filas) };
+      return { c, codes, filas, plan: ciclo[c.categoryId] ? planCiclo(c, codes, filas) : planDelMes(codes, filas) };
     });
     mes = { fechas, cats };
   } catch (e) { mes = { error: errorDe(e) }; }
@@ -849,6 +869,7 @@ const AYUDA = {
     ['¿Cómo cambio un Reto?', ['Toca la categoría.', 'Toca otro Reto de la lista.', 'Toca <b>Publicar semana</b>.']],
     ['¿Cómo cambio "Queremos ver"?', ['Toca la categoría.', 'Escribe la frase en <b>Queremos ver en la cancha</b>.', 'Toca <b>Listo</b> y luego <b>Publicar semana</b>.'], 'Cada cambio queda en el Historial: quién y cuándo.'],
     ['¿Cómo planeo el mes completo?', ['En <b>Planear</b> toca <b>Mes</b>.', 'Cambia el Reto de la semana que quieras.', 'Toca <b>Publicar</b>.']],
+    ['¿Por qué un Reto sale gris?', ['Cada ciclo es de 12 semanas y se ven los 9 Retos.', 'Un Reto va máximo 2 semanas seguidas y 3 veces por ciclo.', 'El gris dice el motivo; escoge otro de la lista.'], 'Si la semana pasada salió «Todavía no», TannerOS te sugiere repetirlo (si el ciclo lo deja).'],
     ['¿Dónde veo quién cambió qué?', ['Toca la categoría.', 'Abre <b>Historial</b>.', 'Ahí está cada cambio con nombre y fecha.']]
   ]
 };
@@ -931,7 +952,7 @@ function guiaDireccion() {
   if (!cats.length) { finGuia({ titulo: 'Sin categorías esa semana', sub: 'Ninguna categoría tiene horario esa semana.' }); return; }
   const pasos = cats.map(c => () => {
     const baby = !c.usesChallenges, kind = baby ? 'mundo_baby' : 'reto', actual = semanaDe(c)?.primary;
-    const ops = catalogo.concepts.filter(x => x.kind === kind).sort((x, y) => (y.code === actual) - (x.code === actual));
+    const ops = catalogo.concepts.filter(x => x.kind === kind && (x.code === actual || !motivoReto(c, dataDir.weekStart, x.code))).sort((x, y) => (y.code === actual) - (x.code === actual));
     return {
       eti: `${c.category} · ${rangoSemana(dataDir.weekStart)}`,
       pregunta: `¿Qué ${baby ? 'mundo' : 'Reto'} entrenamos esta semana?`,
@@ -1014,7 +1035,14 @@ function proponeSemana(previa) {
     const kind = c.usesChallenges ? 'reto' : 'mundo_baby';
     const codes = catalogo.concepts.filter(x => x.kind === kind).map(x => x.code);
     const antes = (previa?.categories || []).find(x => x.categoryId === c.categoryId)?.week?.primary || null;
-    const p = propuestaDeCategoria({ codes, previo: antes, conducta: code => conductaDe(concepto(kind, code)) });
+    let p = propuestaDeCategoria({ codes, previo: antes, conducta: code => conductaDe(concepto(kind, code)) });
+    const cy = ciclo[c.categoryId];
+    if (cy) {
+      const prim = sugiereReto(codes, semanasCiclo(c), dataDir.weekStart, { repetir: cy.repetir });
+      const ult = cicloDe(semanasCiclo(c), dataDir.weekStart);
+      const previo = ult.pos > 0 ? ult.lista[ult.pos - 1].primary : null;
+      p = prim ? { primary: prim, secondary: '', behavior: conductaDe(concepto(kind, prim)), propuesta: true, repite: cy.repetir && prim === previo } : null;
+    }
     if (p) borrador[c.categoryId] = p;
   }
 }
@@ -1026,6 +1054,9 @@ async function carga() {
       esDireccion ? rpc('v2_direction_week', { organization_id: org, week_start: semana }) : Promise.resolve(null),
       rpc('v2_my_today', { organization_id: org }).catch(() => null)
     ]);
+    // El ciclo de 12 semanas, para la semana que Dirección está viendo.
+    const cy = dir ? await rpc('v2_reto_cycle', { organization_id: org, week_start: dir.weekStart }).catch(() => null) : null;
+    ciclo = Object.fromEntries((cy?.categories || []).map(x => [x.categoryId, x]));
     dataMia = mia; dataDir = dir; dataHoy = hoy; tz = mia?.settings?.tz || tz; semana = mia?.weekStart || semana;
     if (dir && (dir.categories || []).some(c => !c.week)) {
       const previa = await rpc('v2_direction_week', { organization_id: org, week_start: masDias(dir.weekStart, -7) }).catch(() => null);

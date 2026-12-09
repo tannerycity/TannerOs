@@ -318,3 +318,55 @@ export function cuentaRegresiva(limiteIso, ahora = Date.now()) {
   if (h >= 1) return { texto: `¡Faltan ${Math.floor(h)} h!`, urgente: true, vencido: false };
   return { texto: `¡Faltan ${Math.max(1, Math.floor(ms / 60000))} min!`, urgente: true, vencido: false };
 }
+
+/* ---- h118 · El ciclo de 12 semanas (09/12/2026) ----
+   Presidencia: "los nueve Retos en 12 semanas; no repetir más de 2 semanas
+   seguidas el mismo Reto, y 3 veces máximo en las 12". Para Baby, igual con
+   sus 4 mundos (3 veces cada uno llena las 12).
+   El ciclo cuenta SEMANAS CON RETO de la categoría, no semanas de calendario:
+   las vacaciones no se comen el ciclo. Semanas 1–12 con Reto son el ciclo 1,
+   13–24 el ciclo 2, etc. El servidor tiene la misma regla
+   (private.formation_reto_motivo) y no deja guardar lo que la rompe.
+   semanas = [{ weekStart, primary }] de la categoría (sin la semana que se
+   revisa, o con ella: se ignora). */
+export const CICLO = { semanas: 12, maxVeces: 3, maxSeguidas: 2 };
+export function cicloDe(semanas = [], weekStart) {
+  const otras = semanas.filter(w => w?.primary && w.weekStart !== weekStart).sort((a, b) => String(a.weekStart).localeCompare(String(b.weekStart)));
+  const pos = otras.filter(w => w.weekStart < weekStart).length;
+  const lista = [...otras.slice(0, pos), { weekStart, primary: null, yo: true }, ...otras.slice(pos)];
+  const k = Math.floor(pos / CICLO.semanas);
+  const bloque = lista.slice(k * CICLO.semanas, (k + 1) * CICLO.semanas);
+  return { pos, numero: k + 1, semana: pos - k * CICLO.semanas + 1, miembros: bloque.filter(w => !w.yo), lista };
+}
+// '' si se puede; si no, por qué no (en palabras de cancha).
+export function revisaReto(codes = [], semanas = [], weekStart, code) {
+  if (!code || codes.length < 2) return '';
+  const { pos, miembros, lista } = cicloDe(semanas, weekStart);
+  // Con menos Retos activos, el tope sube lo justo para llenar las 12 (nunca se traba).
+  const maxV = Math.max(CICLO.maxVeces, Math.ceil(CICLO.semanas / codes.length));
+  const veces = miembros.filter(w => w.primary === code).length;
+  if (veces >= maxV) return `Ya va ${veces} veces en este ciclo de ${CICLO.semanas} semanas`;
+  let seguidas = 1;
+  for (let i = pos - 1; i >= 0 && lista[i].primary === code; i--) seguidas++;
+  for (let i = pos + 1; i < lista.length && lista[i].primary === code; i++) seguidas++;
+  if (seguidas > CICLO.maxSeguidas) return `Serían ${seguidas} semanas seguidas (máximo ${CICLO.maxSeguidas})`;
+  const vistos = new Set([...miembros.map(w => w.primary), code]);
+  const faltan = codes.filter(c => !vistos.has(c)).length, quedan = CICLO.semanas - miembros.length - 1;
+  if (faltan > quedan) return `Faltan ${faltan} por ver y sólo quedan ${quedan} semanas del ciclo`;
+  return '';
+}
+/* El Reto que sigue, cumpliendo el ciclo. Con repetir (la mayoría cerró
+   "Todavía no" la semana pasada) se propone el mismo, si el ciclo lo deja.
+   Si no, el siguiente en orden que todavía no se vio en el ciclo; si ya se
+   vieron todos, el siguiente que la regla permita. */
+export function sugiereReto(codes = [], semanas = [], weekStart, { repetir = false } = {}) {
+  if (!codes.length) return null;
+  const { miembros, lista, pos } = cicloDe(semanas, weekStart);
+  const previo = pos > 0 ? lista[pos - 1].primary : null;
+  if (repetir && previo && codes.includes(previo) && !revisaReto(codes, semanas, weekStart, previo)) return previo;
+  const i = codes.indexOf(previo);
+  const orden = codes.map((_, k) => codes[(i + 1 + k) % codes.length]);
+  const vistos = new Set(miembros.map(w => w.primary));
+  return orden.find(c => !vistos.has(c) && !revisaReto(codes, semanas, weekStart, c))
+    || orden.find(c => !revisaReto(codes, semanas, weekStart, c)) || null;
+}

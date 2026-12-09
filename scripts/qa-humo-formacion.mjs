@@ -63,11 +63,11 @@ const revisiones = [], errores = [];
 const revisa = (n, ok, d = '') => revisiones.push({ nombre: n, ok, detalle: d });
 const nav = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
 
-async function abre({ direccion, vacio = false, pasada = false, presidencia = false, url = '' }) {
+async function abre({ direccion, vacio = false, pasada = false, presidencia = false, url = '', ciclo = null }) {
   const p = await nav.newPage({ viewport: { width: +process.env.QA_ANCHO || 390, height: +process.env.QA_ALTO || 844 } });
   p.on('pageerror', e => errores.push(`pageerror: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errores.push(`console: ${m.text()}`); });
-  await p.addInitScript(({ direccion, vacio, pasada, presidencia, CATALOGO, MIA, DIR, HOY }) => {
+  await p.addInitScript(({ direccion, vacio, pasada, presidencia, CATALOGO, MIA, DIR, HOY, ciclo }) => {
     window.__llamadas = [];
     const mia = JSON.parse(JSON.stringify(MIA)), hoy = JSON.parse(JSON.stringify(HOY));
     if (vacio) { mia.sessions = []; mia.settings = { ...mia.settings, inicio: '2026-12-14' }; hoy.sessions = []; }
@@ -109,6 +109,7 @@ async function abre({ direccion, vacio = false, pasada = false, presidencia = fa
       v2_add_session_observation: prm => { obs.push({ session: prm.session_id, id: 'o' + obs.length, checklist: prm.checklist, note: prm.note, at: '2026-11-03T02:00:00Z', by: 'Brandon' }); return { id: 'o' }; },
       v2_my_planning: () => mia,
       v2_direction_week: () => DIR,
+      ...(ciclo ? { v2_reto_cycle: () => ciclo } : {}),
       v2_save_training_weeks: () => 2,
       v2_remove_training_week: prm => ({ id: 'w10', removed: true }),
       v2_training_week_history: () => [
@@ -124,7 +125,7 @@ async function abre({ direccion, vacio = false, pasada = false, presidencia = fa
       from: () => ({ select() { return this; }, eq() { return this; }, then(r) { return Promise.resolve({ data: [], error: null }).then(r); } }),
       channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {}
     };
-  }, { direccion, vacio, pasada, presidencia, CATALOGO, MIA, DIR, HOY });
+  }, { direccion, vacio, pasada, presidencia, CATALOGO, MIA, DIR, HOY, ciclo });
   await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await p.route('**/v2/supabase-client.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export function createClient(){ return window.__fakeSupabase; }' }));
   await p.route('**/v2/photo-cache.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export async function getSignedPhotoUrls(){return {};}export async function getSignedPhotoUrl(){return null;}export function clearPhotoCache(){}' }));
@@ -702,6 +703,42 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   revisa('[práctica] con sesiones no estorba un aviso arriba', (await p.$('.fm-practica-banner')) === null);
   const acc = await p.evaluate(() => (window.tosAccionesDePantalla || []).map(a => a.label));
   revisa('[botón +] con pendientes, lo primero es planear su sesión', acc[0] === 'Planear mi sesión', JSON.stringify(acc));
+  await p.close();
+}
+
+// h118 · Ciclo de 12 semanas: la sugerencia y las opciones respetan la regla.
+{
+  const w = n => { const d = new Date('2026-12-07T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 7 * n); return d.toISOString().slice(0, 10); };
+  const hist = arr => arr.map((p, i) => ({ weekStart: w(arr.length - i), primary: p, status: 'published' }));
+  const ciclo = { weekStart: '2026-12-07', categories: [
+    { categoryId: 'cb', repetir: true, weeks: hist(['movimiento']) },
+    { categoryId: 'c6', repetir: true, weeks: hist(['1v1', '1v1']) },
+    { categoryId: 'c10', repetir: false, weeks: [] },
+    { categoryId: 'c12', repetir: false, weeks: hist(['balon', '1v1', 'balon', 'jugar_juntos', 'balon']) }] };
+  const p = await abre({ direccion: true, ciclo });
+  await p.waitForSelector('.fm-cat3', { timeout: 6000 });
+  const card = async id => (await p.textContent(`[data-catcard="${id}"]`)).replace(/\s+/g, ' ');
+  revisa('[ciclo] Baby: la semana pasada salió «Todavía no» y se repite el mundo', /Movimiento/.test(await card('cb')) && /Se repite/.test(await card('cb')), await card('cb'));
+  revisa('[ciclo] T6: 1V1 ya fue 2 semanas seguidas, sugiere el siguiente (Jugar juntos)', /Jugar juntos/.test(await card('c6')) && !/Se repite/.test(await card('c6')) && /Ciclo 1 · semana 3 de 12/.test(await card('c6')), await card('c6'));
+  revisa('[ciclo] T12: sugiere el siguiente que no ha visto (Cancha)', /Cancha/i.test(await card('c12')) && /semana 6 de 12/.test(await card('c12')), await card('c12'));
+  await p.click('[data-catcard="c12"]');
+  await p.waitForSelector('.fm-grid-retos');
+  const bal = await p.$eval('[data-reto="balon"]', b => ({ dis: b.disabled, t: b.textContent }));
+  revisa('[ciclo] Balón bloqueado en T12: ya va 3 veces en el ciclo', bal.dis && /Ya va 3 veces/.test(bal.t), JSON.stringify(bal));
+  revisa('[ciclo] la hoja dice en qué semana del ciclo va y la regla', /Ciclo 1 · semana 6 de 12\. Máximo 2 semanas seguidas y 3 veces por ciclo/.test(await p.textContent('.fm-ciclo-nota')));
+  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-ciclo.png' });
+  await p.click('#fmHoja [data-cerrar]');
+  await p.click('[data-catcard="c6"]');
+  await p.waitForSelector('.fm-grid-retos');
+  const uno = await p.$eval('[data-reto="1v1"]', b => ({ dis: b.disabled, t: b.textContent }));
+  revisa('[ciclo] 1V1 bloqueado en T6: serían 3 semanas seguidas', uno.dis && /Serían 3 semanas seguidas/.test(uno.t), JSON.stringify(uno));
+  await p.click('#fmHoja [data-cerrar]');
+  await p.click('.fm-game [data-guiado]');
+  await p.waitForSelector('.fm-guia-ops');
+  await p.click('.fm-guia-op >> nth=0');
+  await p.waitForSelector('.fm-guia-ops');
+  const ops = await p.$$eval('.fm-guia-op b', b => b.map(x => x.textContent));
+  revisa('[ciclo] el Modo guiado sólo ofrece Retos que el ciclo permite', !ops.includes('1V1') && ops[0] === 'Jugar juntos', JSON.stringify(ops));
   await p.close();
 }
 

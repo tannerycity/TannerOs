@@ -1,6 +1,7 @@
 /* El motor de recomendación y las reglas de "lista" de Formación. */
 import fs from 'node:fs';
 import { recomienda, bloquesDeSesion, nivelObjetivo, faltaParaLista, resumenSemana, pasosDeSemana, filtraAlbum, pasosDelFormador, colorDeMundo, recomiendaConPorque, verMas, semanaEnDias, fechaLocal, siguienteReto, planDelMes, propuestaDeCategoria, armaSemana, cuentaRegresiva } from '../v2/formacion/motor.js';
+import { cicloDe, revisaReto, sugiereReto, CICLO } from '../v2/formacion/motor.js';
 
 let fallos = 0, corridas = 0;
 const revisa = (n, ok, d) => { corridas++; if (!ok) { fallos++; console.error(` - ${n}${d ? `\n   ${d}` : ''}`); } };
@@ -158,6 +159,27 @@ revisa('"3 sesiones · 2 listas · 1 pendiente"', JSON.stringify(resumenSemana([
   revisa('cuenta regresiva: días, horas, minutos y vencido', cuentaRegresiva('2026-12-13T12:00:00Z', t0).texto === 'Faltan 4 días' && cuentaRegresiva('2026-12-10T13:00:00Z', t0).texto === 'Falta 1 día'
     && cuentaRegresiva('2026-12-09T17:30:00Z', t0).texto === '¡Faltan 5 h!' && cuentaRegresiva('2026-12-09T17:30:00Z', t0).urgente && cuentaRegresiva('2026-12-09T12:40:00Z', t0).texto === '¡Faltan 40 min!'
     && cuentaRegresiva('2026-12-09T11:00:00Z', t0).vencido);
+}
+// h118 · Ciclo de 12 semanas: 9 Retos, máximo 2 seguidas y 3 veces por ciclo.
+{
+  const R9 = ['balon', '1v1', 'jugar_juntos', 'cancha', 'ventaja', 'avanzar', 'gol', 'defender', 'reaccionar'];
+  const wk = n => new Date(Date.UTC(2026, 0, 5 + 7 * n)).toISOString().slice(0, 10);
+  const de = arr => arr.map((p, i) => ({ weekStart: wk(i), primary: p }));
+  let h = [];
+  for (let n = 0; n < 12; n++) h.push({ weekStart: wk(n), primary: sugiereReto(R9, h, wk(n)) });
+  const doce = h.map(x => x.primary);
+  revisa('[ciclo] 12 semanas sin tocar nada: los 9 Retos, ninguno más de 3 veces ni 3 seguidas',
+    R9.every(c => doce.includes(c)) && R9.every(c => doce.filter(x => x === c).length <= CICLO.maxVeces) && doce.every((c, i) => !(c === doce[i - 1] && c === doce[i - 2])), doce.join(','));
+  revisa('[ciclo] 3 semanas seguidas, no', /3 semanas seguidas/.test(revisaReto(R9, de(['gol', 'gol']), wk(2), 'gol')));
+  revisa('[ciclo] 2 seguidas, sí', revisaReto(R9, de(['gol']), wk(1), 'gol') === '');
+  revisa('[ciclo] también cuenta lo que ya está planeado después', /3 semanas seguidas/.test(revisaReto(R9, [{ weekStart: wk(0), primary: 'gol' }, { weekStart: wk(2), primary: 'gol' }], wk(1), 'gol')));
+  revisa('[ciclo] la cuarta vez en el ciclo, no', /Ya va 3 veces/.test(revisaReto(R9, de(['gol', 'balon', 'gol', 'cancha', 'gol']), wk(5), 'gol')));
+  revisa('[ciclo] si repetir deja sin semanas para ver los 9, no', /Faltan .* por ver/.test(revisaReto(R9, de(['balon', 'balon', '1v1', '1v1', 'cancha', 'cancha']), wk(6), 'gol') + revisaReto(R9, de(['balon', 'balon', '1v1', '1v1', 'cancha', 'cancha']), wk(6), 'balon')));
+  revisa('[ciclo] la semana 13 empieza ciclo nuevo: Balón se puede otra vez', cicloDe(de(doce), wk(12)).numero === 2 && revisaReto(R9, de(doce), wk(12), 'balon') === '');
+  revisa('[ciclo] «Todavía no» repite el Reto', sugiereReto(R9, de(['gol']), wk(1), { repetir: true }) === 'gol');
+  revisa('[ciclo] pero nunca a la tercera', sugiereReto(R9, de(['gol', 'gol']), wk(2), { repetir: true }) === 'defender');
+  revisa('[ciclo] Baby: 4 mundos, 3 veces cada uno llenan las 12', (() => { const M = ['movimiento', 'balon', 'juego', 'convivencia']; const b = []; for (let n = 0; n < 12; n++) b.push({ weekStart: wk(n), primary: sugiereReto(M, b, wk(n)) }); return M.every(c => b.filter(x => x.primary === c).length === 3); })());
+  revisa('[ciclo] con menos Retos activos el ciclo no se traba', (() => { const C = ['a', 'b']; const b = []; for (let n = 0; n < 12; n++) b.push({ weekStart: wk(n), primary: sugiereReto(C, b, wk(n)) }); return b.every(x => x.primary); })());
 }
 console.log(fallos ? `Motor de Formación FAILED · ${fallos} de ${corridas}` : `Motor de Formación OK · ${corridas} revisiones: 3 recomendaciones, escalera, Baby aparte y reglas de lista`);
 process.exit(fallos ? 1 : 0);

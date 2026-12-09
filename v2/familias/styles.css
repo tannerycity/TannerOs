@@ -1205,3 +1205,148 @@ a.fam-btn{display:flex;align-items:center;justify-content:center;text-decoration
 .fam-adn-ir i{font-style:normal;font-size:26px;color:var(--tc-gold)}
 @media (min-width:720px){.fam-adn-valores{grid-auto-columns:minmax(170px,24%)}.fam-adn-tiles{grid-template-columns:repeat(3,1fr)}.fam-adn-tile.foto{grid-column:span 2}.fam-adn-tile:first-child{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){.fam-valor-ico,.fam-valor-cuerpo,.fam-adn-dim-mas{animation:none}}
+
+/* Foto en grande y Sus profes (09/12/2026) */
+button.fam-profile-photo{border:0;padding:0;font:inherit;cursor:zoom-in;transition:transform .18s ease}
+button.fam-profile-photo:active{transform:scale(.95)}
+button.fam-profile-photo:focus-visible{outline:3px solid var(--tc-gold);outline-offset:3px}
+.fam-foto-fondo{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;background:rgba(7,25,30,.88);backdrop-filter:blur(8px);animation:famEntra .2s ease}
+.fam-foto-ventana{width:min(460px,100%);border-radius:24px;overflow:hidden;background:var(--tc-night);border:1px solid rgba(198,172,92,.3);box-shadow:0 30px 80px -20px rgba(0,0,0,.7);animation:famSube .28s cubic-bezier(.2,.9,.3,1.2)}
+.fam-foto-cabeza{display:flex;align-items:center;gap:10px;margin:0;padding:12px 12px 12px 18px;color:#fff;background:var(--tc-night)}
+.fam-foto-cabeza>span{min-width:0}
+.fam-foto-cabeza>span{flex:1;display:grid}
+.fam-foto-cabeza strong{font-family:var(--fam-cond);font-size:19px;font-weight:800;text-transform:uppercase}
+.fam-foto-cabeza small{font-size:12.5px;color:var(--tc-gold)}
+.fam-foto-cabeza .fam-mision-x{width:44px;height:44px}
+.fam-foto-marco{aspect-ratio:4/5;background:var(--tc-navy-2)}
+.fam-foto-marco img{width:100%;height:100%;object-fit:cover;display:block}
+.fam-staff-grupo{margin:4px 0 8px;font-family:var(--fam-cond);font-size:12.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--tc-gold-ink)}
+.fam-staff+.fam-staff-grupo{margin-top:14px}
+.fam-organigrama{display:flex;align-items:center;gap:12px;margin-top:14px;padding:12px;border-radius:14px;border:1px dashed var(--tc-line-2);background:var(--tc-cream)}
+.fam-organigrama-ico{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--tc-navy);color:var(--tc-gold)}
+.fam-organigrama>span:nth-child(2){flex:1;display:grid;gap:1px}
+.fam-organigrama strong{font-size:14.5px;color:var(--tc-night)}
+.fam-organigrama small{font-size:12.5px;line-height:1.35;color:#42575d}
+.fam-organigrama em{flex:none;font-style:normal;font-family:var(--fam-cond);font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border-radius:99px;background:var(--tc-gold);color:var(--tc-night)}
+
+/* Valoración tipo futbolista (09/12/2026) */
+.fam-valoracion .fam-val-radar{display:grid;justify-items:center;margin:4px -6px 6px;padding:10px 0 6px;border-radius:20px;background:radial-gradient(70% 70% at 50% 45%,rgba(198,172,92,.16),transparent 70%),linear-gradient(165deg,var(--tc-navy-2),var(--tc-night))}
+.fam-radar{width:min(320px,100%);height:auto;overflow:visible}
+.fam-radar .rad-anillo{fill:none;stroke:rgba(255,255,255,.1);stroke-width:1}
+.fam-radar .rad-anillo.nivel{stroke:rgba(198,172,92,.45);stroke-dasharray:3 4}
+.fam-radar .rad-eje{stroke:rgba(255,255,255,.12)}
+.fam-radar .rad-antes{fill:rgba(255,255,255,.1);stroke:rgba(255,255,255,.45);stroke-width:1.5;stroke-dasharray:4 3}
+.fam-radar .rad-ahora{fill:rgba(198,172,92,.38);stroke:var(--tc-gold);stroke-width:2.5;stroke-linejoin:round}
+.fam-radar .rad-punto{fill:var(--tc-gold-2);stroke:var(--tc-night);stroke-width:2}
+.fam-radar .rad-txt{font-family:var(--fam-cond);font-size:12.5px;font-weight:800;letter-spacing:.06em;fill:rgba(255,255,255,.88)}
+.fam-val-leyenda{display:flex;align-items:center;gap:6px;margin:2px 0 4px;font-size:12px;color:rgba(255,255,255,.75)}
+.fam-val-leyenda span{width:14px;height:8px;border-radius:3px;margin-left:8px}
+.fam-val-leyenda .ahora{background:var(--tc-gold)}
+.fam-val-leyenda .antes{background:rgba(255,255,255,.35)}
+.fam-val-resumen{margin:8px 0;font-size:13.5px;color:#42575d}
+.fam-val-resumen b{color:var(--tc-night)}
+.fam-val-lista{margin:0 0 10px;padding:0;list-style:none;display:grid;gap:4px}
+.fam-val-lista li{display:grid;grid-template-columns:minmax(96px,1.1fr) 1.4fr 30px auto;align-items:center;gap:10px;min-height:46px;padding:4px 0;border-bottom:1px solid var(--tc-line)}
+.fam-val-lista li:last-child{border-bottom:0}
+.fam-val-nom{display:grid}
+.fam-val-nom strong{font-family:var(--fam-cond);font-size:16px;font-weight:800;text-transform:uppercase;color:var(--tc-night)}
+.fam-val-nom small{font-size:11.5px;color:#42575d}
+.fam-val-barra{height:8px;border-radius:99px;background:rgba(7,25,30,.08);overflow:hidden}
+.fam-val-barra i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--tc-navy),var(--fam-teal))}
+.fam-val-lista b{font-family:var(--fam-cond);font-size:20px;text-align:right;color:var(--tc-night)}
+.fam-val-tend{display:inline-flex;align-items:center;gap:3px;min-width:66px;justify-content:center;padding:3px 7px;border-radius:99px;font-size:11.5px;font-weight:800;white-space:nowrap}
+.fam-val-tend[data-t="sube"]{background:rgba(8,116,134,.12);color:var(--fam-teal)}
+.fam-val-tend[data-t="baja"]{background:rgba(214,69,46,.12);color:#bd2e22}
+.fam-val-tend[data-t="igual"]{background:rgba(7,25,30,.06);color:#42575d}
+.fam-val-escala{margin:0 0 8px;padding:8px 10px;border-radius:10px;background:var(--tc-cream);font-size:12px;line-height:1.4;color:#42575d}
+.fam-val-portero{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;font-size:12.5px}
+.fam-val-portero small{width:100%;font-family:var(--fam-cond);font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--tc-gold-ink)}
+.fam-val-portero span{padding:4px 8px;border-radius:99px;background:var(--tc-cream)}
+.fam-valoracion.anterior .fam-val-radar{opacity:.85}
+.fam-tablero-fuerte em{display:block;font-style:normal;font-size:11.5px;color:var(--tc-gold)}
+
+/* Calendario en mes, como /calendario del staff (09/12/2026) */
+.fam-cal{padding:14px 10px 12px}
+.fam-cal-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 4px 10px}
+.fam-cal-cab h2{margin:0;font-family:var(--fam-display);font-size:24px;text-transform:uppercase;color:var(--tc-night)}
+.fam-cal-cab h2 span{color:var(--tc-gold-ink)}
+.fam-cal-flecha{width:44px;height:44px;border:1px solid var(--tc-line-2);border-radius:14px;background:var(--tc-paper);font-size:24px;color:var(--tc-navy);cursor:pointer}
+.fam-cal-grid{display:grid;grid-template-columns:repeat(7,1fr)}
+.fam-cal-sem{padding:2px 0 8px;text-align:center;font-family:var(--fam-cond);font-size:13px;font-weight:800;color:#6b7c80}
+.fam-cal-dia{appearance:none;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:66px;padding:4px 1px;border:0;border-top:1px solid var(--tc-line);border-radius:0;background:transparent;font:inherit;color:var(--tc-night);cursor:pointer}
+.fam-cal-dia.blank{pointer-events:none}
+.fam-cal-dia b{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;font-size:16px;font-weight:600}
+.fam-cal-dia.finde b,.fam-cal-dia.vacio b{color:#8a969b}
+.fam-cal-dia.hoy b{color:#d6452e;font-weight:800}
+.fam-cal-dia.sel b{background:var(--tc-navy);color:#fff}
+.fam-cal-dia.hoy.sel b{background:#d6452e;color:#fff}
+.fam-cal-chips{display:flex;flex-direction:column;align-items:center;gap:2px}
+.fam-cal-chip{font-style:normal;font-size:11px;font-weight:800;line-height:1;padding:3px 4px;border-radius:6px;background:rgba(8,116,134,.14);color:var(--fam-teal);white-space:nowrap}
+.fam-cal-chip.mas{background:rgba(7,25,30,.06);color:#42575d}
+.fam-cal-dia.sel .fam-cal-chip{background:var(--fam-teal);color:#fff}
+.fam-cal-pastel{display:block;width:8px;height:8px;border-radius:50%;background:var(--tc-gold)}
+.fam-cal-pastel.mio{box-shadow:0 0 0 2px rgba(198,172,92,.35)}
+.fam-cal-pastel.grande{width:12px;height:12px}
+.fam-cal-filtro{display:flex;align-items:center;gap:10px;margin:10px 4px 0;padding-top:10px;border-top:1px solid var(--tc-line);font-size:14px;font-weight:700;color:var(--tc-night);cursor:pointer;min-height:44px}
+.fam-cal-filtro input{position:absolute;opacity:0;pointer-events:none}
+.fam-cal-switch{position:relative;width:44px;height:26px;border-radius:99px;background:rgba(7,25,30,.18);transition:background .2s ease}
+.fam-cal-switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s ease}
+.fam-cal-filtro input:checked+.fam-cal-switch{background:var(--tc-gold)}
+.fam-cal-filtro input:checked+.fam-cal-switch::after{transform:translateX(18px)}
+.fam-cal-filtro input:focus-visible+.fam-cal-switch{outline:3px solid var(--fam-teal);outline-offset:2px}
+.fam-cal-ev{display:flex;align-items:stretch;gap:12px;min-height:60px;padding:8px 0;border-top:1px solid var(--tc-line)}
+.fam-card-head+.fam-cal-ev{border-top:0}
+.fam-cal-barra{flex:none;width:4px;border-radius:4px;background:var(--fam-teal)}
+.fam-cal-ev.cumple .fam-cal-barra{background:var(--tc-gold)}
+.fam-cal-main{flex:1;display:grid;align-content:center;gap:2px}
+.fam-cal-main strong{font-size:15px;color:var(--tc-night)}
+.fam-cal-main small{font-size:12.5px;color:#42575d}
+.fam-cal-main .fam-reto{justify-self:start;font-style:normal;padding:2px 8px;border-radius:999px;background:rgba(8,116,134,.12);color:var(--fam-teal);font-size:12px;font-weight:700}
+.fam-cal-hora{display:grid;place-items:center;min-width:56px;font-family:var(--fam-cond);font-size:17px;font-weight:800;color:var(--tc-navy)}
+
+/* Gafete como pase de abono (09/12/2026) */
+.fam-pases{display:grid;gap:14px;margin-bottom:14px}
+.fam-pase{position:relative;display:grid;gap:12px;padding:18px;border-radius:26px;color:#fff;overflow:hidden;
+  background:radial-gradient(90% 60% at 100% 0%,rgba(198,172,92,.28),transparent 60%),linear-gradient(165deg,var(--tc-navy-2),var(--tc-night));
+  box-shadow:0 18px 40px -22px rgba(7,25,30,.8)}
+.fam-pase::before{content:"";position:absolute;inset:0 0 auto;height:6px;background:var(--tc-gold)}
+.fam-pase[data-estado="por_pagar"]::before,.fam-pase[data-estado="en_revision"]::before{background:rgba(255,255,255,.35)}
+.fam-pase-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.fam-pase-cab>span:first-child{display:grid}
+.fam-pase-cab small{font-family:var(--fam-cond);font-size:12.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--tc-gold)}
+.fam-pase-cab strong{font-family:var(--fam-cond);font-size:22px;font-weight:800;text-transform:uppercase}
+.fam-pase-temp{padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.1);font-family:var(--fam-cond);font-size:15px;font-weight:800}
+.fam-pase-placa{justify-self:center;min-width:70%;padding:10px 18px;border-radius:14px;background:#fff;color:var(--tc-night);text-align:center;
+  font-size:34px;font-weight:900;letter-spacing:.08em;font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 4px var(--tc-night),inset 0 0 0 7px #fff}
+.fam-pase-auto{margin:-4px 0 0;text-align:center;font-size:14px;color:rgba(255,255,255,.8)}
+.fam-pase-estado{display:grid;gap:2px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.07)}
+.fam-pase-estado b{font-family:var(--fam-cond);font-size:18px;text-transform:uppercase}
+.fam-pase-estado span{font-size:13px;color:rgba(255,255,255,.78)}
+.fam-pase-estado[data-tono="vigente"]{background:rgba(198,172,92,.18);border:1px solid rgba(198,172,92,.45)}
+.fam-pase-estado[data-tono="vigente"] b{color:var(--tc-gold)}
+.fam-pase-aviso{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(214,69,46,.18);font-size:14px}
+.fam-pase-aviso .fam-link{color:#fff;font-weight:800;min-height:44px}
+.fam-pase-qr{justify-self:center;width:min(230px,70%);aspect-ratio:1;padding:10px;border-radius:20px;background:#fff;color:var(--tc-night);display:grid;place-items:center}
+.fam-pase-qr svg{width:100%;height:100%;display:block}
+.fam-pase-qr-cargando{font-family:var(--fam-cond);font-weight:800;color:#8a969b}
+.fam-pase[data-estado="por_pagar"] .fam-pase-qr,.fam-pase[data-estado="en_revision"] .fam-pase-qr{opacity:.35}
+.fam-pase-datos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}
+.fam-pase-datos div{padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06)}
+.fam-pase-datos dt{font-family:var(--fam-cond);font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+.fam-pase-datos dd{margin:2px 0 0;font-size:14px;font-weight:700}
+.fam-pase-acciones{display:grid;grid-template-columns:1.3fr 1fr;gap:8px}
+.fam-pase-acciones .fam-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:0;text-decoration:none}
+.fam-pase-acciones [data-pase-bajar]{background:var(--tc-gold);color:var(--tc-night)}
+.fam-pase-acciones .fam-btn-claro{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2)}
+.fam-pase-pedir summary{display:flex;align-items:center;gap:12px;min-height:56px;cursor:pointer;list-style:none}
+.fam-pase-pedir summary::-webkit-details-marker{display:none}
+.fam-pase-pedir summary>span:last-child{display:grid}
+.fam-pase-pedir summary strong{font-size:16px;color:var(--tc-night)}
+.fam-pase-pedir summary small{font-size:12.5px;color:#42575d}
+.fam-pase-mas{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--tc-navy);color:var(--tc-gold);font-size:26px;font-weight:700}
+.fam-pase-pedir[open] .fam-pase-mas{transform:rotate(45deg)}
+.fam-pase-pedir form{margin-top:12px}
+.fam-pase-vacio h2{margin:0 0 6px;font-family:var(--fam-cond);font-size:20px;text-transform:uppercase}
+.fam-pase-vacio p{margin:0;font-size:14px;color:#42575d}
+.fam-pase-viejos summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:#42575d}
+.fam-pase-viejos p{margin:6px 0 0;font-size:13px;color:#42575d}

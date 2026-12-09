@@ -3,6 +3,8 @@ import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PED
 import { instalaDelClub } from '/v2/vocabulario.js';
 import { formaDe, rachaDe, suFuerte, tonoAsistencia, arcoDe, acentoDe } from '/v2/familias/metricas.js';
 import { proximaVentana, textoVentana } from '/v2/live/live.js';
+import { ESTADO_PASE, estadoDelPase, ligaDelPase, qrSvg, dibujaPase } from '/v2/familias/gafete.js';
+import { VERTIENTES, puntosDe, comparar, nivelDe, radarSvg, tieneVertientes } from '/v2/familias/valoracion.js';
 import { VALORES_TANNER, valorDeLaSemana, TRIFUERZA, ADN_JUEGO, INDICE_IDENTIDAD, INDICE_REGLAS, HISTORIA, icono } from '/v2/familias/adn.js';
 import { TANNER_DIMENSIONS, guidanceForCategory } from '/v2/evaluation-guidance.js';
 import { CENTRO, PROTOCOLO_PARTIDO, PASOS_BECA, AMONESTACIONES, CONDUCTA_TANNER, CAUSA_AVISO, nombreDeBeca, tiempoEnClub, resultadoProtocolo } from '/v2/familias/guia.js';
@@ -206,7 +208,8 @@ function playerProfileBlock(p){
   // y lo que falta del expediente es una liga discreta, no un botón gigante.
   return `<section class="fam-player-profile" data-acento="${acentoDeJugador(p)}">
     <span class="fam-profile-dorsal" aria-hidden="true">${esc(p.jersey_number||'')}</span>
-    <span class="fam-profile-photo" data-profile-photo="${esc(p.id)}">${p._photo?`<img src="${esc(p._photo)}" alt="Foto de ${esc(name)}">`:esc(initials(p))}</span>
+    ${p.photo_thumb_path?`<button type="button" class="fam-profile-photo" data-profile-photo="${esc(p.id)}" data-ver-foto="${esc(p.id)}" aria-label="Ver la foto de ${esc(name)} en grande">${p._photo?`<img src="${esc(p._photo)}" alt="Foto de ${esc(name)}">`:esc(initials(p))}</button>`
+      :`<span class="fam-profile-photo" data-profile-photo="${esc(p.id)}">${esc(initials(p))}</span>`}
     <span class="fam-profile-main"><small>Mi Tanner</small><strong>${esc(name)}</strong><span>${esc([p.category,position].filter(Boolean).join(' · ')||'Tanner')}</span>${insigniaDe(p)}</span>
     <span class="fam-profile-facts">
       <span><small>Nacimiento</small><b>${p.birth_date?`${fmtDate(p.birth_date)}${age!==null?` · ${age} años`:''}`:'—'}</b></span>
@@ -785,37 +788,62 @@ function cableaTramites(p){
 
 /* ---------- Calendario ---------- */
 async function renderCalendario(){
-  if(!state.calendar){
+  // 09/12/2026, Mich: "no me gusta como se ve como lista... debería verse
+  // como el calendario del link". Mismo formato que /calendario del staff:
+  // el mes en cuadrícula y abajo la agenda del día que toques. Los
+  // cumpleaños se prenden o apagan con un interruptor (se recuerda).
+  const hoy=new Date();
+  if(!state.calMes)state.calMes={y:hoy.getFullYear(),m:hoy.getMonth()};
+  const {y,m}=state.calMes,llave=`${y}-${pad2(m+1)}`;
+  state.calMeses=state.calMeses||{};
+  if(!state.calMeses[llave]){
     $('famBody').innerHTML='<div class="fam-empty">Cargando calendario…</div>';
-    const desde=new Date(),hasta=new Date();hasta.setDate(hasta.getDate()+60);
-    try{state.calendar=await rpc('v2_portal_calendar',{from_at:desde.toISOString(),to_at:hasta.toISOString()});}
+    try{state.calMeses[llave]=await rpc('v2_portal_calendar',{from_at:new Date(y,m,1).toISOString(),to_at:new Date(y,m+1,1).toISOString()})||[];}
     catch(error){$('famBody').innerHTML=`<div class="fam-empty">${esc(friendly(error))}</div>`;return;}
+    if(state.tab!=='club'||state.clubSub!=='calendario')return;
   }
-  const rows=state.calendar||[];
-  // El cumpleaños no lleva hora: poner "9:00 a.m." haría creer que hay algo
-  // agendado a esa hora. Los del equipo de su hijo se marcan.
-  const fila=e=>{
-    const d=new Date(e.starts_at);
-    const cumple=e.kind==='birthday';
-    const dia=new Intl.DateTimeFormat('es-MX',{day:'numeric'}).format(d);
-    const mes=new Intl.DateTimeFormat('es-MX',{month:'short'}).format(d).replace('.','');
-    const hora=cumple?'':new Intl.DateTimeFormat('es-MX',{hour:'numeric',minute:'2-digit'}).format(d);
-    const detalle=[hora,e.location,e.category].filter(Boolean).join(' · ');
-    // El Reto de la semana, solo si Dirección ya lo publicó (30/11/2026). Nunca
-    // el estado del plan del profe: hacia las familias sale lo que ya está listo.
-    const reto=!cumple&&e.challenge?`<small class="fam-reto">Reto de la semana: ${esc(e.challenge)}</small>`:'';
-    return `<div class="fam-ev" data-kind="${cumple?'birthday':'session'}"${cumple&&e.mine?' data-mine="1"':''}><span class="fam-ev-day"><b>${esc(dia)}</b><span>${esc(mes)}</span></span><span class="fam-ev-body"><strong>${cumple?'<svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-2px;margin-right:4px" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21h16"/><path d="M5 21v-7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7"/><path d="M5 16c2 1.5 4 1.5 7 0s5-1.5 7 0"/><path d="M12 12V8"/><path d="M12 5.5c.8-.8.8-1.7 0-2.5-.8.8-.8 1.7 0 2.5Z"/></svg>':''}${esc(e.title||'Actividad')}</strong><span>${esc(detalle)}</span>${reto}</span></div>`;
+  const conCumples=localStorage.getItem('tc-familias-cumples')!=='no';
+  const filas=(state.calMeses[llave]||[]).filter(e=>conCumples||e.kind!=='birthday').sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
+  const porDia={};filas.forEach(e=>{(porDia[diaLocal(e.starts_at)]=porDia[diaLocal(e.starts_at)]||[]).push(e);});
+  const hoyK=diaLocal(hoy);
+  // Abre en hoy; si hoy no hay nada, en el siguiente día con algo del mes.
+  if(!state.calDia||!state.calDia.startsWith(llave)){const dias=Object.keys(porDia).sort();state.calDia=hoyK.startsWith(llave)?(porDia[hoyK]?hoyK:(dias.find(k=>k>hoyK)||hoyK)):(dias[0]||`${llave}-01`);}
+  const primero=new Date(y,m,1),dias=new Date(y,m+1,0).getDate(),hueco=(primero.getDay()+6)%7;
+  const hhmm=d=>new Intl.DateTimeFormat('es-MX',{hour:'numeric',minute:'2-digit'}).format(new Date(d)).replace(/\s?([ap])\.?\s?m\.?/i,'$1');
+  let celdas=['L','M','M','J','V','S','D'].map(x=>`<span class="fam-cal-sem" aria-hidden="true">${x}</span>`).join('')+'<span class="fam-cal-dia blank" aria-hidden="true"></span>'.repeat(hueco);
+  for(let n=1;n<=dias;n++){
+    const k=`${llave}-${pad2(n)}`,del=porDia[k]||[],ses=del.filter(e=>e.kind!=='birthday'),cum=del.filter(e=>e.kind==='birthday');
+    const horas=[...new Set(ses.map(e=>hhmm(e.starts_at)))];
+    const chips=horas.slice(0,1).map(h=>`<i class="fam-cal-chip">${esc(h)}</i>`).join('')+(horas.length>1?`<i class="fam-cal-chip mas">+${horas.length-1}</i>`:'')
+      +(cum.length?`<i class="fam-cal-pastel${cum.some(c=>c.mine)?' mio':''}" aria-hidden="true"></i>`:'');
+    celdas+=`<button type="button" class="fam-cal-dia${k===hoyK?' hoy':''}${k===state.calDia?' sel':''}${((hueco+n-1)%7)>=5?' finde':''}${del.length?'':' vacio'}" data-dia="${k}" aria-pressed="${k===state.calDia}" aria-label="${n}${del.length?`, ${del.length} ${del.length===1?'actividad':'actividades'}`:''}"><b>${n}</b><span class="fam-cal-chips">${chips}</span></button>`;
+  }
+  const delDia=porDia[state.calDia]||[];
+  const fecha=new Date(`${state.calDia}T12:00:00`);
+  const titulo=state.calDia===hoyK?`Hoy · ${fecha.toLocaleDateString('es-MX',{day:'numeric',month:'long'})}`:fecha.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});
+  const tarjeta=e=>{
+    if(e.kind==='birthday')return `<article class="fam-cal-ev cumple${e.mine?' mio':''}"><span class="fam-cal-barra"></span><span class="fam-cal-main"><strong>${esc(e.title||'Cumpleaños')}</strong><small>${esc([e.category,e.mine&&'De su equipo'].filter(Boolean).join(' · ')||'Cumpleaños Tanner')}</small></span><span class="fam-cal-hora"><i class="fam-cal-pastel grande" aria-hidden="true"></i></span></article>`;
+    const sub=[e.location,e.category].filter(Boolean).join(' · ');
+    return `<article class="fam-cal-ev"><span class="fam-cal-barra"></span><span class="fam-cal-main"><strong>${esc(e.title||'Entrenamiento')}</strong><small>${esc(sub)}</small>${e.challenge?`<em class="fam-reto">Reto de la semana: ${esc(e.challenge)}</em>`:''}</span><span class="fam-cal-hora">${esc(hhmm(e.starts_at))}</span></article>`;
   };
-  const ordena=(a,b)=>new Date(a.starts_at)-new Date(b.starts_at);
-  const sesiones=rows.filter(e=>e.kind!=='birthday').sort(ordena);
-  const cumples=rows.filter(e=>e.kind==='birthday').sort(ordena);
-  const bloque=(titulo,lista,vacio)=>lista.length
-    ? `<section class="fam-card"><div class="fam-card-head"><h2>${titulo}</h2><span>${lista.length}</span></div>${lista.map(fila).join('')}</section>`
-    : `<section class="fam-card"><div class="fam-card-head"><h2>${titulo}</h2></div><p class="fam-muted" style="margin:0;font-size:12.5px">${vacio}</p></section>`;
-  $('famBody').innerHTML=
-    bloque('Entrenamientos y eventos',sesiones,'El club todavía no publica las próximas fechas. Aquí te avisamos en cuanto las suba.')+
-    (cumples.length?bloque('Cumpleaños Tanner',cumples,''):'');
+  const nombreMes=primero.toLocaleDateString('es-MX',{month:'long'});
+  $('famBody').innerHTML=`<section class="fam-card fam-cal">
+      <div class="fam-cal-cab"><button type="button" class="fam-cal-flecha" data-mes="-1" aria-label="Mes anterior">‹</button>
+        <h2><span>${esc(nombreMes.charAt(0).toUpperCase()+nombreMes.slice(1))}</span> ${y}</h2>
+        <button type="button" class="fam-cal-flecha" data-mes="1" aria-label="Mes siguiente">›</button></div>
+      <div class="fam-cal-grid">${celdas}</div>
+      <label class="fam-cal-filtro"><input type="checkbox" data-cumples ${conCumples?'checked':''}><span class="fam-cal-switch" aria-hidden="true"></span><span>Cumpleaños Tanner</span></label>
+    </section>
+    <section class="fam-card fam-cal-agenda"><div class="fam-card-head"><h2>${esc(titulo.charAt(0).toUpperCase()+titulo.slice(1))}</h2>${state.calDia!==hoyK&&hoyK.startsWith(llave)?'<button type="button" class="fam-link" data-cal-hoy>Hoy</button>':''}</div>
+      ${delDia.length?delDia.map(tarjeta).join(''):'<p class="fam-muted" style="margin:0;font-size:13px">Nada este día.</p>'}</section>`;
+  const body=$('famBody');
+  body.querySelectorAll('[data-dia]').forEach(b=>b.addEventListener('click',()=>{state.calDia=b.dataset.dia;renderClub();}));
+  body.querySelectorAll('[data-mes]').forEach(b=>b.addEventListener('click',()=>{const d=new Date(y,m+Number(b.dataset.mes),1);state.calMes={y:d.getFullYear(),m:d.getMonth()};state.calDia='';renderClub();}));
+  body.querySelector('[data-cal-hoy]')?.addEventListener('click',()=>{state.calDia=hoyK;renderClub();});
+  body.querySelector('[data-cumples]')?.addEventListener('change',e=>{try{localStorage.setItem('tc-familias-cumples',e.target.checked?'si':'no');}catch{}renderClub();});
 }
+const pad2=n=>String(n).padStart(2,'0');
+const diaLocal=v=>{const d=new Date(v);return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;};
 
 /* ---------- Progreso ---------- */
 // Las etiquetas del profe vienen en clave; aquí se traducen. "goalkeeper" es un
@@ -832,16 +860,32 @@ function aplanaScores(scores){
   });
   return out;
 }
-function evaluacionBlock(ev){
-  const filas=aplanaScores(ev.scores).map(([nombre,valor])=>
-    `<div class="fam-score"><span>${esc(nombre)}</span><span class="fam-bar"><i style="width:${Math.min(100,valor*10)}%"></i></span><b>${valor.toFixed(0)}</b></div>`).join('');
+/* Valoración tipo futbolista (09/12/2026): radar de las 5 vertientes del
+   Perfil Tanner, la anterior en gris debajo, y por vertiente si subió, bajó
+   o se mantuvo. Escalas normalizadas a 1-5 en valoracion.js. */
+const FLECHA={sube:'<path d="M12 5l7 8h-4.5v6h-5v-6H5z"/>',baja:'<path d="M12 19l-7-8h4.5V5h5v6H19z"/>',igual:'<path d="M4 10h16v4H4z"/>'};
+const TEXTO_TENDENCIA={sube:'Subió',baja:'Bajó',igual:'Igual'};
+function evaluacionBlock(ev,anterior,i=0){
   const meta=[ev.by&&`Por ${ev.by}`,ev.date&&fmtDate(ev.date)].filter(Boolean).join(' · ');
   const objetivo=(etiqueta,texto)=>texto?`<div class="fam-goal"><small>${etiqueta}</small><p>${esc(texto)}</p></div>`:'';
-  return `<section class="fam-card"><div class="fam-card-head"><h2>Valoración</h2><span>${esc(meta)}</span></div>${
-    filas||'<p class="fam-muted" style="margin:0;font-size:12.5px">Sin calificaciones capturadas.</p>'}${
-    objetivo('OBJETIVO DEPORTIVO',ev.sports_objective)}${
-    objetivo('OBJETIVO FORMATIVO',ev.formative_objective)}${
-    objetivo('NOTAS DEL PROFE',ev.notes)}</section>`;
+  const portero=Object.entries(ev.scores?.goalkeeper||{}).filter(([,v])=>Number(v)>0)
+    .map(([k,v])=>`<span>${esc(SCORE_LABEL[k]||k)} <b>${Number(v)}</b></span>`).join('');
+  const pie=`${portero?`<div class="fam-val-portero"><small>Portero</small>${portero}</div>`:''}${objetivo('OBJETIVO DEPORTIVO',ev.sports_objective)}${objetivo('OBJETIVO FORMATIVO',ev.formative_objective)}${objetivo('NOTAS DEL PROFE',ev.notes)}`;
+  if(!tieneVertientes(ev))return `<section class="fam-card"><div class="fam-card-head"><h2>Valoración</h2><span>${esc(meta)}</span></div>
+    <p class="fam-muted" style="margin:0 0 8px;font-size:12.5px">Sin calificaciones capturadas.</p>${pie}</section>`;
+  const p=puntosDe(ev),cmp=comparar(ev,anterior);
+  const filas=VERTIENTES.map(v=>{
+    const x=p[v.key],c=cmp[v.key];
+    const chip=c?`<span class="fam-val-tend" data-t="${c.tendencia}"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">${FLECHA[c.tendencia]}</svg>${TEXTO_TENDENCIA[c.tendencia]}${c.tendencia==='igual'?'':` ${c.delta>0?'+':''}${String(c.delta).replace('.',',')}`}</span>`:'';
+    return `<li data-vertiente="${v.key}"><span class="fam-val-nom"><strong>${esc(v.nombre)}</strong><small>${esc(nivelDe(x))}</small></span>
+      <span class="fam-val-barra"><i style="width:${x==null?0:x*20}%"></i></span><b>${x==null?'—':String(x).replace('.',',')}</b>${chip}</li>`;}).join('');
+  const resumen=anterior?(()=>{const t=Object.values(cmp).filter(Boolean);const s=t.filter(x=>x.tendencia==='sube').length,b=t.filter(x=>x.tendencia==='baja').length;
+    return `<p class="fam-val-resumen">Contra su valoración del ${esc(fmtDate(anterior.date))}: <b>${s} ${s===1?'subió':'subieron'}</b>${b?`, ${b} ${b===1?'bajó':'bajaron'}`:''}.</p>`;})():'';
+  return `<section class="fam-card fam-valoracion${i?' anterior':''}"><div class="fam-card-head"><h2>${i?'Valoración anterior':'Su valoración'}</h2><span>${esc(meta)}</span></div>
+    <div class="fam-val-radar">${radarSvg(ev,anterior)}
+      ${anterior?`<p class="fam-val-leyenda"><span class="ahora"></span>Esta <span class="antes"></span>La anterior</p>`:''}</div>
+    ${resumen}<ul class="fam-val-lista">${filas}</ul>
+    <p class="fam-val-escala">Escala del Perfil Tanner: 3 es <b>En nivel</b>, donde debe estar para su categoría. No se compara con sus compañeros.</p>${pie}</section>`;
 }
 /* "Esta semana aprendemos" (B, 09/11/2026): el Reto (o mundo Baby) que
    Dirección Deportiva publicó para su categoría esta semana, la pregunta del
@@ -893,7 +937,7 @@ async function renderProgreso(){
     ? `<section class="fam-card"><div class="fam-card-head"><h2>Últimos entrenamientos</h2><span>${(d.recent||[]).length}</span></div>${recientes}</section>`
     : `<section class="fam-card"><div class="fam-card-head"><h2>Últimos entrenamientos</h2></div><p class="fam-muted" style="margin:0;font-size:12.5px">Todavía no hay listas tomadas para tu Tanner.</p></section>`;
   const evs=d.evaluations||[];
-  const valoraciones=evs.length?evs.map(evaluacionBlock).join('')
+  const valoraciones=evs.length?evs.map((ev,i)=>evaluacionBlock(ev,evs.slice(i+1).find(tieneVertientes),i)).join('')
     : `<section class="fam-card"><div class="fam-card-head"><h2>Valoración</h2></div><p class="fam-muted" style="margin:0;font-size:12.5px">Sus profes todavía no capturan una valoración. Aquí la vas a ver en cuanto la hagan.</p></section>`;
   // La lista de entrenamientos ya vive en "Asistencia del mes" (con meses
   // para atrás); repetirla abajo enseñaba otro porcentaje y confundía.
@@ -905,6 +949,7 @@ async function renderProgreso(){
   $('famBody').querySelector('[data-ir-beca]')?.addEventListener('click',()=>irA('cuenta','famBecas'));
   $('famBody').querySelector('[data-ir-guia-beca]')?.addEventListener('click',()=>{state.clubSub='guia';irA('club','famGuiaBeca');});
   cableaAdn($('famBody'));
+  $('famBody').querySelector('[data-ver-foto]')?.addEventListener('click',()=>verFoto(p));
   cargarMesDeAsistencia(p);
   pintaStaffDelHijo(p);
   // La foto llega firmada aparte, igual que en Cuenta.
@@ -914,6 +959,37 @@ async function renderProgreso(){
       if(box)box.innerHTML=`<img src="${esc(url)}" alt="Foto de ${esc(nombre)}">`;}
   }
 }
+
+/* Foto en grande (09/12/2026). Mich: "deberían de salir la foto... y si le
+   das click que se haga más grande". El avatar usa la miniatura (contrato de
+   egress); la original sólo se firma cuando la familia la pide. Si el club
+   cambia la foto por la oficial, aquí sale la nueva sin hacer nada. */
+async function verFoto(p){
+  const nombre=[p.first_name,p.last_name].filter(Boolean).join(' ')||'Tanner';
+  document.getElementById('famFoto')?.remove();
+  const box=document.createElement('div');
+  box.id='famFoto';box.className='modal-backdrop fam-foto-fondo';
+  box.innerHTML=`<div class="fam-foto-ventana" role="dialog" aria-modal="true" aria-label="Foto de ${esc(nombre)}">
+    <div class="ventana-cabeza fam-foto-cabeza"><span><strong>${esc(nombre)}</strong><small>${esc([p.category,p.jersey_number&&`#${p.jersey_number}`].filter(Boolean).join(' · '))}</small></span>
+      <button type="button" class="ventana-cerrar fam-mision-x" aria-label="Cerrar">✕</button></div>
+    <div class="fam-foto-marco">${p._photo?`<img src="${esc(p._photo)}" alt="Foto de ${esc(nombre)}">`:''}</div></div>`;
+  document.body.appendChild(box);document.body.classList.add('fam-sin-scroll');
+  const cierra=()=>{box.remove();document.body.classList.remove('fam-sin-scroll');};
+  box.addEventListener('click',e=>{if(e.target===box)cierra();});
+  box.addEventListener('keydown',e=>{if(e.key==='Escape')cierra();});
+  box.querySelector('.ventana-cerrar').addEventListener('click',cierra);
+  box.querySelector('.ventana-cerrar').focus();
+  if(!p.photo_path)return;
+  try{
+    const url=await getSignedPhotoUrl(supabase,p.photo_bucket||'tanneros-private',p.photo_path);
+    const marco=box.querySelector('.fam-foto-marco');
+    if(url&&marco){const img=new Image();img.alt=`Foto de ${nombre}`;img.onload=()=>{marco.replaceChildren(img);};img.src=url;}
+  }catch(e){/* se queda la miniatura */}
+}
+/* El puesto se dice por su área, no por el título que capturó el sistema:
+   "Operaciones" en Dirección deportiva confundía a las familias. */
+const PUESTOS={formador:'Formador',academia:'Formador',direccion:'Dirección deportiva',coordinacion:'Coordinación'};
+function puestoDe(s){return PUESTOS[s.level]||s.title||'Staff';}
 
 /* Sus profes (13/10/2026, "que los papás vean cuál es su entrenador"): los
    formadores de su categoría y Dirección deportiva, con foto, nombre y puesto.
@@ -925,8 +1001,12 @@ async function pintaStaffDelHijo(p){
   const suyos=(state.staff||[]).filter(s=>s.level==='direccion'||(s.categories||[]).some(c=>String(c).trim().toLowerCase()===cat))
     .sort((a,b)=>(a.level==='formador'?0:1)-(b.level==='formador'?0:1));
   if(!suyos.length||document.getElementById('famStaff')!==box)return;
-  box.innerHTML=`<section class="fam-card"><div class="fam-card-head"><h2>Sus profes</h2><span>${suyos.length}</span></div><div class="fam-staff">${suyos.map(s=>
-    `<div class="fam-staff-p"><span class="fam-staff-cara" data-staff-foto="${esc(s.photoThumbPath||'')}">${esc(String(s.fullName||'').split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase())}</span><span><strong>${esc(s.fullName)}</strong><small>${esc(s.title||'')}</small></span></div>`).join('')}</div></section>`;
+  const persona=s=>`<div class="fam-staff-p"><span class="fam-staff-cara" data-staff-foto="${esc(s.photoThumbPath||'')}">${esc(String(s.fullName||'').split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase())}</span><span><strong>${esc(s.fullName)}</strong><small>${esc(puestoDe(s))}</small></span></div>`;
+  const grupos=[['Formadores',suyos.filter(s=>s.level!=='direccion')],['Dirección deportiva',suyos.filter(s=>s.level==='direccion')]].filter(g=>g[1].length);
+  box.innerHTML=`<section class="fam-card fam-profes"><div class="fam-card-head"><h2>Sus profes</h2><span>${esc(p.category||'')}</span></div>
+    ${grupos.map(([t,l])=>`<p class="fam-staff-grupo">${t}</p><div class="fam-staff">${l.map(persona).join('')}</div>`).join('')}
+    <div class="fam-organigrama"><span class="fam-organigrama-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="5" rx="1.5"/><rect x="3" y="16" width="6" height="5" rx="1.5"/><rect x="15" y="16" width="6" height="5" rx="1.5"/><path d="M12 8v4M6 16v-2h12v2"/></svg></span>
+      <span><strong>Organigrama del club</strong><small>Quién es quién en el club, de Presidencia a cada categoría.</small></span><em>Próximamente</em></div></section>`;
   const rutas=suyos.map(s=>s.photoThumbPath).filter(Boolean);
   if(!rutas.length)return;
   try{const urls=await getSignedPhotoUrls(supabase,'tanneros-private',rutas)||{};
@@ -1245,55 +1325,69 @@ async function renderTienda(){
 }
 
 /* ---------- Gafete de estacionamiento ---------- */
-const PASS_STATE={
-  requested:{t:'En revisión',d:'El club está revisando tu solicitud.',tone:'pendiente'},
-  approved:{t:'Autorizado',d:'Pasa a recogerlo al club.',tone:'pendiente'},
-  issued:{t:'Vigente',d:'Ya lo tienes contigo.',tone:'pagado'},
-  rejected:{t:'No autorizado',d:'',tone:'vencido'},
-  revoked:{t:'Cancelado',d:'',tone:'vencido'},
-  lost:{t:'Reportado perdido',d:'',tone:'vencido'},
-  expired:{t:'Vencido',d:'Ya puedes solicitar el de la nueva temporada.',tone:'vencido'}
-};
 async function renderGafete(){
+  // 09/12/2026, Mich: "que puedan mostrar su permiso para entrar y no pagar...
+  // descargar... placas, el coche... un QR... igual que tu pase de un abono".
   if(!state.parking){
     $('famBody').innerHTML='<div class="fam-empty">Cargando…</div>';
     try{state.parking=await rpc('v2_portal_parking');}
     catch(error){$('famBody').innerHTML=`<div class="fam-empty">${esc(friendly(error))}</div>`;return;}
   }
   const {price,season,passes=[]}=state.parking;
-  const vivos=passes.filter(p=>['requested','approved','issued'].includes(p.status));
-  const cards=passes.map(p=>{
-    const st=PASS_STATE[p.status]||{t:p.status,d:'',tone:''};
+  const club=state.home?.organization?.name||'';
+  const orden={vigente:0,por_pagar:1,en_revision:2,vencido:3};
+  const lista=[...passes].sort((a,b)=>orden[estadoDelPase(a)]-orden[estadoDelPase(b)]);
+  const activos=lista.filter(p=>estadoDelPase(p)!=='vencido');
+  const viejos=lista.filter(p=>estadoDelPase(p)==='vencido');
+  const pase=p=>{
+    const e=estadoDelPase(p),st=ESTADO_PASE[e];
     const saldo=Number(p.balance||0);
-    const detalle=[p.vehicle,p.player&&`de ${p.player}`,p.folio&&`folio ${p.folio}`]
-      .filter(Boolean).join(' · ');
-    const cobro=saldo>0?`<span class="fam-chip-val"><span>Por pagar</span><b>${money.format(saldo)}</b></span>`
-      :p.status==='issued'||p.status==='approved'?'<span class="fam-chip-val"><span>Pago</span><b>Cubierto</b></span>':'';
-    // El cargo del gafete se cobra en taquilla como cualquier otro; el botón
-    // sólo le ahorra a la familia tener que explicar de qué se trata.
-    const aviso=saldo>0?waBoton(
-      `Hola, quiero pagar el gafete de estacionamiento${p.plate?` de las placas ${p.plate}`:''}${p.player?` (${p.player})`:''}: ${money.format(saldo)}.`,
-      'Avisar que voy a pagarlo'):'';
-    return `<article class="fam-card" style="margin-top:12px"><div class="fam-card-head"><h2>${esc(p.plate||'Sin placas')}</h2><span class="fam-pass-state" data-state="${st.tone}">${esc(st.t)}</span></div><p class="fam-muted" style="margin:0;font-size:12.5px">${esc(detalle)}</p>${st.d?`<p class="fam-muted" style="margin:6px 0 0;font-size:12.5px">${esc(st.d)}</p>`:''}${p.close_reason?`<p class="fam-muted" style="margin:6px 0 0;font-size:12.5px">Motivo: ${esc(p.close_reason)}</p>`:''}<div class="fam-split">${cobro}<span class="fam-chip-val"><span>Temporada</span><b>${esc(String(p.season))}</b></span></div>${aviso}</article>`;
-  }).join('');
-
-  const form=`<article class="fam-card" style="margin-top:12px"><div class="fam-card-head"><h2>Solicitar un gafete</h2><span>${money.format(Number(price||0))}</span></div><p class="fam-muted" style="margin:0 0 12px;font-size:12.5px">Cada gafete cuesta ${money.format(Number(price||0))} por la temporada ${esc(String(season))} y se te carga a tu estado de cuenta. Un gafete por vehículo.</p><form id="gafeteForm" class="fam-pass-form"><label>Para<select id="gafetePlayer"></select></label><label>Placas<input id="gafetePlate" maxlength="15" placeholder="ABC-123-X" autocapitalize="characters" required></label><label>Vehículo <span class="fam-muted">(opcional)</span><input id="gafeteVehicle" maxlength="60" placeholder="Mazda 3 gris"></label><button id="gafeteSubmit" class="fam-btn" type="submit">Solicitar por ${money.format(Number(price||0))}</button><div id="gafeteMessage" class="fam-message hidden"></div></form></article>`;
-
-  $('famBody').innerHTML=`<section class="fam-card"><div class="fam-card-head"><h2>Estacionamiento</h2><span>${vivos.length} vigente${vivos.length===1?'':'s'}</span></div><p class="fam-muted" style="margin:0;font-size:12.5px">Aquí solicitas y sigues tus gafetes. Puedes tener uno por cada vehículo.</p></section>${cards}${form}`;
-
+    // El QR y la descarga sólo cuando ya sirve para entrar: uno sin pagar en
+    // la entrada sólo genera discusiones.
+    const listo=e==='vigente'&&p.verify_token;
+    const qr=listo?`<div class="fam-pase-qr" data-qr="${esc(p.id)}"><span class="fam-pase-qr-cargando">QR</span></div>`:'';
+    const pagar=e==='por_pagar'?`<div class="fam-pase-aviso"><span>Por pagar <b>${money.format(saldo)}</b></span><button type="button" class="fam-link" data-pase-pagar>Pagar</button></div>`:'';
+    return `<article class="fam-pase" data-estado="${e}" data-pase="${esc(p.id)}">
+      <header class="fam-pase-cab"><span><small>Gafete de estacionamiento</small><strong>${esc(club)}</strong></span><span class="fam-pase-temp">${esc(String(p.season||''))}</span></header>
+      <div class="fam-pase-placa">${esc(String(p.plate||'Sin placas').toUpperCase())}</div>
+      <p class="fam-pase-auto">${esc([p.vehicle,p.player].filter(Boolean).join(' · '))}</p>
+      <div class="fam-pase-estado" data-tono="${st.tono}"><b>${esc(st.t)}</b><span>${esc(st.d)}</span></div>
+      ${pagar}${qr}
+      <dl class="fam-pase-datos"><div><dt>Folio</dt><dd>${esc(p.folio||'—')}</dd></div><div><dt>Vence</dt><dd>${p.expires_on?esc(fmtDate(p.expires_on)):'—'}</dd></div><div><dt>Tipo</dt><dd>${p.is_courtesy?'Cortesía':'Temporada'}</dd></div></dl>
+      ${listo?`<div class="fam-pase-acciones"><button type="button" class="fam-btn" data-pase-bajar="${esc(p.id)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Guardar pase</button>
+        <a class="fam-btn fam-btn-claro" href="${esc(ligaDelPase(p,location.origin))}" target="_blank" rel="noopener">Ver verificación</a></div>`:''}
+    </article>`;
+  };
+  const form=`<details class="fam-card fam-pase-pedir"${passes.length?'':' open'} id="famPedirGafete"><summary><span class="fam-pase-mas" aria-hidden="true">+</span><span><strong>${passes.length?'Solicitar otro gafete':'Solicitar un gafete'}</strong><small>${money.format(Number(price||0))} por la temporada ${esc(String(season))} · uno por vehículo</small></span></summary>
+    <form id="gafeteForm" class="fam-pass-form"><label>Para<select id="gafetePlayer"></select></label><label>Placas<input id="gafetePlate" maxlength="15" placeholder="ABC-123-X" autocapitalize="characters" required></label><label>Vehículo <span class="fam-muted">(opcional)</span><input id="gafeteVehicle" maxlength="60" placeholder="Mazda 3 gris"></label><p class="fam-muted" style="margin:0;font-size:12.5px">Se carga a tu estado de cuenta. En cuanto el club lo autorice y esté pagado, aquí aparece tu pase con QR.</p><button id="gafeteSubmit" class="fam-btn" type="submit">Solicitar por ${money.format(Number(price||0))}</button><div id="gafeteMessage" class="fam-message hidden"></div></form></details>`;
+  $('famBody').innerHTML=`${activos.length?`<div class="fam-pases">${activos.map(pase).join('')}</div>`:`<section class="fam-card fam-pase-vacio"><h2>Tu pase de estacionamiento</h2><p>Con el gafete no pagas estacionamiento en toda la temporada. Lo enseñas desde tu celular.</p></section>`}
+    ${form}
+    ${viejos.length?`<details class="fam-card fam-pase-viejos"><summary>Gafetes anteriores (${viejos.length})</summary>${viejos.map(p=>`<p><b>${esc(p.plate||'Sin placas')}</b> · ${esc(String(p.season))} · ${esc(ESTADO_PASE.vencido.t)}${p.close_reason?` · ${esc(p.close_reason)}`:''}</p>`).join('')}</details>`:''}`;
   const sel=$('gafetePlayer');
-  (state.home?.players||[]).forEach(p=>{
-    const o=document.createElement('option');
-    o.value=p.id;o.textContent=[p.first_name,p.last_name].filter(Boolean).join(' ');
-    sel.appendChild(o);
-  });
+  (state.home?.players||[]).forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=[p.first_name,p.last_name].filter(Boolean).join(' ');sel.appendChild(o);});
   if(state.playerId)sel.value=state.playerId;
+  $('famBody').querySelectorAll('[data-pase-pagar]').forEach(b=>b.addEventListener('click',()=>irA('cuenta','famSaldo')));
+  if(activos.some(p=>estadoDelPase(p)==='vigente'&&p.verify_token)){
+    try{const {default:qrcode}=await import('/vendor/qrcode.mjs');
+      $('famBody').querySelectorAll('[data-qr]').forEach(box=>{const p=passes.find(x=>String(x.id)===box.dataset.qr);if(p)box.innerHTML=qrSvg(qrcode,ligaDelPase(p,location.origin));});
+      $('famBody').querySelectorAll('[data-pase-bajar]').forEach(b=>b.addEventListener('click',async()=>{
+        const p=passes.find(x=>String(x.id)===b.dataset.paseBajar);if(!p)return;
+        b.disabled=true;
+        try{const blob=await dibujaPase(p,{club,qrcode,origen:location.origin});
+          const nombre=`gafete-${String(p.plate||p.folio||'tanner').replace(/[^A-Za-z0-9-]/g,'')}.png`;
+          const archivo=new File([blob],nombre,{type:'image/png'});
+          if(navigator.canShare?.({files:[archivo]}))await navigator.share({files:[archivo],title:'Gafete de estacionamiento'});
+          else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
+        }catch(e){if(e?.name!=='AbortError')console.warn('gafete',e);}
+        b.disabled=false;
+      }));
+    }catch(e){$('famBody').querySelectorAll('[data-qr]').forEach(b=>b.remove());}
+  }
   $('gafeteForm').addEventListener('submit',async e=>{
     e.preventDefault();msg('gafeteMessage');
     const btn=$('gafeteSubmit');btn.disabled=true;btn.textContent='Enviando…';
     try{
-      await rpc('v2_portal_request_parking',{
-        player_id:sel.value,plate:$('gafetePlate').value,vehicle:$('gafeteVehicle').value||null});
+      await rpc('v2_portal_request_parking',{player_id:sel.value,plate:$('gafetePlate').value,vehicle:$('gafeteVehicle').value||null});
       state.parking=null;state.statements={};
       await renderGafete();
       msg('gafeteMessage','Listo, el club revisa tu solicitud.','success');
@@ -1633,7 +1727,7 @@ function tableroBlock(p){
     </div>
     <p class="fam-tablero-meta" data-tono="${tono}">${pct==null?'Cuando el profe tome lista, aquí aparece su asistencia.':pct>=meta?`Arriba de la meta del club (${meta}%). ¡Así se entrena!`:`La meta del club es ${meta}%: cada entrenamiento cuenta.`}</p>
     <div class="fam-tablero-forma"><small>Forma · últimos ${forma.length||10}</small>${formaHtml(forma)}</div>
-    ${fuerte?`<div class="fam-tablero-fuerte"><small>Su fuerte según su profe</small><strong>${esc(fuerte.nombre)}</strong><b>${fuerte.valor}<i>/10</i></b></div>`:''}
+    ${fuerte?`<div class="fam-tablero-fuerte"><small>Su fuerte según su profe</small><strong>${esc(fuerte.nombre)}</strong><b>${fuerte.valor}<i>/5</i></b><em>${esc(fuerte.nivel)}</em></div>`:''}
   </section>`;
 }
 /* Tanner LIVE como transmisión: EN VIVO cuando hay señal en su horario, o

@@ -2,6 +2,10 @@
 import assert from 'node:assert/strict';
 import { formaDe, rachaDe, suFuerte, tonoAsistencia, arcoDe, acentoDe } from '../v2/familias/metricas.js';
 import { tiempoEnClub, resultadoProtocolo, PROTOCOLO_PARTIDO, PASOS_BECA, CONDUCTA_TANNER, nombreDeBeca } from '../v2/familias/guia.js';
+import { estadoDelPase, ligaDelPase, qrSvg } from '../v2/familias/gafete.js';
+import { vistaDeGafete, codigoDeLiga as codigoDeGafete } from '../v2/gafete/verifica.js';
+import qrcode from '../vendor/qrcode.mjs';
+import { escalaDe, puntosDe, comparar, nivelDe, radarSvg } from '../v2/familias/valoracion.js';
 import { VALORES_TANNER, valorDeLaSemana, semanaIso, TRIFUERZA, INDICE_IDENTIDAD, INDICE_REGLAS, ICONOS, icono } from '../v2/familias/adn.js';
 import { TANNER_DIMENSIONS } from '../v2/evaluation-guidance.js';
 import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto, misionesDe, temporadaDe, versionParaNino } from '../v2/familias/inicio.js';
@@ -151,7 +155,8 @@ prueba('métricas: forma, racha, su fuerte, tono y color por hermano', () => {
   assert.deepEqual(formaDe(recent), ['just', 'si', 'no', 'tarde', 'si']);
   assert.equal(rachaDe(recent), 2);
   assert.equal(rachaDe([]), 0);
-  assert.deepEqual(suFuerte([{ scores: { tecnica: 7, valores: 9, goalkeeper: {} } }]), { clave: 'valores', nombre: 'Valores', valor: 9 });
+  assert.deepEqual(suFuerte([{ date: '2026-07-07', scores: { tecnica: 7, valores: 9, goalkeeper: {} } }]), { clave: 'valores', nombre: 'Espíritu', valor: 4.5, nivel: 'Alto nivel' });
+  assert.equal(suFuerte([{ date: '2026-10-05', scores: {} }, { date: '2026-09-21', scores: { tecnica: 3, mentalidad: 4 } }]).nombre, 'Mentalidad');
   assert.equal(suFuerte([]), null);
   assert.deepEqual([tonoAsistencia(85), tonoAsistencia(85, true), tonoAsistencia(60), tonoAsistencia(null)], ['ok', 'atencion', 'bajo', 'sindato']);
   assert.ok(Math.abs(arcoDe(50).lleno * 2 - arcoDe(50).total) < 0.05); assert.equal(arcoDe(150).lleno, arcoDe(150).total);
@@ -170,6 +175,42 @@ prueba('ADN Tanner: 8 valores del Once Ideal, uno por semana, todo con ícono y 
   for (const d of TANNER_DIMENSIONS) { assert.ok(ICONOS[d.key], d.key); assert.ok(TRIFUERZA.some(t => t.dims.includes(d.key)), d.key); }
   for (const x of [...INDICE_IDENTIDAD, ...INDICE_REGLAS]) { assert.match(x.href, /^\/centro-tanner\//); assert.ok(ICONOS[x.icono], x.icono); }
   assert.match(icono('amor'), /^<svg[^>]+aria-hidden="true"/); assert.equal(icono('no-existe'), '');
+});
+
+prueba('valoración: dos escalas a 1-5, sube o baja contra la anterior y radar', () => {
+  const vieja = { date: '2026-07-07', scores: { tecnica: 8, valores: 8, intensidad: 3, mentalidad: 7, inteligencia: 8 } };
+  const nueva = { date: '2026-10-05', scores: { tecnica: 3, valores: 5, intensidad: 1, mentalidad: 0, inteligencia: 3 } };
+  const sinMayorA5 = { date: '2026-07-29', scores: { valores: 5, tecnica: 0 } };
+  assert.deepEqual([escalaDe(vieja), escalaDe(nueva), escalaDe(sinMayorA5)], [10, 5, 10]);
+  assert.deepEqual(puntosDe(vieja), { tecnica: 4, inteligencia: 4, intensidad: 1.5, mentalidad: 3.5, valores: 4 });
+  assert.equal(puntosDe(nueva).mentalidad, null, '0 es sin evidencia');
+  const c = comparar(nueva, vieja);
+  assert.deepEqual([c.tecnica.tendencia, c.valores.tendencia, c.inteligencia.tendencia, c.mentalidad], ['baja', 'sube', 'baja', null]);
+  assert.equal(c.valores.delta, 1);
+  assert.equal(comparar({ date: '2026-10-05', scores: { tecnica: 4 } }, { date: '2026-09-21', scores: { tecnica: 3.6 } }).tecnica.tendencia, 'igual');
+  assert.deepEqual([nivelDe(3), nivelDe(4.5), nivelDe(null)], ['En nivel', 'Alto nivel', 'Sin evidencia']);
+  const svg = radarSvg(nueva, vieja);
+  assert.equal((svg.match(/rad-ahora/g) || []).length, 1); assert.equal((svg.match(/rad-antes/g) || []).length, 1);
+  assert.equal((svg.match(/rad-punto/g) || []).length, 4); assert.match(svg, /ESPÍRITU/);
+});
+
+prueba('gafete: vigente solo pagado o de cortesía, QR a la verificación y la verificación no dice de quién es', () => {
+  const hoy = new Date(2026, 11, 9);
+  assert.equal(estadoDelPase({ status: 'issued', balance: 0, expires_on: '2026-12-31' }, hoy), 'vigente');
+  assert.equal(estadoDelPase({ status: 'approved', balance: 0, expires_on: '2026-12-31' }, hoy), 'vigente');
+  assert.equal(estadoDelPase({ status: 'approved', balance: 500, is_courtesy: true }, hoy), 'vigente');
+  assert.equal(estadoDelPase({ status: 'issued', balance: 500 }, hoy), 'por_pagar');
+  assert.equal(estadoDelPase({ status: 'requested' }, hoy), 'en_revision');
+  assert.equal(estadoDelPase({ status: 'issued', balance: 0, expires_on: '2026-12-08' }, hoy), 'vencido');
+  assert.equal(estadoDelPase({ status: 'revoked' }, hoy), 'vencido');
+  assert.equal(ligaDelPase({ verify_token: 'Abc_123-xyzABCDEFGHIJ' }, 'https://app.tannerycity.com/'), 'https://app.tannerycity.com/gafete/#Abc_123-xyzABCDEFGHIJ');
+  assert.equal(ligaDelPase({}, 'https://x'), '');
+  assert.match(qrSvg(qrcode, 'https://app.tannerycity.com/gafete/#Abc'), /^<svg viewBox="0 0 \d+ \d+"[^>]*role="img"/);
+  assert.equal(codigoDeGafete('#Abc_123-xyzABCDEFGHIJ'), 'Abc_123-xyzABCDEFGHIJ'); assert.equal(codigoDeGafete('#corto'), '');
+  const v = vistaDeGafete({ estado: 'vigente', club: 'Club', placas: 'abc123', vehiculo: 'Honda', folio: 'TC002', temporada: 2026, vence: '2026-12-31', nombre: 'Niño' });
+  assert.deepEqual([v.titulo, v.placas, v.temporada, v.nombre], ['Puede entrar', 'ABC123', '2026', undefined]);
+  assert.deepEqual(Object.keys(vistaDeGafete({ estado: 'vencido', club: 'C', placas: 'X' })).sort(), ['club', 'estado', 'texto', 'titulo', 'tono']);
+  assert.equal(vistaDeGafete({ estado: 'lo-que-sea' }).estado, 'no_valido');
 });
 
 if (fallos) { console.error(`Inicio familias QA FAILED · ${fallos} de ${corridas}`); process.exit(1); }

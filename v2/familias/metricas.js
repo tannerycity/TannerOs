@@ -1,3 +1,4 @@
+import { puntosDe, tieneVertientes, VERTIENTES, nivelDe } from './valoracion.js';
 /* Métricas del Tanner para la familia (08/12/2026). Mich: "métricas con los
    papás, con su asistencia, con lo de los papeles, métricas deportivas cool".
    Funciones puras: reciben lo que ya manda v2_portal_progress. */
@@ -22,12 +23,14 @@ export function rachaDe(recent = []) {
 const NOMBRE_ATRIBUTO = { tecnica: 'Técnica', valores: 'Valores', intensidad: 'Intensidad', mentalidad: 'Mentalidad', inteligencia: 'Inteligencia' };
 /* Su fuerte: el atributo más alto de la valoración más reciente. */
 export function suFuerte(evaluations = []) {
-  const s = (evaluations || [])[0]?.scores || {};
+  // La más reciente CON vertientes, en escala 1 a 5 (ver valoracion.js).
+  const ev = (evaluations || []).find(tieneVertientes);
+  if (!ev) return null;
+  const p = puntosDe(ev);
   let mejor = null;
-  for (const [k, v] of Object.entries(s)) {
-    const n = Number(v);
-    if (typeof v === 'object' || !(n > 0)) continue;
-    if (!mejor || n > mejor.valor) mejor = { clave: k, nombre: NOMBRE_ATRIBUTO[k] || k, valor: n };
+  for (const v of VERTIENTES) {
+    const n = p[v.key];
+    if (n != null && (!mejor || n > mejor.valor)) mejor = { clave: v.key, nombre: v.nombre, valor: n, nivel: nivelDe(n) };
   }
   return mejor;
 }

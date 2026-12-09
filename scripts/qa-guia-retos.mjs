@@ -5,7 +5,7 @@
  * Reto por compartir código; que no salga un ejercicio que el Banco no tiene,
  * y que la guía propia de Dirección mande sobre la base. */
 import { readFileSync } from 'node:fs';
-import { GUIA_RETOS, GUIA_BABY, ICONOS_RETO, LEMA_RETOS, guiaDeReto, ejerciciosDelBanco } from '../v2/formacion/guia-retos.js';
+import { GUIA_RETOS, GUIA_BABY, ICONOS_RETO, LEMA_RETOS, CONDUCTA_SUGERIDA, conductaDe, guiaDeReto, ejerciciosDelBanco } from '../v2/formacion/guia-retos.js';
 import { MUNDOS, MUNDOS_BABY, colorDeMundo, tintaSobre, contraste, estiloMundo, fondoDeTexto } from '../v2/formacion/motor.js';
 
 let fallos = 0, corridas = 0;
@@ -70,6 +70,19 @@ revisa('Baby Balón recibe la guía del mundo, no la del Reto', bb.tipo === 'bab
 revisa('lo que no es Reto ni mundo, o no existe, no inventa nada', guiaDeReto({ kind: 'recurso', code: 'balon' }) === null && guiaDeReto({ kind: 'reto', code: 'otro' }) === null && guiaDeReto(null) === null);
 const propia = guiaDeReto({ kind: 'reto', code: 'gol', attrs: { guia: { digo: '¡A la red!' } } });
 revisa('lo que escribe Dirección manda, y lo demás se queda', propia.digo === '¡A la red!' && propia.error === GUIA_RETOS.gol.error);
+// h117 · "Qué queremos ver" ya escrito: una frase por Reto y por mundo, igual
+// en la pantalla y en la base (la usa el piloto automático).
+revisa('conducta sugerida: los 9 Retos y los 4 mundos, cada una empieza con "Que" y es corta',
+  JSON.stringify(Object.keys(CONDUCTA_SUGERIDA.reto)) === JSON.stringify(NUEVE) && JSON.stringify(Object.keys(CONDUCTA_SUGERIDA.mundo_baby)) === JSON.stringify(CUATRO)
+  && [...Object.values(CONDUCTA_SUGERIDA.reto), ...Object.values(CONDUCTA_SUGERIDA.mundo_baby)].every(t => /^Que /.test(t) && t.length <= 70));
+{
+  const sql = readFileSync(new URL('../supabase/migrations/20261209150000_h117_formacion_en_dos_toques.sql', import.meta.url), 'utf8');
+  const enSql = Object.fromEntries([...sql.matchAll(/\('(reto|mundo_baby)', '([a-z0-9_]+)', '([^']+)'\)/g)].map(m => [`${m[1]}:${m[2]}`, m[3]]));
+  const enJs = Object.fromEntries(Object.entries(CONDUCTA_SUGERIDA).flatMap(([k, o]) => Object.entries(o).map(([c, t]) => [`${k}:${c}`, t])));
+  revisa('conducta sugerida: la pantalla y la migración h117 dicen exactamente lo mismo', JSON.stringify(enSql) === JSON.stringify(enJs), JSON.stringify(enSql).slice(0, 200));
+}
+revisa('conducta: la del club manda; Baby Balón no recibe la del Reto Balón', conductaDe({ kind: 'reto', code: 'gol', attrs: { conducta: 'Que rematen' } }) === 'Que rematen'
+  && conductaDe({ kind: 'mundo_baby', code: 'balon' }) === CONDUCTA_SUGERIDA.mundo_baby.balon && conductaDe(null) === '');
 revisa('el lema del club', LEMA_RETOS === 'Primero lo entiende el niño. Después lo nombra el adulto.');
 
 console.log(fallos ? `Guía de Retos FAILED · ${fallos} de ${corridas}` : `Guía de Retos OK · ${corridas} revisiones: 9 Retos y 4 mundos Baby con color, ícono y textos; contraste; ejercicios del Banco`);

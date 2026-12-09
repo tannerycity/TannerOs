@@ -7,6 +7,7 @@ import { PERIODOS, rangoDe, estadoDeAsistencia, metaDe, confianza, tendencia,
          mensajeDeFaltas, textoBotonFamilia }
   from '/v2/asistencia/estadisticas.js?v=20261202a';
 import { ligaWhatsApp } from '/v2/pedido-mensajes.js';
+import { cargaHoy, htmlHoy, activaCierre } from '/v2/hoy-entrenas.js?v=20261209a';
 const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);let ctx=null,categories=[],sessions=[],currentSession=null,currentRoster=[],rosterQuery='';
 let bajaTarget=null;const bajaReportados=new Set();
@@ -32,8 +33,21 @@ function friendly(e){const text=String(e?.message||e||'No pudimos completar la a
    Inicio: un toque en la categoría abre la lista de hoy (o la crea). Las
    categorías del profe van primero; si no tiene ninguna asignada, ve todas. */
 let detallesEditados=false;
+/* Hoy entrenas (h120): al abrir la lista, arriba sale qué se entrena hoy
+   (Reto, lo que buscamos y la jugada) y, al terminar, "¿Apareció?" en un
+   toque. Sólo con acceso a Formación y si la sesión es de hoy. */
+let conFormacion=false,hoyCache=null;
+async function pintaHoyEnLista(s){
+  const box=$('rosterHoy');if(!box)return;box.innerHTML='';
+  if(!conFormacion)return;
+  const id=sesionId(s);
+  hoyCache=hoyCache||await cargaHoy(rpc,ctx.organization_id);
+  if(sesionId(currentSession)!==id)return;
+  const ses=hoyCache.sesiones.find(x=>x.sessionId===id);
+  box.innerHTML=ses?htmlHoy(ses,hoyCache.catalogo,{conCierre:ctx.canWrite}):'';
+}
 
-async function boot(){const {data:{session}}=await supabase.auth.getSession();if(!session){location.href='/';return;}const rows=await rpc('v2_my_context');if(!rows?.length){$('deniedText').textContent='Tu cuenta no está vinculada a un club.';show('deniedView');return;}ctx=rows[0];const mods=await rpc('v2_my_modules',{organization_id:ctx.organization_id}),attendance=mods?.find(m=>m.module_code==='attendance');if(!attendance?.enabled||!attendance?.can_read){$('deniedText').textContent='Tu rol no tiene acceso a Asistencia.';show('deniedView');return;}ctx.canWrite=Boolean(attendance.can_write);$('orgName').textContent=ctx.organization_name||'';$('roleBadge').textContent=ctx.is_owner?'Presidencia':ctx.role;$('allPresent').classList.toggle('hidden',!ctx.canWrite);$('saveAttendance').classList.toggle('hidden',!ctx.canWrite);await Promise.all([loadCategories(),loadSessions()]);show('attendanceView');}
+async function boot(){const {data:{session}}=await supabase.auth.getSession();if(!session){location.href='/';return;}const rows=await rpc('v2_my_context');if(!rows?.length){$('deniedText').textContent='Tu cuenta no está vinculada a un club.';show('deniedView');return;}ctx=rows[0];const mods=await rpc('v2_my_modules',{organization_id:ctx.organization_id}),attendance=mods?.find(m=>m.module_code==='attendance');conFormacion=!!mods?.some(m=>['formacion','formacion_direccion'].includes(m.module_code)&&m.enabled&&m.can_read);if(!attendance?.enabled||!attendance?.can_read){$('deniedText').textContent='Tu rol no tiene acceso a Asistencia.';show('deniedView');return;}ctx.canWrite=Boolean(attendance.can_write);$('orgName').textContent=ctx.organization_name||'';$('roleBadge').textContent=ctx.is_owner?'Presidencia':ctx.role;$('allPresent').classList.toggle('hidden',!ctx.canWrite);$('saveAttendance').classList.toggle('hidden',!ctx.canWrite);await Promise.all([loadCategories(),loadSessions()]);show('attendanceView');}
 
 async function loadCategories(){
   categories=await rpc('v2_attendance_categories',{organization_id:ctx.organization_id})||[];
@@ -155,6 +169,7 @@ async function openRoster(s){
   $('rosterTitle').textContent=s.category_name||s.title||'Entrenamiento';
   $('rosterMeta').textContent=`${s.title||'Entrenamiento'} · ${fmtDateTime(s.starts_at)}`;
   renderRoster();updatePhotoStatus(true);
+  pintaHoyEnLista(s).catch(()=>{});
   $('rosterBackdrop').classList.remove('hidden');$('rosterDrawer').classList.remove('hidden');$('rosterDrawer').setAttribute('aria-hidden','false');$('rosterDrawer').scrollTop=0;document.body.classList.add('drawer-open');
   const openedId=sesionId(s);
   signRosterPhotos(currentRoster).then(()=>{if(sesionId(currentSession)!==openedId)return;renderRoster();updatePhotoStatus(false);});
@@ -346,6 +361,7 @@ $('rosterBackdrop')?.addEventListener('click',closeRoster);
 $('allPresent')?.addEventListener('click',()=>{if(!ctx.canWrite)return;currentRoster.forEach(p=>marca(p,'present'));currentRoster.forEach(pintaEstampa);updateRosterProgress();});
 $('rosterSearch')?.addEventListener('input',e=>{rosterQuery=sinAcentos(e.target.value.trim());renderRoster();});
 $('saveAttendance')?.addEventListener('click',saveAttendance);
+if($('rosterHoy'))activaCierre($('rosterHoy'),{rpc,org:()=>ctx?.organization_id,alGuardar:c=>{const x=hoyCache?.sesiones.find(y=>y.sessionId===sesionId(currentSession));if(x)x.closure=c;}});
 boot().catch(e=>{$('deniedText').textContent=friendly(e);show('deniedView');});
 
 

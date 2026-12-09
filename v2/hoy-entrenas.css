@@ -1,0 +1,15 @@
+/* Hoy entrenas (h120): la tarjeta del Inicio y de la lista de Asistencia. */
+.he-inicio{display:grid;gap:12px;margin:0 0 16px}
+.he-card{background:#0b3d5c;color:#fff;border-radius:20px;padding:16px 18px;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif}
+.he-eti{margin:0;font-size:12px;font-weight:800;letter-spacing:.08em;color:#ffd60a}
+.he-card h3{margin:4px 0 6px;font-size:24px;line-height:1.1;letter-spacing:-.025em;color:#fff}
+.he-busca,.he-jug{margin:4px 0 0;font-size:15px;line-height:1.35;color:#fff;opacity:.92}
+.he-ir{display:inline-flex;align-items:center;gap:6px;margin-top:12px;min-height:44px;padding:0 18px;border-radius:999px;background:#ffd60a;color:#0b3d5c;font-weight:800;text-decoration:none}
+.he-cierre{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.2)}
+.he-cierre p{margin:0 0 8px;font-size:14px}
+.he-cierre-ops{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.he-cierre-ops button{min-height:46px;border-radius:14px;border:2px solid rgba(255,255,255,.35);background:transparent;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.he-cierre-ops button.activa{background:#fff;color:#0b3d5c;border-color:#fff}
+.he-cierre-msg{display:block;min-height:16px;margin-top:6px;font-size:12px;opacity:.85}
+.as-roster-hoy .he-card{margin:0 0 12px}
+.tos-welcome+.he-inicio{margin-top:14px}

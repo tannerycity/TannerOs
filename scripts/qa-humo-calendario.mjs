@@ -46,7 +46,10 @@ async function abre(escribe = true) {
       v2_my_modules: [{ module_code:'calendar', enabled:true, can_read:true, can_write:escribe }],
       v2_players: PLAYERS, v2_calendar: ITEMS, v2_upsert_club_event_notify: { ok:true },
       v2_match_board: { canWrite:true, categories:[{ name:'T10', mine:true }, { name:'T12', mine:false }], opponents:['Leones'] }, v2_save_match_sheet: 'm-nuevo',
-      v2_calendar_training_status: [{ sessionId:'s1', challenge:'Balón', plan:'none', closed:false }] };
+      v2_calendar_training_status: [{ sessionId:'s1', challenge:'Balón', plan:'none', closed:false }],
+      v2_calendar_retos: [{ weekStart:'2026-12-07', categoryId:'c6', category:'T6', code:'1v1', name:'1V1', baby:false, behavior:'Que se atrevan a encarar', ciclo:1, semana:3 },
+        { weekStart:'2026-12-07', categoryId:'cb', category:'Baby', code:'movimiento', name:'Movimiento', baby:true, behavior:'', ciclo:1, semana:3 },
+        { weekStart:'2026-12-14', categoryId:'c6', category:'T6', code:'jugar_juntos', name:'Jugar juntos', baby:false, behavior:'', ciclo:1, semana:4 }] };
     window.__fake = { auth: { getSession: async () => ({ data:{ session:{ user:{ id:'u1' } } } }), onAuthStateChange(){ return { data:{ subscription:{ unsubscribe(){} } } }; } },
       rpc: async (n, p) => { window.__rpc.push({ n, p }); return { data: R[n] ?? null, error: null }; } };
   }, { ITEMS, PLAYERS, escribe });
@@ -151,6 +154,20 @@ async function abre(escribe = true) {
   await pg.click(`.day:not(.blank) >> text="13"`); await pg.waitForTimeout(200);
   revisa('[permiso] quien sólo lee no ve "+ Agregar"', await pg.isHidden('#addOnDay') && await pg.isHidden('#addEventButton'));
   revisa('[permiso] un formador no ve el estado de los planes', !(await pg.$('.ic-plan')) && !(await pg.evaluate(() => window.__rpc.some(x => x.n === 'v2_calendar_training_status'))));
+  await pg.close();
+}
+
+// Retos (h118): qué entrena cada categoría, semana por semana, con filtro.
+{
+  const pg = await abre(false);
+  revisa('[retos] el calendario interno pide los Retos del mes', await pg.evaluate(() => window.__rpc.some(x => x.n === 'v2_calendar_retos')));
+  await pg.click('.ic-vistas [data-vista="retos"]'); await pg.waitForTimeout(150);
+  const t = (await pg.textContent('#retosMes')).replace(/\s+/g, ' ');
+  revisa('[retos] por semana: T6 1V1 con lo que buscamos y su semana del ciclo; Baby con su mundo', await pg.isVisible('#retosMes') && await pg.isHidden('#monthGrid') && /Reto: 1V1/.test(t) && /Buscamos: Que se atrevan a encarar/.test(t) && /Semana 3 de 12/.test(t) && /Mundo: Movimiento/.test(t), t);
+  revisa('[retos] dos semanas, cada una con su tarjeta', (await pg.$$('.ic-retos-semana')).length === 2);
+  await pg.click('[data-reto-cat="cb"]'); await pg.waitForTimeout(100);
+  revisa('[retos] el filtro deja sólo la categoría elegida', (await pg.$$('.ic-reto-fila')).length === 1 && /Movimiento/.test(await pg.textContent('#retosMes')));
+  if (process.env.QA_FOTO) { await pg.click('[data-reto-cat=""]'); await pg.screenshot({ path: process.env.QA_FOTO + '-cal-retos.png' }); }
   await pg.close();
 }
 

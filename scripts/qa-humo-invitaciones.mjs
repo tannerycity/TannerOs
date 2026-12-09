@@ -71,6 +71,8 @@ async function abre(ruta, opts = {}) {
         { id: 'g3', folio: 'TC001', status: 'revoked', season: 2026, plate: 'OLD111', close_reason: 'Cambio de auto', balance: 0 }] : [] }),
       v2_gafete_publico: prm => prm.token === 'TokenDePrueba1234567890' ? { estado: 'vigente', club: 'Tannery City FC', placas: 'ABC189189', vehiculo: 'Honda', folio: 'TC002', temporada: 2026, vence: '2026-12-31', cortesia: false }
         : prm.token === 'OtroTokenDePrueba12345' ? { estado: 'no_disponible', club: 'Tannery City FC', placas: 'XYZ123', folio: 'TC003', temporada: 2026 } : { estado: 'no_valido' },
+      v2_portal_catalog: () => ({ products: ['Jersey Local', 'Jersey Visita', 'Short', 'Sudadera'].map((name, i) => ({ id: 'pr' + i, name, category: 'uniforme', price: 699, sizes: ['10', '12'], photo_bucket: 'tanneros-private', photo_thumb_path: 'organizations/o/products/pr' + i + '/t.webp' })), bundles: [] }),
+      v2_portal_last_order: () => null,
       v2_portal_staff: () => [{ id: 's1', fullName: 'Christian Villalobos', title: 'Formador', level: 'formador', categories: ['T10'] }, { id: 's2', fullName: 'Brandon Andrade', title: 'Operaciones', level: 'direccion', categories: [] }],
       v2_portal_progress: () => ({ recent: [], evaluations: opts.debe ? [
         { date: '2026-10-05', by: 'Christian', scores: { tecnica: 3, valores: 5, intensidad: 2, mentalidad: 4, inteligencia: 3 } },
@@ -395,6 +397,13 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   await p.click('[data-guia-beca]');
   await p.waitForSelector('#famBecas', { timeout: 4000 }).catch(() => {});
   revisa('[guía] "Pedir una beca" lleva a Cuenta › Trámites › Becas', await p.getAttribute('.fam-nav-item[data-tab="cuenta"]', 'aria-current') === 'page' && await p.isVisible('#famBecas'));
+  /* Tienda con vitrina y una sola puerta (09/12/2026) */
+  await p.click('.fam-nav-item[data-tab="tienda"]');
+  await p.waitForSelector('.fam-vit-foto.con-foto', { timeout: 5000 }).catch(() => {});
+  revisa('[tienda] la vitrina enseña las fotos reales de la tienda', (await p.$$('.fam-vit-foto.con-foto')).length === 4);
+  revisa('[tienda] una sola puerta a la tienda oficial', (await p.$$('[data-tienda-oficial]')).length === 1 && await p.getAttribute('[data-tienda-oficial]', 'href') === '/tienda');
+  revisa('[tienda] cabe a 390px', await cabe(p));
+  if (process.env.QA_CAPTURA) { await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-tienda.png') }); }
   /* Calendario en mes y gafete como pase (09/12/2026) */
   await p.click('.fam-nav-item[data-tab="club"]');
   await p.click('[data-club="calendario"]');

@@ -1094,6 +1094,9 @@ async function pintaFotos(rows){
         const url=mapa[x.path];if(!url)return;
         const box=document.querySelector(`[data-shot="${CSS.escape(String(x.id))}"]`);
         if(box)box.innerHTML=`<img src="${esc(url)}" alt="${esc(x.name||'Producto')}" loading="lazy">`;
+        // La vitrina de arriba usa las mismas fotos: no se firma nada dos veces.
+        const vit=document.querySelector(`[data-vit="${CSS.escape(String(x.id))}"]`);
+        if(vit){vit.style.backgroundImage=`url("${url.replace(/"/g,'%22')}")`;vit.classList.add('con-foto');}
       });
     }catch(e){console.warn('fotos de la tienda',e);}
   }
@@ -1150,9 +1153,16 @@ async function renderTienda(){
           +`<button type="button" class="fam-otravez-btn" data-otravez>Pedir lo mismo · ${money.format(total)}</button></section>`;})()
     : '';
   if(!rows.length&&!kits.length){$('famBody').innerHTML='<div class="fam-empty">Todavía no hay productos publicados.</div>';return;}
-  const tienda=String(state.home?.organization?.storeUrl||'');
-  const irALaTienda=/^https:\/\//i.test(tienda)
-    ? `<a class="fam-store" href="${esc(tienda)}" target="_blank" rel="noopener">Ver toda la tienda del club</a>`:'';
+  /* Una sola tienda (09/12/2026). Presidencia: "que se vean fotos de la
+     tienda… abajo se ve, pero como que está repetido". Arriba, una vitrina con
+     las fotos reales y UN botón a la tienda oficial (/tienda), que ya reconoce
+     a la familia y trae sus datos cargados. Abajo, apartar rápido sin salir. */
+  const tiendaExt=String(state.home?.organization?.storeUrl||'');
+  const ligaTienda=/^https:\/\//i.test(tiendaExt)?tiendaExt:'/tienda';
+  const conFoto=rows.filter(p=>p.photo_thumb_path).slice(0,8);
+  const vitrina=`<section class="fam-vitrina"><div class="fam-vit-txt"><span class="fam-vit-sello">Tienda oficial</span><h2>Viste los colores</h2><p>Jerseys, kits y entrenamiento. Con tu cuenta, tus datos ya van cargados.</p></div>`
+    +(conFoto.length?`<div class="fam-vit-tira">${conFoto.map(p=>`<a class="fam-vit-foto" data-vit="${esc(p.id)}" href="${esc(ligaTienda==='/tienda'?`/tienda#/p/${encodeURIComponent(p.id)}`:ligaTienda)}"><span>${esc(p.name||'Producto')}</span></a>`).join('')}</div>`:'')
+    +`<a class="fam-store" data-tienda-oficial href="${esc(ligaTienda)}">Entrar a la tienda oficial</a></section>`;
   const enCarrito=Object.entries(state.cart);
   const resumen=enCarrito.length
     ? `<section class="fam-card"><div class="fam-card-head"><h2>Tu pedido</h2><span>${piezasDelCarrito(state.cart)}</span></div>${enCarrito.map(([k,l])=>lineaDelCarrito(k,l)).join('')}${sugerenciasDeKit(state.cart,kits).map(x=>`<div class="fam-sugiere${x.diferencia<0?' ahorro':''}"><span>${esc(textoSugerencia(x,n=>money.format(n)))}</span><button type="button" data-convierte="${esc(x.llave)}" data-kit-id="${esc(x.kit.id)}">Convertir en kit</button></div>`).join('')}</section>`
@@ -1162,12 +1172,10 @@ async function renderTienda(){
   const bloqueKits=kits.length
     ? `<div class="fam-kits">${kits.map(tarjetaKit).join('')}</div>`
     : '';
-  const tituloPiezas=kits.length&&rows.length
-    ? `<section class="fam-card"><div class="fam-card-head"><h2>O una pieza suelta</h2><span>${rows.length}</span></div></section>`
-    : '';
-  const cuenta=[kits.length?`${kits.length} kit${kits.length>1?'s':''}`:null,
-                rows.length?`${rows.length} piezas`:null].filter(Boolean).join(' · ');
-  $('famBody').innerHTML=`<section class="fam-card"><div class="fam-card-head"><h2>Tienda del club</h2><span>${esc(cuenta)}</span></div><p class="fam-muted" style="margin:0;font-size:12.5px">Aparta lo que necesites y el club te confirma disponibilidad y forma de pago.</p>${irALaTienda}</section>${resumen}${enCarrito.length?'':bloqueOtraVez}${bloqueKits}${tituloPiezas}<div class="fam-prods">${rows.map(tarjetaProducto).join('')}</div>`;
+  // Debajo de la vitrina, apartar sin salir del portal: el club confirma
+  // disponibilidad y forma de pago.
+  const tituloPiezas=`<div class="fam-apartar-cab"><h2>Apartar rápido</h2><p>Sin salir de aquí: el club te confirma disponibilidad y forma de pago.</p></div>`;
+  $('famBody').innerHTML=`${vitrina}${resumen}${enCarrito.length?'':bloqueOtraVez}${tituloPiezas}${bloqueKits}<div class="fam-prods">${rows.map(tarjetaProducto).join('')}</div>`;
   pintaFotos(rows);
   const cuerpo=$('famBody');
 

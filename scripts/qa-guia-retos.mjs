@@ -76,7 +76,7 @@ revisa('conducta sugerida: los 9 Retos y los 4 mundos, cada una empieza con "Que
   JSON.stringify(Object.keys(CONDUCTA_SUGERIDA.reto)) === JSON.stringify(NUEVE) && JSON.stringify(Object.keys(CONDUCTA_SUGERIDA.mundo_baby)) === JSON.stringify(CUATRO)
   && [...Object.values(CONDUCTA_SUGERIDA.reto), ...Object.values(CONDUCTA_SUGERIDA.mundo_baby)].every(t => /^Que /.test(t) && t.length <= 70));
 {
-  const sql = readFileSync(new URL('../supabase/migrations/20261209120000_h117_formacion_en_dos_toques.sql', import.meta.url), 'utf8');
+  const sql = readFileSync(new URL('../supabase/migrations/20261209150000_h117_formacion_en_dos_toques.sql', import.meta.url), 'utf8');
   const enSql = Object.fromEntries([...sql.matchAll(/\('(reto|mundo_baby)', '([a-z0-9_]+)', '([^']+)'\)/g)].map(m => [`${m[1]}:${m[2]}`, m[3]]));
   const enJs = Object.fromEntries(Object.entries(CONDUCTA_SUGERIDA).flatMap(([k, o]) => Object.entries(o).map(([c, t]) => [`${k}:${c}`, t])));
   revisa('conducta sugerida: la pantalla y la migración h117 dicen exactamente lo mismo', JSON.stringify(enSql) === JSON.stringify(enJs), JSON.stringify(enSql).slice(0, 200));

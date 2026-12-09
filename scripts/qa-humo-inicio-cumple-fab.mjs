@@ -208,7 +208,11 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
     altasBajas: [{ mes: '2026-06', altas: 0, bajas: 0, sinEmpezar: 0 }, { mes: '2026-07', altas: 0, bajas: 0, sinEmpezar: 60 }, { mes: '2026-08', altas: 0, bajas: 0, sinEmpezar: 0 }, { mes: '2026-09', altas: 0, bajas: 0, sinEmpezar: 0 }, { mes: '2026-10', altas: 9, bajas: 5, sinEmpezar: 0 }, { mes: '2026-11', altas: 3, bajas: 4, sinEmpezar: 0 }],
     asistenciaMeses: [{ mes: '2026-09', presentes: 126, total: 192 }, { mes: '2026-10', presentes: 123, total: 158 }, { mes: '2026-11', presentes: 169, total: 271 }],
     asistenciaSemanas: [{ semana: '2026-11-16', presentes: 0, total: 0 }, { semana: '2026-11-23', presentes: 40, total: 72 }],
-    asistenciaCategoria: [{ categoria: 'T10', presentes: 78, total: 127 }] };
+    asistenciaCategoria: [{ categoria: 'T10', presentes: 78, total: 127 }],
+    // h112: por categoría y periodo.
+    asistenciaCategoriaSemanas: [{ semana: '2026-11-23', categoria: 'T10', presentes: 30, total: 50 }, { semana: '2026-11-23', categoria: 'T6', presentes: 10, total: 22 }],
+    asistenciaCategoriaMeses: [{ mes: '2026-09', categoria: 'T10', presentes: 60, total: 100 }, { mes: '2026-09', categoria: 'T6', presentes: 20, total: 40 },
+      { mes: '2026-10', categoria: 'T10', presentes: 70, total: 100 }, { mes: '2026-11', categoria: 'T10', presentes: 100, total: 150 }, { mes: '2026-11', categoria: 'T6', presentes: 30, total: 60 }] };
   const p = await abre('Presidencia', { extra: { v2_action_center: centro, __agenda: true, v2_players: jugadores, v2_club_radiografia: rx }, navMas: [['calendario', true], ['utileria', true], ['metricas', true]] });
   await p.waitForFunction(() => document.querySelectorAll('#attentionList .tos-action-alert').length >= 5, null, { timeout: 5000 }).catch(() => {});
   const orden = await p.evaluate(() => {
@@ -265,8 +269,22 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   revisa('[Radiografía] mes y trimestre no dan lo mismo', tm !== tt, tm + ' | ' + tt);
   const colsAs = () => p.$$eval('[data-rx-tarjeta="asistencia"] .rx-col small', (x) => x.map((e) => e.textContent).join(','));
   revisa('[Radiografía] asistencia: por semana de entrada', (await colsAs()).split(',').length === 2);
+  // 09/12/2026: "la asistencia no se cambia ni por trimestre ni nada". El círculo y
+  // las categorías siguen el periodo elegido, no siempre "últimos 30 días".
+  const vistaAs = async () => ({ anillo: (await p.textContent('[data-rx-tarjeta="asistencia"] .rx-anillo-box')).replace(/\s+/g, ' ').trim(),
+    cats: await p.$$eval('[data-rx-tarjeta="asistencia"] .rx-barras .rx-fila', (xs) => xs.map((x) => x.textContent.replace(/\s+/g, ''))).then((x) => x.join(',')) });
+  const vSem = await vistaAs();
+  revisa('[Asistencia] Semana: el círculo es de esta semana y las categorías también', /56% ?esta semana/.test(vSem.anillo) && vSem.cats === 'T1060%,T645%', JSON.stringify(vSem));
   await p.click('[data-rx-periodo="asistencia:mes"]');
   revisa('[Radiografía] asistencia por mes', await colsAs() === 'S,O,N', await colsAs());
+  const vMes = await vistaAs();
+  revisa('[Asistencia] Mes: 62% este mes, categorías de noviembre', /62% ?este mes/.test(vMes.anillo) && vMes.cats === 'T1067%,T650%', JSON.stringify(vMes));
+  revisa('[Asistencia] Mes: lo compara con el mes anterior', /−16 puntos vs oct 26 \(78%\)/.test(await p.textContent('[data-rx-tarjeta="asistencia"] .rx-ab-antes')), await p.textContent('[data-rx-tarjeta="asistencia"] .rx-ab-antes'));
+  await p.click('[data-rx-periodo="asistencia:trimestre"]');
+  const vTri = await vistaAs();
+  revisa('[Asistencia] Trimestre: otro número y otras categorías', /68% ?este trimestre/.test(vTri.anillo) && vTri.cats === 'T1068%,T650%' && vTri.anillo !== vMes.anillo, JSON.stringify(vTri));
+  revisa('[Asistencia] Trimestre: compara con "T3 2026" en mayúscula', /\+2 puntos vs T3 2026 \(66%\)/.test(await p.textContent('[data-rx-tarjeta="asistencia"] .rx-ab-antes')), await p.textContent('[data-rx-tarjeta="asistencia"] .rx-ab-antes'));
+  await p.click('[data-rx-periodo="asistencia:mes"]');
   await p.click('[data-rx-tarjeta="asistencia"] .rx-col:last-of-type');
   revisa('[Radiografía] tocar un mes de asistencia dice su %', /Nov 26: 62% · 169 de 271/.test(await p.textContent('[data-rx-tarjeta="asistencia"] .rx-dice')));
   revisa('[Radiografía] el selector cabe en su tarjeta', await p.$$eval('#radiografia .rx-seg', (xs) => xs.every((x) => x.getBoundingClientRect().right <= x.closest('.rx-card').getBoundingClientRect().right + 0.5)));

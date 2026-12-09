@@ -1,0 +1,38 @@
+/* fonts.css · Las letras de TannerOS, declaradas UNA sola vez (09/12/2026).
+ *
+ * Antes: 3 archivos de letra (Inter, Barlow Condensed, Anton) declarados en
+ * 17 hojas con 7 nombres distintos (Inter / 'TC Text' / AgSans,
+ * 'Barlow Condensed' / 'TC Cond' / AgCond, 'TC Display' / AgDisplay).
+ * Ahora: aquí y en ningún otro lado (scripts/barreras/una-sola-fuente.mjs).
+ *
+ * Los nombres viejos siguen declarados abajo, apuntando al mismo archivo, sólo
+ * para que nada se rompa mientras cada módulo migra a var(--tos-font-*).
+ * El navegador baja cada .woff2 una vez aunque tenga dos nombres.
+ */
+
+/* ---- Texto: Inter ---- */
+@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/inter-400.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/inter-600.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:800;font-display:swap;src:url(/fonts/inter-800.woff2) format('woff2')}
+
+/* ---- Títulos de club: Barlow Condensed ---- */
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/barlow-condensed-600.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(/fonts/barlow-condensed-700.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:800;font-display:swap;src:url(/fonts/barlow-condensed-800.woff2) format('woff2')}
+
+/* ---- Cartel (marcadores, dorsales, portadas): Anton ---- */
+@font-face{font-family:'Anton';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/anton-latin.woff2) format('woff2')}
+
+/* ---- Nombres viejos (alias). Se borran cuando la barrera marque 0 usos. ---- */
+@font-face{font-family:'TC Text';font-weight:400;font-display:swap;src:url(/fonts/inter-400.woff2) format('woff2')}
+@font-face{font-family:'TC Text';font-weight:600;font-display:swap;src:url(/fonts/inter-600.woff2) format('woff2')}
+@font-face{font-family:'TC Text';font-weight:800;font-display:swap;src:url(/fonts/inter-800.woff2) format('woff2')}
+@font-face{font-family:AgSans;font-weight:400;font-display:swap;src:url(/fonts/inter-400.woff2) format('woff2')}
+@font-face{font-family:AgSans;font-weight:600;font-display:swap;src:url(/fonts/inter-600.woff2) format('woff2')}
+@font-face{font-family:'TC Cond';font-weight:600;font-display:swap;src:url(/fonts/barlow-condensed-600.woff2) format('woff2')}
+@font-face{font-family:'TC Cond';font-weight:700;font-display:swap;src:url(/fonts/barlow-condensed-700.woff2) format('woff2')}
+@font-face{font-family:'TC Cond';font-weight:800;font-display:swap;src:url(/fonts/barlow-condensed-800.woff2) format('woff2')}
+@font-face{font-family:AgCond;font-weight:700;font-display:swap;src:url(/fonts/barlow-condensed-700.woff2) format('woff2')}
+@font-face{font-family:AgCond;font-weight:800;font-display:swap;src:url(/fonts/barlow-condensed-800.woff2) format('woff2')}
+@font-face{font-family:'TC Display';font-weight:400;font-display:swap;src:url(/fonts/anton-latin.woff2) format('woff2')}
+@font-face{font-family:AgDisplay;font-weight:400;font-display:swap;src:url(/fonts/anton-latin.woff2) format('woff2')}

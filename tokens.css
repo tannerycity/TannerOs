@@ -1,0 +1,91 @@
+/* tokens.css · LA fuente de verdad del diseño de TannerOS (09/12/2026).
+ *
+ * Regla: un color, una letra, un radio o una sombra que se use en más de un
+ * lugar vive AQUÍ, con nombre. Las pantallas usan var(--tos-*), nunca un #hex.
+ * Documento: docs/SISTEMA_DE_DISENO.md · Barrera: scripts/barreras/una-sola-fuente.mjs
+ *
+ * Tres capas, en este orden:
+ *   1. MARCA     · 4 colores que el club puede cambiar (v2/branding.js).
+ *   2. SISTEMA   · todo lo demás sale de la marca o es fijo de la plataforma.
+ *   3. ALIAS     · los nombres viejos (--ink, --tc-*, --fam-*, --oro…) apuntan
+ *                  aquí para no romper nada. Se borran módulo por módulo.
+ *
+ * Valores marcados [DECIDIR] esperan visto bueno de Presidencia; los demás
+ * son los que ya ganaron por uso (conteo en el documento).
+ */
+
+:root{
+  /* ================= 1. MARCA (white-label) ================= */
+  --tos-marca-primario:#0b2a33;   /* azul noche del club · texto fuerte y botón principal [DECIDIR] */
+  --tos-marca-secundario:#087d8e; /* petróleo · acciones, enlaces, activo            [DECIDIR] */
+  --tos-marca-acento:#c6ac5c;     /* oro del escudo (brand/crest-gold.png ≈ #c8a860) */
+  --tos-marca-fondo:#f7f9f8;      /* fondo de la app                                  */
+
+  /* ================= 2. SISTEMA ================= */
+  /* Tinta y superficies */
+  --tos-noche:#07191e;            /* lo más oscuro: héroes, barra de estado, theme-color */
+  --tos-tinta:var(--tos-marca-primario);
+  --tos-tinta-2:#123a43;
+  --tos-texto:#10252b;
+  --tos-texto-suave:#6b7c80;
+  --tos-texto-tenue:#8a969b;
+  --tos-fondo:var(--tos-marca-fondo);
+  --tos-fondo-2:#eef2f1;          /* bloques y renglones alternos */
+  --tos-tarjeta:#ffffff;
+  --tos-linea:#dfe7e5;
+  --tos-linea-fuerte:#cedbd8;
+
+  /* Marca derivada */
+  --tos-acento:var(--tos-marca-secundario);
+  --tos-acento-suave:color-mix(in srgb,var(--tos-marca-secundario) 10%,#fff);
+  --tos-oro:var(--tos-marca-acento);
+  --tos-oro-claro:#e2c977;
+  --tos-oro-tinta:#745f22;        /* oro legible sobre claro */
+  --tos-crema:#f6f2e8;            /* papel de páginas públicas de club */
+  --tos-papel:#fffdf8;
+
+  /* Estados (texto + fondo suave) */
+  --tos-ok:#1e6b3c;      --tos-ok-suave:#edf8f2;
+  --tos-aviso:#8a6410;   --tos-aviso-suave:#fdf2dc;
+  --tos-peligro:#bd2e22; --tos-peligro-suave:#fdecea;
+  --tos-info:var(--tos-acento); --tos-info-suave:#e3f1f3;
+  --tos-whatsapp:#25d366;
+
+  /* Letra */
+  --tos-font-texto:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,sans-serif; /* [DECIDIR] sistema vs Inter */
+  --tos-font-titulo:'Barlow Condensed','Arial Narrow',sans-serif;
+  --tos-font-cartel:'Anton',Impact,'Arial Black',sans-serif;
+  --tos-font-mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  --tos-t-12:12px; --tos-t-14:14px; --tos-t-16:16px; --tos-t-20:20px; --tos-t-24:24px; --tos-t-32:32px; --tos-t-44:44px;
+
+  /* Espacio (escala de 4) */
+  --tos-s-1:4px; --tos-s-2:8px; --tos-s-3:12px; --tos-s-4:16px; --tos-s-5:20px; --tos-s-6:24px; --tos-s-8:32px; --tos-s-12:48px;
+
+  /* Radio: 5 tamaños (hoy hay 100) */
+  --tos-r-chico:8px; --tos-r:12px; --tos-r-tarjeta:18px; --tos-r-hoja:24px; --tos-r-pastilla:999px;
+
+  /* Sombra: 3 niveles (hoy hay 448) */
+  --tos-sombra-1:0 1px 2px rgba(7,25,30,.04),0 1px 3px rgba(7,25,30,.06);
+  --tos-sombra-2:0 1px 2px rgba(7,25,30,.04),0 8px 24px -16px rgba(7,25,30,.22);
+  --tos-sombra-3:0 18px 48px -20px rgba(7,25,30,.35);
+
+  /* Movimiento */
+  --tos-ease:cubic-bezier(.22,1,.36,1);
+  --tos-rapido:160ms; --tos-normal:240ms;
+
+  /* ================= 3. ALIAS (nombres viejos → fuente única) ================= */
+  /* Sistema "TannerOS clásico" (v2/styles.css, public-form.css) */
+  --ink:var(--tos-noche); --teal:var(--tos-acento); --gold:var(--tos-oro);
+  --line:var(--tos-linea); --muted:var(--tos-texto-suave); --card:var(--tos-tarjeta);
+  /* Sistema "shell / estilo Apple" (v2/shell.css, polish.css) */
+  --tos-ink:var(--tos-tinta); --tos-ink-deep:var(--tos-tinta-2); --tos-teal:var(--tos-acento);
+  --tos-teal-soft:var(--tos-acento-suave); --tos-gold:var(--tos-oro); --tos-bg:var(--tos-fondo);
+  --tos-card:var(--tos-tarjeta); --tos-line:var(--tos-linea); --tos-muted:var(--tos-texto-suave);
+  --tos-success:var(--tos-ok); --tos-danger:var(--tos-peligro); --tos-ease-out:var(--tos-ease);
+  /* Sistema "Tannery City" (familias, pagar, costos, encuesta, trabaja, visoria) */
+  --tc-night:var(--tos-noche); --tc-navy:var(--tos-tinta); --tc-navy-2:var(--tos-tinta-2);
+  --tc-gold:var(--tos-oro); --tc-gold-2:var(--tos-oro-claro); --tc-gold-ink:var(--tos-oro-tinta);
+  --tc-cream:var(--tos-crema); --tc-paper:var(--tos-papel); --tc-shadow:var(--tos-sombra-2);
+  --noche:var(--tos-noche); --noche2:var(--tos-tinta-2); --oro:var(--tos-oro); --oro-claro:var(--tos-oro-claro);
+  --crema:var(--tos-crema); --linea:var(--tos-linea);
+}

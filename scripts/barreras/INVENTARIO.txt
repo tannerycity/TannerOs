@@ -25,3 +25,4 @@ envoltorio-que-llama-a-private.mjs
 dialogo-que-no-carga.mjs
 diseno-limpio.mjs
 live-privado.mjs
+una-sola-fuente.mjs

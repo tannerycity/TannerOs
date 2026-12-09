@@ -119,18 +119,59 @@ function tarjetaAltas(ab, unidad) {
     '<p class="rx-dice" aria-live="polite">Arriba las altas, abajo las bajas. Toca ' + nombre + '.</p>';
 }
 
+/* La clave del periodo de un mes "AAAA-MM" (la misma que usa agrupaPeriodo). */
+function claveDe(mes, unidad) {
+  const [a, m] = String(mes || '').split('-').map(Number);
+  if (!a || !m) return null;
+  return unidad === 'anio' ? String(a) : unidad === 'trimestre' ? a + '-T' + Math.ceil(m / 3) : a + '-' + String(m).padStart(2, '0');
+}
+
+/* 09/12/2026, Presidencia: "la asistencia no se cambia ni por trimestre ni nada".
+   Al elegir Semana, Mes, Trimestre o Año sólo cambiaban las columnas: el círculo
+   era siempre "últimos 30 días" y las categorías también. Ahora el círculo es el
+   periodo en curso (o el último con lista) comparado con el anterior, y las
+   categorías son de ese mismo periodo (h112). Sin h112, las categorías siguen
+   siendo de los últimos 30 días y lo dice. */
 function tarjetaAsistencia(rx, asist, unidad) {
-  const cat = (rx?.asistenciaCategoria || []).map((c) => ({ nombre: c.categoria, pct: pctDe(Number(c.presentes || 0), Number(c.total || 0)) })).filter((c) => c.pct != null);
   const hayMeses = Array.isArray(rx?.asistenciaMeses) && rx.asistenciaMeses.length;
-  const cols = unidad === 'semana' || !hayMeses
-    ? semanasAsistencia(rx?.asistenciaSemanas).map((s) => ({ corta: etiquetaSemana(s.semana).split(' ')[0], dice: 'Semana del ' + etiquetaSemana(s.semana), pct: s.pct, presentes: s.presentes, total: s.total }))
-    : agrupaPeriodo(rx.asistenciaMeses, unidad, ['presentes', 'total']).map((g) => ({ corta: g.corta, dice: g.etiqueta, pct: pctDe(g.presentes, g.total), presentes: g.presentes, total: g.total }));
-  const nombre = { semana: 'Cada columna es una semana', mes: 'Cada columna es un mes', trimestre: 'Cada columna es un trimestre', anio: 'Cada columna es un año' }[unidad];
+  const porSemana = unidad === 'semana' || !hayMeses;
+  const cols = porSemana
+    ? semanasAsistencia(rx?.asistenciaSemanas).map((s) => ({ clave: s.semana, corta: etiquetaSemana(s.semana).split(' ')[0], dice: 'Semana del ' + etiquetaSemana(s.semana), pct: s.pct, presentes: s.presentes, total: s.total }))
+    : agrupaPeriodo(rx.asistenciaMeses, unidad, ['presentes', 'total']).map((g) => ({ clave: g.clave, corta: g.corta, dice: g.etiqueta, pct: pctDe(g.presentes, g.total), presentes: g.presentes, total: g.total }));
+  // El periodo que se enseña: el último con lista (si el actual aún no tiene, el anterior).
+  let iAct = -1;
+  for (let k = cols.length - 1; k >= 0; k--) if (cols[k].total > 0) { iAct = k; break; }
+  const act = iAct >= 0 ? cols[iAct] : null, prev = iAct > 0 ? cols.slice(0, iAct).reverse().find((c) => c.total > 0) : null;
+  const u = porSemana ? 'semana' : unidad;
+  const enCurso = { semana: 'Esta semana', mes: 'Este mes', trimestre: 'Este trimestre', anio: 'Este año' }[u];
+  const cuando = !act ? 'sin listas todavía' : iAct === cols.length - 1 ? enCurso.toLowerCase() : (u === 'trimestre' ? act.dice : act.dice.toLowerCase());
+  const pctAct = act ? act.pct : (asist != null ? Math.round(asist) : null);
+  const textoAnillo = act ? cuando : 'últimos 30 días';
+  // Las categorías del mismo periodo.
+  const filasCat = porSemana ? rx?.asistenciaCategoriaSemanas : rx?.asistenciaCategoriaMeses;
+  const tienePeriodo = Array.isArray(filasCat) && act;
+  let cat;
+  if (tienePeriodo) {
+    const suma = new Map();
+    for (const f of filasCat) {
+      const clave = porSemana ? f.semana : claveDe(f.mes, unidad);
+      if (clave !== act.clave) continue;
+      const c = suma.get(f.categoria) || { presentes: 0, total: 0 };
+      c.presentes += Number(f.presentes || 0); c.total += Number(f.total || 0); suma.set(f.categoria, c);
+    }
+    cat = [...suma.entries()].sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'es')).map(([nombre, c]) => ({ nombre, pct: pctDe(c.presentes, c.total) })).filter((c) => c.pct != null);
+  } else {
+    cat = (rx?.asistenciaCategoria || []).map((c) => ({ nombre: c.categoria, pct: pctDe(Number(c.presentes || 0), Number(c.total || 0)) })).filter((c) => c.pct != null);
+  }
+  const comparado = act && prev && act.pct != null && prev.pct != null
+    ? '<p class="rx-ab-antes">' + (act.pct - prev.pct === 0 ? 'Igual que' : (act.pct > prev.pct ? '+' : '−') + Math.abs(act.pct - prev.pct) + ' puntos vs') + ' ' + esc(u === 'trimestre' ? prev.dice : prev.dice.toLowerCase()) + ' (' + prev.pct + '%) · ' + num(act.presentes) + ' de ' + num(act.total) + ' llegaron</p>'
+    : act ? '<p class="rx-ab-antes">' + num(act.presentes) + ' de ' + num(act.total) + ' llegaron</p>' : '';
+  const nombre = { semana: 'Cada columna es una semana', mes: 'Cada columna es un mes', trimestre: 'Cada columna es un trimestre', anio: 'Cada columna es un año' }[u];
   return '<header><span class="rx-eyebrow">' + (hayMeses ? DE_UNIDAD[unidad] : 'Entrenamientos') + '</span><h3>Asistencia</h3></header>' +
     (hayMeses ? segmentos('asistencia', ['semana', 'mes', 'trimestre', 'anio'], unidad) : '') +
-    '<div class="rx-asist">' + anillo(asist != null ? Math.round(asist) : null, 'últimos 30 días') +
-    (cols.length ? '<div class="rx-columnas semanas">' + cols.map((s, i) => '<button type="button" class="rx-col' + (s.pct == null ? ' vacia' : '') + '" style="--i:' + i + '" data-rx-dice="' + esc(s.dice + ': ' + (s.pct == null ? 'no se pasó lista' : s.pct + '% · ' + num(s.presentes) + ' de ' + num(s.total))) + '"><span class="rx-col-barra"><i style="--h:' + (s.pct ?? 0) + '%"></i></span><small>' + esc(s.corta) + '</small></button>').join('') + '</div>' : '') + '</div>' +
-    (cat.length ? '<div class="rx-barras pct">' + cat.map((c, i) => '<div class="rx-fila" style="--i:' + i + '"><b>' + esc(c.nombre) + '</b><span class="rx-carril"><i class="m" style="--w:' + c.pct + '%"></i></span><strong>' + c.pct + '%</strong></div>').join('') + '</div>' : '') +
+    '<div class="rx-asist">' + anillo(pctAct, textoAnillo) + comparado +
+    (cols.length ? '<div class="rx-columnas semanas">' + cols.map((s, i) => '<button type="button" class="rx-col' + (s.pct == null ? ' vacia' : '') + (i === iAct ? ' actual' : '') + '" style="--i:' + i + '" data-rx-dice="' + esc(s.dice + ': ' + (s.pct == null ? 'no se pasó lista' : s.pct + '% · ' + num(s.presentes) + ' de ' + num(s.total))) + '"><span class="rx-col-barra"><i style="--h:' + (s.pct ?? 0) + '%"></i></span><small>' + esc(s.corta) + '</small></button>').join('') + '</div>' : '') + '</div>' +
+    (cat.length ? '<p class="rx-nota">Por categoría · ' + esc(tienePeriodo ? cuando : 'últimos 30 días') + '</p><div class="rx-barras pct">' + cat.map((c, i) => '<div class="rx-fila" style="--i:' + i + '"><b>' + esc(c.nombre) + '</b><span class="rx-carril"><i class="m" style="--w:' + c.pct + '%"></i></span><strong>' + c.pct + '%</strong></div>').join('') + '</div>' : '') +
     '<p class="rx-dice" aria-live="polite">' + nombre + '. Toca para ver cuántos llegaron.</p>';
 }
 

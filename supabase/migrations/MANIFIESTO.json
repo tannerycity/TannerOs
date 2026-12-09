@@ -1,8 +1,8 @@
 {
   "migraciones": 682,
   "bytes": 4427572,
-  "huella": "1eaff3db158a5bb6b7e760a7d7d7363b",
+  "huella": "eb37e4d0c7853620b0511ad0af7d5983",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
-  "ultima": "20261209123910_h119_gafete_publico_con_nombre_publico.sql",
+  "ultima": "20261209124947_h118_valoraciones_publicadas_a_familias.sql",
   "verificadoContraLaBase": "2026-12-09"
 }

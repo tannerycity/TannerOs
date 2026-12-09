@@ -1,8 +1,8 @@
 {
-  "migraciones": 673,
-  "bytes": 4354638,
-  "huella": "9ba5aa687e1c80650198ed242cf96490",
+  "migraciones": 677,
+  "bytes": 4410202,
+  "huella": "60deaf8ffbf248c20fae4f23029cf326",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
-  "ultima": "20261208130629_h114_recordatorios_de_pago_a_familias.sql",
-  "verificadoContraLaBase": "2026-12-08"
+  "ultima": "20261209120000_h112_asistencia_por_periodo.sql",
+  "verificadoContraLaBase": "2026-12-09"
 }

@@ -51,11 +51,14 @@ const orderLabel=t=>ORDER_LABEL[t]||'';
 // viven juntos en "Club". Las ligas viejas (?tab=calendario|gafete) siguen.
 const TAB_PEDIDA=new URLSearchParams(location.search).get('tab');
 // Vuelta de Mercado Pago (h112): /familias/?pago=cuenta|pedido&estado=ok|pendiente|fallo
+// h115: ?estado= sólo dice que viene de regreso; lo que se enseña lo confirma
+// el servidor con el id del intento (?i=), no la URL.
 const VUELTA_PAGO=(()=>{const q=new URLSearchParams(location.search),e=q.get('estado');
   return q.get('pago')&&['ok','pendiente','fallo'].includes(e)?e:'';})();
 /* Liga directa a un pendiente (08/12/2026): el aviso al celular abre
    /familias/?ir=pagar|firmar|fotos|docs|avisos y el portal cae justo en esa
    tarjeta de Inicio, lista para resolverse con un toque. */
+const VUELTA_INTENTO=new URLSearchParams(location.search).get('i')||'';
 const IR_A=(()=>{const v=new URLSearchParams(location.search).get('ir');return ['pagar','firmar','fotos','docs','avisos'].includes(v)?v:'';})();
 const TAB_INICIAL=IR_A?'inicio':VUELTA_PAGO?'cuenta':['inicio','cuenta','progreso','tienda','club'].includes(TAB_PEDIDA)?TAB_PEDIDA:['calendario','gafete','guia','adn'].includes(TAB_PEDIDA)?'club':'inicio';
 const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:['gafete','guia','adn'].includes(TAB_PEDIDA)?TAB_PEDIDA:'calendario',expediente:{},cuentaSub:'pagos',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},enLinea:{},semanas:{},progress:{},paperwork:{},scholarships:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},recompra:null};
@@ -2173,12 +2176,18 @@ function sinConexion(error){
 async function avisaVueltaDePago(){
   if(!VUELTA_PAGO)return;
   history.replaceState(null,'',location.pathname);
+  const {verificaPago}=await import('/v2/pago-verificado.js');
+  const real=await verificaPago((n,o)=>supabase.functions.invoke(n,o),{attemptId:VUELTA_INTENTO});
   const m={
-    ok:{title:'¡Pago recibido!',message:'Mercado Pago aprobó tu pago. Tu saldo se actualiza aquí en unos momentos; no necesitas mandar comprobante.'},
-    pendiente:{title:'Pago en proceso',message:'Si pagaste en OXXO o tu banco lo está revisando, se registra solo cuando Mercado Pago lo confirme.'},
+    ok:{title:'¡Pago recibido!',message:'Quedó registrado en tu estado de cuenta. No necesitas mandar comprobante.'},
+    revision:{title:'Recibimos tu pago',message:'El club lo está confirmando. No tienes que hacer nada más.'},
+    pendiente:{title:'Pago en proceso',message:'En cuanto Mercado Pago lo acredite se registra solo. Si pagaste en OXXO, paga tu ficha antes de que venza.'},
     fallo:{title:'El pago no se completó',message:'No se hizo ningún cargo. Puedes intentar con otra tarjeta o pagar por transferencia.'},
-  }[VUELTA_PAGO];
+    devuelto:{title:'Este pago se devolvió',message:'Mercado Pago regresó el dinero a tu tarjeta.'},
+  }[real]||{title:'Pago en proceso',message:'En cuanto Mercado Pago lo acredite se registra solo.'};
   await tosAlert({kicker:'PAGO',...m});
+  // El saldo ya cambió: se vuelve a pedir y se repinta.
+  if(real==='ok'||real==='revision'){state.statements={};state.enLinea={};paint();}
 }
 
 async function boot(){

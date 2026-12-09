@@ -1894,13 +1894,21 @@ async function pagaEnLinea(pedido) {
   }
 }
 // De regreso de Mercado Pago: ?pago=<folio>&estado=ok|pendiente|fallo
-function renderVueltaDePago(folio, estado) {
+// h115: la URL no decide. Se enseña "Confirmando…" y el estado lo dice el
+// servidor (pago-verificado.js) con el id del intento y el folio como clave.
+async function renderVueltaDePago(folio, _estadoDeLaUrl, intento) {
   pintaBarra(false);
+  $('content').innerHTML = `<div class="success pago-confirmando"><div class="success-mark"><span class="pago-spinner" aria-hidden="true"></span></div>
+    <h2>Confirmando tu pago…</h2><p>Un momento: lo estamos revisando con Mercado Pago.</p></div>`;
+  const { verificaPago } = await import('/v2/pago-verificado.js');
+  const estado = await verificaPago((n, o) => supabase.functions.invoke(n, o), { attemptId: intento, clave: folio });
   let ultimo = null;
   try { ultimo = JSON.parse(lee(LLAVE_ULTIMO) || 'null'); } catch { ultimo = null; }
   const mismo = ultimo?.folio === folio ? ultimo : null;
   const t = estado === 'ok' ? { h: '¡Pago recibido!', p: `Tu pedido <b>${esc(folio)}</b> quedó pagado. Te avisamos por WhatsApp cuando esté listo para recoger.`, ok: true }
+    : estado === 'revision' ? { h: 'Recibimos tu pago', p: `El club lo está confirmando. Tu pedido <b>${esc(folio)}</b> sigue apartado; no tienes que hacer nada más.`, ok: true }
     : estado === 'pendiente' ? { h: 'Tu pago está en proceso', p: `Si elegiste OXXO, paga tu ficha antes de que venza. En cuanto se acredite, el pedido <b>${esc(folio)}</b> queda pagado solo.`, ok: true }
+    : estado === 'devuelto' ? { h: 'Este pago se devolvió', p: `Mercado Pago regresó el dinero a tu tarjeta. Tu pedido <b>${esc(folio)}</b> sigue pendiente de pago.`, ok: false }
     : { h: 'El pago no se completó', p: `No se hizo ningún cargo. Tu pedido <b>${esc(folio)}</b> sigue apartado: intenta otra vez o paga por transferencia.`, ok: false };
   $('content').innerHTML = `<div class="success${t.ok ? '' : ' pago-fallo'}"><div class="success-mark"><span class="tos-icon tos-icon-${t.ok ? 'check' : 'close'}" aria-hidden="true"></span></div>
       <h2>${t.h}</h2><p>${t.p}</p></div>
@@ -2129,12 +2137,12 @@ try {
   // Regreso de Mercado Pago: se enseña cómo quedó y se limpia la barra.
   const vuelta = new URLSearchParams(location.search);
   if (vuelta.get('pago')) {
-    const folio = vuelta.get('pago'), estado = vuelta.get('estado') || vuelta.get('collection_status') || '';
-    ['pago', 'estado', 'collection_id', 'collection_status', 'payment_id', 'status', 'external_reference', 'payment_type', 'merchant_order_id', 'preference_id', 'site_id', 'processing_mode', 'merchant_account_id']
+    const folio = vuelta.get('pago'), estado = vuelta.get('estado') || vuelta.get('collection_status') || '', intento = vuelta.get('i') || '';
+    ['pago', 'estado', 'i', 'collection_id', 'collection_status', 'payment_id', 'status', 'external_reference', 'payment_type', 'merchant_order_id', 'preference_id', 'site_id', 'processing_mode', 'merchant_account_id']
       .forEach(k => vuelta.delete(k));
     history.replaceState(null, '', `/tienda/${vuelta.toString() ? `?${vuelta}` : ''}#/pagado`);
     window.addEventListener('hashchange', ruta);
-    renderVueltaDePago(folio, estado === 'approved' ? 'ok' : estado === 'in_process' ? 'pendiente' : estado === 'rejected' ? 'fallo' : estado);
+    renderVueltaDePago(folio, estado, intento);
   } else {
     window.addEventListener('hashchange', ruta);
     ruta();

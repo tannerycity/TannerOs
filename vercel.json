@@ -66,6 +66,7 @@
     {"source":"/centro-tanner/privacidad","destination":"/centro-tanner/documento/privacidad","permanent":false}
   ],
   "rewrites": [
+    {"source":"/pagar","destination":"/pagar/index.html"},{"source":"/pagar/","destination":"/pagar/index.html"},
     {"source":"/admin/centro-tanner","destination":"/v2/admin/centro-tanner/index.html"},{"source":"/admin/centro-tanner/","destination":"/v2/admin/centro-tanner/index.html"},
     {"source":"/centro-tanner","destination":"/centro-tanner/index.html"},
     {"source":"/centro-tanner/:path*","destination":"/centro-tanner/index.html"},

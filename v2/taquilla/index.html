@@ -109,6 +109,20 @@
           <div id="conciliaMessage" class="cashier-message hidden"></div>
         </section>
 
+        <!-- Pagos en línea (h114, 08/12/2026): cada pago con tarjeta/OXXO de Mercado
+             Pago, su estado y lo que necesita. "Revisar con Mercado Pago" registra
+             los que sí se pagaron aunque el aviso no haya llegado. -->
+        <section id="enLineaPanel" class="cashier-panel enlinea-panel hidden">
+          <div class="enl-head">
+            <div id="enLineaKpis" class="enl-kpis"></div>
+            <button type="button" id="enLineaRevisar" class="enl-revisar">Revisar con Mercado Pago</button>
+          </div>
+          <p id="enLineaSub" class="cc-sub"></p>
+          <div id="enLineaList" class="enl-list"></div>
+          <div id="enLineaEmpty" class="cashier-empty hidden">Todavía no hay pagos en línea.</div>
+          <div id="enLineaMessage" class="cashier-message hidden"></div>
+        </section>
+
         <section id="montosPanel" class="cashier-panel montos-panel hidden">
           <div class="cashier-panel-head">
             <div><h2>Montos de cobro</h2><p id="montosSub">Cuánto cobrarle a cada Tanner, con la condición que tiene autorizada.</p></div>
@@ -339,7 +353,7 @@
 
   <script type="module" src="/v2/branding-auto.js"></script>
   <script type="module" src="/v2/tos-dialog.js"></script>
-  <script type="module" src="/v2/taquilla/app.js?v=20261203a"></script>
+  <script type="module" src="/v2/taquilla/app.js?v=20261208a"></script>
 <datalist id="staffSugerencias"></datalist>
 </body>
 </html>

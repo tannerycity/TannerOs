@@ -57,6 +57,7 @@ prueba('mensaje de invitación: nombre, hijos, liga y usuario', () => {
   assert.match(m, /https:\/\/x\/familias\/#i=t/);
   assert.match(m, /Tu usuario será tu teléfono: 477 123 4567$/);
   assert.doesNotMatch(m, /\(T10\)/);
+  assert.match(m, /pagar con tarjeta en un toque/);
 });
 
 prueba('mensaje para recuperar contraseña', () => {

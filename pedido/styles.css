@@ -46,3 +46,8 @@ body:has(.carrito-bar) .page{padding-bottom:96px}
 .carrito-lista .fam-mov b{font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .carrito-total{display:flex;justify-content:space-between;align-items:center;padding:12px 0 8px;font-weight:800}
 .carrito-total strong{font-size:18px;font-variant-numeric:tabular-nums}
+
+/* h115: mientras se confirma el pago con el servidor. */
+.pago-spinner{display:inline-block;width:30px;height:30px;border-radius:50%;border:3px solid rgba(15,118,110,.2);border-top-color:#0f766e;animation:pagoGira .8s linear infinite}
+@keyframes pagoGira{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.pago-spinner{animation-duration:2.4s}}

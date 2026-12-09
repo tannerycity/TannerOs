@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07191e">
 <title>Asistencia · TannerOS</title>
-<link rel="stylesheet" href="/v2/styles.css">
+<link rel="stylesheet" href="/v2/styles.css"><link rel="stylesheet" href="/v2/hoy-entrenas.css?v=20261209a">
 <link rel="stylesheet" href="/v2/asistencia/styles.css?v=20261009a">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-180.png">
@@ -133,7 +133,7 @@
       <button id="closeRoster" class="as-cerrar" type="button" aria-label="Cerrar lista">&times;</button>
     </div>
     <!-- El marcador: cuántos vinieron y cuántos faltaron, de un vistazo. -->
-    <div id="rosterProgress" class="as-marcador">
+    <div id="rosterHoy" class="as-roster-hoy" aria-live="polite"></div><div id="rosterProgress" class="as-marcador">
       <div class="as-gol is-ok"><b id="mPresentes">0</b><span>Presentes</span></div>
       <div class="as-gol is-mal"><b id="mFaltas">0</b><span>Faltas</span></div>
       <div class="as-gol is-tarde"><b id="mTarde">0</b><span>Tarde</span></div>
@@ -172,6 +172,6 @@
 <div id="playerBackdrop" class="drawer-backdrop hidden"></div><aside id="playerDrawer" class="player-drawer stats-drawer hidden" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="playerName"><div class="drawer-head"><div><div class="eyebrow">ASISTENCIA DEL TANNER</div><h2 id="playerName">Tanner</h2><p id="playerMeta" class="muted"></p></div><button id="closePlayer" class="secondary close-button" type="button" aria-label="Cerrar">Cerrar</button></div><div id="playerBody" class="player-body"></div></aside>
 <div id="bajaBackdrop" class="baja-backdrop hidden"></div><section id="bajaModal" class="baja-modal hidden" role="dialog" aria-modal="true" aria-labelledby="bajaTitle"><div class="eyebrow">REPORTAR BAJA</div><h3 id="bajaTitle">Reportar baja</h3><p class="baja-help">Esto <b>no</b> da de baja al Tanner: le avisa a Presidencia para que lo revise y lo cierre con fecha y motivo.</p><label class="baja-field">¿Por qué crees que ya no viene?<textarea id="bajaReason" rows="3" maxlength="300" placeholder="Ej. la mamá avisó que se cambian de ciudad"></textarea></label><div id="bajaMessage" class="inline-message hidden"></div><div class="baja-actions"><button id="bajaCancel" class="secondary" type="button">Cancelar</button><button id="bajaConfirm" class="primary" type="button">Enviar reporte</button></div></section>
 <script type="module" src="/v2/branding-auto.js"></script>
-<script type="module" src="/v2/asistencia/app.js?v=20261202a"></script>
+<script type="module" src="/v2/asistencia/app.js?v=20261209a"></script>
 </body>
 </html>

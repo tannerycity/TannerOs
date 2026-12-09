@@ -156,7 +156,7 @@ const estadoCat = c => {
   const w = semanaDe(c), b = borrador[c.categoryId];
   if (!w?.primary) return ['gris', 'Sin Reto', 'gris'];
   if (c.week?.status === 'published' && !b) return ['ok', 'Publicada', 'ok'];
-  if (b?.propuesta) return ['gris', 'Propuesta', 'lista'];
+  if (b?.propuesta) return ['gris', 'Sugerida', 'lista'];
   return ['borrador', c.week ? 'Cambio sin publicar' : 'Sin publicar', 'lista'];
 };
 function pintaSemana() {
@@ -346,7 +346,7 @@ function pintaSesiones() {
     const reto = s.plan?.challenge || s.week?.primary;
     const items = lista ? (s.plan.items || []).map(i => ({ ...i, principal: !BASE.includes(i.block) })) : a.items;
     const principales = items.map((it, i) => [it, i]).filter(([it]) => it.principal);
-    const pill = lista ? ['ok', 'Lista'] : a.lista ? ['gris', 'Propuesta'] : ['pendiente', 'Falta el Reto'];
+    const pill = lista ? ['ok', 'Lista'] : a.lista ? ['gris', 'Sugerida'] : ['pendiente', 'Falta el Reto'];
     return `<article class="fm-ses3${lista ? ' lista' : ''}">
       <button type="button" class="fm-ses3-cab" data-ses="${esc(s.sessionId)}"><span class="fm-ses-dia">${esc(dia(s.startsAt))}</span>
         <span class="fm-ses-txt"><b>${esc(s.category)}</b><small>${esc(hora(s.startsAt))}–${esc(hora(s.endsAt))}${reto ? ` · ${esc(nombreReto(reto))}` : ''}</small></span>
@@ -842,7 +842,7 @@ const AYUDA = {
     ['¿Cómo cambio una jugada?', ['Toca la jugada de color.', 'Escoge una de las 3 recomendadas.', 'Toca <b>Confirmar mi semana</b>.']],
     ['¿Qué hago el día de la sesión?', ['Abre Formación: arriba sale la tarjeta <b>HOY</b>.', 'Tócala y entra a <b>Modo Cancha</b>.', 'Al terminar responde: ¿Apareció? <b>Sí / A veces / Todavía no</b>.']],
     ['¿Y si no confirmo a tiempo?', ['TannerOS deja la jugada recomendada.', 'Las familias nunca ven una semana vacía.', 'Pero no cuenta como planeada a tiempo para tu Bono.']],
-    ['¿Qué significa cada etiqueta?', ['<b>Propuesta</b>: la armó TannerOS, falta tu toque.', '<b>Lista</b>: ya la confirmaste.', '<b>Falta el Reto</b>: espera a Dirección; tú no haces nada.']]
+    ['¿Qué significa cada etiqueta?', ['<b>Sugerida</b>: la armó TannerOS, falta tu toque.', '<b>Lista</b>: ya la confirmaste.', '<b>Falta el Reto</b>: espera a Dirección; tú no haces nada.']]
   ],
   direccion: [
     ['¿Cómo publico la semana?', ['Abre <b>Planear</b> (abajo).', 'Revisa el Reto de cada categoría: ya viene el que sigue.', 'Toca <b>Publicar semana</b>. Listo.'], 'Si nadie publica, el viernes 22:00 se publica sola la propuesta.'],

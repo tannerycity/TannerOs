@@ -499,7 +499,7 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   revisa('[dirección] ya no hay lista de 5 pasos ni hoja de Revisar', !(await p.$('.fm-pasos')) && !(await p.$('#fmRevisar')));
   revisa('[propuesta] el título dice cuántos Retos están listos', (await p.textContent('.fm-game h1')) === '3 Retos listos para publicar', await p.textContent('.fm-game h1'));
   const card = async id => (await p.textContent(`[data-catcard="${id}"]`)).replace(/\s+/g, ' ');
-  revisa('[propuesta] Baby trae su mundo que sigue con su conducta, marcado Propuesta', /Propuesta/.test(await card('cb')) && /Movimiento/.test(await card('cb')) && /Queremos ver: Que corran, frenen y cambien de dirección jugando/.test(await card('cb')), await card('cb'));
+  revisa('[propuesta] Baby trae su mundo que sigue con su conducta, marcado Sugerida', /Sugerida/.test(await card('cb')) && /Movimiento/.test(await card('cb')) && /Queremos ver: Que corran, frenen y cambien de dirección jugando/.test(await card('cb')), await card('cb'));
   revisa('[propuesta] T6 trae el primer Reto con su conducta', /Balón/.test(await card('c6')) && /Que lleven, paren y pasen la pelota con control/.test(await card('c6')), await card('c6'));
   revisa('[propuesta] lo publicado se respeta', /Publicada/.test(await card('c10')) && /Gol/.test(await card('c10')));
   revisa('[juego] barra de avance por categoría y reloj del límite', JSON.stringify(await p.$$eval('.fm-xp i', i => i.map(x => x.className))) === '["lista","lista","ok","lista"]' && !!(await p.$('.fm-game .fm-reloj-chip')));

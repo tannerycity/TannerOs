@@ -42,7 +42,7 @@ function pinta(r) {
   const token = codigoDeLiga(location.hash);
   if (!token) { pinta({ estado: 'no_valido' }); return; }
   try {
-    const { data, error } = await supabase.rpc('v2_gafete_publico', { token });
+    const { data, error } = await supabase.rpc('v2_public_gafete', { token });
     if (error) throw error;
     pinta(data);
   } catch (_) {

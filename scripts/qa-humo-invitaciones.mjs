@@ -69,7 +69,7 @@ async function abre(ruta, opts = {}) {
         { id: 'g1', folio: 'TC002', status: 'issued', season: 2026, plate: 'ABC189189', vehicle: 'Honda', expires_on: '2099-12-31', player: 'Jorge Alfonso Sánchez', balance: 0, verify_token: 'TokenDePrueba1234567890' },
         { id: 'g2', folio: 'TC003', status: 'approved', season: 2026, plate: 'XYZ123', vehicle: null, expires_on: '2099-12-31', player: 'Jorge Alfonso Sánchez', balance: 500, verify_token: 'OtroTokenDePrueba12345' },
         { id: 'g3', folio: 'TC001', status: 'revoked', season: 2026, plate: 'OLD111', close_reason: 'Cambio de auto', balance: 0 }] : [] }),
-      v2_gafete_publico: prm => prm.token === 'TokenDePrueba1234567890' ? { estado: 'vigente', club: 'Tannery City FC', placas: 'ABC189189', vehiculo: 'Honda', folio: 'TC002', temporada: 2026, vence: '2026-12-31', cortesia: false }
+      v2_public_gafete: prm => prm.token === 'TokenDePrueba1234567890' ? { estado: 'vigente', club: 'Tannery City FC', placas: 'ABC189189', vehiculo: 'Honda', folio: 'TC002', temporada: 2026, vence: '2026-12-31', cortesia: false }
         : prm.token === 'OtroTokenDePrueba12345' ? { estado: 'no_disponible', club: 'Tannery City FC', placas: 'XYZ123', folio: 'TC003', temporada: 2026 } : { estado: 'no_valido' },
       v2_portal_catalog: () => ({ products: ['Jersey Local', 'Jersey Visita', 'Short', 'Sudadera'].map((name, i) => ({ id: 'pr' + i, name, category: 'uniforme', price: 699, sizes: ['10', '12'], photo_bucket: 'tanneros-private', photo_thumb_path: 'organizations/o/products/pr' + i + '/t.webp' })), bundles: [] }),
       v2_portal_last_order: () => null,
@@ -480,7 +480,7 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   const txt = await p.textContent('#crCard').catch(() => '');
   revisa('[gafete público] vigente: "Puede entrar" con placas, folio y temporada', /Puede entrar/.test(txt) && /ABC189189/.test(txt) && /TC002/.test(txt) && /2026/.test(txt), txt);
   revisa('[gafete público] no enseña nombre del niño ni dinero', !/Jorge|Sánchez|\$/.test(txt));
-  revisa('[gafete público] pidió la verificación con el código del QR', (await llamadas(p, 'v2_gafete_publico'))[0]?.token === 'TokenDePrueba1234567890');
+  revisa('[gafete público] pidió la verificación con el código del QR', (await llamadas(p, 'v2_public_gafete'))[0]?.token === 'TokenDePrueba1234567890');
   revisa('[gafete público] cabe a 390px', await cabe(p));
   if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-gafete-publico.png') });
   await p.close();
@@ -490,7 +490,7 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   await q.close();
   const r = await abre('/v2/gafete/index.html#corto', {});
   await r.waitForSelector('.cr-sello', { timeout: 6000 }).catch(() => {});
-  revisa('[gafete público] código inválido: "no válido" sin preguntar al servidor', /no válido/.test(await r.textContent('#crCard')) && (await llamadas(r, 'v2_gafete_publico')).length === 0);
+  revisa('[gafete público] código inválido: "no válido" sin preguntar al servidor', /no válido/.test(await r.textContent('#crCard')) && (await llamadas(r, 'v2_public_gafete')).length === 0);
   await r.close();
 }
 

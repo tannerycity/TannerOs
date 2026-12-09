@@ -8,7 +8,7 @@ import {iniciarUsoStaff,apagaAlSalir} from '/v2/analitica-uso.js';
 import {entraDirecto,puertasConSesion,puertasSinSesion} from '/v2/entrada-sesion.js';
 import {pintaMiSemana,pintaEquipo,pintaActivarAvisos} from '/v2/mi-semana.js';
 import {pintaCadena} from '/v2/cadena.js';
-import {pintaRadiografia} from '/v2/radiografia.js';
+import {pintaRadiografia} from '/v2/radiografia.js?v=20261209a';
 
 const views=['authView','pendingView','forcePasswordView','appView'];
 const state={players:[],prospects:[],calendar:[],orders:[],executive:null,actionCenter:null,rx:null};

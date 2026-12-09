@@ -13,9 +13,9 @@
 import { bootstrapProtectedShell, rpc, $, setShellHealth, moduleAccess } from '/v2/shell.js';
 import { hojaParchesGrupo } from '/v2/parches/parches.js';
 import { montaConvivencia, montaBono } from '/v2/convivencia/convivencia.js?v=20261109a';
-import { recomienda, recomiendaConPorque, verMas, semanaEnDias, bloquesDeSesion, faltaParaLista, resumenSemana, pasosDeSemana, colorDeMundo, estiloMundo, NIVEL_NUM, filtraAlbum, pasosDelFormador, planDelMes } from '/v2/formacion/motor.js?v=20261112c';
+import { recomienda, recomiendaConPorque, verMas, semanaEnDias, bloquesDeSesion, faltaParaLista, resumenSemana, pasosDeSemana, colorDeMundo, estiloMundo, NIVEL_NUM, filtraAlbum, planDelMes, propuestaDeCategoria, armaSemana, cuentaRegresiva } from '/v2/formacion/motor.js?v=20261209a';
 
-import { guiaDeReto, ejerciciosDelBanco, ICONOS_RETO, LEMA_RETOS } from '/v2/formacion/guia-retos.js?v=20261112d';
+import { guiaDeReto, ejerciciosDelBanco, ICONOS_RETO, LEMA_RETOS, conductaDe } from '/v2/formacion/guia-retos.js?v=20261209a';
 
 const boot = await bootstrapProtectedShell({ active: 'formacion', title: 'Formación' });
 if (!boot) throw new Error('No access');
@@ -29,6 +29,8 @@ const URLQ = new URLSearchParams(location.search);
 const TAB_URL = ['convivencia', ...(esPresidencia ? ['bono'] : [])].includes(URLQ.get('tab')) ? URLQ.get('tab') : null;
 let catalogo = { concepts: [], tasks: [] }, semana = null, tab = TAB_URL || (esDireccion ? 'semana' : 'sesiones'), tz = 'America/Mexico_City';
 let dataDir = null, dataMia = null, dataHoy = null, borrador = {};
+// h117: el Plan del mes vive en Planear (Semana | Mes) y el Formador cambia jugadas antes de confirmar.
+let modoMes = false, mes = null, elecciones = {};
 const album = { banco: 'tanner', mundo: '', nivel: 0, busca: '' };
 // PROP-FC-002 · 1: el Formador ve su semana en Tarjetas o en Calendario. Las dos
 // se pintan de las mismas sesiones (dataMia.sessions): no hay dos planeaciones.
@@ -80,15 +82,51 @@ const rangoSemana = ymd => {
 function aviso(t, tipo = 'ok') { const a = $('fmAviso'); a.textContent = t; a.dataset.tipo = tipo; a.classList.remove('hidden'); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.add('hidden'), 3200); }
 const errorDe = e => String(e?.message || e || 'Algo falló').replace(/^.*?:\s*/, '');
 
-/* ---------- Pestañas ---------- */
+/* ---------- Pestañas (h117, 09/12/2026) ----------
+   "Menos botones es mejor": tres lugares y nada más. Planear (o Mi semana),
+   Jugadas y Más. Convivencia, Bono, Parches y la Práctica viven en Más. */
+const EN_MAS = ['mas', 'convivencia', 'bono'];
 function pintaTabs() {
-  const tabs = [...(esDireccion ? [['semana', 'Semana']] : []), ['sesiones', esDireccion ? 'Sesiones' : 'Próxima semana'], ['banco', 'Banco'], ['convivencia', 'Convivencia'], ...(esPresidencia ? [['bono', 'Bono']] : [])];
-  $('fmTabs').innerHTML = tabs.map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${tab === k}"${tab === k ? ' class="activa"' : ''}>${l}</button>`).join('');
-  document.querySelector('.fm-semana-nav').classList.toggle('hidden', ['banco', 'convivencia', 'bono'].includes(tab));
+  const tabs = esDireccion
+    ? [['semana', 'Planear'], ['sesiones', 'Sesiones'], ['banco', 'Jugadas'], ['mas', 'Más']]
+    : [['sesiones', 'Mi semana'], ['banco', 'Jugadas'], ['mas', 'Más']];
+  const activa = k => tab === k || (k === 'mas' && EN_MAS.includes(tab));
+  $('fmTabs').innerHTML = tabs.map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${activa(k)}"${activa(k) ? ' class="activa"' : ''}>${l}</button>`).join('');
+  document.querySelector('.fm-semana-nav').classList.toggle('hidden', ['banco', ...EN_MAS].includes(tab) || (tab === 'semana' && modoMes));
 }
 $('fmTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab; pinta(); });
-$('fmPrev').addEventListener('click', () => { semana = masDias(semana, -7); carga(); });
-$('fmNext').addEventListener('click', () => { semana = masDias(semana, 7); carga(); });
+// Otra semana: lo que no se publicó de ésta no viaja a la otra.
+const cambiaSemana = n => { semana = masDias(semana, n); borrador = {}; elecciones = {}; mes = null; carga(); };
+$('fmPrev').addEventListener('click', () => cambiaSemana(-7));
+$('fmNext').addEventListener('click', () => cambiaSemana(7));
+
+/* ---------- Como videojuego (h117) ----------
+   "Que parezca un juego, no un sistema... ya publicaste, como Mario Kart."
+   Una barra de avance por segmentos (cada categoría o sesión es un segmento),
+   el reloj del límite y, al terminar, el festejo. */
+const ICO = {
+  reloj: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>',
+  copa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>',
+  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>',
+  escudo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v6c0 4.5 3.2 7.8 7.5 9 4.3-1.2 7.5-4.5 7.5-9V6L12 3Z"/></svg>',
+  estrella: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"/></svg>',
+  balon: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 4.5h-5L8 10l4-3ZM12 3v4M21 10l-5 0M3 10h5M7 20l2.5-5.5M17 20l-2.5-5.5"/></svg>',
+  parche: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 7 5-3 5 3-1.5-7"/></svg>',
+  flecha: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>'
+};
+const barraXP = segs => `<div class="fm-xp" role="img" aria-label="${segs.filter(s => s === 'ok').length} de ${segs.length} listas">${segs.map(s => `<i class="${s}"></i>`).join('')}</div>`;
+const chipReloj = (limite, texto) => { const c = cuentaRegresiva(limite); return `<span class="fm-reloj-chip${c.urgente ? ' urgente' : ''}">${ICO.reloj}<span>${esc(texto ? `${c.texto} · ${texto}` : c.texto)}</span></span>`; };
+function festejo(titulo, sub) {
+  document.querySelector('.fm-festejo')?.remove();
+  const f = document.createElement('div');
+  f.className = 'fm-festejo'; f.setAttribute('role', 'status');
+  f.innerHTML = `<div class="fm-festejo-caja">${Array.from({ length: 14 }, (_, i) => `<i class="fm-confeti" style="--i:${i}"></i>`).join('')}
+    <span class="fm-festejo-copa">${ICO.copa}</span><h2>${esc(titulo)}</h2><p>${esc(sub)}</p><button type="button" class="fm-play">¡Vamos!</button></div>`;
+  document.body.appendChild(f);
+  const cierra = () => f.remove();
+  f.addEventListener('click', cierra);
+  setTimeout(cierra, 3200);
+}
 
 /* ---------- Dirección: Semana Tanner en 5 pasos (13/10/2026) ----------
    "Imagínate que eres un entrenador que no sabe de tecnología": la semana se
@@ -104,80 +142,97 @@ const haceCuanto = iso => {
   if (min < 60 * 24) return `hace ${Math.round(min / 60)} h`;
   return fecha(iso, { day: 'numeric', month: 'short' });
 };
+/* Dirección (h117): la semana YA VIENE ARMADA. Cada categoría trae el Reto que
+   sigue y su conducta sugerida; un toque publica todo. Cambiar un Reto: tocar
+   la categoría y elegir otro (2 toques). Todo cambio queda en el historial. */
+const estadoCat = c => {
+  const w = semanaDe(c), b = borrador[c.categoryId];
+  if (!w?.primary) return ['gris', 'Sin Reto', 'gris'];
+  if (c.week?.status === 'published' && !b) return ['ok', 'Publicada', 'ok'];
+  if (b?.propuesta) return ['gris', 'Propuesta', 'lista'];
+  return ['borrador', c.week ? 'Cambio sin publicar' : 'Sin publicar', 'lista'];
+};
 function pintaSemana() {
+  if (modoMes) return pintaMes();
   const d = dataDir; if (!d) return '';
   const cats = d.categories || [];
   const st = pasosDeSemana(cats, borrador);
-  const pasos = `<ol class="fm-pasos" aria-label="Tu semana en 5 pasos">${st.pasos.map(p => `<li class="${p.hecho ? 'hecho' : p.n === st.actual ? 'actual' : ''}">
-      <span class="fm-paso-n" aria-hidden="true">${p.hecho ? '✓' : p.n}</span><span class="fm-paso-txt"><b>${esc(p.titulo)}</b><small>${esc(p.detalle)}</small></span></li>`).join('')}</ol>`;
   const tarjetas = cats.map(c => {
-    const w = semanaDe(c), cambiada = !!borrador[c.categoryId];
-    const publicada = c.week?.status === 'published' && !cambiada;
-    const estado = !w?.primary ? ['gris', 'Sin Reto'] : publicada ? ['ok', 'Publicada'] : cambiada && c.week ? ['borrador', 'Cambios sin publicar'] : ['borrador', 'Sin publicar'];
-    const plan = !c.sessions ? 'Sin sesiones esa semana' : !c.coachId ? 'Sin Formador asignado' : c.ready >= c.sessions ? `Formador: ${c.sessions}/${c.sessions} sesiones listas` : `Formador: ${c.ready}/${c.sessions} sesiones listas`;
-    return `<article class="fm-cat2" data-catcard="${esc(c.categoryId)}">
-      <header><span class="fm-cat2-nom">${esc(c.category)}</span><span class="fm-pill ${estado[0]}">${esc(estado[1])}</span></header>
-      ${w?.primary ? `<button type="button" class="fm-cat2-reto" data-cat="${esc(c.categoryId)}"><span class="fm-cat2-eti">${c.usesChallenges ? 'RETO' : 'MUNDO'}</span>
-          <b>${esc(nombreReto(w.primary))}${w.secondary ? `<i> + ${esc(nombreReto(w.secondary))}</i>` : ''}</b>
-          ${String(w.behavior || '').trim() ? `<span class="fm-cat2-ver">Queremos ver: ${esc(w.behavior)}</span>` : '<span class="fm-cat2-falta">Falta decir qué quieres ver en la cancha</span>'}</button>`
-        : `<button type="button" class="fm-cat2-elegir" data-cat="${esc(c.categoryId)}">+ Elegir ${c.usesChallenges ? 'Reto' : 'mundo'}</button>`}
-      <footer><small>${esc(plan)}${c.week?.lastBy ? ` · Último cambio: ${esc(c.week.lastBy)}, ${esc(haceCuanto(c.week.updatedAt))}` : ''}</small>
-        ${w?.primary ? `<span class="fm-cat2-acc"><button type="button" class="fm-link" data-cat="${esc(c.categoryId)}">Editar</button>${c.week ? `<button type="button" class="fm-link rojo" data-quitar="${esc(c.categoryId)}">Quitar</button>` : `<button type="button" class="fm-link rojo" data-descarta="${esc(c.categoryId)}">Descartar</button>`}</span>` : ''}</footer>
-    </article>`;
+    const w = semanaDe(c), [pill, txt] = estadoCat(c), baby = !c.usesChallenges;
+    const plan = !c.sessions ? 'Sin sesiones esa semana' : !c.coachId ? 'Sin Formador asignado' : `Formador: ${c.ready}/${c.sessions} sesiones listas`;
+    return `<button type="button" class="fm-cat3" data-cat="${esc(c.categoryId)}" data-catcard="${esc(c.categoryId)}"${w?.primary ? ` style="${estiloMundo(w.primary, baby ? 'baby' : 'tanner')}"` : ''}>
+      <span class="fm-cat3-cab"><b>${esc(c.category)}</b><span class="fm-pill ${pill}">${esc(txt)}</span></span>
+      ${w?.primary ? `<span class="fm-cat3-reto">${iconoMundo(w.primary)}<span><small>${baby ? 'MUNDO' : 'RETO'}</small><strong>${esc(nombreDe(w.primary, baby))}${w.secondary ? `<i> + ${esc(nombreReto(w.secondary))}</i>` : ''}</strong>
+          <em>${String(w.behavior || '').trim() ? `Queremos ver: ${esc(w.behavior)}` : 'Toca para decir qué quieres ver'}</em></span><span class="fm-cat3-ir">${ICO.flecha}</span></span>`
+        : `<span class="fm-cat3-vacia">+ Elegir ${baby ? 'mundo' : 'Reto'}</span>`}
+      <small class="fm-cat3-pie">${esc(plan)}${c.week?.lastBy ? ` · Último cambio: ${esc(c.week.lastBy)}, ${esc(haceCuanto(c.week.updatedAt))}` : ''}</small>
+    </button>`;
   }).join('');
-  const cta = st.sinPublicar
-    ? `<button type="button" id="fmRevisar" class="primary">Revisar y publicar (${st.sinPublicar})</button>`
-    : st.n && st.publicadas === st.n ? '<p class="fm-listo">Semana publicada. Tus Formadores ya la ven.</p>'
-      : `<button type="button" class="primary" disabled>Elige los Retos para publicar</button>`;
-  return `<section class="fm-hero2"><span>SEMANA TANNER · ${esc(rangoSemana(d.weekStart))}</span>
-      <h1>${st.n ? (st.actual <= 5 ? `Paso ${st.actual}: ${esc(st.pasos[st.actual - 1].titulo)}` : 'Tu semana está lista') : 'Sin categorías esa semana'}</h1>
-      <p>Publica a más tardar el ${esc(fecha(d.publishBy, { weekday: 'long', day: 'numeric', month: 'short' }))}, ${esc(hora(d.publishBy))}. Los Formadores cierran su planeación el ${esc(fecha(d.deadline, { weekday: 'long' }))}, ${esc(hora(d.deadline))}.</p></section>
-    ${st.n ? pasos : ''}
-    ${cats.length ? `<div class="fm-cats2">${tarjetas}</div>` : '<p class="fm-vacio">Ninguna categoría tiene horario esa semana.</p>'}
-    ${cats.length ? `<button type="button" class="fm-mes-cta" id="fmPlanMes"><span><b>Plan del mes</b><small>Deja listas 4 semanas de una vez</small></span><i aria-hidden="true">›</i></button>` : ''}
-    <div class="fm-acciones">${cta}</div>
-    <button type="button" class="fm-parches-cta" data-parches><img src="/brand/parches/campeon-azul.png" alt=""><span><b>Registrar parches</b><small>Campeón o Iniciación, por categoría</small></span><i aria-hidden="true">›</i></button>`;
+  const segs = cats.map(c => estadoCat(c)[2]);
+  const listo = st.n && st.publicadas === st.n;
+  const cta = st.sinPublicar ? `<button type="button" id="fmPublicarTodo" class="fm-play">${ICO.play}<span>Publicar semana (${st.sinPublicar})</span></button>`
+    : listo ? '' : `<button type="button" class="fm-play" disabled><span>Elige los Retos para publicar</span></button>`;
+  return `<section class="fm-game${listo ? ' ganada' : ''}">
+      <div class="fm-game-top"><span>SEMANA TANNER · ${esc(rangoSemana(d.weekStart))}</span>${segPlan()}</div>
+      <h1>${!st.n ? 'Sin categorías esa semana' : listo ? '¡Semana publicada!' : `${st.sinPublicar} ${st.sinPublicar === 1 ? 'Reto listo' : 'Retos listos'} para publicar`}</h1>
+      <p>${listo ? 'Tus Formadores ya la ven. Ahora les toca a ellos.' : 'Ya viene armada con el Reto que sigue. Toca una categoría para cambiarla, o publícala así.'}</p>
+      ${st.n ? barraXP(segs) : ''}
+      ${st.n && !listo ? chipReloj(d.publishBy, `vie ${hora(d.publishBy)}`) : ''}
+      ${cta}
+    </section>
+    ${cats.length ? `<div class="fm-cats3">${tarjetas}</div>` : '<p class="fm-vacio">Ninguna categoría tiene horario esa semana.</p>'}`;
+}
+const segPlan = () => `<div class="fm-seg fm-seg-plan" role="group" aria-label="Planear"><button type="button" data-modo-plan="semana" class="${modoMes ? '' : 'activa'}" aria-pressed="${!modoMes}">Semana</button><button type="button" data-modo-plan="mes" class="${modoMes ? 'activa' : ''}" aria-pressed="${modoMes}">Mes</button></div>`;
+
+/* Plan del mes (h90 → h117): ya no es una hoja aparte. Mismo lugar, otra
+   vista: 4 semanas por categoría, lo vacío propuesto con el Reto que sigue. */
+function pintaMes() {
+  const top = `<div class="fm-game-top"><span>PLAN DEL MES</span>${segPlan()}</div>`;
+  if (!mes) { cargaMes(); return `<section class="fm-game">${top}<h1>Armando tus 4 semanas…</h1></section>`; }
+  if (mes.error) return `<section class="fm-game">${top}<h1>No se pudo cargar</h1><p>${esc(mes.error)}</p></section>`;
+  const pendientes = mes.cats.reduce((n, k) => n + k.plan.filter(p => !p.publicada).length, 0);
+  const segs = mes.cats.flatMap(k => k.plan.map(p => p.publicada ? 'ok' : 'lista'));
+  return `<section class="fm-game${pendientes ? '' : ' ganada'}">${top}
+      <h1>${pendientes ? `${pendientes} ${pendientes === 1 ? 'semana lista' : 'semanas listas'} para publicar` : '¡Mes publicado!'}</h1>
+      <p>${esc(rangoSemana(mes.fechas[0]))} a ${esc(rangoSemana(mes.fechas[3]))}. Ya trae el Reto que sigue en cada categoría; cambia el que quieras.</p>
+      ${barraXP(segs)}
+      ${pendientes ? `<button type="button" id="fmPublicarMes" class="fm-play">${ICO.play}<span>Publicar ${pendientes} ${pendientes === 1 ? 'semana' : 'semanas'}</span></button>` : ''}
+    </section>
+    <div class="fm-cats3">${mes.cats.map(k => `<section class="fm-mes-cat"><h3>${esc(k.c.category)}</h3><div class="fm-mes-grid">${k.plan.map((p, i) => `<label class="fm-mes-sem${p.publicada ? ' lista' : ''}" style="${estiloMundo(p.primary, k.c.usesChallenges ? 'tanner' : 'baby')}"><span>${esc(rangoSemana(p.weekStart))}${p.publicada ? ' · Publicada' : ''}</span>
+        <select data-mes-cat="${esc(k.c.categoryId)}" data-mes-i="${i}"${p.publicada ? ' disabled' : ''}>${k.codes.map(code => `<option value="${esc(code)}"${code === p.primary ? ' selected' : ''}>${esc(nombreDe(code, !k.c.usesChallenges))}</option>`).join('')}</select></label>`).join('')}</div></section>`).join('')}</div>`;
 }
 
-/* La hoja de una categoría: dos pasos (Reto y qué quieres ver), y abajo el
-   historial y "Quitar". */
+/* La hoja de una categoría (h117): un toque en un Reto y queda, con su
+   conducta sugerida. La frase, el secundario y el historial, por si acaso. */
 function hojaReto(c) {
-  const w = { ...(semanaDe(c) || {}) };
-  const kind = c.usesChallenges ? 'reto' : 'mundo_baby';
+  const w = { ...(semanaDe(c) || {}) }, baby = !c.usesChallenges;
+  const kind = baby ? 'mundo_baby' : 'reto';
   const opciones = catalogo.concepts.filter(x => x.kind === kind);
-  let paso = w.primary ? 2 : 1;
-  const ejemplos = c.usesChallenges ? ['Que se atrevan a encarar', 'Que levanten la cabeza antes de pasar', 'Que presionen rápido al perderla'] : ['Que frenen sin caerse', 'Que conduzcan con la pelota cerca', 'Que se diviertan compartiendo'];
-  const titulo = `${c.category} · ${rangoSemana(dataDir.weekStart)}`;
-  const cuerpo = () => paso === 1
-    ? `<p class="fm-paso-eti">PASO 1 DE 2</p><h3 class="fm-pregunta">¿Qué ${c.usesChallenges ? 'Reto' : 'mundo'} trabajamos esta semana?</h3>
-       <p class="fm-ayuda">${c.usesChallenges ? 'El Reto vive toda la semana. Tú decides el QUÉ; el Formador, el CÓMO.' : 'Baby no usa los 9 Retos: elige su mundo de la semana.'}</p>
-       <div class="fm-grid-retos" role="radiogroup">${opciones.map(o => `<button type="button" role="radio" data-reto="${esc(o.code)}" aria-checked="${w.primary === o.code}" class="${w.primary === o.code ? 'activa' : ''}" style="${estiloMundo(o.code, c.usesChallenges ? 'tanner' : 'baby')}">${iconoMundo(o.code)}<b>${esc(o.name)}</b><small>${esc(o.question || o.phrase || '')}</small></button>`).join('')}</div>`
-    : `<p class="fm-paso-eti">PASO 2 DE 2</p><button type="button" class="fm-elegido con-icono" data-paso="1" style="${estiloMundo(w.primary, c.usesChallenges ? 'tanner' : 'baby')}">${iconoMundo(w.primary)}<span>${c.usesChallenges ? 'RETO' : 'MUNDO'}</span><b>${esc(nombreDe(w.primary, !c.usesChallenges))}</b><small>Cambiar</small></button>
-       ${tipReto(w.primary, { baby: !c.usesChallenges })}
-       <h3 class="fm-pregunta">¿Qué quieres ver en la cancha?</h3>
-       <label class="fm-campo"><span class="sr">Lo que queremos ver</span><input id="fmConducta" maxlength="140" value="${esc(w.behavior || '')}" placeholder="${esc(ejemplos[0])}"></label>
-       <div class="fm-ejemplos">${ejemplos.map(x => `<button type="button" data-ejemplo="${esc(x)}">${esc(x)}</button>`).join('')}</div>
-       ${c.usesChallenges ? `<details class="fm-mas"${w.secondary ? ' open' : ''}><summary>Agregar Reto secundario (opcional)</summary><select id="fmSec"><option value="">Ninguno</option>${opciones.filter(o => o.code !== w.primary).map(o => `<option value="${esc(o.code)}"${w.secondary === o.code ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select></details>` : ''}
-       <section class="fm-historia" id="fmHistoria"><h4>Historial</h4><p class="fm-ayuda">Cargando…</p></section>
-       ${c.week ? `<button type="button" class="fm-quitar" data-quitar="${esc(c.categoryId)}">Quitar el ${c.usesChallenges ? 'Reto' : 'mundo'} de esta semana</button>` : ''}`;
-  const pie = () => paso === 1 ? '' : `<button type="button" class="secondary" data-paso="1">Atrás</button><button type="button" class="primary" id="fmGuardaReto">Listo</button>`;
-  const repinta = () => { $('fmHojaCuerpo').innerHTML = cuerpo(); $('fmHojaPie').innerHTML = pie(); if (paso === 2) cargaHistoria(c); };
-  abreHoja(titulo, cuerpo(), pie());
-  if (paso === 2) cargaHistoria(c);
+  let tocada = false;
+  const cuerpo = `<p class="fm-paso-eti">${baby ? 'MUNDO' : 'RETO'} DE LA SEMANA · TOCA UNO</p>
+    <div class="fm-grid-retos" role="radiogroup">${opciones.map(o => `<button type="button" role="radio" data-reto="${esc(o.code)}" aria-checked="${w.primary === o.code}" class="${w.primary === o.code ? 'activa' : ''}" style="${estiloMundo(o.code, baby ? 'baby' : 'tanner')}">${iconoMundo(o.code)}<b>${esc(o.name)}</b><small>${esc(o.question || o.phrase || '')}</small></button>`).join('')}</div>
+    ${w.primary ? `${tipReto(w.primary, { baby })}
+      <label class="fm-campo"><span>Queremos ver en la cancha</span><input id="fmConducta" maxlength="140" value="${esc(w.behavior || '')}" placeholder="${esc(conductaDe(concepto(kind, w.primary)))}"></label>
+      ${baby ? '' : `<details class="fm-mas"${w.secondary ? ' open' : ''}><summary>Reto secundario (opcional)</summary><select id="fmSec"><option value="">Ninguno</option>${opciones.filter(o => o.code !== w.primary).map(o => `<option value="${esc(o.code)}"${w.secondary === o.code ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select></details>`}
+      <details class="fm-mas"><summary>Historial${c.week ? ' y quitar' : ''}</summary><section class="fm-historia" id="fmHistoria"><h4>Historial</h4><p class="fm-ayuda">Cargando…</p></section>
+        ${c.week ? `<button type="button" class="fm-quitar" data-quitar="${esc(c.categoryId)}">Quitar el ${baby ? 'mundo' : 'Reto'} de esta semana</button>` : ''}</details>` : ''}`;
+  abreHoja(`${c.category} · ${rangoSemana(dataDir.weekStart)}`, cuerpo, w.primary ? '<button type="button" class="primary" id="fmGuardaReto">Listo</button>' : '');
+  if (w.primary) cargaHistoria(c);
+  $('fmHojaCuerpo').oninput = e => { if (e.target.id === 'fmConducta') tocada = true; };
+  const guarda = (primary, msg) => {
+    const selSec = $('fmSec'), sec = selSec ? selSec.value : (w.secondary || '');
+    const conducta = $('fmConducta');
+    // Otro Reto: va su frase sugerida, salvo que Dirección haya escrito la suya.
+    const behavior = primary !== w.primary && !tocada ? conductaDe(concepto(kind, primary)) : (conducta ? conducta.value.trim() : w.behavior || '');
+    borrador[c.categoryId] = { primary, secondary: sec === primary ? '' : sec, behavior };
+    cierraHoja(); pinta(); aviso(msg);
+  };
   $('fmHoja').onclick = e => {
     if (e.target.id === 'fmHoja' || e.target.closest('[data-cerrar]')) return;
     const r = e.target.closest('[data-reto]');
-    if (r) { w.primary = r.dataset.reto; if (w.secondary === w.primary) w.secondary = ''; paso = 2; repinta(); return; }
-    const p = e.target.closest('[data-paso]');
-    if (p) { w.behavior = $('fmConducta')?.value ?? w.behavior; w.secondary = $('fmSec')?.value ?? w.secondary; paso = +p.dataset.paso; repinta(); return; }
-    const ej = e.target.closest('[data-ejemplo]');
-    if (ej) { $('fmConducta').value = ej.dataset.ejemplo; $('fmConducta').focus(); return; }
+    if (r) { guarda(r.dataset.reto, `${c.category}: ${nombreDe(r.dataset.reto, baby)}. Falta publicar.`); return; }
     if (e.target.closest('#fmGuardaReto')) {
-      const sec = $('fmSec')?.value || null;
-      if (sec && sec === w.primary) { aviso('El secundario no puede ser el mismo Reto', 'error'); return; }
-      borrador[c.categoryId] = { primary: w.primary, secondary: sec, behavior: $('fmConducta').value.trim() };
-      cierraHoja(); pinta(); aviso('Listo. Falta publicar para que lo vea el Formador.');
-      return;
+      guarda(w.primary, 'Listo. Falta publicar para que lo vea el Formador.'); return;
     }
     const q = e.target.closest('[data-quitar]');
     if (q) quita(c);
@@ -206,84 +261,93 @@ async function quita(c) {
   } catch (e) { aviso(errorDe(e), 'error'); }
 }
 
-/* Plan del mes (h90, 12/11/2026). Presidencia: "si no hace Brandon eso, los
-   profes no podrían avanzar". Dirección deja 4 semanas publicadas de una vez:
-   lo que ya existe se respeta y lo vacío se propone con el Reto que sigue.
-   Si aun así una semana se queda sin publicar, el servidor la publica sola el
-   viernes a la hora límite con ese mismo orden. */
-async function hojaPlanMes() {
+/* Plan del mes: carga las 4 semanas (lo publicado se respeta; lo vacío se
+   propone con el Reto que sigue) y publica de un toque. */
+async function cargaMes() {
   const inicio = dataDir.weekStart, fechas = [0, 1, 2, 3].map(i => masDias(inicio, 7 * i));
-  abreHoja(`Plan del mes · ${rangoSemana(fechas[0])} a ${rangoSemana(fechas[3])}`, '<p class="fm-ayuda">Cargando las 4 semanas…</p>', '');
-  let semanas;
-  try { semanas = await Promise.all(fechas.map((f, i) => i === 0 ? Promise.resolve(dataDir) : rpc('v2_direction_week', { organization_id: org, week_start: f }))); }
-  catch (e) { $('fmHojaCuerpo').innerHTML = `<p class="fm-ayuda">${esc(errorDe(e))}</p>`; return; }
-  if ($('fmHoja').classList.contains('hidden')) return;
-  const cats = (dataDir.categories || []).map(c => {
-    const codes = catalogo.concepts.filter(x => x.kind === (c.usesChallenges ? 'reto' : 'mundo_baby')).map(x => x.code);
-    const filas = fechas.map((f, i) => { const w = (semanas[i]?.categories || []).find(x => x.categoryId === c.categoryId)?.week; return { weekStart: f, primary: w?.primary || null, status: w?.status || null, behavior: w?.behavior || '', secondary: w?.secondary || '' }; });
-    return { c, codes, filas, plan: planDelMes(codes, filas) };
-  });
-  const cuerpo = `<p class="fm-ayuda">Ya trae una propuesta: el Reto que sigue en cada categoría. Cambia lo que quieras y publica. Lo que ya está publicado no se toca aquí.</p>
-    ${cats.map(k => `<section class="fm-mes-cat"><h3>${esc(k.c.category)}</h3><div class="fm-mes-grid">${k.plan.map((p, i) => `<label class="fm-mes-sem${p.publicada ? ' lista' : ''}"><span>${esc(rangoSemana(p.weekStart))}${p.publicada ? ' · Publicada' : ''}</span>
-        <select data-mes-cat="${esc(k.c.categoryId)}" data-mes-i="${i}"${p.publicada ? ' disabled' : ''}>${k.codes.map(code => `<option value="${esc(code)}"${code === p.primary ? ' selected' : ''}>${esc(nombreReto(code))}</option>`).join('')}</select></label>`).join('')}</div></section>`).join('')}`;
-  const pendientes = cats.reduce((n, k) => n + k.plan.filter(p => !p.publicada).length, 0);
-  $('fmHojaCuerpo').innerHTML = cuerpo;
-  $('fmHojaPie').innerHTML = `<button type="button" class="secondary" data-cerrar>Cancelar</button><button type="button" class="primary" id="fmPublicarMes"${pendientes ? '' : ' disabled'}>${pendientes ? `Publicar ${pendientes} ${pendientes === 1 ? 'semana' : 'semanas'}` : 'Todo publicado'}</button>`;
-  $('fmHoja').onclick = async e => {
-    const b = e.target.closest('#fmPublicarMes'); if (!b) return;
-    const weeks = [];
-    for (const k of cats) k.plan.forEach((p, i) => {
-      if (p.publicada) return;
-      const sel = $('fmHojaCuerpo').querySelector(`select[data-mes-cat="${CSS.escape(k.c.categoryId)}"][data-mes-i="${i}"]`);
-      const primary = sel?.value || p.primary; if (!primary) return;
-      // Lo que Dirección ya había escrito para esa semana se conserva si no cambió el Reto.
-      const igual = k.filas[i].primary === primary;
-      weeks.push({ categoryId: k.c.categoryId, weekStart: p.weekStart, primary, secondary: igual ? k.filas[i].secondary : '', behavior: igual ? k.filas[i].behavior : '' });
+  try {
+    const semanas = await Promise.all(fechas.map((f, i) => i === 0 ? Promise.resolve(dataDir) : rpc('v2_direction_week', { organization_id: org, week_start: f })));
+    const cats = (dataDir.categories || []).map(c => {
+      const codes = catalogo.concepts.filter(x => x.kind === (c.usesChallenges ? 'reto' : 'mundo_baby')).map(x => x.code);
+      const filas = fechas.map((f, i) => { const w = (semanas[i]?.categories || []).find(x => x.categoryId === c.categoryId)?.week; return { weekStart: f, primary: w?.primary || null, status: w?.status || null, behavior: w?.behavior || '', secondary: w?.secondary || '' }; });
+      return { c, codes, filas, plan: planDelMes(codes, filas) };
     });
-    if (!weeks.length) return;
-    b.disabled = true; b.textContent = 'Publicando…';
-    try { await rpc('v2_save_training_weeks', { organization_id: org, weeks, publish: true }); borrador = {}; cierraHoja(); aviso(`Plan del mes publicado: ${weeks.length} ${weeks.length === 1 ? 'semana' : 'semanas'}`); await carga(); }
-    catch (err) { aviso(errorDe(err), 'error'); b.disabled = false; b.textContent = `Publicar ${weeks.length} semanas`; }
-  };
+    mes = { fechas, cats };
+  } catch (e) { mes = { error: errorDe(e) }; }
+  if (tab === 'semana' && modoMes) pinta();
+}
+async function publicaMes(b) {
+  const weeks = [];
+  for (const k of mes.cats) k.plan.forEach((p, i) => {
+    if (p.publicada || !p.primary) return;
+    // Lo que Dirección ya había escrito para esa semana se conserva si no cambió el Reto.
+    const igual = k.filas[i].primary === p.primary;
+    const conducta = conductaDe(concepto(k.c.usesChallenges ? 'reto' : 'mundo_baby', p.primary));
+    weeks.push({ categoryId: k.c.categoryId, weekStart: p.weekStart, primary: p.primary, secondary: igual ? k.filas[i].secondary : '', behavior: igual && k.filas[i].behavior ? k.filas[i].behavior : conducta });
+  });
+  if (!weeks.length) return;
+  b.disabled = true;
+  try {
+    await rpc('v2_save_training_weeks', { organization_id: org, weeks, publish: true });
+    borrador = {}; mes = null;
+    festejo('¡Mes publicado!', `${weeks.length} ${weeks.length === 1 ? 'semana lista' : 'semanas listas'}. Tus Formadores ya las ven.`);
+    await carga();
+  } catch (err) { aviso(errorDe(err), 'error'); b.disabled = false; }
 }
 
-// Paso 4: revisar todo junto antes de publicar. Paso 5: publicar.
-function hojaRevisar() {
-  const cats = (dataDir?.categories || []);
-  const filas = cats.map(c => {
-    const w = semanaDe(c), cambia = !!borrador[c.categoryId] || (w?.primary && c.week?.status !== 'published');
-    return `<li class="${w?.primary ? '' : 'falta'}"><b>${esc(c.category)}</b><span>${w?.primary ? `${esc(nombreReto(w.primary))}${w.secondary ? ' + ' + esc(nombreReto(w.secondary)) : ''}` : 'Sin Reto'}</span>
-      <small>${w?.primary ? (String(w.behavior || '').trim() ? `Queremos ver: ${esc(w.behavior)}` : 'Sin “qué queremos ver”') : 'No se publica'}</small>
-      <em class="fm-pill ${cambia ? 'borrador' : w?.primary ? 'ok' : 'gris'}">${cambia ? 'Se publica' : w?.primary ? 'Ya publicada' : '—'}</em></li>`;
-  }).join('');
-  abreHoja(`Paso 4 · Revisa tu semana · ${rangoSemana(dataDir.weekStart)}`, `<ul class="fm-revisa">${filas}</ul>
-    <p class="fm-ayuda">Al publicar (paso 5), cada Formador ve el Reto de su categoría y planea sus sesiones antes del ${esc(fecha(dataDir.deadline, { weekday: 'long' }))}, ${esc(hora(dataDir.deadline))}.</p>`,
-    `<button type="button" class="secondary" data-cerrar>Seguir editando</button><button type="button" class="primary" id="fmPublicar">Publicar semana</button>`);
-  $('fmHoja').onclick = e => { if (e.target.closest('#fmPublicar')) publica(); };
-}
-
-async function publica() {
+// Publicar la semana: un toque. La lista ES la revisión.
+async function publica(b) {
   const cats = (dataDir?.categories || []).filter(c => semanaDe(c)?.primary && (borrador[c.categoryId] || c.week?.status !== 'published'));
   const weeks = cats.map(c => { const w = semanaDe(c); return { categoryId: c.categoryId, weekStart: dataDir.weekStart, primary: w.primary, secondary: w.secondary || '', behavior: w.behavior || '' }; });
   if (!weeks.length) return;
-  const b = $('fmPublicar'); if (b) { b.disabled = true; b.textContent = 'Publicando…'; }
-  try { await rpc('v2_save_training_weeks', { organization_id: org, weeks, publish: true }); borrador = {}; cierraHoja(); aviso('Semana publicada: los Formadores ya la ven'); await carga(); }
-  catch (e) { aviso(errorDe(e), 'error'); if (b) { b.disabled = false; b.textContent = 'Publicar semana'; } }
+  if (b) b.disabled = true;
+  try {
+    await rpc('v2_save_training_weeks', { organization_id: org, weeks, publish: true });
+    borrador = {}; mes = null;
+    festejo('¡Semana publicada!', `${weeks.length} ${weeks.length === 1 ? 'categoría' : 'categorías'} con su Reto. Tus Formadores ya la ven.`);
+    await carga();
+  } catch (e) { aviso(errorDe(e), 'error'); if (b) b.disabled = false; }
 }
-
-/* ---------- Formador: próxima semana ---------- */
+/* ---------- Formador: su semana YA VIENE ARMADA (h117) ----------
+   Cada sesión trae su jugada recomendada (la opción 1 del motor). Un toque
+   confirma la semana completa; cambiar una jugada son dos toques. Si no
+   confirma, el corte la deja con esta misma propuesta (piloto automático del
+   servidor) y la familia nunca ve una semana vacía. */
+const armadaActual = () => {
+  const a = armaSemana({ sesiones: dataMia?.sessions || [], tareas: catalogo.tasks });
+  for (const [id, cambios] of Object.entries(elecciones)) if (a[id]) for (const [i, taskId] of Object.entries(cambios)) {
+    Object.assign(a[id].items[i], { taskId, text: '', propuesta: false });
+    a[id].lista = !faltaParaLista({ reto: a[id].reto, objetivo: a[id].objetivo, items: a[id].items.filter(x => x.principal && (x.taskId || x.text)) }).length;
+  }
+  return a;
+};
 function pintaSesiones() {
   const d = dataMia; if (!d) return '';
   const ses = d.sessions || [], r = resumenSemana(ses);
-  const tarjeta = s => {
-    const lista = s.plan?.status === 'ready';
-    const reto = s.plan?.challenge || s.week?.primary;
-    return `<button type="button" class="fm-ses${lista ? ' lista' : ''}" data-ses="${esc(s.sessionId)}">
-      <span class="fm-ses-dia">${esc(dia(s.startsAt))}</span>
-      <span class="fm-ses-txt"><b>${esc(s.category)}</b><small>${esc(hora(s.startsAt))}–${esc(hora(s.endsAt))}${reto ? ` · ${esc(nombreReto(reto))}` : ''}</small></span>
-      <span class="fm-pill ${lista ? 'ok' : 'pendiente'}">${lista ? 'Lista' : 'Pendiente'}</span></button>`;
+  if (!ses.length) return `${pintaHoy()}${vacioConPractica(d)}`;
+  const armada = armadaActual();
+  const confirmables = Object.values(armada).filter(x => x.lista).length;
+  const sinReto = Object.values(armada).filter(x => !x.lista).length;
+  const retos = [...new Set(ses.map(s => s.week?.primary || s.plan?.challenge).filter(Boolean))].map(nombreReto);
+  const jugadaBtn = (s, it, i, eti, lista) => {
+    const t = it.taskId ? tarea(it.taskId) : null, n = NIVEL_NUM[t?.level] || 0;
+    return `<button type="button" class="fm-jug${it.propuesta ? ' propuesta' : ''}" ${lista ? `data-ses="${esc(s.sessionId)}"` : `data-jugada="${esc(s.sessionId)}" data-i="${i}"`}${t ? ` style="${estiloMundo(t.primary, t.bank)}"` : ''}>
+      ${t ? iconoMundo(t.primary) : ''}<span><small>${esc(eti)}</small><b>${esc(t?.name || it.text || 'Elige tu jugada')}</b></span>${n ? barras(n) : ''}</button>`;
   };
-  const tarjetas = ses.map(tarjeta).join('');
+  const tarjeta = s => {
+    const lista = s.plan?.status === 'ready', a = armada[s.sessionId];
+    const reto = s.plan?.challenge || s.week?.primary;
+    const items = lista ? (s.plan.items || []).map(i => ({ ...i, principal: !BASE.includes(i.block) })) : a.items;
+    const principales = items.map((it, i) => [it, i]).filter(([it]) => it.principal);
+    const pill = lista ? ['ok', 'Lista'] : a.lista ? ['gris', 'Propuesta'] : ['pendiente', 'Falta el Reto'];
+    return `<article class="fm-ses3${lista ? ' lista' : ''}">
+      <button type="button" class="fm-ses3-cab" data-ses="${esc(s.sessionId)}"><span class="fm-ses-dia">${esc(dia(s.startsAt))}</span>
+        <span class="fm-ses-txt"><b>${esc(s.category)}</b><small>${esc(hora(s.startsAt))}–${esc(hora(s.endsAt))}${reto ? ` · ${esc(nombreReto(reto))}` : ''}</small></span>
+        <span class="fm-pill ${pill[0]}">${pill[1]}</span></button>
+      ${!lista && !a.lista ? `<p class="fm-ses3-falta">Dirección aún no publica el Reto. Toca la sesión para escribir tu objetivo.</p>`
+        : principales.map(([it, i], k) => jugadaBtn(s, it, i, principales.length > 1 ? `JUGADA ${k + 1}` : 'TU JUGADA', lista)).join('')}
+    </article>`;
+  };
   const calendario = semanaEnDias(d.weekStart, ses, tz).map(x => {
     const n = new Date(`${x.fecha}T12:00:00Z`);
     const nom = mayus(new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', weekday: 'short' }).format(n).replace('.', ''));
@@ -292,15 +356,73 @@ function pintaSesiones() {
         return `<button type="button" class="fm-cal-ses${lista ? ' lista' : ''}" data-ses="${esc(s.sessionId)}"><span>${esc(hora(s.startsAt))}</span><b>${esc(s.category)}</b>${reto ? `<small>${esc(nombreReto(reto))}</small>` : ''}<i class="fm-pill ${lista ? 'ok' : 'pendiente'}">${lista ? 'Lista' : 'Pendiente'}</i></button>`; }).join('')
         || '<small class="fm-cal-nada">Sin sesión</small>'}</div>`;
   }).join('');
-  const cambio = `<div class="fm-vistas" role="tablist" aria-label="Ver mi semana como">
+  const segs = ses.map(s => s.plan?.status === 'ready' ? 'ok' : armada[s.sessionId]?.lista ? 'lista' : 'gris');
+  const titulo = r.completa ? '¡Semana lista!' : 'Tu semana ya viene armada';
+  const sub = r.completa ? 'Nos vemos en la cancha. El día de la sesión, abre HOY.'
+    : `${r.pendientes} ${r.pendientes === 1 ? 'sesión' : 'sesiones'} con su jugada${retos.length ? ` para ${retos.join(' y ')}` : ''}. Toca una jugada para cambiarla, o confírmala así.`;
+  return `${pintaHoy()}<section class="fm-game${r.completa ? ' ganada' : ''}">
+      <div class="fm-game-top"><span>PRÓXIMA SEMANA · ${esc(rangoSemana(d.weekStart))}</span><span class="fm-game-marcador">${r.listas}/${r.total}</span></div>
+      <h1>${titulo}</h1><p>${sub}</p>
+      ${barraXP(segs)}
+      ${r.completa ? '' : chipReloj(d.deadline, `corte ${fecha(d.deadline, { weekday: 'short' }).replace('.', '')} ${hora(d.deadline)}`)}
+      ${confirmables ? `<button type="button" id="fmConfirmarTodo" class="fm-play">${ICO.play}<span>Confirmar mi semana (${confirmables})</span></button>` : ''}
+      ${sinReto && !r.completa ? `<p class="fm-game-nota">${sinReto} ${sinReto === 1 ? 'sesión espera' : 'sesiones esperan'} el Reto de Dirección.</p>` : ''}
+    </section>
+    ${vistaSemana === 'calendario' ? `<div class="fm-cal">${calendario}</div>` : `<div class="fm-lista">${ses.map(tarjeta).join('')}</div>`}
+    <div class="fm-vistas" role="tablist" aria-label="Ver mi semana como">
       <button type="button" role="tab" aria-selected="${vistaSemana === 'tarjetas'}" data-vista="tarjetas">Tarjetas</button>
       <button type="button" role="tab" aria-selected="${vistaSemana === 'calendario'}" data-vista="calendario">Calendario</button></div>`;
-  return `${pintaHoy()}<section class="fm-hero ${r.completa ? 'completa' : ''}"><span>PRÓXIMA SEMANA · ${esc(rangoSemana(d.weekStart))}</span>
-      <h1>${r.total ? (r.completa ? 'Próxima semana — lista' : `${r.total} ${r.total === 1 ? 'sesión' : 'sesiones'} · ${r.listas} ${r.listas === 1 ? 'lista' : 'listas'} · ${r.pendientes} ${r.pendientes === 1 ? 'pendiente' : 'pendientes'}`) : 'Sin sesiones esa semana'}</h1>
-      <p>Corte: ${esc(fecha(d.deadline, { weekday: 'long', day: 'numeric', month: 'short' }))} a las ${esc(hora(d.deadline))}.</p>
-      ${r.pendientes ? '<button type="button" id="fmTerminar" class="fm-cta">Terminar planeación</button>' : ''}</section>
-    ${ses.length ? pintaPasosFormador(ses) : ''}
-    ${ses.length ? `${bannerPractica()}${cambio}${vistaSemana === 'calendario' ? `<div class="fm-cal">${calendario}</div>` : `<div class="fm-lista">${tarjetas}</div>`}` : vacioConPractica(d)}`;
+}
+const BASE = ['calentar', 'llegada', 'jugar'];
+
+// Cambiar una jugada: las 3 recomendadas con su porqué. Un toque y queda.
+function hojaJugada(s, i) {
+  const ses = dataMia.sessions, deCat = ses.filter(x => x.categoryId === s.categoryId).sort((a, b) => String(a.startsAt).localeCompare(String(b.startsAt)));
+  const esBaby = esBabyEtapa(s.stage), minutos = (new Date(s.endsAt) - new Date(s.startsAt)) / 60000;
+  const bloque = bloquesDeSesion(minutos, esBaby)[i];
+  const a = armadaActual(), actual = a[s.sessionId]?.items[i]?.taskId;
+  const usos = {};
+  Object.entries(a).forEach(([id, x]) => x.items.forEach((it, k) => { if (it.taskId && !(id === s.sessionId && k === +i)) usos[it.taskId] = (usos[it.taskId] || 0) + 1; }));
+  ses.filter(x => x.plan?.status === 'ready').forEach(x => (x.plan.items || []).forEach(it => { if (it.taskId) usos[it.taskId] = (usos[it.taskId] || 0) + 1; }));
+  const { opciones, aviso: av } = recomiendaConPorque({ tareas: catalogo.tasks, etapa: s.stage, esBaby, reto: s.week?.primary || s.plan?.challenge, secundario: s.week?.secondary,
+    bloque, indiceSesion: deCat.findIndex(x => x.sessionId === s.sessionId), totalSesiones: deCat.length, usos, nombre: nombreReto });
+  abreHoja(`${bloque?.nombre || 'Tu jugada'} · ${dia(s.startsAt)} · ${s.category}`, `<p class="fm-ayuda">Te recomendamos estas ${opciones.length}. Toca una y listo.</p>
+    <div class="fm-recos">${opciones.map(({ tarea: t, porque }) => `<button type="button" data-elige-j="${esc(t.id)}" class="${t.id === actual ? 'activa' : ''}" style="${estiloMundo(t.primary, t.bank)}"><b>${esc(t.name)}</b><small>${esc(t.buscamos)}</small><span class="fm-porque">${porque.map(p => `<i>${esc(p)}</i>`).join('')}</span></button>`).join('')}
+      ${av ? `<p class="fm-recos-aviso">${esc(av)}</p>` : ''}</div>`,
+    `<button type="button" class="secondary" data-mas-opciones>Más opciones</button>`);
+  $('fmHoja').onclick = e => {
+    const b = e.target.closest('[data-elige-j]');
+    if (b) { elecciones[s.sessionId] = { ...(elecciones[s.sessionId] || {}), [i]: b.dataset.eligeJ }; cierraHoja(); pinta(); aviso(`Jugada cambiada: ${tarea(b.dataset.eligeJ)?.name || ''}`); return; }
+    if (e.target.closest('[data-mas-opciones]')) { cierraHoja(); hojaSesion(s); }
+  };
+}
+
+async function confirmarSemana(b) {
+  const a = armadaActual();
+  const van = (dataMia.sessions || []).filter(s => s.plan?.status !== 'ready' && a[s.sessionId]?.lista);
+  if (!van.length) return;
+  b.disabled = true;
+  try {
+    await Promise.all(van.map(s => {
+      const x = a[s.sessionId];
+      const items = x.items.filter(i => i.taskId || String(i.text || '').trim()).map(i => ({ block: i.block, taskId: i.taskId || '', text: i.taskId ? '' : i.text, difficulty: i.difficulty, space: i.space }));
+      return rpc('v2_save_session_plan', { organization_id: org, session_id: s.sessionId, plan: { challenge: x.reto, objective: x.objetivo, items, ready: true } });
+    }));
+    elecciones = {};
+    festejo('¡Semana lista, profe!', `${van.length} ${van.length === 1 ? 'sesión confirmada' : 'sesiones confirmadas'}. Nos vemos en la cancha.`);
+    await carga();
+  } catch (e) { aviso(errorDe(e), 'error'); b.disabled = false; }
+}
+
+/* Más (h117): lo que no se usa cada semana, a un toque y sin estorbar. */
+function pintaMas() {
+  const t = (attrs, ico, titulo, sub) => `<button type="button" class="fm-tile" ${attrs}><span class="fm-tile-ico">${ico}</span><span><b>${titulo}</b><small>${sub}</small></span>${ICO.flecha}</button>`;
+  return `<section class="fm-mas-grid">
+    ${t('data-tab="convivencia"', ICO.escudo, 'Convivencia', 'Código, reportes y casos')}
+    ${esPresidencia ? t('data-tab="bono"', ICO.estrella, 'Bono TannerOS', 'Quién planeó a tiempo este mes') : ''}
+    ${esDireccion ? t('data-parches', ICO.parche, 'Registrar parches', 'Campeón o Iniciación, por categoría') : ''}
+    ${t('data-practica', ICO.balon, 'Practicar cómo se planea', '1 minuto, no se guarda nada')}
+  </section>`;
 }
 
 /* ---------- Botones de juego (13/10/2026) ----------
@@ -343,11 +465,6 @@ function vacioConPractica(d) {
       <p>${antes ? 'Tus sesiones aparecen solas con el horario de cada categoría. Mientras, practica cómo se planea una: toma 1 minuto y no se guarda nada.'
         : esDireccion ? 'Las sesiones salen del horario de cada categoría. Mientras, puedes ver cómo planea un Formador.' : 'Si deberías tenerlas, avísale a Dirección. Mientras, practica cómo se planea una sesión.'}</p>
       <button type="button" class="fm-practica-btn" data-practica>Practicar cómo se planea · 1 min</button></section>`;
-}
-function bannerPractica() {
-  let visto = false; try { visto = localStorage.getItem('tos:fm:practica') === '1'; } catch {}
-  if (visto) return '';
-  return `<div class="fm-practica-banner"><span><b>¿Primera vez?</b> Practica cómo se planea en 1 minuto.</span><button type="button" data-practica>Practicar</button><button type="button" class="fm-x" data-practica-cierra aria-label="Ya sé cómo">×</button></div>`;
 }
 function practica() {
   try { localStorage.setItem('tos:fm:practica', '1'); } catch {}
@@ -394,14 +511,6 @@ function practica() {
     if (b.hasAttribute('data-pr-atras')) { st.paso = Math.max(1, st.paso - 1); repinta(); return; }
     if (b.hasAttribute('data-pr-album')) { cierraHoja(); tab = 'banco'; pinta(); }
   };
-}
-
-/* Los pasos del Formador (13/10/2026): el mismo camino claro que la Semana
-   Tanner de Dirección. Los dos últimos pasos pasan en la cancha. */
-function pintaPasosFormador(ses) {
-  const st = pasosDelFormador(ses);
-  return `<ol class="fm-pasos" aria-label="Tu semana en 5 pasos">${st.pasos.map(p => `<li class="${p.hecho ? 'hecho' : p.n === st.actual ? 'actual' : p.info ? 'info' : ''}">
-    <span class="fm-paso-n" aria-hidden="true">${p.hecho ? '✓' : p.n}</span><span class="fm-paso-txt"><b>${esc(p.titulo)}</b><small>${esc(p.detalle)}</small></span></li>`).join('')}</ol>`;
 }
 
 function hojaSesion(s, pre = '') {
@@ -736,28 +845,48 @@ function pinta({ reportar = false } = {}) {
   v.onclick = null;
   if (tab === 'convivencia') { montaConvivencia(v, { rpc, org, abrirReporte: reportar }); return; }
   if (tab === 'bono') { montaBono(v, { rpc, org }); return; }
-  v.innerHTML = tab === 'semana' ? pintaSemana() : tab === 'banco' ? pintaBanco() : pintaSesiones();
+  v.innerHTML = tab === 'semana' ? pintaSemana() : tab === 'banco' ? pintaBanco() : tab === 'mas' ? pintaMas() : pintaSesiones();
 }
 $('fmVista').addEventListener('click', e => {
+  const tb = e.target.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; pinta(); return; }
+  const mp = e.target.closest('[data-modo-plan]'); if (mp) { modoMes = mp.dataset.modoPlan === 'mes'; pinta(); return; }
+  const pt = e.target.closest('#fmPublicarTodo'); if (pt) { publica(pt); return; }
+  const pm = e.target.closest('#fmPublicarMes'); if (pm) { publicaMes(pm); return; }
+  const ct = e.target.closest('#fmConfirmarTodo'); if (ct) { confirmarSemana(ct); return; }
+  const jg = e.target.closest('[data-jugada]'); if (jg) { hojaJugada(dataMia.sessions.find(s => s.sessionId === jg.dataset.jugada), +jg.dataset.i); return; }
   const cat = e.target.closest('[data-cat]'); if (cat) { hojaReto(dataDir.categories.find(c => c.categoryId === cat.dataset.cat)); return; }
-  const qu = e.target.closest('[data-quitar]'); if (qu) { quita(dataDir.categories.find(c => c.categoryId === qu.dataset.quitar)); return; }
-  const de = e.target.closest('[data-descarta]'); if (de) { delete borrador[de.dataset.descarta]; pinta(); return; }
-  if (e.target.closest('#fmRevisar')) { hojaRevisar(); return; }
-  if (e.target.closest('#fmPlanMes')) { hojaPlanMes(); return; }
   if (e.target.closest('[data-parches]')) { hojaParchesGrupo({ rpc, org }); return; }
   const hoy = e.target.closest('[data-hoy]'); if (hoy) { modoCancha(dataHoy.sessions.find(s => s.sessionId === hoy.dataset.hoy)); return; }
   const ses = e.target.closest('[data-ses]'); if (ses) { hojaSesion(dataMia.sessions.find(s => s.sessionId === ses.dataset.ses)); return; }
-  if (e.target.closest('#fmTerminar')) { const p = dataMia.sessions.find(s => s.plan?.status !== 'ready'); if (p) hojaSesion(p); return; }
   const vi = e.target.closest('[data-vista]'); if (vi) { vistaSemana = vi.dataset.vista; try { localStorage.setItem('tos:fm:vista', vistaSemana); } catch {} pinta(); return; }
   if (e.target.closest('[data-practica]')) { practica(); return; }
-  if (e.target.closest('[data-practica-cierra]')) { try { localStorage.setItem('tos:fm:practica', '1'); } catch {} pinta(); return; }
   const bn = e.target.closest('[data-banco]'); if (bn) { album.banco = bn.dataset.banco; album.mundo = ''; album.nivel = 0; pinta(); return; }
   const mu = e.target.closest('[data-mundo]'); if (mu) { album.mundo = mu.dataset.mundo; pinta(); return; }
   const ni = e.target.closest('[data-nivel]'); if (ni) { album.nivel = +ni.dataset.nivel; pinta(); return; }
   const ca = e.target.closest('[data-carta]'); if (ca) { hojaCarta(catalogo.tasks.find(t => t.id === ca.dataset.carta)); return; }
 });
+// Plan del mes: cambiar el Reto de una semana repinta su color.
+$('fmVista').addEventListener('change', e => {
+  const s = e.target.closest('[data-mes-cat]'); if (!s || !mes?.cats) return;
+  const k = mes.cats.find(x => x.c.categoryId === s.dataset.mesCat); if (!k) return;
+  k.plan[+s.dataset.mesI].primary = s.value; pinta();
+});
 // Buscar sin perder el teclado: sólo se repinta la cuadrícula.
 $('fmVista').addEventListener('input', e => { if (e.target.id !== 'fmBusca') return; album.busca = e.target.value; const g = $('fmAlbum'); if (g) g.innerHTML = gridAlbum(); });
+
+/* La propuesta de Dirección: lo que no tiene Semana trae el Reto que sigue al
+   de la semana pasada, con su conducta. Es un borrador: nada se publica sin
+   el toque de Dirección (o sin el piloto automático del viernes). */
+function proponeSemana(previa) {
+  for (const c of dataDir?.categories || []) {
+    if (c.week || borrador[c.categoryId]) continue;
+    const kind = c.usesChallenges ? 'reto' : 'mundo_baby';
+    const codes = catalogo.concepts.filter(x => x.kind === kind).map(x => x.code);
+    const antes = (previa?.categories || []).find(x => x.categoryId === c.categoryId)?.week?.primary || null;
+    const p = propuestaDeCategoria({ codes, previo: antes, conducta: code => conductaDe(concepto(kind, code)) });
+    if (p) borrador[c.categoryId] = p;
+  }
+}
 
 async function carga() {
   try {
@@ -767,6 +896,10 @@ async function carga() {
       rpc('v2_my_today', { organization_id: org }).catch(() => null)
     ]);
     dataMia = mia; dataDir = dir; dataHoy = hoy; tz = mia?.settings?.tz || tz; semana = mia?.weekStart || semana;
+    if (dir && (dir.categories || []).some(c => !c.week)) {
+      const previa = await rpc('v2_direction_week', { organization_id: org, week_start: masDias(dir.weekStart, -7) }).catch(() => null);
+      proponeSemana(previa);
+    }
     const r = resumenSemana(mia?.sessions || []);
     setShellHealth(esDireccion
       ? { state: (dir?.categories || []).every(c => c.week?.status === 'published') ? 'ok' : 'attention', label: 'Semana Tanner' }

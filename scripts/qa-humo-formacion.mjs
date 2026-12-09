@@ -136,20 +136,20 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
 
 { // Formador
   const p = await abre({ direccion: false });
-  await p.waitForSelector('.fm-hero h1', { timeout: 6000 });
+  await p.waitForSelector('.fm-game h1', { timeout: 6000 });
   const tabs = await p.$$eval('#fmTabs button', b => b.map(x => x.textContent));
-  revisa('[formador] no ve la Semana Tanner de Dirección', JSON.stringify(tabs) === '["Próxima semana","Banco","Convivencia"]', JSON.stringify(tabs));
-  revisa('[formador] "3 sesiones · 1 lista · 2 pendientes"', (await p.textContent('.fm-hero h1')) === '3 sesiones · 1 lista · 2 pendientes', await p.textContent('.fm-hero h1'));
-  revisa('[formador] dice la semana', /7–13 dic/.test(await p.textContent('.fm-hero > span')), await p.textContent('.fm-hero > span'));
-  // Los pasos del Formador (13/10/2026): mismo camino que Dirección.
-  const pasosF = await p.$$eval('.fm-pasos li', l => l.map(x => [x.className, x.querySelector('b').textContent, x.querySelector('small').textContent]));
-  revisa('[formador] sus 5 pasos: Reto, jugadas, confirmar, cancha y cierre', pasosF.length === 5 && pasosF[1][1] === 'Elige tus jugadas' && pasosF[1][2] === '1 de 3 sesiones'
-    && pasosF[0][2] === '2 de 3' && pasosF[2][2] === '1 de 3 listas' && pasosF[3][0] === 'info', JSON.stringify(pasosF));
+  revisa('[formador] tres lugares y nada más: Mi semana, Jugadas, Más', JSON.stringify(tabs) === '["Mi semana","Jugadas","Más"]', JSON.stringify(tabs));
+  revisa('[formador] la semana ya viene armada', (await p.textContent('.fm-game h1')) === 'Tu semana ya viene armada' && (await p.textContent('.fm-game-marcador')) === '1/3', await p.textContent('.fm-game h1'));
+  revisa('[formador] dice la semana', /7–13 dic/.test(await p.textContent('.fm-game-top > span')), await p.textContent('.fm-game-top > span'));
+  revisa('[formador] ya no hay lista de 5 pasos que parece botón', !(await p.$('.fm-pasos')));
+  revisa('[formador] un solo botón principal: Confirmar mi semana (1); la de T10 espera el Reto', (await p.textContent('#fmConfirmarTodo')).trim() === 'Confirmar mi semana (1)' && /Dirección aún no publica el Reto/.test(await p.textContent('.fm-lista')), await p.textContent('#fmConfirmarTodo'));
+  revisa('[formador] la sesión pendiente ya trae su jugada del Reto', /1V1/.test(await p.textContent('.fm-lista')) && !!(await p.$('[data-jugada="s2"]')));
+  revisa('[formador] barra de avance: una lista, una armada, una esperando', JSON.stringify(await p.$$eval('.fm-xp i', i => i.map(x => x.className))) === '["ok","lista","gris"]', JSON.stringify(await p.$$eval('.fm-xp i', i => i.map(x => x.className))));
   await cabe(p, 'formador');
   if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-formador.png' });
-  await p.click('#fmTerminar');
+  await p.click('.fm-ses3-cab[data-ses="s2"]');
   await p.waitForSelector('#fmHoja:not(.hidden) .fm-reto-card');
-  revisa('[sesión] Terminar abre la primera pendiente', /T6/.test(await p.textContent('#fmHojaTitulo')) && /mié/i.test(await p.textContent('#fmHojaTitulo')), await p.textContent('#fmHojaTitulo'));
+  revisa('[sesión] la cabeza de la tarjeta abre la sesión completa', /T6/.test(await p.textContent('#fmHojaTitulo')) && /mié/i.test(await p.textContent('#fmHojaTitulo')), await p.textContent('#fmHojaTitulo'));
   revisa('[sesión] trae el Reto que publicó Dirección y la conducta', /1V1/.test(await p.textContent('.fm-reto-card')) && /Que se atrevan a encarar/.test(await p.textContent('.fm-reto-card')));
   // La "i" del Reto: cerrada no estorba; con un toque dice qué enseñar, decir, corregir y observar.
   revisa('[sesión] el Reto se reconoce: ícono, nombre y su color; la pregunta de siempre, sin subtítulo de más', /¿Puedo ganar mi duelo\?/.test(await p.textContent('.fm-reto-card')) && !/Supera al rival/.test(await p.textContent('.fm-reto-cabeza')) && await p.$eval('.fm-reto-cabeza', d => !!d.querySelector('.fm-mico svg') && /1V1/.test(d.innerText) && getComputedStyle(d.querySelector('.fm-mico')).backgroundColor === 'rgb(255, 138, 0)'));
@@ -182,10 +182,10 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   const g = (await llamadas(p, 'v2_save_session_plan'))[0]?.prm;
   revisa('[sesión] se guarda lista, con su tarea y dificultad', g?.session_id === 's2' && g.plan.ready === true && g.plan.challenge === '1v1'
     && g.plan.items.some(i => i.block === 'tarea' && i.taskId === recos[0] && i.difficulty === 'facil'), JSON.stringify(g));
-  await p.waitForFunction(() => /2 listas/.test(document.querySelector('.fm-hero h1')?.textContent || ''));
-  revisa('[formador] el resumen se actualiza', (await p.textContent('.fm-hero h1')) === '3 sesiones · 2 listas · 1 pendiente');
+  await p.waitForFunction(() => (document.querySelector('.fm-game-marcador')?.textContent || '') === '2/3');
+  revisa('[formador] el marcador se actualiza: 2/3', true);
   // T10 sin Semana publicada: escribe su objetivo.
-  await p.click('[data-ses="s3"]');
+  await p.click('.fm-ses3-cab[data-ses="s3"]');
   await p.waitForSelector('#fmObjetivo');
   revisa('[sesión] sin Reto publicado pide objetivo', /aún no publica/.test(await p.textContent('.fm-reto-card')));
   revisa('[sesión] 90 min: dos tareas y juego', (await p.$$('.fm-bloque')).length === 4);
@@ -218,10 +218,36 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   await p.close();
 }
 
+{ // h117 · Dos toques (09/12/2026): cambiar una jugada y confirmar la semana completa.
+  const p = await abre({ direccion: false });
+  await p.waitForSelector('[data-jugada="s2"]', { timeout: 6000 });
+  const antes = await p.textContent('[data-jugada="s2"] b');
+  await p.click('[data-jugada="s2"]');
+  await p.waitForSelector('#fmHoja:not(.hidden) [data-elige-j]');
+  const ops = await p.$$eval('[data-elige-j]', b => b.map(x => [x.dataset.eligeJ, x.querySelector('b').textContent, x.querySelector('.fm-porque').textContent]));
+  revisa('[2 toques] la jugada abre sus 3 recomendadas del Reto, con su porqué', ops.length === 3 && ops.every(o => /Reto de la semana: 1V1/.test(o[2])) && ops.some(o => o[1] === antes), JSON.stringify(ops));
+  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-jugada.png' });
+  const otra = ops.find(o => o[1] !== antes);
+  await p.click(`[data-elige-j="${otra[0]}"]`);
+  await p.waitForSelector('#fmHoja', { state: 'hidden' });
+  revisa('[2 toques] un toque en otra y queda en la tarjeta', (await p.textContent('[data-jugada="s2"] b')) === otra[1], await p.textContent('[data-jugada="s2"] b'));
+  revisa('[2 toques] cambiar no guarda nada todavía', (await llamadas(p, 'v2_save_session_plan')).length === 0);
+  await p.click('#fmConfirmarTodo');
+  await p.waitForSelector('.fm-festejo h2');
+  const g = await llamadas(p, 'v2_save_session_plan');
+  revisa('[1 toque] Confirmar guarda lista la sesión armada, con la jugada elegida, y no toca la que espera Reto', g.length === 1 && g[0].prm.session_id === 's2' && g[0].prm.plan.ready === true && g[0].prm.plan.challenge === '1v1'
+    && g[0].prm.plan.items.map(i => i.block).join() === 'calentar,tarea,jugar' && g[0].prm.plan.items[1].taskId === otra[0], JSON.stringify(g.map(x => x.prm)));
+  revisa('[festejo] "¡Semana lista, profe!" como en un juego', (await p.textContent('.fm-festejo h2')) === '¡Semana lista, profe!');
+  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-festejo.png' });
+  await p.click('.fm-festejo');
+  revisa('[festejo] un toque lo cierra', !(await p.$('.fm-festejo')));
+  await cabe(p, 'dos toques');
+  await p.close();
+}
 { // PROP-FC-002 (09/11/2026): Tarjetas o Calendario, y el porqué de cada tarea.
   const p = await abre({ direccion: false });
-  await p.waitForSelector('.fm-hero h1', { timeout: 6000 });
-  revisa('[fc-002] abre en Tarjetas', (await p.getAttribute('[data-vista="tarjetas"]', 'aria-selected')) === 'true' && (await p.$$('.fm-lista .fm-ses')).length === 3);
+  await p.waitForSelector('.fm-game h1', { timeout: 6000 });
+  revisa('[fc-002] abre en Tarjetas', (await p.getAttribute('[data-vista="tarjetas"]', 'aria-selected')) === 'true' && (await p.$$('.fm-lista .fm-ses3')).length === 3);
   await p.click('[data-vista="calendario"]');
   await p.waitForSelector('.fm-cal');
   const dias = await p.$$eval('.fm-cal-dia', d => d.map(x => [x.querySelector('.fm-cal-fecha').textContent.trim(), [...x.querySelectorAll('[data-ses]')].map(b => b.dataset.ses).join()]));
@@ -280,7 +306,7 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   // Observación: sólo en una sesión que ya pasó.
   await p.click('[data-tab="sesiones"]');
   await p.click('[data-vista="tarjetas"]').catch(() => {});
-  await p.click('[data-ses="p1"]');
+  await p.click('.fm-ses3-cab[data-ses="p1"]');
   await p.waitForSelector('#fmObservar');
   await p.click('#fmObservar');
   await p.waitForSelector('.fm-obs-fila');
@@ -296,12 +322,12 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   await p.waitForSelector('#fmHoja', { state: 'hidden' });
   const ob = (await llamadas(p, 'v2_add_session_observation'))[0]?.prm;
   revisa('[observar] guarda los puntos marcados y la nota, sin calificar niños', ob?.session_id === 'p1' && JSON.stringify(ob.checklist) === '{"aprendizaje":"a_veces","seguridad":"si"}' && ob.note === 'Faltó acelerar después del engaño', JSON.stringify(ob));
-  revisa('[observar] una sesión que no ha pasado no ofrece Observar', await (async () => { await p.click('[data-ses="s2"]'); await p.waitForSelector('#fmHoja:not(.hidden)'); const no = !(await p.$('#fmObservar')); await p.click('#fmHoja [data-cerrar]'); return no; })());
+  revisa('[observar] una sesión que no ha pasado no ofrece Observar', await (async () => { await p.click('.fm-ses3-cab[data-ses="s2"]'); await p.waitForSelector('#fmHoja:not(.hidden)'); const no = !(await p.$('#fmObservar')); await p.click('#fmHoja [data-cerrar]'); return no; })());
   await p.close();
 }
 { // El Formador: sólo recursos aprobados, y lee la observación de Dirección en su sesión.
   const p = await abre({ direccion: false, pasada: true });
-  await p.waitForSelector('.fm-hero h1', { timeout: 6000 });
+  await p.waitForSelector('.fm-game h1', { timeout: 6000 });
   await p.click('[data-tab="banco"]');
   await p.click('[data-carta="t10"]');
   revisa('[formador] no ve recursos sugeridos ni botones de Dirección', !(await p.$('#fmRecursos')) || !/Conducción/.test(await p.textContent('#fmRecursos')));
@@ -311,7 +337,7 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   await p.click('#fmHoja [data-cerrar]');
   await p.evaluate(() => window.__fakeSupabase.rpc('v2_add_session_observation', { session_id: 'p1', checklist: { convivencia: 'todavia_no' }, note: 'Hubo burlas al portero' }));
   await p.click('[data-tab="sesiones"]');
-  await p.click('[data-ses="p1"]');
+  await p.click('.fm-ses3-cab[data-ses="p1"]');
   await p.waitForSelector('.fm-obs-leida', { timeout: 4000 }).catch(() => {});
   revisa('[formador] lee la observación de Dirección en su sesión', /Convivencia: Todavía no/.test(await p.textContent('#fmHojaCuerpo')) && /Hubo burlas al portero/.test(await p.textContent('#fmHojaCuerpo')) && /Brandon/.test(await p.textContent('#fmHojaCuerpo')), (await p.textContent('#fmHojaCuerpo')).slice(0, 200));
   revisa('[formador] no puede observar (eso es de Dirección)', !(await p.$('#fmObservar')));
@@ -320,7 +346,10 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
 
 { // Parches (h78/h80, 09/11/2026): "Campeones, para toda la categoría y desmarcamos quién no".
   const p = await abre({ direccion: true });
-  await p.waitForSelector('[data-parches]', { timeout: 6000 });
+  await p.waitForSelector('#fmTabs [data-tab="mas"]', { timeout: 6000 });
+  await p.click('#fmTabs [data-tab="mas"]');
+  revisa('[más] Dirección: Convivencia, Parches y Práctica en Más (sin Bono)', !!(await p.$('#fmVista [data-tab="convivencia"]')) && !!(await p.$('[data-parches]')) && !!(await p.$('#fmVista [data-practica]')) && !(await p.$('#fmVista [data-tab="bono"]')));
+  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-mas.png' });
   await p.click('[data-parches]');
   await p.waitForSelector('#parHoja #parCat');
   revisa('[parches] dos parches: Campeón (con su arte) e Iniciación', (await p.$$('#parHoja [data-par-code]')).length === 2 && /campeon-azul-sin-numero\.png/.test(await p.getAttribute('#parHoja [data-par-code="campeones"] img', 'src') || ''));
@@ -353,15 +382,18 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
 }
 { // El Formador no ve el botón de parches.
   const p = await abre({ direccion: false });
-  await p.waitForSelector('.fm-hero h1', { timeout: 6000 });
+  await p.waitForSelector('.fm-game h1', { timeout: 6000 });
+  await p.click('#fmTabs [data-tab="mas"]');
+  await p.waitForSelector('.fm-mas-grid');
   revisa('[parches] el Formador no registra parches', !(await p.$('[data-parches]')));
   await p.close();
 }
 
 { // Convivencia (h81, 09/11/2026): Formador acepta su código, explica en 60 seg y reporta.
   const p = await abre({ direccion: false });
-  await p.waitForSelector('.fm-hero h1', { timeout: 6000 });
-  await p.click('#fmTabs [data-tab="convivencia"]');
+  await p.waitForSelector('.fm-game h1', { timeout: 6000 });
+  await p.click('#fmTabs [data-tab="mas"]');
+  await p.click('#fmVista [data-tab="convivencia"]');
   await p.waitForSelector('.cv-hero');
   revisa('[convivencia] el lema y "Reportar algo"', /Respetamos\. Competimos\. Nos cuidamos\./.test(await p.textContent('.cv-hero h1')) && !!(await p.$('[data-cv-reportar]')));
   revisa('[convivencia] el Formador no ve casos ajenos ni el staff', !(await p.$('[data-cv-staff]')) && /Mis reportes/.test(await p.textContent('#fmVista')) && !/Familias:/.test(await p.textContent('#fmVista')));
@@ -399,7 +431,7 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
 { // Dirección: casos, familias y staff; un caso grave lo resuelve Presidencia.
   const p = await abre({ direccion: true, url: '?tab=convivencia' });
   await p.waitForSelector('.cv-hero', { timeout: 6000 });
-  revisa('[convivencia] ?tab=convivencia abre directo (el aviso push)', (await p.getAttribute('#fmTabs [data-tab="convivencia"]', 'aria-selected')) === 'true');
+  revisa('[convivencia] ?tab=convivencia abre directo (el aviso push), dentro de Más', (await p.getAttribute('#fmTabs [data-tab="mas"]', 'aria-selected')) === 'true');
   revisa('[convivencia] Dirección ve familias firmadas y el staff', /Familias: 4\/15 firmaron/.test(await p.textContent('.cv-cats')) && /1\/2 aceptaron/.test(await p.textContent('[data-cv-staff]')));
   await p.click('[data-cv-caso="i1"]');
   await p.waitForSelector('#cvHoja .cv-dl');
@@ -410,7 +442,9 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   await p.click('#cvGuardaNota');
   await p.waitForTimeout(200);
   revisa('[caso] guarda el aviso a la familia', (await llamadas(p, 'v2_incident_entry')).some(x => x.prm.kind === 'aviso_familia' && x.prm.incident_id === 'i1'));
-  revisa('[bono] Dirección no ve el Bono', !(await p.$('#fmTabs [data-tab="bono"]')));
+  await p.click('#fmTabs [data-tab="mas"]');
+  await p.waitForSelector('.fm-mas-grid');
+  revisa('[bono] Dirección no ve el Bono', !(await p.$('[data-tab="bono"]')));
   await p.close();
 }
 { // Presidencia: resuelve el grave y decide el Bono Tanner OS del mes.
@@ -427,7 +461,9 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   revisa('[bono] Presidencia decide a mano con nota', dec.length === 1 && dec[0].prm.decision === 'no_aprobado' && dec[0].prm.user_id === 'u2' && dec[0].prm.month === '2026-11-01' && /tarde/.test(dec[0].prm.note), JSON.stringify(dec.map(x => x.prm)));
   await cabe(p, 'bono');
   if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-bono.png' });
-  await p.click('#fmTabs [data-tab="convivencia"]');
+  await p.click('#fmTabs [data-tab="mas"]');
+  revisa('[bono] Presidencia ve el Bono en Más', !!(await p.$('#fmVista [data-tab="bono"]')));
+  await p.click('#fmVista [data-tab="convivencia"]');
   await p.waitForSelector('[data-cv-caso="i1"]');
   await p.click('[data-cv-caso="i1"]');
   await p.waitForSelector('#cvHoja .cv-dl');
@@ -435,92 +471,102 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   await p.close();
 }
 
-{ // Dirección: la Semana Tanner en 5 pasos (13/10/2026)
+{ // Dirección (h117): la Semana Tanner ya viene armada; 1 toque publica, 2 toques cambian.
   const p = await abre({ direccion: true });
-  await p.waitForSelector('.fm-cat2', { timeout: 6000 });
-  revisa('[dirección] abre en la Semana', (await p.textContent('#fmTabs .activa')) === 'Semana');
-  const pasos = await p.$$eval('.fm-pasos li', l => l.map(x => [x.className, x.querySelector('b').textContent, x.querySelector('small').textContent]));
-  revisa('[pasos] los 5 pasos, con el 1 hecho y el 2 en curso', pasos.length === 5 && pasos[0][0] === 'hecho' && pasos[1][0] === 'actual' && pasos[1][2] === '1 de 4'
-    && pasos.map(x => x[1]).join('|') === 'Elige la semana|Ponle Reto a cada categoría|Di qué quieres ver en la cancha|Revisa tu semana|Publica', JSON.stringify(pasos));
-  revisa('[pasos] el título dice el paso que sigue', /Paso 2: Ponle Reto a cada categoría/.test(await p.textContent('.fm-hero2 h1')), await p.textContent('.fm-hero2 h1'));
-  const pies = await p.$$eval('.fm-cat2 footer small', s => s.map(x => x.textContent));
+  await p.waitForSelector('.fm-cat3', { timeout: 6000 });
+  revisa('[dirección] abre en Planear; pestañas: Planear, Sesiones, Jugadas, Más', (await p.textContent('#fmTabs .activa')) === 'Planear'
+    && JSON.stringify(await p.$$eval('#fmTabs button', b => b.map(x => x.textContent))) === '["Planear","Sesiones","Jugadas","Más"]');
+  revisa('[dirección] ya no hay lista de 5 pasos ni hoja de Revisar', !(await p.$('.fm-pasos')) && !(await p.$('#fmRevisar')));
+  revisa('[propuesta] el título dice cuántos Retos están listos', (await p.textContent('.fm-game h1')) === '3 Retos listos para publicar', await p.textContent('.fm-game h1'));
+  const card = async id => (await p.textContent(`[data-catcard="${id}"]`)).replace(/\s+/g, ' ');
+  revisa('[propuesta] Baby trae su mundo que sigue con su conducta, marcado Propuesta', /Propuesta/.test(await card('cb')) && /Movimiento/.test(await card('cb')) && /Queremos ver: Que corran, frenen y cambien de dirección jugando/.test(await card('cb')), await card('cb'));
+  revisa('[propuesta] T6 trae el primer Reto con su conducta', /Balón/.test(await card('c6')) && /Que lleven, paren y pasen la pelota con control/.test(await card('c6')), await card('c6'));
+  revisa('[propuesta] lo publicado se respeta', /Publicada/.test(await card('c10')) && /Gol/.test(await card('c10')));
+  revisa('[juego] barra de avance por categoría y reloj del límite', JSON.stringify(await p.$$eval('.fm-xp i', i => i.map(x => x.className))) === '["lista","lista","ok","lista"]' && !!(await p.$('.fm-game .fm-reloj-chip')));
+  revisa('[juego] un solo botón principal: Publicar semana (3)', (await p.textContent('#fmPublicarTodo')).trim() === 'Publicar semana (3)', await p.textContent('#fmPublicarTodo'));
+  const pies = await p.$$eval('.fm-cat3-pie', s => s.map(x => x.textContent));
   revisa('[dirección] cada categoría dice cómo va su Formador', /1\/2 sesiones listas/.test(pies[1]) && /Sin Formador asignado/.test(pies[2]) && /3\/3/.test(pies[3]), JSON.stringify(pies));
   revisa('[trazabilidad] la tarjeta dice quién la tocó al último', /Último cambio: Mich/.test(pies[2]), pies[2]);
-  revisa('[editar] la publicada trae Editar y Quitar a la mano', !!(await p.$('[data-catcard="c10"] [data-quitar="c10"]')) && /Editar/.test(await p.textContent('[data-catcard="c10"] footer')));
-  // Baby: paso 1 Reto, paso 2 qué queremos ver.
-  await p.click('[data-catcard="cb"] .fm-cat2-elegir');
+  await cabe(p, 'dirección');
+  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-direccion.png', fullPage: true });
+  // Baby: sus 4 mundos y su guía.
+  await p.click('[data-catcard="cb"]');
   await p.waitForSelector('.fm-grid-retos');
   const babyOps = await p.$$eval('[data-reto]', b => b.map(x => x.dataset.reto));
   revisa('[dirección] Baby elige entre los 4 mundos, nunca los 9 Retos', JSON.stringify(babyOps) === '["movimiento","balon","juego","convivencia"]', JSON.stringify(babyOps));
-  revisa('[dirección] cada mundo se reconoce: ícono, color y su frase de siempre', await p.$$eval('.fm-grid-retos [data-reto]', b => b.every(x => x.querySelector('.fm-mico svg') && x.querySelector('small').textContent.length > 5)) && !/Aprendo a moverme/.test(await p.textContent('[data-reto="movimiento"]')) && await p.$eval('[data-reto="balon"] .fm-mico', d => getComputedStyle(d).backgroundColor === 'rgb(255, 138, 0)'));
+  revisa('[dirección] cada mundo se reconoce: ícono, color y su frase de siempre', await p.$$eval('.fm-grid-retos [data-reto]', b => b.every(x => x.querySelector('.fm-mico svg') && x.querySelector('small').textContent.length > 5)));
+  revisa('[hoja] el mundo propuesto viene marcado', (await p.getAttribute('[data-reto="movimiento"]', 'aria-checked')) === 'true');
   if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-mundos-baby.png' });
-  await p.click('[data-reto="movimiento"]');
-  await p.waitForSelector('#fmConducta');
   await p.click('#fmHojaCuerpo .fm-tip > summary');
   const tipBaby = await p.$eval('#fmHojaCuerpo .fm-tip', d => d.innerText);
-  revisa('[dirección] Baby tiene su guía: qué buscamos, tres pasos, juegos, qué le digo y cómo sé que aprendió', /QUÉ BUSCAMOS\s+Aprendo a correr, frenar, saltar/.test(tipBaby) && /Corro\s*→\s*Freno\s*→\s*Cambio de camino/.test(tipBaby) && (await p.$$eval('#fmHojaCuerpo .fm-tip-chips b', b => b.map(x => x.textContent))).join('|') === 'Semáforo Tanner|Islas Tanner|Frena y Sal' && /QUÉ LE DIGO\s+¡Corre! ¡Alto!/.test(tipBaby) && /CÓMO SÉ QUE APRENDIÓ/.test(tipBaby), tipBaby);
+  revisa('[dirección] Baby tiene su guía: qué buscamos, tres pasos y cómo sé que aprendió', /QUÉ BUSCAMOS\s+Aprendo a correr, frenar, saltar/.test(tipBaby) && /Corro\s*→\s*Freno\s*→\s*Cambio de camino/.test(tipBaby) && /CÓMO SÉ QUE APRENDIÓ/.test(tipBaby), tipBaby.slice(0, 300));
   revisa('[dirección] la guía Baby no habla de errores ni de los 9 Retos', !/ERROR MÁS COMÚN|EJERCICIOS QUE PUEDO USAR|CÓMO LO AYUDO/.test(tipBaby));
-  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-tip-baby.png' });
-  await p.click('#fmHojaCuerpo .fm-tip > summary');
-  revisa('[hoja] al elegir pasa sola al paso 2: qué quieres ver', /PASO 2 DE 2/.test(await p.textContent('#fmHojaCuerpo')) && /¿Qué quieres ver en la cancha\?/.test(await p.textContent('#fmHojaCuerpo')));
   revisa('[dirección] Baby no tiene secundario', (await p.$('#fmSec')) === null);
-  await p.click('[data-ejemplo]');
-  revisa('[hoja] un ejemplo llena la frase de un toque', (await p.inputValue('#fmConducta')) === 'Que frenen sin caerse');
-  await p.click('#fmGuardaReto');
-  // T6 con secundario.
-  await p.click('[data-catcard="c6"] .fm-cat2-elegir');
+  // 2 toques: tocar la categoría y tocar otro mundo. La conducta cambia sola.
+  await p.click('[data-reto="balon"]');
+  await p.waitForSelector('#fmHoja', { state: 'hidden' });
+  revisa('[2 toques] otro mundo y queda, con su conducta sugerida', /Balón/.test(await card('cb')) && /Que lleven su pelota cerca/.test(await card('cb')) && /Sin publicar/.test(await card('cb')), await card('cb'));
+  // T6: 1V1 de dos toques y luego un secundario.
+  await p.click('[data-catcard="c6"]');
   await p.waitForSelector('.fm-grid-retos');
   revisa('[dirección] T6 elige entre los 9 Retos', (await p.$$('[data-reto]')).length === 9);
   await p.click('[data-reto="1v1"]');
-  await p.click('.fm-mas summary');
+  await p.waitForSelector('#fmHoja', { state: 'hidden' });
+  revisa('[2 toques] 1V1 llega con "Que se atrevan a encarar"', /Que se atrevan a encarar/.test(await card('c6')), await card('c6'));
+  await p.click('[data-catcard="c6"]');
+  await p.waitForSelector('#fmConducta');
+  await p.click('#fmHojaCuerpo details.fm-mas > summary >> nth=0');
   const secs = await p.$$eval('#fmSec option', o => o.map(x => x.value));
   revisa('[dirección] el secundario no ofrece el mismo Reto', !secs.includes('1v1') && secs.length === 9, JSON.stringify(secs));
-  await p.selectOption('#fmSec', 'avanzar'); await p.fill('#fmConducta', 'Que se atrevan a encarar'); await p.click('#fmGuardaReto');
+  await p.selectOption('#fmSec', 'avanzar'); await p.click('#fmGuardaReto');
   // Editar la publicada: ve el historial y la corrige.
-  await p.click('[data-catcard="c10"] .fm-cat2-reto');
-  await p.waitForSelector('#fmHistoria li');
-  const hist = await p.textContent('#fmHistoria');
+  await p.click('[data-catcard="c10"]');
+  await p.waitForSelector('#fmHistoria li', { state: 'attached' });
+  const hist = await p.$eval('#fmHistoria', d => d.textContent);
   revisa('[trazabilidad] el historial dice quién, qué hizo y el antes', /Mich/.test(hist) && /la cambió/.test(hist) && /Antes: Gol · “hola”/.test(hist) && /Brandon/.test(hist) && /la publicó/.test(hist), hist);
   await p.fill('#fmConducta', 'Que tiren a portería'); await p.click('#fmGuardaReto');
-  revisa('[editar] la corregida dice "Cambios sin publicar"', /Cambios sin publicar/.test(await p.textContent('[data-catcard="c10"] header')));
-  await cabe(p, 'dirección');
-  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-direccion.png', fullPage: true });
-  // Paso 4: revisar. Paso 5: publicar.
-  revisa('[pasos] el botón dice cuántas se publican', /Revisar y publicar \(3\)/.test(await p.textContent('#fmRevisar')), await p.textContent('#fmRevisar'));
-  await p.click('#fmRevisar');
-  await p.waitForSelector('.fm-revisa');
-  const rev = await p.$$eval('.fm-revisa li', l => l.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
-  revisa('[revisar] la semana completa antes de publicar', rev.length === 4 && /T12\s*Sin Reto/.test(rev[3]) && /Se publica/.test(rev[0]), JSON.stringify(rev));
-  await p.click('#fmPublicar');
-  await p.waitForFunction(() => window.__llamadas.some(x => x.n === 'v2_save_training_weeks'));
+  revisa('[editar] la corregida dice "Cambio sin publicar"', /Cambio sin publicar/.test(await card('c10')));
+  // 1 toque: publicar todo.
+  revisa('[publicar] el botón cuenta lo que se publica', (await p.textContent('#fmPublicarTodo')).trim() === 'Publicar semana (4)', await p.textContent('#fmPublicarTodo'));
+  await p.click('#fmPublicarTodo');
+  await p.waitForSelector('.fm-festejo h2');
   const pub = (await llamadas(p, 'v2_save_training_weeks'))[0].prm;
   const por = Object.fromEntries(pub.weeks.map(w => [w.categoryId, w]));
-  revisa('[publicar] publica lo nuevo y lo corregido, sin re-publicar lo intacto', pub.publish === true && por.cb?.primary === 'movimiento' && por.cb?.behavior === 'Que frenen sin caerse'
-    && por.c6?.primary === '1v1' && por.c6?.secondary === 'avanzar' && por.c10?.behavior === 'Que tiren a portería' && !por.c12 && pub.weeks.every(w => w.weekStart === '2026-12-07'), JSON.stringify(pub));
-  // Plan del mes (h90, 12/11/2026): 4 semanas de una vez, con el Reto que sigue.
+  revisa('[publicar] un toque publica lo propuesto, lo cambiado y lo corregido', pub.publish === true && por.cb?.primary === 'balon' && /Que lleven su pelota cerca/.test(por.cb?.behavior)
+    && por.c6?.primary === '1v1' && por.c6?.secondary === 'avanzar' && por.c6?.behavior === 'Que se atrevan a encarar' && por.c10?.behavior === 'Que tiren a portería'
+    && por.c12?.primary === 'balon' && /Que lleven, paren/.test(por.c12?.behavior) && pub.weeks.every(w => w.weekStart === '2026-12-07'), JSON.stringify(pub));
+  revisa('[festejo] "¡Semana publicada!"', (await p.textContent('.fm-festejo h2')) === '¡Semana publicada!');
+  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-publicada.png' });
+  await p.click('.fm-festejo');
+  // Plan del mes: el mismo lugar, otra vista.
   {
     const antes = (await llamadas(p, 'v2_save_training_weeks')).length;
-    await p.waitForSelector('#fmPlanMes');
-    await p.click('#fmPlanMes');
+    await p.click('[data-modo-plan="mes"]');
     await p.waitForSelector('.fm-mes-cat select');
-    if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-plan-mes.png' });
+    if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-plan-mes.png', fullPage: true });
     const mes = await p.evaluate(() => ({ cats: document.querySelectorAll('.fm-mes-cat').length, sel: document.querySelectorAll('.fm-mes-cat select').length,
       libres: document.querySelectorAll('.fm-mes-cat select:not([disabled])').length, boton: document.getElementById('fmPublicarMes')?.textContent.trim(),
       ancho: document.documentElement.scrollWidth <= window.innerWidth + 1 }));
-    revisa('[mes] cada categoría con sus 4 semanas', mes.cats === 4 && mes.sel === 16, JSON.stringify(mes));
+    revisa('[mes] cada categoría con sus 4 semanas, sin salir de Planear', mes.cats === 4 && mes.sel === 16, JSON.stringify(mes));
     revisa('[mes] el botón dice cuántas semanas publica y cabe en 390px', new RegExp(`Publicar ${mes.libres} semanas`).test(mes.boton || '') && mes.libres > 0 && mes.ancho, JSON.stringify(mes));
+    await p.selectOption('.fm-mes-cat select[data-mes-cat="c6"]:not([disabled]) >> nth=0', 'gol');
     await p.click('#fmPublicarMes');
     await p.waitForFunction(n => window.__llamadas.filter(x => x.n === 'v2_save_training_weeks').length > n, antes);
     const pm = (await llamadas(p, 'v2_save_training_weeks')).at(-1).prm;
-    revisa('[mes] publica todas las semanas abiertas, cada una con su lunes y su Reto', pm.publish === true && pm.weeks.length === mes.libres
-      && new Set(pm.weeks.map(w => w.weekStart)).size === 4 && pm.weeks.every(w => w.primary && /^\d{4}-\d{2}-\d{2}$/.test(w.weekStart) && new Date(w.weekStart + 'T12:00:00Z').getUTCDay() === 1), JSON.stringify(pm).slice(0, 400));
-    await p.waitForSelector('#fmHoja.hidden', { state: 'attached', timeout: 4000 }).catch(() => {});
+    revisa('[mes] publica todas las semanas abiertas, cada una con su lunes, su Reto y su conducta', pm.publish === true && pm.weeks.length === mes.libres && pm.weeks.some(w => w.primary === 'gol' && /remate/.test(w.behavior))
+      && new Set(pm.weeks.map(w => w.weekStart)).size === 4 && pm.weeks.every(w => w.primary && w.behavior && new Date(w.weekStart + 'T12:00:00Z').getUTCDay() === 1), JSON.stringify(pm).slice(0, 400));
+    await p.waitForSelector('.fm-festejo h2');
+    revisa('[festejo] "¡Mes publicado!"', (await p.textContent('.fm-festejo h2')) === '¡Mes publicado!');
+    await p.click('.fm-festejo');
+    await p.click('[data-modo-plan="semana"]');
   }
-  // Quitar con confirmación.
-  await p.waitForSelector('#fmHoja', { state: 'hidden' });
-  await p.click('[data-catcard="c10"] [data-quitar]');
+  // Quitar con confirmación: dentro de la hoja, no en la tarjeta.
+  await p.click('[data-catcard="c10"]');
+  await p.waitForSelector('#fmConducta');
+  await p.click('#fmHojaCuerpo details.fm-mas >> nth=-1 >> summary');
+  await p.click('[data-quitar="c10"]');
   await p.waitForSelector('.tosdlg-ok');
-  revisa('[quitar] pregunta antes y avisa que queda en el historial', /historial/.test(await p.textContent('.tosdlg-ok').then(() => p.evaluate(() => document.body.textContent))));
+  revisa('[quitar] pregunta antes y avisa que queda en el historial', /historial/.test(await p.evaluate(() => document.body.textContent)));
   await p.click('.tosdlg-ok');
   await p.waitForFunction(() => window.__llamadas.some(x => x.n === 'v2_remove_training_week'));
   const q = (await llamadas(p, 'v2_remove_training_week'))[0].prm;
@@ -623,12 +669,10 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   await cabe(p, 'práctica');
   await p.close();
 }
-{ // Con sesiones: el aviso "¿Primera vez?" una vez, y se puede quitar.
+{ // Con sesiones: sin avisos de más (h117); la práctica vive en Más.
   const p = await abre({ direccion: false });
-  await p.waitForSelector('.fm-practica-banner', { timeout: 6000 });
-  revisa('[práctica] con sesiones, aviso discreto "¿Primera vez?"', /Primera vez/.test(await p.textContent('.fm-practica-banner')));
-  await p.click('[data-practica-cierra]');
-  revisa('[práctica] "Ya sé cómo" lo quita', (await p.$('.fm-practica-banner')) === null);
+  await p.waitForSelector('.fm-game h1', { timeout: 6000 });
+  revisa('[práctica] con sesiones no estorba un aviso arriba', (await p.$('.fm-practica-banner')) === null);
   const acc = await p.evaluate(() => (window.tosAccionesDePantalla || []).map(a => a.label));
   revisa('[botón +] con pendientes, lo primero es planear su sesión', acc[0] === 'Planear mi sesión', JSON.stringify(acc));
   await p.close();

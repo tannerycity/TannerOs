@@ -260,3 +260,61 @@ export function planDelMes(codes = [], semanas = []) {
     return { weekStart: w.weekStart, primary, publicada: tiene && w.status === 'published', propuesta: !tiene };
   });
 }
+
+/* ---- h117 · Formación en dos toques (09/12/2026) ----
+   "Que en 2 clics la gente sepa cómo hacerlo." La app PROPONE y la persona
+   CONFIRMA. Dos funciones puras, deterministas como todo el motor:
+     · propuestaDeCategoria: el Reto que sigue (siguienteReto) con su conducta
+       sugerida, para la categoría que aún no tiene Semana.
+     · armaSemana: cada sesión sin confirmar del Formador con sus jugadas
+       recomendadas (la opción 1 de recomienda, bloque por bloque). Lo que el
+       Formador ya eligió se respeta. Es la misma propuesta que deja el piloto
+       automático del servidor si nadie confirma a tiempo. */
+export function propuestaDeCategoria({ codes = [], previo = null, conducta = () => '' } = {}) {
+  const primary = siguienteReto(codes, previo);
+  return primary ? { primary, secondary: '', behavior: conducta(primary) || '', propuesta: true } : null;
+}
+
+const BASE_BLOQUE = (b, esBaby) => b.juego ? (esBaby ? 'Partiditos 1v1, 2v2 o 3v3' : 'Juego libre') : (esBaby ? 'Llegada activa con balón' : 'Calentamiento con balón');
+export function armaSemana({ sesiones = [], tareas = [] } = {}) {
+  const orden = [...sesiones].sort((a, b) => String(a.startsAt).localeCompare(String(b.startsAt)));
+  // Lo ya puesto en la semana baja en la recomendación (como "usos").
+  const usos = {};
+  orden.forEach(s => (s.plan?.items || []).forEach(i => { if (i.taskId) usos[i.taskId] = (usos[i.taskId] || 0) + 1; }));
+  const out = {};
+  for (const s of orden) {
+    if (s.plan?.status === 'ready') continue;
+    const esBaby = String(s.stage || '').startsWith('baby');
+    const minutos = (new Date(s.endsAt) - new Date(s.startsAt)) / 60000;
+    const bloques = bloquesDeSesion(minutos, esBaby);
+    const deCat = orden.filter(x => x.categoryId === s.categoryId);
+    const indice = deCat.findIndex(x => x.sessionId === s.sessionId), total = deCat.length;
+    const reto = s.week?.primary || s.plan?.challenge || '';
+    const objetivo = s.plan?.objective || '';
+    const previos = s.plan?.items || [];
+    const items = bloques.map((b, i) => {
+      const p = previos.find(x => x.block === b.key) || null;
+      if (p && (p.taskId || String(p.text || '').trim())) return { block: b.key, taskId: p.taskId || '', text: p.taskId ? '' : p.text, difficulty: p.difficulty || 'base', space: p.space || 'completo', principal: !!b.principal, propuesta: false };
+      if (!b.principal) return { block: b.key, taskId: '', text: BASE_BLOQUE(b, esBaby), difficulty: 'base', space: 'completo', principal: false, propuesta: true };
+      const t = (reto || objetivo) ? recomienda({ tareas, etapa: s.stage, esBaby, reto, secundario: s.week?.secondary, bloque: b, indiceSesion: indice, totalSesiones: total, usos, limite: 1 })[0] : null;
+      if (t) usos[t.id] = (usos[t.id] || 0) + 1;
+      return { block: b.key, taskId: t?.id || '', text: '', difficulty: 'base', space: 'completo', principal: true, propuesta: !!t };
+    });
+    const principales = items.filter(x => x.principal && (x.taskId || x.text));
+    const falta = faltaParaLista({ reto, objetivo, items: principales });
+    out[s.sessionId] = { reto, objetivo, items, falta, lista: !falta.length };
+  }
+  return out;
+}
+
+/* El tiempo que queda, dicho como en un juego: "Faltan 2 días", "Faltan 5 h",
+   "¡Faltan 40 min!" o "Ya pasó". urgente = menos de 24 h. */
+export function cuentaRegresiva(limiteIso, ahora = Date.now()) {
+  const ms = new Date(limiteIso) - ahora;
+  if (!(ms > 0)) return { texto: 'Ya pasó el límite', urgente: true, vencido: true };
+  const h = ms / 3600000;
+  if (h >= 48) return { texto: `Faltan ${Math.floor(h / 24)} días`, urgente: false, vencido: false };
+  if (h >= 24) return { texto: 'Falta 1 día', urgente: false, vencido: false };
+  if (h >= 1) return { texto: `¡Faltan ${Math.floor(h)} h!`, urgente: true, vencido: false };
+  return { texto: `¡Faltan ${Math.max(1, Math.floor(ms / 60000))} min!`, urgente: true, vencido: false };
+}

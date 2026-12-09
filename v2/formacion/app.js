@@ -86,12 +86,19 @@ const errorDe = e => String(e?.message || e || 'Algo falló').replace(/^.*?:\s*/
    "Menos botones es mejor": tres lugares y nada más. Planear (o Mi semana),
    Jugadas y Más. Convivencia, Bono, Parches y la Práctica viven en Más. */
 const EN_MAS = ['mas', 'convivencia', 'bono'];
+const TAB_ICO = {
+  semana: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+  sesiones: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z"/><path d="m8 12.5 2.7 2.7L16 9.8"/></svg>',
+  banco: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="12" height="16" rx="2.5"/><path d="M8 20.5h9.5a2.5 2.5 0 0 0 2.5-2.5V7"/></svg>',
+  mas: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg>'
+};
 function pintaTabs() {
   const tabs = esDireccion
     ? [['semana', 'Planear'], ['sesiones', 'Sesiones'], ['banco', 'Jugadas'], ['mas', 'Más']]
     : [['sesiones', 'Mi semana'], ['banco', 'Jugadas'], ['mas', 'Más']];
   const activa = k => tab === k || (k === 'mas' && EN_MAS.includes(tab));
-  $('fmTabs').innerHTML = tabs.map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${activa(k)}"${activa(k) ? ' class="activa"' : ''}>${l}</button>`).join('');
+  // Barra de pestañas estilo iPhone: ícono arriba, palabra corta abajo.
+  $('fmTabs').innerHTML = tabs.map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${activa(k)}"${activa(k) ? ' class="activa"' : ''}>${TAB_ICO[k] || ''}<span>${l}</span></button>`).join('');
   document.querySelector('.fm-semana-nav').classList.toggle('hidden', ['banco', ...EN_MAS].includes(tab) || (tab === 'semana' && modoMes));
 }
 $('fmTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab; pinta(); });

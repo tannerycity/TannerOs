@@ -249,9 +249,9 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   revisa('[inicio] cabe a 390px', await cabe(p));
   /* Todo en un toque (08/12/2026): el pago, la firma y las fotos se
      resuelven en Inicio, sin cambiar de pestaña. */
-  revisa('[un toque] el pago trae Copiar CLABE y Mandar comprobante ahí mismo', await p.isVisible('.fam-pend[data-tipo="pago"] [data-copiar-clabe]') && /1672 1000 0079 5676 50/.test(await p.textContent('.fam-pend[data-tipo="pago"]')));
-  const waInicio = decodeURIComponent(await p.getAttribute('.fam-pend[data-tipo="pago"] [data-comprobante]', 'href') || '');
-  revisa('[un toque] el comprobante sale ya escrito desde Inicio', /Hola, soy Adriana, de la familia de Jorge \(T10\)\. Te mando el comprobante de mi pago por \$1,250\.00/.test(waInicio), waInicio);
+  const pagoInicio = await p.$$eval('.fam-pend[data-tipo="pago"] button, .fam-pend[data-tipo="pago"] a', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
+  if (process.env.QA_CAPTURA) await p.locator('.fam-pend[data-tipo="pago"]').screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-inicio-pago.png') });
+  revisa('[un lugar] en Inicio el pago es UN botón "Pagar", sin CLABE ni comprobante', JSON.stringify(pagoInicio) === '["Pagar $1,250.00"]', JSON.stringify(pagoInicio));
   revisa('[un toque] las fotos: Sí y No a la misma altura, en Inicio', (await p.$$('.fam-pend[data-tipo="fotos"] [data-inicio-imagen]')).length === 2 && /no afecta su inscripción/.test(await p.textContent('.fam-pend[data-tipo="fotos"]')));
   await p.click('.fam-pend[data-tipo="fotos"] [data-inicio-imagen="no"]');
   await p.waitForFunction(() => !document.querySelector('.fam-pend[data-tipo="fotos"]'), null, { timeout: 4000 }).catch(() => {});
@@ -261,10 +261,11 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   await p.waitForFunction(() => !document.querySelector('.fam-pend[data-tipo="firma"]'), null, { timeout: 4000 }).catch(() => {});
   revisa('[un toque] firmar es un toque y el pendiente se va', JSON.stringify(await llamadas(p, 'v2_portal_accept_consent')) === JSON.stringify([{ player_id: 'p1', code: 'reglamento' }]) && !(await p.$('.fam-pend[data-tipo="firma"]')));
   revisa('[un toque] cabe a 390px', await cabe(p));
-  await p.click('.fam-pend[data-tipo="pago"] [data-pend]');
+  await p.click('.fam-pend[data-tipo="pago"] [data-ir-pagar]');
   await p.waitForSelector('#famSaldo', { timeout: 4000 }).catch(() => {});
-  revisa('[pendiente] "Ver cómo pagar" lleva a Cuenta, a su saldo', await p.getAttribute('.fam-nav-item[data-tab="cuenta"]', 'aria-current') === 'page' && await p.isVisible('#famSaldo'));
+  revisa('[un lugar] "Pagar" lleva a Cuenta › Pagos, a su saldo', await p.getAttribute('.fam-nav-item[data-tab="cuenta"]', 'aria-current') === 'page' && await p.isVisible('#famSaldo'));
   await p.waitForSelector('#famComoPagar', { timeout: 4000 }).catch(() => {});
+  revisa('[pagar] sin Mercado Pago, la transferencia es LA forma y va abierta', await p.getAttribute('#famComoPagar .fam-pago-trans', 'open') !== null);
   revisa('[pagar] enseña banco, CLABE en bloques y a nombre de quién', /1672 1000 0079 5676 50/.test(await p.textContent('#famComoPagar')) && /Banregio/.test(await p.textContent('#famComoPagar')) && /Proyecto Leyenda/.test(await p.textContent('#famComoPagar')));
   const waPago = decodeURIComponent(await p.getAttribute('#famComoPagar .fam-btn-wa', 'href') || '');
   revisa('[pagar] el comprobante va por WhatsApp con el mensaje escrito', waPago.startsWith('https://wa.me/524792651338?text=') && /Hola, soy Adriana, de la familia de Jorge \(T10\)\. Te mando el comprobante de mi pago por \$1,250\.00/.test(waPago), waPago);
@@ -320,7 +321,7 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   /* Guía Tanner y expediente (08/12/2026) */
   await p.waitForSelector('.fam-tiempo', { timeout: 5000 }).catch(() => {});
   revisa('[expediente] tiempo en el club en grande', /^\s*\d+\s*$/.test(await p.textContent('.fam-tiempo-cifra b').catch(() => '')) && /1 año y \d+ meses/.test(await p.textContent('.fam-tiempo')));
-  revisa('[expediente] su beca: modalidad, porcentaje y 1 de 3 avisos', /Beca Académica/.test(await p.textContent('.fam-beca')) && /25%/.test(await p.textContent('.fam-beca')) && /1 de 3 avisos/.test(await p.textContent('.fam-beca')) && /Asistencia/.test(await p.textContent('.fam-beca-avisos')));
+  revisa('[un lugar] Mi Tanner ya no repite la beca', !(await p.$('.fam-beca')) && !/Beca Lealtad/.test(await p.textContent('#famBody')));
   revisa('[expediente] cabe a 390px', await cabe(p));
   /* Foto, profes y valoración tipo futbolista (09/12/2026) */
   await p.waitForSelector('.fam-player-profile .fam-profile-photo img', { timeout: 5000 }).catch(() => {});
@@ -369,7 +370,7 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   await p.click('[data-club="guia"]');
   await p.waitForSelector('.fam-j12', { timeout: 5000 });
   revisa('[guía] Conducta Tanner con liga a cada regla en Centro Tanner', (await p.$$('.fam-guia-reglas a[href^="/centro-tanner/p/"]')).length >= 5);
-  revisa('[guía] cómo pedir una beca, paso a paso', (await p.$$('#famGuiaBeca .fam-guia-pasos li')).length === 6);
+  revisa('[un lugar] la Guía ya no repite cómo pedir una beca', !(await p.$('#famGuiaBeca')) && !(await p.$('[data-guia-beca]')));
   revisa('[guía] qué pasa si hay una falta', /Revisión de permanencia/.test(await p.textContent('#famBody')) && /no sanciona al hijo/.test(await p.textContent('#famBody')));
   revisa('[guía] cabe a 390px', await cabe(p));
   if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-guia.png'), fullPage: true });
@@ -391,9 +392,16 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   await p.click('.fam-victoria [data-j="cerrar"]');
   await p.waitForFunction(() => !document.getElementById('famMision'), null, { timeout: 3000 }).catch(() => {});
   revisa('[jugador 12] queda su marca en la Guía', /Tu marca: \d de 7/.test(await p.textContent('.fam-j12')) && !(await p.evaluate(() => document.body.classList.contains('fam-sin-scroll'))));
-  await p.click('[data-guia-beca]');
+  /* Un lugar para la beca (10/12/2026): Cuenta › Beca */
+  await p.click('.fam-nav-item[data-tab="cuenta"]');
+  await p.click('[data-cuenta="becas"]');
   await p.waitForSelector('#famBecas', { timeout: 4000 }).catch(() => {});
-  revisa('[guía] "Pedir una beca" lleva a Cuenta › Trámites › Becas', await p.getAttribute('.fam-nav-item[data-tab="cuenta"]', 'aria-current') === 'page' && await p.isVisible('#famBecas'));
+  revisa('[beca] Cuenta › Beca: modalidad, porcentaje y 1 de 3 avisos', /Beca Académica/.test(await p.textContent('#famBecas')) && /25%/.test(await p.textContent('#famBecas')) && /1 de 3 avisos/.test(await p.textContent('#famBecas')) && /Asistencia/.test(await p.textContent('.fam-beca-avisos')));
+  await p.click('[data-cuenta="tramites"]');
+  await p.waitForSelector('[data-cuenta="tramites"][aria-selected="true"]', { timeout: 4000 }).catch(() => {});
+  revisa('[un lugar] Trámites ya no trae la beca', !(await p.$('#famBecas')));
+  revisa('[beca] cabe a 390px', await cabe(p));
+  if (process.env.QA_CAPTURA) { await p.click('[data-cuenta="becas"]'); await p.waitForSelector('#famBecas'); await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-beca.png'), fullPage: true }); }
   /* Tienda con vitrina y una sola puerta (09/12/2026) */
   await p.click('.fam-nav-item[data-tab="tienda"]');
   await p.waitForSelector('.fam-vit-foto.con-foto', { timeout: 5000 }).catch(() => {});

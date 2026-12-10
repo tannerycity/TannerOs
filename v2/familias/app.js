@@ -243,16 +243,18 @@ function enLineaBlock(info){
   if(cuenta<=0.004&&!pedidos.length)return '';
   // h113 (08/12/2026): "pagar eso, pagar el otro o todo junto". El botón grande
   // del saldo paga todo; aquí se elige concepto por concepto.
-  const elegir=cuenta>0.004&&cargos.length>1?`<div class="fam-elige" role="group" aria-label="Elige qué pagar">
-      <p class="fam-elige-t">¿Prefieres pagar sólo una parte? Elige qué:</p>
+  // Una sola cosa a la vista (10/12/2026): el botón grande del saldo. Pagar
+  // una parte queda plegado aquí, para quien lo necesite.
+  const elegir=cuenta>0.004&&cargos.length>1?`<details class="fam-pago-mas fam-pago-parte"><summary>Pagar sólo una parte</summary><div class="fam-elige" role="group" aria-label="Elige qué pagar">
+      <p class="fam-elige-t">Elige qué conceptos pagar:</p>
       ${cargos.map(c=>`<label class="fam-elige-c"><input type="checkbox" data-cargo="${esc(c.chargeId)}" data-monto="${Number(c.amount)}" checked><span>${esc(c.label)}</span><b>${money.format(Number(c.amount))}</b></label>`).join('')}
       <button type="button" class="fam-btn fam-btn-tarjeta" data-pagar-linea="" data-elegidos>Pagar todo · ${money.format(cuenta)}</button>
-    </div>`:'';
+    </div></details>`:'';
   const boton=(texto,folio)=>`<button type="button" class="fam-btn fam-btn-tarjeta" data-pagar-linea="${esc(folio||'')}">${texto}</button>`;
   return `<div class="fam-pago-linea">
     ${elegir}
     ${pedidos.map(x=>boton(`Pagar pedido ${esc(x.folio)} · ${money.format(Number(x.falta))}`,x.folio)).join('')}
-    <small class="fam-hint">Tarjeta de crédito o débito, OXXO o meses sin intereses con Mercado Pago. Se registra solo, sin mandar comprobante.</small>
+    <small class="fam-hint">Tarjeta, OXXO o meses sin intereses.</small>
   </div>`;
 }
 // El botón grande (h113): en el saldo, directo a Mercado Pago con todo lo que debe.
@@ -271,12 +273,15 @@ function comoPagarBlock(p,saldo,info){
       <div class="fam-pago-clabe"><span><small>CLABE</small><b>${esc(clabeConEspacios(t.clabe))}</b></span><button type="button" class="fam-copiar" data-copiar-clabe="${esc(t.clabe)}">Copiar</button></div>
       ${t.holder?`<div><small>A nombre de</small><b>${esc(t.holder)}</b></div>`:''}
     </div>`:'<p class="fam-pago-txt">Escríbenos y te decimos cómo pagar.</p>';
-  return `<section class="fam-card fam-pago" id="famComoPagar"><div class="fam-card-head"><h2>Cómo pagar</h2><span>${linea?'en línea o transferencia':'2 pasos'}</span></div>
-    ${linea}${linea?'<p class="fam-pago-o">o por transferencia</p>':''}
+  // Con Mercado Pago la transferencia queda plegada: el botón grande del saldo
+  // es LA forma de pagar. Sin Mercado Pago, la transferencia es la forma y va abierta.
+  return `<section class="fam-card fam-pago" id="famComoPagar"><div class="fam-card-head"><h2>${linea?'Otras formas de pagar':'Cómo pagar'}</h2></div>
+    ${linea}
+    <details class="fam-pago-mas fam-pago-trans"${linea?'':' open'}><summary>Por transferencia</summary>
     <ol class="fam-pago-pasos"><li>${t.clabe?'Transfiere a esta cuenta':'Pregúntanos los datos'}</li><li>Mándanos tu comprobante por WhatsApp</li></ol>
     ${datos}
     ${wa?`<a class="fam-btn fam-btn-wa" href="${esc(wa)}" target="_blank" rel="noopener">Mandar mi comprobante por WhatsApp</a>`:''}
-    <small class="fam-hint">El club lo registra y tu saldo se actualiza aquí.</small></section>`;
+    <small class="fam-hint">El club lo registra y tu saldo se actualiza aquí.</small></details></section>`;
 }
 function cableaComoPagar(p,root=document){
   // Mercado Pago (Orders API) pide el correo de quien paga. Las familias entran
@@ -348,7 +353,7 @@ function balanceBlock(st,info){
   const titulo=saldo>0?'Tu saldo pendiente':aFavor>0?'Tienes saldo a favor':'Estás al corriente';
   const cifra=money.format(saldo>0?saldo:aFavor);
   const sub=saldo>0
-    ? (s.oldest_due?`Lo más antiguo desde el ${fmtDate(s.oldest_due)}`:'Abajo te decimos cómo pagar')
+    ? (s.oldest_due?`Lo más antiguo desde el ${fmtDate(s.oldest_due)}`:info?.enabled?'Toca Pagar y se registra solo':'Abajo te decimos cómo pagar')
     : aFavor>0?'Se aplicará automáticamente a tu próximo cargo':'No tienes nada pendiente. ¡Gracias!';
   const partes=(s.by_type||[]).map(t=>
     `<div class="fam-chip-val"><span>${esc(chargeLabel(t.type))}</span><b>${money.format(Number(t.pending||0))}</b></div>`).join('');
@@ -555,12 +560,14 @@ const BECA_ESTADO_TXT={pendiente_pago:'Pendiente de pago',pago_recibido:'Pago re
 // La beca: o se ve la que ya tiene activa, o se eligen las modalidades. Solo
 // puede haber UNA solicitud abierta a la vez (lo exige la base de datos):
 // mientras una esté en curso, las otras 6 se ven bloqueadas, no ocultas.
-function benefitBlock(pw,apps){
+function benefitBlock(pw,apps,p){
+  const completa=p?becaBlock(p):'';
+  if(completa)return completa;
   const b=pw?.benefit;
   if(b?.has){
     const cuanto=b.percentage?`${Number(b.percentage)}% de descuento`
       :b.amount?`${money.format(Number(b.amount))} de apoyo`:'Apoyo activo';
-    return `<section class="fam-card"><div class="fam-card-head"><h2>Tu beca</h2><span>activa</span></div>
+    return `<section class="fam-card" id="famBecas"><div class="fam-card-head"><h2>Tu beca</h2><span>activa</span></div>
       <div class="fam-mov"><span><strong>${esc(cuanto)}</strong><span>${
         b.since?`Desde ${fmtDate(b.since)}`:''}${b.until?` · hasta ${fmtDate(b.until)}`:''}</span></span></div></section>`;
   }
@@ -609,7 +616,10 @@ function benefitBlock(pw,apps){
       ${cuerpo}
     </details>`;
   }).join('');
-  return `<section class="fam-card" id="famBecas"><div class="fam-card-head"><h2>Becas y apoyos</h2><span>elige una modalidad</span></div>${filas}</section>`;
+  const pasos=PASOS_BECA.map((x,i)=>`<li><b>${i+1}</b><span><strong>${esc(x.titulo)}</strong>${esc(x.texto)}</span></li>`).join('');
+  return `<section class="fam-card" id="famBecas"><div class="fam-card-head"><h2>Pide tu beca</h2><span>7 modalidades</span></div>
+    <details class="fam-pago-mas fam-beca-como"><summary>Cómo funciona</summary><ol class="fam-guia-pasos">${pasos}</ol>${leerEnCentro('becas')}</details>
+    <p class="fam-beca-elige">Elige la modalidad y manda tu solicitud:</p>${filas}</section>`;
 }
 
 async function renderCuenta(){
@@ -649,6 +659,9 @@ async function renderCuenta(){
       state.scholarships[p.id]=todas.filter(a=>a.playerId===p.id);
     }catch(error){console.warn('becas',error);state.scholarships[p.id]=[];}
   }
+  if(!(p.id in state.expediente)){
+    try{state.expediente[p.id]=await rpc('v2_portal_expediente',{player_id:p.id})||null;}catch(_){state.expediente[p.id]=null;}
+  }
   const st=state.statements[p.id],pw=state.paperwork[p.id],linea=state.enLinea[p.id];
   const saldo=Number(st.summary?.balance||0);
   // Rediseño 12/2026: Cuenta eran 14 tarjetas en una sola tira. Ahora son
@@ -658,13 +671,15 @@ async function renderCuenta(){
   const pedidosPorPagar=(linea?.pedidos||[]).length>0;
   const tramitesPend=pendientesDe([p],{[p.id]:st},{[p.id]:pw}).filter(x=>x.tipo!=='pago').length;
   const movs=(st.ledger||[]).filter(m=>m.kind!=='payment'||m.status==='posted').length;
-  const seg=`<div class="fam-seg fam-seg-3" role="tablist" aria-label="Cuenta">
+  const seg=`<div class="fam-seg fam-seg-4" role="tablist" aria-label="Cuenta">
     <button type="button" role="tab" data-cuenta="pagos" aria-selected="${sub==='pagos'}">Pagos${saldo>0.004?'<i class="fam-seg-dot" aria-label="con saldo"></i>':''}</button>
-    <button type="button" role="tab" data-cuenta="movimientos" aria-selected="${sub==='movimientos'}">Movimientos${movs?`<em>${movs}</em>`:''}</button>
-    <button type="button" role="tab" data-cuenta="tramites" aria-selected="${sub==='tramites'}">Trámites${tramitesPend?`<em class="alerta">${tramitesPend}</em>`:''}</button></div>`;
+    <button type="button" role="tab" data-cuenta="becas" aria-selected="${sub==='becas'}">Beca</button>
+    <button type="button" role="tab" data-cuenta="tramites" aria-selected="${sub==='tramites'}">Trámites${tramitesPend?`<em class="alerta">${tramitesPend}</em>`:''}</button>
+    <button type="button" role="tab" data-cuenta="movimientos" aria-selected="${sub==='movimientos'}">Movimientos${movs?`<em>${movs}</em>`:''}</button></div>`;
   let cuerpo='';
   if(sub==='movimientos')cuerpo=ledgerBlock(st)||'<div class="fam-empty">Todavía no hay movimientos en tu cuenta.</div>';
-  else if(sub==='tramites')cuerpo=`${lanzaMisionBlock(p)}${docsBlock(st)}${imagenBlock(pw)}${consentsBlock(pw)}${benefitBlock(pw,state.scholarships[p.id])}${accesoBlock()}`;
+  else if(sub==='becas')cuerpo=benefitBlock(pw,state.scholarships[p.id],p);
+  else if(sub==='tramites')cuerpo=`${lanzaMisionBlock(p)}${docsBlock(st)}${imagenBlock(pw)}${consentsBlock(pw)}${accesoBlock()}`;
   else cuerpo=`${balanceBlock(st,linea)}${acuerdoBlock(state.acuerdos[p.id])}${saldo>0.004||pedidosPorPagar?comoPagarBlock(p,saldo,linea):''}${monthsBlock(st)}${puntualidadBlock(state.puntualidad[p.id])}`;
   $('famBody').innerHTML=seg+cuerpo;
   $('famBody').querySelector('[data-jugar-tanner]')?.addEventListener('click',()=>abreMisiones(misionesDe([p],{[p.id]:st},{[p.id]:pw})));
@@ -928,7 +943,7 @@ async function renderProgreso(){
   }else await paraInsignia;
   const d=state.progress[p.id]||{},a=d.attendance||{},nombre=nombreDe(p);
   const pct=a.percent==null?null:Number(a.percent);
-  const hero=`${playerProfileBlock(p)}${tableroBlock(p)}${tiempoBlock(p)}${becaBlock(p)}${aprendeBlock(p)}`;
+  const hero=`${playerProfileBlock(p)}${tableroBlock(p)}${tiempoBlock(p)}${aprendeBlock(p)}`;
   // Antes decia solo "Asistió" o "Faltó": un retardo salia como falta y una
   // justificada tambien, sin decir que estaba justificada. El estado real de
   // la base tiene cuatro valores y la familia merece verlos.
@@ -950,8 +965,6 @@ async function renderProgreso(){
     rpc('v2_portal_patches',{player_id:p.id}).then(r=>{state.parches[p.id]=r||[];}).catch(e=>{console.warn('parches',e);state.parches[p.id]=[];})]);
   if(currentPlayer()?.id!==p.id)return;
   $('famBody').innerHTML=hero+semanaBlock(state.semanas[p.id],p,false)+parchesBlock(state.parches[p.id],p)+'<div id="famStaff"></div>'+tarjetaDelMes(p)+valoraciones+(recientes?'':listaAsistencia);
-  $('famBody').querySelector('[data-ir-beca]')?.addEventListener('click',()=>irA('cuenta','famBecas'));
-  $('famBody').querySelector('[data-ir-guia-beca]')?.addEventListener('click',()=>{state.clubSub='guia';irA('club','famGuiaBeca');});
   cableaAdn($('famBody'));
   $('famBody').querySelector('[data-ver-foto]')?.addEventListener('click',()=>verFoto(p));
   cargarMesDeAsistencia(p);
@@ -1438,7 +1451,7 @@ function paint(){
 // Ir a una pestaña y, si se pide, a una sección de ella (los pendientes de Inicio).
 async function irA(tab,ancla,playerId){
   if(playerId&&playerId!==state.playerId){state.playerId=playerId;renderTabs();}
-  if(tab==='cuenta')state.cuentaSub=['famPapeles','famFotos','famDocs','famBecas','famAcceso'].includes(ancla)?'tramites':'pagos';
+  if(tab==='cuenta')state.cuentaSub=ancla==='famBecas'?'becas':['famPapeles','famFotos','famDocs','famAcceso'].includes(ancla)?'tramites':'pagos';
   state.tab=tab;window.scrollTo(0,0);await paint();
   if(ancla){const el=document.getElementById(ancla);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('fam-resalta');setTimeout(()=>el.classList.remove('fam-resalta'),1800);}}
 }
@@ -1493,22 +1506,26 @@ async function renderInicio(){
   const avisos=state.avisos||[];
   const ICO={pago:'wallet',firma:'pen',fotos:'camera',docs:'doc'};
   // El pago de varios hijos es una sola tarjeta: se cuenta una vez.
-  const nPend=pend.filter(x=>x.tipo!=='pago').length+(pend.some(x=>x.tipo==='pago')?1:0);
-  const pendHtml=pend.length
-    ? pendientesEnUnToque(pend,players,ICO)
-    : '<div class="fam-alldia"><span aria-hidden="true"></span><div><strong>Todo al día</strong><small>No tienes nada pendiente con el club. ¡Gracias!</small></div></div>';
+  /* Un lugar para cada cosa (10/12/2026): los trámites se hacen en
+     "Completar ahora" y Pendientes sólo dice cuánto pagar. Sin repetir. */
+  const nTramites=misionesDe(players,state.statements,state.paperwork).length;
+  const pendVer=nTramites?pend.filter(x=>x.tipo==='pago'):pend;
+  const nPend=pendVer.filter(x=>x.tipo!=='pago').length+(pendVer.some(x=>x.tipo==='pago')?1:0);
+  const pendHtml=pendVer.length
+    ? pendientesEnUnToque(pendVer,players,ICO)
+    : '<div class="fam-alldia"><span aria-hidden="true"></span><div><strong>Todo al día</strong><small>Nada pendiente. ¡Gracias!</small></div></div>';
+  const pendCard=(pendVer.length||!nTramites)?`<section class="fam-card fam-pendientes"><div class="fam-card-head"><h2>Pendientes</h2><span>${nPend?`${nPend} por hacer`:'al día'}</span></div>${pendHtml}</section>`:'';
   const avisosHtml=avisos.length
     ? avisos.slice(0,state.verTodosAvisos?30:3).map(a=>`<article class="fam-aviso-item${a.unread?' nuevo':''}"><header><strong>${esc(a.title)}</strong>${a.unread?'<span class="fam-nuevo">Nuevo</span>':''}</header>${a.body?`<p>${esc(a.body)}</p>`:''}<small>${esc([a.categoria&&`Para ${a.categoria}`,a.author,a.publishedAt&&new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(new Date(a.publishedAt)).replace('.','')].filter(Boolean).join(' · '))}</small></article>`).join('')
       +(avisos.length>3&&!state.verTodosAvisos?`<button type="button" class="fam-link fam-ver-todos" data-ver-avisos>Ver los ${avisos.length} avisos</button>`:'')
-    : '<p class="fam-muted fam-sin">Cuando el club publique un aviso, aquí lo ves (y en tu celular si activas los avisos).</p>';
+    : '<p class="fam-muted fam-sin">Sin avisos por ahora.</p>';
   body.innerHTML=`
     <section class="fam-inicio-hero">
-      <p>${esc(state.home?.organization?.name||'Tu club')}</p>
       <h1>${esc(saludo())}${tutor?`, ${esc(tutor)}`:''}</h1>
     </section>
     <section class="fam-fichas${players.length>1?' varias':''}" aria-label="${players.length>1?'Tus Tanners':'Tu Tanner'}">${players.map(fichaBlock).join('')}</section>
-    ${temporadaBlock(players)}
-    <section class="fam-card fam-pendientes"><div class="fam-card-head"><h2>Pendientes</h2><span>${nPend?`${nPend} por hacer`:'al día'}</span></div>${pendHtml}</section>
+    ${nTramites?temporadaBlock(players):''}
+    ${pendCard}
     <div id="famLive"></div>
     ${prox?`<section class="fam-card fam-prox"><div class="fam-card-head"><h2>Lo próximo</h2><button type="button" class="fam-link" data-ir-club>Ver calendario</button></div>
       <div class="fam-prox-ev"><span class="fam-prox-cuando">${esc(cuandoEs(prox.starts_at))}</span><strong>${esc(prox.title||'Entrenamiento')}</strong><small>${esc([prox.location,prox.category].filter(Boolean).join(' · '))}</small></div></section>`:''}
@@ -1543,15 +1560,7 @@ async function renderInicio(){
      · Firmas: el texto se despliega en su lugar y se firma con un toque.
      · Documentos: el WhatsApp ya escrito con lo que falta.
    "Detalle" sigue llevando a Cuenta para quien quiera ver todo. */
-const TARJETA_ICON='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg>';
 const primerNombre=p=>String(p?.first_name||'').trim().split(/\s+/)[0]||'tu Tanner';
-function mensajeDeComprobanteFamilia(hijos,total){
-  if(hijos.length===1)return mensajeDeComprobante(hijos[0],total);
-  const tutor=String(state.home?.guardian?.name||'').trim().split(/\s+/)[0];
-  const nombres=hijos.map(p=>`${primerNombre(p)}${p.category?` (${p.category})`:''}`);
-  const lista=nombres.length>1?`${nombres.slice(0,-1).join(', ')} y ${nombres.at(-1)}`:nombres[0];
-  return `Hola, soy ${tutor||'de la familia'}, de la familia de ${lista}. Te mando el comprobante de mi pago por ${money.format(total)}.`;
-}
 function pendientesEnUnToque(pend,players,ICO){
   const porId=new Map(players.map(p=>[String(p.id),p]));
   const fila=(x,i,extra='')=>`<div class="fam-pend-fila"><span class="fam-pend-ico" data-i="${ICO[x.tipo]}" aria-hidden="true"></span><span class="fam-pend-txt"><strong>${esc(x.titulo)}</strong>${x.monto?`<b>${money.format(x.monto)}</b>`:''}${extra||(x.detalle?`<small>${esc(x.detalle)}</small>`:'')}</span>${i==null?'':`<button type="button" class="fam-pend-cta" data-pend="${i}">Detalle</button>`}</div>`;
@@ -1561,29 +1570,20 @@ function pendientesEnUnToque(pend,players,ICO){
   if(pagos.length){
     const total=pagos.reduce((a,x)=>a+Number(x.monto||0),0);
     const hijos=pagos.map(x=>porId.get(String(x.player))).filter(Boolean);
-    const org=state.home?.organization||{},t=org.transfer||{};
-    const wa=org.whatsapp?`https://wa.me/${org.whatsapp}?text=${encodeURIComponent(mensajeDeComprobanteFamilia(hijos,total))}`:'';
     const cabeza=pagos.length===1?pagos[0]:{tipo:'pago',titulo:'Saldo de la familia',monto:total};
     const desglose=pagos.length>1?`<small>${pagos.map(x=>`${esc(primerNombre(porId.get(String(x.player))))} ${money.format(x.monto)}`).join(' · ')}</small>`:'';
-    // Con tarjeta (h112) es lo primero: un toque y se registra solo. Si el
-    // club aún no cobra en línea, la transferencia queda como acción principal.
-    const conTarjeta=pagos.map(x=>({x,p:porId.get(String(x.player)),info:state.enLinea[x.player]}))
-      .filter(o=>o.p&&o.info?.enabled&&Number(o.info.cuenta)>0.004);
-    const tarjeta=conTarjeta.length?`<div class="fam-pend-tarjeta">${conTarjeta.map(o=>`<button type="button" class="fam-accion fam-accion-main fam-accion-tarjeta" data-pagar-linea="" data-player="${esc(o.p.id)}">${TARJETA_ICON}${conTarjeta.length===1?`Pagar ${money.format(Number(o.info.cuenta))} con tarjeta`:`Pagar ${esc(primerNombre(o.p))} · ${money.format(Number(o.info.cuenta))}`}</button>`).join('')}
-      <small>Tarjeta, OXXO o meses sin intereses. Se registra solo, sin comprobante.</small></div>`:'';
-    const transferencia=`${t.clabe?`<p class="fam-pend-clabe"><span>${esc([t.bank,t.holder].filter(Boolean).join(' · '))}</span><b>${esc(clabeConEspacios(t.clabe))}</b></p>`:''}
-      <div class="fam-pend-acciones">
-        ${t.clabe?`<button type="button" class="fam-accion" data-copiar-clabe="${esc(t.clabe)}">Copiar CLABE</button>`:''}
-        ${wa?`<a class="fam-accion${tarjeta?'':' fam-accion-main'}" data-comprobante href="${esc(wa)}" target="_blank" rel="noopener">${WA_ICON}Mandar comprobante</a>`:''}
-      </div>`;
-    out.push(`<article class="fam-pend fam-pend-pago" data-tipo="pago">${fila(cabeza,pend.indexOf(pagos[0]),desglose)}
-      ${tarjeta?`${tarjeta}<details class="fam-pend-trans"><summary>O paga por transferencia</summary>${transferencia}</details>`:transferencia}</article>`);
+    // Un lugar para pagar (10/12/2026, Mich: "un lugar solamente para tener
+    // el botón de pagar"): aquí sólo se avisa cuánto es y un botón lleva a
+    // Cuenta › Pagos, donde están todas las formas de pagar.
+    const quien=hijos[0]?.id||pagos[0].player;
+    out.push(`<article class="fam-pend fam-pend-pago" data-tipo="pago">${fila(cabeza,null,desglose)}
+      <div class="fam-pend-acciones"><button type="button" class="fam-accion fam-accion-main" data-ir-pagar="${esc(quien)}">Pagar ${money.format(total)}</button></div></article>`);
   }
   pend.forEach((x,i)=>{
     if(x.tipo==='pago')return;
     const pid=esc(x.player);
     if(x.tipo==='fotos'){
-      out.push(`<article class="fam-pend" data-tipo="fotos">${fila(x,null,'<small>El club usa fotos de entrenamientos y partidos. Decir que no <b>no afecta su inscripción</b>.</small>')}
+      out.push(`<article class="fam-pend" data-tipo="fotos">${fila(x,null,'<small>Decir que no <b>no afecta su inscripción</b>.</small>')}
         <div class="fam-pend-acciones fam-pend-2"><button type="button" class="fam-accion" data-inicio-imagen="si" data-player="${pid}">Sí, puede salir</button><button type="button" class="fam-accion" data-inicio-imagen="no" data-player="${pid}">Prefiero que no</button></div></article>`);
     }else if(x.tipo==='firma'){
       const todos=((state.paperwork[x.player]||{}).consents||[]).filter(d=>d.code!=='uso_de_imagen'&&d.required&&(!d.accepted_at||d.outdated));
@@ -1615,6 +1615,7 @@ function avisoBreve(texto){
   document.body.appendChild(el);setTimeout(()=>el.remove(),2600);
 }
 function cableaPendientesEnUnToque(body){
+  body.querySelectorAll('[data-ir-pagar]').forEach(b=>b.addEventListener('click',()=>irA('cuenta','famSaldo',b.dataset.irPagar)));
   const listo=async(pid,texto)=>{delete state.paperwork[pid];avisoBreve(texto);if(state.tab==='inicio')await renderInicio();};
   body.querySelectorAll('[data-inicio-imagen]').forEach(btn=>btn.addEventListener('click',async()=>{
     const pid=btn.dataset.player,si=btn.dataset.inicioImagen==='si',antes=btn.textContent;
@@ -1642,7 +1643,7 @@ function llegaDeUnAviso(body){
   const el=!tipo?body.querySelector('#famAvisos')
     :body.querySelector(`.fam-pend[data-tipo="${tipo}"]:has([data-player="${CSS.escape(tanner)}"])`)||body.querySelector(`.fam-pend[data-tipo="${tipo}"]`);
   // Si ya se resolvió (pagó por otro lado), Inicio lo dice con "Todo al día".
-  const destino=el||body.querySelector('.fam-pendientes');
+  const destino=el||(tipo&&tipo!=='pago'&&body.querySelector('.fam-temporada'))||body.querySelector('.fam-pendientes');
   if(!destino)return;
   requestAnimationFrame(()=>{destino.scrollIntoView({behavior:'smooth',block:'center'});
     destino.classList.add('fam-resalta');setTimeout(()=>destino.classList.remove('fam-resalta'),1800);});
@@ -1768,15 +1769,11 @@ function j12Block(chico){
 }
 function renderGuia(){
   const conducta=CONDUCTA_TANNER.map(c=>`<li><span>${esc(c.texto)}</span><a href="${esc(CENTRO(c.politica))}" target="_blank" rel="noopener" aria-label="Leer la regla en Centro Tanner">›</a></li>`).join('');
-  const pasos=PASOS_BECA.map((p,i)=>`<li><b>${i+1}</b><span><strong>${esc(p.titulo)}</strong>${esc(p.texto)}</span></li>`).join('');
   const faltas=AMONESTACIONES.map(a=>`<li><b>${esc(a.n)}</b><span>${esc(a.texto)}</span></li>`).join('');
   $('famBody').innerHTML=`${j12Block()}
     <section class="fam-card fam-guia"><div class="fam-card-head"><h2>Conducta Tanner</h2><span>para familias</span></div>
       <p class="fam-guia-intro">El jugador 12 también se entrena. Esto es lo que esperamos de cada familia en la cancha y en los grupos.</p>
       <ul class="fam-guia-reglas">${conducta}</ul></section>
-    <section class="fam-card fam-guia" id="famGuiaBeca"><div class="fam-card-head"><h2>¿Quieres pedir una beca?</h2><span>paso a paso</span></div>
-      <ol class="fam-guia-pasos">${pasos}</ol>
-      <button type="button" class="fam-btn" data-guia-beca>Pedir una beca</button>${leerEnCentro('becas')}</section>
     <section class="fam-card fam-guia"><div class="fam-card-head"><h2>Si hay una falta</h2><span>amonestaciones</span></div>
       <p class="fam-guia-intro">El club te lo comunica directamente. Así avanza:</p>
       <ol class="fam-guia-pasos fam-guia-faltas">${faltas}</ol>
@@ -1784,7 +1781,6 @@ function renderGuia(){
       ${leerEnCentro('sistema-de-amonestaciones')}</section>
     <a class="fam-guia-todo" href="/centro-tanner/" target="_blank" rel="noopener">Todo el reglamento en Centro Tanner</a>`;
   $('famBody').querySelector('[data-j12]')?.addEventListener('click',abreProtocolo);
-  $('famBody').querySelector('[data-guia-beca]')?.addEventListener('click',()=>{state.cuentaSub='tramites';irA('cuenta','famBecas');});
 }
 let j12=null;
 function cierraProtocolo(){
@@ -1955,33 +1951,29 @@ function pintaValor(foco){
   card.querySelector('[data-vh="adn"]')?.addEventListener('click',()=>{cierraValor();state.clubSub='adn';irA('club');});
   card.querySelector(`[data-vh="${foco||'cerrar'}"]`)?.focus();
 }
-
-/* ===== Mi Tanner: tiempo en el club y su beca (08/12/2026) ===== */
+/* ===== Mi Tanner: tiempo en el club (08/12/2026) =====
+   La beca vive sólo en Cuenta › Beca (10/12/2026): aquí ya no se repite. */
 function tiempoBlock(p){
   const t=tiempoEnClub(p.joined_at||state.expediente[p.id]?.joined_at);
   if(!t)return '';
-  const beca=state.expediente[p.id]?.beca;
-  const lealtad=beca?'':t.faltanLealtad>0
-    ?`<div class="fam-tiempo-meta"><div class="fam-temp-barra" aria-hidden="true"><i style="width:${Math.round(Math.min(t.meses,18)*100/18)}%"></i></div><small>A ${t.faltanLealtad} ${t.faltanLealtad===1?'mes':'meses'} de poder pedir la Beca Lealtad Tanner</small></div>`
-    :`<button type="button" class="fam-tiempo-lealtad" data-ir-beca>Ya puede pedir la Beca Lealtad Tanner ›</button>`;
   return `<section class="fam-tiempo"><div class="fam-tiempo-cifra"><b>${t.meses}</b><span>${t.meses===1?'mes':'meses'}<br>en el club</span></div>
-    <p>${esc(t.texto)} siendo Tanner · desde ${esc(fmtDate(p.joined_at||state.expediente[p.id]?.joined_at))}</p>${lealtad}</section>`;
+    <p>${esc(t.texto)} siendo Tanner · desde ${esc(fmtDate(p.joined_at||state.expediente[p.id]?.joined_at))}</p></section>`;
 }
 function becaBlock(p){
   const e=state.expediente[p.id];
   if(!e)return '';
   const b=e.beca;
-  if(!b)return `<section class="fam-card fam-beca"><div class="fam-card-head"><h2>Su beca</h2><span>sin beca activa</span></div>
-    <p class="fam-guia-intro">Hay 7 modalidades de beca y apoyo. Te decimos paso a paso cómo pedir una.</p>
-    <button type="button" class="fam-btn fam-btn-claro" data-ir-guia-beca>Ver cómo pedir una beca</button></section>`;
-  const cuanto=b.percentage?`${Number(b.percentage)}%`:b.amount?money.format(Number(b.amount)):'Activa';
+  if(!b)return '';
+  const mes=b.monthly??e.monthly;
+  const grande=mes!=null?money.format(Number(mes)):b.percentage?`${Number(b.percentage)}%`:b.amount?money.format(Number(b.amount)):'Activa';
   const avisos=b.warnings||[],max=Number(b.max_warnings||3);
   const puntos=Array.from({length:max},(_,k)=>`<i class="${k<avisos.length?'lleno':''}"></i>`).join('');
   const lista=avisos.length?`<ul class="fam-beca-avisos">${avisos.map(a=>`<li><span>${esc(CAUSA_AVISO[a.cause]||'Aviso')}</span><small>${esc(fmtDate(String(a.at).slice(0,10)))}</small></li>`).join('')}</ul>`:'';
-  return `<section class="fam-card fam-beca"><div class="fam-card-head"><h2>Su beca</h2><span>activa</span></div>
-    <div class="fam-beca-top"><b>${esc(cuanto)}</b><span><strong>${esc(nombreDeBeca(b))}</strong><small>${b.since?`Desde ${esc(fmtDate(b.since))}`:''}${b.until?` · hasta ${esc(fmtDate(b.until))}`:''}${b.next_review?` · revisión ${esc(fmtDate(b.next_review))}`:''}</small></span></div>
+  return `<section class="fam-card fam-beca" id="famBecas"><div class="fam-card-head"><h2>Su beca</h2><span>activa</span></div>
+    <div class="fam-beca-mes"><small>Pagas</small><b>${esc(grande)}</b>${mes!=null?'<small>al mes</small>':''}</div>
+    <p class="fam-beca-de">${esc(nombreDeBeca(b))}${b.until?` · hasta ${esc(fmtDate(b.until))}`:''}</p>
     <div class="fam-beca-semaforo" data-n="${avisos.length}"><span class="fam-beca-puntos" aria-hidden="true">${puntos}</span>
-      <span><strong>${avisos.length?`${avisos.length} de ${max} avisos`:'Sin avisos'}</strong><small>${avisos.length?`Con ${max} avisos la beca pasa a revisión formal.`:'Va muy bien: 90% de asistencia y buena conducta la cuidan.'}</small></span></div>
+      <span><strong>${avisos.length?`${avisos.length} de ${max} avisos`:'Sin avisos'}</strong><small>${avisos.length?`Con ${max} se revisa.`:'Asistencia y conducta la cuidan.'}</small></span></div>
     ${lista}${leerEnCentro('becas')}</section>`;
 }
 
@@ -2130,7 +2122,7 @@ async function pintaPush(){
     box.innerHTML='<div class="fam-push"><span class="fam-push-ico" aria-hidden="true"></span><div><strong>Recibe los avisos en tu celular</strong><small>En iPhone, primero agrega la app a tu inicio: toca Compartir y luego "Agregar a inicio". Ábrela desde ahí y activa los avisos.</small></div></div>';
     return;
   }
-  box.innerHTML='<div class="fam-push"><span class="fam-push-ico" aria-hidden="true"></span><div><strong>Que no se te pase un pago</strong><small>Te avisamos 2 días antes de que venza, y de entrenamientos y partidos. Un toque y lo resuelves.</small></div><button type="button" data-push>Activar</button></div>';
+  box.innerHTML='<div class="fam-push"><span class="fam-push-ico" aria-hidden="true"></span><div><strong>Avisos en tu celular</strong><small>Pagos, entrenamientos y partidos.</small></div><button type="button" data-push>Activar</button></div>';
   box.querySelector('[data-push]').addEventListener('click',async e=>{
     const btn=e.currentTarget;btn.disabled=true;btn.textContent='Activando…';
     try{

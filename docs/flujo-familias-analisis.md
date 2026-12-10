@@ -61,3 +61,18 @@ Todo sale de datos que ya existen (asistencia, valoraciones, partidos, insignias
 - Toques promedio para llegar al gafete: meta 1.
 - % de familias que abren Mi Tanner cada semana.
 - Preguntas por WhatsApp de "¿cuánto debo?" o "¿a qué hora entrena?": deben bajar.
+
+## 3. Segunda pasada (10/12/2026): un lugar para cada cosa
+
+Regla: cada cosa se hace en un solo lugar, con un botón y poco texto.
+
+| Qué | Un solo lugar | Toques |
+|---|---|---|
+| Pagar | Cuenta › Pagos: un botón grande "Pagar $X" (Inicio sólo avisa y lleva ahí) | 1–2 |
+| Beca | Cuenta › Beca: "Pagas $X al mes" o "Pide tu beca" | 2 |
+| Trámites | Inicio: "Completar ahora", una pantalla por paso | 1 |
+| Gafete | Club › Parking | 2 |
+
+Qué se quitó de Inicio: los trámites repetidos en Pendientes (ya están en "Completar ahora"), el nombre del club repetido en el saludo y textos largos (fotos, avisos en el celular, sin avisos).
+
+Siguiente paso recomendado: accesos rápidos en Inicio (Gafete, Pagar, Calendario, Tienda) para dejar todo a 1 toque.

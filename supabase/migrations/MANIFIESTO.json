@@ -1,8 +1,8 @@
 {
-  "migraciones": 684,
-  "bytes": 4464219,
-  "huella": "e289d0b80552ac8a530cc0b48d30033d",
+  "migraciones": 685,
+  "bytes": 4466441,
+  "huella": "91701273e9600da69f3de79d7c2339ca",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
-  "ultima": "20261209180000_h118_ciclo_de_12_semanas.sql",
-  "verificadoContraLaBase": "2026-12-09"
+  "ultima": "20261210193207_h120_beca_en_pesos_al_mes.sql",
+  "verificadoContraLaBase": "2026-12-10"
 }

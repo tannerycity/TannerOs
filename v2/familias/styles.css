@@ -1368,3 +1368,17 @@ button.fam-profile-photo:focus-visible{outline:3px solid var(--tc-gold);outline-
 .fam-apartar-cab h2{margin:0;font-size:17px;font-weight:800;color:var(--fam-ink)}
 .fam-apartar-cab p{margin:2px 0 0;font-size:12px;color:var(--fam-ink);opacity:.7}
 @media (prefers-reduced-motion:reduce){.fam-vit-foto:not(.con-foto){animation:none}}
+
+/* Un lugar para cada cosa (10/12/2026): lo secundario de Pagos y Beca va plegado. */
+.fam-pago-mas{border-top:1px solid var(--tc-line);margin-top:6px}
+.fam-pago-mas>summary{min-height:46px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;font-weight:700;color:var(--fam-teal);cursor:pointer;list-style:none}
+.fam-pago-mas>summary::-webkit-details-marker{display:none}
+.fam-pago-mas>summary::after{content:"+";font-size:20px;line-height:1}
+.fam-pago-mas[open]>summary::after{content:"−"}
+.fam-pago-mas[open]{padding-bottom:8px}
+.fam-beca-elige{margin:14px 0 6px;font-size:13px;font-weight:700;color:var(--fam-ink)}
+
+.fam-beca-mes{display:flex;align-items:baseline;gap:8px;margin:6px 0 2px}
+.fam-beca-mes b{font-size:40px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.fam-beca-mes small{font-size:13px;opacity:.7}
+.fam-beca-de{margin:0 0 12px;font-size:13px;opacity:.75}

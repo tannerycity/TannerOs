@@ -53,16 +53,32 @@ async function abre(ruta, opts = {}) {
       v2_public_family_invite: () => opts.usada ? { valid: false, reason: 'used' } : { valid: true, purpose: 'invite', primerNombre: 'Adriana Elizabeth Sánchez Alvarado', club: 'Tannery City FC', usuario: '4773979631', hijos: [{ primerNombre: 'Adrian Mateo', categoria: 'T6' }, { primerNombre: 'Jorge Alfonso', categoria: 'T10' }] },
       v2_public_family_login: prm => ({ login: prm.contrasena === 'Buena-1850' ? '4773979631@familias.tanneros.invalid' : null }),
       v2_save_my_contact_email: prm => ({ ok: true, email: prm.email }),
-      v2_portal_home: () => { if (opts.caido && !window.__reintento) throw new Error('Failed to fetch'); return { guardian: { name: 'Adriana Elizabeth Sánchez', phone: '+524773979631', email: null }, organization: { name: 'Tannery City FC', whatsapp: '524792651338', transfer: { bank: 'Banregio / Hey Banco', clabe: '167210000079567650', holder: 'Proyecto Leyenda SA de CV' } }, players: [{ id: 'p1', first_name: 'Jorge Alfonso', last_name: 'Sánchez', category: 'T10', jersey_number: '9' }] }; },
+      v2_portal_home: () => { if (opts.caido && !window.__reintento) throw new Error('Failed to fetch'); return { guardian: { name: 'Adriana Elizabeth Sánchez', phone: '+524773979631', email: null }, organization: { name: 'Tannery City FC', whatsapp: '524792651338', transfer: { bank: 'Banregio / Hey Banco', clabe: '167210000079567650', holder: 'Proyecto Leyenda SA de CV' } }, players: [{ id: 'p1', first_name: 'Jorge Alfonso', last_name: 'Sánchez', category: 'T10', jersey_number: '9', ...(opts.debe ? { photo_bucket: 'tanneros-private', photo_thumb_path: 'organizations/o/players/p1/t.webp', photo_path: 'organizations/o/players/p1/p.webp' } : {}) }] }; },
       v2_portal_statement: () => ({ summary: { balance: opts.debe ? 1250 : 0 }, ledger: [], documents: [] }),
-      v2_portal_paperwork: () => opts.debe ? { image_consent: { status: sessionStorage.getItem('__fotos') || 'sin_preguntar' }, consents: [{ code: 'reglamento', title: 'Reglamento del club', body: 'Texto', required: true, accepted_at: sessionStorage.getItem('__firmado') }] } : {},
+      v2_portal_paperwork: () => opts.debe ? { image_consent: { status: sessionStorage.getItem('__fotos') || 'sin_preguntar' }, consents: [{ code: 'reglamento', title: 'Reglamento del club', body: 'Texto', required: true, accepted_at: sessionStorage.getItem('__firmado') },
+        ...(opts.juntos ? [{ code: 'codigo_jugador', title: 'Código del Jugador Tanner', body: 'Para la familia.\n\nVersión para el niño (60 segundos): «Soy Tanner. Me gusta jugar y ser equipo.»\n\nFÚTBOL CURTIDO', required: true, accepted_at: sessionStorage.getItem('__juntos') }] : [])] } : {},
       // Todo en un toque (08/12/2026): firmar y contestar las fotos desde Inicio.
-      v2_portal_accept_consent: () => { sessionStorage.setItem('__firmado', '2026-12-08T12:00:00Z'); return { ok: true }; },
+      v2_portal_accept_consent: prm => { sessionStorage.setItem(prm.code === 'codigo_jugador' ? '__juntos' : '__firmado', '2026-12-08T12:00:00Z'); return { ok: true }; },
       v2_portal_decide_image_consent: prm => { sessionStorage.setItem('__fotos', prm.authorize ? 'autoriza' : 'no_autoriza'); return { ok: true }; },
       v2_portal_avisos: () => [{ id: 'a1', title: 'No hay entrenamiento el lunes', body: 'Por el puente.', categoria: 'T10', author: 'Mich', publishedAt: new Date().toISOString(), unread: true },
                                { id: 'a2', title: 'Foto oficial', body: null, author: 'Mich', publishedAt: '2026-10-01T12:00:00Z', unread: false }],
-      v2_portal_calendar: () => { const m = new Date(); m.setDate(m.getDate() + 1); m.setHours(17, 0, 0, 0); return [{ kind: 'session', title: 'Entrenamiento T10', starts_at: m.toISOString(), location: 'Cancha 1', category: 'T10' }]; },
-      v2_portal_parking: () => ({ price: 500, season: 2026, passes: [] })
+      v2_portal_calendar: prm => { const m = new Date(); m.setDate(m.getDate() + 1); if (m.getMonth() !== new Date().getMonth()) m.setDate(m.getDate() - 1); m.setHours(17, 0, 0, 0); const desde = prm?.from_at ? new Date(prm.from_at) : new Date(0), c = new Date(desde.getFullYear(), desde.getMonth(), 20, 9);
+        return [{ kind: 'session', title: 'Entrenamiento T10', starts_at: m.toISOString(), location: 'Cancha 1', category: 'T10', challenge: '1V1' }, { kind: 'birthday', title: 'Cumple Leo', starts_at: c.toISOString(), category: 'T10', mine: true }]
+          .filter(e => !prm?.from_at || (new Date(e.starts_at) >= new Date(prm.from_at) && new Date(e.starts_at) < new Date(prm.to_at))); },
+      v2_portal_parking: () => ({ price: 500, season: 2026, passes: opts.debe ? [
+        { id: 'g1', folio: 'TC002', status: 'issued', season: 2026, plate: 'ABC189189', vehicle: 'Honda', expires_on: '2099-12-31', player: 'Jorge Alfonso Sánchez', balance: 0, verify_token: 'TokenDePrueba1234567890' },
+        { id: 'g2', folio: 'TC003', status: 'approved', season: 2026, plate: 'XYZ123', vehicle: null, expires_on: '2099-12-31', player: 'Jorge Alfonso Sánchez', balance: 500, verify_token: 'OtroTokenDePrueba12345' },
+        { id: 'g3', folio: 'TC001', status: 'revoked', season: 2026, plate: 'OLD111', close_reason: 'Cambio de auto', balance: 0 }] : [] }),
+      v2_public_gafete: prm => prm.token === 'TokenDePrueba1234567890' ? { estado: 'vigente', club: 'Tannery City FC', placas: 'ABC189189', vehiculo: 'Honda', folio: 'TC002', temporada: 2026, vence: '2026-12-31', cortesia: false }
+        : prm.token === 'OtroTokenDePrueba12345' ? { estado: 'no_disponible', club: 'Tannery City FC', placas: 'XYZ123', folio: 'TC003', temporada: 2026 } : { estado: 'no_valido' },
+      v2_portal_catalog: () => ({ products: ['Jersey Local', 'Jersey Visita', 'Short', 'Sudadera'].map((name, i) => ({ id: 'pr' + i, name, category: 'uniforme', price: 699, sizes: ['10', '12'], photo_bucket: 'tanneros-private', photo_thumb_path: 'organizations/o/products/pr' + i + '/t.webp' })), bundles: [] }),
+      v2_portal_last_order: () => null,
+      v2_portal_staff: () => [{ id: 's1', fullName: 'Christian Villalobos', title: 'Formador', level: 'formador', categories: ['T10'] }, { id: 's2', fullName: 'Brandon Andrade', title: 'Operaciones', level: 'direccion', categories: [] }],
+      v2_portal_progress: () => ({ recent: [], evaluations: opts.debe ? [
+        { date: '2026-10-05', by: 'Christian', scores: { tecnica: 3, valores: 5, intensidad: 2, mentalidad: 4, inteligencia: 3 } },
+        { date: '2026-07-07', by: 'Michel', scores: { tecnica: 8, valores: 8, intensidad: 3, mentalidad: 7, inteligencia: 8 }, sports_objective: 'Mejorar su técnica individual' }] : [] }),
+      // Expediente (08/12/2026): tiempo en el club, beca y sus avisos.
+      v2_portal_expediente: () => ({ joined_at: '2025-03-10', beca: opts.debe ? { type: 'scholarship_partial', modality: 'academica', percentage: 25, monthly: 975, since: '2026-08-01', until: '2027-01-31', max_warnings: 3, warnings: [{ cause: 'ausentismo', at: '2026-11-03T12:00:00Z' }] } : null })
     };
     const sesion = () => sessionStorage.getItem('__sesion') ? { user: { id: 'u9', app_metadata: {} } } : (opts.staff ? { user: { id: 'u1' } } : null);
     window.__fakeSupabase = {
@@ -76,7 +92,7 @@ async function abre(ruta, opts = {}) {
       functions: { invoke: async (n, o) => { guarda('fn:' + n, o.body); return { data: { ok: true, login: '4773979631@familias.tanneros.invalid', usuario: '4773979631' }, error: null }; } },
       rpc: async (n, prm) => { guarda(n, JSON.parse(JSON.stringify(prm || {}))); try { return { data: R[n] ? R[n](prm) : null, error: null }; } catch (e) { return { data: null, error: { message: e.message } }; } },
       from: () => ({ select() { return this; }, eq() { return this; }, then(r) { return Promise.resolve({ data: [], error: null }).then(r); } }),
-      storage: { from: () => ({ createSignedUrls: async () => ({ data: [], error: null }) }) }, channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {}
+      storage: { from: () => ({ createSignedUrls: async paths => ({ data: paths.map(path => ({ path, signedUrl: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="50"><rect width="40" height="50" fill="' + (path.endsWith('p.webp') ? '#c6ac5c' : '#087486') + '"/></svg>') })), error: null }) }) }, channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {}
     };
   }, { opts, ORG, TOKEN });
   await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
@@ -221,9 +237,9 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   await p.waitForSelector('.fam-pendientes', { timeout: 8000 });
   if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-inicio.png'), fullPage: true });
   revisa('[inicio] abre en Inicio y saluda a la tutora', await p.getAttribute('.fam-nav-item[data-tab="inicio"]', 'aria-current') === 'page' && /Adriana/.test(await p.textContent('.fam-inicio-hero')));
-  revisa('[inicio] su hijo con categoría y número', /Jorge/.test(await p.textContent('.fam-hijo')) && /T10 · #9/.test(await p.textContent('.fam-hijo')));
+  revisa('[inicio] la ficha de su hijo con categoría y número', /Jorge/.test(await p.textContent('.fam-ficha')) && /T10 · #9/.test(await p.textContent('.fam-ficha')));
   const pend = await p.$$eval('.fam-pend', b => b.map(x => x.dataset.tipo));
-  revisa('[inicio] pendientes en orden: pagar, firmar, fotos', JSON.stringify(pend) === '["pago","firma","fotos"]', JSON.stringify(pend));
+  revisa('[un lugar] Pendientes sólo cobra: los trámites viven en "Completar ahora"', JSON.stringify(pend) === '["pago"]' && /Completar ahora · 2 pasos/.test(await p.textContent('[data-jugar]')), JSON.stringify(pend));
   revisa('[inicio] el pago dice cuánto', /\$1,250\.00/.test(await p.textContent('.fam-pend[data-tipo="pago"]')));
   revisa('[inicio] lo próximo: mañana, con lugar', /Mañana/.test(await p.textContent('.fam-prox')) && /Cancha 1/.test(await p.textContent('.fam-prox')));
   revisa('[avisos] el nuevo se marca y dice su categoría', /Nuevo/.test(await p.textContent('.fam-aviso-item.nuevo')) && /Para T10/.test(await p.textContent('.fam-aviso-item.nuevo')));
@@ -233,22 +249,15 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   revisa('[inicio] cabe a 390px', await cabe(p));
   /* Todo en un toque (08/12/2026): el pago, la firma y las fotos se
      resuelven en Inicio, sin cambiar de pestaña. */
-  revisa('[un toque] el pago trae Copiar CLABE y Mandar comprobante ahí mismo', await p.isVisible('.fam-pend[data-tipo="pago"] [data-copiar-clabe]') && /1672 1000 0079 5676 50/.test(await p.textContent('.fam-pend[data-tipo="pago"]')));
-  const waInicio = decodeURIComponent(await p.getAttribute('.fam-pend[data-tipo="pago"] [data-comprobante]', 'href') || '');
-  revisa('[un toque] el comprobante sale ya escrito desde Inicio', /Hola, soy Adriana, de la familia de Jorge \(T10\)\. Te mando el comprobante de mi pago por \$1,250\.00/.test(waInicio), waInicio);
-  revisa('[un toque] las fotos: Sí y No a la misma altura, en Inicio', (await p.$$('.fam-pend[data-tipo="fotos"] [data-inicio-imagen]')).length === 2 && /no afecta su inscripción/.test(await p.textContent('.fam-pend[data-tipo="fotos"]')));
-  await p.click('.fam-pend[data-tipo="fotos"] [data-inicio-imagen="no"]');
-  await p.waitForFunction(() => !document.querySelector('.fam-pend[data-tipo="fotos"]'), null, { timeout: 4000 }).catch(() => {});
-  revisa('[un toque] decir que no se guarda y el pendiente se va', JSON.stringify(await llamadas(p, 'v2_portal_decide_image_consent')) === JSON.stringify([{ player_id: 'p1', authorize: false }]) && !(await p.$('.fam-pend[data-tipo="fotos"]')));
-  revisa('[un toque] el texto del reglamento se puede leer ahí mismo', /Leer Reglamento del club/.test(await p.textContent('.fam-pend[data-tipo="firma"]')));
-  await p.click('[data-inicio-firma]');
-  await p.waitForFunction(() => !document.querySelector('.fam-pend[data-tipo="firma"]'), null, { timeout: 4000 }).catch(() => {});
-  revisa('[un toque] firmar es un toque y el pendiente se va', JSON.stringify(await llamadas(p, 'v2_portal_accept_consent')) === JSON.stringify([{ player_id: 'p1', code: 'reglamento' }]) && !(await p.$('.fam-pend[data-tipo="firma"]')));
+  const pagoInicio = await p.$$eval('.fam-pend[data-tipo="pago"] button, .fam-pend[data-tipo="pago"] a', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
+  if (process.env.QA_CAPTURA) await p.locator('.fam-pend[data-tipo="pago"]').screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-inicio-pago.png') });
+  revisa('[un lugar] en Inicio el pago es UN botón "Pagar", sin CLABE ni comprobante', JSON.stringify(pagoInicio) === '["Pagar $1,250.00"]', JSON.stringify(pagoInicio));
   revisa('[un toque] cabe a 390px', await cabe(p));
-  await p.click('.fam-pend[data-tipo="pago"] [data-pend]');
+  await p.click('.fam-pend[data-tipo="pago"] [data-ir-pagar]');
   await p.waitForSelector('#famSaldo', { timeout: 4000 }).catch(() => {});
-  revisa('[pendiente] "Ver cómo pagar" lleva a Cuenta, a su saldo', await p.getAttribute('.fam-nav-item[data-tab="cuenta"]', 'aria-current') === 'page' && await p.isVisible('#famSaldo'));
+  revisa('[un lugar] "Pagar" lleva a Cuenta › Pagos, a su saldo', await p.getAttribute('.fam-nav-item[data-tab="cuenta"]', 'aria-current') === 'page' && await p.isVisible('#famSaldo'));
   await p.waitForSelector('#famComoPagar', { timeout: 4000 }).catch(() => {});
+  revisa('[pagar] sin Mercado Pago, la transferencia es LA forma y va abierta', await p.getAttribute('#famComoPagar .fam-pago-trans', 'open') !== null);
   revisa('[pagar] enseña banco, CLABE en bloques y a nombre de quién', /1672 1000 0079 5676 50/.test(await p.textContent('#famComoPagar')) && /Banregio/.test(await p.textContent('#famComoPagar')) && /Proyecto Leyenda/.test(await p.textContent('#famComoPagar')));
   const waPago = decodeURIComponent(await p.getAttribute('#famComoPagar .fam-btn-wa', 'href') || '');
   revisa('[pagar] el comprobante va por WhatsApp con el mensaje escrito', waPago.startsWith('https://wa.me/524792651338?text=') && /Hola, soy Adriana, de la familia de Jorge \(T10\)\. Te mando el comprobante de mi pago por \$1,250\.00/.test(waPago), waPago);
@@ -260,8 +269,8 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   await p.waitForSelector('.fam-seg', { timeout: 4000 });
   revisa('[club] el calendario trae el entrenamiento', /Entrenamiento T10/.test(await p.textContent('#famBody')));
   await p.click('[data-club="gafete"]');
-  await p.waitForSelector('#gafeteForm', { timeout: 4000 }).catch(() => {});
-  revisa('[club] Estacionamiento en la misma pestaña', await p.isVisible('#gafeteForm') && await p.getAttribute('[data-club="gafete"]', 'aria-selected') === 'true');
+  await p.waitForSelector('#famPedirGafete', { timeout: 4000 }).catch(() => {});
+  revisa('[club] Estacionamiento en la misma pestaña', await p.isVisible('#famPedirGafete') && await p.getAttribute('[data-club="gafete"]', 'aria-selected') === 'true');
   await p.close();
 }
 
@@ -269,28 +278,26 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   const p = await abre('/v2/familias/index.html', { conSesion: true, debe: true });
   await p.waitForSelector('.fam-temporada', { timeout: 8000 });
   const orden = await p.$$eval('#famBody section', s => s.map(x => x.className));
-  revisa('[insignia] chiquita en la tarjeta del hijo', /Familia Cantera/.test(await p.textContent('.fam-hijo .fam-insignia')));
-  revisa('[juego] dice que es un juego de familia y que los rangos son ilustrativos', /Juego de familia/.test(await p.textContent('.fam-temporada')) && /ilustrativos/.test(await p.textContent('.fam-temp-que')) && await p.getAttribute('.fam-temp-que a', 'href') === '/centro-tanner/');
+  revisa('[adn] Inicio trae el valor Tanner de la semana', await p.isVisible('.fam-adn-mini') && /Valor Tanner de la semana/.test(await p.textContent('.fam-adn-mini')));
+  revisa('[P0] sin rango en la tarjeta del hijo mientras falten trámites', !(await p.$('.fam-ficha .fam-insignia')));
+  revisa('[P0] el expediente no da puntos ni rangos', /Expediente de temporada/.test(await p.textContent('.fam-temporada')) && !/pts|Familia (Cantera|Titular|Capitán|Leyenda)|Jugar/.test(await p.textContent('.fam-temporada')));
   revisa('[juego] la temporada va arriba, antes de los pendientes', orden.findIndex(c => /fam-temporada/.test(c)) < orden.findIndex(c => /fam-pendientes/.test(c)), JSON.stringify(orden));
-  revisa('[juego] rango, puntos y "Jugar 3 misiones"', /Familia Cantera/.test(await p.textContent('.fam-temporada')) && /Jugar 3 misiones/.test(await p.textContent('[data-jugar]')));
-  if (process.env.QA_CAPTURA) { await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-temporada.png') }); await p.click('.fam-temp-que summary'); await p.locator('.fam-temporada').screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-aviso.png') }); await p.click('.fam-temp-que summary'); }
+  revisa('[P0] "Completar ahora · 2 pasos": el pago no es un paso', /0 de 2 trámites listos/.test(await p.textContent('.fam-temporada')) && /Completar ahora · 2 pasos/.test(await p.textContent('[data-jugar]')));
+  if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-temporada.png') });
   await p.click('[data-jugar]');
   await p.waitForSelector('#famMision .fam-mision-cuerpo[data-tipo="firma"]', { timeout: 4000 });
-  revisa('[juego] la misión es una ventana con cabeza y cerrar', await p.isVisible('#famMision.modal-backdrop .ventana-cabeza .ventana-cerrar') && /Misión 1 de 3/.test(await p.textContent('.fam-mision-num')));
+  revisa('[juego] la misión es una ventana con cabeza y cerrar', await p.isVisible('#famMision.modal-backdrop .ventana-cabeza .ventana-cerrar') && /Paso 1 de 2/.test(await p.textContent('.fam-mision-num')));
   revisa('[juego] trae el texto para leer ahí mismo', /Reglamento del club/.test(await p.textContent('#famMision')) && await p.isVisible('.fam-mision-texto'));
   await p.waitForTimeout(450);
   if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-mision.png') });
   revisa('[juego] cabe a 390px', await cabe(p));
   await p.click('[data-m="firmar"]');
   await p.waitForSelector('.fam-mision-cuerpo[data-tipo="fotos"]', { timeout: 4000 }).catch(() => {});
-  revisa('[juego] firmar guarda, suma puntos y pasa a la siguiente', JSON.stringify(await llamadas(p, 'v2_portal_accept_consent')) === JSON.stringify([{ player_id: 'p1', code: 'reglamento' }]) && /50/.test(await p.textContent('.fam-mision-pts')));
+  revisa('[juego] firmar guarda, sin puntos, y pasa al siguiente', JSON.stringify(await llamadas(p, 'v2_portal_accept_consent')) === JSON.stringify([{ player_id: 'p1', code: 'reglamento' }]) && !(await p.$('.fam-mision-pts')) && !(await p.$('.fam-xp-flota')));
   await p.click('[data-m="fotos-si"]');
-  await p.waitForSelector('.fam-mision-cuerpo[data-tipo="pago"]', { timeout: 4000 }).catch(() => {});
-  revisa('[juego] las fotos se contestan y el pago va al final', JSON.stringify(await llamadas(p, 'v2_portal_decide_image_consent')) === JSON.stringify([{ player_id: 'p1', authorize: true }]) && /1,250/.test(await p.textContent('.fam-mision-cuerpo')));
-  await p.click('.fam-mision-luego[data-m="saltar"]');
   await p.waitForSelector('.fam-victoria', { timeout: 5000 }).catch(() => {});
-  revisa('[juego] al terminar se celebra con el rango', await p.isVisible('.fam-victoria') && /Leyenda/.test(await p.textContent('.fam-victoria-rango')));
-  revisa('[juego] la victoria aclara que el rango es ilustrativo', /no cómo juega/.test(await p.textContent('.fam-victoria-nota')));
+  revisa('[P0] las fotos se contestan y el pago NO aparece en el recorrido', JSON.stringify(await llamadas(p, 'v2_portal_decide_image_consent')) === JSON.stringify([{ player_id: 'p1', authorize: true }]) && !(await p.$('.fam-mision-cuerpo[data-tipo="pago"]')));
+  revisa('[juego] al terminar: "Expediente al día", sin rango ni puntos', await p.isVisible('.fam-victoria') && /Expediente al día/.test(await p.textContent('.fam-victoria')) && !/pts|rango|Leyenda/.test(await p.textContent('.fam-victoria')));
   await p.waitForTimeout(700);
   if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-victoria.png') });
   await p.click('.fam-victoria .fam-mision-btn');
@@ -298,20 +305,193 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   const quedan = await p.$$eval('.fam-pend', b => b.map(x => x.dataset.tipo));
   revisa('[juego] al volver ya no están la firma ni las fotos', !(await p.$('#famMision')) && JSON.stringify(quedan) === '["pago"]', JSON.stringify(quedan));
   revisa('[juego] Escape no deja la página sin scroll', !(await p.evaluate(() => document.body.classList.contains('fam-sin-scroll'))));
-  revisa('[insignia] sube a Familia Leyenda en Inicio', /Familia Leyenda/.test(await p.textContent('.fam-hijo .fam-insignia')));
+  revisa('[insignia] con todo listo sale el sello "Expediente al día"', /Expediente al día/.test(await p.textContent('.fam-ficha .fam-insignia')));
   await p.click('.fam-nav-item[data-tab="progreso"]');
   await p.waitForSelector('.fam-player-profile .fam-insignia', { timeout: 5000 }).catch(() => {});
-  revisa('[insignia] en la credencial de Mi Tanner', /Familia Leyenda/.test(await p.textContent('.fam-player-profile .fam-insignia').catch(() => '')));
+  revisa('[insignia] en la credencial de Mi Tanner', /Expediente al día/.test(await p.textContent('.fam-player-profile .fam-insignia').catch(() => '')));
   if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-insignia.png') });
+  /* Guía Tanner y expediente (08/12/2026) */
+  await p.waitForSelector('.fam-tiempo', { timeout: 5000 }).catch(() => {});
+  revisa('[expediente] tiempo en el club en grande', /^\s*\d+\s*$/.test(await p.textContent('.fam-tiempo-cifra b').catch(() => '')) && /1 año y \d+ meses/.test(await p.textContent('.fam-tiempo')));
+  revisa('[un lugar] Mi Tanner ya no repite la beca', !(await p.$('.fam-beca')) && !/Beca Lealtad/.test(await p.textContent('#famBody')));
+  revisa('[expediente] cabe a 390px', await cabe(p));
+  /* Foto, profes y valoración tipo futbolista (09/12/2026) */
+  await p.waitForSelector('.fam-player-profile .fam-profile-photo img', { timeout: 5000 }).catch(() => {});
+  revisa('[foto] sale la foto del niño en su credencial', await p.isVisible('.fam-player-profile button.fam-profile-photo img'));
+  await p.click('.fam-player-profile [data-ver-foto]');
+  await p.waitForSelector('#famFoto .fam-foto-marco img', { timeout: 4000 }).catch(() => {});
+  revisa('[foto] al tocarla se abre en grande con la original', await p.isVisible('#famFoto .fam-foto-marco img') && await p.isVisible('#famFoto .ventana-cerrar') && (await llamadas(p, '__fotos')).length === 0 && await p.evaluate(() => (document.querySelector('#famFoto .fam-foto-marco img')?.naturalWidth || 0) > 0));
+  if (process.env.QA_CAPTURA) { await p.waitForTimeout(400); await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-foto.png') }); }
+  await p.keyboard.press('Escape');
+  revisa('[foto] Escape la cierra', !(await p.$('#famFoto')) && !(await p.evaluate(() => document.body.classList.contains('fam-sin-scroll'))));
+  await p.waitForSelector('.fam-profes', { timeout: 5000 }).catch(() => {});
+  const profes = await p.textContent('.fam-profes').catch(() => '');
+  revisa('[profes] formadores y dirección deportiva por su puesto, no "Operaciones"', /Formadores/.test(profes) && /Brandon Andrade\s*Dirección deportiva/.test(profes) && !/Operaciones/.test(profes), profes);
+  revisa('[profes] organigrama como "Próximamente"', /Organigrama del club/.test(profes) && /Próximamente/.test(profes));
+  revisa('[valoración] radar con la actual y la anterior', (await p.$$('.fam-valoracion:not(.anterior) .fam-radar .rad-ahora')).length === 1 && (await p.$$('.fam-valoracion:not(.anterior) .fam-radar .rad-antes')).length === 1);
+  const sube = await p.getAttribute('.fam-valoracion:not(.anterior) [data-vertiente="valores"] .fam-val-tend', 'data-t').catch(() => '');
+  const baja = await p.getAttribute('.fam-valoracion:not(.anterior) [data-vertiente="inteligencia"] .fam-val-tend', 'data-t').catch(() => '');
+  revisa('[valoración] cada vertiente dice si subió o bajó (8/10 de antes = 4/5)', sube === 'sube' && baja === 'baja', `${sube} ${baja}`);
+  revisa('[valoración] su fuerte va sobre 5, no sobre 10', /\/5/.test(await p.textContent('.fam-tablero-fuerte').catch(() => '')) && !/\/10/.test(await p.textContent('.fam-tablero-fuerte').catch(() => '')));
+  revisa('[valoración] cabe a 390px', await cabe(p));
+  if (process.env.QA_CAPTURA) { const el = await p.$('.fam-valoracion'); if (el) await el.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-valoracion.png') }); }
+  if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-expediente.png'), fullPage: true });
+  /* ADN Tanner (08/12/2026): lo que aprende en Mi Tanner, el índice en Club */
+  revisa('[adn] Mi Tanner dice lo que aprende con las 5 del Perfil Tanner', (await p.$$('.fam-aprende-dims li')).length === 5 && /Tengo herramientas/.test(await p.textContent('.fam-aprende')));
+  await p.click('.fam-aprende [data-ir-adn]');
+  await p.waitForSelector('.fam-adn-valores', { timeout: 5000 }).catch(() => {});
+  revisa('[adn] "Sus valores Tanner" abre Club › ADN Tanner', await p.getAttribute('[data-club="adn"]', 'aria-selected') === 'true');
+  revisa('[adn] los 8 valores del Once Ideal, uno marcado como el de esta semana', (await p.$$('.fam-adn-valor')).length === 8 && (await p.$$('.fam-adn-valor.semana')).length === 1);
+  revisa('[adn] índice: botones grandes y reglas hacia Centro Tanner', (await p.$$('.fam-adn-tile[href^="/centro-tanner/"]')).length === 6 && (await p.$$('.fam-adn-regla[href^="/centro-tanner/"]')).length === 8);
+  revisa('[adn] sin puntos ni marcador', !/\+\d+|puntos|XP/.test(await p.textContent('#famBody')));
+  revisa('[adn] cabe a 390px', await cabe(p));
+  if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-adn.png'), fullPage: true });
+  await p.click('details.fam-adn-dim[data-dim="mentalidad"] summary');
+  revisa('[adn] tocar una dimensión enseña lo que observa su profe', await p.isVisible('details.fam-adn-dim[data-dim="mentalidad"] .fam-adn-dim-mas li'));
+  await p.click('.fam-adn-valor[data-v="curtibrother"]');
+  await p.waitForSelector('#famMision .fam-valor-hoja', { timeout: 4000 }).catch(() => {});
+  revisa('[adn] cada valor abre su hoja: cancha, lo que forma y pregúntale hoy', /Curtibrother/.test(await p.textContent('#famMisionT')) && /Pregúntale hoy/.test(await p.textContent('.fam-valor-cuerpo')) && await p.isVisible('#famMision .ventana-cerrar'));
+  if (process.env.QA_CAPTURA) { await p.waitForTimeout(600); await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-valor.png') }); }
+  await p.click('[data-vh="sig"]');
+  revisa('[adn] se recorre al siguiente valor', /Tribunero/.test(await p.textContent('#famMisionT')));
+  await p.keyboard.press('ArrowLeft');
+  revisa('[adn] con flechas también', /Curtibrother/.test(await p.textContent('#famMisionT')));
+  await p.keyboard.press('Escape');
+  revisa('[adn] Escape cierra y regresa el scroll', !(await p.$('#famMision')) && !(await p.evaluate(() => document.body.classList.contains('fam-sin-scroll'))));
+  await p.click('.fam-nav-item[data-tab="club"]');
+  await p.click('[data-club="guia"]');
+  await p.waitForSelector('.fam-j12', { timeout: 5000 });
+  revisa('[guía] Conducta Tanner con liga a cada regla en Centro Tanner', (await p.$$('.fam-guia-reglas a[href^="/centro-tanner/p/"]')).length >= 5);
+  revisa('[un lugar] la Guía ya no repite cómo pedir una beca', !(await p.$('#famGuiaBeca')) && !(await p.$('[data-guia-beca]')));
+  revisa('[guía] qué pasa si hay una falta', /Revisión de permanencia/.test(await p.textContent('#famBody')) && /no sanciona al hijo/.test(await p.textContent('#famBody')));
+  revisa('[guía] cabe a 390px', await cabe(p));
+  if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-guia.png'), fullPage: true });
+  await p.click('[data-j12]');
+  await p.waitForSelector('#famMision [data-tipo="j12"]', { timeout: 4000 });
+  revisa('[jugador 12] la situación abre en ventana con cerrar', await p.isVisible('#famMision.modal-backdrop .ventana-cerrar') && /Situación 1 de 7/.test(await p.textContent('.fam-mision-num')));
+  await p.click('[data-op="1"]');
+  revisa('[jugador 12] acertar explica por qué y liga a la regla', /Eso es Tanner/.test(await p.textContent('.fam-j12-porque')) && await p.getAttribute('.fam-j12-porque a', 'href') === '/centro-tanner/p/arbitros-y-rivales');
+  await p.waitForTimeout(250);
+  if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-j12.png') });
+  await p.click('[data-j="sigue"]');
+  await p.click('[data-op="0"]');
+  revisa('[jugador 12] fallar no castiga: marca la correcta y explica', /respuesta Tanner/.test(await p.textContent('.fam-j12-porque')) && (await p.$$('.fam-j12-op.bien')).length === 1);
+  for (let k = 2; k < 7; k++) { await p.click('[data-j="sigue"]'); await p.click('[data-op="1"]'); }
+  await p.click('[data-j="sigue"]');
+  await p.waitForSelector('.fam-victoria', { timeout: 3000 }).catch(() => {});
+  const marca = await p.textContent('.fam-victoria').catch(() => '');
+  revisa('[jugador 12] resultado con título', /Jugador 12 en forma|Jugador 12 de élite|pretemporada/.test(marca), marca.slice(0, 80));
+  await p.click('.fam-victoria [data-j="cerrar"]');
+  await p.waitForFunction(() => !document.getElementById('famMision'), null, { timeout: 3000 }).catch(() => {});
+  revisa('[jugador 12] queda su marca en la Guía', /Tu marca: \d de 7/.test(await p.textContent('.fam-j12')) && !(await p.evaluate(() => document.body.classList.contains('fam-sin-scroll'))));
+  /* Un lugar para la beca (10/12/2026): Cuenta › Beca */
+  await p.click('.fam-nav-item[data-tab="cuenta"]');
+  await p.click('[data-cuenta="becas"]');
+  await p.waitForSelector('#famBecas', { timeout: 4000 }).catch(() => {});
+  revisa('[beca] Cuenta › Beca: modalidad, pagas $975 al mes y 1 de 3 avisos', /Beca Académica/.test(await p.textContent('#famBecas')) && /Pagas\s*\$975\.00\s*al mes/.test(await p.textContent('#famBecas')) && !/25%/.test(await p.textContent('#famBecas')) && /1 de 3 avisos/.test(await p.textContent('#famBecas')) && /Asistencia/.test(await p.textContent('.fam-beca-avisos')));
+  await p.click('[data-cuenta="tramites"]');
+  await p.waitForSelector('[data-cuenta="tramites"][aria-selected="true"]', { timeout: 4000 }).catch(() => {});
+  revisa('[un lugar] Trámites ya no trae la beca', !(await p.$('#famBecas')));
+  revisa('[beca] cabe a 390px', await cabe(p));
+  if (process.env.QA_CAPTURA) { await p.click('[data-cuenta="becas"]'); await p.waitForSelector('#famBecas'); await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-beca.png'), fullPage: true }); }
+  /* Tienda con vitrina y una sola puerta (09/12/2026) */
+  await p.click('.fam-nav-item[data-tab="tienda"]');
+  await p.waitForSelector('.fam-vit-foto.con-foto', { timeout: 5000 }).catch(() => {});
+  revisa('[tienda] la vitrina enseña las fotos reales de la tienda', (await p.$$('.fam-vit-foto.con-foto')).length === 4);
+  revisa('[tienda] una sola puerta a la tienda oficial', (await p.$$('[data-tienda-oficial]')).length === 1 && await p.getAttribute('[data-tienda-oficial]', 'href') === '/tienda');
+  revisa('[tienda] cabe a 390px', await cabe(p));
+  if (process.env.QA_CAPTURA) { await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-tienda.png') }); }
+  /* Calendario en mes y gafete como pase (09/12/2026) */
+  await p.click('.fam-nav-item[data-tab="club"]');
+  await p.click('[data-club="calendario"]');
+  await p.waitForSelector('.fam-cal-grid', { timeout: 5000 }).catch(() => {});
+  revisa('[calendario] se ve el mes en cuadrícula, como el del staff', (await p.$$('.fam-cal-grid .fam-cal-dia:not(.blank)')).length >= 28 && (await p.$$('.fam-cal-sem')).length === 7);
+  revisa('[calendario] el día con entrenamiento enseña su hora', (await p.$$('.fam-cal-chip')).length >= 1);
+  revisa('[calendario] los cumpleaños salen con su pastel', (await p.$$('.fam-cal-grid .fam-cal-pastel')).length >= 1);
+  await p.click('.fam-cal-dia:has(.fam-cal-chip)');
+  revisa('[calendario] tocar el día enseña su agenda con el Reto', /Entrenamiento T10/.test(await p.textContent('.fam-cal-agenda')) && /Reto de la semana: 1V1/.test(await p.textContent('.fam-cal-agenda')));
+  if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-calendario.png'), fullPage: true });
+  await p.click('.fam-cal-filtro');
+  revisa('[calendario] el interruptor quita los cumpleaños y se recuerda', (await p.$$('.fam-cal-grid .fam-cal-pastel')).length === 0 && await p.evaluate(() => localStorage.getItem('tc-familias-cumples')) === 'no');
+  await p.click('.fam-cal-filtro');
+  const mes = await p.textContent('.fam-cal-cab h2');
+  await p.click('[data-mes="1"]');
+  await p.waitForFunction(m => document.querySelector('.fam-cal-cab h2')?.textContent !== m, mes, { timeout: 4000 }).catch(() => {});
+  revisa('[calendario] cambia de mes y pide sólo ese mes', (await p.textContent('.fam-cal-cab h2')) !== mes && (await llamadas(p, 'v2_portal_calendar')).some(x => new Date(x.from_at).getDate() === 1));
+  revisa('[calendario] cabe a 390px', await cabe(p));
+  await p.click('[data-club="gafete"]');
+  await p.waitForSelector('.fam-pase', { timeout: 5000 }).catch(() => {});
+  const pases = await p.$$eval('.fam-pase', x => x.map(e => e.dataset.estado));
+  revisa('[gafete] pases vigentes primero, el cancelado va a "anteriores"', JSON.stringify(pases) === '["vigente","por_pagar"]' && /OLD111/.test(await p.textContent('.fam-pase-viejos')), JSON.stringify(pases));
+  revisa('[gafete] el pase trae placas, auto y QR', /ABC189189/.test(await p.textContent('.fam-pase[data-estado="vigente"] .fam-pase-placa')) && /Honda/.test(await p.textContent('.fam-pase[data-estado="vigente"]')) && await p.isVisible('.fam-pase[data-estado="vigente"] .fam-pase-qr svg'));
+  revisa('[gafete] el QR lleva a la verificación pública', String(await p.getAttribute('.fam-pase[data-estado="vigente"] .fam-pase-acciones a', 'href')).endsWith('/gafete/#TokenDePrueba1234567890'));
+  revisa('[gafete] si falta pagar lo dice, lleva a pagar y no enseña QR', /Por pagar/.test(await p.textContent('.fam-pase[data-estado="por_pagar"]')) && await p.isVisible('.fam-pase[data-estado="por_pagar"] [data-pase-pagar]') && !(await p.$('.fam-pase[data-estado="por_pagar"] .fam-pase-qr')) && !(await p.$('.fam-pase[data-estado="por_pagar"] [data-pase-bajar]')));
+  revisa('[gafete] "Solicitar otro gafete" está a un toque', /Solicitar otro gafete/.test(await p.textContent('#famPedirGafete summary')));
+  revisa('[gafete] cabe a 390px', await cabe(p));
+  if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-gafete.png'), fullPage: true });
+  const [bajada] = await Promise.all([p.waitForEvent('download', { timeout: 12000 }).catch(() => null), p.click('[data-pase-bajar="g1"]')]);
+  revisa('[gafete] "Guardar pase" descarga la imagen del pase', !!bajada && /^gafete-ABC189189\.png$/.test(bajada.suggestedFilename()));
+  if (bajada && process.env.QA_CAPTURA) await bajada.saveAs(process.env.QA_CAPTURA.replace(/\.png$/, '-gafete-descarga.png'));
+  await p.close();
+}
+
+{ // Leer con el niño (08/12/2026): el Código del Jugador va al final y se lee juntos
+  const p = await abre('/v2/familias/index.html', { conSesion: true, debe: true, juntos: true });
+  await p.waitForSelector('.fam-temporada', { timeout: 8000 });
+  const pend = await p.$$eval('.fam-pend', b => b.map(x => x.dataset.tipo));
+  revisa('[juntos] en Inicio no se repite: va dentro de "Completar ahora · 3 pasos"', JSON.stringify(pend) === '["pago"]' && /Completar ahora · 3 pasos/.test(await p.textContent('[data-jugar]')), JSON.stringify(pend));
+  await p.click('[data-jugar]');
+  await p.waitForSelector('#famMision .fam-mision-cuerpo', { timeout: 4000 });
+  await p.click('[data-m="firmar"]');
+  await p.waitForSelector('.fam-mision-cuerpo[data-tipo="fotos"]', { timeout: 4000 });
+  await p.click('[data-m="fotos-si"]');
+  await p.waitForSelector('.fam-mision-nino', { timeout: 4000 }).catch(() => {});
+  revisa('[juntos] es el último paso de papeles', /Para leer con Jorge/.test(await p.textContent('.fam-mision-kicker')) && /Paso 3 de 3/.test(await p.textContent('.fam-mision-num')));
+  revisa('[juntos] la versión para el niño en grande y el código completo plegado', /Soy Tanner/.test(await p.textContent('.fam-mision-nino')) && !(await p.isVisible('.fam-mision-completo .fam-mision-texto')));
+  revisa('[juntos] botones: "La leímos juntos" y "en otro momento"', /La leímos juntos/.test(await p.textContent('[data-m="firmar"]')) && /Leerla con Jorge en otro momento/.test(await p.textContent('.fam-mision-cuerpo [data-m="saltar"]')));
+  revisa('[juntos] cabe a 390px', await cabe(p));
+  if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-juntos.png') });
+  await p.click('.fam-mision-cuerpo [data-m="saltar"]');
+  await p.waitForSelector('.fam-victoria', { timeout: 5000 }).catch(() => {});
+  revisa('[juntos] "en otro momento" no firma y termina (sin pago)', !(await llamadas(p, 'v2_portal_accept_consent')).some(x => x.code === 'codigo_jugador') && await p.isVisible('.fam-victoria'));
+  await p.click('.fam-victoria .fam-mision-btn');
+  await p.waitForFunction(() => !document.getElementById('famMision'), null, { timeout: 4000 }).catch(() => {});
+  await p.waitForSelector('[data-jugar]', { timeout: 4000 }).catch(() => {});
+  revisa('[juntos] se queda pendiente: "Completar ahora · 1 paso"', /Completar ahora · 1 paso/.test(await p.textContent('[data-jugar]').catch(() => '')));
+  await p.click('[data-jugar]');
+  await p.waitForSelector('.fam-mision-nino', { timeout: 4000 }).catch(() => {});
+  await p.click('[data-m="firmar"]');
+  await p.waitForSelector('.fam-victoria', { timeout: 5000 }).catch(() => {});
+  revisa('[juntos] "La leímos juntos" la acepta', (await llamadas(p, 'v2_portal_accept_consent')).some(x => x.code === 'codigo_jugador'));
   await p.close();
 }
 
 { // Al día: sin pendientes lo dice
   const p = await abre('/v2/familias/index.html', { conSesion: true });
   await p.waitForSelector('.fam-pendientes', { timeout: 8000 });
-  revisa('[inicio] el saludo es el título y el club va una sola vez', /Adriana/.test(await p.textContent('.fam-inicio-hero h1')) && /Tannery City FC/.test(await p.textContent('.fam-inicio-hero p')));
+  revisa('[inicio] el saludo es el título y el club va una sola vez', /Adriana/.test(await p.textContent('.fam-inicio-hero h1')) && !(await p.$('.fam-inicio-hero p')));
   revisa('[inicio] sin pendientes dice "Todo al día"', /Todo al día/.test(await p.textContent('.fam-pendientes')) && (await p.locator('.fam-pend').count()) === 0);
   await p.close();
+}
+
+{ // Gafete: la página pública que abre el QR (09/12/2026, h117)
+  const p = await abre('/v2/gafete/index.html#TokenDePrueba1234567890', {});
+  await p.waitForSelector('.cr-sello', { timeout: 6000 }).catch(() => {});
+  const txt = await p.textContent('#crCard').catch(() => '');
+  revisa('[gafete público] vigente: "Puede entrar" con placas, folio y temporada', /Puede entrar/.test(txt) && /ABC189189/.test(txt) && /TC002/.test(txt) && /2026/.test(txt), txt);
+  revisa('[gafete público] no enseña nombre del niño ni dinero', !/Jorge|Sánchez|\$/.test(txt));
+  revisa('[gafete público] pidió la verificación con el código del QR', (await llamadas(p, 'v2_public_gafete'))[0]?.token === 'TokenDePrueba1234567890');
+  revisa('[gafete público] cabe a 390px', await cabe(p));
+  if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-gafete-publico.png') });
+  await p.close();
+  const q = await abre('/v2/gafete/index.html#OtroTokenDePrueba12345', {});
+  await q.waitForSelector('.cr-sello', { timeout: 6000 }).catch(() => {});
+  revisa('[gafete público] sin pagar dice "No disponible" sin decir por qué', /No disponible/.test(await q.textContent('#crCard')) && !/pag/i.test(await q.textContent('.cr-sello')));
+  await q.close();
+  const r = await abre('/v2/gafete/index.html#corto', {});
+  await r.waitForSelector('.cr-sello', { timeout: 6000 }).catch(() => {});
+  revisa('[gafete público] código inválido: "no válido" sin preguntar al servidor', /no válido/.test(await r.textContent('#crCard')) && (await llamadas(r, 'v2_public_gafete')).length === 0);
+  await r.close();
 }
 
 await nav.close(); srv.close();

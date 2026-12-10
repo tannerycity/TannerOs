@@ -219,3 +219,19 @@
 .ic-dia.vacio .ic-num{background:transparent;padding:0}
 .ic-dia.vacio .ic-num b{font-size:22px;color:var(--muted)}
 .ic-dia-mas{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:0;background:#eef2f1;color:var(--ic-red);font-size:22px;line-height:1;cursor:pointer}
+/* Retos (h118): qué entrena cada categoría, semana por semana. */
+#view[data-vista="retos"] .ic-month,#view[data-vista="retos"] .ic-day,#view[data-vista="retos"] .ic-lista-mes{display:none}
+#view:not([data-vista="retos"]) .ic-retos-mes{display:none}
+.ic-retos-mes{display:grid;gap:12px}
+.ic-retos-filtro{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.ic-retos-filtro button{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.ic-retos-filtro button[aria-pressed="true"]{background:#0b3d5c;color:#fff;border-color:#0b3d5c}
+.ic-retos-semana{background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px}
+.ic-retos-semana h3{margin:0 0 10px;font-size:16px}
+.ic-reto-fila{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.ic-reto-fila:first-of-type{border-top:0}
+.ic-reto-cat{min-width:46px;text-align:center;padding:6px 8px;border-radius:10px;background:var(--rc);color:var(--rt,#fff);font-weight:800;font-size:13px}
+.ic-reto-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ic-reto-txt b{font-size:15px}
+.ic-reto-txt small{font-size:13px;color:#4f6469}
+.ic-reto-ciclo{font-size:12px;font-weight:700;color:#4f6469;white-space:nowrap}

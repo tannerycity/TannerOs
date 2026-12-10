@@ -1,6 +1,7 @@
 /* El motor de recomendación y las reglas de "lista" de Formación. */
 import fs from 'node:fs';
-import { recomienda, bloquesDeSesion, nivelObjetivo, faltaParaLista, resumenSemana, pasosDeSemana, filtraAlbum, pasosDelFormador, colorDeMundo, recomiendaConPorque, verMas, semanaEnDias, fechaLocal, siguienteReto, planDelMes } from '../v2/formacion/motor.js';
+import { recomienda, bloquesDeSesion, nivelObjetivo, faltaParaLista, resumenSemana, pasosDeSemana, filtraAlbum, pasosDelFormador, colorDeMundo, recomiendaConPorque, verMas, semanaEnDias, fechaLocal, siguienteReto, planDelMes, propuestaDeCategoria, armaSemana, cuentaRegresiva } from '../v2/formacion/motor.js';
+import { cicloDe, revisaReto, sugiereReto, CICLO } from '../v2/formacion/motor.js';
 
 let fallos = 0, corridas = 0;
 const revisa = (n, ok, d) => { corridas++; if (!ok) { fallos++; console.error(` - ${n}${d ? `\n   ${d}` : ''}`); } };
@@ -125,6 +126,60 @@ revisa('"3 sesiones · 2 listas · 1 pendiente"', JSON.stringify(resumenSemana([
   revisa('mes: lo vacío sigue la secuencia desde la semana anterior', mes[1].primary === 'jugar_juntos' && mes[1].propuesta && !mes[1].publicada);
   revisa('mes: un borrador se respeta pero no cuenta como publicado', mes[2].primary === 'balon' && !mes[2].publicada && !mes[2].propuesta);
   revisa('mes: y la que sigue parte del borrador', mes[3].primary === '1v1');
+}
+// h117 · Formación en dos toques: la app propone, la persona confirma.
+{
+  const R = ['balon', '1v1', 'jugar_juntos'];
+  const c = code => ({ balon: 'Que controlen', '1v1': 'Que encaren', jugar_juntos: 'Que se ayuden' })[code];
+  const p = propuestaDeCategoria({ codes: R, previo: '1v1', conducta: c });
+  revisa('propuesta: el Reto que sigue al de la semana pasada, con su conducta', p.primary === 'jugar_juntos' && p.behavior === 'Que se ayuden' && p.propuesta === true, JSON.stringify(p));
+  revisa('propuesta: sin historia empieza por el primero; sin catálogo no inventa', propuestaDeCategoria({ codes: R, conducta: c }).primary === 'balon' && propuestaDeCategoria({ codes: [] }) === null);
+
+  const w = { primary: '1v1', secondary: null, behavior: 'Que encaren' };
+  const S = (id, ini, fin, plan = null, extra = {}) => ({ sessionId: id, categoryId: 'c10', stage: 't10', startsAt: ini, endsAt: fin, plan, week: w, ...extra });
+  const ses = [
+    S('a', '2026-12-15T01:00:00Z', '2026-12-15T02:00:00Z'),
+    S('b', '2026-12-17T01:00:00Z', '2026-12-17T02:00:00Z', { status: 'draft', items: [{ block: 'tarea', taskId: 't12' }] }),
+    S('c', '2026-12-19T15:00:00Z', '2026-12-19T16:30:00Z'),
+    S('d', '2026-12-16T01:00:00Z', '2026-12-16T02:00:00Z', { status: 'ready', items: [{ block: 'tarea', taskId: 't05' }] }),
+    S('e', '2026-12-18T01:00:00Z', '2026-12-18T02:00:00Z', null, { week: null })
+  ];
+  const a = armaSemana({ sesiones: ses, tareas });
+  revisa('armada: no toca la que ya está lista', !a.d && Object.keys(a).sort().join() === 'a,b,c,e', Object.keys(a).join());
+  revisa('armada: cada sesión trae calentar, su jugada del Reto y jugar', a.a.items.map(i => i.block).join() === 'calentar,tarea,jugar' && tareas.find(t => t.id === a.a.items[1].taskId)?.primary === '1v1' && a.a.lista, JSON.stringify(a.a));
+  revisa('armada: lo que el Formador ya eligió se respeta', a.b.items[1].taskId === 't12' && a.b.items[1].propuesta === false);
+  revisa('armada: 90 min trae dos jugadas y la segunda sube', a.c.items.length === 4 && ['con_decision', 'en_juego'].includes(tareas.find(t => t.id === a.c.items[2].taskId)?.level), JSON.stringify(a.c.items));
+  revisa('armada: no repite jugada en la semana mientras haya otras', new Set([a.a.items[1].taskId, a.c.items[1].taskId, a.c.items[2].taskId, 't05', 't12']).size === 5);
+  revisa('armada: sin Reto ni objetivo no se puede confirmar y dice qué falta', a.e.lista === false && /Reto/.test(a.e.falta.join()), JSON.stringify(a.e));
+  revisa('armada: mismas entradas, misma salida', JSON.stringify(a) === JSON.stringify(armaSemana({ sesiones: ses, tareas })));
+  const baby = armaSemana({ sesiones: [{ sessionId: 'x', categoryId: 'cb', stage: 'baby_3_4', startsAt: '2026-12-15T01:00:00Z', endsAt: '2026-12-15T02:00:00Z', week: { primary: 'movimiento' } }], tareas }).x;
+  revisa('armada: Baby con su llegada, un juego del Banco Baby y partiditos', baby.items.map(i => i.block).join() === 'llegada,tarea,jugar' && tareas.find(t => t.id === baby.items[1].taskId)?.bank === 'baby');
+
+  const t0 = Date.parse('2026-12-09T12:00:00Z');
+  revisa('cuenta regresiva: días, horas, minutos y vencido', cuentaRegresiva('2026-12-13T12:00:00Z', t0).texto === 'Faltan 4 días' && cuentaRegresiva('2026-12-10T13:00:00Z', t0).texto === 'Falta 1 día'
+    && cuentaRegresiva('2026-12-09T17:30:00Z', t0).texto === '¡Faltan 5 h!' && cuentaRegresiva('2026-12-09T17:30:00Z', t0).urgente && cuentaRegresiva('2026-12-09T12:40:00Z', t0).texto === '¡Faltan 40 min!'
+    && cuentaRegresiva('2026-12-09T11:00:00Z', t0).vencido);
+}
+// h118 · Ciclo de 12 semanas: 9 Retos, máximo 2 seguidas y 3 veces por ciclo.
+{
+  const R9 = ['balon', '1v1', 'jugar_juntos', 'cancha', 'ventaja', 'avanzar', 'gol', 'defender', 'reaccionar'];
+  const wk = n => new Date(Date.UTC(2026, 0, 5 + 7 * n)).toISOString().slice(0, 10);
+  const de = arr => arr.map((p, i) => ({ weekStart: wk(i), primary: p }));
+  let h = [];
+  for (let n = 0; n < 12; n++) h.push({ weekStart: wk(n), primary: sugiereReto(R9, h, wk(n)) });
+  const doce = h.map(x => x.primary);
+  revisa('[ciclo] 12 semanas sin tocar nada: los 9 Retos, ninguno más de 3 veces ni 3 seguidas',
+    R9.every(c => doce.includes(c)) && R9.every(c => doce.filter(x => x === c).length <= CICLO.maxVeces) && doce.every((c, i) => !(c === doce[i - 1] && c === doce[i - 2])), doce.join(','));
+  revisa('[ciclo] 3 semanas seguidas, no', /3 semanas seguidas/.test(revisaReto(R9, de(['gol', 'gol']), wk(2), 'gol')));
+  revisa('[ciclo] 2 seguidas, sí', revisaReto(R9, de(['gol']), wk(1), 'gol') === '');
+  revisa('[ciclo] también cuenta lo que ya está planeado después', /3 semanas seguidas/.test(revisaReto(R9, [{ weekStart: wk(0), primary: 'gol' }, { weekStart: wk(2), primary: 'gol' }], wk(1), 'gol')));
+  revisa('[ciclo] la cuarta vez en el ciclo, no', /Ya va 3 veces/.test(revisaReto(R9, de(['gol', 'balon', 'gol', 'cancha', 'gol']), wk(5), 'gol')));
+  revisa('[ciclo] si repetir deja sin semanas para ver los 9, no', /Faltan .* por ver/.test(revisaReto(R9, de(['balon', 'balon', '1v1', '1v1', 'cancha', 'cancha']), wk(6), 'gol') + revisaReto(R9, de(['balon', 'balon', '1v1', '1v1', 'cancha', 'cancha']), wk(6), 'balon')));
+  revisa('[ciclo] la semana 13 empieza ciclo nuevo: Balón se puede otra vez', cicloDe(de(doce), wk(12)).numero === 2 && revisaReto(R9, de(doce), wk(12), 'balon') === '');
+  revisa('[ciclo] «Todavía no» repite el Reto', sugiereReto(R9, de(['gol']), wk(1), { repetir: true }) === 'gol');
+  revisa('[ciclo] pero nunca a la tercera', sugiereReto(R9, de(['gol', 'gol']), wk(2), { repetir: true }) === 'defender');
+  revisa('[ciclo] Baby: 4 mundos, 3 veces cada uno llenan las 12', (() => { const M = ['movimiento', 'balon', 'juego', 'convivencia']; const b = []; for (let n = 0; n < 12; n++) b.push({ weekStart: wk(n), primary: sugiereReto(M, b, wk(n)) }); return M.every(c => b.filter(x => x.primary === c).length === 3); })());
+  revisa('[ciclo] con menos Retos activos el ciclo no se traba', (() => { const C = ['a', 'b']; const b = []; for (let n = 0; n < 12; n++) b.push({ weekStart: wk(n), primary: sugiereReto(C, b, wk(n)) }); return b.every(x => x.primary); })());
 }
 console.log(fallos ? `Motor de Formación FAILED · ${fallos} de ${corridas}` : `Motor de Formación OK · ${corridas} revisiones: 3 recomendaciones, escalera, Baby aparte y reglas de lista`);
 process.exit(fallos ? 1 : 0);

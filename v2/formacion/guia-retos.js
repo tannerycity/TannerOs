@@ -174,6 +174,32 @@ export const GUIA_BABY = {
 
 export const LEMA_RETOS = 'Primero lo entiende el niño. Después lo nombra el adulto.';
 
+/* "Qué queremos ver en la cancha", ya escrito (h117, 09/12/2026): la Semana
+   Tanner llega propuesta con esta frase y Dirección la acepta o la cambia.
+   La misma lista va en attrs.conducta del catálogo (migración h117, la usa el
+   piloto automático); scripts/qa-guia-retos.mjs revisa que digan lo mismo. */
+export const CONDUCTA_SUGERIDA = {
+  reto: {
+    balon: 'Que lleven, paren y pasen la pelota con control',
+    '1v1': 'Que se atrevan a encarar',
+    jugar_juntos: 'Que ofrezcan ayuda y busquen al compañero libre',
+    cancha: 'Que encuentren espacios y se muevan para participar',
+    ventaja: 'Que vean y aprovechen cuando la jugada está a su favor',
+    avanzar: 'Que superen rivales o líneas y se acerquen al gol',
+    gol: 'Que busquen el remate y sigan los rebotes',
+    defender: 'Que dificulten el avance y recuperen la pelota',
+    reaccionar: 'Que cambien de atacar a defender sin quedarse parados'
+  },
+  mundo_baby: {
+    movimiento: 'Que corran, frenen y cambien de dirección jugando',
+    balon: 'Que lleven su pelota cerca y la hagan ir donde quieren',
+    juego: 'Que jueguen y se diviertan compartiendo la pelota',
+    convivencia: 'Que esperen su turno y animen a sus compañeros'
+  }
+};
+// La del catálogo del club manda; si no trae, la oficial.
+export const conductaDe = concepto => !concepto ? '' : String(concepto.attrs?.conducta || CONDUCTA_SUGERIDA[concepto.kind]?.[concepto.code] || '');
+
 const textos = v => (Array.isArray(v) ? v : []).map(String).filter(x => x.trim());
 
 /* La guía de un concepto del catálogo: la base oficial y, encima, lo que

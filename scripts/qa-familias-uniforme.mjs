@@ -12,11 +12,12 @@ const RAIZ = path.resolve(new URL('..', import.meta.url).pathname);
 // Los módulos del navegador importan con rutas absolutas del sitio (/v2/...).
 register('data:text/javascript,' + encodeURIComponent(`
   export async function resolve(s, c, n) {
-    if (s.startsWith('/v2/')) return n(${JSON.stringify(pathToFileURL(RAIZ).href)} + s, c);
+    if (s.startsWith('/v2/') || s.startsWith('/pedido/')) return n(${JSON.stringify(pathToFileURL(RAIZ).href)} + s, c);
     return n(s, c);
   }`));
 const U = await import('/v2/familias/uniforme.js');
 const T = await import('/v2/tienda.js');
+const C = await import('/pedido/carrito.js');
 
 let corridas = 0, fallos = 0;
 const revisa = (n, ok, d = '') => { corridas++; if (!ok) { fallos++; console.error(` - ${n}${d ? ` :: ${d}` : ''}`); } };
@@ -98,6 +99,9 @@ const deja = JSON.parse(U.carritoParaTienda(previo, [r.linea], ahora));
 revisa('se deja con la forma que la tienda restaura (v1)', deja.v === 1 && deja.at === ahora);
 revisa('se SUMA a lo que ya estaba en la tienda', Object.keys(deja.lineas).length === 2 && deja.lineas['x|y']);
 revisa('con la llave que la tienda usa para ese kit', !!deja.lineas[T.llaveDeCarrito(r.linea)]);
+// La prueba que importa: la tienda, al abrir, se queda con el kit.
+const restaurado = C.restauraCarrito(U.carritoParaTienda(previo, [r.linea], Date.now()), { products: productos, bundles: [kit] }, Date.now());
+revisa('la tienda, al abrir, restaura el kit (pedido/carrito.js)', Object.values(restaurado).some(l => l.kind === 'bundle' && l.bundleId === 'kit-duo'), JSON.stringify(Object.keys(restaurado)));
 const viejo = JSON.stringify({ v: 1, at: ahora - 20 * 86400e3, lineas: { a: { kind: 'product' } } });
 revisa('un carrito de hace 3 semanas no se arrastra', Object.keys(JSON.parse(U.carritoParaTienda(viejo, [r.linea], ahora)).lineas).length === 1);
 revisa('lo guardado roto no truena', Object.keys(JSON.parse(U.carritoParaTienda('{roto', [r.linea], ahora)).lineas).length === 1);

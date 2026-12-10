@@ -78,7 +78,7 @@ async function abre(ruta, opts = {}) {
         { date: '2026-10-05', by: 'Christian', scores: { tecnica: 3, valores: 5, intensidad: 2, mentalidad: 4, inteligencia: 3 } },
         { date: '2026-07-07', by: 'Michel', scores: { tecnica: 8, valores: 8, intensidad: 3, mentalidad: 7, inteligencia: 8 }, sports_objective: 'Mejorar su técnica individual' }] : [] }),
       // Expediente (08/12/2026): tiempo en el club, beca y sus avisos.
-      v2_portal_expediente: () => ({ joined_at: '2025-03-10', beca: opts.debe ? { type: 'scholarship_partial', modality: 'academica', percentage: 25, since: '2026-08-01', until: '2027-01-31', max_warnings: 3, warnings: [{ cause: 'ausentismo', at: '2026-11-03T12:00:00Z' }] } : null })
+      v2_portal_expediente: () => ({ joined_at: '2025-03-10', beca: opts.debe ? { type: 'scholarship_partial', modality: 'academica', percentage: 25, monthly: 975, since: '2026-08-01', until: '2027-01-31', max_warnings: 3, warnings: [{ cause: 'ausentismo', at: '2026-11-03T12:00:00Z' }] } : null })
     };
     const sesion = () => sessionStorage.getItem('__sesion') ? { user: { id: 'u9', app_metadata: {} } } : (opts.staff ? { user: { id: 'u1' } } : null);
     window.__fakeSupabase = {
@@ -239,7 +239,7 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   revisa('[inicio] abre en Inicio y saluda a la tutora', await p.getAttribute('.fam-nav-item[data-tab="inicio"]', 'aria-current') === 'page' && /Adriana/.test(await p.textContent('.fam-inicio-hero')));
   revisa('[inicio] la ficha de su hijo con categoría y número', /Jorge/.test(await p.textContent('.fam-ficha')) && /T10 · #9/.test(await p.textContent('.fam-ficha')));
   const pend = await p.$$eval('.fam-pend', b => b.map(x => x.dataset.tipo));
-  revisa('[inicio] pendientes en orden: pagar, firmar, fotos', JSON.stringify(pend) === '["pago","firma","fotos"]', JSON.stringify(pend));
+  revisa('[un lugar] Pendientes sólo cobra: los trámites viven en "Completar ahora"', JSON.stringify(pend) === '["pago"]' && /Completar ahora · 2 pasos/.test(await p.textContent('[data-jugar]')), JSON.stringify(pend));
   revisa('[inicio] el pago dice cuánto', /\$1,250\.00/.test(await p.textContent('.fam-pend[data-tipo="pago"]')));
   revisa('[inicio] lo próximo: mañana, con lugar', /Mañana/.test(await p.textContent('.fam-prox')) && /Cancha 1/.test(await p.textContent('.fam-prox')));
   revisa('[avisos] el nuevo se marca y dice su categoría', /Nuevo/.test(await p.textContent('.fam-aviso-item.nuevo')) && /Para T10/.test(await p.textContent('.fam-aviso-item.nuevo')));
@@ -252,14 +252,6 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   const pagoInicio = await p.$$eval('.fam-pend[data-tipo="pago"] button, .fam-pend[data-tipo="pago"] a', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
   if (process.env.QA_CAPTURA) await p.locator('.fam-pend[data-tipo="pago"]').screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-inicio-pago.png') });
   revisa('[un lugar] en Inicio el pago es UN botón "Pagar", sin CLABE ni comprobante', JSON.stringify(pagoInicio) === '["Pagar $1,250.00"]', JSON.stringify(pagoInicio));
-  revisa('[un toque] las fotos: Sí y No a la misma altura, en Inicio', (await p.$$('.fam-pend[data-tipo="fotos"] [data-inicio-imagen]')).length === 2 && /no afecta su inscripción/.test(await p.textContent('.fam-pend[data-tipo="fotos"]')));
-  await p.click('.fam-pend[data-tipo="fotos"] [data-inicio-imagen="no"]');
-  await p.waitForFunction(() => !document.querySelector('.fam-pend[data-tipo="fotos"]'), null, { timeout: 4000 }).catch(() => {});
-  revisa('[un toque] decir que no se guarda y el pendiente se va', JSON.stringify(await llamadas(p, 'v2_portal_decide_image_consent')) === JSON.stringify([{ player_id: 'p1', authorize: false }]) && !(await p.$('.fam-pend[data-tipo="fotos"]')));
-  revisa('[un toque] el texto del reglamento se puede leer ahí mismo', /Leer Reglamento del club/.test(await p.textContent('.fam-pend[data-tipo="firma"]')));
-  await p.click('[data-inicio-firma]');
-  await p.waitForFunction(() => !document.querySelector('.fam-pend[data-tipo="firma"]'), null, { timeout: 4000 }).catch(() => {});
-  revisa('[un toque] firmar es un toque y el pendiente se va', JSON.stringify(await llamadas(p, 'v2_portal_accept_consent')) === JSON.stringify([{ player_id: 'p1', code: 'reglamento' }]) && !(await p.$('.fam-pend[data-tipo="firma"]')));
   revisa('[un toque] cabe a 390px', await cabe(p));
   await p.click('.fam-pend[data-tipo="pago"] [data-ir-pagar]');
   await p.waitForSelector('#famSaldo', { timeout: 4000 }).catch(() => {});
@@ -396,7 +388,7 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   await p.click('.fam-nav-item[data-tab="cuenta"]');
   await p.click('[data-cuenta="becas"]');
   await p.waitForSelector('#famBecas', { timeout: 4000 }).catch(() => {});
-  revisa('[beca] Cuenta › Beca: modalidad, porcentaje y 1 de 3 avisos', /Beca Académica/.test(await p.textContent('#famBecas')) && /25%/.test(await p.textContent('#famBecas')) && /1 de 3 avisos/.test(await p.textContent('#famBecas')) && /Asistencia/.test(await p.textContent('.fam-beca-avisos')));
+  revisa('[beca] Cuenta › Beca: modalidad, pagas $975 al mes y 1 de 3 avisos', /Beca Académica/.test(await p.textContent('#famBecas')) && /Pagas\s*\$975\.00\s*al mes/.test(await p.textContent('#famBecas')) && !/25%/.test(await p.textContent('#famBecas')) && /1 de 3 avisos/.test(await p.textContent('#famBecas')) && /Asistencia/.test(await p.textContent('.fam-beca-avisos')));
   await p.click('[data-cuenta="tramites"]');
   await p.waitForSelector('[data-cuenta="tramites"][aria-selected="true"]', { timeout: 4000 }).catch(() => {});
   revisa('[un lugar] Trámites ya no trae la beca', !(await p.$('#famBecas')));
@@ -447,9 +439,7 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   const p = await abre('/v2/familias/index.html', { conSesion: true, debe: true, juntos: true });
   await p.waitForSelector('.fam-temporada', { timeout: 8000 });
   const pend = await p.$$eval('.fam-pend', b => b.map(x => x.dataset.tipo));
-  revisa('[juntos] en Inicio es su propia tarea, al final', pend.at(-1) === 'leer-juntos' && pend.includes('firma'), JSON.stringify(pend));
-  revisa('[juntos] la tarea dice con quién y trae la versión para el niño', /Leer con Jorge/.test(await p.textContent('.fam-pend[data-tipo="leer-juntos"]')) && /Soy Tanner/.test(await p.textContent('.fam-pend-nino')));
-  revisa('[juntos] "Leí y acepto" del reglamento no firma el código', await p.getAttribute('.fam-pend[data-tipo="firma"] [data-inicio-firma]', 'data-inicio-firma') === 'reglamento');
+  revisa('[juntos] en Inicio no se repite: va dentro de "Completar ahora · 3 pasos"', JSON.stringify(pend) === '["pago"]' && /Completar ahora · 3 pasos/.test(await p.textContent('[data-jugar]')), JSON.stringify(pend));
   await p.click('[data-jugar]');
   await p.waitForSelector('#famMision .fam-mision-cuerpo', { timeout: 4000 });
   await p.click('[data-m="firmar"]');
@@ -466,18 +456,20 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   revisa('[juntos] "en otro momento" no firma y termina (sin pago)', !(await llamadas(p, 'v2_portal_accept_consent')).some(x => x.code === 'codigo_jugador') && await p.isVisible('.fam-victoria'));
   await p.click('.fam-victoria .fam-mision-btn');
   await p.waitForFunction(() => !document.getElementById('famMision'), null, { timeout: 4000 }).catch(() => {});
-  await p.waitForSelector('.fam-pend[data-tipo="leer-juntos"]', { timeout: 4000 }).catch(() => {});
-  revisa('[juntos] se queda como tarea pendiente', await p.isVisible('.fam-pend[data-tipo="leer-juntos"]'));
-  await p.click('.fam-pend[data-tipo="leer-juntos"] [data-inicio-firma]');
-  await p.waitForFunction(() => !document.querySelector('.fam-pend[data-tipo="leer-juntos"]'), null, { timeout: 4000 }).catch(() => {});
-  revisa('[juntos] "La leímos juntos" desde Inicio la acepta y se va', (await llamadas(p, 'v2_portal_accept_consent')).some(x => x.code === 'codigo_jugador') && !(await p.$('.fam-pend[data-tipo="leer-juntos"]')));
+  await p.waitForSelector('[data-jugar]', { timeout: 4000 }).catch(() => {});
+  revisa('[juntos] se queda pendiente: "Completar ahora · 1 paso"', /Completar ahora · 1 paso/.test(await p.textContent('[data-jugar]').catch(() => '')));
+  await p.click('[data-jugar]');
+  await p.waitForSelector('.fam-mision-nino', { timeout: 4000 }).catch(() => {});
+  await p.click('[data-m="firmar"]');
+  await p.waitForSelector('.fam-victoria', { timeout: 5000 }).catch(() => {});
+  revisa('[juntos] "La leímos juntos" la acepta', (await llamadas(p, 'v2_portal_accept_consent')).some(x => x.code === 'codigo_jugador'));
   await p.close();
 }
 
 { // Al día: sin pendientes lo dice
   const p = await abre('/v2/familias/index.html', { conSesion: true });
   await p.waitForSelector('.fam-pendientes', { timeout: 8000 });
-  revisa('[inicio] el saludo es el título y el club va una sola vez', /Adriana/.test(await p.textContent('.fam-inicio-hero h1')) && /Tannery City FC/.test(await p.textContent('.fam-inicio-hero p')));
+  revisa('[inicio] el saludo es el título y el club va una sola vez', /Adriana/.test(await p.textContent('.fam-inicio-hero h1')) && !(await p.$('.fam-inicio-hero p')));
   revisa('[inicio] sin pendientes dice "Todo al día"', /Todo al día/.test(await p.textContent('.fam-pendientes')) && (await p.locator('.fam-pend').count()) === 0);
   await p.close();
 }

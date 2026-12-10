@@ -600,8 +600,8 @@ revisa('[un lugar] el botón de Inicio lleva a Cuenta › Pagos, al botón grand
 
 /* Liga directa (08/12/2026): el aviso al celular abre ?ir=fotos y cae en esa tarjeta. */
 await pagina.goto('http://127.0.0.1:4601/v2/familias/?ir=fotos&tanner=p1', { waitUntil: 'networkidle' });
-await pagina.waitForSelector('.fam-pend[data-tipo="fotos"].fam-resalta', { timeout: 6000 }).catch(() => {});
-revisa('[liga directa] ?ir=fotos abre Inicio y resalta la tarjeta de fotos', await pagina.getAttribute('.fam-nav-item[data-tab="inicio"]', 'aria-current') === 'page' && !!(await pagina.$('.fam-pend[data-tipo="fotos"].fam-resalta')));
+await pagina.waitForSelector('.fam-temporada.fam-resalta, .fam-pend[data-tipo="fotos"].fam-resalta', { timeout: 6000 }).catch(() => {});
+revisa('[liga directa] ?ir=fotos abre Inicio y resalta "Completar ahora"', await pagina.getAttribute('.fam-nav-item[data-tab="inicio"]', 'aria-current') === 'page' && !!(await pagina.$('.fam-temporada.fam-resalta, .fam-pend[data-tipo="fotos"].fam-resalta')));
 revisa('[liga directa] y limpia la liga para que no se repita', !/ir=/.test(pagina.url()), pagina.url());
 
 await navegador.close();

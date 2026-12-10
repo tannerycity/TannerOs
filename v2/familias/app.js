@@ -254,7 +254,7 @@ function enLineaBlock(info){
   return `<div class="fam-pago-linea">
     ${elegir}
     ${pedidos.map(x=>boton(`Pagar pedido ${esc(x.folio)} · ${money.format(Number(x.falta))}`,x.folio)).join('')}
-    <small class="fam-hint">Tarjeta de crédito o débito, OXXO o meses sin intereses con Mercado Pago. Se registra solo, sin mandar comprobante.</small>
+    <small class="fam-hint">Tarjeta, OXXO o meses sin intereses.</small>
   </div>`;
 }
 // El botón grande (h113): en el saldo, directo a Mercado Pago con todo lo que debe.
@@ -1506,22 +1506,26 @@ async function renderInicio(){
   const avisos=state.avisos||[];
   const ICO={pago:'wallet',firma:'pen',fotos:'camera',docs:'doc'};
   // El pago de varios hijos es una sola tarjeta: se cuenta una vez.
-  const nPend=pend.filter(x=>x.tipo!=='pago').length+(pend.some(x=>x.tipo==='pago')?1:0);
-  const pendHtml=pend.length
-    ? pendientesEnUnToque(pend,players,ICO)
-    : '<div class="fam-alldia"><span aria-hidden="true"></span><div><strong>Todo al día</strong><small>No tienes nada pendiente con el club. ¡Gracias!</small></div></div>';
+  /* Un lugar para cada cosa (10/12/2026): los trámites se hacen en
+     "Completar ahora" y Pendientes sólo dice cuánto pagar. Sin repetir. */
+  const nTramites=misionesDe(players,state.statements,state.paperwork).length;
+  const pendVer=nTramites?pend.filter(x=>x.tipo==='pago'):pend;
+  const nPend=pendVer.filter(x=>x.tipo!=='pago').length+(pendVer.some(x=>x.tipo==='pago')?1:0);
+  const pendHtml=pendVer.length
+    ? pendientesEnUnToque(pendVer,players,ICO)
+    : '<div class="fam-alldia"><span aria-hidden="true"></span><div><strong>Todo al día</strong><small>Nada pendiente. ¡Gracias!</small></div></div>';
+  const pendCard=(pendVer.length||!nTramites)?`<section class="fam-card fam-pendientes"><div class="fam-card-head"><h2>Pendientes</h2><span>${nPend?`${nPend} por hacer`:'al día'}</span></div>${pendHtml}</section>`:'';
   const avisosHtml=avisos.length
     ? avisos.slice(0,state.verTodosAvisos?30:3).map(a=>`<article class="fam-aviso-item${a.unread?' nuevo':''}"><header><strong>${esc(a.title)}</strong>${a.unread?'<span class="fam-nuevo">Nuevo</span>':''}</header>${a.body?`<p>${esc(a.body)}</p>`:''}<small>${esc([a.categoria&&`Para ${a.categoria}`,a.author,a.publishedAt&&new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(new Date(a.publishedAt)).replace('.','')].filter(Boolean).join(' · '))}</small></article>`).join('')
       +(avisos.length>3&&!state.verTodosAvisos?`<button type="button" class="fam-link fam-ver-todos" data-ver-avisos>Ver los ${avisos.length} avisos</button>`:'')
-    : '<p class="fam-muted fam-sin">Cuando el club publique un aviso, aquí lo ves (y en tu celular si activas los avisos).</p>';
+    : '<p class="fam-muted fam-sin">Sin avisos por ahora.</p>';
   body.innerHTML=`
     <section class="fam-inicio-hero">
-      <p>${esc(state.home?.organization?.name||'Tu club')}</p>
       <h1>${esc(saludo())}${tutor?`, ${esc(tutor)}`:''}</h1>
     </section>
     <section class="fam-fichas${players.length>1?' varias':''}" aria-label="${players.length>1?'Tus Tanners':'Tu Tanner'}">${players.map(fichaBlock).join('')}</section>
-    ${temporadaBlock(players)}
-    <section class="fam-card fam-pendientes"><div class="fam-card-head"><h2>Pendientes</h2><span>${nPend?`${nPend} por hacer`:'al día'}</span></div>${pendHtml}</section>
+    ${nTramites?temporadaBlock(players):''}
+    ${pendCard}
     <div id="famLive"></div>
     ${prox?`<section class="fam-card fam-prox"><div class="fam-card-head"><h2>Lo próximo</h2><button type="button" class="fam-link" data-ir-club>Ver calendario</button></div>
       <div class="fam-prox-ev"><span class="fam-prox-cuando">${esc(cuandoEs(prox.starts_at))}</span><strong>${esc(prox.title||'Entrenamiento')}</strong><small>${esc([prox.location,prox.category].filter(Boolean).join(' · '))}</small></div></section>`:''}
@@ -1579,7 +1583,7 @@ function pendientesEnUnToque(pend,players,ICO){
     if(x.tipo==='pago')return;
     const pid=esc(x.player);
     if(x.tipo==='fotos'){
-      out.push(`<article class="fam-pend" data-tipo="fotos">${fila(x,null,'<small>El club usa fotos de entrenamientos y partidos. Decir que no <b>no afecta su inscripción</b>.</small>')}
+      out.push(`<article class="fam-pend" data-tipo="fotos">${fila(x,null,'<small>Decir que no <b>no afecta su inscripción</b>.</small>')}
         <div class="fam-pend-acciones fam-pend-2"><button type="button" class="fam-accion" data-inicio-imagen="si" data-player="${pid}">Sí, puede salir</button><button type="button" class="fam-accion" data-inicio-imagen="no" data-player="${pid}">Prefiero que no</button></div></article>`);
     }else if(x.tipo==='firma'){
       const todos=((state.paperwork[x.player]||{}).consents||[]).filter(d=>d.code!=='uso_de_imagen'&&d.required&&(!d.accepted_at||d.outdated));
@@ -1639,7 +1643,7 @@ function llegaDeUnAviso(body){
   const el=!tipo?body.querySelector('#famAvisos')
     :body.querySelector(`.fam-pend[data-tipo="${tipo}"]:has([data-player="${CSS.escape(tanner)}"])`)||body.querySelector(`.fam-pend[data-tipo="${tipo}"]`);
   // Si ya se resolvió (pagó por otro lado), Inicio lo dice con "Todo al día".
-  const destino=el||body.querySelector('.fam-pendientes');
+  const destino=el||(tipo&&tipo!=='pago'&&body.querySelector('.fam-temporada'))||body.querySelector('.fam-pendientes');
   if(!destino)return;
   requestAnimationFrame(()=>{destino.scrollIntoView({behavior:'smooth',block:'center'});
     destino.classList.add('fam-resalta');setTimeout(()=>destino.classList.remove('fam-resalta'),1800);});
@@ -1960,14 +1964,16 @@ function becaBlock(p){
   if(!e)return '';
   const b=e.beca;
   if(!b)return '';
-  const cuanto=b.percentage?`${Number(b.percentage)}%`:b.amount?money.format(Number(b.amount)):'Activa';
+  const mes=b.monthly??e.monthly;
+  const grande=mes!=null?money.format(Number(mes)):b.percentage?`${Number(b.percentage)}%`:b.amount?money.format(Number(b.amount)):'Activa';
   const avisos=b.warnings||[],max=Number(b.max_warnings||3);
   const puntos=Array.from({length:max},(_,k)=>`<i class="${k<avisos.length?'lleno':''}"></i>`).join('');
   const lista=avisos.length?`<ul class="fam-beca-avisos">${avisos.map(a=>`<li><span>${esc(CAUSA_AVISO[a.cause]||'Aviso')}</span><small>${esc(fmtDate(String(a.at).slice(0,10)))}</small></li>`).join('')}</ul>`:'';
   return `<section class="fam-card fam-beca" id="famBecas"><div class="fam-card-head"><h2>Su beca</h2><span>activa</span></div>
-    <div class="fam-beca-top"><b>${esc(cuanto)}</b><span><strong>${esc(nombreDeBeca(b))}</strong><small>${b.since?`Desde ${esc(fmtDate(b.since))}`:''}${b.until?` · hasta ${esc(fmtDate(b.until))}`:''}${b.next_review?` · revisión ${esc(fmtDate(b.next_review))}`:''}</small></span></div>
+    <div class="fam-beca-mes"><small>Pagas</small><b>${esc(grande)}</b>${mes!=null?'<small>al mes</small>':''}</div>
+    <p class="fam-beca-de">${esc(nombreDeBeca(b))}${b.until?` · hasta ${esc(fmtDate(b.until))}`:''}</p>
     <div class="fam-beca-semaforo" data-n="${avisos.length}"><span class="fam-beca-puntos" aria-hidden="true">${puntos}</span>
-      <span><strong>${avisos.length?`${avisos.length} de ${max} avisos`:'Sin avisos'}</strong><small>${avisos.length?`Con ${max} avisos la beca pasa a revisión formal.`:'Va muy bien: 90% de asistencia y buena conducta la cuidan.'}</small></span></div>
+      <span><strong>${avisos.length?`${avisos.length} de ${max} avisos`:'Sin avisos'}</strong><small>${avisos.length?`Con ${max} se revisa.`:'Asistencia y conducta la cuidan.'}</small></span></div>
     ${lista}${leerEnCentro('becas')}</section>`;
 }
 
@@ -2116,7 +2122,7 @@ async function pintaPush(){
     box.innerHTML='<div class="fam-push"><span class="fam-push-ico" aria-hidden="true"></span><div><strong>Recibe los avisos en tu celular</strong><small>En iPhone, primero agrega la app a tu inicio: toca Compartir y luego "Agregar a inicio". Ábrela desde ahí y activa los avisos.</small></div></div>';
     return;
   }
-  box.innerHTML='<div class="fam-push"><span class="fam-push-ico" aria-hidden="true"></span><div><strong>Que no se te pase un pago</strong><small>Te avisamos 2 días antes de que venza, y de entrenamientos y partidos. Un toque y lo resuelves.</small></div><button type="button" data-push>Activar</button></div>';
+  box.innerHTML='<div class="fam-push"><span class="fam-push-ico" aria-hidden="true"></span><div><strong>Avisos en tu celular</strong><small>Pagos, entrenamientos y partidos.</small></div><button type="button" data-push>Activar</button></div>';
   box.querySelector('[data-push]').addEventListener('click',async e=>{
     const btn=e.currentTarget;btn.disabled=true;btn.textContent='Activando…';
     try{

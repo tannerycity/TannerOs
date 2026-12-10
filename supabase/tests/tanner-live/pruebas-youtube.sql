@@ -1,4 +1,4 @@
--- Pruebas de Tanner LIVE por YouTube (h111). Mismo arnés que pruebas.sql.
+-- Pruebas de Tanner LIVE por YouTube (h111) y el modo un botón (h120). Mismo arnés que pruebas.sql.
 -- ESCRIBEN DATOS: sólo en la réplica local o en una rama de Supabase, NUNCA en
 -- producción (al revés que el resto de supabase/tests/, que es de sólo lectura).
 -- Todo corre en una transacción que se revierte.
@@ -151,6 +151,122 @@ begin
   perform pr.como(null);
   update public.organization_module_overrides set enabled = false where organization_id = A and module_code = 'live';
   perform pr.es(public.v2_live_youtube_publico(v_enl)->>'motivo' = 'modulo_apagado', 'con Tanner LIVE apagado, el enlace no abre');
+end $$;
+
+
+-- ===================================================== h120 · un botón ====
+create function pr.agente(p uuid) returns app.live_agentes language sql security definer as $f$ select * from app.live_agentes where id = p $f$;
+grant execute on function pr.agente(uuid) to authenticated, anon;
+update public.organization_module_overrides set enabled = true where module_code = 'live';
+-- Lo que dejó abierto el bloque anterior (h111) no cuenta aquí.
+update app.live_youtube set stopped_at = now() where stopped_at is null;
+
+do $$
+declare
+  A uuid := 'a0000000-0000-0000-0000-00000000000a'; B uuid := 'b0000000-0000-0000-0000-00000000000b';
+  r jsonb; v_cod text; v_cod_b text; v_ag uuid; v_id uuid; v_enl text; v_err text;
+  v_cams jsonb := '[{"n":1,"nombre":"Cancha 1"},{"n":2,"nombre":"Cancha 2"},{"n":3,"nombre":"Cancha 3"},{"n":4,"nombre":"Cancha 4"},{"n":9,"nombre":"x"},{"nombre":"sin n"}]';
+begin
+  -- Conectar la laptop.
+  perform pr.como('11111111-0000-0000-0000-000000000002');
+  begin perform public.v2_live_agente_crear(A, 'Laptop'); v_err := null; exception when others then v_err := sqlerrm; end;
+  perform pr.es(v_err ~ 'Not authorized', 'un formador no conecta laptops');
+  perform pr.como('22222222-0000-0000-0000-000000000001');
+  begin perform public.v2_live_agente_crear(A, 'Laptop'); v_err := null; exception when others then v_err := sqlerrm; end;
+  perform pr.es(v_err ~ 'Not authorized', 'otro club no conecta laptops en el nuestro');
+  v_cod_b := public.v2_live_agente_crear(B, 'Laptop B')->>'codigo';
+  perform pr.como('11111111-0000-0000-0000-000000000001');
+  r := public.v2_live_agente_crear(A, 'Laptop del parque');
+  v_cod := r->>'codigo'; v_ag := (r->>'id')::uuid;
+  perform pr.es((r->>'ok')::boolean and v_cod ~ '^[0-9a-f]{64}$', 'conectar una laptop da un código de 64');
+  perform pr.es((pr.agente(v_ag)).token_hash <> convert_to(v_cod, 'UTF8') and (pr.agente(v_ag)).token_hash = extensions.digest(v_cod, 'sha256'), 'sólo se guarda la huella del código');
+  perform pr.es(public.v2_live_youtube_automatico(A, '[1,2]', null, 60)->>'motivo' = 'sin_laptop', 'sin latido reciente: no hay laptop');
+  perform pr.es(not (public.v2_live_agentes(A)->0->>'en_linea')::boolean, 'la laptop aparece desconectada antes de su primer latido');
+
+  -- La laptop late (anon, con su código).
+  perform pr.rol('anon');
+  perform pr.es(public.v2_live_agente_latido(repeat('a', 64), '[]', '1')->>'motivo' = 'codigo_invalido', 'un código inventado no entra');
+  perform pr.es(public.v2_live_agente_latido('basura', '[]', '1')->>'motivo' = 'codigo_invalido', 'basura no revienta');
+  r := public.v2_live_agente_latido(v_cod, v_cams, '1.0');
+  perform pr.es((r->>'ok')::boolean and jsonb_array_length(r->'transmitir') = 0, 'latido: sin trabajo por ahora');
+  perform pr.es(r::text !~ 'organization|guardian|player', 'el latido no enseña datos del club');
+  begin perform public.v2_live_agentes(A); v_err := null; exception when others then v_err := sqlerrm; end;
+  perform pr.es(v_err ~ 'permission denied', 'anon no lista laptops');
+  begin perform public.v2_live_youtube_automatico(A, '[1]', null, 60); v_err := null; exception when others then v_err := sqlerrm; end;
+  perform pr.es(v_err ~ 'permission denied', 'anon no transmite en automático');
+  begin perform count(*) from app.live_agentes; v_err := null; exception when others then v_err := sqlerrm; end;
+  perform pr.es(v_err is not null, 'anon no lee la tabla de laptops');
+
+  -- Un botón.
+  perform pr.como('11111111-0000-0000-0000-000000000001');
+  r := public.v2_live_agentes(A);
+  perform pr.es((r->0->>'en_linea')::boolean and jsonb_array_length(r->0->'camaras') = 4, 'la laptop en línea con sus 4 cámaras (las inválidas se ignoran)');
+  perform pr.es(public.v2_live_youtube_automatico(A, '[1,5]', null, 60)->>'motivo' = 'camara_no_en_laptop', 'una cámara que la laptop no tiene se rechaza');
+  perform pr.es(public.v2_live_youtube_automatico(A, '[]', null, 60)->>'motivo' = 'youtube_sin_canales', 'sin cámaras no transmite');
+  r := public.v2_live_youtube_automatico(A, '[1,2,2]', 'Entrenamiento T10', 90);
+  perform pr.es((r->>'ok')::boolean and r->>'estado' = 'pidiendo' and r->>'enlace' ~ '^[0-9a-f]{32}$', 'un botón: se crea pidiendo y con enlace');
+  v_id := (r->>'id')::uuid; v_enl := r->>'enlace';
+  perform pr.es((public.v2_live_youtube_automatico(A, '[3]', null, 60)->>'ya_estaba')::boolean, 'una laptop, una transmisión a la vez');
+  r := public.v2_live_youtube_activas(A)->0;
+  perform pr.es(r->>'estado' = 'pidiendo' and (r->>'automatico')::boolean and jsonb_array_length(r->'camaras') = 2, 'el staff la ve preparándose con 2 cámaras (sin repetir)');
+
+  perform pr.rol('anon');
+  r := public.v2_live_youtube_publico(v_enl);
+  perform pr.es(r->>'motivo' = 'preparando' and jsonb_array_length(r->'canales') = 0, 'el enlace dice que se está preparando');
+  r := public.v2_live_agente_latido(v_cod, v_cams, '1.0');
+  perform pr.es(jsonb_array_length(r->'transmitir') = 1 and r->'transmitir'->0->>'id' = v_id::text and r->'transmitir'->0->'camaras'->1->>'nombre' = 'Cancha 2', 'la laptop recibe qué prender');
+  perform pr.es(public.v2_live_agente_latido(v_cod_b, '[]', '1')->'transmitir' = '[]'::jsonb, 'la laptop de otro club no la ve');
+  perform pr.es(public.v2_live_agente_reporta(v_cod_b, v_id, 'al_aire', '[{"video":"AAAAAAAAAA1"}]', null)->>'motivo' = 'no_existe', 'la laptop de otro club no la reporta');
+  perform pr.es(public.v2_live_agente_reporta(v_cod, v_id, 'al_aire', '[{"video":"https://evil.com/x"}]', null)->>'motivo' = 'youtube_invalido', 'un id que no es de YouTube no pasa');
+  begin perform public.v2_live_agente_reporta(v_cod, v_id, 'otro', null, null); v_err := null; exception when others then v_err := sqlerrm; end;
+  perform pr.es(v_err ~ 'Invalid state', 'un estado inventado no pasa');
+  r := public.v2_live_agente_reporta(v_cod, v_id, 'al_aire', '[{"nombre":"Cancha 1","video":"AAAAAAAAAA1"},{"nombre":"Cancha 2","video":"https://youtu.be/BBBBBBBBBB2"}]', null);
+  perform pr.es((r->>'ok')::boolean, 'la laptop reporta al aire');
+  r := public.v2_live_youtube_publico(v_enl);
+  perform pr.es((r->>'ok')::boolean and r->'canales'->1->>'video' = 'BBBBBBBBBB2', 'el enlace ya enseña las 2 cámaras');
+
+  -- Pausar todo: la laptop se entera y apaga.
+  perform pr.como('11111111-0000-0000-0000-000000000001');
+  perform public.v2_live_pausa(A, true, 'Prueba');
+  perform pr.rol('anon');
+  r := public.v2_live_agente_latido(v_cod, v_cams, '1.0');
+  perform pr.es((r->>'pausado')::boolean and jsonb_array_length(r->'transmitir') = 0, 'en pausa la laptop no debe transmitir nada');
+  perform pr.como('11111111-0000-0000-0000-000000000001');
+  perform public.v2_live_pausa(A, false, 'Reanudado');
+  perform pr.rol('anon');
+  perform pr.es(jsonb_array_length(public.v2_live_agente_latido(v_cod, v_cams, '1.0')->'transmitir') = 1, 'al reanudar vuelve');
+
+  -- Detener.
+  perform pr.como('11111111-0000-0000-0000-000000000001');
+  perform public.v2_live_youtube_detener(A, v_id);
+  perform pr.rol('anon');
+  perform pr.es(jsonb_array_length(public.v2_live_agente_latido(v_cod, v_cams, '1.0')->'transmitir') = 0, 'tras Detener, la laptop apaga');
+  perform pr.es(public.v2_live_agente_reporta(v_cod, v_id, 'al_aire', '[{"video":"AAAAAAAAAA1"}]', null)->>'motivo' = 'terminada', 'tras Detener no se puede revivir');
+
+  -- Falla de la laptop: se dice con palabras y sin secretos.
+  perform pr.como('11111111-0000-0000-0000-000000000001');
+  v_id := (public.v2_live_youtube_automatico(A, '[1]', null, 60)->>'id')::uuid;
+  v_enl := public.v2_live_youtube_activas(A)->0->>'enlace';
+  perform pr.rol('anon');
+  perform public.v2_live_agente_reporta(v_cod, v_id, 'error', null, 'YouTube: falta activar directos. token=abc123 password=xyz');
+  perform pr.como('11111111-0000-0000-0000-000000000001');
+  r := public.v2_live_youtube_activas(A)->0;
+  perform pr.es(r->>'estado' = 'error' and r->>'error' ~ 'activar directos' and r->>'error' !~ 'abc123|xyz', 'el error llega al staff sin secretos');
+  perform pr.rol('anon');
+  perform pr.es(public.v2_live_youtube_publico(v_enl)->>'motivo' = 'fallo_transmision', 'el enlace dice que falló');
+  perform pr.es(jsonb_array_length(public.v2_live_agente_latido(v_cod, v_cams, '1.0')->'transmitir') = 0, 'con error, la laptop no reintenta sola');
+
+  -- Desconectar la laptop.
+  perform pr.como('11111111-0000-0000-0000-000000000001');
+  v_id := (public.v2_live_youtube_automatico(A, '[1]', null, 60)->>'id')::uuid;
+  perform pr.es(v_id is not null, 'tras un error se puede volver a transmitir');
+  perform public.v2_live_agente_revocar(A, v_ag);
+  perform pr.es(jsonb_array_length(public.v2_live_youtube_activas(A)) = 0, 'desconectar la laptop detiene lo suyo');
+  perform pr.es(jsonb_array_length(public.v2_live_agentes(A)) = 0, 'ya no aparece');
+  perform pr.rol('anon');
+  perform pr.es(public.v2_live_agente_latido(v_cod, v_cams, '1.0')->>'motivo' = 'codigo_invalido', 'su código ya no sirve');
+  perform pr.como(null);
+  perform pr.es(pr.auditado('live.laptop_conectada', v_ag) and pr.auditado('live.laptop_desconectada', v_ag), 'conectar y desconectar queda en la bitácora');
 end $$;
 
 select 'Tanner LIVE por YouTube · ' || n || ' pruebas pasaron' as resultado from pr.ok;

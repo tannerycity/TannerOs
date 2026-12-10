@@ -2,15 +2,24 @@
   "dvr": {
     "host": "192.168.100.200",
     "puerto": 554,
-    "usuario": "tannerlive",
+    "usuario": "ESCRIBE-AQUI-EL-USUARIO-DEL-DVR",
     "clave": "ESCRIBE-AQUI-LA-CLAVE-DEL-DVR"
   },
   "calidad": "principal",
   "recodificar": false,
   "camaras": [
-    { "nombre": "Cámara 1", "canal": 9,  "clave_youtube": "ESCRIBE-AQUI-LA-CLAVE-DE-YOUTUBE-1" },
-    { "nombre": "Cámara 2", "canal": 10, "clave_youtube": "ESCRIBE-AQUI-LA-CLAVE-DE-YOUTUBE-2" },
-    { "nombre": "Cámara 3", "canal": 11, "clave_youtube": "ESCRIBE-AQUI-LA-CLAVE-DE-YOUTUBE-3" },
-    { "nombre": "Cámara 4", "canal": 12, "clave_youtube": "ESCRIBE-AQUI-LA-CLAVE-DE-YOUTUBE-4" }
-  ]
+    { "nombre": "Cancha 1", "canal": 9 },
+    { "nombre": "Cancha 2", "canal": 10 },
+    { "nombre": "Cancha 3", "canal": 11 },
+    { "nombre": "Cancha 4", "canal": 12 }
+  ],
+  "tanner": {
+    "codigo": "ESCRIBE-AQUI-EL-CODIGO-DE-LA-LAPTOP"
+  },
+  "youtube": {
+    "client_id": "ESCRIBE-AQUI-EL-CLIENT-ID-DE-GOOGLE",
+    "client_secret": "ESCRIBE-AQUI-EL-CLIENT-SECRET-DE-GOOGLE",
+    "hecho_para_ninos": true,
+    "borrar_al_terminar": true
+  }
 }

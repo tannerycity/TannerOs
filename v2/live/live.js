@@ -39,7 +39,10 @@ export const MOTIVOS = {
   // Botón Transmitir / enlace (24/11/2026)
   terminada: { titulo: 'La transmisión terminó', texto: 'Esta transmisión ya terminó. Si te mandan un enlace nuevo, ábrelo.', tono: 'neutro' },
   horario_academia: { titulo: 'Horario de la academia', texto: 'En este horario la cámara es sólo para las familias de la academia.', tono: 'aviso' },
-  lleno: { titulo: 'Cupo lleno', texto: 'Ya hay demasiadas personas viendo. Intenta en unos minutos.', tono: 'aviso' }
+  lleno: { titulo: 'Cupo lleno', texto: 'Ya hay demasiadas personas viendo. Intenta en unos minutos.', tono: 'aviso' },
+  // Un botón (10/12/2026)
+  preparando: { titulo: 'Está por empezar', texto: 'La transmisión se está preparando. En unos segundos aparece aquí, no cierres esta página.', tono: 'neutro' },
+  fallo_transmision: { titulo: 'No se pudo transmitir', texto: 'El club no pudo prender la transmisión. Si te mandan un enlace nuevo, ábrelo.', tono: 'aviso' }
 };
 export const motivo = m => MOTIVOS[m] || { titulo: 'No disponible', texto: 'Por ahora no se puede ver esta cámara.', tono: 'aviso' };
 
@@ -174,7 +177,9 @@ export const NO_ENCIENDE = {
   horario_academia: 'Es horario de la academia en esa cámara: por enlace no se puede. Usa "Sólo familias".',
   pausado: 'Las transmisiones están en pausa. Reanúdalas primero.',
   youtube_sin_canales: 'Pega el enlace del directo de YouTube de al menos una cámara.',
-  youtube_invalido: 'Uno de los enlaces no es de un directo de YouTube. Cópialo otra vez desde YouTube.'
+  youtube_invalido: 'Uno de los enlaces no es de un directo de YouTube. Cópialo otra vez desde YouTube.',
+  sin_laptop: 'La laptop del parque no está conectada ahora. Revisa que esté prendida, con internet y con "Tanner LIVE (dejar prendido)" abierto.',
+  camara_no_en_laptop: 'Esa cámara no está en la configuración de la laptop del parque.'
 };
 
 // ---------- Botón "Transmitir" ----------

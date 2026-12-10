@@ -13,3 +13,6 @@ dist/
 # Tanner LIVE por YouTube: la clave del DVR y las de YouTube viven sólo en la
 # laptop del parque. Nunca al repo.
 gateway/youtube/config.json
+# Permiso de Google y claves de transmisión que crea la laptop (modo un botón).
+gateway/youtube/youtube-token.json
+gateway/youtube/youtube-estado.json

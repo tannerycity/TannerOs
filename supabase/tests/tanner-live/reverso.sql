@@ -1,4 +1,4 @@
--- Reverso de Tanner LIVE (h101a…f y h111). Deja la base como estaba antes. Probado en
+-- Reverso de Tanner LIVE (h101a…f, h111 y h120). Deja la base como estaba antes. Probado en
 -- local; en producción sólo con decisión de Presidencia.
 -- Borra las tablas live_* y sus datos (cámaras, horarios, tickets, bitácora
 -- técnica). La bitácora general (app.audit_events, eventos 'live.%') se queda:
@@ -16,7 +16,7 @@ begin
   end loop;
 end $$;
 
-drop table if exists app.live_youtube, app.live_diagnostics, app.live_tickets, app.live_broadcasts, app.live_viewer_terms, app.live_access_blocks,
+drop table if exists app.live_youtube, app.live_agentes, app.live_diagnostics, app.live_tickets, app.live_broadcasts, app.live_viewer_terms, app.live_access_blocks,
   app.live_camera_windows, app.live_camera_audience, app.live_cameras, app.live_recorders, app.live_settings;
 
 delete from public.role_module_permissions where module_code = 'live';

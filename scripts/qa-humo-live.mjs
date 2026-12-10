@@ -66,7 +66,7 @@ async function abre(ruta, fixtures, viewport = { width: 1280, height: 900 }) {
   p.on('pageerror', e => errs.push(String(e).split('\n')[0]));
   await p.addInitScript(f => { window.__rpc = []; window.__fixtures = f; }, fixtures);
   // Nada sale a internet (YouTube incluido): sólo el servidor de la prueba.
-  await p.route(u => !u.href.startsWith(BASE), r => r.abort());
+  await p.context().route(u => !u.href.startsWith(BASE), r => r.abort());
   await p.goto(BASE + ruta, { waitUntil: 'networkidle', timeout: 20000 });
   await p.waitForTimeout(500);
   return { p, errs };
@@ -295,6 +295,70 @@ const C = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
   const fx = { v2_live_publico: { ok: false, motivo: 'no_existe' }, v2_live_youtube_publico: { ok: false, motivo: 'terminada', canales: [] } };
   const { p } = await abre(`/v2/ver/#${C}`, fx, { width: 390, height: 844 });
   revisa('enlace de YouTube detenido: dice que terminó y no hay video', /terminó/.test(await p.locator('#liveBody').textContent()) && await p.locator('iframe').count() === 0);
+  await p.close();
+}
+
+// 14. Un botón (10/12/2026): con la laptop conectada, Transmitir sólo pide cámaras.
+const LAP = { id: 'lap-1', nombre: 'Laptop del parque', en_linea: true, ultimo: '2026-12-10T20:00:00Z', camaras: [1, 2, 3, 4].map(n => ({ n, nombre: `Cancha ${n}` })) };
+{
+  const { p, errs } = await abre('/v2/live/', staff({ v2_live_agentes: [LAP], v2_live_youtube_automatico: { ok: true, id: 'y-9', enlace: C, termina: '2026-11-25T05:00:00Z', estado: 'pidiendo' } }), { width: 390, height: 844 });
+  await p.click('[data-abrir-tx]');
+  revisa('un botón: con la laptop en línea no pide enlaces, sólo cámaras', await p.locator('[data-tx-yt]').count() === 0 && await p.locator('[data-tx-sel]').count() === 4, errs.join(' | '));
+  revisa('un botón: las 4 canchas vienen marcadas', await p.locator('[data-tx-sel][aria-checked="true"]').count() === 4);
+  await p.click('[data-tx-sel="3"]'); await p.click('[data-tx-sel="4"]');
+  await p.fill('[data-tx-titulo]', 'Final Copa TCP');
+  await p.click('[data-transmitir]');
+  await p.waitForSelector('.live-hoja-enlace', { timeout: 5000 });
+  const tx = await p.evaluate(() => window.__rpc.find(x => x.name === 'v2_live_youtube_automatico')?.params);
+  revisa('un botón: manda sólo los números de cámara, el nombre y la duración', JSON.stringify(tx?.camaras) === '[1,2]' && tx.titulo === 'Final Copa TCP' && tx.minutos === 120, JSON.stringify(tx));
+  revisa('un botón: el enlace sale de inmediato, aunque YouTube todavía se esté prendiendo', (await p.locator('.live-hoja-enlace').textContent()).includes(`/ver/#${C}`) && /prendiendo YouTube/.test(await p.locator('.tv-hoja').textContent()));
+  await p.close();
+}
+{
+  const { p } = await abre('/v2/live/', staff({ v2_live_agentes: [LAP] }), { width: 390, height: 844 });
+  await p.click('[data-abrir-tx]');
+  await p.click('[data-tx-manual]');
+  revisa('un botón: se puede seguir pegando enlaces a mano', await p.locator('[data-tx-yt]').count() > 0);
+  await p.close();
+}
+{
+  const { p } = await abre('/v2/live/', staff({ v2_live_agentes: [] }), { width: 390, height: 844 });
+  await p.click('[data-abrir-tx]');
+  revisa('sin laptop conectada: dice cómo dejarlo de un botón', /Conecta la laptop del parque/.test(await p.locator('.tv-hoja').textContent()));
+  await p.close();
+}
+{
+  const yt = { id: 'y-9', titulo: 'Final Copa TCP', enlace: C, termina: '2026-11-25T05:00:00Z', estado: 'pidiendo', camaras: [{ n: 1, nombre: 'Cancha 1' }], canales: [], automatico: true };
+  const { p } = await abre('/v2/live/', staff({ v2_live_youtube_activas: [yt], v2_live_agentes: [LAP] }));
+  revisa('preparándose: el staff ve que la laptop está prendiendo YouTube', /Preparando la transmisión/.test(await p.locator('#liveBody').textContent()) && /Preparando…/.test(await p.locator('.live-activa').textContent()));
+  await p.close();
+  const { p: p2 } = await abre('/v2/live/', staff({ v2_live_youtube_activas: [{ ...yt, estado: 'error', error: 'El canal de YouTube todavía no tiene activados los directos.' }], v2_live_agentes: [LAP] }));
+  revisa('si falló, el staff lee por qué', /no tiene activados los directos/.test(await p2.locator('#liveBody').textContent()));
+  await p2.close();
+}
+{
+  const { p, errs } = await abre('/v2/live/', staff({ v2_live_agentes: [], v2_live_agente_crear: { ok: true, id: 'lap-2', nombre: 'Laptop del parque', codigo: 'f'.repeat(64) } }), { width: 390, height: 844 });
+  await p.click('[data-ir="ajustes"]');
+  revisa('Ajustes dice si la laptop está conectada', /Sin conectar/.test(await p.locator('[data-ir="laptop"]').textContent()), errs.join(' | '));
+  await p.click('[data-ir="laptop"]');
+  await p.click('[data-nueva-laptop]');
+  await p.waitForSelector('.tosdlg-field');
+  await p.fill('.tosdlg-field', 'Laptop TCP');
+  await p.click('.tosdlg-ok');
+  await p.waitForSelector('[data-codigo]', { timeout: 5000 });
+  revisa('conectar una laptop enseña su código una vez', (await p.locator('[data-codigo]').textContent()).trim() === 'f'.repeat(64) && (await p.evaluate(() => window.__rpc.find(x => x.name === 'v2_live_agente_crear')?.params?.nombre)) === 'Laptop TCP');
+  await p.click('[data-oculta-codigo]');
+  revisa('"Ya lo copié" lo esconde', await p.locator('[data-codigo]').count() === 0);
+  revisa('laptop a 390 px: sin scroll horizontal', await p.evaluate(() => document.documentElement.scrollWidth) <= 390);
+  await p.close();
+}
+{
+  const fx = { v2_live_publico: { ok: false, motivo: 'no_existe' }, v2_live_youtube_publico: { ok: false, motivo: 'preparando', canales: [] } };
+  const { p } = await abre(`/v2/ver/#${C}`, fx, { width: 390, height: 844 });
+  revisa('enlace mientras se prepara: dice que está por empezar', /por empezar/.test(await p.locator('#liveBody').textContent()) && await p.locator('iframe').count() === 0);
+  await p.evaluate(() => { window.__fixtures.v2_live_youtube_publico = { ok: true, motivo: 'ok', titulo: 'Final', termina: '2026-11-25T05:00:00Z', canales: [{ nombre: 'Cancha 1', video: 'AAAAAAAAAA1' }] }; });
+  await p.waitForSelector('.tv-yt iframe', { timeout: 9000 });
+  revisa('en cuanto la laptop prende YouTube, el video aparece solo', /embed\/AAAAAAAAAA1/.test(await p.locator('.tv-yt iframe').getAttribute('src')));
   await p.close();
 }
 

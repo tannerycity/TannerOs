@@ -21,7 +21,7 @@ Nuevo: transmitir por YouTube sin servidor propio (h111), ver
 | 3 | Diagnóstico Dahua desde la red del parque | Pantalla y RPC listos; **falta el agente** en sitio |
 | 4 | Integración real (MediaMTX + primera cámara) | Pendiente: ver [PRIMERA-CAMARA.md](PRIMERA-CAMARA.md) |
 | 5 | QA y despliegue | Pruebas automáticas listas; faltan las de carga y las de campo |
-| 6 | **Por YouTube**: laptop del parque → directos no listados → un enlace de Tanner LIVE con Cámara 1–4 | Código y pruebas listos (h111); falta activar directos en YouTube y la laptop. Ver [YOUTUBE.md](YOUTUBE.md) |
+| 6 | **Por YouTube**: laptop del parque → directos no listados → un enlace de Tanner LIVE con Cancha 1–4. **Modo un botón** (h120): la laptop se queda prendida y Transmitir la controla | Código y pruebas listos; falta activar directos en YouTube, el proyecto de Google y la laptop. Ver [YOUTUBE.md](YOUTUBE.md) |
 
 ## 1. Lo que encontró la auditoría
 
@@ -230,7 +230,8 @@ psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/tanner-live/replica_local.sql
 for f in supabase/migrations/*_h101?_*.sql; do psql "$DB" -v ON_ERROR_STOP=1 -1 -f "$f"; done
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/tanner-live/pruebas.sql   # 90 pruebas
 psql "$DB" -v ON_ERROR_STOP=1 -1 -f supabase/migrations/20261202115153_h111_live_por_youtube.sql
-psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/tanner-live/pruebas-youtube.sql   # 38 pruebas
+psql "$DB" -v ON_ERROR_STOP=1 -1 -f supabase/migrations/*_h120_live_un_boton.sql
+psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/tanner-live/pruebas-youtube.sql   # 77 pruebas
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/tanner-live/reverso.sql   # deshace todo
 ```
 

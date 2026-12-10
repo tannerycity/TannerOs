@@ -8,6 +8,8 @@
 import fs from 'node:fs';
 import { leeConfig, urlDvr, argumentosFfmpeg, tapa, eligeCamaras, SERVIDOR_YOUTUBE } from '../gateway/youtube/transmite.mjs';
 import { videoDeYoutube, embedYoutube } from '../v2/live/live.js';
+import { planifica, tituloDirecto, camarasParaTanner, creaTanner, VERSION } from '../gateway/youtube/agente.mjs';
+import { mensajeYoutube } from '../gateway/youtube/youtube.mjs';
 
 let fallos = 0, n = 0;
 const revisa = (t, ok, d = '') => { n++; if (!ok) { fallos++; console.error(` - ${t}${d ? ` · ${d}` : ''}`); } };
@@ -74,6 +76,45 @@ revisa('reproductor sin cookies, en línea en iPhone, sin sugerencias y sin auto
   emb.startsWith(`https://www.youtube-nocookie.com/embed/${ID}?`) && /playsinline=1/.test(emb) && /rel=0/.test(emb) && !/autoplay/.test(emb));
 const vercel = fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8');
 revisa('la CSP sólo abre el reproductor sin cookies de YouTube', /frame-src 'self' https:\/\/www\.youtube-nocookie\.com;/.test(vercel) && !/frame-src[^;]*\*/.test(vercel));
+
+// ------------------------------------------------- un botón (h120) ----
+const CODIGO = 'c'.repeat(64);
+const base = { dvr: { host: 'h', usuario: 'u', clave: 'clave-dvr' }, camaras: [{ nombre: 'Cancha 1', canal: 9 }, { canal: 10 }] };
+const ag = leeConfig(JSON.stringify({ ...base, tanner: { codigo: CODIGO }, youtube: { client_id: 'id', client_secret: 'secreto-google' } }), { modo: 'agente' });
+revisa('agente: no pide claves de YouTube por cámara (las crea solo)', ag.camaras.every(c => c.clave === ''));
+revisa('agente: por omisión va a Tanner LIVE de producción con la clave pública', ag.tanner.url === 'https://pacnegivzgxpanphrnwp.supabase.co' && ag.tanner.clave_publica.startsWith('sb_publishable_'));
+revisa('agente: por omisión "para niños" y borrar al terminar', ag.youtube.hecho_para_ninos === true && ag.youtube.borrar_al_terminar === true);
+revisa('agente: sin código de Tanner LIVE no arranca', /tanner\.codigo/.test(lanza(() => leeConfig(JSON.stringify({ ...base, youtube: { client_id: 'a', client_secret: 'b' } }), { modo: 'agente' })) || ''));
+revisa('agente: sin cliente de Google no arranca', /youtube\.client_id/.test(lanza(() => leeConfig(JSON.stringify({ ...base, tanner: { codigo: CODIGO } }), { modo: 'agente' })) || ''));
+revisa('agente: el ejemplo trae las 4 canchas en los canales 9 a 12 y no trae secretos',
+  JSON.parse(ejemplo).camaras.map(c => c.nombre + c.canal).join() === 'Cancha 19,Cancha 210,Cancha 311,Cancha 412' && /ESCRIBE/.test(JSON.parse(ejemplo).tanner.codigo));
+const vis = tapa(`codigo ${CODIGO} y secreto-google y clave-dvr y una-clave-de-stream`, { ...ag, extras: ['una-clave-de-stream'] });
+revisa('agente: tapa el código de la laptop, el secreto de Google y las claves que crea', !vis.includes(CODIGO) && !vis.includes('secreto-google') && !vis.includes('clave-dvr') && !vis.includes('una-clave-de-stream'), vis);
+revisa('agente: le dice a Tanner LIVE sólo número y nombre de cada cámara (ni canal ni claves)', JSON.stringify(camarasParaTanner(ag)) === '[{"n":1,"nombre":"Cancha 1"},{"n":2,"nombre":"Cámara 2"}]');
+revisa('agente: título del directo', tituloDirecto('Final Copa TCP', { nombre: 'Cancha 1' }) === 'Final Copa TCP · Cancha 1' && tituloDirecto(null, { nombre: 'Cancha 2' }) === 'Tanner LIVE · Cancha 2');
+const ahora = Date.parse('2026-12-10T20:00:00Z');
+const corriendo = new Map([['a', { termina: '2026-12-10T21:00:00Z' }], ['b', { termina: '2026-12-10T21:00:00Z' }], ['c', { termina: '2026-12-10T19:59:00Z' }]]);
+const plan = planifica(corriendo, [{ id: 'a', termina: '2026-12-10T21:00:00Z' }, { id: 'c', termina: '2026-12-10T21:00:00Z' }, { id: 'd', termina: '2026-12-10T22:00:00Z' }, { id: 'e', termina: '2026-12-10T19:00:00Z' }], ahora);
+revisa('agente: prende lo nuevo y no lo que ya venció', plan.iniciar.map(t => t.id).join() === 'd');
+revisa('agente: apaga lo que Tanner LIVE ya no pide y lo que llegó a su hora', plan.detener.sort().join() === 'b,c');
+revisa('agente: sin trabajo, apaga todo', planifica(corriendo, [], ahora).detener.length === 3);
+let pedido = null;
+const tn = creaTanner(ag, async (url, op) => { pedido = { url, op }; return { ok: true, json: async () => ({ ok: true, transmitir: [] }) }; });
+await tn.latido();
+const cuerpoLatido = JSON.parse(pedido.op.body);
+revisa('agente: el latido va a v2_live_agente_latido con su código, cámaras y versión',
+  pedido.url.endsWith('/rest/v1/rpc/v2_live_agente_latido') && cuerpoLatido.codigo === CODIGO && cuerpoLatido.camaras.length === 2 && cuerpoLatido.version === VERSION && pedido.op.headers.apikey.startsWith('sb_publishable_'));
+revisa('agente: nunca manda la clave del DVR a Tanner LIVE', !pedido.op.body.includes('clave-dvr'));
+let intentos = 0;
+const tn2 = creaTanner(ag, async () => { if (++intentos === 1) throw new TypeError('fetch failed'); return { ok: true, json: async () => ({ ok: true }) }; });
+revisa('agente: una conexión caída se reintenta una vez', (await tn2.latido())?.ok === true && intentos === 2);
+revisa('YouTube sin directos activados se explica', /no tiene activados los directos/.test(mensajeYoutube(403, { error: { errors: [{ reason: 'liveStreamingNotEnabled' }] } })));
+revisa('permiso de Google vencido se explica', /Conectar YouTube/.test(mensajeYoutube(400, { error: 'invalid_grant' })));
+revisa('cuota de YouTube agotada se explica', /cuota/.test(mensajeYoutube(403, { error: { errors: [{ reason: 'quotaExceeded' }] } })));
+const srcAg = fs.readFileSync(new URL('../gateway/youtube/agente.mjs', import.meta.url), 'utf8');
+revisa('agente: si pierde contacto con Tanner LIVE, apaga todo', /SIN_CONTACTO_MS/.test(srcAg) && /apago todo por seguridad/.test(srcAg));
+const gi = fs.readFileSync(new URL('../.gitignore', import.meta.url), 'utf8');
+revisa('el permiso de Google y las claves que crea la laptop no van al repo', gi.includes('gateway/youtube/youtube-token.json') && gi.includes('gateway/youtube/youtube-estado.json'));
 
 console.log(`qa-youtube · ${n - fallos}/${n}`);
 if (fallos) process.exit(1);

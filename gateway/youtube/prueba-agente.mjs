@@ -109,7 +109,7 @@ authInternalUsers:
 paths:
   all_others:
 `);
-procesos.push(spawn(MEDIAMTX, [path.join(TMP, 'mtx.yml')], { stdio: 'ignore' }));
+procesos.push(spawn(MEDIAMTX, [path.join(TMP, 'mtx.yml')], { stdio: 'ignore', cwd: TMP })); // genera sus certificados en TMP, no en el repo
 await espera(800);
 procesos.push(spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-re', '-f', 'lavfi', '-i', 'testsrc2=size=1280x720:rate=25', '-c:v', 'libx264', '-preset', 'ultrafast',
   '-g', '50', '-pix_fmt', 'yuv420p', '-f', 'rtsp', '-rtsp_transport', 'tcp', `rtsp://127.0.0.1:${DVR.rtsp}/cam/realmonitor`], { stdio: 'ignore' }));

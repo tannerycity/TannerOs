@@ -1382,3 +1382,29 @@ button.fam-profile-photo:focus-visible{outline:3px solid var(--tc-gold);outline-
 .fam-beca-mes b{font-size:40px;font-weight:800;letter-spacing:-.02em;line-height:1}
 .fam-beca-mes small{font-size:13px;opacity:.7}
 .fam-beca-de{margin:0 0 12px;font-size:13px;opacity:.75}
+
+/* El uniforme del Tanner (h120, 10/12/2026): semáforo de 2 jerseys y el kit
+   ya lleno que termina en la tienda oficial. */
+.fam-uni{border-left:4px solid var(--tc-gold)}
+.fam-uni[data-color="verde"]{border-left-color:#1f8a5c}
+.fam-uni[data-color="amarillo"]{border-left-color:var(--tc-gold)}
+.fam-uni[data-color="naranja"]{border-left-color:#b4532a}
+.fam-uni[data-color="rojo"]{border-left-color:#d0453f}
+.fam-uni-meta{display:flex;gap:8px;margin:2px 0 8px}
+.fam-uni-meta i{width:30px;height:30px;border-radius:9px;background:#f7f9f8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a969b' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M8 3l-5 3 2 4 2-1v12h10V9l2 1 2-4-5-3c0 1.7-1.8 3-4 3S8 4.7 8 3z'/%3E%3C/svg%3E") center/20px no-repeat}
+.fam-uni-meta i.si{background-color:var(--tc-navy);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23c6ac5c' stroke='%23c6ac5c' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M8 3l-5 3 2 4 2-1v12h10V9l2 1 2-4-5-3c0 1.7-1.8 3-4 3S8 4.7 8 3z'/%3E%3C/svg%3E")}
+.fam-uni-txt{margin:0 0 12px;color:#5f7076;font-size:14px}
+.fam-uni-paso{display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--tc-line)}
+.fam-uni-paso>b{font-size:14px}
+.fam-uni-paso>b small{font-weight:500;color:#7a8a8e}
+.fam-uni-ops{display:flex;flex-wrap:wrap;gap:8px}
+.fam-uni-lista{grid-template-columns:1fr auto;align-items:center}
+.fam-uni-lista>b{grid-column:1/-1}
+.fam-uni-dato{font-weight:800;font-size:16px}
+.fam-uni-dato small{display:block;font-weight:500;font-size:12px;color:#8a5c00}
+.fam-uni-cambia{min-height:40px;padding:0 14px;border-radius:10px;border:1.5px solid #d6dfdd;background:#fff;color:#4b6066;font:inherit;font-size:13px;font-weight:700}
+.fam-uni-espalda{display:grid;grid-template-columns:1fr 84px;gap:8px}
+.fam-uni-espalda input{box-sizing:border-box;width:100%;min-width:0;min-height:46px;padding:0 12px;border-radius:12px;border:1.5px solid #d6dfdd;font:inherit;font-weight:700;text-transform:uppercase;background:#fff}
+.fam-uni-motivo{margin:4px 0 10px;padding:10px 12px;border-radius:10px;background:#fdecea;color:#8a2a1a;font-weight:700;font-size:14px}
+.fam-uni .fam-btn{margin:8px 0 6px}
+.fam-uni-pie{margin:0;font-size:12px;color:#7a8a8e;text-align:center}

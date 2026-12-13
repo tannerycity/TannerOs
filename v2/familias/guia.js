@@ -104,7 +104,7 @@ export const PROTOCOLO_PARTIDO = [
 export const PASOS_BECA = [
   { titulo: 'Elige tu modalidad', texto: 'Hay 7: Apoyo de Ingreso, Apoyo Familiar, Académica, Deportiva, Tanner, Lealtad Tanner y Curtibrother. Sólo puede haber una beca activa por jugador: no se suman.', politica: 'becas' },
   { titulo: 'Revisa los requisitos', texto: 'Cada modalidad tiene los suyos. Por ejemplo, Lealtad Tanner pide 18 meses continuos en el club.', politica: 'becas' },
-  { titulo: 'Manda tu solicitud aquí', texto: 'En Cuenta › Trámites › Becas y apoyos. Cuenta claro por qué la necesitas.', politica: 'becas' },
+  { titulo: 'Manda tu solicitud aquí', texto: 'Aquí abajo: elige la modalidad y cuenta claro por qué la necesitas.', politica: 'becas' },
   { titulo: 'Cuota de evaluación', texto: 'Académica, Lealtad Tanner y Apoyo Familiar tienen una cuota de $200 que cubre la evaluación. No garantiza la aprobación y no es reembolsable.', politica: 'cuota-de-evaluacion-de-beca' },
   { titulo: 'Espera la respuesta', texto: 'Entre 7 y 10 días hábiles. Pídela antes del día 15 para que aplique desde tu siguiente mensualidad: no es retroactiva.', politica: 'cuota-de-evaluacion-de-beca' },
   { titulo: 'Cuídala', texto: 'Asistencia mínima del 90%, compromiso y respeto al reglamento. Dura 6 meses y la renovación no es automática.', politica: 'becas' }

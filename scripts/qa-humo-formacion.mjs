@@ -65,6 +65,8 @@ const nav = await chromium.launch({ executablePath: process.env.CHROME_PATH || '
 
 async function abre({ direccion, vacio = false, pasada = false, presidencia = false, url = '', ciclo = null }) {
   const p = await nav.newPage({ viewport: { width: +process.env.QA_ANCHO || 390, height: +process.env.QA_ALTO || 844 } });
+  // Reloj fijo: las sesiones de prueba tienen fechas fijas (s2 el 09/12 a las 5 pm).
+  await p.clock.setFixedTime(new Date('2026-12-09T18:00:00Z'));
   p.on('pageerror', e => errores.push(`pageerror: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errores.push(`console: ${m.text()}`); });
   await p.addInitScript(({ direccion, vacio, pasada, presidencia, CATALOGO, MIA, DIR, HOY, ciclo }) => {

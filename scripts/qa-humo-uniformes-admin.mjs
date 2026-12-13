@@ -1,7 +1,7 @@
 /* UNIFORMES EN EL ADMIN (h121, Fase 2 del uniforme del Tanner, 13/12/2026).
  *
- * Mich: "como admin ponerle así de ya tiene sus uniformes, o está en pedido, o
- * no ha pedido". Uniformado = 2 jerseys. Levanta Jugadores REAL con un
+ * Mich (13/12/2026): "Tiene uniforme sí o no y ya". Sí = 2 jerseys entregados
+ * o pagados en camino, o marcado por el club. Levanta Jugadores REAL con un
  * Supabase falso y revisa:
  *   · el aviso "N de M con sus 2 uniformes" arriba de la lista;
  *   · la hoja: pestañas por grupo, avance por categoría, y en "Les falta"
@@ -82,33 +82,34 @@ const filas = p => p.$$eval('.uni-fila strong', n => n.map(x => x.firstChild.tex
   const p = await abre();
   await p.waitForSelector('#uniformes .uni-banner', { timeout: 8000 }).catch(() => {});
   const aviso = (await p.textContent('#uniformes').catch(() => '')).replace(/\s+/g, ' ');
-  revisa('[aviso] cuenta sólo activos: 1 de 4 con sus 2', /1 de 4 con sus 2 uniformes/.test(aviso), aviso);
-  revisa('[aviso] y a cuántos les falta', /A 2 les falta/.test(aviso), aviso);
+  revisa('[aviso] cuenta sólo activos: 2 de 4 con uniforme', /2 de 4 con uniforme/.test(aviso), aviso);
+  revisa('[aviso] y cuántos no tienen', /2 sin uniforme/.test(aviso), aviso);
   await p.click('#abrirUniformes');
   await p.waitForSelector('.uni-hoja', { timeout: 4000 });
   const tabs = await p.$$eval('.uni-tab', n => n.map(x => x.textContent.trim()));
-  revisa('[hoja] pestañas por grupo con su cuenta', JSON.stringify(tabs) === JSON.stringify(['Les falta · 2', 'Por pagar · 0', 'En camino · 1', 'Uniformados · 1']), JSON.stringify(tabs));
+  revisa('[hoja] dos listas: sin y con uniforme', JSON.stringify(tabs) === JSON.stringify(['Sin uniforme · 2', 'Con uniforme · 2']), JSON.stringify(tabs));
   const cats = await p.$$eval('.uni-cat', n => n.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
-  revisa('[hoja] avance por categoría, en el orden del club (T6 antes que T10)', /^T6/.test(cats[0] || '') && /0\/2 uniformados · 1 en camino/.test(cats[0]) && /^T10/.test(cats[1] || '') && /1\/2 uniformados/.test(cats[1]), JSON.stringify(cats));
-  revisa('[hoja] abre en "Les falta": Leo y Gianluca', JSON.stringify((await filas(p)).sort()) === JSON.stringify(['Gianluca Enríquez', 'Leo Ruiz']), JSON.stringify(await filas(p)));
+  revisa('[hoja] avance por categoría, en el orden del club (T6 antes que T10)', /^T6/.test(cats[0] || '') && /1\/2 con uniforme/.test(cats[0]) && /^T10/.test(cats[1] || '') && /1\/2 con uniforme/.test(cats[1]), JSON.stringify(cats));
+  revisa('[hoja] abre en "Sin uniforme": Leo y Gianluca', JSON.stringify((await filas(p)).sort()) === JSON.stringify(['Gianluca Enríquez', 'Leo Ruiz']), JSON.stringify(await filas(p)));
   const wa = await p.getAttribute('.uni-fila[data-id="p2"] .uni-acc a', 'href');
   revisa('[whatsapp] al papá de Gianluca, con lada 52', /^https:\/\/wa\.me\/524777654321\?text=/.test(wa || ''), wa);
   const texto = decodeURIComponent((wa || '').split('text=')[1] || '');
-  revisa('[whatsapp] el mensaje dice cuánto le falta, su número y la liga a su portal', /a Gianluca le falta 1 uniforme/.test(texto) && /#10/.test(texto) && /\/familias\/\?tab=tienda/.test(texto) && /Tannery City FC/.test(texto), texto);
+  revisa('[whatsapp] el mensaje: le falta su uniforme, su número y la liga a su portal', /A Gianluca le falta su uniforme/.test(texto) && /#10/.test(texto) && /\/familias\/\?tab=tienda/.test(texto) && /Tannery City FC/.test(texto), texto);
   revisa('[whatsapp] sin teléfono, no hay botón (Leo)', !(await p.$('.uni-fila[data-id="p3"] .uni-acc a')));
-  revisa('[marcar] a Gianluca (ya tiene 1) sólo le ofrece "Ya tiene 2"', JSON.stringify(await p.$$eval('.uni-fila[data-id="p2"] [data-antes]', n => n.map(x => x.textContent))) === JSON.stringify(['Ya tiene 1 de antes', 'Ya tiene 2 de antes']), JSON.stringify(await p.$$eval('.uni-fila[data-id="p2"] [data-antes]', n => n.map(x => x.textContent))));
+  revisa('[marcar] un solo botón: "Sí tiene"', JSON.stringify(await p.$$eval('.uni-fila[data-id="p2"] [data-antes]', n => n.map(x => x.textContent))) === JSON.stringify(['Sí tiene']));
   await p.click('.uni-fila[data-id="p3"] [data-antes="2"]');
   await p.waitForFunction(() => !document.querySelector('.uni-fila[data-id="p3"]'), null, { timeout: 4000 }).catch(() => {});
   const g = await llamadas(p, 'v2_set_uniforme_antes');
-  revisa('[marcar] "Ya tiene 2 de antes" se guarda con su club y su Tanner', g.length === 1 && g[0].organization_id === 'o1' && g[0].player_id === 'p3' && g[0].jerseys === 2, JSON.stringify(g));
-  revisa('[marcar] y sale de "Les falta" sin recargar', !(await p.$('.uni-fila[data-id="p3"]')) && /Les falta · 1/.test(await p.textContent('.uni-tabs')));
-  revisa('[marcar] el aviso de arriba ya cuenta 2 de 4', /2 de 4 con sus 2 uniformes/.test(await p.textContent('#uniformes')));
-  await p.click('[data-grupo="listos"]');
+  revisa('[marcar] "Sí tiene" se guarda con su club y su Tanner', g.length === 1 && g[0].organization_id === 'o1' && g[0].player_id === 'p3' && g[0].jerseys === 2, JSON.stringify(g));
+  revisa('[marcar] y sale de "Sin uniforme" sin recargar', !(await p.$('.uni-fila[data-id="p3"]')) && /Sin uniforme · 1/.test(await p.textContent('.uni-tabs')));
+  revisa('[marcar] el aviso de arriba ya cuenta 3 de 4', /3 de 4 con uniforme/.test(await p.textContent('#uniformes')));
+  await p.click('[data-grupo="si"]');
   const listos = await p.textContent('.uni-cuerpo');
-  revisa('[uniformados] Leo aparece con "2 de antes" y se puede quitar la marca', /Leo Ruiz/.test(listos) && /2\/2 · 2 de antes/.test(listos) && !!(await p.$('.uni-fila[data-id="p3"] [data-antes="0"]')), listos.replace(/\s+/g, ' ').slice(0, 300));
-  revisa('[uniformados] a quien ya tiene sus 2 no se le manda WhatsApp', !(await p.$('.uni-fila[data-id="p1"] .uni-acc a')));
+  revisa('[con uniforme] Leo dice "Lo tenía" y se puede quitar', /Leo Ruiz/.test(listos) && /Lo tenía/.test(listos) && !!(await p.$('.uni-fila[data-id="p3"] [data-antes="0"]')), listos.replace(/\s+/g, ' ').slice(0, 300));
+  revisa('[con uniforme] lo de la tienda dice "Por la tienda" y no se quita a mano', /Por la tienda/.test(await p.textContent('.uni-fila[data-id="p4"]')) && !(await p.$('.uni-fila[data-id="p4"] [data-antes]')));
+  revisa('[con uniforme] a quien ya tiene no se le manda WhatsApp', !(await p.$('.uni-fila[data-id="p1"] .uni-acc a')));
   revisa('[hoja] no se sale a 390px', await p.evaluate(() => document.querySelector('.uni-hoja').scrollWidth <= document.querySelector('.uni-hoja').clientWidth + 1));
-  if (process.env.SHOTS) { await p.click('[data-grupo="falta"]'); await p.screenshot({ path: `${process.env.SHOTS}/uniformes-admin.png` }); }
+  if (process.env.SHOTS) { await p.click('[data-grupo="no"]'); await p.screenshot({ path: `${process.env.SHOTS}/uniformes-admin.png` }); }
   await p.keyboard.press('Escape');
   revisa('[hoja] Escape la cierra', !(await p.$('.uni-hoja')));
   await p.close();
@@ -149,4 +150,4 @@ let mal = 0;
 for (const r of revisiones) if (!r.ok) { mal++; console.error(` - ${r.nombre}${r.detalle ? ' :: ' + r.detalle : ''}`); }
 if (errores.length) { console.error('ERRORES DEL NAVEGADOR:'); errores.forEach(e => console.error('   ' + e)); }
 if (mal || errores.length) { console.error(`Uniformes admin humo FAILED · ${mal} de ${revisiones.length}, ${errores.length} errores`); process.exit(1); }
-console.log(`Uniformes admin humo OK · ${revisiones.length} revisiones: aviso, avance por categoría, marcar "de antes", WhatsApp, sólo lectura y sin servidor`);
+console.log(`Uniformes admin humo OK · ${revisiones.length} revisiones: sí/no, avance por categoría, "Sí tiene", WhatsApp, sólo lectura y sin servidor`);

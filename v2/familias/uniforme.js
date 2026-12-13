@@ -17,23 +17,17 @@ import { ranurasDeKit, ranuraElegida, tallaValida, tiersDeKit, preparaKit, agreg
 
 export const META_JERSEYS = 2;
 
-/* ---------- El semáforo ----------
-   j = v2_portal_uniforme: { entregados, enCamino, porPagar, meta }.
-   alerta: sólo los que NO tienen sus 2 en ningún paso. Quien ya los tiene,
-   o los tiene pedidos, no recibe ninguna alerta. */
+/* ---------- ¿Tiene uniforme? Sí o no ----------
+   13/12/2026, Mich: "Mejor hay que dejarlo más sencillo nomás. Tiene
+   uniforme sí o no y ya". Sí = sus 2 jerseys entregados o ya pagados y en
+   camino (lo de antes del sistema, que marca el club, cuenta como entregado).
+   Si no, la tarjeta con el kit armado. Quien ya tiene, no ve nada. */
 export function estadoUniforme(j = {}, nombre = 'Tu Tanner') {
   const meta = Number(j?.meta) > 0 ? Number(j.meta) : META_JERSEYS;
-  const e = Math.max(0, Number(j?.entregados) || 0), c = Math.max(0, Number(j?.enCamino) || 0), p = Math.max(0, Number(j?.porPagar) || 0);
-  const tiene = Math.min(meta, e + c + p);
-  if (e >= meta) return { clave: 'uniformado', color: 'verde', tiene, meta, alerta: false, pide: false,
-    titulo: `${nombre} ya tiene sus ${meta} uniformes`, detalle: '¿Le falta algo más? En la tienda oficial hay piezas sueltas y entrenamiento.' };
-  if (e + c >= meta) return { clave: 'en_camino', color: 'amarillo', tiene, meta, alerta: false, pide: false,
-    titulo: 'Sus uniformes vienen en camino', detalle: 'Te avisamos cuando estén listos para recoger. El avance está en Inicio, en "Tus pedidos".' };
-  if (e + c + p >= meta) return { clave: 'por_pagar', color: 'naranja', tiene, meta, alerta: true, pide: false,
-    titulo: 'Falta tu pago para producirlos', detalle: 'En cuanto quede pagado, entra al siguiente envío al proveedor.' };
-  if (tiene > 0) return { clave: 'le_falta', color: 'rojo', tiene, meta, alerta: true, pide: true,
-    titulo: `A ${nombre} le falta ${meta - tiene} uniforme${meta - tiene === 1 ? '' : 's'}`, detalle: 'Con dos uniformes siempre tiene uno limpio para entrenar y jugar.' };
-  return { clave: 'sin', color: 'rojo', tiene: 0, meta, alerta: true, pide: true,
+  const e = Math.max(0, Number(j?.entregados) || 0), c = Math.max(0, Number(j?.enCamino) || 0);
+  if (e + c >= meta) return { clave: 'si', tiene: true, alerta: false, pide: false,
+    titulo: `${nombre} ya tiene su uniforme`, detalle: '' };
+  return { clave: 'no', tiene: false, alerta: true, pide: true,
     titulo: `Arma el uniforme de ${nombre}`, detalle: 'Ya llenamos lo que sabemos de tu Tanner: tú sólo confirmas.' };
 }
 

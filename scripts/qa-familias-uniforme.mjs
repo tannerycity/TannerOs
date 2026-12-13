@@ -22,16 +22,17 @@ const C = await import('/pedido/carrito.js');
 let corridas = 0, fallos = 0;
 const revisa = (n, ok, d = '') => { corridas++; if (!ok) { fallos++; console.error(` - ${n}${d ? ` :: ${d}` : ''}`); } };
 
-// ---------- Semáforo ----------
+// ---------- ¿Tiene uniforme? Sí o no ----------
 const e = (j) => U.estadoUniforme(j, 'Ana');
-revisa('sin pedidos: rojo, pide, con alerta', e({}).clave === 'sin' && e({}).pide && e({}).alerta && e({}).tiene === 0);
-revisa('1 jersey entregado: le falta 1', e({ entregados: 1 }).clave === 'le_falta' && /le falta 1 uniforme$/.test(e({ entregados: 1 }).titulo));
-revisa('2 entregados: uniformado, SIN alerta y sin formulario', e({ entregados: 2 }).clave === 'uniformado' && !e({ entregados: 2 }).alerta && !e({ entregados: 2 }).pide);
-revisa('Kit Dúo en producción (2 en camino): en camino, sin alerta', e({ enCamino: 2 }).clave === 'en_camino' && !e({ enCamino: 2 }).alerta);
-revisa('1 entregado + 1 en camino: en camino', e({ entregados: 1, enCamino: 1 }).clave === 'en_camino');
-revisa('pedido sin pagar: por pagar, con alerta, sin formulario', e({ porPagar: 2 }).clave === 'por_pagar' && e({ porPagar: 2 }).alerta && !e({ porPagar: 2 }).pide);
-revisa('más de 2 no rompe la cuenta', e({ entregados: 5 }).tiene === 2 && e({ entregados: 5 }).clave === 'uniformado');
-revisa('basura del servidor = sin uniforme', e({ entregados: 'x', enCamino: -3 }).clave === 'sin');
+revisa('sin pedidos: no, pide, con alerta', e({}).clave === 'no' && e({}).pide && e({}).alerta && e({}).tiene === false);
+revisa('1 jersey entregado: todavía no', e({ entregados: 1 }).clave === 'no' && e({ entregados: 1 }).pide);
+revisa('2 entregados: sí, SIN alerta y sin formulario', e({ entregados: 2 }).clave === 'si' && !e({ entregados: 2 }).alerta && !e({ entregados: 2 }).pide);
+revisa('Kit Dúo pagado y en camino: sí (no se le vuelve a pedir)', e({ enCamino: 2 }).clave === 'si');
+revisa('1 entregado + 1 en camino: sí', e({ entregados: 1, enCamino: 1 }).clave === 'si');
+revisa('pedido sin pagar: todavía no', e({ porPagar: 2 }).clave === 'no');
+revisa('más de 2 no rompe la cuenta', e({ entregados: 5 }).clave === 'si');
+revisa('basura del servidor = sin uniforme', e({ entregados: 'x', enCamino: -3 }).clave === 'no');
+revisa('el título dice su nombre', /Arma el uniforme de Ana/.test(e({}).titulo));
 
 // ---------- Niño o Adulto ----------
 const HOY = new Date('2026-12-10T12:00:00');
@@ -107,4 +108,4 @@ revisa('un carrito de hace 3 semanas no se arrastra', Object.keys(JSON.parse(U.c
 revisa('lo guardado roto no truena', Object.keys(JSON.parse(U.carritoParaTienda('{roto', [r.linea], ahora)).lineas).length === 1);
 
 if (fallos) { console.error(`Uniforme del Tanner FAILED · ${fallos} de ${corridas}`); process.exit(1); }
-console.log(`Uniforme del Tanner OK · ${corridas} revisiones: semáforo de 2 jerseys, Niño/Adulto, tallas del último pedido, kit ya lleno y carrito a la tienda`);
+console.log(`Uniforme del Tanner OK · ${corridas} revisiones: sí o no, Niño/Adulto, tallas del último pedido, kit ya lleno y carrito a la tienda`);

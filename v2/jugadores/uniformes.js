@@ -13,6 +13,9 @@
  *     sistema; sin esta marca todas esas familias verían la alerta.
  *   · WhatsApp: el recordatorio con la liga a su portal, donde el kit ya está
  *     armado con sus tallas.
+ * 13/12/2026, Mich: "Mejor hay que dejarlo más sencillo nomás. Tiene uniforme
+ * sí o no y ya". Dos listas (Sin uniforme / Con uniforme) y un botón "Sí
+ * tiene" (guarda 2 de antes) o "Quitar". La tienda cuenta sola.
  * Las cuentas, sin DOM, para probarse en Node (scripts/qa-jugadores-uniformes.mjs).
  */
 import { estadoUniforme } from '/v2/familias/uniforme.js';
@@ -25,30 +28,27 @@ const primer = p => String(p.first_name || '').trim().split(/\s+/)[0] || 'tu Tan
 const iniciales = p => nombre(p).split(/\s+/).slice(0, 2).map(x => x[0] || '').join('').toUpperCase();
 const activo = p => (p.status_value ?? p.status) === 'active';
 
-/* Grupos del semáforo, en el orden en que el club los trabaja. */
+/* Dos listas, en el orden en que el club las trabaja. */
 export const GRUPOS = [
-  { key: 'falta', label: 'Les falta', claves: ['sin', 'le_falta'] },
-  { key: 'pagar', label: 'Por pagar', claves: ['por_pagar'] },
-  { key: 'camino', label: 'En camino', claves: ['en_camino'] },
-  { key: 'listos', label: 'Uniformados', claves: ['uniformado'] }
+  { key: 'no', label: 'Sin uniforme' },
+  { key: 'si', label: 'Con uniforme' }
 ];
-export const grupoDe = clave => GRUPOS.find(g => g.claves.includes(clave))?.key || 'falta';
 
-/* Lista de activos con su estado; mapa = { playerId: {entregados, enCamino, porPagar, antes, nota} }. */
+/* Lista de activos con su estado; mapa = { playerId: {entregados, enCamino, antes, nota} }. */
 export function conEstado(jugadores = [], mapa = {}) {
   return jugadores.filter(activo).map(p => {
     const j = mapa[String(p.id)] || {};
     const e = estadoUniforme(j, primer(p));
-    return { p, j, e, grupo: grupoDe(e.clave) };
+    return { p, j, e, grupo: e.clave };
   });
 }
 
-/* Avance por categoría: cuántos uniformados de cuántos, y cuántos por grupo. */
+/* Avance por categoría: cuántos con uniforme de cuántos. */
 export function avancePorCategoria(filas = []) {
   const cats = new Map();
   for (const f of filas) {
     const c = f.p.category || '';
-    const a = cats.get(c) || { categoria: c, total: 0, falta: 0, pagar: 0, camino: 0, listos: 0 };
+    const a = cats.get(c) || { categoria: c, total: 0, si: 0, no: 0 };
     a.total++; a[f.grupo]++;
     cats.set(c, a);
   }
@@ -58,10 +58,9 @@ export function avancePorCategoria(filas = []) {
   });
 }
 
-/* El recordatorio. Sin regaño: lo que gana el Tanner y que ya está armado. */
-export function mensajeUniforme({ p, e, club = 'el club', liga = '' }) {
-  const n = primer(p), falta = Math.max(1, (e?.meta || 2) - (e?.tiene || 0));
-  return `¡Hola! Te escribimos de ${club}. Vimos que a ${n} le ${falta === 1 ? 'falta 1 uniforme' : `faltan ${falta} uniformes`} para tener sus 2: uno siempre limpio para entrenar y jugar. `
+/* El recordatorio. Sin regaño: que ya está armado. */
+export function mensajeUniforme({ p, club = 'el club', liga = '' }) {
+  return `¡Hola! Te escribimos de ${club}. A ${primer(p)} le falta su uniforme. `
     + `En tu portal ya está armado su kit con su nombre${p.jersey_number ? `, su #${p.jersey_number}` : ''} y sus tallas; sólo confirmas y lo pides en la tienda.`
     + (liga ? ` ${liga}` : '');
 }
@@ -87,7 +86,7 @@ function estilos() {
 .uni-cat{margin:16px 0 4px;display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:900;letter-spacing:.06em;color:#6b7c80;text-transform:uppercase}
 .uni-barra{height:8px;border-radius:999px;background:#eef0ee;overflow:hidden;display:flex;margin-bottom:6px}
 .uni-barra i{display:block;height:100%}
-.uni-barra .listos{background:#1f8a5c}.uni-barra .camino{background:#c6ac5c}.uni-barra .pagar{background:#b4532a}
+.uni-barra .si{background:#1f8a5c}
 .uni-fila{display:grid;grid-template-columns:40px 1fr;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid #eef0ee}
 .uni-cara{grid-row:span 2;width:40px;height:40px;border-radius:50%;overflow:hidden;background:#e2ecec;color:#2e5660;display:grid;place-items:center;font-weight:800;font-size:14px}
 .uni-cara img{width:100%;height:100%;object-fit:cover}
@@ -118,20 +117,20 @@ export function montaUniformes({ contenedor, rpc, organizationId, jugadores, pue
     if (!contenedor) return;
     if (!mapa) { contenedor.hidden = true; contenedor.innerHTML = ''; return; }
     const filas = conEstado(jugadores(), mapa);
-    const listos = filas.filter(f => f.grupo === 'listos').length, falta = filas.filter(f => f.grupo === 'falta').length;
+    const listos = filas.filter(f => f.grupo === 'si').length, falta = filas.length - listos;
     contenedor.hidden = !filas.length;
     contenedor.innerHTML = filas.length ? `<button type="button" class="uni-banner" id="abrirUniformes">`
-      + `<span>${listos} de ${filas.length} con sus 2 uniformes<small>${falta ? `A ${falta} les falta · ` : ''}Ver avance por categoría</small></span><b>Ver</b></button>` : '';
+      + `<span>${listos} de ${filas.length} con uniforme<small>${falta ? `${falta} sin uniforme · ` : ''}Ver por categoría</small></span><b>Ver</b></button>` : '';
     contenedor.querySelector('#abrirUniformes')?.addEventListener('click', () => abre());
   }
 
-  function abre(grupoInicial = 'falta') {
+  function abre(grupoInicial = 'no') {
     let grupo = grupoInicial;
     const fondo = document.createElement('div');
     fondo.className = 'uni-fondo';
     fondo.innerHTML = `<div class="uni-hoja" role="dialog" aria-modal="true" aria-label="Uniformes del club">
-      <div class="uni-cab"><div><small>Uniformes · meta 2 por Tanner</small><h3>¿Quién ya tiene sus 2?</h3>
-      <p>Lo que se pidió por la tienda cuenta solo. Si lo compró antes del sistema, márcalo aquí.</p></div>
+      <div class="uni-cab"><div><small>Uniformes</small><h3>¿Quién ya tiene uniforme?</h3>
+      <p>Lo que se pidió por la tienda cuenta solo. Si ya lo tenía, toca “Sí tiene”.</p></div>
       <button type="button" class="uni-cerrar" aria-label="Cerrar">&times;</button></div>
       <div class="uni-tabs" role="tablist"></div><div class="uni-cuerpo"></div></div>`;
     const cierra = () => { document.removeEventListener('keydown', tecla); fondo.remove(); };
@@ -150,23 +149,24 @@ export function montaUniformes({ contenedor, rpc, organizationId, jugadores, pue
         const suyos = filas.filter(f => (f.p.category || '') === a.categoria && f.grupo === grupo)
           .sort((x, y) => nombre(x.p).localeCompare(nombre(y.p), 'es-MX'));
         const pct = k => `${(a[k] * 100 / a.total).toFixed(1)}%`;
-        return `<p class="uni-cat"><span>${esc(a.categoria || 'Sin categoría')}</span><span>${a.listos}/${a.total} uniformados${a.camino ? ` · ${a.camino} en camino` : ''}</span></p>`
-          + `<div class="uni-barra" aria-hidden="true"><i class="listos" style="width:${pct('listos')}"></i><i class="camino" style="width:${pct('camino')}"></i><i class="pagar" style="width:${pct('pagar')}"></i></div>`
+        return `<p class="uni-cat"><span>${esc(a.categoria || 'Sin categoría')}</span><span>${a.si}/${a.total} con uniforme</span></p>`
+          + `<div class="uni-barra" aria-hidden="true"><i class="si" style="width:${pct('si')}"></i></div>`
           + suyos.map(fila).join('');
       }).join('') || '<p class="uni-vacio">No hay Tanners activos.</p>';
       if (!cuerpo.querySelector('.uni-fila')) cuerpo.insertAdjacentHTML('beforeend', `<p class="uni-vacio">Nadie en “${esc(GRUPOS.find(g => g.key === grupo).label)}”.</p>`);
     }
     function fila({ p, j, e }) {
-      const liga = ligaWhatsApp(p.guardian_phone, mensajeUniforme({ p, e, club, liga: `${origen}/familias/?tab=tienda` }));
       const antes = Number(j.antes || 0);
+      const liga = e.pide ? ligaWhatsApp(p.guardian_phone, mensajeUniforme({ p, club, liga: `${origen}/familias/?tab=tienda` })) : '';
       const acciones = [
-        ...(puedeEscribir && e.clave !== 'uniformado' ? [1, 2].filter(n => n > antes).map(n => `<button type="button" data-antes="${n}">Ya tiene ${n} de antes</button>`) : []),
-        ...(puedeEscribir && antes ? ['<button type="button" data-antes="0">Quitar marca</button>'] : []),
-        ...(e.pide && liga ? [`<a href="${esc(liga)}" target="_blank" rel="noopener">WhatsApp</a>`] : [])
+        ...(puedeEscribir && !e.tiene ? ['<button type="button" data-antes="2">Sí tiene</button>'] : []),
+        ...(puedeEscribir && e.tiene && antes ? ['<button type="button" data-antes="0">Quitar</button>'] : []),
+        ...(liga ? [`<a href="${esc(liga)}" target="_blank" rel="noopener">WhatsApp</a>`] : [])
       ].join('');
+      const como = e.tiene ? (antes ? 'Lo tenía' : 'Por la tienda') : '';
       return `<div class="uni-fila" data-id="${esc(p.id)}">
         <div class="uni-cara">${p._photoUrl ? `<img alt="" src="${esc(p._photoUrl)}">` : esc(iniciales(p))}</div>
-        <strong>${esc(nombre(p))}<span>${e.tiene}/${e.meta}${antes ? ` · ${antes} de antes` : ''}</span></strong>
+        <strong>${esc(nombre(p))}${como ? `<span>${como}</span>` : ''}</strong>
         ${acciones ? `<div class="uni-acc">${acciones}</div>` : ''}
       </div>`;
     }

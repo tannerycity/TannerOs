@@ -54,6 +54,23 @@ async function vigilaYoutube() {
   if (!yt?.ok) { clearInterval(ESTADO_YT.vigila); const m = motivo(yt?.motivo); aviso(m.titulo, m.texto); }
 }
 
+// Un botón (10/12/2026): mientras la laptop del parque prende YouTube, el
+// enlace dice "está por empezar" y pregunta cada 5 s; al haber video, aparece.
+function abreYoutube(yt) {
+  if (yt?.motivo === 'preparando') {
+    const m = motivo('preparando'); aviso(m.titulo, m.texto);
+    setTimeout(async () => {
+      let otra = null;
+      try { otra = await rpc('v2_live_youtube_publico', { enlace: codigo }); } catch (_) { otra = yt; }
+      abreYoutube(otra);
+    }, 5000);
+    return;
+  }
+  if (!yt?.ok || !(yt.canales || []).length) { const m = motivo(yt?.motivo); return aviso(m.titulo, m.texto); }
+  pintaYoutube(yt);
+  ESTADO_YT.vigila = setInterval(vigilaYoutube, 45000);
+}
+
 async function abre() {
   if (!codigo) return aviso('Enlace incompleto', 'Abre el enlace completo que te mandaron, tal cual.');
   let info, yt;
@@ -63,12 +80,7 @@ async function abre() {
     [info, yt] = await Promise.all([rpc('v2_live_publico', { enlace: codigo }), rpc('v2_live_youtube_publico', { enlace: codigo }).catch(() => null)]);
   }
   catch (_) { return aviso('No pudimos abrir la transmisión', 'Revisa tu conexión e intenta de nuevo.'); }
-  if (yt && yt.motivo !== 'no_existe') {
-    if (!yt.ok || !(yt.canales || []).length) { const m = motivo(yt.motivo); return aviso(m.titulo, m.texto); }
-    pintaYoutube(yt);
-    ESTADO_YT.vigila = setInterval(vigilaYoutube, 45000);
-    return;
-  }
+  if (yt && yt.motivo !== 'no_existe') return abreYoutube(yt);
   if (!info) return aviso('No pudimos abrir la transmisión', 'Revisa tu conexión e intenta de nuevo.');
   const m = motivo(info.motivo);
   if (!info.ok && ['no_existe', 'terminada', 'modulo_apagado', 'sensible'].includes(info.motivo)) return aviso(m.titulo, m.texto);

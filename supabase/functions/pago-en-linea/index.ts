@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
+import { asunto, html, texto } from "./correo.ts";
 
 // Pago en línea con Mercado Pago: tienda (h50, 28/10/2026) y todo lo que debe
 // una familia desde su portal (h112, 01/12/2026: "mensualidades, inscripción,
@@ -49,6 +50,11 @@ import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 //   MP_ACCESS_TOKEN     Access Token de la aplicación (prueba o producción; en
 //                       Checkout Pro los dos empiezan con APP_USR-).
 //   MP_WEBHOOK_SECRET   "Firma secreta" de Webhooks de la aplicación.
+//   RESEND_API_KEY      (h117, opcional) Llave de Resend para el correo "Pago
+//                       recibido" del club. Sin ella sólo llega el de Mercado Pago.
+//   CORREO_REMITENTE    (opcional) Default "Tannery City FC <pagos@tannerycity.com>";
+//                       el dominio debe estar verificado en Resend.
+//   CORREO_RESPUESTA    (opcional) A dónde llegan las respuestas al correo.
 // Sin MP_ACCESS_TOKEN la función contesta "no configurado" y la tienda sigue
 // con transferencia. Sin MP_WEBHOOK_SECRET los avisos se rechazan (h115): lo
 // que no llegue lo levanta "Revisar con Mercado Pago" en Caja.
@@ -314,7 +320,29 @@ async function procesaOrder(ordenId: string, token: string) {
     detail: [pago.payment_method?.id, o.status_detail].filter(Boolean).join(" · ") || null,
   });
   if (error) throw new Error(error.message);
+  // h117: con el pago aplicado, el correo del club. Nunca tumba el aviso.
+  if (estado === "approved") await mandaRecibo(String(o.external_reference), String(o.payer?.email || "")).catch(() => {});
   return data;
+}
+
+// El correo "Pago recibido" de Tannery City (h117), una sola vez por intento.
+// Sin RESEND_API_KEY no se manda nada (queda sólo el de Mercado Pago).
+async function mandaRecibo(intento: string, correoMp: string) {
+  const llave = Deno.env.get("RESEND_API_KEY");
+  if (!llave) return;
+  const { data: c } = await admin().rpc("v2_online_payment_receipt_claim", { attempt_id: intento, payer_email: correoMp || null });
+  if (!c?.para || !c?.recibo) return;
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${llave}`, "Content-Type": "application/json", "Idempotency-Key": `recibo-${intento}` },
+    body: JSON.stringify({
+      from: Deno.env.get("CORREO_REMITENTE") || "Tannery City FC <pagos@tannerycity.com>",
+      to: [c.para], subject: asunto(c.recibo), html: html(c.recibo, c.tutor), text: texto(c.recibo, c.tutor),
+      ...(Deno.env.get("CORREO_RESPUESTA") ? { reply_to: Deno.env.get("CORREO_RESPUESTA") } : {}),
+    }),
+  });
+  await admin().rpc("v2_online_payment_receipt_result", { attempt_id: intento, sent_to: r.ok ? c.para : null });
+  if (!r.ok) console.warn("recibo por correo", r.status);
 }
 
 // Caja (h114): "Revisar con Mercado Pago". Con la sesión de quien revisa, la base

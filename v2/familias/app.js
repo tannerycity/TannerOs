@@ -913,21 +913,37 @@ function cargaSemana(p){
   if(p.id in state.semanas)return null;
   return rpc('v2_portal_week',{player_id:p.id}).then(r=>{state.semanas[p.id]=r||null;}).catch(()=>{state.semanas[p.id]=null;});
 }
+/* h121 (13/12/2026) "Cómo nos fue" y "Lo que viene": el resultado de la
+   semana pasada (lo que contestó el profe al cerrar, por mayoría; su nota no
+   sale) y las siguientes semanas YA publicadas. Nada en borrador. */
+const COMO_NOS_FUE={si:['¡Lo logramos!','si'],a_veces:['Vamos avanzando','a-veces'],todavia_no:['Todavía no','todavia']};
+function diaCorto(v){const d=new Date(`${String(v||'').slice(0,10)}T12:00:00`);
+  return Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short'}).format(d).replace('.','');}
+function semanaExtras(w){
+  const l=w?.lastWeek,r=l&&COMO_NOS_FUE[l.result];
+  const fue=r&&l.name?`<div class="fam-semana-fue ${r[1]}"><small>La semana pasada · ${esc(l.name)}</small><strong>${r[0]}</strong>${l.result==='todavia_no'?`<span>${l.repeats?'Lo repasamos esta semana.':'Lo seguimos practicando.'}</span>`:''}</div>`:'';
+  const prox=(Array.isArray(w?.next)?w.next:[]).filter(x=>x?.name);
+  const viene=prox.length?`<div class="fam-semana-viene"><small>Lo que viene</small><ul>${prox.map(x=>`<li><span>${esc(diaCorto(x.weekStart))}</span><b>${esc(x.name)}</b></li>`).join('')}</ul></div>`:'';
+  return fue+viene;
+}
 function semanaBlock(w,p,conNombre){
   const nombre=String(p?.first_name||'').trim().split(/\s+/)[0];
+  const extras=semanaExtras(w);
+  const sub=esc([conNombre&&nombre,w?.category].filter(Boolean).join(' · '));
   // h90 · D (12/11/2026): sin Reto publicado, la familia ve el objetivo que
   // escribió el Formador en su sesión, para que la semana no salga vacía.
   if(!w?.primary?.name){
-    const obj=String(w?.objective||'').trim();if(!obj)return '';
-    return `<section class="fam-card fam-semana"><div class="fam-card-head"><h2>Esta semana trabajamos</h2><span>${esc([conNombre&&nombre,w.category].filter(Boolean).join(' · '))}</span></div>
+    const obj=String(w?.objective||'').trim();
+    if(!obj)return extras?`<section class="fam-card fam-semana"><div class="fam-card-head"><h2>Formación</h2><span>${sub}</span></div>${extras}</section>`:'';
+    return `<section class="fam-card fam-semana"><div class="fam-card-head"><h2>Esta semana trabajamos</h2><span>${sub}</span></div>
     <div class="fam-semana-reto"><small>OBJETIVO DE LA SEMANA</small><strong>${esc(obj)}</strong></div>
-    <p class="fam-muted fam-semana-casa">En casa: pregúntale cómo le fue con esto.</p></section>`;
+    <p class="fam-muted fam-semana-casa">En casa: pregúntale cómo le fue con esto.</p>${extras}</section>`;
   }
   const frase=w.baby?(w.primary.phrase||w.primary.question):(w.primary.question||w.primary.phrase);
-  return `<section class="fam-card fam-semana"><div class="fam-card-head"><h2>Esta semana aprendemos</h2><span>${esc([conNombre&&nombre,w.category].filter(Boolean).join(' · '))}</span></div>
+  return `<section class="fam-card fam-semana"><div class="fam-card-head"><h2>Esta semana aprendemos</h2><span>${sub}</span></div>
     <div class="fam-semana-reto"><small>${w.baby?'MUNDO':'RETO'}</small><strong>${esc(w.primary.name)}</strong>${frase?`<p>“${esc(frase)}”</p>`:''}</div>
     ${String(w.behavior||'').trim()?`<p class="fam-semana-busca"><b>Buscamos:</b> ${esc(w.behavior)}</p>`:''}
-    <p class="fam-muted fam-semana-casa">En casa: pregúntale cómo le fue con esto.</p></section>`;
+    <p class="fam-muted fam-semana-casa">En casa: pregúntale cómo le fue con esto.</p>${extras}</section>`;
 }
 async function renderProgreso(){
   const p=currentPlayer();

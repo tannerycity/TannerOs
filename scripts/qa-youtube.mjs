@@ -77,7 +77,7 @@ revisa('reproductor sin cookies, en línea en iPhone, sin sugerencias y sin auto
 const vercel = fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8');
 revisa('la CSP sólo abre el reproductor sin cookies de YouTube', /frame-src 'self' https:\/\/www\.youtube-nocookie\.com;/.test(vercel) && !/frame-src[^;]*\*/.test(vercel));
 
-// ------------------------------------------------- un botón (h120) ----
+// ------------------------------------------------- un botón (h121) ----
 const CODIGO = 'c'.repeat(64);
 const base = { dvr: { host: 'h', usuario: 'u', clave: 'clave-dvr' }, camaras: [{ nombre: 'Cancha 1', canal: 9 }, { canal: 10 }] };
 const ag = leeConfig(JSON.stringify({ ...base, tanner: { codigo: CODIGO }, youtube: { client_id: 'id', client_secret: 'secreto-google' } }), { modo: 'agente' });

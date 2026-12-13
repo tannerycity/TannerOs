@@ -1,4 +1,4 @@
--- Pruebas de Tanner LIVE por YouTube (h111) y el modo un botón (h120). Mismo arnés que pruebas.sql.
+-- Pruebas de Tanner LIVE por YouTube (h111) y el modo un botón (h121). Mismo arnés que pruebas.sql.
 -- ESCRIBEN DATOS: sólo en la réplica local o en una rama de Supabase, NUNCA en
 -- producción (al revés que el resto de supabase/tests/, que es de sólo lectura).
 -- Todo corre en una transacción que se revierte.
@@ -154,7 +154,7 @@ begin
 end $$;
 
 
--- ===================================================== h120 · un botón ====
+-- ===================================================== h121 · un botón ====
 create function pr.agente(p uuid) returns app.live_agentes language sql security definer as $f$ select * from app.live_agentes where id = p $f$;
 grant execute on function pr.agente(uuid) to authenticated, anon;
 update public.organization_module_overrides set enabled = true where module_code = 'live';

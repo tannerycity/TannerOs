@@ -102,7 +102,7 @@ la laptop doble clic en **`Transmitir`**.
 ## Para quien mantiene el código
 
 - Base: `h111_live_por_youtube` (`app.live_youtube`, `v2_live_youtube_*`) y
-  `h120_live_un_boton` (`app.live_agentes`, `v2_live_agente_*`,
+  `h121_live_un_boton` (`app.live_agentes`, `v2_live_agente_*`,
   `v2_live_youtube_automatico`). Sólo se guarda el **id** de 11 caracteres de
   cada directo y la huella sha256 del código de la laptop, nunca claves.
 - La laptop entra a Tanner LIVE como anónima (clave pública) y sólo puede

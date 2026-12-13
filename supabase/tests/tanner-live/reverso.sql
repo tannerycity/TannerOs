@@ -1,4 +1,4 @@
--- Reverso de Tanner LIVE (h101a…f, h111 y h120). Deja la base como estaba antes. Probado en
+-- Reverso de Tanner LIVE (h101a…f, h111 y h121). Deja la base como estaba antes. Probado en
 -- local; en producción sólo con decisión de Presidencia.
 -- Borra las tablas live_* y sus datos (cámaras, horarios, tickets, bitácora
 -- técnica). La bitácora general (app.audit_events, eventos 'live.%') se queda:

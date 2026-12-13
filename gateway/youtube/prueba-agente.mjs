@@ -3,7 +3,7 @@
 //   DVR simulado (MediaMTX con usuario y clave, URL Dahua)
 //   → agente.mjs (el código real de la laptop)
 //   → "YouTube" simulado (OAuth + API v3 con las mismas rutas) y un receptor RTMP
-//   → base local con h101 + h111 + h120, hablando por /rest/v1/rpc como Supabase.
+//   → base local con h101 + h111 + h121, hablando por /rest/v1/rpc como Supabase.
 //
 // Comprueba: que el botón de Tanner LIVE prende la laptop, que los directos se
 // crean no listados y "para niños", que llega video H.264 + audio, que el
@@ -45,7 +45,7 @@ function llama(fn, params, uid = null) {
 }
 psql(`drop database if exists ${DB}`, 'postgres'); psql(`create database ${DB}`, 'postgres');
 execFileSync('psql', [...PG, '-d', DB, '-q', '-v', 'ON_ERROR_STOP=1', '-f', path.join(RAIZ, 'supabase/tests/tanner-live/replica_local.sql')], { stdio: 'ignore' });
-for (const f of fs.readdirSync(path.join(RAIZ, 'supabase/migrations')).filter(f => /_(h101[a-z]|h111_live|h120_live)_.*\.sql$/.test(f)).sort())
+for (const f of fs.readdirSync(path.join(RAIZ, 'supabase/migrations')).filter(f => /_(h101[a-z]|h111_live|h121_live)_.*\.sql$/.test(f)).sort())
   execFileSync('psql', [...PG, '-d', DB, '-q', '-1', '-v', 'ON_ERROR_STOP=1', '-f', path.join(RAIZ, 'supabase/migrations', f)], { stdio: 'ignore' });
 psql(`insert into public.organizations(id, slug, name) values ('${ORG}', 'club-prueba', 'Club');
   insert into public.organization_module_overrides(organization_id, module_code, enabled) values ('${ORG}', 'live', true) on conflict (organization_id, module_code) do update set enabled = true;

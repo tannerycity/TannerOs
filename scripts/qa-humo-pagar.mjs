@@ -34,7 +34,7 @@ const CARGOS = [
   { chargeId: 'c0000000-0000-4000-8000-000000000003', label: 'Recargo nov', amount: 150 }];
 
 const navegador = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
-const pg = await navegador.newPage({ viewport: { width: 390, height: 844 } });
+const pg = await navegador.newPage({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
 const errores = [];
 pg.on('pageerror', (e) => errores.push(`pageerror: ${e.message}`));
 pg.on('console', (m) => { if (m.type() === 'error') errores.push(`console: ${m.text()}`); });
@@ -138,6 +138,14 @@ const waTexto = decodeURIComponent((wa || '').split('text=')[1] || '');
 revisa('[recibo] "Enviar al club por WhatsApp" va al WhatsApp del club', (wa || '').startsWith('https://wa.me/524790000000?text='), wa);
 revisa('[recibo] y el mensaje lleva Tanner, folio, conceptos y total', /Tanner: Jorge/.test(waTexto) && /Recibo P-9D4B02/.test(waTexto) && /• Mensualidad oct: \$900\.00/.test(waTexto) && /Total: \$1,950\.00/.test(waTexto), waTexto);
 revisa('[recibo] nada se sale a 390px', !(await desborda()));
+// Descargar comprobante (13/12/2026): PNG y PDF de verdad, con el folio en el nombre.
+revisa('[recibo] ya no hay "Compartir recibo"; hay "Descargar comprobante"', !/Compartir recibo/.test(await texto('#pgCard')) && /Descargar comprobante/.test(await texto('#pgDescarga')));
+for (const [sel, ext, firma] of [['#pgDescarga', 'png', [0x89, 0x50, 0x4e, 0x47]], ['#pgPdf', 'pdf', [0x25, 0x50, 0x44, 0x46]]]) {
+  const [bajada] = await Promise.all([pg.waitForEvent('download', { timeout: 15000 }).catch(() => null), pg.click(sel)]);
+  const ruta = bajada ? await bajada.path() : null;
+  const bytes = ruta ? fs.readFileSync(ruta) : Buffer.alloc(0);
+  revisa(`[recibo] baja el comprobante en ${ext.toUpperCase()} (${bajada?.suggestedFilename() || 'nada'})`, bajada?.suggestedFilename() === `comprobante-p-9d4b02.${ext}` && firma.every((b, i) => bytes[i] === b) && bytes.length > 20000, `${bytes.length} bytes`);
+}
 if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/liga-recibo.png`, fullPage: true });
 await pg.evaluate(() => sessionStorage.setItem('qa.estado', 'fallo'));
 await pg.goto(`${BASE}/pagar/?t=${TOKEN}&i=${I}&estado=fallo`);

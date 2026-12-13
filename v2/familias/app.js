@@ -1572,21 +1572,30 @@ function fichaBlock(p){
   const d=state.progress[p.id]||{},a=d.attendance||{};
   const pct=a.percent==null?null:Number(a.percent);
   const conBeca=!!state.paperwork[p.id]?.benefit?.has;
-  const t=temporadaDe([p],state.statements,state.paperwork);
   const racha=rachaDe(d.recent),forma=formaDe(d.recent,8);
   const w=state.semanas[p.id];const reto=w?.primary?.name||w?.objective;
   const nombre=String(p.first_name||'').trim().split(/\s+/)[0]||'Tanner';
+  /* Ficha sin huecos (13/12/2026): en vez de "0% Expediente" (ya lo dice
+     "Completar ahora") va su próximo entreno. Si es nuevo y aún no hay listas,
+     no se ven ceros: se ve su primer entreno. */
+  const prox=proximoEvento((state.calendar||[]).filter(e=>!e.category||!p.category||e.category===p.category));
+  const [cuandoDia,cuandoHora]=prox?cuandoEs(prox.starts_at).split(' · '):['',''];
+  const nuevo=pct==null&&!racha&&!forma.length;
+  const proxStat=`<span class="fam-ficha-stat fam-ficha-prox"><b class="txt">${prox?esc(cuandoDia):'—'}</b>${prox?`<em>${esc(cuandoHora)}</em>`:''}<small>Próximo entreno</small></span>`;
+  const stats=nuevo
+    ?`<span class="fam-ficha-stats fam-ficha-nuevo"><span class="fam-ficha-stat fam-ficha-bienv"><small>Bienvenido a la familia Tanner</small><b class="txt">${prox?`Su primer entreno: ${esc(cuandoDia)}`:'Pronto, su primer entreno'}</b>${prox?`<em>${esc([cuandoHora,prox.location].filter(Boolean).join(' · '))}</em>`:''}</span></span>`
+    :`<span class="fam-ficha-stats">
+      <span class="fam-ficha-stat"><span class="fam-ficha-anillo">${anillo(pct,tonoAsistencia(pct,conBeca))}<b>${pct==null?'—':`${pct}%`}</b></span><small>Asistencia</small></span>
+      <span class="fam-ficha-stat"><b class="num">${racha}</b><small>${racha===1?'Entreno seguido':'Entrenos seguidos'}</small></span>
+      ${proxStat}
+    </span>
+    <span class="fam-ficha-forma"><small>Forma</small>${formaHtml(forma)}</span>`;
   return `<button type="button" class="fam-ficha" data-acento="${acentoDeJugador(p)}" data-ficha="${esc(p.id)}">
     <span class="fam-ficha-dorsal" aria-hidden="true">${esc(p.jersey_number||'')}</span>
     <span class="fam-ficha-top"><span class="fam-ficha-cara" data-profile-photo="${esc(p.id)}">${p._photo?`<img src="${esc(p._photo)}" alt="">`:esc(initials(p))}</span>
       <span class="fam-ficha-nombre"><strong>${esc(nombre)}</strong><small>${esc([p.category,p.jersey_number&&`#${p.jersey_number}`].filter(Boolean).join(' · '))}</small>${insigniaDe(p,true)}</span>
       <span class="fam-ficha-ir" aria-hidden="true">›</span></span>
-    <span class="fam-ficha-stats">
-      <span class="fam-ficha-stat"><span class="fam-ficha-anillo">${anillo(pct,tonoAsistencia(pct,conBeca))}<b>${pct==null?'—':`${pct}%`}</b></span><small>Asistencia</small></span>
-      <span class="fam-ficha-stat"><b class="num">${racha}</b><small>${racha===1?'Entreno seguido':'Entrenos seguidos'}</small></span>
-      <span class="fam-ficha-stat"><b class="num">${t.pct}%</b><small>Expediente</small></span>
-    </span>
-    <span class="fam-ficha-forma"><small>Forma</small>${formaHtml(forma)}</span>
+    ${stats}
     ${reto?`<span class="fam-ficha-reto"><small>${w.primary?(w.baby?'Mundo':'Reto'):'Objetivo'} de la semana</small><strong>${esc(reto)}</strong></span>`:''}
   </button>`;
 }

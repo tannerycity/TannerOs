@@ -26,22 +26,36 @@ import { fileURLToPath } from 'node:url';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 export const SERVIDOR_YOUTUBE = 'rtmps://a.rtmps.youtube.com/live2';
+// Los mismos datos públicos que usa la página del enlace (/ver/). La laptop
+// entra como anónima y sólo puede usar su código.
+export const SUPABASE_URL = 'https://pacnegivzgxpanphrnwp.supabase.co';
+export const SUPABASE_PUBLICA = 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG';
+export const AQUI_YT = AQUI;
 
 // --------------------------------------------------------- piezas puras ----
 
-export function leeConfig(texto) {
+// modo 'manual': cada cámara trae su clave_youtube (transmite.mjs).
+// modo 'agente': la laptop crea los directos sola con la cuenta del club
+// (agente.mjs); pide el código de Tanner LIVE y el cliente OAuth de YouTube.
+export function leeConfig(texto, { modo = 'manual' } = {}) {
   let c;
   try { c = JSON.parse(texto); } catch (_) { throw new Error('config.json no es JSON válido. Cópialo otra vez de config.ejemplo.json.'); }
   const errores = [];
   if (!c?.dvr?.host) errores.push('Falta dvr.host (la IP del DVR, ej. 192.168.100.200).');
-  if (!c?.dvr?.usuario) errores.push('Falta dvr.usuario (el usuario limitado del DVR).');
+  if (!c?.dvr?.usuario || /ESCRIBE/i.test(c.dvr.usuario)) errores.push('Falta dvr.usuario (el usuario limitado del DVR).');
   if (!c?.dvr?.clave || /ESCRIBE/i.test(c.dvr.clave)) errores.push('Falta dvr.clave (la contraseña de ese usuario).');
   const cams = Array.isArray(c?.camaras) ? c.camaras : [];
   if (!cams.length) errores.push('No hay cámaras en "camaras".');
   cams.forEach((k, i) => {
     if (!Number.isInteger(k?.canal) || k.canal < 1 || k.canal > 64) errores.push(`Cámara ${i + 1}: "canal" debe ser el número del DVR (1 a 64).`);
-    if (!k?.clave_youtube || /ESCRIBE/i.test(k.clave_youtube)) errores.push(`Cámara ${i + 1}: falta "clave_youtube" (YouTube Studio › Emitir en directo › Clave de transmisión).`);
+    if (modo === 'manual' && (!k?.clave_youtube || /ESCRIBE/i.test(k.clave_youtube))) errores.push(`Cámara ${i + 1}: falta "clave_youtube" (YouTube Studio › Emitir en directo › Clave de transmisión).`);
   });
+  if (cams.length > 8) errores.push('Máximo 8 cámaras.');
+  if (modo === 'agente') {
+    if (!/^[0-9a-f]{64}$/.test(String(c?.tanner?.codigo || ''))) errores.push('Falta tanner.codigo: en Tanner LIVE › Ajustes › Laptop del parque › Conectar una laptop.');
+    if (!c?.youtube?.client_id || /ESCRIBE/i.test(c.youtube.client_id)) errores.push('Falta youtube.client_id (ver docs/tanner-live/YOUTUBE.md, "Conectar YouTube").');
+    if (!c?.youtube?.client_secret || /ESCRIBE/i.test(c.youtube.client_secret)) errores.push('Falta youtube.client_secret.');
+  }
   if (errores.length) throw new Error(errores.join('\n'));
   return {
     dvr: { host: String(c.dvr.host), puerto: Number(c.dvr.puerto || 554), usuario: String(c.dvr.usuario), clave: String(c.dvr.clave) },
@@ -49,7 +63,14 @@ export function leeConfig(texto) {
     recodificar: c.recodificar === true,
     servidor: String(c.servidor || SERVIDOR_YOUTUBE).replace(/\/+$/, ''),
     ffmpeg: c.ffmpeg ? String(c.ffmpeg) : 'ffmpeg',
-    camaras: cams.map((k, i) => ({ n: i + 1, nombre: String(k.nombre || `Cámara ${i + 1}`), canal: k.canal, clave: String(k.clave_youtube) }))
+    camaras: cams.map((k, i) => ({ n: i + 1, nombre: String(k.nombre || `Cámara ${i + 1}`), canal: k.canal, clave: k.clave_youtube ? String(k.clave_youtube) : '' })),
+    tanner: { codigo: String(c?.tanner?.codigo || ''), url: String(c?.tanner?.url || SUPABASE_URL).replace(/\/+$/, ''), clave_publica: String(c?.tanner?.clave_publica || SUPABASE_PUBLICA) },
+    youtube: {
+      client_id: String(c?.youtube?.client_id || ''), client_secret: String(c?.youtube?.client_secret || ''),
+      // Por omisión: marcado como contenido para niños (sin chat ni comentarios)
+      // y se borra de YouTube al terminar (Tanner LIVE no graba).
+      hecho_para_ninos: c?.youtube?.hecho_para_ninos !== false, borrar_al_terminar: c?.youtube?.borrar_al_terminar !== false
+    }
   };
 }
 
@@ -61,7 +82,7 @@ export function urlDvr(cfg, canal) {
 
 // Lo que se le pasa a ffmpeg para una cámara. YouTube pide audio: como las
 // cámaras no llevan, se agrega silencio.
-export function argumentosFfmpeg(cfg, cam) {
+export function argumentosFfmpeg(cfg, cam, destino = `${cfg.servidor}/${cam.clave}`) {
   const video = cfg.recodificar
     ? ['-c:v', 'libx264', '-preset', 'veryfast', '-b:v', '3000k', '-maxrate', '3000k', '-bufsize', '6000k',
        '-g', '50', '-keyint_min', '50', '-sc_threshold', '0', '-pix_fmt', 'yuv420p']
@@ -73,15 +94,15 @@ export function argumentosFfmpeg(cfg, cam) {
     // El silencio espera al video: si el video se congela, la salida también
     // (y el vigilante de transmitir() lo nota y reinicia).
     '-max_interleave_delta', '0',
-    '-f', 'flv', `${cfg.servidor}/${cam.clave}`];
+    '-f', 'flv', destino];
 }
 
 // Todo lo que sale en pantalla pasa por aquí: tapa la clave del DVR y las de
 // YouTube aunque ffmpeg las repita en un error.
 export function tapa(texto, cfg) {
   let t = String(texto ?? '').replace(/rtsp:\/\/[^\s@/]*@/gi, 'rtsp://').replace(/(live2\/)[^\s'"]+/gi, '$1••••');
-  const secretos = [cfg?.dvr?.clave, cfg?.dvr?.clave && encodeURIComponent(cfg.dvr.clave), ...(cfg?.camaras || []).map(c => c.clave)]
-    .filter(s => s && s.length >= 4);
+  const secretos = [cfg?.dvr?.clave, cfg?.dvr?.clave && encodeURIComponent(cfg.dvr.clave), ...(cfg?.camaras || []).map(c => c.clave),
+    cfg?.tanner?.codigo, cfg?.youtube?.client_secret, ...(cfg?.extras || [])].filter(s => s && s.length >= 4);
   for (const s of secretos) t = t.split(s).join('••••');
   return t;
 }
@@ -96,21 +117,22 @@ export function eligeCamaras(cfg, args) {
 
 // ------------------------------------------------------------- programa ----
 
-function cargaConfig() {
-  const ruta = process.env.TANNER_YT_CONFIG || path.join(AQUI, 'config.json');
+export function rutaConfig() { return process.env.TANNER_YT_CONFIG || path.join(AQUI, 'config.json'); }
+export function cargaConfig(opciones) {
+  const ruta = rutaConfig();
   if (!fs.existsSync(ruta)) throw new Error(`No encuentro ${ruta}.\nCopia config.ejemplo.json como config.json y llénalo (ver docs/tanner-live/YOUTUBE.md).`);
-  return leeConfig(fs.readFileSync(ruta, 'utf8'));
+  return leeConfig(fs.readFileSync(ruta, 'utf8'), opciones);
 }
 
-function revisaFfmpeg(cfg) {
+export function revisaFfmpeg(cfg) {
   try { execFileSync(cfg.ffmpeg, ['-hide_banner', '-version'], { stdio: 'ignore' }); }
   catch (_) { throw new Error('No encuentro ffmpeg. Instálalo (ver docs/tanner-live/YOUTUBE.md) y vuelve a abrir esta ventana.'); }
 }
 
-const hora = () => new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+export const hora = () => new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
 // Revisa que el DVR entrega cada cámara y en qué formato (sin transmitir).
-async function revisar(cfg, camaras) {
+export async function revisar(cfg, camaras) {
   const ffprobe = cfg.ffmpeg.replace(/ffmpeg(\.exe)?$/i, m => m.replace(/ffmpeg/i, 'ffprobe'));
   let malas = 0;
   for (const cam of camaras) {
@@ -135,17 +157,14 @@ async function revisar(cfg, camaras) {
   return malas;
 }
 
-function transmitir(cfg, camaras) {
-  let saliendo = false;
-  const hijos = new Map();
-  console.log(`Tanner LIVE → YouTube · ${camaras.length} cámara(s) · calidad ${cfg.calidad}${cfg.recodificar ? ' · recodificando' : ''}`);
-  console.log('Para parar: cierra esta ventana o presiona Ctrl+C.\n');
-
-  const arranca = (cam, espera = 5) => {
-    if (saliendo) return;
+// Una cámara al aire hacia `destino`, con reintentos y vigilante. Devuelve
+// { para() }. avisa(texto) recibe sólo texto ya tapado.
+export function arrancaCamara(cfg, cam, destino, avisa = console.log) {
+  let parado = false, p = null, reintento = 0;
+  const arranca = (espera = 5) => {
+    if (parado) return;
     let alAire = false, ultimo = '', tam = 0, crecio = Date.now();
-    const p = spawn(cfg.ffmpeg, argumentosFfmpeg(cfg, cam), { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
-    hijos.set(cam.n, p);
+    p = spawn(cfg.ffmpeg, argumentosFfmpeg(cfg, cam, destino), { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
     p.stderr.setEncoding('utf8');
     p.stderr.on('data', d => {
       for (const linea of d.split(/[\r\n]+/).filter(Boolean)) {
@@ -155,7 +174,7 @@ function transmitir(cfg, camaras) {
         if (kv) {
           if (kv[1] === 'total_size' && Number(kv[2]) > tam) {
             tam = Number(kv[2]); crecio = Date.now();
-            if (!alAire) { alAire = true; espera = 5; console.log(`[${hora()}] ${cam.nombre}: AL AIRE`); }
+            if (!alAire) { alAire = true; espera = 5; avisa(`[${hora()}] ${cam.nombre}: AL AIRE`); }
           }
         } else ultimo = tapa(linea, cfg).slice(0, 300);
       }
@@ -168,19 +187,25 @@ function transmitir(cfg, camaras) {
     p.on('error', e => { ultimo = tapa(e.message, cfg); });
     p.on('exit', () => {
       clearInterval(vigila);
-      hijos.delete(cam.n);
-      if (saliendo) return;
-      console.log(`[${hora()}] ${cam.nombre}: se cortó${ultimo ? ` (${ultimo})` : ''}. Reintento en ${espera} s.`);
-      setTimeout(() => arranca(cam, Math.min(espera * 2, 60)), espera * 1000);
+      if (parado) return;
+      avisa(`[${hora()}] ${cam.nombre}: se cortó${ultimo ? ` (${ultimo})` : ''}. Reintento en ${espera} s.`);
+      reintento = setTimeout(() => arranca(Math.min(espera * 2, 60)), espera * 1000);
     });
   };
-  camaras.forEach(c => arranca(c));
+  arranca();
+  return { para() { parado = true; clearTimeout(reintento); try { p?.kill('SIGINT'); } catch (_) {} } };
+}
 
+function transmitir(cfg, camaras) {
+  console.log(`Tanner LIVE → YouTube · ${camaras.length} cámara(s) · calidad ${cfg.calidad}${cfg.recodificar ? ' · recodificando' : ''}`);
+  console.log('Para parar: cierra esta ventana o presiona Ctrl+C.\n');
+  const vivos = camaras.map(c => arrancaCamara(cfg, c, `${cfg.servidor}/${c.clave}`));
+  let saliendo = false;
   const para = () => {
     if (saliendo) return;
     saliendo = true;
     console.log('\nParando…');
-    for (const p of hijos.values()) p.kill('SIGINT');
+    vivos.forEach(v => v.para());
     setTimeout(() => process.exit(0), 3000).unref();
   };
   process.on('SIGINT', para);

@@ -10,6 +10,7 @@ import { TANNER_DIMENSIONS, guidanceForCategory } from '/v2/evaluation-guidance.
 import { CENTRO, PROTOCOLO_PARTIDO, PASOS_BECA, AMONESTACIONES, CONDUCTA_TANNER, CAUSA_AVISO, nombreDeBeca, tiempoEnClub, resultadoProtocolo } from '/v2/familias/guia.js';
 import { parcheHtml, numerosDeCampeon } from '/v2/parches/parches.js';
 import { llaveDeLiga } from '/v2/club-publico.js';
+import { estadoUniforme, kitDelTanner, tallasConocidas, gruposDeTalla, conTallaDeTipo, conJersey, linea as lineaUniforme, carritoParaTienda, tipoDePieza } from '/v2/familias/uniforme.js';
 import { correoDeEntrada, tokenDeLiga, primeraPalabra, conEspacios } from '/v2/invitaciones/invitaciones.js';
 import {getSignedPhotoUrl, getSignedPhotoUrls, clearPhotoCache} from '/v2/photo-cache.js';
 // El mismo criterio que usa el staff, para que un papa y Presidencia nunca
@@ -19,7 +20,7 @@ import {conOferta, kitConOferta, sugerenciasDeKit, textoSugerencia, quitaUnaPiez
         piezasDelCarrito, acomodaVitrina, tallasDe, tallaUnica,
         aceptaPersonalizacion, preparaKit, ranurasDeKit, tiersDeKit,
         precioDeKit, llaveDeCarrito, ESCALA_NINOS, ESCALA_ADULTOS, armaRecompra, mesesDesde, conOpcionesDeKit, ranuraElegida, conRecargo,
-        admiteVariasTallas, preparaLineasPorTalla, cambiaCantidadDeTalla} from '/v2/tienda.js';
+        admiteVariasTallas, preparaLineasPorTalla, cambiaCantidadDeTalla, nombreCorto, TIER_NINO} from '/v2/tienda.js';
 /* El dibujo de la tienda ya no vive aqui: lo comparten esta pantalla y el link
    publico de compra. Ver el encabezado de /v2/vitrina.js. */
 import {inicialesDe, filaDeTalla, tarjetaProducto as dibujaProducto,
@@ -61,7 +62,7 @@ const VUELTA_PAGO=(()=>{const q=new URLSearchParams(location.search),e=q.get('es
 const VUELTA_INTENTO=new URLSearchParams(location.search).get('i')||'';
 const IR_A=(()=>{const v=new URLSearchParams(location.search).get('ir');return ['pagar','firmar','fotos','docs','avisos'].includes(v)?v:'';})();
 const TAB_INICIAL=IR_A?'inicio':VUELTA_PAGO?'cuenta':['inicio','cuenta','progreso','tienda','club'].includes(TAB_PEDIDA)?TAB_PEDIDA:['calendario','gafete','guia','adn'].includes(TAB_PEDIDA)?'club':'inicio';
-const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:['gafete','guia','adn'].includes(TAB_PEDIDA)?TAB_PEDIDA:'calendario',expediente:{},cuentaSub:'pagos',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},enLinea:{},semanas:{},progress:{},paperwork:{},scholarships:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},recompra:null};
+const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:['gafete','guia','adn'].includes(TAB_PEDIDA)?TAB_PEDIDA:'calendario',expediente:{},cuentaSub:'pagos',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},enLinea:{},semanas:{},progress:{},paperwork:{},scholarships:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},uniformes:{},uniOp:{},recompra:null};
 
 function show(id){['loginView','passwordView','inviteView','appView'].forEach(v=>$(v)?.classList.toggle('hidden',v!==id));}
 function msg(id,text='',type='error'){
@@ -1032,67 +1033,11 @@ async function pintaStaffDelHijo(p){
 
 /* ---------- Tienda ----------
 
-   Comprar aquí tiene que costar lo mismo que en cualquier tienda del
-   teléfono: elegir talla, tocar Agregar, tocar Apartar. Tres toques.
-
-   Por eso no hay ventana de producto: todo vive en la tarjeta. Un modal
-   agrega dos toques (abrir y cerrar) y en un teléfono tapa la pantalla justo
-   cuando la familia quiere comparar dos jerseys.
-
-   Las reglas de qué se puede agregar viven en /v2/tienda.js, sin DOM, para
-   poder probarlas sin navegador y para que el mostrador de Taquilla y este
-   portal no acaben con reglas distintas sobre la misma playera. */
-function cartTotal(){ return totalDelCarrito(state.cart); }
-function renderCartBar(){
-  document.getElementById('famCart')?.remove();
-  const n=piezasDelCarrito(state.cart);
-  if(!n||state.tab!=='tienda')return;
-  const bar=document.createElement('div');
-  bar.id='famCart';bar.className='fam-cart';
-  const p=currentPlayer();
-  bar.innerHTML=`<span><strong>${money.format(cartTotal())}</strong>`
-    +`<span>${n} artículo${n===1?'':'s'}${p?` · para ${esc(String(p.first_name||'').trim()||'tu Tanner')}`:''}</span></span>`
-    +`<button id="famCheckout" type="button">Apartar</button>`;
-  document.body.appendChild(bar);
-  document.getElementById('famCheckout').addEventListener('click',checkout);
-}
-async function checkout(){
-  const p=currentPlayer();
-  if(!p){await tosAlert({kicker:'TIENDA',title:'Falta elegir a tu Tanner',message:'Selecciona de quién es el pedido antes de apartarlo.'});return;}
-  const lineas=Object.values(state.cart);
-  if(!lineas.length)return;
-  /* Lo que se estampa viaja en el pedido, no en las notas.
-   *
-   * Antes el nombre y el numero de la espalda se metian como texto libre en
-   * las notas, porque el RPC del portal no los aceptaba por separado. La hoja
-   * de produccion lee 'nombrePers' y 'numero' de cada renglon: una familia
-   * pedia el jersey con el nombre de su hijo, el club lo cobraba, y el
-   * maquilador recibia una hoja sin nombre.
-   *
-   * Se manda el mismo formato de linea que usa el mostrador de Taquilla, para
-   * que el club tenga UN solo formato de pedido y no dos. */
-  const items=lineas.map(l=>l.kind==='bundle'
-    ? {kind:'bundle',bundleId:l.bundleId,tier:l.tier,
-       personalizationName:l.personalizationName||null,number:l.numero||null,sleeve:l.manga||null,
-       pieces:(l.piezas||[]).map(p=>({productId:p.productId,talla:p.talla||null,...(p.manga?{sleeve:p.manga}:{})}))}
-    : {kind:'product',productId:l.productId,quantity:l.cantidad,talla:l.talla||null,
-       personalizationName:l.personalizationName||null,number:l.numero||null,sleeve:l.manga||null,
-       // La llave vieja tambien, por si el despliegue de la base va detras.
-       product_id:l.productId,size:l.talla||null});
-  const notas=null;
-  // Plazo para recoger (22/10/2026): se acepta antes de apartar.
-  const plazo=await tosConfirm({kicker:'TIENDA',title:'Antes de apartar',message:'Tienes 30 días para recoger tu pedido a partir de que te avisemos que llegó. Después de ese plazo el club ya no se hace responsable de la prenda.',confirmText:'Entendido, apartar',cancelText:'Regresar'});
-  if(!plazo)return;
-  const btn=document.getElementById('famCheckout');btn.disabled=true;btn.textContent='Enviando…';
-  try{
-    const res=await rpc('v2_portal_place_order',{player_id:p.id,items,notes:notas});
-    state.cart={};renderCartBar();
-    $('famBody').insertAdjacentHTML('afterbegin',
-      `<section class="fam-card"><div class="fam-card-head"><h2>Pedido apartado</h2><span>${esc(res.folio||'')}</span></div><div class="fam-mov"><span><strong>Lo tenemos registrado</strong><span>El club te confirma disponibilidad y forma de pago. Total ${money.format(Number(res.total||0))}.</span></span></div></section>`);
-    renderTienda();
-    window.scrollTo({top:0,behavior:'smooth'});
-  }catch(error){await tosAlert({kicker:'TIENDA',title:'No se pudo apartar el pedido',message:friendly(error)});btn.disabled=false;btn.textContent='Apartar';}
-}
+   10/12/2026 (h120): todo pedido termina en la tienda oficial (/tienda). Aquí
+   quedan la tarjeta "El uniforme de <Tanner>" (ya llena, un toque a la
+   tienda), la vitrina y "Comprar otra vez". Ya no hay carrito ni "Apartar"
+   dentro del portal: eran dos tiendas para lo mismo. Las reglas de cada
+   línea siguen en /v2/tienda.js, las mismas que usa la tienda. */
 // La vitrina es una colección: sólo miniaturas, firmadas por el caché compartido
 // (docs/MEDIA_EGRESS_ARCHITECTURE.md). Un producto sin miniatura se queda con
 // su recuadro en vez de arrastrar el original.
@@ -1118,19 +1063,6 @@ async function pintaFotos(rows){
     }catch(e){console.warn('fotos de la tienda',e);}
   }
 }
-// Lo que la familia lleva elegido de ese producto, antes de agregarlo.
-const eligiendo={};
-// Lo que la familia lleva elegido de un kit, antes de agregarlo.
-const eligiendoKit={};
-/* Las iniciales de un producto sin foto.
-   Taquilla ya lo resolvia asi y Familias dejaba un recuadro gris: dos tiendas
-   del mismo club resolviendo distinto el mismo hueco, y la peor era la que ven
-   las familias. */
-/* inicialesDe, filaDeTalla, tarjetaProducto, tarjetaKit y lineaDelCarrito se
-   mudaron a /v2/vitrina.js. Aqui se quedan solo las dos envolturas que les
-   pasan lo que ESTA pantalla lleva elegido. */
-const tarjetaProducto = p => dibujaProducto(p, eligiendo[p.id] || {});
-const tarjetaKit = k => dibujaKit(k, eligiendoKit[k.id] || {});
 
 async function renderTienda(){
   if(!state.catalog){
@@ -1180,173 +1112,105 @@ async function renderTienda(){
   const vitrina=`<section class="fam-vitrina"><div class="fam-vit-txt"><span class="fam-vit-sello">Tienda oficial</span><h2>Viste los colores</h2><p>Jerseys, kits y entrenamiento. Con tu cuenta, tus datos ya van cargados.</p></div>`
     +(conFoto.length?`<div class="fam-vit-tira">${conFoto.map(p=>`<a class="fam-vit-foto" data-vit="${esc(p.id)}" href="${esc(ligaTienda==='/tienda'?`/tienda#/p/${encodeURIComponent(p.id)}`:ligaTienda)}"><span>${esc(p.name||'Producto')}</span></a>`).join('')}</div>`:'')
     +`<a class="fam-store" data-tienda-oficial href="${esc(ligaTienda)}">Entrar a la tienda oficial</a></section>`;
-  const enCarrito=Object.entries(state.cart);
-  const resumen=enCarrito.length
-    ? `<section class="fam-card"><div class="fam-card-head"><h2>Tu pedido</h2><span>${piezasDelCarrito(state.cart)}</span></div>${enCarrito.map(([k,l])=>lineaDelCarrito(k,l)).join('')}${sugerenciasDeKit(state.cart,kits).map(x=>`<div class="fam-sugiere${x.diferencia<0?' ahorro':''}"><span>${esc(textoSugerencia(x,n=>money.format(n)))}</span><button type="button" data-convierte="${esc(x.llave)}" data-kit-id="${esc(x.kit.id)}">Convertir en kit</button></div>`).join('')}</section>`
-    : '';
-  // El kit primero y en grande: es lo que la familia viene a comprar. Las
-  // piezas sueltas despues, para quien ya tiene el uniforme y le falta algo.
-  const bloqueKits=kits.length
-    ? `<div class="fam-kits">${kits.map(tarjetaKit).join('')}</div>`
-    : '';
-  // Debajo de la vitrina, apartar sin salir del portal: el club confirma
-  // disponibilidad y forma de pago.
-  const tituloPiezas=`<div class="fam-apartar-cab"><h2>Apartar rápido</h2><p>Sin salir de aquí: el club te confirma disponibilidad y forma de pago.</p></div>`;
-  $('famBody').innerHTML=`${vitrina}${resumen}${enCarrito.length?'':bloqueOtraVez}${tituloPiezas}${bloqueKits}<div class="fam-prods">${rows.map(tarjetaProducto).join('')}</div>`;
+  /* El uniforme del Tanner (h120, 10/12/2026). Mich: "un formulario chido
+     no larguísimo que se pueda prellenar con los datos del Tanner ... la idea
+     es que todo pedido se termine en la tienda". Ya no se aparta desde aquí:
+     la tarjeta arma el kit con lo que sabemos (nombre, número, Niño/Adulto,
+     tallas del último pedido o las que la familia eligió) y lo deja en el
+     carrito de la tienda oficial, en "Confirmar pedido". El semáforo dice si
+     ya tiene sus 2 uniformes: quien ya los tiene no recibe ninguna alerta.
+     Reglas sin DOM en /v2/familias/uniforme.js. */
+  const uni=jugador?await uniformeDe(jugador):null;
+  const kitUni=kitDelUniforme(kits);
+  const op=jugador&&kitUni?opcionesUniforme(jugador,kitUni,ultimo,productos):null;
+  const aTienda=ligaTienda==='/tienda';
+  $('famBody').innerHTML=`${tarjetaUniforme(jugador,uni,kitUni,op,ultimo,ligaTienda)}${vitrina}${bloqueOtraVez}`;
   pintaFotos(rows);
   const cuerpo=$('famBody');
-
-  // Elegir talla: se marca y se vuelve a pintar sólo esa tarjeta no haría
-  // falta, pero repintar entero mantiene el estado en un solo lugar y en
-  // cuatro productos no se nota.
-  // Abrir y cerrar el panel de tallas. Solo una tarjeta abierta a la vez: dos
-  // paneles abiertos vuelven a llenar la pantalla de botones, que es justo lo
-  // que se vino a quitar.
-  cuerpo.querySelectorAll('[data-abre]').forEach(b=>b.addEventListener('click',()=>{
-    const ref=b.dataset.abre;
-    if(ref.includes('::')){
-      const [kitId,ranura]=ref.split('::');
-      const prev=eligiendoKit[kitId]||{};
-      eligiendoKit[kitId]={...prev,abierto:prev.abierto===ranura?null:ranura,motivo:null};
-    }else{
-      const prev=eligiendo[ref]||{};
-      // Cerrar los demas: el panel abierto es uno.
-      Object.keys(eligiendo).forEach(k=>{if(k!==ref)eligiendo[k]={...eligiendo[k],abierto:false};});
-      eligiendo[ref]={...prev,abierto:!prev.abierto,motivo:null};
-    }
-    renderTienda();
-  }));
-
-  // Kit Dúo: cuál jersey va en cada espacio a elegir. Si la talla que traía
-  // no existe en el nuevo, se borra.
-  cuerpo.querySelectorAll('[data-elige]').forEach(caja=>caja.addEventListener('click',e=>{
-    const b=e.target.closest('[data-pid]');if(!b)return;
-    const [kitId,ranura]=caja.dataset.elige.split('::');
-    const prev=eligiendoKit[kitId]||{};
-    const elegidos={...(prev.elegidos||{}),[ranura]:b.dataset.pid};
-    const kit=(state.kitsVisibles||[]).find(x=>String(x.id)===kitId);
-    const nueva=kit?ranuraElegida(ranurasDeKit(kit).find(x=>x.id===ranura),elegidos):null;
-    const tallas={...(prev.tallas||{})};
-    if(tallas[ranura]&&!(nueva?.tallas||[]).includes(tallas[ranura]))delete tallas[ranura];
-    eligiendoKit[kitId]={...prev,elegidos,tallas,abierto:ranura,motivo:null};
-    renderTienda();
-  }));
-  cuerpo.querySelectorAll('[data-tallas]').forEach(caja=>caja.addEventListener('click',e=>{
-    const b=e.target.closest('.fam-talla');if(!b)return;
-    const ref=caja.dataset.tallas, talla=b.dataset.talla;
-    if(ref.includes('::')){
-      const [kitId,ranura]=ref.split('::');
-      const prev=eligiendoKit[kitId]||{};
-      const tallas={...(prev.tallas||{})};
-      if(tallas[ranura]===talla)delete tallas[ranura]; else tallas[ranura]=talla;
-      // Al elegir se cierra el panel: la talla ya se ve en la linea, y dejarlo
-      // abierto obliga a un toque mas para seguir.
-      eligiendoKit[kitId]={...prev,tallas,abierto:null,motivo:null};
-    }else{
-      const prev=eligiendo[ref]||{};
-      // Varias tallas: el panel se queda abierto para marcar otra.
-      if(admiteVariasTallas(rows.find(x=>String(x.id)===String(ref))))eligiendo[ref]={...prev,cantidades:cambiaCantidadDeTalla(prev.cantidades,talla),abierto:true,motivo:null,recien:null};
-      else eligiendo[ref]={...prev,talla:prev.talla===talla?null:talla,abierto:false,motivo:null,recien:null};
-    }
-    renderTienda();
-  }));
-  cuerpo.querySelectorAll('[data-vcant]').forEach(b=>b.addEventListener('click',()=>{
-    const [id,talla,delta]=b.dataset.vcant.split('::');
-    const prev=eligiendo[id]||{};
-    eligiendo[id]={...prev,cantidades:cambiaCantidadDeTalla(prev.cantidades,talla,Number(delta)),motivo:null};
-    renderTienda();
-  }));
-
-  // Adulto o niño: cambia el precio del kit.
-  cuerpo.querySelectorAll('[data-tier]').forEach(caja=>caja.addEventListener('click',e=>{
-    const b=e.target.closest('[data-quien]');if(!b)return;
-    const id=caja.dataset.tier;
-    eligiendoKit[id]={...(eligiendoKit[id]||{}),tier:b.dataset.quien,motivo:null};
-    renderTienda();
-  }));
-
-  cuerpo.querySelectorAll('[data-knombre]').forEach(i=>i.addEventListener('input',e=>{
-    const id=e.target.dataset.knombre;eligiendoKit[id]={...(eligiendoKit[id]||{}),nombre:e.target.value};
-  }));
-  // Manga: se marca y se repinta, igual que la talla.
-  cuerpo.querySelectorAll('[data-pmanga],[data-kmanga],[data-kpmanga]').forEach(caja=>caja.addEventListener('click',e=>{
-    const b=e.target.closest('[data-m]');if(!b)return;
-    if(caja.dataset.kpmanga){const [id,r]=caja.dataset.kpmanga.split('::');const prev=eligiendoKit[id]||{};eligiendoKit[id]={...prev,mangas:{...(prev.mangas||{}),[r]:b.dataset.m}};}
-    else if(caja.dataset.kmanga){const id=caja.dataset.kmanga;eligiendoKit[id]={...(eligiendoKit[id]||{}),manga:b.dataset.m};}
-    else{const id=caja.dataset.pmanga;eligiendo[id]={...(eligiendo[id]||{}),manga:b.dataset.m};}
-    renderTienda();
-  }));
-  cuerpo.querySelectorAll('[data-knumero]').forEach(i=>i.addEventListener('input',e=>{
-    const id=e.target.dataset.knumero;eligiendoKit[id]={...(eligiendoKit[id]||{}),numero:e.target.value};
-  }));
-
-  // Comprar otra vez: todo al carrito de un toque; el papá revisa y aparta.
+  const repinta=()=>renderTienda();
+  if(jugador&&kitUni&&op){
+    const id=jugador.id;
+    cuerpo.querySelectorAll('[data-uni-tier]').forEach(b=>b.addEventListener('click',()=>{state.uniOp[id]={...op,tier:b.dataset.uniTier,motivo:null};repinta();}));
+    cuerpo.querySelectorAll('[data-uni-jersey]').forEach(caja=>caja.addEventListener('click',e=>{
+      const b=e.target.closest('[data-pid]');if(!b)return;
+      state.uniOp[id]={...conJersey(kitUni,op,caja.dataset.uniJersey,b.dataset.pid),abiertos:op.abiertos,motivo:null};repinta();
+    }));
+    cuerpo.querySelectorAll('[data-uni-talla]').forEach(caja=>caja.addEventListener('click',e=>{
+      const b=e.target.closest('[data-t]');if(!b)return;
+      const tipo=caja.dataset.uniTalla;
+      guardaTalla(id,tipo,b.dataset.t);
+      state.uniOp[id]={...conTallaDeTipo(kitUni,op,tipo,b.dataset.t),abiertos:(op.abiertos||[]).filter(x=>x!==tipo),motivo:null};repinta();
+    }));
+    cuerpo.querySelectorAll('[data-uni-cambia]').forEach(b=>b.addEventListener('click',()=>{
+      state.uniOp[id]={...op,abiertos:[...new Set([...(op.abiertos||[]),b.dataset.uniCambia])]};repinta();
+    }));
+    cuerpo.querySelector('[data-uni-nombre]')?.addEventListener('input',e=>{state.uniOp[id]={...(state.uniOp[id]||op),nombre:e.target.value};});
+    cuerpo.querySelector('[data-uni-numero]')?.addEventListener('input',e=>{state.uniOp[id]={...(state.uniOp[id]||op),numero:e.target.value};});
+    cuerpo.querySelector('[data-uni-ir]')?.addEventListener('click',()=>{
+      const o=state.uniOp[id]||op, r=lineaUniforme(kitUni,o);
+      if(!r.ok){state.uniOp[id]={...o,motivo:r.motivo};repinta();return;}
+      if(!aTienda){location.href=ligaTienda;return;}
+      alaTienda([r.linea]);
+    });
+  }
+  // Comprar otra vez: lo mismo, directo al carrito de la tienda oficial.
   cuerpo.querySelector('[data-otravez]')?.addEventListener('click',()=>{
-    for(const l of otraVez.lineas)state.cart=agregaAlCarrito(state.cart,l);
-    renderCartBar();renderTienda();window.scrollTo({top:0,behavior:'smooth'});
+    if(!aTienda){location.href=ligaTienda;return;}
+    alaTienda(otraVez.lineas);
   });
-  // ¿Lo conviertes en kit? Abre el kit ya lleno, en su tarjeta.
-  cuerpo.querySelectorAll('[data-convierte]').forEach(b=>b.addEventListener('click',()=>{
-    const x=sugerenciasDeKit(state.cart,kits).find(v=>v.llave===b.dataset.convierte&&String(v.kit.id)===b.dataset.kitId);if(!x)return;
-    eligiendoKit[x.kit.id]={...x.opciones,tallas:{...x.opciones.tallas},reemplaza:x.llaves};
-    renderTienda();
-    document.querySelector(`[data-kitcard="${CSS.escape(String(x.kit.id))}"]`)?.scrollIntoView({behavior:'smooth',block:'center'});
-  }));
-  // Agregar el kit.
-  cuerpo.querySelectorAll('[data-addkit]').forEach(b=>b.addEventListener('click',()=>{
-    const id=b.dataset.addkit;
-    const kit=kits.find(k=>String(k.id)===String(id));
-    const elec=eligiendoKit[id]||{};
-    const r=preparaKit(kit,{tier:elec.tier,tallas:elec.tallas,elegidos:elec.elegidos,mangas:elec.mangas,nombre:elec.nombre,numero:elec.numero,manga:elec.manga});
-    if(!r.ok){
-      // El aviso se pinta en la tarjeta que se toco, no en una alerta encima:
-      // una alerta tapa justo lo que hay que corregir.
-      eligiendoKit[id]={...elec,motivo:r.motivo,abierto:r.falta&&r.falta!=='tier'&&r.falta!=='numero'?r.falta:elec.abierto};
-      renderTienda();return;
-    }
-    // Convertir: el jersey suelto deja el carrito.
-    for(const k of [].concat(elec.reemplaza||[]))if(state.cart[k])state.cart=quitaUnaPieza(state.cart,k);
-    state.cart=agregaAlCarrito(state.cart,r.linea);
-    eligiendoKit[id]={};
-    renderCartBar();renderTienda();
-  }));
-  // Lo que se escribe se guarda al vuelo: si la familia toca Agregar sin
-  // salir del campo, el nombre ya está.
-  cuerpo.querySelectorAll('[data-pnombre]').forEach(i=>i.addEventListener('input',e=>{
-    const id=e.target.dataset.pnombre;eligiendo[id]={...(eligiendo[id]||{}),nombre:e.target.value};
-  }));
-  cuerpo.querySelectorAll('[data-pnumero]').forEach(i=>i.addEventListener('input',e=>{
-    const id=e.target.dataset.pnumero;eligiendo[id]={...(eligiendo[id]||{}),numero:e.target.value};
-  }));
-  cuerpo.querySelectorAll('[data-add]').forEach(btn=>btn.addEventListener('click',()=>{
-    const id=btn.dataset.add,prod=rows.find(x=>String(x.id)===String(id));
-    if(!prod)return;
-    if(admiteVariasTallas(prod)){
-      const m=preparaLineasPorTalla(prod,eligiendo[id]||{});
-      if(!m.ok){eligiendo[id]={...(eligiendo[id]||{}),motivo:m.motivo,abierto:true};renderTienda();return;}
-      for(const l of m.lineas)state.cart=agregaAlCarrito(state.cart,l);
-      eligiendo[id]={recien:`${m.piezas} ${m.piezas===1?'pieza':'piezas'} (${m.lineas.map(l=>`${l.cantidad>1?`${l.cantidad} `:''}${l.talla}`).join(', ')})`};
-      renderTienda();
-      return;
-    }
-    const r=preparaLinea(prod,eligiendo[id]||{});
-    if(!r.ok){
-      // El motivo se pinta en la tarjeta, junto al botón que se tocó, no en
-      // una alerta que tapa lo que la familia estaba viendo.
-      eligiendo[id]={...(eligiendo[id]||{}),motivo:r.motivo};
-      renderTienda();
-      return;
-    }
-    state.cart=agregaAlCarrito(state.cart,r.linea);
-    const l=r.linea;
-    eligiendo[id]={recien:[[l.personalizationName,l.numero].filter(Boolean).join(' '),l.talla&&`talla ${l.talla}`,l.manga==='larga'&&'manga larga'].filter(Boolean).join(' · ')||prod.name};
-    renderTienda();
-  }));
-  cuerpo.querySelectorAll('[data-quita]').forEach(b=>b.addEventListener('click',()=>{
-    state.cart=quitaDelCarrito(state.cart,b.dataset.quita);
-    renderTienda();
-  }));
-  renderCartBar();
+}
+
+/* ---------- El uniforme del Tanner (h120) ---------- */
+async function uniformeDe(p){
+  if(!(p.id in state.uniformes)){
+    try{state.uniformes[p.id]=await rpc('v2_portal_uniforme',{player_id:p.id});}catch(e){state.uniformes[p.id]=null;}
+  }
+  return state.uniformes[p.id];
+}
+/* "El uniforme" es el kit con más jerseys (el Kit Dúo trae 2). */
+function kitDelUniforme(kits=[]){
+  const jerseys=k=>ranurasDeKit(k).filter(r=>tipoDePieza(r.pool?(r.base||r.nombre):(r.producto?.name||r.nombre))==='Jersey').length;
+  return kits.filter(k=>jerseys(k)>0).sort((a,b)=>jerseys(b)-jerseys(a))[0]||null;
+}
+const LLAVE_TALLAS=id=>`famTallas:${id}`;
+function tallasGuardadas(id){try{return JSON.parse(localStorage.getItem(LLAVE_TALLAS(id))||'{}')||{};}catch{return {};}}
+function guardaTalla(id,tipo,talla){try{localStorage.setItem(LLAVE_TALLAS(id),JSON.stringify({...tallasGuardadas(id),[tipo]:talla}));}catch{/* sin memoria */}}
+function opcionesUniforme(p,kit,ultimo,productos){
+  if(!state.uniOp[p.id]||state.uniOp[p.id].kitId!==kit.id){
+    const conocidas=tallasConocidas(ultimo,productos,tallasGuardadas(p.id));
+    state.uniOp[p.id]={...kitDelTanner(kit,{player:p,conocidas}),kitId:kit.id,conocidas,abiertos:[]};
+  }
+  return state.uniOp[p.id];
+}
+function alaTienda(lineas){
+  const llave=`tiendaCarrito:${llaveDeLiga('')}`;
+  try{localStorage.setItem(llave,carritoParaTienda(localStorage.getItem(llave),lineas));}catch(e){/* la tienda abre igual */}
+  location.href='/tienda#/pedido';
+}
+function tarjetaUniforme(p,uni,kit,op,ultimo,ligaTienda){
+  if(!p)return '';
+  const nombre=String(p.first_name||'').trim().split(/\s+/)[0]||'tu Tanner';
+  const e=estadoUniforme(uni||{},nombre);
+  const playeras=`<div class="fam-uni-meta" aria-label="Tiene ${e.tiene} de ${e.meta} uniformes">${Array.from({length:e.meta},(_,i)=>`<i class="${i<e.tiene?'si':''}" aria-hidden="true"></i>`).join('')}</div>`;
+  const cab=`<div class="fam-card-head"><h2>${esc(e.titulo)}</h2><span>${e.tiene}/${e.meta}</span></div>${playeras}<p class="fam-uni-txt">${esc(e.detalle)}</p>`;
+  if(!e.pide)return `<section class="fam-card fam-uni" data-color="${e.color}">${cab}</section>`;
+  if(!kit||!op)return `<section class="fam-card fam-uni" data-color="${e.color}">${cab}<a class="fam-btn" href="${esc(ligaTienda)}">Ver uniformes en la tienda</a></section>`;
+  const r=lineaUniforme(kit,op);
+  const precio=r.ok?r.linea.total:precioDeKit(kit,op.tier||TIER_NINO);
+  const tiers=tiersDeKit(kit);
+  const bTier=tiers.length>1?`<div class="fam-uni-paso"><b>${esc(kit.name||'Kit')}</b><div class="fam-uni-ops">${tiers.map(t=>`<button type="button" class="fam-talla${op.tier===t?' activa':''}" data-uni-tier="${esc(t)}">${esc(t)} ${money.format(precioDeKit(kit,t))}</button>`).join('')}</div></div>`:'';
+  const bJerseys=ranurasDeKit(kit).filter(x=>x.pool).map(x=>`<div class="fam-uni-paso"><b>${esc(x.nombre)}</b><div class="fam-uni-ops" data-uni-jersey="${esc(x.id)}">${(x.opciones||[]).map(o=>{const pid=String(o.id??o.product_id);return `<button type="button" class="fam-talla${op.elegidos?.[x.id]===pid?' activa':''}" data-pid="${esc(pid)}">${esc(nombreCorto(o.name))}</button>`;}).join('')}</div></div>`).join('');
+  const meses=ultimo?.createdAt?mesesDesde(ultimo.createdAt):0;
+  const bTallas=gruposDeTalla(kit,op.elegidos).map(g=>{
+    const t=op.tallas?.[g.ranuras[0]], abierta=!t||(op.abiertos||[]).includes(g.tipo);
+    if(!abierta)return `<div class="fam-uni-paso fam-uni-lista"><b>Talla de ${esc(g.tipo.toLowerCase())}</b><span class="fam-uni-dato">${esc(t)}${op.conocidas?.[g.tipo]===t&&meses>=6?` <small>¿Le sigue quedando? Fue hace ${meses} meses</small>`:''}</span><button type="button" class="fam-uni-cambia" data-uni-cambia="${esc(g.tipo)}">Cambiar</button></div>`;
+    return `<div class="fam-uni-paso"><b>Talla de ${esc(g.tipo.toLowerCase())}${t?'':' <small>· elígela una vez y la recordamos</small>'}</b><div class="fam-uni-ops" data-uni-talla="${esc(g.tipo)}">${g.tallas.map(x=>`<button type="button" class="fam-talla${t===x?' activa':''}" data-t="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`;
+  }).join('');
+  const bEspalda=`<div class="fam-uni-paso"><b>Espalda</b><div class="fam-uni-espalda"><input data-uni-nombre maxlength="14" value="${esc(op.nombre||'')}" placeholder="Nombre" aria-label="Nombre en la espalda"><input data-uni-numero inputmode="numeric" maxlength="3" value="${esc(op.numero||'')}" placeholder="#" aria-label="Número"></div></div>`;
+  return `<section class="fam-card fam-uni" data-color="${e.color}">${cab}${bTier}${bJerseys}${bTallas}${bEspalda}`
+    +(op.motivo?`<p class="fam-uni-motivo" role="alert">${esc(op.motivo)}</p>`:'')
+    +`<button type="button" class="fam-btn" data-uni-ir>Continuar en la tienda${precio>0?` · ${money.format(precio)}`:''} →</button>`
+    +`<p class="fam-uni-pie">En la tienda revisas y eliges si pagas ahora o lo apartas. Todavía no se cobra nada.</p></section>`;
 }
 
 /* ---------- Gafete de estacionamiento ---------- */

@@ -222,6 +222,9 @@ async function estado(req: Request, body: Record<string, unknown>, token: string
     try { await procesaOrder(String(v.orden), token); v = await lee(false); } catch (_) { /* se queda como estaba */ }
   }
   const e = String(v.estado || "");
+  // h121: si el aviso llegó antes de poder mandar el correo, la pantalla de
+  // "Pago recibido" lo reintenta (una sola vez por intento, lo cuida la base).
+  if (e === "aprobado") await mandaRecibo(id, "").catch(() => {});
   return { estado: e === "aprobado" ? "ok" : e === "revision" ? "revision" : ["creado", "pendiente"].includes(e) ? "pendiente"
     : e === "reembolsado" || e === "reembolso_parcial" ? "devuelto" : "fallo", amount: v.amount,
     // h116: con el pago aplicado, el recibo (qué se pagó, folio, WhatsApp del club).
@@ -272,6 +275,9 @@ async function crearOrder(intento: any, vuelta: (estado: string) => string, toke
   }
   // preference_id guarda el id de la order (ORD...): es lo que se consulta después.
   await admin().rpc("v2_online_payment_preference", { attempt_id: intento.id, preference_id: String(o.id), checkout_url: String(o.checkout_url) });
+  // h121: Mercado Pago no regresa este correo al consultar la order; se guarda
+  // aquí para mandar después el recibo del club.
+  await admin().rpc("v2_online_payment_payer_email", { attempt_id: intento.id, email });
   return { url: o.checkout_url, amount: intento.amount, attemptId: intento.id };
 }
 
@@ -329,9 +335,11 @@ async function procesaOrder(ordenId: string, token: string) {
 // Sin RESEND_API_KEY no se manda nada (queda sólo el de Mercado Pago).
 async function mandaRecibo(intento: string, correoMp: string) {
   const llave = Deno.env.get("RESEND_API_KEY");
-  if (!llave) return;
-  const { data: c } = await admin().rpc("v2_online_payment_receipt_claim", { attempt_id: intento, payer_email: correoMp || null });
-  if (!c?.para || !c?.recibo) return;
+  if (!llave) { console.warn("recibo por correo: falta RESEND_API_KEY"); return; }
+  const { data: c, error: ec } = await admin().rpc("v2_online_payment_receipt_claim", { attempt_id: intento, payer_email: correoMp || null });
+  if (ec) { console.warn("recibo por correo: claim", ec.message); return; }
+  if (c?.sinCorreo) { console.warn("recibo por correo: sin correo de quien paga"); return; }
+  if (!c?.para || !c?.recibo) return; // ya se mandó, o el pago no está aplicado
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${llave}`, "Content-Type": "application/json", "Idempotency-Key": `recibo-${intento}` },
@@ -342,7 +350,7 @@ async function mandaRecibo(intento: string, correoMp: string) {
     }),
   });
   await admin().rpc("v2_online_payment_receipt_result", { attempt_id: intento, sent_to: r.ok ? c.para : null });
-  if (!r.ok) console.warn("recibo por correo", r.status);
+  if (!r.ok) console.warn("recibo por correo: Resend", r.status); else console.log("recibo por correo: enviado");
 }
 
 // Caja (h114): "Revisar con Mercado Pago". Con la sesión de quien revisa, la base

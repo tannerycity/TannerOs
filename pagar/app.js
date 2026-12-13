@@ -8,6 +8,7 @@
 // debe y el total. Nada más. El token vale 30 días y sólo paga esa cuenta.
 import { createClient } from '/v2/supabase-client.js';
 import { verificaPagoConRecibo, mensajeDeRecibo } from '/v2/pago-verificado.js';
+import { dibujaComprobante, comoPng, comoPdf, descarga, nombreDeArchivo } from '/pagar/comprobante.js';
 
 const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG');
 const $ = (id) => document.getElementById(id);
@@ -145,16 +146,29 @@ function pintaRecibo(r) {
       ${r.operacion ? `<p class="pg-operacion">Mercado Pago · ${esc(r.operacion)}</p>` : ''}
     </div>
     ${wa ? `<a class="pg-btn pg-wa" id="pgWa" href="${esc(wa)}" target="_blank" rel="noopener">${ICONO_WA}Enviar al club por WhatsApp</a>` : ''}
-    <button type="button" class="pg-btn sec" id="pgCompartir">${navigator.share ? 'Compartir recibo' : 'Copiar recibo'}</button>
-    <p class="pg-nota">No necesitas mandar comprobante: el club ya lo tiene. Mercado Pago también te lo mandó a tu correo.</p>
+    <button type="button" class="pg-btn pg-descarga" id="pgDescarga" data-formato="png"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19.5h14"/></svg>Descargar comprobante</button>
+    <button type="button" class="pg-pdf" id="pgPdf" data-formato="pdf">o descárgalo en PDF</button>
+    <p class="pg-msg-desc" id="pgDescargaMsg" role="alert" hidden>No se pudo armar el archivo. Toma una captura de esta pantalla: también vale como comprobante.</p>
+    <p class="pg-nota">No necesitas mandar comprobante: el club ya lo tiene. También te llega a tu correo.</p>
   </div>`);
-  $('pgCompartir').addEventListener('click', async () => {
+  // Descargar comprobante (13/12/2026): PNG para Fotos o WhatsApp; PDF para Archivos.
+  const baja = async (btn) => {
+    const formato = btn.dataset.formato, antes = btn.innerHTML;
+    btn.disabled = true; btn.textContent = 'Armando tu comprobante…';
     try {
-      if (navigator.share) { await navigator.share({ title: `Recibo ${r.folio || ''}`.trim(), text: texto }); return; }
-      await navigator.clipboard.writeText(texto);
-      $('pgCompartir').textContent = 'Copiado ✓';
-    } catch { /* cancelado */ }
-  });
+      const lienzo = await dibujaComprobante(r);
+      const blob = formato === 'pdf' ? await comoPdf(lienzo) : await comoPng(lienzo);
+      if (!blob) throw new Error('sin archivo');
+      descarga(blob, nombreDeArchivo(r, formato));
+      btn.innerHTML = antes; btn.classList.add('listo');
+      setTimeout(() => btn.classList.remove('listo'), 2500);
+    } catch {
+      btn.innerHTML = antes;
+      $('pgDescargaMsg').hidden = false;
+    } finally { btn.disabled = false; }
+  };
+  $('pgDescarga').addEventListener('click', (e) => baja(e.currentTarget));
+  $('pgPdf').addEventListener('click', (e) => baja(e.currentTarget));
 }
 
 async function vuelta() {

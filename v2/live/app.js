@@ -13,6 +13,9 @@ import { creaReproductor } from '/v2/live/reproductor.js';
 //   Transmitir por YouTube (02/12/2026): la laptop del parque manda cada
 //              cámara a un directo no listado; aquí se pegan los enlaces y sale
 //              UN enlace de Tanner LIVE donde se elige cámara 1, 2, 3 o 4.
+//   Un botón (10/12/2026): con la laptop del parque conectada (Ajustes ›
+//              Laptop del parque), Transmitir › YouTube sólo pide qué cámaras:
+//              la laptop crea los directos sola y Tanner LIVE recibe los enlaces.
 //   Ajustes  — detrás del engrane: Cámaras, Diagnóstico, Accesos, Bitácora y
 //              Pausar todo. Sólo administradores.
 // Todo lo decide el servidor (v2_live_*).
@@ -23,7 +26,8 @@ const ORG = ctx.organization_id;
 const ADMIN = moduleAccess(navigation, 'live', true);
 const TZ = 'America/Mexico_City';
 const state = { tab: 'ver', mis: null, panel: null, camara: null, accesosDe: null, accesos: null, bitacora: null, edita: null, error: null,
-  youtube: [], ytCanal: 0, tx: { via: null, camara: null, modo: 'enlace', dura: '120', titulo: '', yt: {} } };
+  youtube: [], agentes: [], codigoNuevo: null, ytCanal: 0, tx: { via: null, camara: null, modo: 'enlace', dura: '120', titulo: '', yt: {}, manual: false, sel: null } };
+let refresco = 0;
 let reproductor = null;
 const body = $('liveBody');
 const fecha = v => v ? new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(v)) : '';
@@ -37,15 +41,18 @@ const ICO = {
 const transmisiones = () => state.panel?.transmisiones || [];
 const transmisionDe = idCam => transmisiones().find(b => b.camara_id === idCam);
 // Las de YouTube, con la misma forma que las del parque para la barra de activas.
-const deYoutube = y => ({ ...y, tipo: 'youtube', modo: 'enlace', camara: `YouTube · ${(y.canales || []).length} ${(y.canales || []).length === 1 ? 'cámara' : 'cámaras'}` });
+const deYoutube = y => { const n = (y.canales?.length || y.camaras?.length || 0); return { ...y, tipo: 'youtube', modo: 'enlace', camara: `YouTube · ${n} ${n === 1 ? 'cámara' : 'cámaras'}` }; };
+const laptopEnLinea = () => state.agentes.find(a => a.en_linea);
 const activas = () => [...(state.youtube || []).map(deYoutube), ...transmisiones()];
 
 async function carga() {
   state.error = null;
   try {
-    const [mis, panel, youtube] = await Promise.all([rpc('v2_live_mis_camaras', { organization_id: ORG }), ADMIN ? rpc('v2_live_panel', { organization_id: ORG }) : null,
-      ADMIN ? rpc('v2_live_youtube_activas', { organization_id: ORG }).catch(() => []) : []]);
+    const [mis, panel, youtube, agentes] = await Promise.all([rpc('v2_live_mis_camaras', { organization_id: ORG }), ADMIN ? rpc('v2_live_panel', { organization_id: ORG }) : null,
+      ADMIN ? rpc('v2_live_youtube_activas', { organization_id: ORG }).catch(() => []) : [],
+      ADMIN ? rpc('v2_live_agentes', { organization_id: ORG }).catch(() => []) : []]);
     state.youtube = Array.isArray(youtube) ? youtube : [];
+    state.agentes = Array.isArray(agentes) ? agentes : [];
     state.mis = mis || { camaras: [], terminos: { version: REGLAS_VERSION, aceptados: false }, pausado: false };
     state.panel = panel;
     if (!state.camara || !(state.mis.camaras || []).some(c => c.id === state.camara)) state.camara = state.mis.camaras?.[0]?.id || null;
@@ -56,7 +63,7 @@ async function carga() {
   pinta();
 }
 
-const TITULOS = { ajustes: 'Ajustes', camaras: 'Cámaras', diagnostico: 'Diagnóstico', accesos: 'Accesos', bitacora: 'Bitácora' };
+const TITULOS = { ajustes: 'Ajustes', camaras: 'Cámaras', diagnostico: 'Diagnóstico', accesos: 'Accesos', bitacora: 'Bitácora', laptop: 'Laptop del parque' };
 function cabecera() {
   if (state.tab === 'ver') {
     const enVivo = activas().length;
@@ -87,16 +94,26 @@ function pinta() {
     return;
   }
   if (!state.mis) return;
-  const vista = { ver: vistaVer, ajustes: vistaAjustes, camaras: vistaCamaras, diagnostico: vistaDiagnostico, accesos: vistaAccesos, bitacora: vistaBitacora }[state.tab] || vistaVer;
+  // Mientras la laptop prende YouTube, se vuelve a preguntar solo.
+  clearTimeout(refresco);
+  if (state.youtube.some(y => y.estado === 'pidiendo') && state.tab === 'ver') refresco = setTimeout(() => { if (!document.querySelector('.tv-hoja-fondo')) carga(); else pinta(); }, 4000);
+  const vista = { ver: vistaVer, ajustes: vistaAjustes, camaras: vistaCamaras, diagnostico: vistaDiagnostico, accesos: vistaAccesos, bitacora: vistaBitacora, laptop: vistaLaptop }[state.tab] || vistaVer;
   body.innerHTML = `${cabecera()}<div class="live-vista">${vista()}</div>`;
   body.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.dataset.ir));
-  ({ ver: enlazaVer, ajustes: enlazaAjustes, camaras: enlazaCamaras, diagnostico: enlazaDiagnostico, accesos: enlazaAccesos, bitacora: () => {} }[state.tab] || enlazaVer)();
+  ({ ver: enlazaVer, ajustes: enlazaAjustes, camaras: enlazaCamaras, diagnostico: enlazaDiagnostico, accesos: enlazaAccesos, bitacora: () => {}, laptop: enlazaLaptop }[state.tab] || enlazaVer)();
 }
 
 // ------------------------------------------------------------------- Ver ----
 // Al aire por YouTube: el staff ve lo mismo que la gente con el enlace.
 function vistaYoutube(y) {
   const canales = y.canales || [];
+  if (!canales.length) return `<section class="tv-escenario"><div class="tv-yt tv-yt-espera"><div>
+      <span class="live-poster-ico">${ICO.camara}</span>
+      <strong>${y.estado === 'error' ? 'No se pudo prender YouTube' : 'Preparando la transmisión…'}</strong>
+      <p>${esc(y.estado === 'error' ? (y.error || 'La laptop del parque no pudo prender YouTube.') : 'La laptop del parque está prendiendo YouTube. Tarda unos segundos; el enlace ya se puede compartir.')}</p></div></div></section>
+    <div class="tv-info"><div><h2>${esc(y.titulo || 'Por YouTube')}</h2><p class="tv-sub">${esc(`hasta las ${hora(y.termina)}`)}</p></div>
+      <button type="button" class="tv-transmitir" data-abrir-tx><i></i>Transmitir</button></div>
+    <div class="live-activas">${activas().map(activaHtml).join('')}</div>`;
   if (state.ytCanal >= canales.length) state.ytCanal = 0;
   const c = canales[state.ytCanal];
   return `<section class="tv-escenario"><div class="tv-yt"><iframe src="${esc(embedYoutube(c.video))}" title="${esc(c.nombre)}"
@@ -137,7 +154,7 @@ function activaHtml(b) {
   return `<article class="live-activa"><span class="tv-punto" aria-hidden="true"></span>
     <div class="tv-que"><strong>${esc(b.titulo || b.camara)}</strong>
       <small>${esc((b.tipo === 'youtube'
-        ? [b.titulo ? b.camara : null, 'Con enlace', `hasta las ${hora(b.termina)}`]
+        ? [b.titulo ? b.camara : null, b.estado === 'pidiendo' ? 'Preparando…' : b.estado === 'error' ? 'No se pudo prender' : 'Con enlace', `hasta las ${hora(b.termina)}`]
         : [b.titulo ? b.camara : null, b.modo === 'enlace' ? 'Con enlace' : 'Sólo familias', `hasta las ${hora(b.termina)}`, `${Number(b.viendo || 0)} viendo`]).filter(Boolean).join(' · '))}</small></div>
     <div class="live-acciones">${b.enlace ? `<button type="button" class="tv-mini" data-copia="${esc(b.id)}">Compartir</button>` : ''}
       <button type="button" class="tv-mini rojo" data-detener="${esc(b.id)}" data-tipo="${b.tipo === 'youtube' ? 'youtube' : 'parque'}">Detener</button></div></article>`;
@@ -209,7 +226,14 @@ function hojaTransmitir(error = '') {
   if (!libres.some(c => c.id === tx.camara)) tx.camara = libres.find(c => c.id === state.camara)?.id || libres[0]?.id || null;
   const seg = (attr, ops, val) => ops.map(([k, t]) => `<button type="button" role="radio" aria-checked="${val === k}" data-${attr}="${esc(k)}">${esc(t)}</button>`).join('');
   const nombres = camarasParaYoutube();
-  const porYoutube = `<div class="tv-campo"><span>Enlaces de YouTube</span>
+  const lap = laptopEnLinea();
+  const auto = tx.via === 'youtube' && lap && !tx.manual && (lap.camaras || []).length;
+  if (auto && !Array.isArray(tx.sel)) tx.sel = lap.camaras.map(c => c.n);
+  const porLaptop = auto ? `<div class="tv-campo"><span>Cámaras</span>
+      <div class="tv-seg envuelve" role="group">${lap.camaras.map(c => `<button type="button" role="checkbox" aria-checked="${tx.sel.includes(c.n)}" data-tx-sel="${c.n}">${esc(c.nombre)}</button>`).join('')}</div>
+      <p>La laptop del parque prende YouTube sola. Cualquiera con el enlace de Tanner LIVE la ve y elige cámara.</p>
+      <button type="button" class="tv-texto" data-tx-manual>Prefiero pegar los enlaces de YouTube</button></div>` : '';
+  const porYoutube = auto ? porLaptop : `${!lap && tx.via === 'youtube' ? '<p class="tv-aviso">Conecta la laptop del parque (Ajustes › Laptop del parque) para que esto sea de un solo botón.</p>' : ''}<div class="tv-campo"><span>Enlaces de YouTube</span>
       <p>Pega el enlace del directo de cada cámara (YouTube › Compartir). Deja vacía la que no transmitas.</p>
       ${nombres.map((n, i) => `<label class="tv-yt-campo"><small>${esc(n)}</small><input data-tx-yt="${i}" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://youtube.com/live/…" value="${esc(tx.yt[i] || '')}"></label>`).join('')}
       <p>Cualquiera con el enlace de Tanner LIVE la ve y elige cámara. YouTube la reparte: no gasta el internet del parque.</p></div>`;
@@ -230,10 +254,12 @@ function hojaTransmitir(error = '') {
     h.querySelectorAll('[data-tx-modo]').forEach(b => b.onclick = () => { tx.modo = b.dataset.txModo; hojaTransmitir(); });
     h.querySelectorAll('[data-tx-dura]').forEach(b => b.onclick = () => { tx.dura = b.dataset.txDura; hojaTransmitir(); });
     h.querySelectorAll('[data-tx-yt]').forEach(i => i.addEventListener('input', ev => { tx.yt[ev.target.dataset.txYt] = ev.target.value; }));
+    h.querySelectorAll('[data-tx-sel]').forEach(b => b.onclick = () => { const n = Number(b.dataset.txSel); tx.sel = tx.sel.includes(n) ? tx.sel.filter(x => x !== n) : [...tx.sel, n].sort(); hojaTransmitir(); });
+    h.querySelector('[data-tx-manual]')?.addEventListener('click', () => { tx.manual = true; hojaTransmitir(); });
     h.querySelector('[data-tx-titulo]').addEventListener('input', ev => { tx.titulo = ev.target.value; });
     h.querySelector('[data-transmitir]').addEventListener('click', ev => {
       ev.currentTarget.disabled = true;
-      (tx.via === 'youtube' ? transmiteYoutube(nombres) : transmiteParque(libres));
+      (tx.via !== 'youtube' ? transmiteParque(libres) : auto ? transmiteAutomatico() : transmiteYoutube(nombres));
     });
   });
 }
@@ -252,6 +278,20 @@ async function transmiteParque() {
   if (r.enlace) hojaCompartir(nueva, r.recortada_por_academia ? 'Se apagará sola cuando empiece el horario de la academia en esa cámara.' : '');
   else abreHoja(`<h2>Ya están en vivo</h2><p>Las familias de la academia ya pueden verla en su portal hasta las ${esc(hora(r.termina))}.</p>
     <button type="button" class="tv-grande claro" data-cerrar>Listo</button>`);
+}
+
+async function transmiteAutomatico() {
+  const tx = state.tx;
+  if (!tx.sel?.length) return hojaTransmitir('Elige al menos una cámara.');
+  let r;
+  try { r = await rpc('v2_live_youtube_automatico', { organization_id: ORG, camaras: tx.sel, titulo: tx.titulo || null, minutos: minutosDe(tx.dura) }); }
+  catch (_) { return hojaTransmitir('No se pudo transmitir. Intenta de nuevo.'); }
+  if (r && !r.ok) return hojaTransmitir(NO_ENCIENDE[r.motivo] || motivo(r.motivo).texto);
+  const titulo = tx.titulo || null;
+  tx.titulo = ''; tx.sel = null;
+  await carga();
+  const y = state.youtube.find(x => x.id === r.id) || { id: r.id, enlace: r.enlace, termina: r.termina, titulo, camaras: [], estado: r.estado };
+  hojaCompartir(deYoutube(y), r.ya_estaba ? 'Ya había una transmisión de la laptop: es ésta.' : 'La laptop del parque está prendiendo YouTube; en unos segundos se ve.');
 }
 
 async function transmiteYoutube(nombres) {
@@ -328,10 +368,42 @@ function vistaAjustes() {
       <button type="button" class="tv-fila" data-ir="accesos"><span>Accesos de familias</span><em>›</em></button>
       <button type="button" class="tv-fila" data-ir="bitacora"><span>Bitácora</span><em>›</em></button>
     </div>
+    <div class="tv-lista"><button type="button" class="tv-fila" data-ir="laptop"><span>Laptop del parque (YouTube)</span><small>${laptopEnLinea() ? 'En línea' : state.agentes.length ? 'Desconectada' : 'Sin conectar'}</small><em>›</em></button></div>
     <div class="tv-lista"><button type="button" class="tv-fila ${pausado ? 'oro' : 'rojo'}" data-pausa><span>${pausado ? 'Reanudar transmisiones' : 'Pausar todas las transmisiones'}</span></button></div>
     <p class="tv-pie">${pausado ? 'Las cámaras encendidas vuelven a transmitir en su horario.' : 'Corta al instante a todos los que estén viendo. Úsalo si algo no debe verse.'}</p>`;
 }
 function enlazaAjustes() { body.querySelector('[data-pausa]')?.addEventListener('click', alternaPausa); }
+
+// Laptop del parque (10/12/2026): se conecta con un código que sale una vez.
+function vistaLaptop() {
+  const nuevo = state.codigoNuevo;
+  return `${nuevo ? `<section class="live-panel"><h2>Código de la laptop</h2>
+      <p class="live-muted">Cópialo en <b>config.json</b> de la laptop, en <b>tanner.codigo</b>. Sólo se enseña esta vez: si se pierde, conecta otra laptop.</p>
+      <code class="live-code" data-codigo>${esc(nuevo)}</code>
+      <div class="live-acciones"><button type="button" class="live-b primario" data-copia-codigo>Copiar código</button><button type="button" class="live-b" data-oculta-codigo>Ya lo copié</button></div></section>` : ''}
+    <div class="tv-lista">${state.agentes.map(a => `<div class="tv-fila"><span>${esc(a.nombre)}<br><small>${esc(a.en_linea ? `En línea · ${(a.camaras || []).map(c => c.nombre).join(', ') || 'sin cámaras'}` : a.ultimo ? `Desconectada · última vez ${fecha(a.ultimo)}` : 'Esperando su primer contacto')}</small></span>
+      <button type="button" class="tv-mini rojo" data-revoca-laptop="${esc(a.id)}">Desconectar</button></div>`).join('') || '<div class="tv-fila"><span>Todavía no hay laptop conectada.</span></div>'}</div>
+    <div class="tv-lista"><button type="button" class="tv-fila oro" data-nueva-laptop><span>Conectar una laptop</span></button></div>
+    <p class="tv-pie">La laptop del parque toma las cámaras del DVR y las manda a YouTube cuando alguien toca Transmitir. Instalación: docs/tanner-live/YOUTUBE.md.</p>`;
+}
+function enlazaLaptop() {
+  body.querySelector('[data-nueva-laptop]')?.addEventListener('click', async () => {
+    const nombre = await window.tosPrompt({ kicker: 'LAPTOP DEL PARQUE', title: 'Conectar una laptop', message: 'Ponle un nombre para reconocerla.', placeholder: 'Laptop del parque', maxlength: 40, confirmText: 'Crear código' });
+    if (nombre === null || nombre === undefined || nombre === false) return;
+    try { const r = await rpc('v2_live_agente_crear', { organization_id: ORG, nombre: String(nombre || '') || null }); state.codigoNuevo = r?.codigo || null; await carga(); }
+    catch (_) { aviso('No se pudo', 'No pudimos crear el código. Intenta de nuevo.'); }
+  });
+  body.querySelector('[data-copia-codigo]')?.addEventListener('click', async ev => {
+    try { await navigator.clipboard.writeText(state.codigoNuevo); ev.currentTarget.textContent = 'Copiado'; }
+    catch (_) { const r = document.createRange(); r.selectNodeContents(body.querySelector('[data-codigo]')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+  });
+  body.querySelector('[data-oculta-codigo]')?.addEventListener('click', () => { state.codigoNuevo = null; pinta(); });
+  body.querySelectorAll('[data-revoca-laptop]').forEach(b => b.onclick = async () => {
+    if (!await window.tosConfirm({ kicker: 'LAPTOP DEL PARQUE', title: 'Desconectar la laptop', message: 'Su código deja de servir y lo que esté transmitiendo se apaga. Para volver a usarla, conéctala otra vez.', confirmText: 'Desconectar', danger: true })) return;
+    try { await rpc('v2_live_agente_revocar', { organization_id: ORG, agente_id: b.dataset.revocaLaptop }); await carga(); }
+    catch (_) { aviso('No se pudo', 'No pudimos desconectarla.'); }
+  });
+}
 
 async function alternaPausa() {
   const pausado = state.mis?.pausado;
@@ -624,7 +696,8 @@ const EVENTOS = {
   'live.grabador_editado': 'Editó un grabador', 'live.prueba_manual': 'Registró una prueba manual', 'live.ajustes': 'Cambió ajustes del servidor de video',
   'live.camara_archivado': 'Archivó una cámara', 'live.grabador_archivado': 'Archivó un grabador',
   'live.youtube_iniciada': 'Transmitió por YouTube', 'live.youtube_detenida': 'Detuvo la transmisión de YouTube',
-  'live.youtube_enlace_cambiado': 'Cambió el enlace de YouTube', 'live.transmision_iniciada': 'Empezó una transmisión',
+  'live.youtube_enlace_cambiado': 'Cambió el enlace de YouTube', 'live.youtube_al_aire': 'La laptop prendió YouTube',
+  'live.youtube_fallo': 'La laptop no pudo prender YouTube', 'live.laptop_conectada': 'Conectó una laptop del parque', 'live.laptop_desconectada': 'Desconectó una laptop del parque', 'live.transmision_iniciada': 'Empezó una transmisión',
   'live.transmision_detenida': 'Detuvo una transmisión', 'live.enlace_cambiado': 'Cambió un enlace'
 };
 function vistaBitacora() {

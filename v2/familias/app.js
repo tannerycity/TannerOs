@@ -914,21 +914,37 @@ function cargaSemana(p){
   if(p.id in state.semanas)return null;
   return rpc('v2_portal_week',{player_id:p.id}).then(r=>{state.semanas[p.id]=r||null;}).catch(()=>{state.semanas[p.id]=null;});
 }
+/* h122 (13/12/2026) "Cómo nos fue" y "Lo que viene": el resultado de la
+   semana pasada (lo que contestó el profe al cerrar, por mayoría; su nota no
+   sale) y las siguientes semanas YA publicadas. Nada en borrador. */
+const COMO_NOS_FUE={si:['¡Lo logramos!','si'],a_veces:['Vamos avanzando','a-veces'],todavia_no:['Todavía no','todavia']};
+function diaCorto(v){const d=new Date(`${String(v||'').slice(0,10)}T12:00:00`);
+  return Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short'}).format(d).replace('.','');}
+function semanaExtras(w){
+  const l=w?.lastWeek,r=l&&COMO_NOS_FUE[l.result];
+  const fue=r&&l.name?`<div class="fam-semana-fue ${r[1]}"><small>La semana pasada · ${esc(l.name)}</small><strong>${r[0]}</strong>${l.result==='todavia_no'?`<span>${l.repeats?'Lo repasamos esta semana.':'Lo seguimos practicando.'}</span>`:''}</div>`:'';
+  const prox=(Array.isArray(w?.next)?w.next:[]).filter(x=>x?.name);
+  const viene=prox.length?`<div class="fam-semana-viene"><small>Lo que viene</small><ul>${prox.map(x=>`<li><span>${esc(diaCorto(x.weekStart))}</span><b>${esc(x.name)}</b></li>`).join('')}</ul></div>`:'';
+  return fue+viene;
+}
 function semanaBlock(w,p,conNombre){
   const nombre=String(p?.first_name||'').trim().split(/\s+/)[0];
+  const extras=semanaExtras(w);
+  const sub=esc([conNombre&&nombre,w?.category].filter(Boolean).join(' · '));
   // h90 · D (12/11/2026): sin Reto publicado, la familia ve el objetivo que
   // escribió el Formador en su sesión, para que la semana no salga vacía.
   if(!w?.primary?.name){
-    const obj=String(w?.objective||'').trim();if(!obj)return '';
-    return `<section class="fam-card fam-semana"><div class="fam-card-head"><h2>Esta semana trabajamos</h2><span>${esc([conNombre&&nombre,w.category].filter(Boolean).join(' · '))}</span></div>
+    const obj=String(w?.objective||'').trim();
+    if(!obj)return extras?`<section class="fam-card fam-semana"><div class="fam-card-head"><h2>Formación</h2><span>${sub}</span></div>${extras}</section>`:'';
+    return `<section class="fam-card fam-semana"><div class="fam-card-head"><h2>Esta semana trabajamos</h2><span>${sub}</span></div>
     <div class="fam-semana-reto"><small>OBJETIVO DE LA SEMANA</small><strong>${esc(obj)}</strong></div>
-    <p class="fam-muted fam-semana-casa">En casa: pregúntale cómo le fue con esto.</p></section>`;
+    <p class="fam-muted fam-semana-casa">En casa: pregúntale cómo le fue con esto.</p>${extras}</section>`;
   }
   const frase=w.baby?(w.primary.phrase||w.primary.question):(w.primary.question||w.primary.phrase);
-  return `<section class="fam-card fam-semana"><div class="fam-card-head"><h2>Esta semana aprendemos</h2><span>${esc([conNombre&&nombre,w.category].filter(Boolean).join(' · '))}</span></div>
+  return `<section class="fam-card fam-semana"><div class="fam-card-head"><h2>Esta semana aprendemos</h2><span>${sub}</span></div>
     <div class="fam-semana-reto"><small>${w.baby?'MUNDO':'RETO'}</small><strong>${esc(w.primary.name)}</strong>${frase?`<p>“${esc(frase)}”</p>`:''}</div>
     ${String(w.behavior||'').trim()?`<p class="fam-semana-busca"><b>Buscamos:</b> ${esc(w.behavior)}</p>`:''}
-    <p class="fam-muted fam-semana-casa">En casa: pregúntale cómo le fue con esto.</p></section>`;
+    <p class="fam-muted fam-semana-casa">En casa: pregúntale cómo le fue con esto.</p>${extras}</section>`;
 }
 async function renderProgreso(){
   const p=currentPlayer();
@@ -1555,21 +1571,30 @@ function fichaBlock(p){
   const d=state.progress[p.id]||{},a=d.attendance||{};
   const pct=a.percent==null?null:Number(a.percent);
   const conBeca=!!state.paperwork[p.id]?.benefit?.has;
-  const t=temporadaDe([p],state.statements,state.paperwork);
   const racha=rachaDe(d.recent),forma=formaDe(d.recent,8);
   const w=state.semanas[p.id];const reto=w?.primary?.name||w?.objective;
   const nombre=String(p.first_name||'').trim().split(/\s+/)[0]||'Tanner';
+  /* Ficha sin huecos (13/12/2026): en vez de "0% Expediente" (ya lo dice
+     "Completar ahora") va su próximo entreno. Si es nuevo y aún no hay listas,
+     no se ven ceros: se ve su primer entreno. */
+  const prox=proximoEvento((state.calendar||[]).filter(e=>!e.category||!p.category||e.category===p.category));
+  const [cuandoDia,cuandoHora]=prox?cuandoEs(prox.starts_at).split(' · '):['',''];
+  const nuevo=pct==null&&!racha&&!forma.length;
+  const proxStat=`<span class="fam-ficha-stat fam-ficha-prox"><b class="txt">${prox?esc(cuandoDia):'—'}</b>${prox?`<em>${esc(cuandoHora)}</em>`:''}<small>Próximo entreno</small></span>`;
+  const stats=nuevo
+    ?`<span class="fam-ficha-stats fam-ficha-nuevo"><span class="fam-ficha-stat fam-ficha-bienv"><small>Bienvenido a la familia Tanner</small><b class="txt">${prox?`Su primer entreno: ${esc(cuandoDia)}`:'Pronto, su primer entreno'}</b>${prox?`<em>${esc([cuandoHora,prox.location].filter(Boolean).join(' · '))}</em>`:''}</span></span>`
+    :`<span class="fam-ficha-stats">
+      <span class="fam-ficha-stat"><span class="fam-ficha-anillo">${anillo(pct,tonoAsistencia(pct,conBeca))}<b>${pct==null?'—':`${pct}%`}</b></span><small>Asistencia</small></span>
+      <span class="fam-ficha-stat"><b class="num">${racha}</b><small>${racha===1?'Entreno seguido':'Entrenos seguidos'}</small></span>
+      ${proxStat}
+    </span>
+    <span class="fam-ficha-forma"><small>Forma</small>${formaHtml(forma)}</span>`;
   return `<button type="button" class="fam-ficha" data-acento="${acentoDeJugador(p)}" data-ficha="${esc(p.id)}">
     <span class="fam-ficha-dorsal" aria-hidden="true">${esc(p.jersey_number||'')}</span>
     <span class="fam-ficha-top"><span class="fam-ficha-cara" data-profile-photo="${esc(p.id)}">${p._photo?`<img src="${esc(p._photo)}" alt="">`:esc(initials(p))}</span>
       <span class="fam-ficha-nombre"><strong>${esc(nombre)}</strong><small>${esc([p.category,p.jersey_number&&`#${p.jersey_number}`].filter(Boolean).join(' · '))}</small>${insigniaDe(p,true)}</span>
       <span class="fam-ficha-ir" aria-hidden="true">›</span></span>
-    <span class="fam-ficha-stats">
-      <span class="fam-ficha-stat"><span class="fam-ficha-anillo">${anillo(pct,tonoAsistencia(pct,conBeca))}<b>${pct==null?'—':`${pct}%`}</b></span><small>Asistencia</small></span>
-      <span class="fam-ficha-stat"><b class="num">${racha}</b><small>${racha===1?'Entreno seguido':'Entrenos seguidos'}</small></span>
-      <span class="fam-ficha-stat"><b class="num">${t.pct}%</b><small>Expediente</small></span>
-    </span>
-    <span class="fam-ficha-forma"><small>Forma</small>${formaHtml(forma)}</span>
+    ${stats}
     ${reto?`<span class="fam-ficha-reto"><small>${w.primary?(w.baby?'Mundo':'Reto'):'Objetivo'} de la semana</small><strong>${esc(reto)}</strong></span>`:''}
   </button>`;
 }

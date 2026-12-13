@@ -131,9 +131,15 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
         lineas:[{label:'Mensualidad sep', amount:800}], metodos:[{method:'cash', amount:800}], total:800, referencia:null }; }
       // Esta semana aprendemos (h81, 09/11/2026).
       // h90 · D: sin Reto publicado, llega el objetivo del Formador.
+      // h122 (13/12/2026): sin Reto de hoy pero con semanas publicadas y resultado de la pasada.
+      if(name==='v2_portal_week' && new URLSearchParams(location.search).get('semana')==='viene') return { category:'T10', baby:false, weekStart:'2026-09-21', primary:null, behavior:null, objective:null,
+        next:[{ weekStart:'2026-09-28', code:'jugar_juntos', name:'Jugar juntos' }], lastWeek:{ weekStart:'2026-09-14', code:'balon', name:'Balón', result:'si', repeats:false } };
       if(name==='v2_portal_week' && new URLSearchParams(location.search).get('semana')==='objetivo') return { category:'T10', baby:false, weekStart:'2026-09-21', primary:null, behavior:null, objective:'Que pasen y se muevan' };
       if(name==='v2_portal_week') return { category:'T10', baby:false, weekStart:'2026-09-21',
-        primary:{ code:'1v1', name:'Ganar el 1 contra 1', question:'¿Cómo supero a mi rival?', phrase:null }, behavior:'Que se atrevan a encarar' };
+        primary:{ code:'1v1', name:'Ganar el 1 contra 1', question:'¿Cómo supero a mi rival?', phrase:null }, behavior:'Que se atrevan a encarar',
+        // h122: lo que viene (sólo publicado) y cómo nos fue (la nota del profe nunca llega).
+        next:[{ weekStart:'2026-09-28', code:'jugar_juntos', name:'Jugar juntos' }, { weekStart:'2026-10-05', code:'r4', name:'Defender juntos' }],
+        lastWeek:{ weekStart:'2026-09-14', code:'1v1', name:'Ganar el 1 contra 1', result:'todavia_no', repeats:true } };
       // Acuerdo de pago (21/10/2026): la familia lo ve y toca "Enterado".
       if(name==='v2_portal_agreement') return { id:'ac1', state:'active', total:1600, paid:600, note:'Paga en quincenas',
         acknowledgedAt: window.__enterado || null,
@@ -215,7 +221,10 @@ revisa('una justificada se ve identificada como tal', /Falta justificada/.test(m
 
 const recientes = (await pagina.textContent('#famBody')).replace(/\s+/g, ' ');
 const semanaTxt = (await pagina.textContent('.fam-semana').catch(() => '')).replace(/\s+/g, ' ');
+if (process.env.SHOTS) await (await pagina.$('.fam-semana')).screenshot({ path: `${process.env.SHOTS}/familias-semana.png` });
 revisa('[semana] "Esta semana aprendemos" con el Reto, su pregunta y lo que buscamos', /Esta semana aprendemos/.test(semanaTxt) && /RETO/.test(semanaTxt) && /Ganar el 1 contra 1/.test(semanaTxt) && /¿Cómo supero a mi rival\?/.test(semanaTxt) && /Buscamos: Que se atrevan a encarar/.test(semanaTxt), semanaTxt.slice(0, 200));
+revisa('[semana] "Cómo nos fue": la semana pasada salió Todavía no y se repasa', /La semana pasada · Ganar el 1 contra 1/.test(semanaTxt) && /Todavía no/.test(semanaTxt) && /Lo repasamos esta semana/.test(semanaTxt), semanaTxt.slice(0, 400));
+revisa('[semana] "Lo que viene" con las semanas publicadas en orden', /Lo que viene/.test(semanaTxt) && /28 sept?\s*Jugar juntos/i.test(semanaTxt) && /5 oct\s*Defender juntos/i.test(semanaTxt) && semanaTxt.indexOf('Jugar juntos') < semanaTxt.indexOf('Defender juntos'), semanaTxt.slice(0, 500));
 // Auditoría 19/10/2026: dos porcentajes distintos en la misma pantalla confundían.
 revisa('el resumen de arriba dice que es de toda la temporada (y sólo él)', (recientes.match(/En toda la temporada/g) || []).length === 1 && !/En toda la temporada/.test(mes));
 revisa('la lista de entrenamientos no se repite abajo', !/Últimos entrenamientos/.test(recientes));
@@ -428,6 +437,13 @@ await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=progreso&semana=objeti
 await pagina.waitForSelector('.fam-semana', { timeout: 6000 }).catch(() => {});
 const objTxt = (await pagina.textContent('.fam-semana').catch(() => '')).replace(/\s+/g, ' ');
 revisa('[semana] sin Reto publicado sale el objetivo que escribió el Formador', /Esta semana trabajamos/.test(objTxt) && /OBJETIVO DE LA SEMANA/.test(objTxt) && /Que pasen y se muevan/.test(objTxt) && !/RETO/.test(objTxt.replace('OBJETIVO','')), objTxt.slice(0, 300));
+
+// h122: sin Reto de esta semana, la tarjeta igual dice cómo nos fue y lo que viene.
+await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=progreso&semana=viene', { waitUntil: 'networkidle' });
+await pagina.waitForSelector('.fam-semana', { timeout: 6000 }).catch(() => {});
+const vieneTxt = (await pagina.textContent('.fam-semana').catch(() => '')).replace(/\s+/g, ' ');
+if (process.env.SHOTS) await (await pagina.$('.fam-semana')).screenshot({ path: `${process.env.SHOTS}/familias-semana-viene.png` });
+revisa('[semana] sin Reto de hoy sale sólo Cómo nos fue y Lo que viene', /Formación/.test(vieneTxt) && /¡Lo logramos!/.test(vieneTxt) && /La semana pasada · Balón/.test(vieneTxt) && /Lo que viene/.test(vieneTxt) && /Jugar juntos/.test(vieneTxt) && !/Esta semana/.test(vieneTxt) && !/RETO/.test(vieneTxt), vieneTxt.slice(0, 300));
 
 /* Pagar con tarjeta (h112, 01/12/2026): "todo lo que se pueda pagar por ahí". */
 await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=cuenta', { waitUntil: 'networkidle' });

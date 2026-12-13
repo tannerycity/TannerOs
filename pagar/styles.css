@@ -86,3 +86,12 @@ html,body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.45 -ap
 .pg-pie svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2}
 .pg-ojo{opacity:.8}
 .pg-lema{font-weight:650;letter-spacing:.04em;color:var(--oro)}
+
+/* Descargar comprobante (13/12/2026): segundo botón, claro y con icono; el PDF como enlace discreto. */
+.pg-btn.pg-descarga{background:#fff;color:var(--petroleo);border:2px solid var(--petroleo);box-shadow:none;margin-top:12px}
+.pg-btn.pg-descarga svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pg-btn.pg-descarga.listo{background:var(--petroleo);color:#fff}
+.pg-pdf{display:block;margin:10px auto 0;background:none;border:0;color:var(--petroleo);font-family:inherit;font-weight:600;font-size:15px;line-height:1.4;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px 12px}
+.pg-pdf[disabled]{opacity:.6;cursor:progress}
+.pg-msg-desc{margin:10px 18px 0;color:#bd2e22;font-size:14px;text-align:center}
+.pg-recibo>.pg-pdf{margin-left:auto;margin-right:auto}

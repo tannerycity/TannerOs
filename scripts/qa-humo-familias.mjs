@@ -123,13 +123,13 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
         lineas:[{label:'Mensualidad sep', amount:800}], metodos:[{method:'cash', amount:800}], total:800, referencia:null }; }
       // Esta semana aprendemos (h81, 09/11/2026).
       // h90 · D: sin Reto publicado, llega el objetivo del Formador.
-      // h121 (13/12/2026): sin Reto de hoy pero con semanas publicadas y resultado de la pasada.
+      // h122 (13/12/2026): sin Reto de hoy pero con semanas publicadas y resultado de la pasada.
       if(name==='v2_portal_week' && new URLSearchParams(location.search).get('semana')==='viene') return { category:'T10', baby:false, weekStart:'2026-09-21', primary:null, behavior:null, objective:null,
         next:[{ weekStart:'2026-09-28', code:'jugar_juntos', name:'Jugar juntos' }], lastWeek:{ weekStart:'2026-09-14', code:'balon', name:'Balón', result:'si', repeats:false } };
       if(name==='v2_portal_week' && new URLSearchParams(location.search).get('semana')==='objetivo') return { category:'T10', baby:false, weekStart:'2026-09-21', primary:null, behavior:null, objective:'Que pasen y se muevan' };
       if(name==='v2_portal_week') return { category:'T10', baby:false, weekStart:'2026-09-21',
         primary:{ code:'1v1', name:'Ganar el 1 contra 1', question:'¿Cómo supero a mi rival?', phrase:null }, behavior:'Que se atrevan a encarar',
-        // h121: lo que viene (sólo publicado) y cómo nos fue (la nota del profe nunca llega).
+        // h122: lo que viene (sólo publicado) y cómo nos fue (la nota del profe nunca llega).
         next:[{ weekStart:'2026-09-28', code:'jugar_juntos', name:'Jugar juntos' }, { weekStart:'2026-10-05', code:'r4', name:'Defender juntos' }],
         lastWeek:{ weekStart:'2026-09-14', code:'1v1', name:'Ganar el 1 contra 1', result:'todavia_no', repeats:true } };
       // Acuerdo de pago (21/10/2026): la familia lo ve y toca "Enterado".
@@ -543,7 +543,7 @@ await pagina.waitForSelector('.fam-semana', { timeout: 6000 }).catch(() => {});
 const objTxt = (await pagina.textContent('.fam-semana').catch(() => '')).replace(/\s+/g, ' ');
 revisa('[semana] sin Reto publicado sale el objetivo que escribió el Formador', /Esta semana trabajamos/.test(objTxt) && /OBJETIVO DE LA SEMANA/.test(objTxt) && /Que pasen y se muevan/.test(objTxt) && !/RETO/.test(objTxt.replace('OBJETIVO','')), objTxt.slice(0, 300));
 
-// h121: sin Reto de esta semana, la tarjeta igual dice cómo nos fue y lo que viene.
+// h122: sin Reto de esta semana, la tarjeta igual dice cómo nos fue y lo que viene.
 await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=progreso&semana=viene', { waitUntil: 'networkidle' });
 await pagina.waitForSelector('.fam-semana', { timeout: 6000 }).catch(() => {});
 const vieneTxt = (await pagina.textContent('.fam-semana').catch(() => '')).replace(/\s+/g, ' ');

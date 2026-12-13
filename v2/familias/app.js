@@ -913,7 +913,7 @@ function cargaSemana(p){
   if(p.id in state.semanas)return null;
   return rpc('v2_portal_week',{player_id:p.id}).then(r=>{state.semanas[p.id]=r||null;}).catch(()=>{state.semanas[p.id]=null;});
 }
-/* h121 (13/12/2026) "Cómo nos fue" y "Lo que viene": el resultado de la
+/* h122 (13/12/2026) "Cómo nos fue" y "Lo que viene": el resultado de la
    semana pasada (lo que contestó el profe al cerrar, por mayoría; su nota no
    sale) y las siguientes semanas YA publicadas. Nada en borrador. */
 const COMO_NOS_FUE={si:['¡Lo logramos!','si'],a_veces:['Vamos avanzando','a-veces'],todavia_no:['Todavía no','todavia']};

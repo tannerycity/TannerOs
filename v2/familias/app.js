@@ -1207,10 +1207,9 @@ function tarjetaUniforme(p,uni,kit,op,ultimo,ligaTienda){
   if(!p)return '';
   const nombre=String(p.first_name||'').trim().split(/\s+/)[0]||'tu Tanner';
   const e=estadoUniforme(uni||{},nombre);
-  const playeras=`<div class="fam-uni-meta" aria-label="Tiene ${e.tiene} de ${e.meta} uniformes">${Array.from({length:e.meta},(_,i)=>`<i class="${i<e.tiene?'si':''}" aria-hidden="true"></i>`).join('')}</div>`;
-  const cab=`<div class="fam-card-head"><h2>${esc(e.titulo)}</h2><span>${e.tiene}/${e.meta}</span></div>${playeras}<p class="fam-uni-txt">${esc(e.detalle)}</p>`;
-  if(!e.pide)return `<section class="fam-card fam-uni" data-color="${e.color}">${cab}</section>`;
-  if(!kit||!op)return `<section class="fam-card fam-uni" data-color="${e.color}">${cab}<a class="fam-btn" href="${esc(ligaTienda)}">Ver uniformes en la tienda</a></section>`;
+  if(!e.pide)return '';
+  const cab=`<div class="fam-card-head"><h2>${esc(e.titulo)}</h2></div><p class="fam-uni-txt">${esc(e.detalle)}</p>`;
+  if(!kit||!op)return `<section class="fam-card fam-uni">${cab}<a class="fam-btn" href="${esc(ligaTienda)}">Ver uniformes en la tienda</a></section>`;
   const r=lineaUniforme(kit,op);
   const precio=r.ok?r.linea.total:precioDeKit(kit,op.tier||TIER_NINO);
   const tiers=tiersDeKit(kit);
@@ -1223,7 +1222,7 @@ function tarjetaUniforme(p,uni,kit,op,ultimo,ligaTienda){
     return `<div class="fam-uni-paso"><b>Talla de ${esc(g.tipo.toLowerCase())}${t?'':' <small>· elígela una vez y la recordamos</small>'}</b><div class="fam-uni-ops" data-uni-talla="${esc(g.tipo)}">${g.tallas.map(x=>`<button type="button" class="fam-talla${t===x?' activa':''}" data-t="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`;
   }).join('');
   const bEspalda=`<div class="fam-uni-paso"><b>Espalda</b><div class="fam-uni-espalda"><input data-uni-nombre maxlength="14" value="${esc(op.nombre||'')}" placeholder="Nombre" aria-label="Nombre en la espalda"><input data-uni-numero inputmode="numeric" maxlength="3" value="${esc(op.numero||'')}" placeholder="#" aria-label="Número"></div></div>`;
-  return `<section class="fam-card fam-uni" data-color="${e.color}">${cab}${bTier}${bJerseys}${bTallas}${bEspalda}`
+  return `<section class="fam-card fam-uni">${cab}${bTier}${bJerseys}${bTallas}${bEspalda}`
     +(op.motivo?`<p class="fam-uni-motivo" role="alert">${esc(op.motivo)}</p>`:'')
     +`<button type="button" class="fam-btn" data-uni-ir>Continuar en la tienda${precio>0?` · ${money.format(precio)}`:''} →</button>`
     +`<p class="fam-uni-pie">En la tienda revisas y eliges si pagas ahora o lo apartas. Todavía no se cobra nada.</p></section>`;

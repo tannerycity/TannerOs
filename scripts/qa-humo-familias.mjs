@@ -342,8 +342,8 @@ await pagina.click('[data-tab="tienda"]');
 await pagina.waitForSelector('.fam-uni', { timeout: 6000 });
 const uniTxt = (await pagina.textContent('.fam-uni')).replace(/\s+/g, ' ');
 revisa('[uniforme] la tarjeta del uniforme va primero', await pagina.$eval('#famBody', b => b.firstElementChild?.classList.contains('fam-uni')));
-revisa('[uniforme] dice cuánto le falta: 1 de 2', /A Gianluca le falta 1 uniforme/.test(uniTxt) && /1\/2/.test(uniTxt), uniTxt.slice(0, 200));
-revisa('[uniforme] semáforo en rojo y una playera llena de dos', await pagina.getAttribute('.fam-uni', 'data-color') === 'rojo' && (await pagina.$$('.fam-uni-meta i.si')).length === 1);
+revisa('[uniforme] sin uniforme: "Arma el uniforme de Gianluca"', /Arma el uniforme de Gianluca/.test(uniTxt), uniTxt.slice(0, 200));
+revisa('[uniforme] sí/no, sin semáforo ni conteo de playeras', !(await pagina.$('.fam-uni-meta')) && !(await pagina.$('.fam-uni[data-color]')));
 revisa('[uniforme] ya no hay "Apartar rápido" ni carrito dentro del portal',
   !/Apartar rápido/.test(await pagina.textContent('#famBody')) && !(await pagina.$('#famCheckout')) && !(await pagina.$('.fam-prod')));
 revisa('[uniforme] T10 sin fecha: Niño ya marcado', await pagina.$eval('[data-uni-tier="Niño"]', b => b.classList.contains('activa')));

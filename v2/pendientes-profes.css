@@ -1,4 +1,4 @@
-/* Pendientes de tus profes (h123): la hoja que se abre desde "Hoy te toca". */
+/* Pendientes de tus profes (h124): la hoja que se abre desde "Hoy te toca". */
 body.pp-abierta{overflow:hidden}
 .pp-hoja{position:fixed;inset:0;z-index:1200;display:flex;align-items:flex-end;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif}
 .pp-fondo{position:absolute;inset:0;background:rgba(1,20,30,.45);opacity:0;transition:opacity .2s}
@@ -54,3 +54,25 @@ body.pp-abierta{overflow:hidden}
 .pp-hero-semana{color:#ffd60a;font-size:14px;text-decoration:none}
 .pp-hero-btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;background:#ffd60a;color:#0b3d5c;font-weight:800;font-size:16px;text-decoration:none}
 .pp-profe.foco{box-shadow:0 0 0 3px #ffd60a}
+
+/* Los 5 ajustes (14/12/2026): globito con número (el color nunca va solo),
+   franja de hoy, racha, valoraciones sólo al cierre del trimestre y
+   "Recordar a todos". */
+.pp-cara span{position:relative}
+.pp-globo{position:absolute;top:-4px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;display:grid;place-items:center;background:#a32920;color:#fff;font-style:normal;font-size:12px;font-weight:800;box-shadow:0 0 0 2px #0b3d5c}
+.pp-cara.amarillo .pp-globo{background:#ffd60a;color:#0b3d5c}
+.pp-globo.ok{background:#11773c;padding:0}
+.pp-globo svg{width:12px;height:12px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.pp-racha{display:inline-flex;align-items:center;gap:2px;font-style:normal;font-size:12px;font-weight:800;color:#ffd60a}
+.pp-racha svg{width:13px;height:13px;fill:#ffd60a}
+.pp-hoy{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px}
+.pp-hoy b{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#ffd60a;margin-right:2px}
+.pp-hoy span{padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.12);font-weight:700}
+.pp-hoy span.ok{background:#11773c}
+.pp-hoy span.mal{background:#a32920}
+.pp-hoy span.cancha{background:#ffd60a;color:#0b3d5c}
+.pp-hero.al-dia .pp-hero-cab strong{color:#fff}
+.pp-hero-btn.sec{background:rgba(255,255,255,.14);color:#fff;min-height:44px;font-size:15px}
+.pp-fila.neutro i{background:#c9d4d6}
+.pp-fila.neutro b{color:#6b7c80;font-weight:600}
+.pp-todos{width:100%;margin-bottom:12px}

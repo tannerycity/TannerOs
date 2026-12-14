@@ -1,8 +1,10 @@
--- h123 · Pendientes de tus profes (13/12/2026)
+-- h124 · Pendientes de tus profes (13/12/2026)
 --
 -- Presidencia: "que me aparezca en el inicio... esto falta que hagan tus
 -- profes... con un botoncito". Lo ven Presidencia y quien dirige Formación
--- (Brandon). Una fila en "Hoy te toca" y una hoja con un semáforo por profe:
+-- (Brandon). Una tarjeta arriba de "Hoy te toca" con las caras de los profes
+-- y una hoja con un semáforo por profe (las valoraciones sólo pintan la cara
+-- en las últimas 3 semanas del trimestre; eso lo decide el navegador):
 --   lista         sesiones de los últimos 7 días que ya terminaron sin lista.
 --   funciono      sesiones con lista, con Reto publicado esa semana, sin el
 --                 "¿Apareció lo que buscábamos?" (alimenta el ciclo y lo que
@@ -11,6 +13,11 @@
 --                 misma regla de Jugadores y de Mi semana, h89).
 --   semana        de miércoles a viernes, categorías sin Semana Tanner
 --                 publicada para el lunes que viene (sólo para Dirección).
+--   hoy           los entrenamientos de hoy y si ya tienen lista
+--                 (lista / pendiente / en_curso / por_empezar).
+--   racha         semanas seguidas (hasta 12) en que todas las sesiones de
+--                 sus categorías tuvieron lista. Una semana sin sesiones
+--                 (vacaciones) no suma ni rompe la racha.
 -- El profe de una sesión es quien está asignado a la categoría. Quien dirige
 -- Formación y Presidencia no cuentan como profes aunque estén asignados o
 -- salgan como responsables; si una categoría no tiene profe, sus pendientes
@@ -28,7 +35,7 @@ declare
   v_hoy date := private.hoy_mx();
   v_corte date := (v_hoy - interval '3 months')::date;
   v_next date := v_hoy - (extract(isodow from v_hoy)::int - 1) + 7;
-  v_profes jsonb; v_semana jsonb := null; v_faltan text;
+  v_profes jsonb; v_semana jsonb := null; v_faltan text; v_hoyjs jsonb;
 begin
   with dirs as (select d as uid from private.formation_directors(p_organization_id) d),
   cats as (select c.id, c.name, c.sort_order from app.categories c
@@ -93,6 +100,7 @@ begin
            'userId', f.user_id, 'name', f.nombre, 'phone', f.telefono, 'categories', f.categorias,
            'listas', f.listas, 'listaDias', f.lista_dias, 'funciono', f.funciono,
            'valoraciones', f.valoraciones, 'tanners', f.tanners,
+           'racha', private.sports_streak(p_organization_id, f.user_id),
            'recordado', (select coalesce(jsonb_object_agg(substr(n.kind, 10), true), '{}'::jsonb) from app.formation_notices n
                           where n.organization_id = p_organization_id and n.user_id = f.user_id
                             and n.week_start = v_hoy and n.kind like 'recuerda_%'))
@@ -109,10 +117,48 @@ begin
     if v_faltan is not null then v_semana := jsonb_build_object('weekStart', v_next, 'faltan', v_faltan); end if;
   end if;
 
-  return jsonb_build_object('today', v_hoy, 'profes', v_profes, 'semana', v_semana);
+  -- Hoy: los entrenamientos del día y si ya tienen lista.
+  select coalesce(jsonb_agg(jsonb_build_object('category', c.name, 'startsAt', s.starts_at,
+           'estado', case when exists (select 1 from app.attendance_records r where r.session_id = s.id) then 'lista'
+                          when coalesce(s.ends_at, s.starts_at + interval '90 minutes') < now() then 'pendiente'
+                          when s.starts_at <= now() then 'en_curso'
+                          else 'por_empezar' end)
+         order by s.starts_at, c.sort_order), '[]'::jsonb)
+    into v_hoyjs
+    from app.sessions s join app.categories c on c.id = s.category_id and c.status = 'active'
+   where s.organization_id = p_organization_id and s.status <> 'cancelled' and s.session_type = 'training'
+     and coalesce(s.planned_date, (s.starts_at at time zone 'America/Mexico_City')::date) = v_hoy;
+
+  return jsonb_build_object('today', v_hoy, 'profes', v_profes, 'semana', v_semana, 'hoy', v_hoyjs);
 end $$;
 
 revoke all on function private.sports_pending(uuid) from public, anon, authenticated;
+
+create or replace function private.sports_streak(p_organization_id uuid, p_user_id uuid)
+returns integer
+language plpgsql stable security definer set search_path to ''
+as $$
+declare
+  v_hoy date := private.hoy_mx();
+  v_lunes date := v_hoy - (extract(isodow from v_hoy)::int - 1);
+  v_racha integer := 0; v_w date; v_hubo boolean; v_falta boolean;
+begin
+  if p_user_id is null then return 0; end if;
+  for k in 1..12 loop
+    v_w := v_lunes - 7 * k;
+    select count(*) > 0, coalesce(bool_or(not exists (select 1 from app.attendance_records r where r.session_id = s.id)), false)
+      into v_hubo, v_falta
+      from app.sessions s
+     where s.organization_id = p_organization_id and s.status <> 'cancelled' and s.session_type = 'training'
+       and s.category_id in (select a.category_id from app.category_staff_assignments a
+                              where a.organization_id = p_organization_id and a.user_id = p_user_id)
+       and coalesce(s.planned_date, (s.starts_at at time zone 'America/Mexico_City')::date) between v_w and v_w + 6;
+    exit when v_falta;
+    if v_hubo then v_racha := v_racha + 1; end if;
+  end loop;
+  return v_racha;
+end $$;
+revoke all on function private.sports_streak(uuid, uuid) from public, anon, authenticated;
 
 create or replace function private.can_see_sports_pending(p_organization_id uuid)
 returns boolean language sql stable security definer set search_path to '' as $$

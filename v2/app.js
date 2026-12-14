@@ -8,7 +8,7 @@ import {iniciarUsoStaff,apagaAlSalir} from '/v2/analitica-uso.js';
 import {entraDirecto,puertasConSesion,puertasSinSesion} from '/v2/entrada-sesion.js';
 import {pintaMiSemana,pintaEquipo,pintaActivarAvisos} from '/v2/mi-semana.js';
 import {pintaHoyEntrenas} from '/v2/hoy-entrenas.js';
-import {tarjetaProfes,abrePendientes} from '/v2/pendientes-profes.js';
+import {tarjetaProfes,tarjetaPide,abrePendientes} from '/v2/pendientes-profes.js';
 import {pintaCadena} from '/v2/cadena.js';
 import {pintaRadiografia} from '/v2/radiografia.js?v=20261209a';
 
@@ -428,7 +428,7 @@ async function loadHomeData(generation){
   if((ctx.is_owner||ctx.role==='Presidencia')&&can('patrocinadores'))jobs.push(rpcSafe('v2_sponsor_quotes',{organization_id:org},null).then(v=>state.descuentos=(Array.isArray(v?.quotes)?v.quotes:[]).filter(q=>q.approvalStatus==='pending'&&q.status!=='accepted').length));
   // Ideas a mi cargo (25/10/2026): las vencidas, las que vencen en 3 días y
   // las que alguien más me asignó y no he abierto en el tablero.
-  // Pendientes de tus profes (h123, 14/12/2026): Presidencia y quien dirige Formación.
+  // Pendientes de tus profes (h124, 14/12/2026): Presidencia y quien dirige Formación.
   state.deportivo=null;
   if(ctx.is_owner||ctx.role==='Presidencia'||can('formacion_direccion',true))jobs.push(rpcSafe('v2_sports_pending',{organization_id:org},null).then(v=>state.deportivo=v&&typeof v==='object'?v:null));
   state.ideas=null;
@@ -503,7 +503,7 @@ function renderAttention(){
   // Lo deportivo va primero y con tarjeta propia (14/12/2026): caras de los
   // profes con su semáforo. Lo demás, en la lista de abajo.
   const profes=tarjetaProfes(state.deportivo);
-  pintaCuenta(items.length+(profes?1:0));
+  pintaCuenta(items.length+(tarjetaPide(state.deportivo)?1:0));
   if(!items.length){
     $('attentionList').classList.add('hoy');
     $('attentionList').innerHTML=profes+'<article class="tos-alert good hoy-vacio"><span class="hoy-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span><div><b>Todo en orden</b><small>No hay pendientes visibles para tus módulos.</small></div></article>';
@@ -530,7 +530,7 @@ function renderAttention(){
   if(deDinero&&can('metricas')){
     const b=state.executive?.billing||{},rate=b.collection_rate!=null?Math.round(Number(b.collection_rate)):null;
     const avisos=todos.filter(x=>/^billing/.test(String(x?.code||''))),vencidos=avisos.reduce((t,x)=>t+Number(x.count||0),0);
-    cobranza=`<a class="hoy-cobranza rx-a-metricas" href="/metricas/#cobranza"><span class="hoy-anillo" style="--p:${rate??0}"><b>${rate==null?'—':rate+'%'}</b></span><span class="hoy-cob-txt"><small>Cobranza</small><b>${rate==null?'Revisa la cobranza':rate+'% al corriente'}</b><em>${vencidos>0?`${vencidos} ${vencidos===1?'pendiente de cobro':'pendientes de cobro'} · `:''}Ver en Métricas</em></span><svg class="hoy-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`;
+    cobranza=`<a class="hoy-cobranza rx-a-metricas" href="/metricas/#cobranza">${rate==null?`<span class="hoy-ic area-dinero hoy-cob-ic" aria-hidden="true">${iconoPendiente('billing')}</span>`:`<span class="hoy-anillo" style="--p:${rate}"><b>${rate}%</b></span>`}<span class="hoy-cob-txt"><small>Cobranza</small><b>${rate==null?'Revisa la cobranza':rate+'% al corriente'}</b><em>${vencidos>0?`${vencidos} ${vencidos===1?'pendiente de cobro':'pendientes de cobro'} · `:''}Ver en Métricas</em></span><svg class="hoy-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`;
   }
   const lista=$('attentionList');
   lista.classList.add('hoy');
@@ -566,6 +566,7 @@ function iconoPendiente(code){
     :/^orders/.test(c)?'<path d="M5 8h14l-1 12H6L5 8ZM9 8V6a3 3 0 0 1 6 0v2"/>'
     :/^players/.test(c)?'<circle cx="12" cy="12" r="9"/><path d="m12 7 3 2-1 4h-4l-1-4 3-2Z"/>'
     :/^sports/.test(c)?'<path d="M9 3h6v3H9zM7 4.5H5V21h14V4.5h-2"/><path d="m9 13 2 2 4-4"/>'
+    :/^billing/.test(c)?'<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4V7ZM4 7l11-3v3M16 13h1"/>'
     :/^equipment/.test(c)?'<path d="M4 8l8-4 8 4v8l-8 4-8-4V8ZM4 8l8 4 8-4M12 12v8"/>'
     :'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 21h4"/>';
   return `<svg viewBox="0 0 24 24">${d}</svg>`;

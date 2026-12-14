@@ -74,3 +74,5 @@
 .tos-action-alert .hoy-ic.area-pedidos{background:#e3f1f3;color:#087d8e}
 .tos-action-alert.critical .hoy-ic{background:#fdecea;color:#a32920}
 @media (max-width:820px){#attentionPanel{margin-bottom:84px}}
+.hoy-cobranza .hoy-cob-ic{width:58px;height:58px;border-radius:50%;background:#fdf2dc;color:#8a5c00}
+.hoy-cobranza .hoy-cob-ic svg{width:26px;height:26px}

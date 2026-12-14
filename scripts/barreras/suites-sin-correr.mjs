@@ -232,7 +232,9 @@ export default function comprobar() {
   // el QR de la Credencial Tanner, en Chromium. La corre navegador-qa.
   // Sube a 86 por qa-humo-pagar.mjs (08/12/2026): la liga de pago sin cuenta
   // (/pagar/) y su recibo, en Chromium. La corre navegador-qa.
-  const MAX_EXCLUIDAS = 86;
+  // Sube a 87 por qa-humo-uniformes-admin.mjs (13/12/2026): quién tiene uniforme
+  // (sí o no) en Jugadores, en Chromium. La corre navegador-qa.
+  const MAX_EXCLUIDAS = 87;
   if (excluidas.length > MAX_EXCLUIDAS)
     errors.push(`Suites: hay ${excluidas.length} excluidas y el tope son ${MAX_EXCLUIDAS}. `
       + 'Excluir una suite es ocultarla: arregla lo que falla o sube el tope a proposito.');

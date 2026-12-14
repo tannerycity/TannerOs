@@ -61,7 +61,9 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
           body:'El club usa fotos de los entrenamientos en sus redes.',
           version:1, required:false, accepted_at:null, outdated:false }
       ],
-      image_consent:{ status:'sin_preguntar', authorized:false, decided_at:null, notice_version:null } };
+      image_consent:{ status:'sin_preguntar', authorized:false, decided_at:null, notice_version:null },
+      image_permissions:{ usos:['club','redes','publicidad','patrocinadores'].map(uso => ({ uso, decision:null, decided_at:null })),
+        pendientes:['club','redes','publicidad','patrocinadores'] } };
     // portal_catalog devuelve un ARRAY (jsonb_agg), no un objeto con
     // .products. El stub decía lo segundo y nadie lo notó porque la tienda
     // no se probaba.
@@ -74,11 +76,19 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
       { id:'prod-calcetas', name:'Par de calcetas', category:'socks',
         price:200, sizes:['Universal'], photo_thumb_path:null, photo_bucket:null, description:null },
       { id:'prod-kit', name:'Kit Tanner Completo', category:'kit',
-        price:1500, sizes:TALLAS, photo_thumb_path:null, photo_bucket:null, description:null }
+        price:1500, sizes:TALLAS, photo_thumb_path:null, photo_bucket:null, description:null },
+      { id:'prod-black', name:'Jersey "Black Edition"', category:'jersey',
+        price:699, sizes:TALLAS, photo_thumb_path:null, photo_bucket:null, description:null }
     ];
+    // El uniforme del Tanner (h120): un Kit Dúo como el de producción.
+    const KIT_DUO = { id:'kit-duo', name:'Kit Dúo', price_adult:1500, price_kid:1299, pieces:[
+      { pool:['prod-jersey','prod-black'], poolName:'Jersey a elegir', qty:2 },
+      { product_id:'prod-short', name:'Short', qty:1, sizes:TALLAS }] };
     const RESP = { v2_portal_home: HOME, v2_portal_progress: PROGRESS,
       v2_portal_statement: STATEMENT,
-      v2_portal_calendar: [], v2_portal_catalog: CATALOGO, v2_portal_parking: { passes:[] },
+      v2_portal_calendar: [], v2_portal_catalog: { products: CATALOGO, bundles: [KIT_DUO] },
+      // Tiene 1 jersey en camino: le falta 1 para sus 2.
+      v2_portal_uniforme: { meta:2, entregados:0, enCamino:1, porPagar:0 }, v2_portal_parking: { passes:[] },
       // Mi pedido (22/10/2026): ya llegó a la tienda.
       v2_portal_orders: [{ id:'o1', folio:'PED-2026-00008', total:1299, paid:1299, stage:'para_entregar', items:[
         { description:'Jersey Lechuguilla', quantity:1, talla:'10', nombre:'JULIÁN', numero:'17', manga:'corta' }] }],
@@ -123,9 +133,15 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
         lineas:[{label:'Mensualidad sep', amount:800}], metodos:[{method:'cash', amount:800}], total:800, referencia:null }; }
       // Esta semana aprendemos (h81, 09/11/2026).
       // h90 · D: sin Reto publicado, llega el objetivo del Formador.
+      // h122 (13/12/2026): sin Reto de hoy pero con semanas publicadas y resultado de la pasada.
+      if(name==='v2_portal_week' && new URLSearchParams(location.search).get('semana')==='viene') return { category:'T10', baby:false, weekStart:'2026-09-21', primary:null, behavior:null, objective:null,
+        next:[{ weekStart:'2026-09-28', code:'jugar_juntos', name:'Jugar juntos' }], lastWeek:{ weekStart:'2026-09-14', code:'balon', name:'Balón', result:'si', repeats:false } };
       if(name==='v2_portal_week' && new URLSearchParams(location.search).get('semana')==='objetivo') return { category:'T10', baby:false, weekStart:'2026-09-21', primary:null, behavior:null, objective:'Que pasen y se muevan' };
       if(name==='v2_portal_week') return { category:'T10', baby:false, weekStart:'2026-09-21',
-        primary:{ code:'1v1', name:'Ganar el 1 contra 1', question:'¿Cómo supero a mi rival?', phrase:null }, behavior:'Que se atrevan a encarar' };
+        primary:{ code:'1v1', name:'Ganar el 1 contra 1', question:'¿Cómo supero a mi rival?', phrase:null }, behavior:'Que se atrevan a encarar',
+        // h122: lo que viene (sólo publicado) y cómo nos fue (la nota del profe nunca llega).
+        next:[{ weekStart:'2026-09-28', code:'jugar_juntos', name:'Jugar juntos' }, { weekStart:'2026-10-05', code:'r4', name:'Defender juntos' }],
+        lastWeek:{ weekStart:'2026-09-14', code:'1v1', name:'Ganar el 1 contra 1', result:'todavia_no', repeats:true } };
       // Acuerdo de pago (21/10/2026): la familia lo ve y toca "Enterado".
       if(name==='v2_portal_agreement') return { id:'ac1', state:'active', total:1600, paid:600, note:'Paga en quincenas',
         acknowledgedAt: window.__enterado || null,
@@ -138,18 +154,12 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
         kitCode:{ code:'PUNTUAL27RTYE', startsOn:'2027-06-01', endsOn:'2027-08-31', used:false, expired:false, orderFolio:null } };
       if(name==='v2_portal_acknowledge_agreement'){ window.__enterado = '2026-10-21T18:00:00Z'; window.__enterados = (window.__enterados||0) + 1;
         return { ok:true, acknowledgedAt: window.__enterado }; }
-      if(name==='v2_portal_decide_image_consent'){
+      if(name==='v2_portal_decide_image_permissions'){
         window.__decisiones.push(params);
-        PAPERWORK = { ...PAPERWORK, image_consent:{
-          status: params.authorize ? 'autoriza' : 'no_autoriza',
-          authorized: !!params.authorize,
-          decided_at: params.authorize ? '2026-09-23T12:00:00Z' : null,
-          notice_version: 'uso_de_imagen v1' } };
+        const usos = PAPERWORK.image_permissions.usos.map(u => u.uso in params.decisiones
+          ? { uso:u.uso, decision: params.decisiones[u.uso] ? 'si' : 'no', decided_at:'2026-12-14T12:00:00Z' } : u);
+        PAPERWORK = { ...PAPERWORK, image_permissions:{ usos, pendientes: usos.filter(u => !u.decision).map(u => u.uso) } };
         return { ok:true };
-      }
-      if(name==='v2_portal_place_order'){
-        window.__pedidos.push(params);
-        return { folio:'PED-QA-001', total:0 };
       }
       return RESP[name] ?? null;
     }
@@ -211,7 +221,10 @@ revisa('una justificada se ve identificada como tal', /Falta justificada/.test(m
 
 const recientes = (await pagina.textContent('#famBody')).replace(/\s+/g, ' ');
 const semanaTxt = (await pagina.textContent('.fam-semana').catch(() => '')).replace(/\s+/g, ' ');
+if (process.env.SHOTS) await (await pagina.$('.fam-semana')).screenshot({ path: `${process.env.SHOTS}/familias-semana.png` });
 revisa('[semana] "Esta semana aprendemos" con el Reto, su pregunta y lo que buscamos', /Esta semana aprendemos/.test(semanaTxt) && /RETO/.test(semanaTxt) && /Ganar el 1 contra 1/.test(semanaTxt) && /¿Cómo supero a mi rival\?/.test(semanaTxt) && /Buscamos: Que se atrevan a encarar/.test(semanaTxt), semanaTxt.slice(0, 200));
+revisa('[semana] "Cómo nos fue": la semana pasada salió Todavía no y se repasa', /La semana pasada · Ganar el 1 contra 1/.test(semanaTxt) && /Todavía no/.test(semanaTxt) && /Lo repasamos esta semana/.test(semanaTxt), semanaTxt.slice(0, 400));
+revisa('[semana] "Lo que viene" con las semanas publicadas en orden', /Lo que viene/.test(semanaTxt) && /28 sept?\s*Jugar juntos/i.test(semanaTxt) && /5 oct\s*Defender juntos/i.test(semanaTxt) && semanaTxt.indexOf('Jugar juntos') < semanaTxt.indexOf('Defender juntos'), semanaTxt.slice(0, 500));
 // Auditoría 19/10/2026: dos porcentajes distintos en la misma pantalla confundían.
 revisa('el resumen de arriba dice que es de toda la temporada (y sólo él)', (recientes.match(/En toda la temporada/g) || []).length === 1 && !/En toda la temporada/.test(mes));
 revisa('la lista de entrenamientos no se repite abajo', !/Últimos entrenamientos/.test(recientes));
@@ -250,7 +263,7 @@ revisa('sólo pide la asistencia de su propio Tanner',
 await pagina.click('.fam-nav-item[data-tab="cuenta"]');
 // Rediseño 08/12/2026: Cuenta abre en "Pagos"; movimientos y trámites viven en su pestaña.
 await pagina.waitForSelector('.fam-acuerdo', { timeout: 6000 });
-revisa('[cuenta] abre en Pagos con tres pestañas', await pagina.getAttribute('[data-cuenta="pagos"]', 'aria-selected') === 'true' && (await pagina.$$('[data-cuenta]')).length === 3);
+revisa('[cuenta] abre en Pagos con cuatro pestañas (Pagos, Beca, Trámites, Movimientos)', await pagina.getAttribute('[data-cuenta="pagos"]', 'aria-selected') === 'true' && JSON.stringify(await pagina.$$eval('[data-cuenta]', b => b.map(x => x.dataset.cuenta))) === '["pagos","becas","tramites","movimientos"]');
 
 /* Acuerdo de pago (21/10/2026): "que lo puedan ver y haya registro". */
 const acuerdo = (await pagina.textContent('.fam-acuerdo')).replace(/\s+/g, ' ');
@@ -291,171 +304,87 @@ revisa('[acuerdo] ya no vuelve a pedir "Enterado"', !(await pagina.$('#acuerdoEn
 await pagina.click('[data-cuenta="tramites"]');
 await pagina.waitForSelector('.fam-imagen', { timeout: 4000 });
 const tarjeta = (await pagina.textContent('.fam-imagen')).replace(/\s+/g, ' ');
-revisa('se le pregunta por las fotos, no se asume', /¿Podemos publicar sus fotos\?/.test(tarjeta), tarjeta.slice(0, 160));
-revisa('dice que decir que no no afecta la inscripción',
-  /no afecta su inscripción/.test(tarjeta), tarjeta.slice(0, 300));
-revisa('las dos respuestas están a la misma altura',
-  (await pagina.$$('.fam-imagen-botones .fam-btn')).length === 2);
+revisa('[permisos] se pregunta por uso, no se asume: 4 filas y ninguna marcada',
+  /Fotos y video de \S+/.test(tarjeta) && (await pagina.$$('.fam-imagen .fam-perm-fila')).length === 4
+  && (await pagina.$$('.fam-imagen .fam-perm-op[aria-pressed="true"]')).length === 0, tarjeta.slice(0, 200));
+revisa('[permisos] dice que decir que no no cambia su lugar en el club', /no cambia en nada/.test(tarjeta));
+revisa('[permisos] los 4 usos acordados, con transmisiones dentro de redes',
+  /Dentro del club/.test(tarjeta) && /Redes, partidos en vivo y página/.test(tarjeta) && /Publicidad del club/.test(tarjeta) && /Patrocinadores del club/.test(tarjeta));
+revisa('[permisos] sin "Aceptar todo" y Sí/No del mismo tamaño',
+  !/aceptar todo/i.test(tarjeta) && await pagina.$$eval('.fam-imagen .fam-perm-fila:first-child .fam-perm-op', b => b[0].offsetWidth === b[1].offsetWidth));
+revisa('[permisos] no se puede guardar a medias', await pagina.isDisabled('.fam-imagen [data-perm-guardar]'));
+revisa('[permisos] el texto completo queda plegado', !(await pagina.isVisible('.fam-imagen .fam-perm-legal .fam-doc-body')));
 revisa('la pregunta NO se repite abajo como documento',
   !/Uso de fotos y video/.test(await pagina.textContent('#famBody')));
+revisa('[permisos] cabe a 390px', await pagina.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+if (process.env.SHOTS) { await pagina.$eval('.fam-imagen', e => e.scrollIntoView({ block:'start' })); await pagina.screenshot({ path:`${process.env.SHOTS}/familias-permisos-imagen.png` }); }
 
-await pagina.click('[data-imagen="no"]');
-await pagina.waitForFunction(() => /no autorizado/.test(document.querySelector('.fam-imagen')?.textContent || ''), { timeout: 6000 });
-const dijoNo = await pagina.evaluate(() => window.__decisiones);
-revisa('el "no" se manda al servidor, no se queda en la pantalla',
-  dijoNo.length === 1 && dijoNo[0].authorize === false && dijoNo[0].player_id === 'p1',
-  JSON.stringify(dijoNo));
-const trasNo = (await pagina.textContent('.fam-imagen')).replace(/\s+/g, ' ');
-revisa('después de decir que no, ya no se le vuelve a preguntar',
-  !/¿Podemos publicar sus fotos\?/.test(trasNo) && /No aparece en las redes/.test(trasNo), trasNo.slice(0, 220));
-revisa('pero puede cambiar de opinión', await pagina.isVisible('[data-imagen="si"]'));
+for (const [uso, val] of [['club','si'],['redes','si'],['publicidad','no'],['patrocinadores','no']])
+  await pagina.click(`.fam-imagen .fam-perm-op[data-uso="${uso}"][data-val="${val}"]`);
+await pagina.click('.fam-imagen [data-perm-guardar]');
+await pagina.waitForFunction(() => /Mis permisos/.test(document.querySelector('.fam-imagen .fam-card-head')?.textContent || ''), { timeout: 6000 });
+const dijo = await pagina.evaluate(() => window.__decisiones);
+revisa('[permisos] cada uso se manda al servidor por separado',
+  dijo.length === 1 && dijo[0].player_id === 'p1' && JSON.stringify(dijo[0].decisiones) === JSON.stringify({ club:true, redes:true, publicidad:false, patrocinadores:false }),
+  JSON.stringify(dijo));
+revisa('[permisos] ya contestado: queda como "Mis permisos" con lo elegido marcado',
+  (await pagina.$$('.fam-imagen .fam-perm-op[aria-pressed="true"]')).length === 4 && await pagina.isDisabled('.fam-imagen [data-perm-guardar]'));
+await pagina.click('.fam-imagen .fam-perm-op[data-uso="redes"][data-val="no"]');
+await pagina.click('.fam-imagen [data-perm-guardar]');
+await pagina.waitForFunction(() => window.__decisiones.length === 2, { timeout: 6000 });
+revisa('[permisos] cambiar de opinión manda sólo lo que cambió',
+  JSON.stringify(await pagina.evaluate(() => window.__decisiones[1].decisiones)) === JSON.stringify({ redes:false }));
 
-await pagina.click('[data-imagen="si"]');
-await pagina.waitForFunction(() => /autorizado/.test(document.querySelector('.fam-imagen')?.textContent || ''), { timeout: 6000 });
-const trasSi = (await pagina.textContent('.fam-imagen')).replace(/\s+/g, ' ');
-revisa('cambiar a sí queda registrado con su fecha',
-  /Sí puede aparecer/.test(trasSi) && /Desde el/.test(trasSi), trasSi.slice(0, 220));
+// La tienda oficial no vive en este servidor de prueba: sólo se revisa que se llegue a ella.
+await pagina.route(/\/tienda(\?.*)?$/, r => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Tienda oficial</title>' }));
+/* ===== EL UNIFORME DEL TANNER (h120, 10/12/2026) =====
 
-/* ===== LA TIENDA, Y EL JERSEY TALLA 6 QUE NADIE PIDIÓ =====
-
-   La talla se ofrecía en un <select>, y un <select> nace con su primera
-   opción puesta. Mientras el catálogo no tuvo tallas no se notó. El día que
-   se capturaron las doce, un papá de un Tanner de catorce que tocara
-   "Agregar" sin abrir el selector pedía un jersey talla 6 — y el pedido se
-   veía normal, con su talla y todo, hasta que llegaba la caja. */
+   "Apartar rápido" se fue: todo pedido termina en la tienda oficial. En su
+   lugar, una tarjeta ya llena con lo que sabemos del Tanner (Niño/Adulto,
+   los 2 jerseys, las tallas de su último pedido, nombre y número) y un
+   semáforo de 2 jerseys. Lo que no sabemos se pregunta UNA vez. */
+await pagina.evaluate(() => localStorage.setItem('tiendaCarrito:1850TC1850', JSON.stringify({ v:1, at:Date.now(), lineas:{ 'ya|estaba':{ kind:'product', productId:'prod-calcetas', cantidad:1, precioUnitario:200, total:200 } } })));
 await pagina.click('[data-tab="tienda"]');
-await pagina.waitForSelector('.fam-prod', { timeout: 6000 });
-
-// El kit primero: un club vende el uniforme, no las piezas.
-const vitrina = await pagina.$$eval('.fam-prod strong', n => n.map(x => x.textContent.trim()));
-revisa('el kit encabeza la vitrina', /Kit Tanner/.test(vitrina[0] || ''), vitrina.join(' | '));
-
-// Ya no hay <select> que preseleccione nada.
-revisa('la talla ya no es un desplegable que elige solo',
-  (await pagina.$$('.fam-prod select')).length === 0);
-// Los botones existen, pero PLEGADOS: se cuentan al abrir, mas abajo.
-revisa('la tarjeta dice cuántas tallas hay sin enseñarlas todas',
-  /12 disponibles/.test(await pagina.textContent('[data-abre="prod-jersey"]')),
-  await pagina.textContent('[data-abre="prod-jersey"]'));
-revisa('y ninguna viene marcada de entrada',
-  (await pagina.$$('.fam-talla.activa')).length === 0);
-
-// EL CASO: agregar sin elegir talla no manda nada.
-await pagina.click('[data-add="prod-jersey"]');
-await pagina.waitForTimeout(250);
-revisa('sin elegir talla no se agrega nada al carrito',
-  (await pagina.$$('#famCart')).length === 0);
-// El aviso va en LA tarjeta que se tocó, no en la primera de la lista ni en
-// una alerta: quien compra tiene que verlo donde puso el dedo.
-const tarjetaJersey = await pagina.$eval('[data-add="prod-jersey"]', b => b.closest('.fam-prod').textContent);
-revisa('y la tarjeta que se tocó dice qué falta, sin tapar la pantalla',
-  /Elige la talla/.test(tarjetaJersey), tarjetaJersey);
-revisa('el aviso NO se riega a las demás tarjetas',
-  (await pagina.$$('.fam-aviso')).length === 1);
-
-// Una talla única no cobra un toque que no informa.
-revisa('las calcetas Universal no piden elegir talla',
-  (await pagina.$$('[data-tallas="prod-calcetas"]')).length === 0);
-revisa('y lo dicen en vez de callarlo',
-  /Talla Universal/.test(await pagina.textContent('.fam-prods')));
-
-/* ===== LAS TALLAS YA NO SE DESPLIEGAN TODAS =====
-
-   Ocho productos con doce tallas cada uno median 5,650px de alto: scroll
-   eterno para una tienda de ocho cosas. Ahora la tarjeta dice una linea y las
-   tallas aparecen SOLO en la que se toco, en una fila que se desliza y
-   separada por quien es —un papa que busca la 10 de su hijo no tiene por que
-   leerla entre puras tallas de adulto—. */
-revisa('las tallas NO se despliegan solas: la tarjeta empieza plegada',
-  (await pagina.$$('[data-tallas="prod-jersey"]')).length === 0);
-revisa('y en su lugar hay una línea que invita a elegir',
-  await pagina.isVisible('[data-abre="prod-jersey"]'));
-
-await pagina.click('[data-abre="prod-jersey"]');
-await pagina.waitForTimeout(200);
-revisa('al abrirla salen las doce, ahora sí',
-  (await pagina.$$('[data-tallas="prod-jersey"] .fam-talla')).length === 12);
-revisa('al tocarla se abren, y separadas por niño y adulto',
-  (await pagina.$$eval('[data-tallas="prod-jersey"] .fam-grupo > span',
-    n => n.map(x => x.textContent.trim()).join(','))) === 'Niño,Adulto',
-  await pagina.$$eval('[data-tallas="prod-jersey"] .fam-grupo > span', n => n.map(x=>x.textContent).join(',')));
-// Una fila que se desliza, no un bloque que se parte en seis renglones.
-revisa('cada grupo es una sola fila, no un bloque que se parte',
-  await pagina.$eval('[data-tallas="prod-jersey"] .fam-fila',
-    n => getComputedStyle(n).overflowX === 'auto'));
-// Solo un panel abierto a la vez: dos vuelven a llenar la pantalla de botones.
-revisa('abrir una no abre las demás',
-  (await pagina.$$('[data-tallas]')).length === 1);
-
-// Con talla elegida sí entra, y aparecen nombre y número.
-await pagina.click('[data-tallas="prod-jersey"] [data-talla="14"]');
-await pagina.waitForTimeout(200);
-// Al elegir se cierra: la talla ya se ve en la línea, y dejarlo abierto
-// obliga a un toque más para seguir.
-revisa('al elegir, el panel se cierra solo',
-  (await pagina.$$('[data-tallas="prod-jersey"]')).length === 0);
-revisa('y la línea ya dice cuál se eligió',
-  /Talla 14/.test(await pagina.textContent('[data-abre="prod-jersey"]')),
-  await pagina.textContent('[data-abre="prod-jersey"]'));
-// La marca vive en la linea plegada, no en un chip suelto.
-revisa('la talla elegida se marca',
-  /Talla 14/.test(await pagina.textContent('[data-abre="prod-jersey"]')));
-revisa('el nombre y el número aparecen hasta que hay talla',
-  await pagina.isVisible('[data-pnombre="prod-jersey"]'));
-await pagina.fill('[data-pnombre="prod-jersey"]', 'Matías');
-await pagina.fill('[data-pnumero="prod-jersey"]', '11');
-await pagina.click('[data-add="prod-jersey"]');
-await pagina.waitForSelector('#famCart', { timeout: 6000 });
-const carrito = (await pagina.textContent('#famBody')).replace(/\s+/g, ' ');
-revisa('el renglón dice talla, manga, nombre y número',
-  /14 · Manga corta · Matías · #11/.test(carrito), carrito.slice(0, 400));
-revisa('la barra del carrito dice para quién es el pedido',
-  /para /.test(await pagina.textContent('#famCart')), await pagina.textContent('#famCart'));
-
-// Un número que no es número se dice, no se estampa mal.
-await pagina.click('[data-abre="prod-kit"]');
+await pagina.waitForSelector('.fam-uni', { timeout: 6000 });
+const uniTxt = (await pagina.textContent('.fam-uni')).replace(/\s+/g, ' ');
+revisa('[uniforme] la tarjeta del uniforme va primero', await pagina.$eval('#famBody', b => b.firstElementChild?.classList.contains('fam-uni')));
+revisa('[uniforme] sin uniforme: "Arma el uniforme de Gianluca"', /Arma el uniforme de Gianluca/.test(uniTxt), uniTxt.slice(0, 200));
+revisa('[uniforme] sí/no, sin semáforo ni conteo de playeras', !(await pagina.$('.fam-uni-meta')) && !(await pagina.$('.fam-uni[data-color]')));
+revisa('[uniforme] ya no hay "Apartar rápido" ni carrito dentro del portal',
+  !/Apartar rápido/.test(await pagina.textContent('#famBody')) && !(await pagina.$('#famCheckout')) && !(await pagina.$('.fam-prod')));
+revisa('[uniforme] T10 sin fecha: Niño ya marcado', await pagina.$eval('[data-uni-tier="Niño"]', b => b.classList.contains('activa')));
+const jerseys = await pagina.$$eval('[data-uni-jersey] .activa', n => n.map(x => x.dataset.pid));
+revisa('[uniforme] los 2 jerseys a elegir ya vienen elegidos, distintos', jerseys.length === 2 && jerseys[0] !== jerseys[1], JSON.stringify(jerseys));
+const lista = (await pagina.textContent('.fam-uni-lista')).replace(/\s+/g, ' ');
+revisa('[uniforme] la talla del jersey sale de su último pedido (12), sin preguntar', /Talla de jersey/.test(lista) && /12/.test(lista), lista);
+revisa('[uniforme] y como fue hace meses, pregunta si le sigue quedando', /¿Le sigue quedando\?/.test(lista), lista);
+revisa('[uniforme] la del short no se sabe: se pregunta', !!(await pagina.$('[data-uni-talla="Short"]')));
+revisa('[uniforme] la espalda trae su nombre', await pagina.inputValue('[data-uni-nombre]') === 'Gianluca');
+// Sin la talla del short no se va a la tienda: dice qué falta, en la tarjeta.
+await pagina.click('[data-uni-ir]');
+await pagina.waitForSelector('.fam-uni-motivo', { timeout: 3000 }).catch(() => {});
+revisa('[uniforme] sin talla de short no pasa, y lo dice en la tarjeta', /talla de Short/i.test(await pagina.textContent('.fam-uni-motivo').catch(() => '')) && /familias/.test(pagina.url()));
+await pagina.click('[data-uni-talla="Short"] [data-t="12"]');
 await pagina.waitForTimeout(150);
-await pagina.click('[data-tallas="prod-kit"] [data-talla="12"]');
-await pagina.waitForTimeout(150);
-await pagina.fill('[data-pnumero="prod-kit"]', 'abc');
-await pagina.click('[data-add="prod-kit"]');
-await pagina.waitForTimeout(250);
-revisa('un dorsal inválido no se agrega, y lo explica',
-  /1 a 3 d/.test(await pagina.textContent('.fam-prods')),
-  (await pagina.textContent('.fam-prods')).slice(0, 300));
-
-// Y lo que se manda al servidor lleva la talla que la familia eligió.
-await pagina.click('#famCheckout');
-// Plazo para recoger (22/10/2026): antes de apartar se avisa y se acepta.
-await pagina.waitForSelector('.tosdlg-ok', { timeout: 4000 }).catch(() => {});
-revisa('antes de apartar avisa los 30 días para recoger', /30 días para recoger/.test(await pagina.textContent('.tosdlg-msg').catch(() => '')));
-await pagina.click('.tosdlg-ok');
-await pagina.waitForTimeout(600);
-const pedidosTienda = await pagina.evaluate(() => window.__pedidos);
-revisa('se manda un solo pedido', pedidosTienda.length === 1, JSON.stringify(pedidosTienda));
-revisa('con la talla que la familia eligió, no con la primera de la lista',
-  pedidosTienda[0]?.items?.[0]?.talla === '14', JSON.stringify(pedidosTienda[0]?.items));
-// La llave vieja también, por si el despliegue de la base va detrás.
-revisa('y con la llave vieja de talla, para no romper a quien va atrás',
-  pedidosTienda[0]?.items?.[0]?.size === '14');
-/* EL NOMBRE ESTAMPADO VIAJA EN EL PEDIDO, NO EN LAS NOTAS.
- *
- * Esta revisión exigía lo contrario —que el nombre fuera texto libre en
- * 'notes'— y con eso estaba consagrando un defecto: la hoja de producción lee
- * 'nombrePers' y 'numero' de cada renglón, así que una familia pedía el jersey
- * con el nombre de su hijo, el club lo cobraba, y el maquilador recibía una
- * hoja sin nombre. */
-const linea = pedidosTienda[0]?.items?.[0] || {};
-revisa('el nombre estampado viaja en el pedido, donde la hoja lo lee',
-  linea.personalizationName === 'Matías', JSON.stringify(linea));
-revisa('y el dorsal también', linea.number === '11', JSON.stringify(linea));
-revisa('ya no se cuela como texto libre en las notas',
-  !/Matías/.test(pedidosTienda[0]?.notes || ''), String(pedidosTienda[0]?.notes));
-// El mismo formato de línea que usa el mostrador: un solo formato de pedido
-// para todo el club, no dos.
-revisa('la línea dice de qué tipo es, como las del mostrador',
-  linea.kind === 'product', JSON.stringify(linea));
-revisa('el carrito queda vacío tras apartar', (await pagina.$$('#famCart')).length === 0);
+revisa('[uniforme] al elegirla se pliega y queda recordada en el teléfono',
+  !(await pagina.$('[data-uni-talla="Short"]')) && JSON.parse(await pagina.evaluate(() => localStorage.getItem('famTallas:p1')) || '{}').Short === '12');
+await pagina.click('[data-uni-cambia="Jersey"]');
+await pagina.click('[data-uni-talla="Jersey"] [data-t="14"]');
+await pagina.fill('[data-uni-numero]', '17');
+const boton = (await pagina.textContent('[data-uni-ir]')).replace(/\s+/g, ' ');
+revisa('[uniforme] un botón: Continuar en la tienda con el precio de Niño', /Continuar en la tienda · \$1,299/.test(boton), boton);
+if (process.env.SHOTS) await (await pagina.$('.fam-uni')).screenshot({ path: `${process.env.SHOTS}/uniforme-del-tanner.png` });
+await Promise.all([pagina.waitForURL(/\/tienda#\/pedido$/, { timeout: 6000 }).catch(() => {}), pagina.click('[data-uni-ir]')]);
+revisa('[uniforme] termina en la tienda oficial, en Confirmar pedido', /\/tienda#\/pedido$/.test(pagina.url()), pagina.url());
+const enTienda = JSON.parse(await pagina.evaluate(() => localStorage.getItem('tiendaCarrito:1850TC1850')) || '{}');
+const kitEnTienda = Object.values(enTienda.lineas || {}).find(l => l.kind === 'bundle');
+revisa('[uniforme] el kit llega al carrito de la tienda, ya lleno',
+  kitEnTienda?.bundleId === 'kit-duo' && kitEnTienda.tier === 'Niño' && !!kitEnTienda.personalizationName && kitEnTienda.numero === '17'
+  && kitEnTienda.piezas.map(x => x.talla).join(',') === '14,14,12', JSON.stringify(kitEnTienda));
+revisa('[uniforme] y no se pierde lo que la familia ya tenía en la tienda', !!enTienda.lineas?.['ya|estaba'], Object.keys(enTienda.lineas || {}).join(' | '));
+await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=tienda', { waitUntil: 'networkidle' });
+await pagina.waitForSelector('.fam-uni', { timeout: 8000 });
+revisa('[uniforme] al volver, recuerda la talla del short que eligió', !(await pagina.$('[data-uni-talla="Short"]')));
 
 const desborde = await pagina.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
 revisa('no hay scroll horizontal en iPhone', !desborde);
@@ -475,36 +404,24 @@ await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=tienda', { waitUntil: 
 await pagina.waitForSelector('#appView:not(.hidden)', { timeout: 8000 });
 revisa('?tab=tienda abre el portal en la Tienda',
   await pagina.getAttribute('.fam-nav-item[data-tab="tienda"]', 'aria-current') === 'page');
+// Una sola tienda (09/12/2026): arriba la vitrina y UNA puerta a la tienda
+// oficial; ya no está la tarjeta "Tienda del club" repetida.
+await pagina.waitForSelector('.fam-vitrina', { timeout: 6000 });
+revisa('la Tienda abre con la vitrina y una sola puerta a la tienda oficial',
+  await pagina.getAttribute('.fam-vitrina [data-tienda-oficial]', 'href') === '/tienda'
+  && await pagina.locator('[data-tienda-oficial]').count() === 1
+  && !/Tienda del club/.test(await pagina.textContent('#famBody')));
 // Comprar otra vez: la tarjeta con lo de la vez pasada, el aviso de talla y
-// lo que ya no se vende; un toque lo deja en el carrito con nombre y manga.
+// lo que ya no se vende; un toque lo deja en el carrito de la TIENDA OFICIAL.
 await pagina.waitForSelector('[data-otravez]', { timeout: 6000 });
 const otraVez = await pagina.textContent('.fam-otravez');
 revisa('"Comprar otra vez" enseña lo de la vez pasada con su precio de hoy', /Jersey/.test(otraVez) && /12/.test(otraVez) && /699/.test(otraVez), otraVez);
-revisa('avisa que la talla merece revisarse a los 8 meses', /hace 8 meses/.test(otraVez), otraVez);
+revisa('avisa que la talla merece revisarse a los 8 meses', /hace \d+ meses/.test(otraVez), otraVez);
 revisa('y dice lo que ya no está en la tienda', /ya no está en la tienda/.test(otraVez), otraVez);
-await pagina.click('[data-otravez]');
-await pagina.waitForSelector('#famCart', { timeout: 4000 });
-const carritoOtraVez = await pagina.textContent('#famBody');
-revisa('un toque y queda en el carrito, con nombre y manga', /MATI/.test(carritoOtraVez) && /larga/i.test(carritoOtraVez), carritoOtraVez.slice(0, 300));
-revisa('con el carrito lleno la tarjeta se quita', (await pagina.$$('[data-otravez]')).length === 0);
-
-// Varias tallas a la vez (18/10/2026): "una chica y una grande" del short.
-await pagina.click('[data-abre="prod-short"]');
-await pagina.waitForTimeout(150);
-revisa('una pieza sin estampado dice "Elige tallas · una o varias"', /Elige tallas/.test(await pagina.textContent('[data-abre="prod-short"]')));
-await pagina.click('[data-tallas="prod-short"] [data-talla="S"]');
-await pagina.waitForTimeout(100);
-await pagina.click('[data-tallas="prod-short"] [data-talla="L"]');
-await pagina.waitForTimeout(100);
-revisa('el panel se queda abierto y marca las dos', (await pagina.$$('[data-tallas="prod-short"] .fam-talla.activa')).length === 2);
-await pagina.click('[data-vcant="prod-short::L::1"]');
-await pagina.waitForTimeout(100);
-revisa('cada talla con su cantidad y el botón suma todo', /Agregar 3 piezas · \$1,050(?!\.\d)/.test(await pagina.textContent('[data-add="prod-short"]')), await pagina.textContent('[data-add="prod-short"]'));
-// Clic directo: Playwright espera "estable" un botón que no se mueve (medido 3 veces igual).
-await pagina.$eval('[data-add="prod-short"]', b => b.click());
-await pagina.waitForTimeout(200);
-revisa('se agrega de un toque y la tarjeta lo dice', /3 piezas \(S, 2 L\)/.test(await pagina.textContent('.fam-recien')), await pagina.textContent('.fam-recien').catch(() => ''));
-revisa('y el carrito trae el short en dos tallas', /Short/.test(await pagina.textContent('#famBody')));
+await pagina.evaluate(() => localStorage.setItem('tiendaCarrito:1850TC1850', ''));
+await Promise.all([pagina.waitForURL(/\/tienda#\/pedido$/, { timeout: 6000 }).catch(() => {}), pagina.click('[data-otravez]')]);
+const otraEnTienda = Object.values(JSON.parse(await pagina.evaluate(() => localStorage.getItem('tiendaCarrito:1850TC1850')) || '{}').lineas || {});
+revisa('un toque y queda en el carrito de la tienda, con nombre y manga', /\/tienda#\/pedido$/.test(pagina.url()) && otraEnTienda.some(l => l.personalizationName === 'MATI' && l.manga === 'larga'), JSON.stringify(otraEnTienda).slice(0, 300));
 await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=inventada', { waitUntil: 'networkidle' });
 await pagina.waitForSelector('#appView:not(.hidden)', { timeout: 8000 });
 // Desde la fase 2 (18/10/2026) el portal abre en Inicio.
@@ -522,10 +439,17 @@ revisa('la liga vieja ?tab=gafete abre Club en Estacionamiento',
   && await pagina.getAttribute('[data-club="gafete"]', 'aria-selected') === 'true');
 
 // h90 · D (12/11/2026): sin Reto publicado, la familia ve el objetivo del Formador.
-await pagina.goto('http://127.0.0.1:4601/v2/familias/?semana=objetivo', { waitUntil: 'networkidle' });
+await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=progreso&semana=objetivo', { waitUntil: 'networkidle' });
 await pagina.waitForSelector('.fam-semana', { timeout: 6000 }).catch(() => {});
 const objTxt = (await pagina.textContent('.fam-semana').catch(() => '')).replace(/\s+/g, ' ');
 revisa('[semana] sin Reto publicado sale el objetivo que escribió el Formador', /Esta semana trabajamos/.test(objTxt) && /OBJETIVO DE LA SEMANA/.test(objTxt) && /Que pasen y se muevan/.test(objTxt) && !/RETO/.test(objTxt.replace('OBJETIVO','')), objTxt.slice(0, 300));
+
+// h122: sin Reto de esta semana, la tarjeta igual dice cómo nos fue y lo que viene.
+await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=progreso&semana=viene', { waitUntil: 'networkidle' });
+await pagina.waitForSelector('.fam-semana', { timeout: 6000 }).catch(() => {});
+const vieneTxt = (await pagina.textContent('.fam-semana').catch(() => '')).replace(/\s+/g, ' ');
+if (process.env.SHOTS) await (await pagina.$('.fam-semana')).screenshot({ path: `${process.env.SHOTS}/familias-semana-viene.png` });
+revisa('[semana] sin Reto de hoy sale sólo Cómo nos fue y Lo que viene', /Formación/.test(vieneTxt) && /¡Lo logramos!/.test(vieneTxt) && /La semana pasada · Balón/.test(vieneTxt) && /Lo que viene/.test(vieneTxt) && /Jugar juntos/.test(vieneTxt) && !/Esta semana/.test(vieneTxt) && !/RETO/.test(vieneTxt), vieneTxt.slice(0, 300));
 
 /* Pagar con tarjeta (h112, 01/12/2026): "todo lo que se pueda pagar por ahí". */
 await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=cuenta', { waitUntil: 'networkidle' });
@@ -540,10 +464,13 @@ revisa('[tarjeta] y cada pedido con lo que le falta', botones[2]?.[0] === 'Pagar
 const grande = await pagina.$eval('.fam-btn-pagar', e => e.getBoundingClientRect().height);
 revisa('[tarjeta] el botón de PAGAR es grandote (≥56px)', grande >= 56, String(grande));
 const pagoTxt = (await pagina.textContent('#famComoPagar')).replace(/\s+/g, ' ');
-revisa('[tarjeta] la transferencia sigue como opción', /o por transferencia/.test(pagoTxt) && /Mandar mi comprobante|Pregúntanos/.test(pagoTxt), pagoTxt.slice(0, 300));
+revisa('[un lugar] la transferencia sigue como opción, plegada', /Por transferencia/.test(pagoTxt) && /Mandar mi comprobante|Pregúntanos/.test(pagoTxt) && !(await pagina.isVisible('#famComoPagar .fam-pago-trans [data-copiar-clabe]').catch(() => false)), pagoTxt.slice(0, 300));
+const visiblesPagar = [];
+for (const b of await pagina.$$('[data-pagar-linea=""]')) if (await b.isVisible()) visiblesPagar.push((await b.textContent()).trim());
+revisa('[un lugar] a la vista sólo UN botón de pagar el saldo', visiblesPagar.length === 1, JSON.stringify(visiblesPagar));
 const alto = await pagina.$eval('[data-pagar-linea]', e => e.getBoundingClientRect().height);
 revisa('[tarjeta] el botón se toca con el dedo (44px)', alto >= 44, String(alto));
-if (process.env.SHOTS) { await (await pagina.$('#famComoPagar')).screenshot({ path: `${process.env.SHOTS}/pagar-con-tarjeta.png` }); await (await pagina.$('#famSaldo')).screenshot({ path: `${process.env.SHOTS}/boton-pagar.png` }); }
+if (process.env.SHOTS) { await pagina.evaluate(() => scrollTo(0, 0)); await pagina.screenshot({ path: `${process.env.SHOTS}/cuenta-pagos.png`, fullPage: true }); await (await pagina.$('#famComoPagar')).screenshot({ path: `${process.env.SHOTS}/pagar-con-tarjeta.png` }); await (await pagina.$('#famSaldo')).screenshot({ path: `${process.env.SHOTS}/boton-pagar.png` }); }
 await pagina.click('[data-pagar-linea=""]');
 await pagina.waitForSelector('.tosdlg-field', { timeout: 6000 }).catch(() => {});
 const pideCorreo = (await pagina.textContent('body')).replace(/\s+/g, ' ');
@@ -568,7 +495,8 @@ await pagina.evaluate(() => sessionStorage.removeItem('qa.estado'));
 await pagina.click('.tosdlg-ok').catch(() => {});
 // h113: pagar sólo una parte. Se desmarca un concepto y viajan los otros dos.
 await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=cuenta&enlinea=1', { waitUntil: 'networkidle' });
-await pagina.waitForSelector('[data-cargo]', { timeout: 6000 }).catch(() => {});
+await pagina.waitForSelector('.fam-pago-parte summary', { timeout: 6000 }).catch(() => {});
+await pagina.click('.fam-pago-parte summary');
 await pagina.evaluate(() => sessionStorage.removeItem('__invoca'));
 await pagina.click('[data-cargo="c0000000-0000-4000-8000-000000000003"]');
 const txtParte = (await pagina.textContent('[data-elegidos]')).trim();
@@ -577,22 +505,20 @@ await Promise.all([pagina.waitForURL(/estado=ok|\/familias\/$/, { timeout: 8000 
 const invocaParte = await pagina.evaluate(() => JSON.parse(sessionStorage.getItem('__invoca') || '[]'));
 revisa('[tarjeta] y manda sólo esos conceptos, con el correo recordado', invocaParte.length === 1 && JSON.stringify(invocaParte[0].body.chargeIds) === JSON.stringify(['c0000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000002']) && invocaParte[0].body.email === 'mama.tanner@gmail.com', JSON.stringify(invocaParte));
 
-/* Todo en un toque (08/12/2026): con Mercado Pago, la tarjeta de pago de
-   Inicio abre con "Pagar con tarjeta" y la transferencia queda plegada. */
+/* Un lugar para pagar (10/12/2026): en Inicio el pago es un renglón con UN
+   botón "Pagar" que lleva a Cuenta › Pagos; ahí están todas las formas. */
 await pagina.goto('http://127.0.0.1:4601/v2/familias/?enlinea=1', { waitUntil: 'networkidle' });
 await pagina.waitForSelector('.fam-pend[data-tipo="pago"]', { timeout: 6000 }).catch(() => {});
-const tarjetaInicio = (await pagina.textContent('.fam-pend[data-tipo="pago"] [data-pagar-linea]').catch(() => '')).replace(/\s+/g, ' ').trim();
-revisa('[inicio tarjeta] pagar con tarjeta es lo primero en Inicio', tarjetaInicio === 'Pagar $1,800.00 con tarjeta', tarjetaInicio);
-revisa('[inicio tarjeta] la transferencia sigue ahí, plegada', await pagina.$('.fam-pend[data-tipo="pago"] details.fam-pend-trans [data-copiar-clabe]') !== null || await pagina.$('.fam-pend[data-tipo="pago"] details.fam-pend-trans') !== null);
-await pagina.evaluate(() => sessionStorage.removeItem('__invoca'));
-await Promise.all([pagina.waitForURL(/estado=ok|\/familias\/$/, { timeout: 8000 }).catch(() => {}), pagina.click('.fam-pend[data-tipo="pago"] [data-pagar-linea]')]);
-const invocaInicio = await pagina.evaluate(() => JSON.parse(sessionStorage.getItem('__invoca') || '[]'));
-revisa('[inicio tarjeta] un toque y va a Mercado Pago por la cuenta de ese Tanner', invocaInicio[0]?.body.action === 'portal' && invocaInicio[0]?.body.playerId === 'p1' && invocaInicio[0]?.body.folio === null && invocaInicio[0]?.body.email === 'mama.tanner@gmail.com', JSON.stringify(invocaInicio));
+const pagoInicio = await pagina.$$eval('.fam-pend[data-tipo="pago"] button, .fam-pend[data-tipo="pago"] a', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
+revisa('[un lugar] Inicio: un solo botón "Pagar $1,800.00", sin CLABE ni comprobante', JSON.stringify(pagoInicio) === '["Pagar $1,800.00"]', JSON.stringify(pagoInicio));
+await pagina.click('.fam-pend[data-tipo="pago"] [data-ir-pagar]');
+await pagina.waitForSelector('#famSaldo .fam-btn-pagar', { timeout: 6000 }).catch(() => {});
+revisa('[un lugar] el botón de Inicio lleva a Cuenta › Pagos, al botón grande', await pagina.getAttribute('.fam-nav-item[data-tab="cuenta"]', 'aria-current') === 'page' && await pagina.getAttribute('[data-cuenta="pagos"]', 'aria-selected') === 'true' && await pagina.isVisible('#famSaldo .fam-btn-pagar'));
 
 /* Liga directa (08/12/2026): el aviso al celular abre ?ir=fotos y cae en esa tarjeta. */
 await pagina.goto('http://127.0.0.1:4601/v2/familias/?ir=fotos&tanner=p1', { waitUntil: 'networkidle' });
-await pagina.waitForSelector('.fam-pend[data-tipo="fotos"].fam-resalta', { timeout: 6000 }).catch(() => {});
-revisa('[liga directa] ?ir=fotos abre Inicio y resalta la tarjeta de fotos', await pagina.getAttribute('.fam-nav-item[data-tab="inicio"]', 'aria-current') === 'page' && !!(await pagina.$('.fam-pend[data-tipo="fotos"].fam-resalta')));
+await pagina.waitForSelector('.fam-temporada.fam-resalta, .fam-pend[data-tipo="fotos"].fam-resalta', { timeout: 6000 }).catch(() => {});
+revisa('[liga directa] ?ir=fotos abre Inicio y resalta "Completar ahora"', await pagina.getAttribute('.fam-nav-item[data-tab="inicio"]', 'aria-current') === 'page' && !!(await pagina.$('.fam-temporada.fam-resalta, .fam-pend[data-tipo="fotos"].fam-resalta')));
 revisa('[liga directa] y limpia la liga para que no se repita', !/ir=/.test(pagina.url()), pagina.url());
 
 await navegador.close();

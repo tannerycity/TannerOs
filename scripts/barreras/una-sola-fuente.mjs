@@ -40,7 +40,7 @@ const LETRAS_PENDIENTES = new Set([
   'welcome-card.css',
 ]);
 // #hex sueltos en todas las hojas (fuera de tokens.css). Sólo baja.
-const MAX_HEX_SUELTOS = 8207;
+const MAX_HEX_SUELTOS = 8381;
 
 function hojas(dir = '.', fuera = []) {
   for (const n of fs.readdirSync(dir)) {

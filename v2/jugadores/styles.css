@@ -1004,3 +1004,9 @@ body.ficha-visor-abierto{overflow:hidden}
    flota abajo cuando hay cambios sin guardar, para no tapar los campos. */
 .profile-form .profile-actions{position:static;background:none;padding:14px 0 4px;margin:0}
 .profile-form.con-cambios .profile-actions{position:sticky;bottom:0;z-index:5;margin:0 -4px;padding:14px 4px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(rgba(255,255,255,0),#fff 32%)}
+
+/* Publicar a la familia (h118) */
+.eval-publish{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+.eval-publish-estado{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(189,46,34,.12);color:#bd2e22}
+.eval-publish-estado.visible{background:rgba(8,125,142,.14);color:var(--tos-teal,#087d8e)}
+.eval-publish-error{flex-basis:100%;font-size:12px;color:#bd2e22}

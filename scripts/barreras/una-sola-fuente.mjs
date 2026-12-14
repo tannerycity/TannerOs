@@ -25,7 +25,7 @@ const PALETAS_PENDIENTES = new Set([
   'precios/estilos.css', 'trabaja/styles.css', 'v2/admin/club/styles.css',
   'v2/admin/clubes/styles.css', 'v2/asistencia/styles.css', 'v2/becas/styles.css', 'v2/calendario/styles.css',
   'v2/candidatos/styles.css', 'v2/credencial/styles.css', 'v2/encuestas/styles.css', 'v2/entrada.css',
-  'v2/estacionamiento/styles.css', 'v2/familias/styles.css', 'v2/invitaciones/styles.css', 'v2/live/styles.css',
+  'v2/estacionamiento/styles.css', 'v2/invitaciones/styles.css', 'v2/live/styles.css',
   'v2/mensajes/styles.css', 'v2/metricas/styles.css', 'v2/partidos/styles.css', 'v2/pedidos/entrega.css',
   'v2/pedidos/tienda.css', 'v2/programas/styles.css', 'v2/qa/styles.css', 'v2/shell.css',
   'v2/taquilla/styles.css', 'v2/utileria/styles.css', 'v2/visorias/styles.css',
@@ -35,7 +35,7 @@ const PALETAS_PENDIENTES = new Set([
 const LETRAS_PENDIENTES = new Set([
   'agenda/styles.css', 'costos/styles.css', 'encuesta/styles.css', 'pedido/tienda.css',
   'trabaja/styles.css', 'v2/candidatos/styles.css', 'v2/catalogo/catalogo-ios.css', 'v2/encuestas/styles.css',
-  'v2/entrada.css', 'v2/familias/styles.css', 'v2/invitaciones/styles.css', 'v2/jugadores/styles.css',
+  'v2/entrada.css', 'v2/invitaciones/styles.css', 'v2/jugadores/styles.css',
   'v2/metricas/styles.css', 'v2/pedidos/entrega.css', 'v2/visorias/styles.css', 'visoria/styles.css',
   'welcome-card.css',
 ]);
@@ -43,7 +43,7 @@ const LETRAS_PENDIENTES = new Set([
 // de otro club deja de verse ahí (v2/branding.js sólo escribe --tos-marca-*).
 const SIGUEN_A_LA_MARCA = /(^|[;{\s])--(tos-marca-[a-z]+|ink|teal|gold|tos-ink|tos-ink-deep|tos-teal|tos-teal-soft|tos-gold|tos-bg)\s*:/;
 // #hex sueltos en todas las hojas (fuera de tokens.css). Sólo baja.
-const MAX_HEX_SUELTOS = 8381;
+const MAX_HEX_SUELTOS = 8236;
 
 function hojas(dir = '.', fuera = []) {
   for (const n of fs.readdirSync(dir)) {

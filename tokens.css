@@ -44,7 +44,9 @@
   --tos-tarjeta:#ffffff;
   --tos-linea:#dfe7e5;
   --tos-linea-fuerte:#cedbd8;
-  --tos-linea-control:#7f8c91;    /* borde de campos y casillas: 3:1 (WCAG 1.4.11) */
+  --tos-linea-control:#7f8c91;
+  --tos-linea-tenue:rgba(7,25,30,.09);   --tos-linea-tenue-2:rgba(7,25,30,.14);
+  --tos-linea-marca:color-mix(in srgb,var(--tos-marca-acento) 40%,#fff); /* filete dorado de tarjetas de club */    /* borde de campos y casillas: 3:1 (WCAG 1.4.11) */
 
   /* Marca derivada */
   --tos-acento:var(--tos-marca-secundario);
@@ -53,6 +55,7 @@
   --tos-oro:var(--tos-marca-acento);
   --tos-oro-claro:#e2c977;
   --tos-oro-tinta:#745f22;        /* oro legible sobre claro */
+  --tos-rojo-club:#d6452e;         /* rojo de identidad (valor Curti Brother) · nunca texto chico sobre claro */
   --tos-crema:#f6f2e8;            /* papel de páginas públicas de club */
   --tos-papel:#fffdf8;
 
@@ -100,7 +103,7 @@
   /* Sistema "Tannery City" (familias, pagar, costos, encuesta, trabaja, visoria) */
   --tc-night:var(--tos-noche); --tc-navy:var(--tos-boton); --tc-navy-2:var(--tos-tinta-2);
   --tc-gold:var(--tos-oro); --tc-gold-2:var(--tos-oro-claro); --tc-gold-ink:var(--tos-oro-tinta);
-  --tc-cream:var(--tos-crema); --tc-paper:var(--tos-papel); --tc-shadow:var(--tos-sombra-2);
+  --tc-cream:var(--tos-fondo); --tc-line:var(--tos-linea-tenue); --tc-line-2:var(--tos-linea-tenue-2); --tc-paper:var(--tos-papel); --tc-shadow:var(--tos-sombra-2);
   --noche:var(--tos-noche); --noche2:var(--tos-tinta-2); --oro:var(--tos-oro); --oro-claro:var(--tos-oro-claro);
   --crema:var(--tos-crema); --linea:var(--tos-linea);
 }

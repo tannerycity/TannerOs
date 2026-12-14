@@ -73,7 +73,7 @@ Era cierto. Además había 35 paletas de módulo encima de esos tres.
 | **0** | Crear `tokens.css`, `fonts.css`, la barrera y este documento | Ninguno (aún no se cargan) | ✅ Hecho |
 | **1** | Cargar `/fonts.css` + `/tokens.css` **primero** en todas las páginas (72). Quitar el `:root` de `polish.css` y de `v2/styles.css` (los alias toman su lugar) | Bajo: en pantallas con sesión manda la marca guardada en la base (ver §4.4) | ✅ Hecho |
 | **2** | `branding.js` escribe sólo las 4 variables `--tos-marca-*`; `tokens.css` hace que `--ink`, `--tos-ink`, `--tc-navy`, `--gold`… las sigan. Se quitó la paleta fija de `v2/shell.css` y `public-form.css`. Oro de Tannery en la base: `#9A9169` → `#C6AC5C` | Bajo: oro del escudo en toda la app | ✅ Hecho (14/12/2026) |
-| **3** | Migrar módulo por módulo (Familias primero: hoy fija `--tc-*`/`--fam-*` y por eso la marca de otro club aún no llega ahí), de mayor a menor peso: Jugadores (115 KB), Taquilla, Familias, Tienda, Formación, Patrocinadores… Cada PR cambia `#hex` → `var(--tos-*)`, borra su paleta y baja el tope de la barrera | Bajo, con captura antes/después por módulo | Pendiente |
+| **3** | Migrar módulo por módulo. ✅ Familias (§5). Siguen: Jugadores, Taquilla, Tienda, Formación, Patrocinadores… | Bajo, con captura antes/después por módulo | Pendiente |
 | **4** | Borrar alias y nombres de letra viejos cuando tengan 0 usos | Ninguno | Pendiente |
 
 ### Checklist por PR de migración (Definition of Done)
@@ -150,3 +150,20 @@ Además, `branding.js` y la migración de marca blanca traen su propio valor por
 - Contraste con los valores finales: blanco sobre primario 10.8:1, blanco sobre secundario 4.8:1, enlace (`--tos-acento-texto`) 6.5:1 sobre blanco y 5.9:1 sobre crema, oro sobre primario 4.9:1, texto suave sobre crema 4.7:1.
 - Pruebas: `scripts/qa-humo-marca-unica.mjs` (Chromium) comprueba que otro club cambia `--ink`, `--tos-ink`, `--tc-navy`, `--gold`, fondo y enlaces con sólo sus 4 colores. La barrera `una-sola-fuente.mjs` falla si otra hoja vuelve a fijar uno de esos nombres.
 - Pendiente: los colores por omisión de clubes nuevos (`#012A3A` en `branding.js`, Brand Studio, `admin/clubes`, `jersey-mockup.js` y la función SQL) siguen siendo los de la plataforma; se unifican en una sola constante en la fase 4.
+
+## 5. Fase 3 · Portal de Familias (14/12/2026)
+
+**Antes:** el portal nunca pedía los colores del club (`v2_portal_home` no los trae) y además tenía dos paletas propias (`--fam-*` y `--tc-*`), 13 `@font-face` y 376 colores sueltos. Una familia de otro club veía los colores de Tannery.
+
+| Qué | Antes | Después |
+|---|---|---|
+| Colores del club | Nunca se pedían | `v2_portal_marca()` (migración h126) da los 4 colores del club de la familia; `aplicaColoresDeMarca` (en `v2/branding.js`) los escribe y se guardan para la siguiente visita, para que no parpadee otro club |
+| Paletas propias | `--fam-*` y `--tc-*` con `#hex` | `--fam-*` son nombres cortos de `--tos-*`; `--tc-*` viven en `tokens.css` |
+| `@font-face` | 13 | 0 (`/fonts.css`) |
+| `#hex` sueltos | 376 | 249 (todos los de marca y estado ya son tokens; quedan blancos y neutros) |
+| Gris de texto | `#6b7c80` (3.9:1 sobre gris) | `--tos-texto-suave` (4.6:1) |
+
+- Tokens nuevos: `--tos-linea-marca` (filete dorado que sigue al acento), `--tos-linea-tenue(-2)` y `--tos-rojo-club` (`#d6452e`, valor Curti Brother).
+- Para Tannery cambia: los botones oscuros pasan de `#0b2a33` al azul del escudo `#184159` y el fondo de `#f4eedc` a la crema de marca `#f5f3eb`. La barra superior se queda en noche `#07191e`, que funciona con cualquier club.
+- Pruebas: `qa-humo-familias.mjs` ahora entra como otro club y comprueba primario, oro, fondo y el guardado para la siguiente visita (se rompió a propósito: 4 fallas).
+- Evidencia: `docs/evidencias/familias-marca-unica-arranque.png` y `familias-marca-unica-cuenta.png` (antes / Tannery / otro club).

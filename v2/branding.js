@@ -20,14 +20,15 @@ export function brandingAssetUrl(path){
 
 function ensureLink(rel,id){let link=document.getElementById(id);if(!link){link=document.createElement('link');link.id=id;link.rel=rel;document.head.appendChild(link);}return link;}
 function ensureMeta(name){let meta=document.querySelector(`meta[name="${name}"]`);if(!meta){meta=document.createElement('meta');meta.name=name;document.head.appendChild(meta);}return meta;}
-function colorMix(hex,amount=-18){const n=parseInt(String(hex).slice(1),16);if(Number.isNaN(n))return hex;const clamp=x=>Math.max(0,Math.min(255,x));const r=clamp((n>>16)+amount),g=clamp(((n>>8)&255)+amount),b=clamp((n&255)+amount);return `#${[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase()}`;}
 function setImage(el,url,alt){if(!el||!url)return;el.innerHTML='';const img=document.createElement('img');img.src=url;img.alt=alt||'';img.decoding='async';img.style.width='100%';img.style.height='100%';img.style.objectFit='contain';el.appendChild(img);el.classList.add('has-brand-image');}
 
 export function applyBranding(raw,{organizationId}={}){
   const brand=normalizeBranding(raw),root=document.documentElement,c=brand.colors;
   // Un club que no es Tannery (y los demos) ve el nombre de la plataforma, no TannerOS (v2/plataforma.js).
   const delClub=vocabularioDelClub(raw);if(delClub.marca){brand.product=delClub.marca.producto;if(!raw?.appName||/tanner/i.test(raw.appName))brand.appName=delClub.marca.producto;}
-  const vars={'--tos-ink':c.primary,'--tos-ink-deep':colorMix(c.primary,-12),'--tos-teal':c.secondary,'--tos-teal-soft':`${c.secondary}18`,'--tos-gold':c.accent,'--tos-bg':c.background,'--ink':c.primary,'--teal':c.secondary,'--gold':c.accent};
+  // Una sola fuente (docs/SISTEMA_DE_DISENO.md): el club sólo escribe sus 4 colores de marca.
+  // Todo lo demás (--ink, --tos-ink, --tc-navy, botones, enlaces…) sale de ellos en /tokens.css.
+  const vars={'--tos-marca-primario':c.primary,'--tos-marca-secundario':c.secondary,'--tos-marca-acento':c.accent,'--tos-marca-fondo':c.background};
   Object.entries(vars).forEach(([k,v])=>root.style.setProperty(k,v));
   document.body?.style.setProperty('--brand-primary',c.primary);
   let runtime=document.getElementById('tosBrandRuntime');if(!runtime){runtime=document.createElement('style');runtime.id='tosBrandRuntime';document.head.appendChild(runtime);}runtime.textContent=`.tos-nav-item.active{background:color-mix(in srgb,var(--tos-teal) 72%,var(--tos-ink-deep))!important}.tos-welcome,.brand-hero,.hero{background:#fff!important;color:#17262c!important}.tos-brand-mark{background:#f2f4f3!important;color:var(--tos-ink-deep)!important}.primary{background:var(--tos-ink-deep)}`;

@@ -22,7 +22,7 @@ const FUERA = new Set(['.git', 'node_modules', 'vendor', 'dist', 'docs', 'script
 const PALETAS_PENDIENTES = new Set([
   'agenda/styles.css', 'centro-tanner/styles.css', 'costos/styles.css', 'demo/styles.css',
   'encuesta/styles.css', 'pagar/styles.css', 'pedido/tienda.css',
-  'precios/estilos.css', 'public-form.css', 'trabaja/styles.css', 'v2/admin/club/styles.css',
+  'precios/estilos.css', 'trabaja/styles.css', 'v2/admin/club/styles.css',
   'v2/admin/clubes/styles.css', 'v2/asistencia/styles.css', 'v2/becas/styles.css', 'v2/calendario/styles.css',
   'v2/candidatos/styles.css', 'v2/credencial/styles.css', 'v2/encuestas/styles.css', 'v2/entrada.css',
   'v2/estacionamiento/styles.css', 'v2/familias/styles.css', 'v2/invitaciones/styles.css', 'v2/live/styles.css',
@@ -39,6 +39,9 @@ const LETRAS_PENDIENTES = new Set([
   'v2/metricas/styles.css', 'v2/pedidos/entrega.css', 'v2/visorias/styles.css', 'visoria/styles.css',
   'welcome-card.css',
 ]);
+// Los nombres que siguen a la marca del club. Si otra hoja los fija, la marca
+// de otro club deja de verse ahí (v2/branding.js sólo escribe --tos-marca-*).
+const SIGUEN_A_LA_MARCA = /(^|[;{\s])--(tos-marca-[a-z]+|ink|teal|gold|tos-ink|tos-ink-deep|tos-teal|tos-teal-soft|tos-gold|tos-bg)\s*:/;
 // #hex sueltos en todas las hojas (fuera de tokens.css). Sólo baja.
 const MAX_HEX_SUELTOS = 8381;
 
@@ -67,6 +70,8 @@ export default function comprobar() {
       errors.push(`Diseño: ${f} declara @font-face. Las letras viven sólo en /fonts.css`);
     if (!letras && LETRAS_PENDIENTES.has(f))
       errors.push(`Diseño: ${f} ya no declara @font-face. Quítala de LETRAS_PENDIENTES en scripts/barreras/una-sola-fuente.mjs`);
+    if (SIGUEN_A_LA_MARCA.test(t))
+      errors.push(`Diseño: ${f} fija ${t.match(SIGUEN_A_LA_MARCA)[0].replace(/^[;{\s]/, '')} y tapa la marca del club. Ese nombre vive sólo en /tokens.css`);
     hex += (t.match(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi) || []).length;
   }
   if (hex > MAX_HEX_SUELTOS)

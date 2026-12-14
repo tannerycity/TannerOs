@@ -72,8 +72,8 @@ Era cierto. Además había 35 paletas de módulo encima de esos tres.
 |---|---|---|---|
 | **0** | Crear `tokens.css`, `fonts.css`, la barrera y este documento | Ninguno (aún no se cargan) | ✅ Hecho |
 | **1** | Cargar `/fonts.css` + `/tokens.css` **primero** en todas las páginas (72). Quitar el `:root` de `polish.css` y de `v2/styles.css` (los alias toman su lugar) | Bajo: en pantallas con sesión manda la marca guardada en la base (ver §4.4) | ✅ Hecho |
-| **2** | `branding.js` escribe sólo las 4 variables de marca, y la marca blanca llega a todo | Ninguno para Tannery; corrige otros clubes | Pendiente |
-| **3** | Migrar módulo por módulo, de mayor a menor peso: Jugadores (115 KB), Taquilla, Familias, Tienda, Formación, Patrocinadores… Cada PR cambia `#hex` → `var(--tos-*)`, borra su paleta y baja el tope de la barrera | Bajo, con captura antes/después por módulo | Pendiente |
+| **2** | `branding.js` escribe sólo las 4 variables `--tos-marca-*`; `tokens.css` hace que `--ink`, `--tos-ink`, `--tc-navy`, `--gold`… las sigan. Se quitó la paleta fija de `v2/shell.css` y `public-form.css`. Oro de Tannery en la base: `#9A9169` → `#C6AC5C` | Bajo: oro del escudo en toda la app | ✅ Hecho (14/12/2026) |
+| **3** | Migrar módulo por módulo (Familias primero: hoy fija `--tc-*`/`--fam-*` y por eso la marca de otro club aún no llega ahí), de mayor a menor peso: Jugadores (115 KB), Taquilla, Familias, Tienda, Formación, Patrocinadores… Cada PR cambia `#hex` → `var(--tos-*)`, borra su paleta y baja el tope de la barrera | Bajo, con captura antes/después por módulo | Pendiente |
 | **4** | Borrar alias y nombres de letra viejos cuando tengan 0 usos | Ninguno | Pendiente |
 
 ### Checklist por PR de migración (Definition of Done)
@@ -136,3 +136,17 @@ En las pantallas con sesión, `v2/branding.js` escribe encima los colores guarda
 | Fondo | `#F5F3EB` | Crema, distinto del `#f7f9f8` del CSS |
 
 Además, `branding.js` y la migración de marca blanca traen su propio valor por omisión (`#012A3A`). La fase 2 debe dejar **una** fuente: la marca guardada en la base alimenta sólo las 4 variables `--tos-marca-*`, y la base de Tannery se actualiza a los valores aprobados.
+
+### 4.5 Fase 2 aplicada (14/12/2026)
+
+| Rol | Tannery City FC en la base | `tokens.css` (sin sesión) |
+|---|---|---|
+| Primario (botones, barra) | `#184159` (azul del escudo) | `#184159` |
+| Secundario (petróleo) | `#247C8F` | `#247c8f` |
+| Acento (oro) | `#C6AC5C` (antes `#9A9169`) | `#c6ac5c` |
+| Fondo | `#F5F3EB` | `#f5f3eb` |
+
+- El texto fuerte se queda fijo en `--tos-tinta: #0b2a33` (15:1) y no cambia con la marca, para que ningún club pueda dejar el texto ilegible.
+- Contraste con los valores finales: blanco sobre primario 10.8:1, blanco sobre secundario 4.8:1, enlace (`--tos-acento-texto`) 6.5:1 sobre blanco y 5.9:1 sobre crema, oro sobre primario 4.9:1, texto suave sobre crema 4.7:1.
+- Pruebas: `scripts/qa-humo-marca-unica.mjs` (Chromium) comprueba que otro club cambia `--ink`, `--tos-ink`, `--tc-navy`, `--gold`, fondo y enlaces con sólo sus 4 colores. La barrera `una-sola-fuente.mjs` falla si otra hoja vuelve a fijar uno de esos nombres.
+- Pendiente: los colores por omisión de clubes nuevos (`#012A3A` en `branding.js`, Brand Studio, `admin/clubes`, `jersey-mockup.js` y la función SQL) siguen siendo los de la plataforma; se unifican en una sola constante en la fase 4.

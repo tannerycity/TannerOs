@@ -1,8 +1,4 @@
-:root{
-  --tos-ink:#053746;--tos-ink-deep:#0e3038;--tos-teal:#087d8e;--tos-teal-soft:#e3f1f3;
-  --tos-gold:#c6ac5c;--tos-bg:#f6f2e8;--tos-card:#fff;--tos-line:#dedbd0;--tos-muted:#66737a;
-  --tos-danger:#d23829;--tos-success:#0b2a33;--tos-blue:#2d69b6;
-}
+/* Los colores --tos-* viven en /tokens.css (una sola fuente; siguen a la marca del club). */
 body.tos-body{background:var(--tos-bg);color:#10252b}
 .tos-layout{min-height:100vh;display:grid;grid-template-columns:278px minmax(0,1fr)}
 .tos-sidebar{position:sticky;top:0;height:100vh;background:var(--tos-ink-deep);color:#fff;padding:24px 14px 18px;display:flex;flex-direction:column;z-index:60}

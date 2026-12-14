@@ -22,15 +22,19 @@
 
 :root{
   /* ================= 1. MARCA (white-label) ================= */
-  --tos-marca-primario:#0b2a33;   /* azul noche del club · texto fuerte y botón principal · 15:1 */
-  --tos-marca-secundario:#087d8e; /* petróleo · rellenos y activo · blanco encima 4.8:1 */
-  --tos-marca-acento:#c6ac5c;     /* oro del escudo (brand/crest-gold.png ≈ #c8a860) */
-  --tos-marca-fondo:#f7f9f8;      /* fondo de la app                                  */
+  /* Son los mismos que Tannery City FC tiene guardados en organizations.branding
+   * (14/12/2026). Si cambian en Brand Studio, se cambian también aquí. */
+  --tos-marca-primario:#184159;   /* azul del escudo (crest-navy.png) · botones, barra, encabezados · blanco 10.8:1 */
+  --tos-marca-secundario:#247c8f; /* petróleo · rellenos y activo · blanco encima 4.8:1 */
+  --tos-marca-acento:#c6ac5c;     /* oro del escudo (crest-gold.png ≈ #c8a860) · sobre azul 4.9:1 */
+  --tos-marca-fondo:#f5f3eb;      /* crema de la app */
 
   /* ================= 2. SISTEMA ================= */
   /* Tinta y superficies */
   --tos-noche:#07191e;            /* lo más oscuro: héroes, barra de estado, theme-color */
-  --tos-tinta:var(--tos-marca-primario);
+  --tos-tinta:#0b2a33;            /* texto fuerte · fijo, no cambia con la marca (15:1) */
+  --tos-boton:var(--tos-marca-primario);
+  --tos-boton-hondo:color-mix(in srgb,var(--tos-marca-primario) 88%,#000);
   --tos-tinta-2:#123a43;
   --tos-texto:#10252b;
   --tos-texto-suave:#5f7076;      /* 4.6:1 aun sobre fondo-2 (el #6b7c80 daba 3.9) */
@@ -44,7 +48,7 @@
 
   /* Marca derivada */
   --tos-acento:var(--tos-marca-secundario);
-  --tos-acento-texto:color-mix(in srgb,var(--tos-marca-secundario) 82%,#000); /* enlaces: 6.5:1 */
+  --tos-acento-texto:color-mix(in srgb,var(--tos-marca-secundario) 82%,#000); /* enlaces: 6.5:1 (5.8 sobre gris) */
   --tos-acento-suave:color-mix(in srgb,var(--tos-marca-secundario) 10%,#fff);
   --tos-oro:var(--tos-marca-acento);
   --tos-oro-claro:#e2c977;
@@ -83,15 +87,18 @@
 
   /* ================= 3. ALIAS (nombres viejos → fuente única) ================= */
   /* Sistema "TannerOS clásico" (v2/styles.css, public-form.css) */
-  --ink:var(--tos-noche); --teal:var(--tos-acento-texto); --gold:var(--tos-oro);
+  /* --ink/--teal/--gold y --tos-ink… los escribía branding.js con la marca;
+   * ahora siguen a --tos-marca-* desde aquí. */
+  --ink:var(--tos-boton); --teal:var(--tos-acento-texto); --gold:var(--tos-oro);
   --line:var(--tos-linea); --muted:var(--tos-texto-suave); --card:var(--tos-tarjeta);
   /* Sistema "shell / estilo Apple" (v2/shell.css, polish.css) */
-  --tos-ink:var(--tos-tinta); --tos-ink-deep:var(--tos-tinta-2); --tos-teal:var(--tos-acento);
+  --tos-ink:var(--tos-boton); --tos-ink-deep:var(--tos-boton-hondo); --tos-teal:var(--tos-acento);
   --tos-teal-soft:var(--tos-acento-suave); --tos-gold:var(--tos-oro); --tos-bg:var(--tos-fondo);
   --tos-card:var(--tos-tarjeta); --tos-line:var(--tos-linea); --tos-muted:var(--tos-texto-suave);
-  --tos-success:var(--tos-ok); --tos-danger:var(--tos-peligro); --tos-ease-out:var(--tos-ease);
+  --tos-success:var(--tos-tinta); /* "Pagado" va en azul noche, no en verde (diseno-limpio.mjs) */
+  --tos-blue:#2d69b6; --tos-danger:var(--tos-peligro); --tos-ease-out:var(--tos-ease);
   /* Sistema "Tannery City" (familias, pagar, costos, encuesta, trabaja, visoria) */
-  --tc-night:var(--tos-noche); --tc-navy:var(--tos-tinta); --tc-navy-2:var(--tos-tinta-2);
+  --tc-night:var(--tos-noche); --tc-navy:var(--tos-boton); --tc-navy-2:var(--tos-tinta-2);
   --tc-gold:var(--tos-oro); --tc-gold-2:var(--tos-oro-claro); --tc-gold-ink:var(--tos-oro-tinta);
   --tc-cream:var(--tos-crema); --tc-paper:var(--tos-papel); --tc-shadow:var(--tos-sombra-2);
   --noche:var(--tos-noche); --noche2:var(--tos-tinta-2); --oro:var(--tos-oro); --oro-claro:var(--tos-oro-claro);

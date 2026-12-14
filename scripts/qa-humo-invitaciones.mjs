@@ -59,7 +59,7 @@ async function abre(ruta, opts = {}) {
         ...(opts.juntos ? [{ code: 'codigo_jugador', title: 'Código del Jugador Tanner', body: 'Para la familia.\n\nVersión para el niño (60 segundos): «Soy Tanner. Me gusta jugar y ser equipo.»\n\nFÚTBOL CURTIDO', required: true, accepted_at: sessionStorage.getItem('__juntos') }] : [])] } : {},
       // Todo en un toque (08/12/2026): firmar y contestar las fotos desde Inicio.
       v2_portal_accept_consent: prm => { sessionStorage.setItem(prm.code === 'codigo_jugador' ? '__juntos' : '__firmado', '2026-12-08T12:00:00Z'); return { ok: true }; },
-      v2_portal_decide_image_consent: prm => { sessionStorage.setItem('__fotos', prm.authorize ? 'autoriza' : 'no_autoriza'); return { ok: true }; },
+      v2_portal_decide_image_permissions: prm => { sessionStorage.setItem('__fotos', prm.decisiones.redes ? 'autoriza' : 'no_autoriza'); return { ok: true }; },
       v2_portal_avisos: () => [{ id: 'a1', title: 'No hay entrenamiento el lunes', body: 'Por el puente.', categoria: 'T10', author: 'Mich', publishedAt: new Date().toISOString(), unread: true },
                                { id: 'a2', title: 'Foto oficial', body: null, author: 'Mich', publishedAt: '2026-10-01T12:00:00Z', unread: false }],
       v2_portal_calendar: prm => { const m = new Date(); m.setDate(m.getDate() + 1); if (m.getMonth() !== new Date().getMonth()) m.setDate(m.getDate() - 1); m.setHours(17, 0, 0, 0); const desde = prm?.from_at ? new Date(prm.from_at) : new Date(0), c = new Date(desde.getFullYear(), desde.getMonth(), 20, 9);
@@ -294,9 +294,11 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   await p.click('[data-m="firmar"]');
   await p.waitForSelector('.fam-mision-cuerpo[data-tipo="fotos"]', { timeout: 4000 }).catch(() => {});
   revisa('[juego] firmar guarda, sin puntos, y pasa al siguiente', JSON.stringify(await llamadas(p, 'v2_portal_accept_consent')) === JSON.stringify([{ player_id: 'p1', code: 'reglamento' }]) && !(await p.$('.fam-mision-pts')) && !(await p.$('.fam-xp-flota')));
-  await p.click('[data-m="fotos-si"]');
+  revisa('[permisos] en el recorrido: 4 usos en una pantalla, ninguno marcado', (await p.$$('#famMision .fam-perm-fila')).length === 4 && !(await p.$('#famMision .fam-perm-op[aria-pressed="true"]')) && await cabe(p));
+  await p.$$eval('#famMision .fam-perm-op[data-val="si"]', bs => bs.forEach(b => b.click()));
+  await p.click('#famMision [data-perm-guardar]');
   await p.waitForSelector('.fam-victoria', { timeout: 5000 }).catch(() => {});
-  revisa('[P0] las fotos se contestan y el pago NO aparece en el recorrido', JSON.stringify(await llamadas(p, 'v2_portal_decide_image_consent')) === JSON.stringify([{ player_id: 'p1', authorize: true }]) && !(await p.$('.fam-mision-cuerpo[data-tipo="pago"]')));
+  revisa('[P0] las fotos se contestan y el pago NO aparece en el recorrido', JSON.stringify(await llamadas(p, 'v2_portal_decide_image_permissions')) === JSON.stringify([{ player_id: 'p1', decisiones: { club: true, redes: true, publicidad: true, patrocinadores: true } }]) && !(await p.$('.fam-mision-cuerpo[data-tipo="pago"]')));
   revisa('[juego] al terminar: "Expediente al día", sin rango ni puntos', await p.isVisible('.fam-victoria') && /Expediente al día/.test(await p.textContent('.fam-victoria')) && !/pts|rango|Leyenda/.test(await p.textContent('.fam-victoria')));
   await p.waitForTimeout(700);
   if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-victoria.png') });
@@ -444,7 +446,8 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   await p.waitForSelector('#famMision .fam-mision-cuerpo', { timeout: 4000 });
   await p.click('[data-m="firmar"]');
   await p.waitForSelector('.fam-mision-cuerpo[data-tipo="fotos"]', { timeout: 4000 });
-  await p.click('[data-m="fotos-si"]');
+  await p.$$eval('#famMision .fam-perm-op[data-val="si"]', bs => bs.forEach(b => b.click()));
+  await p.click('#famMision [data-perm-guardar]');
   await p.waitForSelector('.fam-mision-nino', { timeout: 4000 }).catch(() => {});
   revisa('[juntos] es el último paso de papeles', /Léanlo juntos · Jorge/.test(await p.textContent('.fam-mision-kicker')) && /Paso 3 de 3/.test(await p.textContent('.fam-mision-num')));
   revisa('[juntos] la versión para el niño en grande y el código completo plegado', /Soy Tanner/.test(await p.textContent('.fam-mision-nino')) && !(await p.isVisible('.fam-mision-completo .fam-mision-texto')));

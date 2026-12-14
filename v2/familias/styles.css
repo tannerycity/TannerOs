@@ -1433,3 +1433,19 @@ button.fam-profile-photo:focus-visible{outline:3px solid var(--tc-gold);outline-
 .fam-ficha-bienv{min-height:0;padding:14px 12px;gap:4px}
 .fam-ficha-bienv b.txt{font-size:22px;text-transform:none}
 .fam-ficha-bienv small{text-transform:uppercase;letter-spacing:.12em;color:var(--kid-2)}
+/* Fotos y video por uso (P0-b, 14/12/2026): 4 filas, Sí y No iguales. */
+.fam-perm{display:grid;gap:8px}
+.fam-perm-fila{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid #d6dfdd;border-radius:14px;background:#fff}
+.fam-perm-txt{flex:1;min-width:0}
+.fam-perm-txt strong{display:block;font-size:14px;font-weight:900;color:#07191e;line-height:1.25}
+.fam-perm-txt small{display:block;font-size:12px;color:#6b7c80;line-height:1.35;margin-top:2px}
+.fam-perm-ops{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:0 0 auto}
+.fam-perm-op{min-width:52px;min-height:40px;border-radius:11px;border:1.5px solid #c9d4d6;background:#fff;color:#0e3038;font:inherit;font-weight:900;font-size:14px;cursor:pointer}
+.fam-perm-op[aria-pressed="true"]{background:#07191e;border-color:#07191e;color:#fff}
+.fam-perm-op:focus-visible{outline:3px solid #d8a22a;outline-offset:2px}
+.fam-perm-guardar{width:100%;margin-top:6px}
+.fam-perm-guardar:disabled{opacity:.45;cursor:default}
+.fam-perm-legal{margin-top:2px;font-size:13px}
+.fam-perm-legal summary{cursor:pointer;color:#4b6066;font-weight:800;padding:6px 0}
+.fam-perm-legal .fam-doc-body{white-space:pre-line}
+.fam-mision-cuerpo .fam-perm-fila{background:#fff}

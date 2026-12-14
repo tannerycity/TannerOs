@@ -61,7 +61,9 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
           body:'El club usa fotos de los entrenamientos en sus redes.',
           version:1, required:false, accepted_at:null, outdated:false }
       ],
-      image_consent:{ status:'sin_preguntar', authorized:false, decided_at:null, notice_version:null } };
+      image_consent:{ status:'sin_preguntar', authorized:false, decided_at:null, notice_version:null },
+      image_permissions:{ usos:['club','redes','publicidad','patrocinadores'].map(uso => ({ uso, decision:null, decided_at:null })),
+        pendientes:['club','redes','publicidad','patrocinadores'] } };
     // portal_catalog devuelve un ARRAY (jsonb_agg), no un objeto con
     // .products. El stub decía lo segundo y nadie lo notó porque la tienda
     // no se probaba.
@@ -152,13 +154,11 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
         kitCode:{ code:'PUNTUAL27RTYE', startsOn:'2027-06-01', endsOn:'2027-08-31', used:false, expired:false, orderFolio:null } };
       if(name==='v2_portal_acknowledge_agreement'){ window.__enterado = '2026-10-21T18:00:00Z'; window.__enterados = (window.__enterados||0) + 1;
         return { ok:true, acknowledgedAt: window.__enterado }; }
-      if(name==='v2_portal_decide_image_consent'){
+      if(name==='v2_portal_decide_image_permissions'){
         window.__decisiones.push(params);
-        PAPERWORK = { ...PAPERWORK, image_consent:{
-          status: params.authorize ? 'autoriza' : 'no_autoriza',
-          authorized: !!params.authorize,
-          decided_at: params.authorize ? '2026-09-23T12:00:00Z' : null,
-          notice_version: 'uso_de_imagen v1' } };
+        const usos = PAPERWORK.image_permissions.usos.map(u => u.uso in params.decisiones
+          ? { uso:u.uso, decision: params.decisiones[u.uso] ? 'si' : 'no', decided_at:'2026-12-14T12:00:00Z' } : u);
+        PAPERWORK = { ...PAPERWORK, image_permissions:{ usos, pendientes: usos.filter(u => !u.decision).map(u => u.uso) } };
         return { ok:true };
       }
       return RESP[name] ?? null;
@@ -304,30 +304,36 @@ revisa('[acuerdo] ya no vuelve a pedir "Enterado"', !(await pagina.$('#acuerdoEn
 await pagina.click('[data-cuenta="tramites"]');
 await pagina.waitForSelector('.fam-imagen', { timeout: 4000 });
 const tarjeta = (await pagina.textContent('.fam-imagen')).replace(/\s+/g, ' ');
-revisa('se le pregunta por las fotos, no se asume', /¿Podemos publicar sus fotos\?/.test(tarjeta), tarjeta.slice(0, 160));
-revisa('dice que decir que no no afecta la inscripción',
-  /no afecta su inscripción/.test(tarjeta), tarjeta.slice(0, 300));
-revisa('las dos respuestas están a la misma altura',
-  (await pagina.$$('.fam-imagen-botones .fam-btn')).length === 2);
+revisa('[permisos] se pregunta por uso, no se asume: 4 filas y ninguna marcada',
+  /Fotos y video de \S+/.test(tarjeta) && (await pagina.$$('.fam-imagen .fam-perm-fila')).length === 4
+  && (await pagina.$$('.fam-imagen .fam-perm-op[aria-pressed="true"]')).length === 0, tarjeta.slice(0, 200));
+revisa('[permisos] dice que decir que no no cambia su lugar en el club', /no cambia en nada/.test(tarjeta));
+revisa('[permisos] los 4 usos acordados, con transmisiones dentro de redes',
+  /Dentro del club/.test(tarjeta) && /Redes, partidos en vivo y página/.test(tarjeta) && /Publicidad del club/.test(tarjeta) && /Patrocinadores del club/.test(tarjeta));
+revisa('[permisos] sin "Aceptar todo" y Sí/No del mismo tamaño',
+  !/aceptar todo/i.test(tarjeta) && await pagina.$$eval('.fam-imagen .fam-perm-fila:first-child .fam-perm-op', b => b[0].offsetWidth === b[1].offsetWidth));
+revisa('[permisos] no se puede guardar a medias', await pagina.isDisabled('.fam-imagen [data-perm-guardar]'));
+revisa('[permisos] el texto completo queda plegado', !(await pagina.isVisible('.fam-imagen .fam-perm-legal .fam-doc-body')));
 revisa('la pregunta NO se repite abajo como documento',
   !/Uso de fotos y video/.test(await pagina.textContent('#famBody')));
+revisa('[permisos] cabe a 390px', await pagina.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+if (process.env.SHOTS) { await pagina.$eval('.fam-imagen', e => e.scrollIntoView({ block:'start' })); await pagina.screenshot({ path:`${process.env.SHOTS}/familias-permisos-imagen.png` }); }
 
-await pagina.click('[data-imagen="no"]');
-await pagina.waitForFunction(() => /no autorizado/.test(document.querySelector('.fam-imagen')?.textContent || ''), { timeout: 6000 });
-const dijoNo = await pagina.evaluate(() => window.__decisiones);
-revisa('el "no" se manda al servidor, no se queda en la pantalla',
-  dijoNo.length === 1 && dijoNo[0].authorize === false && dijoNo[0].player_id === 'p1',
-  JSON.stringify(dijoNo));
-const trasNo = (await pagina.textContent('.fam-imagen')).replace(/\s+/g, ' ');
-revisa('después de decir que no, ya no se le vuelve a preguntar',
-  !/¿Podemos publicar sus fotos\?/.test(trasNo) && /No aparece en las redes/.test(trasNo), trasNo.slice(0, 220));
-revisa('pero puede cambiar de opinión', await pagina.isVisible('[data-imagen="si"]'));
-
-await pagina.click('[data-imagen="si"]');
-await pagina.waitForFunction(() => /autorizado/.test(document.querySelector('.fam-imagen')?.textContent || ''), { timeout: 6000 });
-const trasSi = (await pagina.textContent('.fam-imagen')).replace(/\s+/g, ' ');
-revisa('cambiar a sí queda registrado con su fecha',
-  /Sí puede aparecer/.test(trasSi) && /Desde el/.test(trasSi), trasSi.slice(0, 220));
+for (const [uso, val] of [['club','si'],['redes','si'],['publicidad','no'],['patrocinadores','no']])
+  await pagina.click(`.fam-imagen .fam-perm-op[data-uso="${uso}"][data-val="${val}"]`);
+await pagina.click('.fam-imagen [data-perm-guardar]');
+await pagina.waitForFunction(() => /Mis permisos/.test(document.querySelector('.fam-imagen .fam-card-head')?.textContent || ''), { timeout: 6000 });
+const dijo = await pagina.evaluate(() => window.__decisiones);
+revisa('[permisos] cada uso se manda al servidor por separado',
+  dijo.length === 1 && dijo[0].player_id === 'p1' && JSON.stringify(dijo[0].decisiones) === JSON.stringify({ club:true, redes:true, publicidad:false, patrocinadores:false }),
+  JSON.stringify(dijo));
+revisa('[permisos] ya contestado: queda como "Mis permisos" con lo elegido marcado',
+  (await pagina.$$('.fam-imagen .fam-perm-op[aria-pressed="true"]')).length === 4 && await pagina.isDisabled('.fam-imagen [data-perm-guardar]'));
+await pagina.click('.fam-imagen .fam-perm-op[data-uso="redes"][data-val="no"]');
+await pagina.click('.fam-imagen [data-perm-guardar]');
+await pagina.waitForFunction(() => window.__decisiones.length === 2, { timeout: 6000 });
+revisa('[permisos] cambiar de opinión manda sólo lo que cambió',
+  JSON.stringify(await pagina.evaluate(() => window.__decisiones[1].decisiones)) === JSON.stringify({ redes:false }));
 
 // La tienda oficial no vive en este servidor de prueba: sólo se revisa que se llegue a ella.
 await pagina.route(/\/tienda(\?.*)?$/, r => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Tienda oficial</title>' }));

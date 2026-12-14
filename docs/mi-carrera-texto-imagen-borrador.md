@@ -49,6 +49,8 @@ El club se compromete a:
 
 Negarme a cualquiera de estos usos no afecta la inscripción, entrenamientos, convocatorias, beca ni oportunidades deportivas de {Nombre}.
 
+El club conserva este registro de permisos y el material con la imagen de {Nombre} hasta 1 año después de que deje el club; después lo elimina, salvo lo que la ley obligue a guardar.
+
 Puedo cambiar mis decisiones en el portal (*Mis permisos*), en tannery.city.1850@gmail.com o por WhatsApp al 479 265 1338. Este permiso forma parte del Aviso de privacidad del club, que puedo consultar en el portal.
 
 ---
@@ -75,3 +77,11 @@ Documentos (acta, CURP, foto, certificado médico opcional) van aparte, en *Mi e
 4. Ajustar el Aviso de privacidad v4: hoy menciona como opcional "publicar la imagen" en un solo punto; habría que remitir a estos 4 usos.
 5. ¿"Un solo botón para 3 documentos" (C.1) es válido si cada aceptación queda registrada por separado?
 6. Plazo de conservación del material publicado y del registro de permisos.
+
+## E. Respuestas (Mich, 14/12/2026)
+1. La aceptación en el portal con sesión del tutor **es suficiente**.
+2. **Basta un tutor**, también para publicidad y patrocinadores.
+3. Se dice **"patrocinadores del club"**, sin nombrarlos.
+4. **Sí** se ajusta el Aviso de privacidad v4 para remitir a los 4 usos.
+5. **Sí** vale un botón para los 3 acuerdos, con registro por separado.
+6. Conservación: **1 año después de que el niño deja el club** (ya en el texto B).

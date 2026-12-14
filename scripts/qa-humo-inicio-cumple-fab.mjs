@@ -48,7 +48,9 @@ const ROLES = {
   Taquilla:    { yo:'u-ipad', nav: nav([['taquilla',true],['cobranza',true]]),
                  espera:['Cobrar','Pagar','Cotizar'] },
   Formadores:  { yo:'u-profe', nav: nav([['asistencia',true],['convocatoria',false],['jugadores',false]]),
-                 espera:['Pasar asistencia','Partido','Evaluar Tanners','Mensaje','Cotizar'] }
+                 espera:['Pasar asistencia','Partido','Evaluar Tanners','Mensaje','Cotizar'] },
+  'Dirección deportiva': { yo:'u-dir', nav: nav([['asistencia',true],['convocatoria',true],['jugadores',true],['formacion',true],['formacion_direccion',true],['scouting',true]]), espera:[] },
+  Scouting:    { yo:'u-scout', nav: nav([['scouting',true],['calendario',false]]), espera:[] }
 };
 
 const revisiones = []; const errores = [];
@@ -220,7 +222,8 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
     const pos = sel => { const e = document.querySelector(sel); return e ? secciones.indexOf(e.closest('.tos-content > section')) : -1; };
     return { hoy: pos('#attentionPanel'), accesos: pos('#quickActions'), semana: pos('#miSemana'), agenda: pos('#agendaList'), numeros: pos('#homeKpis') };
   });
-  revisa('[Hoy] "Hoy te toca" va antes que accesos, Mi semana, agenda y números', orden.hoy >= 0 && orden.hoy < orden.accesos && orden.accesos < orden.semana && orden.semana < orden.agenda && orden.agenda < orden.numeros, JSON.stringify(orden));
+  // 14/12/2026: "que sea como un videojuego": Mi semana (la barra y la racha) va arriba, antes de "Hoy te toca".
+  revisa('[Hoy] Mi semana arriba; luego "Hoy te toca", el vestidor, la agenda y los números', orden.semana >= 0 && orden.semana < orden.hoy && orden.hoy < orden.accesos && orden.accesos < orden.agenda && orden.agenda < orden.numeros, JSON.stringify(orden));
   revisa('[Hoy] el panel se llama "Hoy te toca"', (await p.$eval('#attentionPanel h2', h => h.firstChild.textContent)).trim() === 'Hoy te toca');
   const filas = await p.$$eval('#attentionList .tos-action-alert', xs => xs.map(x => ({ t: x.querySelector('b')?.textContent || '', c: x.className })));
   revisa('[Hoy] cinco a la vista, no siete', filas.length === 5, String(filas.length));
@@ -293,9 +296,8 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   revisa('[Radiografía] el selector cabe en su tarjeta', await p.$$eval('#radiografia .rx-seg', (xs) => xs.every((x) => x.getBoundingClientRect().right <= x.closest('.rx-card').getBoundingClientRect().right + 0.5)));
   if (process.env.SHOTS) await p.waitForTimeout(1300), await (await p.$('#radiografia')).screenshot({ path: `${process.env.SHOTS}/radiografia-cel.png` });
   revisa('[Radiografía] los números de abajo no se repiten', await p.$eval('#homeKpis', (e) => e.classList.contains('hidden')));
-  const accesos = await p.$$eval('#quickActions a', xs => xs.map(x => x.textContent.trim()));
-  revisa('[Hoy] Presidencia: cuatro accesos, sin repetir Cobrar', JSON.stringify(accesos) === '["Jugadores","Taquilla","Tienda","Fichajes"]', JSON.stringify(accesos));
-  revisa('[Hoy] Cobrar sigue en el botón grande de Caja rápida', await p.isVisible('#cashActions a[href="/taquilla/?action=cobrar"]'));
+  // 14/12/2026, Presidencia: "eso del cobro rápido, acceso rápido... para mi inicio de presidencia, pues no va".
+  revisa('[Hoy] Presidencia: sin accesos rápidos ni caja rápida', await p.isHidden('#accesosGrid') && await p.isHidden('#quickActions') && await p.isHidden('#cashActions'));
   await p.waitForSelector('#agendaList .tos-list-row', { timeout: 4000 }).catch(() => {});
   const agenda = await p.$$eval('#agendaList .tos-list-row', xs => xs.map(x => ({ t: x.textContent, hoy: x.classList.contains('hoy') })));
   revisa('[Hoy] la agenda pone primero lo de hoy y lo dice', !!agenda[0]?.hoy && /Entrenamiento T10/.test(agenda[0].t) && /Hoy, /.test(agenda[0].t) && !!agenda[1] && !agenda[1].hoy, JSON.stringify(agenda));
@@ -307,9 +309,30 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
 {
   const p = await abre('Formadores', { gente: [], miFecha: '1988-06-02' });
   await p.waitForSelector('#quickActions a', { timeout: 4000 }).catch(() => {});
-  const accesos = await p.$$eval('#quickActions a', xs => xs.map(x => x.textContent.trim()));
-  revisa('[Hoy] Formador: Asistencia primero y sólo lo que su permiso abre', accesos[0] === 'Asistencia' && accesos.length <= 4 && accesos.includes('Jugadores'), JSON.stringify(accesos));
+  const accesos = await p.$$eval('#quickActions a .vt-nombre', xs => xs.map(x => x.textContent.trim()));
+  // Su permiso abre asistencia, convocatoria y jugadores (sin Formación): no salen tarjetas que no puede abrir.
+  revisa('[Vestidor] Formador: Pasar lista primero y sólo lo que su permiso abre', JSON.stringify(accesos) === '["Pasar lista","Partidos","Jugadores"]', JSON.stringify(accesos));
+  revisa('[Vestidor] el título es "Tu vestidor" y cada tarjeta dice para qué sirve', (await p.$eval('#quickActions', e => e.closest('article').querySelector('h2').textContent.trim())) === 'Tu vestidor' && await p.$$eval('#quickActions a', xs => xs.every(x => x.querySelector('.vt-ic svg') && x.querySelector('small')?.textContent.trim())));
+  revisa('[Vestidor] Partidos lleva a registrar resultados', await p.$eval('#quickActions a[href="/partidos/"] small', x => /resultados/i.test(x.textContent)));
+  revisa('[Vestidor] dos tarjetas por renglón en el cel', await p.$eval('#quickActions', e => getComputedStyle(e).gridTemplateColumns.split(' ').length === 2));
   await p.close();
+}
+{
+  // 14/12/2026: rol nuevo "Dirección deportiva" y el vestidor de Scouting.
+  const d = await abre('Dirección deportiva', { gente: [], miFecha: '1988-06-02' });
+  await d.waitForSelector('#quickActions a', { timeout: 4000 }).catch(() => {});
+  const dir = await d.$$eval('#quickActions a', xs => xs.map(x => [x.querySelector('.vt-nombre').textContent.trim(), x.getAttribute('href')]));
+  revisa('[Vestidor] Dirección deportiva: planear, banco de tareas, asistencia y partidos', JSON.stringify(dir.map(x => x[0])) === '["Planear la semana","Banco de tareas","Asistencia","Partidos"]', JSON.stringify(dir));
+  revisa('[Vestidor] el banco de tareas abre la pestaña de jugadas de Formación', dir.some(x => x[1] === '/formacion/?tab=banco'));
+  revisa('[Vestidor] Dirección deportiva no ve caja rápida', await d.isHidden('#cashPanel'));
+  await d.close();
+  const sc = await abre('Scouting', { gente: [], miFecha: '1988-06-02' });
+  await sc.waitForSelector('#quickActions a', { timeout: 4000 }).catch(() => {});
+  const sco = await sc.$$eval('#quickActions a .vt-nombre', xs => xs.map(x => x.textContent.trim()));
+  revisa('[Vestidor] Scouting: Abrir visoría primero; sin Fichajes si su permiso no lo abre', JSON.stringify(sco) === '["Abrir visoría","Scouting","Calendario"]', JSON.stringify(sco));
+  await sc.waitForFunction(() => /Próximos llamados/.test(document.getElementById('agendaList')?.closest('article')?.querySelector('h2')?.textContent || ''), null, { timeout: 4000 }).catch(() => {});
+  revisa('[Scouting] la agenda se llama "Próximos llamados"', (await sc.evaluate(() => document.getElementById('agendaList')?.closest('article')?.querySelector('h2')?.textContent.trim())) === 'Próximos llamados');
+  await sc.close();
 }
 {
   // 30/11/2026, "ya le estoy pasando a todos los profes... que no vean nada de

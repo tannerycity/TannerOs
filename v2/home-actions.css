@@ -76,3 +76,28 @@
 @media (max-width:820px){#attentionPanel{margin-bottom:84px}}
 .hoy-cobranza .hoy-cob-ic{width:58px;height:58px;border-radius:50%;background:#fdf2dc;color:#8a5c00}
 .hoy-cobranza .hoy-cob-ic svg{width:26px;height:26px}
+
+/* Tu vestidor (14/12/2026): tarjetas grandes con icono, color y para qué
+   sirven, en lugar de botones sueltos. Sólo colores del sistema. */
+#quickActions.vt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.vt{display:flex;flex-direction:column;justify-content:space-between;gap:14px;min-height:112px;padding:14px;border-radius:18px;text-decoration:none;border:1px solid transparent;transition:transform .14s ease,box-shadow .14s ease;animation:vt-entra .32s ease both;animation-delay:calc(var(--i,0)*50ms)}
+.vt:active{transform:scale(.97)}
+.vt:hover{box-shadow:0 10px 24px rgba(7,25,30,.08)}
+.vt-ic{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px}
+.vt-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vt-txt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.vt-nombre{font-family:'Barlow Condensed',Inter,sans-serif;font-size:1.22rem;font-weight:700;letter-spacing:.01em;line-height:1.05}
+.vt-txt small{font-size:.78rem;line-height:1.25;opacity:.82}
+.vt-oro{background:#0b2a33;color:#fffaf0}.vt-oro .vt-ic{background:#c6ac5c;color:#0b2a33}
+.vt-petroleo{background:#0b3d4a;color:#fffaf0}.vt-petroleo .vt-ic{background:rgba(255,255,255,.12);color:#c6ac5c}
+.vt-teal{background:#e3f1f3;color:#0b2a33}.vt-teal .vt-ic{background:#fffaf0;color:#087d8e}
+.vt-claro{background:#f7f9f8;color:#0b2a33;border-color:#e4ebe9}.vt-claro .vt-ic{background:#eef2f1;color:#246746}
+@keyframes vt-entra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.vt{animation:none}}
+
+/* Camino del club: la cadena con su barra de avance, como un marcador. */
+.cd-avance{display:flex;align-items:center;gap:10px;margin-top:8px}
+.cd-avance-barra{flex:1;height:8px;border-radius:99px;background:#eef2f1;overflow:hidden}
+.cd-avance-barra i{display:block;height:100%;border-radius:99px;background:#c6ac5c;transition:width .5s ease}
+.cd-avance-barra[data-lleno="1"] i{background:#246746}
+.cd-avance b{font-size:.82rem;color:#0b2a33;white-space:nowrap}

@@ -82,7 +82,7 @@ function tarjeta(p, i) {
 }
 
 /** Abre la hoja. rpc(name, args) y org vienen de la app. */
-export async function abrePendientes({ rpc, org, data, alCambiar }) {
+export async function abrePendientes({ rpc, org, data, alCambiar, enProfe = null }) {
   document.querySelector('.pp-hoja')?.remove();
   const hoja = document.createElement('div');
   hoja.className = 'pp-hoja';
@@ -101,6 +101,7 @@ export async function abrePendientes({ rpc, org, data, alCambiar }) {
   document.body.appendChild(hoja);
   document.body.classList.add('pp-abierta');
   requestAnimationFrame(() => hoja.classList.add('abierta'));
+  if (enProfe != null) setTimeout(() => { const t = hoja.querySelector(`.pp-profe[data-i="${Number(enProfe)}"]`); if (t) { t.scrollIntoView({ block: 'center' }); t.classList.add('foco'); } }, 60);
   const cerrar = () => { hoja.remove(); document.body.classList.remove('pp-abierta'); document.removeEventListener('keydown', tecla); };
   const tecla = e => { if (e.key === 'Escape') cerrar(); };
   document.addEventListener('keydown', tecla);
@@ -123,4 +124,38 @@ export async function abrePendientes({ rpc, org, data, alCambiar }) {
       .catch(err => { console.warn('recordar', err); if (nota) nota.textContent = 'No se pudo avisar en su campana. Intenta de nuevo.'; if (b.tagName === 'BUTTON') b.disabled = false; });
   });
   return { cerrar };
+}
+
+/* Rediseño 14/12/2026 (Presidencia: "no me gusta mucho esta pantalla... que
+   sea aún más fácil para todos"). En vez de una fila más, una tarjeta propia
+   arriba de "Hoy te toca": las caras de los profes con su semáforo (rojo: le
+   falta lista; dorado: le falta otra cosa; verde: al día), lo que falta en
+   chips y un solo botón. Tocar una cara abre la hoja en ese profe. */
+export function colorProfe(p) {
+  if (p?.listas > 0) return 'rojo';
+  if (p?.funciono > 0 || p?.valoraciones > 0) return 'amarillo';
+  return 'verde';
+}
+export function tarjetaProfes(data) {
+  const fila = filaPendientes(data);
+  if (!fila) return '';
+  const todos = (Array.isArray(data?.profes) ? data.profes : []).filter(p => p.userId);
+  const con = todos.filter(p => faltantes(p).length).length;
+  const suma = k => todos.reduce((t, p) => t + Number(p[k] || 0), 0);
+  const chips = [];
+  if (suma('listas')) chips.push(`<span class="rojo">${pl(suma('listas'), 'lista sin pasar', 'listas sin pasar')}</span>`);
+  if (suma('funciono')) chips.push(`<span>${suma('funciono')} sin «¿les funcionó?»</span>`);
+  if (suma('valoraciones')) chips.push(`<span>${pl(suma('valoraciones'), 'valoración', 'valoraciones')}</span>`);
+  const caras = todos.slice(0, 8).map((p, i) => {
+    const ini = String(p.name || '?').split(/\s+/).slice(0, 2).map(x => x[0] || '').join('').toUpperCase();
+    return `<button type="button" class="pp-cara ${colorProfe(p)}" data-profe="${data.profes.indexOf(p)}" aria-label="${esc(p.name)}"><span>${esc(ini)}</span><small>${esc(primerNombre(p.name))}</small></button>`;
+  }).join('');
+  const semana = data?.semana?.faltan ? `<a class="pp-hero-semana" href="/formacion/">Semana Tanner sin publicar: <b>${esc(data.semana.faltan)}</b> ›</a>` : '';
+  return `<section class="pp-hero" aria-label="Tus profes">
+    <div class="pp-hero-cab"><span class="pp-hero-eti">Tus profes</span><strong>${con ? `${con} de ${todos.length} con pendientes` : 'Todo al día'}</strong></div>
+    ${caras ? `<div class="pp-caras">${caras}</div>` : ''}
+    ${chips.length ? `<div class="pp-chips">${chips.join('')}</div>` : ''}
+    ${semana}
+    <a class="pp-hero-btn" href="#profes">Ver y recordarles</a>
+  </section>`;
 }

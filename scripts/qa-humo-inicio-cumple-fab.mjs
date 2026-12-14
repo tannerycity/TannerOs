@@ -114,7 +114,7 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   await p.waitForFunction(() => /Ideas tuyas|Una idea tuya/.test(document.querySelector('#attentionList')?.textContent || ''), null, { timeout: 4000 }).catch(() => {});
   const pend = (await p.textContent('#attentionList').catch(() => '')) || '';
   revisa('[Ideas] avisa la idea vencida y la que me asignaron', /Una idea tuya ya venció/.test(pend) && /Video del torneo/.test(pend) && /Te asignaron una idea/.test(pend) && /Lona de Kine VFX/.test(pend) && !/De otra persona/.test(pend), pend.slice(0, 300));
-  revisa('[Patrocinios] Presidencia ve los descuentos por autorizar', /Un descuento por autorizar/.test(pend) && !!(await p.$('#attentionList a[href="/patrocinadores/?vista=cotizaciones"]')), pend.slice(0, 300));
+  revisa('[Patrocinios] Presidencia ve los descuentos por autorizar', /Autoriza un descuento/.test(pend) && !!(await p.$('#attentionList a[href="/patrocinadores/?vista=cotizaciones"]')), pend.slice(0, 300));
   revisa('[Ideas] llevan a mis ideas', await p.$$eval('#attentionList a[href="/ideas/?mias=1"]', xs => xs.length) === 2);
   revisa('[Presidencia] la franja sale', await p.isVisible('#cumpleStrip'));
   const orden = await p.evaluate(() => {
@@ -221,14 +221,17 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
     return { hoy: pos('#attentionPanel'), accesos: pos('#quickActions'), semana: pos('#miSemana'), agenda: pos('#agendaList'), numeros: pos('#homeKpis') };
   });
   revisa('[Hoy] "Hoy te toca" va antes que accesos, Mi semana, agenda y números', orden.hoy >= 0 && orden.hoy < orden.accesos && orden.accesos < orden.semana && orden.semana < orden.agenda && orden.agenda < orden.numeros, JSON.stringify(orden));
-  revisa('[Hoy] el panel se llama "Hoy te toca"', (await p.textContent('#attentionPanel h2')).trim() === 'Hoy te toca');
+  revisa('[Hoy] el panel se llama "Hoy te toca"', (await p.$eval('#attentionPanel h2', h => h.firstChild.textContent)).trim() === 'Hoy te toca');
   const filas = await p.$$eval('#attentionList .tos-action-alert', xs => xs.map(x => ({ t: x.querySelector('b')?.textContent || '', c: x.className })));
   revisa('[Hoy] cinco a la vista, no siete', filas.length === 5, String(filas.length));
   // 29/11/2026: la cobranza ya no va en "Hoy te toca": vive en Métricas.
   revisa('[Hoy] la cobranza ya no sale aquí y queda la liga a Métricas', !/Mensualidades vencidas/.test(await p.textContent('#attentionList')) && await p.$eval('#attentionList .rx-a-metricas', (a) => a.getAttribute('href')) === '/metricas/#cobranza');
   // 30/11/2026: "se ve culero eso de cobranza está en Métricas y esos botones... estilo Apple".
   const hoyTxt = (await p.textContent('#attentionList')).replace(/\s+/g, ' ');
-  revisa('[Hoy] arriba el resumen: cuántos y la barra por prioridad', /\d+ pendientes/.test(hoyTxt) && (await p.$$('#attentionList .hoy-barra i')).length >= 1 && /de atención/.test(await p.textContent('#attentionList .hoy-leyenda')), hoyTxt.slice(0, 160));
+  // 14/12/2026: "no me gusta mucho esta pantalla". El número va en un globito junto al título; sin barra.
+  revisa('[Hoy] cuántos son va en un globito junto al título, sin bloque de resumen', /^\d+$/.test((await p.textContent('#attentionPanel h2 .hoy-cuenta').catch(() => '')).trim()) && !(await p.$('#attentionList .hoy-resumen')), hoyTxt.slice(0, 160));
+  revisa('[Hoy] el título se lee completo (hasta dos renglones), sin cortarse', await p.$$eval('#attentionList .hoy-grupo .tos-action-alert b', xs => xs.every(b => b.scrollHeight <= b.clientHeight + 1 && b.offsetHeight < 48)));
+  revisa('[Hoy] el número de la derecha sólo cuando es más de uno', await p.$$eval('#attentionList .hoy-der strong', xs => xs.every(x => Number(x.textContent) > 1)));
   revisa('[Hoy] la cobranza es tarjeta con anillo, no una liga suelta', !/Lo de cobranza está en Métricas/.test(hoyTxt) && !!(await p.$('#attentionList .hoy-cobranza .hoy-anillo')) && /Ver en Métricas/.test(await p.textContent('#attentionList .hoy-cobranza')));
   revisa('[Hoy] los pendientes van en una sola lista con icono por área', (await p.$$('#attentionList .hoy-grupo > .tos-action-alert')).length === 5 && (await p.$$('#attentionList .hoy-grupo .hoy-ic svg')).length === 5);
   revisa('[Hoy] ya no salen las etiquetas "ATENCIÓN" a la vista', await p.$$eval('#attentionList .tos-alert-tag', (x) => x.filter((e) => e.offsetParent).length) === 0);
@@ -400,9 +403,13 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   p.on('popup', w => w.close().catch(() => {}));
   await p.waitForFunction(() => /Tus profes/.test(document.querySelector('#attentionList')?.textContent || ''), null, { timeout: 4000 }).catch(() => {});
   const pend = ((await p.textContent('#attentionList').catch(() => '')) || '').replace(/\s+/g, ' ');
-  revisa('[profes] Presidencia ve la fila "Tus profes: 2 con pendientes" en Hoy te toca', /Tus profes: 2 con pendientes/.test(pend) && /Semana Tanner sin publicar: T6, T10/.test(pend) && /2 listas sin pasar/.test(pend) && /1 sin "¿les funcionó\?"/.test(pend) && /31 valoraciones/.test(pend), pend.slice(0, 400));
+  revisa('[profes] Presidencia ve arriba la tarjeta "Tus profes" con lo que falta', /Tus profes\s*2 de 3 con pendientes/.test(pend) && /Semana Tanner sin publicar: T6, T10/.test(pend) && /2 listas sin pasar/.test(pend) && /1 sin «¿les funcionó\?»/.test(pend) && /31 valoraciones/.test(pend) && /Ver y recordarles/.test(pend), pend.slice(0, 400));
+  const caras = await p.$$eval('#attentionList .pp-cara', xs => xs.map(x => `${x.textContent.trim().replace(/\s+/g, ' ')}:${x.className.split(' ').pop()}`).join(','));
+  revisa('[profes] las caras de los profes con su semáforo', caras === 'BMBraulio:rojo,M<Mafer:amarillo,CVChristian:verde', caras);
+  revisa('[profes] la tarjeta va antes de la lista', await p.evaluate(() => { const h = document.querySelector('#attentionList .pp-hero'); return !!h && h === document.querySelector('#attentionList').firstElementChild; }));
+  revisa('[profes] el globito cuenta la tarjeta y la lista', (await p.textContent('#attentionPanel .hoy-cuenta')).trim() === String(await p.$$eval('#attentionList .hoy-grupo .tos-action-alert', x => x.length) + 1));
   if (process.env.QA_FOTO) await (await p.$('#attentionList')).screenshot({ path: process.env.QA_FOTO + '-fila-profes.png' });
-  await p.click('#attentionList a[href="#profes"]');
+  await p.click('#attentionList .pp-hero-btn');
   await p.waitForSelector('.pp-hoja.abierta', { timeout: 3000 }).catch(() => {});
   const hoja = ((await p.textContent('.pp-hoja').catch(() => '')) || '').replace(/\s+/g, ' ');
   revisa('[profes] la hoja abre con el semáforo por profe', /Tus profes/.test(hoja) && /Braulio Martínez/.test(hoja) && /2 sin pasar · mié 9, jue 10/.test(hoja) && /1 sin contestar/.test(hoja) && /28 de 28 pendientes/.test(hoja), hoja.slice(0, 500));
@@ -426,20 +433,24 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-pendientes-profes.png' });
   await p.click('.pp-x');
   revisa('[profes] la hoja se cierra con la ×', !(await p.$('.pp-hoja')));
+  await p.click('#attentionList .pp-cara.amarillo');
+  await p.waitForSelector('.pp-profe.foco', { timeout: 3000 }).catch(() => {});
+  revisa('[profes] tocar una cara abre la hoja en ese profe', /Mafer/.test(await p.textContent('.pp-profe.foco').catch(() => '')));
+  await p.click('.pp-x');
   await p.close();
   // Un profe no lo ve ni lo pide; quien dirige Formación sí.
   const q = await abre('Formadores', { gente: [], miFecha: '1988-06-02', extra: { v2_sports_pending: deportivo } });
   await q.waitForTimeout(400);
-  revisa('[profes] un Formador no lo ve ni lo pide', !(await q.evaluate(() => window.__llamadas.some(x => x.name === 'v2_sports_pending'))) && !/Tus profes/.test(await q.textContent('#attentionList').catch(() => '')));
+  revisa('[profes] un Formador no lo ve ni lo pide', !(await q.evaluate(() => window.__llamadas.some(x => x.name === 'v2_sports_pending'))) && !(await q.$('.pp-hero')));
   await q.close();
   const b = await abre('Formadores', { gente: [], miFecha: '1988-06-02', navMas: [['formacion', true], ['formacion_direccion', true]], extra: { v2_sports_pending: deportivo } });
   await b.waitForFunction(() => /Tus profes/.test(document.querySelector('#attentionList')?.textContent || ''), null, { timeout: 4000 }).catch(() => {});
-  revisa('[profes] quien dirige Formación (Brandon) sí lo ve', /Tus profes: 2 con pendientes/.test(await b.textContent('#attentionList').catch(() => '')));
+  revisa('[profes] quien dirige Formación (Brandon) sí lo ve', /2 de 3 con pendientes/.test(await b.textContent('#attentionList').catch(() => '')));
   await b.close();
   // Todo al día: la fila no sale.
   const z = await abre('Presidencia', { gente: [], extra: { v2_sports_pending: { profes: [deportivo.profes[2]], semana: null } } });
   await z.waitForTimeout(400);
-  revisa('[profes] con todo al día la fila no sale', !/Tus profes|Pendientes deportivos/.test(await z.textContent('#attentionList').catch(() => '')));
+  revisa('[profes] con todo al día la fila no sale', !(await z.$('.pp-hero')) && !/Tus profes/.test(await z.textContent('#attentionList').catch(() => '')));
   await z.close();
 }
 await navegador.close(); srv.close();

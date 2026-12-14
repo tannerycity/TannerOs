@@ -8,7 +8,7 @@ import {iniciarUsoStaff,apagaAlSalir} from '/v2/analitica-uso.js';
 import {entraDirecto,puertasConSesion,puertasSinSesion} from '/v2/entrada-sesion.js';
 import {pintaMiSemana,pintaEquipo,pintaActivarAvisos} from '/v2/mi-semana.js';
 import {pintaHoyEntrenas} from '/v2/hoy-entrenas.js';
-import {filaPendientes,abrePendientes} from '/v2/pendientes-profes.js';
+import {tarjetaProfes,abrePendientes} from '/v2/pendientes-profes.js';
 import {pintaCadena} from '/v2/cadena.js';
 import {pintaRadiografia} from '/v2/radiografia.js?v=20261209a';
 
@@ -497,14 +497,17 @@ function renderAttention(){
   if(ideas?.pronto.length)items.unshift({code:'ideas_soon',priority:'info',title:ideas.pronto.length===1?'Una idea tuya vence pronto':'Ideas tuyas que vencen pronto',count:ideas.pronto.length,detail:cuales(ideas.pronto),href:'/ideas/?mias=1'});
   if(ideas?.nuevas.length)items.unshift({code:'ideas_new',priority:'attention',title:ideas.nuevas.length===1?'Te asignaron una idea':'Te asignaron ideas',count:ideas.nuevas.length,detail:cuales(ideas.nuevas),href:'/ideas/?mias=1'});
   if(ideas?.vencidas.length)items.unshift({code:'ideas_overdue',priority:'attention',title:ideas.vencidas.length===1?'Una idea tuya ya venció':'Ideas tuyas vencidas',count:ideas.vencidas.length,detail:cuales(ideas.vencidas),href:'/ideas/?mias=1'});
-  if(state.descuentos>0)items.unshift({code:'quotes_approval',priority:'attention',title:state.descuentos===1?'Un descuento por autorizar':'Descuentos por autorizar',count:state.descuentos,detail:'Cotizaciones de patrocinio arriba del tope: sin tu sí no se pueden enviar',href:'/patrocinadores/?vista=cotizaciones'});
+  if(state.descuentos>0)items.unshift({code:'quotes_approval',priority:'attention',title:state.descuentos===1?'Autoriza un descuento':`Autoriza ${state.descuentos} descuentos`,count:state.descuentos,detail:'Cotizaciones de patrocinio arriba del tope: sin tu sí no se pueden enviar',href:'/patrocinadores/?vista=cotizaciones'});
   if(state.reporteMarcas>0)items.unshift({code:'sponsor_report',priority:'attention',title:'Manda el reporte del mes a tus marcas',count:state.reporteMarcas,detail:'Abre cada marca y toca "Reporte para la marca": lo entregado, con fotos',href:'/patrocinadores/'});
   if(state.cambios>0)items.unshift({code:'changes_review',priority:'attention',title:state.cambios===1?'Un cambio por revisar':'Cambios por revisar',count:state.cambios,detail:'Correcciones en pedidos y cobros, con su motivo',href:'/cambios/'});
-  // Lo deportivo va primero: es lo que Presidencia y Dirección revisan cada día.
-  const deportivo=filaPendientes(state.deportivo);if(deportivo)items.unshift(deportivo);
+  // Lo deportivo va primero y con tarjeta propia (14/12/2026): caras de los
+  // profes con su semáforo. Lo demás, en la lista de abajo.
+  const profes=tarjetaProfes(state.deportivo);
+  pintaCuenta(items.length+(profes?1:0));
   if(!items.length){
     $('attentionList').classList.add('hoy');
-    $('attentionList').innerHTML='<article class="tos-alert good hoy-vacio"><span class="hoy-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span><div><b>Todo en orden</b><small>No hay pendientes visibles para tus módulos.</small></div></article>';
+    $('attentionList').innerHTML=profes+'<article class="tos-alert good hoy-vacio"><span class="hoy-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span><div><b>Todo en orden</b><small>No hay pendientes visibles para tus módulos.</small></div></article>';
+    if(profes)$('attentionList').querySelector('.hoy-vacio b').textContent='Lo demás, en orden';
     setShellHealth({state:'ok',label:'Todo en orden'});return;
   }
   // Lo urgente primero, luego lo que pide atención y al final el seguimiento.
@@ -518,12 +521,9 @@ function renderAttention(){
   const fila=item=>{
     const priority=safePriorities.has(item.priority)?item.priority:'info';
     const n=Number(item.count||0);
-    return `<a class="tos-action-alert ${priority}" href="${esc(actionHref(item))}"><span class="hoy-ic" aria-hidden="true">${iconoPendiente(item.code)}</span><div><b>${esc(item.title||'Pendiente')}</b><small>${esc(item.detail||'Abrir para revisar')}</small></div><span class="hoy-der">${n>0?`<strong>${n}</strong>`:''}<span class="sr-only">${priorityLabels[priority]}</span><svg class="hoy-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a>`;
+    return `<a class="tos-action-alert ${priority}" href="${esc(actionHref(item))}"><span class="hoy-ic area-${areaPendiente(item.code)}" aria-hidden="true">${iconoPendiente(item.code)}</span><div><b>${esc(item.title||'Pendiente')}</b>${item.detail?`<small>${esc(item.detail)}</small>`:''}</div><span class="hoy-der">${n>1?`<strong>${n}</strong>`:''}<span class="sr-only">${priorityLabels[priority]}</span><svg class="hoy-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a>`;
   };
   const cuenta={critical:0,attention:0,info:0};items.forEach(x=>{cuenta[safePriorities.has(x.priority)?x.priority:'info']++;});
-  const total=items.length,parte=k=>cuenta[k]?`<i class="${k}" style="--w:${(cuenta[k]/total*100).toFixed(1)}%"></i>`:'';
-  const etq={critical:['urgente','urgentes'],attention:['de atención','de atención'],info:['de seguimiento','de seguimiento']};
-  const resumen=`<div class="hoy-resumen"><div class="hoy-resumen-num"><strong>${total}</strong><span>${total===1?'pendiente':'pendientes'}</span></div><div class="hoy-barra" role="img" aria-label="${['critical','attention','info'].filter(k=>cuenta[k]).map(k=>cuenta[k]+' '+etq[k][cuenta[k]===1?0:1]).join(', ')}">${parte('critical')}${parte('attention')}${parte('info')}</div><div class="hoy-leyenda">${['critical','attention','info'].filter(k=>cuenta[k]).map(k=>`<span><i class="${k}"></i>${cuenta[k]} ${etq[k][cuenta[k]===1?0:1]}</span>`).join('')}</div></div>`;
   const resto=items.length-PENDIENTES_A_LA_VISTA;
   // Cobranza: ya no es una liga suelta; es una tarjeta con el % cobrado.
   let cobranza='';
@@ -534,12 +534,26 @@ function renderAttention(){
   }
   const lista=$('attentionList');
   lista.classList.add('hoy');
-  lista.innerHTML=resumen+`<div class="hoy-grupo">${items.slice(0,PENDIENTES_A_LA_VISTA).map(fila).join('')}`
+  lista.innerHTML=profes+`<div class="hoy-grupo">${items.slice(0,PENDIENTES_A_LA_VISTA).map(fila).join('')}`
     +(resto>0?`<button type="button" class="tos-ver-todos hoy-mas" data-ver-pendientes><span>Ver ${resto===1?'1 más':`los otros ${resto}`}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`:'')+'</div>'+cobranza;
   lista.querySelector('[data-ver-pendientes]')?.addEventListener('click',e=>{e.currentTarget.outerHTML=items.slice(PENDIENTES_A_LA_VISTA).map(fila).join('');});
   requestAnimationFrame(()=>requestAnimationFrame(()=>lista.classList.add('hoy-entra')));
   const critical=cuenta.critical,attention=cuenta.attention;
   setShellHealth(critical?{state:'danger',label:`${critical} urgente${critical===1?'':'s'}`}:attention?{state:'attention',label:`${attention} por atender`}:{state:'ok',label:'Todo en orden'});
+}
+// El número de "Hoy te toca" va en un globito junto al título (14/12/2026):
+// antes era un bloque con barra de un solo color que repetía la lista.
+function pintaCuenta(n){
+  const h=document.querySelector('#attentionPanel h2');if(!h)return;
+  let c=h.querySelector('.hoy-cuenta');
+  if(!n){c?.remove();return;}
+  if(!c){c=document.createElement('span');c.className='hoy-cuenta';h.appendChild(c);}
+  c.textContent=String(n);c.setAttribute('aria-label',`${n} ${n===1?'pendiente':'pendientes'}`);
+}
+// Un color por área: deporte, dinero, ideas, gente, pedidos.
+function areaPendiente(code){
+  const c=String(code||'');
+  return /^(sports|players|equipment)/.test(c)?'deporte':/^(quotes|sponsor|billing)/.test(c)?'dinero':/^ideas/.test(c)?'ideas':/^prospects/.test(c)?'gente':/^orders/.test(c)?'pedidos':'general';
 }
 // Un icono por área, para reconocer el pendiente sin leer.
 function iconoPendiente(code){
@@ -559,8 +573,8 @@ function iconoPendiente(code){
 
 // La fila "Tus profes" abre su hoja en lugar de navegar.
 document.addEventListener('click',e=>{
-  const a=e.target.closest?.('a[href="#profes"]');if(!a||!state.deportivo)return;
-  e.preventDefault();abrePendientes({rpc,org:ctx?.organization_id,data:state.deportivo,alCambiar:()=>{}});
+  const a=e.target.closest?.('a[href="#profes"],.pp-hero [data-profe]');if(!a||!state.deportivo)return;
+  e.preventDefault();abrePendientes({rpc,org:ctx?.organization_id,data:state.deportivo,alCambiar:()=>{},enProfe:a.dataset.profe??null});
 });
 
 function fmtDateTime(value){

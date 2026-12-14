@@ -2,6 +2,7 @@
  * fácil hacer todo". Lo primero que ve la familia es lo que tiene que hacer
  * (pagar, firmar, la foto, documentos), los avisos del club y lo próximo.
  * Sin DOM, para probarlo en Node (qa-familias-inicio). */
+import { imagenPendiente } from './permisos-imagen.js';
 import { cargosDelEstado, etapaDeCobro, avisoParaFamilia } from '../cobranza-etapas.js';
 
 const nombre = p => String(p?.first_name || '').trim().split(/\s+/)[0] || 'tu Tanner';
@@ -28,8 +29,8 @@ export function pendientesDe(players = [], statements = {}, paperwork = {}, hoyI
     if (firmar.length) out.push({ tipo: 'firma', player: p.id, prioridad: 2,
       titulo: firmar.length === 1 ? `Firmar: ${firmar[0].title}` : `Firmar ${firmar.length} papeles del club`,
       detalle: nombre(p), accion: 'Leer y firmar', tab: 'cuenta', ancla: 'famPapeles' });
-    if (pw.image_consent?.status === 'sin_preguntar') out.push({ tipo: 'fotos', player: p.id, prioridad: 3,
-      titulo: `¿Podemos publicar fotos de ${nombre(p)}?`, accion: 'Responder', tab: 'cuenta', ancla: 'famFotos' });
+    if (imagenPendiente(pw).length) out.push({ tipo: 'fotos', player: p.id, prioridad: 3,
+      titulo: `Fotos y video de ${nombre(p)}`, accion: 'Responder', tab: 'cuenta', ancla: 'famFotos' });
     const docs = (st.documents || []).filter(d => !d.received);
     if (docs.length) out.push({ tipo: 'docs', player: p.id, prioridad: 4,
       titulo: `${docs.length === 1 ? 'Falta 1 documento' : `Faltan ${docs.length} documentos`} de ${nombre(p)}`,
@@ -122,7 +123,7 @@ export function misionesDe(players = [], statements = {}, paperwork = {}) {
       if (LEER_CON_TANNER.has(d.code)) conTanner.push({ ...m, conTanner: true, paraNino: versionParaNino(d.body) });
       else out.push(m);
     }
-    if (pw.image_consent?.status === 'sin_preguntar') out.push({ tipo: 'fotos', player: p.id, nombre: nombre(p) });
+    if (imagenPendiente(pw).length) out.push({ tipo: 'fotos', player: p.id, nombre: nombre(p) });
     const docs = (st.documents || []).filter(d => !d.received);
     if (docs.length) out.push({ tipo: 'docs', player: p.id, nombre: nombre(p), docs: docs.map(d => d.type) });
   }
@@ -144,7 +145,7 @@ export function temporadaDe(players = [], statements = {}, paperwork = {}) {
       const firmado = !!d.accepted_at;
       if (d.required || firmado) { total++; if (firmado) hechos++; }
     }
-    if (pw.image_consent) { total++; if (pw.image_consent.status !== 'sin_preguntar') hechos++; }
+    if (pw.image_consent || pw.image_permissions) { total++; if (!imagenPendiente(pw).length) hechos++; }
     for (const d of (st.documents || [])) { total++; if (d.received) hechos++; }
   }
   const pct = total ? Math.round(hechos * 100 / total) : 100;

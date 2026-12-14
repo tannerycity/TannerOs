@@ -1,6 +1,7 @@
 import {supabase,rpc,money,$,PUSH_PUBLIC_KEY,urlBase64ToUint8Array} from '/v2/shell.js';
 import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto, misionesDe, temporadaDe, LEER_CON_TANNER, versionParaNino } from '/v2/familias/inicio.js';
 import { instalaDelClub } from '/v2/vocabulario.js';
+import { filasImagenHtml, cableaPermisos, imagenPendiente } from '/v2/familias/permisos-imagen.js';
 import { formaDe, rachaDe, suFuerte, tonoAsistencia, arcoDe, acentoDe } from '/v2/familias/metricas.js';
 import { proximaVentana, textoVentana } from '/v2/live/live.js';
 import { ESTADO_PASE, estadoDelPase, ligaDelPase, qrSvg, dibujaPase } from '/v2/familias/gafete.js';
@@ -447,31 +448,14 @@ function docsBlock(st){
    Por eso sale en su propia tarjeta, arriba, con las dos respuestas a la misma
    altura: ninguna está empujada. Decir que no no afecta la inscripción y eso
    se dice con todas sus letras. */
-function imagenBlock(pw){
-  const img=pw?.image_consent;
-  if(!img)return '';
-  const doc=(pw?.consents||[]).find(d=>d.code==='uso_de_imagen');
-  const decidido=img.status!=='sin_preguntar';
-  const si=img.status==='autoriza';
-
-  if(!decidido){
-    return `<section class="fam-card fam-imagen pendiente" id="famFotos">
-      <div class="fam-card-head"><h2>¿Podemos publicar sus fotos?</h2><span>falta tu respuesta</span></div>
-      <p class="fam-doc-body">${esc(doc?.body||'El club usa fotos y video de los entrenamientos y partidos en sus redes, su página y su publicidad. Tú decides si tu hijo o hija puede aparecer.')}</p>
-      <p class="fam-imagen-nota">Decir que no <b>no afecta su inscripción</b> ni nada de lo que el club le da. Puedes cambiar de opinión cuando quieras.</p>
-      <div class="fam-imagen-botones">
-        <button class="fam-btn" type="button" data-imagen="si">Sí, puede salir</button>
-        <button class="fam-btn fam-btn-no" type="button" data-imagen="no">No, prefiero que no</button>
-      </div>
-    </section>`;
-  }
-  return `<section class="fam-card fam-imagen ${si?'si':'no'}" id="famFotos">
-    <div class="fam-card-head"><h2>Fotos y publicidad</h2><span>${si?'autorizado':'no autorizado'}</span></div>
-    <p class="fam-imagen-estado"><i aria-hidden="true">${si?'✓':'⦸'}</i>
-      ${si?'Sí puede aparecer en las redes y la publicidad del club, y su foto sale al verificar su Credencial Tanner.':'No aparece en las redes ni en la publicidad del club, y su foto no sale al verificar su Credencial Tanner.'}
-      ${si&&img.decided_at?`<small>Desde el ${esc(fmtDate(img.decided_at))}</small>`:''}</p>
-    <button class="fam-btn fam-btn-cambiar" type="button" data-imagen="${si?'no':'si'}">
-      ${si?'Cambiar a que no salga':'Cambiar a que sí pueda salir'}</button>
+function imagenBlock(pw,p){
+  if(!pw?.image_consent&&!pw?.image_permissions)return '';
+  const nombre=primerNombre(p)||'tu Tanner';
+  const faltan=imagenPendiente(pw).length;
+  return `<section class="fam-card fam-imagen ${faltan?'pendiente':''}" id="famFotos">
+    <div class="fam-card-head"><h2>Fotos y video de ${esc(nombre)}</h2><span>${faltan?'falta tu respuesta':'Mis permisos'}</span></div>
+    <p class="fam-imagen-nota">Tú decides dónde puede aparecer. Decir que no <b>no cambia en nada</b> su lugar en el club.</p>
+    ${filasImagenHtml(pw,nombre)}
   </section>`;
 }
 
@@ -680,7 +664,7 @@ async function renderCuenta(){
   let cuerpo='';
   if(sub==='movimientos')cuerpo=ledgerBlock(st)||'<div class="fam-empty">Todavía no hay movimientos en tu cuenta.</div>';
   else if(sub==='becas')cuerpo=benefitBlock(pw,state.scholarships[p.id],p);
-  else if(sub==='tramites')cuerpo=`${lanzaMisionBlock(p)}${docsBlock(st)}${imagenBlock(pw)}${consentsBlock(pw)}${accesoBlock()}`;
+  else if(sub==='tramites')cuerpo=`${lanzaMisionBlock(p)}${docsBlock(st)}${imagenBlock(pw,p)}${consentsBlock(pw)}${accesoBlock()}`;
   else cuerpo=`${balanceBlock(st,linea)}${acuerdoBlock(state.acuerdos[p.id])}${saldo>0.004||pedidosPorPagar?comoPagarBlock(p,saldo,linea):''}${monthsBlock(st)}${puntualidadBlock(state.puntualidad[p.id])}`;
   $('famBody').innerHTML=seg+cuerpo;
   $('famBody').querySelector('[data-jugar-tanner]')?.addEventListener('click',()=>abreMisiones(misionesDe([p],{[p.id]:st},{[p.id]:pw})));
@@ -770,19 +754,18 @@ function cableaTramites(p){
       btn.disabled=false;btn.textContent=LEER_CON_TANNER.has(btn.dataset.consent)?'Acepto como tutor':'Leí y acepto';
     }
   }));
-  $('famBody').querySelectorAll('[data-imagen]').forEach(btn=>btn.addEventListener('click',async()=>{
-    const autoriza=btn.dataset.imagen==='si';
-    const antes=btn.textContent;
-    btn.disabled=true;btn.textContent='Guardando…';
+  const famFotos=$('famBody').querySelector('#famFotos');
+  if(famFotos)cableaPermisos(famFotos,state.paperwork[p.id]||{},async decisiones=>{
     try{
-      await rpc('v2_portal_decide_image_consent',{player_id:p.id,authorize:autoriza});
+      await rpc('v2_portal_decide_image_permissions',{player_id:p.id,decisiones});
       delete state.paperwork[p.id];
       await renderCuenta();
+      avisoBreve('Listo: guardamos tus decisiones');
     }catch(error){
       await tosAlert({kicker:'FOTOS',title:'No se pudo guardar',message:friendly(error)});
-      btn.disabled=false;btn.textContent=antes;
+      throw error;
     }
-  }));
+  });
 
   $('famBody').querySelectorAll('.benefit-send').forEach(enviar=>enviar.addEventListener('click',async()=>{
     const slug=enviar.dataset.programa;
@@ -1462,8 +1445,8 @@ function pendientesEnUnToque(pend,players,ICO){
     if(x.tipo==='pago')return;
     const pid=esc(x.player);
     if(x.tipo==='fotos'){
-      out.push(`<article class="fam-pend" data-tipo="fotos">${fila(x,null,'<small>Decir que no <b>no afecta su inscripción</b>.</small>')}
-        <div class="fam-pend-acciones fam-pend-2"><button type="button" class="fam-accion" data-inicio-imagen="si" data-player="${pid}">Sí, puede salir</button><button type="button" class="fam-accion" data-inicio-imagen="no" data-player="${pid}">Prefiero que no</button></div></article>`);
+      out.push(`<article class="fam-pend" data-tipo="fotos">${fila(x,null,'<small>4 preguntas de sí o no · 15 segundos</small>')}
+        <div class="fam-pend-acciones"><button type="button" class="fam-accion fam-accion-main" data-inicio-imagen data-player="${pid}">Responder</button></div></article>`);
     }else if(x.tipo==='firma'){
       const todos=((state.paperwork[x.player]||{}).consents||[]).filter(d=>d.code!=='uso_de_imagen'&&d.required&&(!d.accepted_at||d.outdated));
       const docs=todos.filter(d=>!LEER_CON_TANNER.has(d.code)),juntos=todos.filter(d=>LEER_CON_TANNER.has(d.code));
@@ -1496,13 +1479,7 @@ function avisoBreve(texto){
 function cableaPendientesEnUnToque(body){
   body.querySelectorAll('[data-ir-pagar]').forEach(b=>b.addEventListener('click',()=>irA('cuenta','famSaldo',b.dataset.irPagar)));
   const listo=async(pid,texto)=>{delete state.paperwork[pid];avisoBreve(texto);if(state.tab==='inicio')await renderInicio();};
-  body.querySelectorAll('[data-inicio-imagen]').forEach(btn=>btn.addEventListener('click',async()=>{
-    const pid=btn.dataset.player,si=btn.dataset.inicioImagen==='si',antes=btn.textContent;
-    btn.closest('.fam-pend-acciones')?.querySelectorAll('button').forEach(b=>{b.disabled=true;});btn.textContent='Guardando…';
-    try{await rpc('v2_portal_decide_image_consent',{player_id:pid,authorize:si});await listo(pid,si?'Listo: puede salir en fotos':'Listo: no saldrá en fotos');}
-    catch(error){btn.closest('.fam-pend-acciones')?.querySelectorAll('button').forEach(b=>{b.disabled=false;});btn.textContent=antes;
-      await tosAlert({kicker:'FOTOS',title:'No se pudo guardar',message:friendly(error)});}
-  }));
+  body.querySelectorAll('[data-inicio-imagen]').forEach(btn=>btn.addEventListener('click',()=>irA('cuenta','famFotos',btn.dataset.player)));
   body.querySelectorAll('[data-inicio-firma]').forEach(btn=>btn.addEventListener('click',async()=>{
     const pid=btn.dataset.player,codigos=btn.dataset.inicioFirma.split(',').filter(Boolean),antes=btn.textContent;
     btn.disabled=true;btn.textContent='Firmando…';
@@ -1923,13 +1900,11 @@ function pintaMision(){
         ${m.opcional?'<button type="button" class="fam-mision-btn2" data-m="saltar">Ahora no</button>':''}
       </div>`;
   }else if(m.tipo==='fotos'){
+    const pw=state.paperwork[m.player]||{};
     cuerpo=`<p class="fam-mision-kicker">Fotos y video${quien}</p>
-      <h2 id="famMisionT">¿Puede salir en las fotos del club?</h2>
-      <p class="fam-mision-p">El club comparte fotos de entrenamientos y partidos en sus redes. Las dos respuestas valen igual: decir que no <b>no afecta su inscripción</b> y lo puedes cambiar cuando quieras.</p>
-      <div class="fam-mision-acciones fam-mision-2">
-        <button type="button" class="fam-mision-btn" data-m="fotos-si"><span>Sí, puede salir</span></button>
-        <button type="button" class="fam-mision-btn" data-m="fotos-no"><span>Prefiero que no</span></button>
-      </div>`;
+      <h2 id="famMisionT">¿Dónde puede aparecer ${esc(m.nombre||'')}?</h2>
+      <p class="fam-mision-p">Decir que no <b>no cambia en nada</b> su lugar en el club. Lo puedes cambiar cuando quieras en Mis permisos.</p>
+      ${filasImagenHtml(pw,m.nombre,'Guardar y seguir')}`;
   }else if(m.tipo==='docs'){
     const p=(state.home?.players||[]).find(x=>String(x.id)===String(m.player));
     const nombres=m.docs.map(d=>DOC_LABEL[d]||String(d).replace(/_/g,' '));
@@ -1954,8 +1929,11 @@ function pintaMision(){
       await tosAlert({kicker:'EXPEDIENTE',title:'No se pudo guardar',message:friendly(error)});}
   });
   accion('[data-m="firmar"]',()=>rpc('v2_portal_accept_consent',{player_id:m.player,code:m.code}));
-  accion('[data-m="fotos-si"]',()=>rpc('v2_portal_decide_image_consent',{player_id:m.player,authorize:true}));
-  accion('[data-m="fotos-no"]',()=>rpc('v2_portal_decide_image_consent',{player_id:m.player,authorize:false}));
+  if(m.tipo==='fotos')cableaPermisos(card,state.paperwork[m.player]||{},async decisiones=>{
+    try{await rpc('v2_portal_decide_image_permissions',{player_id:m.player,decisiones});
+      mision.tocados.add(m.player);mision.hechos++;siguienteMision();}
+    catch(error){await tosAlert({kicker:'EXPEDIENTE',title:'No se pudo guardar',message:friendly(error)});throw error;}
+  });
   card.scrollTop=0;
   (card.querySelector('.fam-mision-btn')||card.querySelector('h2'))?.focus?.({preventScroll:true});
 }

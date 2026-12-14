@@ -116,5 +116,15 @@ revisa('agente: si pierde contacto con Tanner LIVE, apaga todo', /SIN_CONTACTO_M
 const gi = fs.readFileSync(new URL('../.gitignore', import.meta.url), 'utf8');
 revisa('el permiso de Google y las claves que crea la laptop no van al repo', gi.includes('gateway/youtube/youtube-token.json') && gi.includes('gateway/youtube/youtube-estado.json'));
 
+// Instalador de la computadora del parque (Windows).
+const ps1 = fs.readFileSync(new URL('../gateway/youtube/instalar-windows.ps1', import.meta.url));
+const ps1t = ps1.toString('utf8');
+revisa('instalador: con BOM (Windows PowerShell lee bien los acentos)', ps1[0] === 0xEF && ps1[1] === 0xBB && ps1[2] === 0xBF);
+revisa('instalador: escribe config.json sin BOM, pide la clave del DVR oculta y no la imprime',
+  /UTF8Encoding \$false/.test(ps1t) && /-AsSecureString/.test(ps1t) && !/Write-Host[^\n]*\$clave/.test(ps1t));
+revisa('instalador: arranca solo al prender y no se duerme', /GetFolderPath\('Startup'\)/.test(ps1t) && /standby-timeout-ac 0/.test(ps1t));
+const bat = fs.readFileSync(new URL('../gateway/youtube/Instalar en esta compu.bat', import.meta.url), 'utf8');
+revisa('instalador: el doble clic abre el script sin pedir permisos de política', /-ExecutionPolicy Bypass -File "%~dp0instalar-windows\.ps1"/.test(bat) && bat.includes('\r\n'));
+
 console.log(`qa-youtube · ${n - fallos}/${n}`);
 if (fallos) process.exit(1);

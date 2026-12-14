@@ -8,6 +8,7 @@ import {iniciarUsoStaff,apagaAlSalir} from '/v2/analitica-uso.js';
 import {entraDirecto,puertasConSesion,puertasSinSesion} from '/v2/entrada-sesion.js';
 import {pintaMiSemana,pintaEquipo,pintaActivarAvisos} from '/v2/mi-semana.js';
 import {pintaHoyEntrenas} from '/v2/hoy-entrenas.js';
+import {filaPendientes,abrePendientes} from '/v2/pendientes-profes.js';
 import {pintaCadena} from '/v2/cadena.js';
 import {pintaRadiografia} from '/v2/radiografia.js?v=20261209a';
 
@@ -254,7 +255,7 @@ async function retireLegacyCaches(){
 }
 
 function resetHomeState(){
-  state.players=[];state.prospects=[];state.calendar=[];state.orders=[];state.executive=null;state.actionCenter=null;state.rx=null;
+  state.players=[];state.prospects=[];state.calendar=[];state.orders=[];state.executive=null;state.actionCenter=null;state.rx=null;state.deportivo=null;
 }
 
 function renderImmediateHome(){
@@ -427,6 +428,9 @@ async function loadHomeData(generation){
   if((ctx.is_owner||ctx.role==='Presidencia')&&can('patrocinadores'))jobs.push(rpcSafe('v2_sponsor_quotes',{organization_id:org},null).then(v=>state.descuentos=(Array.isArray(v?.quotes)?v.quotes:[]).filter(q=>q.approvalStatus==='pending'&&q.status!=='accepted').length));
   // Ideas a mi cargo (25/10/2026): las vencidas, las que vencen en 3 días y
   // las que alguien más me asignó y no he abierto en el tablero.
+  // Pendientes de tus profes (h123, 14/12/2026): Presidencia y quien dirige Formación.
+  state.deportivo=null;
+  if(ctx.is_owner||ctx.role==='Presidencia'||can('formacion_direccion',true))jobs.push(rpcSafe('v2_sports_pending',{organization_id:org},null).then(v=>state.deportivo=v&&typeof v==='object'?v:null));
   state.ideas=null;
   if(ctx.role!=='Tanner')jobs.push(rpcSafe('v2_ideas',{organization_id:org},null).then(v=>{
     if(!v?.me)return;let vistas=[];try{vistas=JSON.parse(localStorage.getItem(claveVistas(v.me))||'[]');}catch{vistas=[];}
@@ -479,6 +483,7 @@ function actionAllowed(item){
 }
 function actionHref(item){
   const href=String(item?.href||'').trim();
+  if(href==='#profes')return href;
   if(href.startsWith('/')&&!href.startsWith('//'))return href;
   const fallbacks={billing_overdue:'/metricas/#cobrar',billing_review:'/metricas/#cobranza',players_review:'/jugadores/',prospects_overdue:'/prospectos/',prospects_unplanned:'/prospectos/',orders_ready:'/pedidos/',orders_payment_pending:'/pedidos/',sponsors_renewal_overdue:'/patrocinadores/',sponsors_renewal_soon:'/patrocinadores/',sponsors_followup_overdue:'/patrocinadores/',equipment_low:'/utileria/'};
   return fallbacks[item?.code]||'/';
@@ -495,6 +500,8 @@ function renderAttention(){
   if(state.descuentos>0)items.unshift({code:'quotes_approval',priority:'attention',title:state.descuentos===1?'Un descuento por autorizar':'Descuentos por autorizar',count:state.descuentos,detail:'Cotizaciones de patrocinio arriba del tope: sin tu sí no se pueden enviar',href:'/patrocinadores/?vista=cotizaciones'});
   if(state.reporteMarcas>0)items.unshift({code:'sponsor_report',priority:'attention',title:'Manda el reporte del mes a tus marcas',count:state.reporteMarcas,detail:'Abre cada marca y toca "Reporte para la marca": lo entregado, con fotos',href:'/patrocinadores/'});
   if(state.cambios>0)items.unshift({code:'changes_review',priority:'attention',title:state.cambios===1?'Un cambio por revisar':'Cambios por revisar',count:state.cambios,detail:'Correcciones en pedidos y cobros, con su motivo',href:'/cambios/'});
+  // Lo deportivo va primero: es lo que Presidencia y Dirección revisan cada día.
+  const deportivo=filaPendientes(state.deportivo);if(deportivo)items.unshift(deportivo);
   if(!items.length){
     $('attentionList').classList.add('hoy');
     $('attentionList').innerHTML='<article class="tos-alert good hoy-vacio"><span class="hoy-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span><div><b>Todo en orden</b><small>No hay pendientes visibles para tus módulos.</small></div></article>';
@@ -544,10 +551,17 @@ function iconoPendiente(code){
     :/^(sponsor|quotes)/.test(c)?'<path d="M3 7h18v12H3zM8 7V5h8v2M3 12h18"/>'
     :/^orders/.test(c)?'<path d="M5 8h14l-1 12H6L5 8ZM9 8V6a3 3 0 0 1 6 0v2"/>'
     :/^players/.test(c)?'<circle cx="12" cy="12" r="9"/><path d="m12 7 3 2-1 4h-4l-1-4 3-2Z"/>'
+    :/^sports/.test(c)?'<path d="M9 3h6v3H9zM7 4.5H5V21h14V4.5h-2"/><path d="m9 13 2 2 4-4"/>'
     :/^equipment/.test(c)?'<path d="M4 8l8-4 8 4v8l-8 4-8-4V8ZM4 8l8 4 8-4M12 12v8"/>'
     :'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 21h4"/>';
   return `<svg viewBox="0 0 24 24">${d}</svg>`;
 }
+
+// La fila "Tus profes" abre su hoja en lugar de navegar.
+document.addEventListener('click',e=>{
+  const a=e.target.closest?.('a[href="#profes"]');if(!a||!state.deportivo)return;
+  e.preventDefault();abrePendientes({rpc,org:ctx?.organization_id,data:state.deportivo,alCambiar:()=>{}});
+});
 
 function fmtDateTime(value){
   if(!value)return 'Sin fecha';const date=new Date(value);if(Number.isNaN(date.getTime()))return String(value);

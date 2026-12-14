@@ -390,6 +390,58 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   revisa('[hoy entrenas] sin Formación, el Inicio no la pinta ni la pide', !(await q.$('#hoyEntrenas')) && !(await q.evaluate(() => window.__llamadas.some(x => x.name === 'v2_my_today'))));
   await q.close();
 }
+// Pendientes de tus profes (h123, 14/12/2026): Presidencia y quien dirige Formación.
+{
+  const deportivo = { today: '2026-12-14', semana: { weekStart: '2026-12-21', faltan: 'T6, T10' }, profes: [
+    { userId: 'u-braulio', name: 'Braulio Martínez', phone: '477 123 4567', categories: ['T10'], listas: 2, listaDias: [{ date: '2026-12-09', category: 'T10' }, { date: '2026-12-10', category: 'T10' }], funciono: 1, valoraciones: 28, tanners: 28, recordado: {} },
+    { userId: 'u-mafer', name: 'Mafer <b>Terrones</b>', phone: null, categories: ['Baby Tanner'], listas: 0, listaDias: [], funciono: 0, valoraciones: 3, tanners: 20, recordado: {} },
+    { userId: 'u-christian', name: 'Christian Villalobos', phone: '4771112233', categories: ['T6'], listas: 0, listaDias: [], funciono: 0, valoraciones: 0, tanners: 14, recordado: {} }] };
+  const p = await abre('Presidencia', { gente: [], extra: { v2_sports_pending: deportivo, v2_remind_coach: { sent: true } } });
+  p.on('popup', w => w.close().catch(() => {}));
+  await p.waitForFunction(() => /Tus profes/.test(document.querySelector('#attentionList')?.textContent || ''), null, { timeout: 4000 }).catch(() => {});
+  const pend = ((await p.textContent('#attentionList').catch(() => '')) || '').replace(/\s+/g, ' ');
+  revisa('[profes] Presidencia ve la fila "Tus profes: 2 con pendientes" en Hoy te toca', /Tus profes: 2 con pendientes/.test(pend) && /Semana Tanner sin publicar: T6, T10/.test(pend) && /2 listas sin pasar/.test(pend) && /1 sin "¿les funcionó\?"/.test(pend) && /31 valoraciones/.test(pend), pend.slice(0, 400));
+  if (process.env.QA_FOTO) await (await p.$('#attentionList')).screenshot({ path: process.env.QA_FOTO + '-fila-profes.png' });
+  await p.click('#attentionList a[href="#profes"]');
+  await p.waitForSelector('.pp-hoja.abierta', { timeout: 3000 }).catch(() => {});
+  const hoja = ((await p.textContent('.pp-hoja').catch(() => '')) || '').replace(/\s+/g, ' ');
+  revisa('[profes] la hoja abre con el semáforo por profe', /Tus profes/.test(hoja) && /Braulio Martínez/.test(hoja) && /2 sin pasar · mié 9, jue 10/.test(hoja) && /1 sin contestar/.test(hoja) && /28 de 28 pendientes/.test(hoja), hoja.slice(0, 500));
+  if (process.env.QA_FOTO) { await p.waitForTimeout(350); await p.screenshot({ path: process.env.QA_FOTO + '-hoja-profes.png' }); }
+  revisa('[profes] arriba avisa la Semana Tanner sin publicar y lleva a Formación', /Falta publicar la Semana Tanner/.test(hoja) && !!(await p.$('.pp-semana[href="/formacion/"]')));
+  revisa('[profes] el nombre del profe no se interpreta como HTML', !(await p.$('.pp-profe b b')) && /Mafer <b>Terrones<\/b>/.test(hoja));
+  revisa('[profes] quien va al día sale al final y sin botón', /Todo al día/.test(hoja) && await p.$$eval('.pp-profe', xs => xs.at(-1)?.classList.contains('al-dia')));
+  const wa = await p.getAttribute('.pp-profe[data-i="0"] [data-recordar]', 'href');
+  const txt = decodeURIComponent(String(wa || '').split('text=')[1] || '');
+  revisa('[profes] Recordarle abre WhatsApp con lada y el mensaje ya escrito', /^https:\/\/wa\.me\/524771234567\?text=/.test(wa || '') && /Hola Braulio, te falta pasar las listas de mié 9, jue 10, contestar "¿les funcionó\?" al pasar lista y las valoraciones \(28 Tanners pendientes\)/.test(txt) && /\/asistencia\//.test(txt), (wa || '').slice(0, 300));
+  await p.click('.pp-profe[data-i="0"] [data-recordar]');
+  await p.waitForFunction(() => window.__llamadas.filter(l => l.name === 'v2_remind_coach').length >= 3, null, { timeout: 3000 }).catch(() => {});
+  const avisos = await p.evaluate(() => window.__llamadas.filter(l => l.name === 'v2_remind_coach').map(l => `${l.params.coach_id}:${l.params.kind}`).sort().join(','));
+  revisa('[profes] y le manda a su campana un aviso por cada cosa que le falta', avisos === 'u-braulio:funciono,u-braulio:lista,u-braulio:valoraciones', avisos);
+  await p.waitForFunction(() => /le llegó a su campana/.test(document.querySelector('[data-nota="0"]')?.textContent || ''), null, { timeout: 3000 }).catch(() => {});
+  revisa('[profes] confirma que le llegó y cambia el botón', /Listo: le llegó a su campana y se abrió WhatsApp/.test(await p.textContent('[data-nota="0"]')) && /Escribirle otra vez/.test(await p.textContent('.pp-profe[data-i="0"] [data-recordar]')));
+  const sinTel = await p.$('.pp-profe[data-i="1"] button[data-recordar]');
+  revisa('[profes] sin teléfono, Recordarle sólo avisa en la campana', !!sinTel);
+  if (sinTel) { await sinTel.click(); await p.waitForFunction(() => window.__llamadas.some(l => l.name === 'v2_remind_coach' && l.params.coach_id === 'u-mafer'), null, { timeout: 3000 }).catch(() => {}); }
+  revisa('[profes] ... y avisa sólo lo que le falta (valoraciones)', await p.evaluate(() => window.__llamadas.filter(l => l.params?.coach_id === 'u-mafer').map(l => l.params.kind).join(',')) === 'valoraciones');
+  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-pendientes-profes.png' });
+  await p.click('.pp-x');
+  revisa('[profes] la hoja se cierra con la ×', !(await p.$('.pp-hoja')));
+  await p.close();
+  // Un profe no lo ve ni lo pide; quien dirige Formación sí.
+  const q = await abre('Formadores', { gente: [], miFecha: '1988-06-02', extra: { v2_sports_pending: deportivo } });
+  await q.waitForTimeout(400);
+  revisa('[profes] un Formador no lo ve ni lo pide', !(await q.evaluate(() => window.__llamadas.some(x => x.name === 'v2_sports_pending'))) && !/Tus profes/.test(await q.textContent('#attentionList').catch(() => '')));
+  await q.close();
+  const b = await abre('Formadores', { gente: [], miFecha: '1988-06-02', navMas: [['formacion', true], ['formacion_direccion', true]], extra: { v2_sports_pending: deportivo } });
+  await b.waitForFunction(() => /Tus profes/.test(document.querySelector('#attentionList')?.textContent || ''), null, { timeout: 4000 }).catch(() => {});
+  revisa('[profes] quien dirige Formación (Brandon) sí lo ve', /Tus profes: 2 con pendientes/.test(await b.textContent('#attentionList').catch(() => '')));
+  await b.close();
+  // Todo al día: la fila no sale.
+  const z = await abre('Presidencia', { gente: [], extra: { v2_sports_pending: { profes: [deportivo.profes[2]], semana: null } } });
+  await z.waitForTimeout(400);
+  revisa('[profes] con todo al día la fila no sale', !/Tus profes|Pendientes deportivos/.test(await z.textContent('#attentionList').catch(() => '')));
+  await z.close();
+}
 await navegador.close(); srv.close();
 let mal = 0;
 for (const r of revisiones) { if (!r.ok) { mal++; console.error(` - ${r.nombre}${r.detalle ? ' :: ' + r.detalle : ''}`); } }

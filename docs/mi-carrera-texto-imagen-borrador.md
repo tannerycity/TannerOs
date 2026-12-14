@@ -15,7 +15,7 @@ Decir que no **no cambia en nada** su lugar en el club, sus entrenamientos ni su
 | ¿Dónde? | Respuesta |
 |---|---|
 | **1. Dentro del club**: su credencial, avisos y álbum para familias Tanner | Sí / No |
-| **2. Redes y página del club** | Sí / No |
+| **2. Redes, transmisiones de partidos y página del club** | Sí / No |
 | **3. Publicidad del club** (anuncios pagados) | Sí / No |
 | **4. Patrocinadores del club** | Sí / No |
 
@@ -38,7 +38,7 @@ Reglas de pantalla:
 Como madre, padre o tutor de {Nombre}, indico en cuáles de los siguientes usos Tannery City FC puede utilizar fotografías, video y voz de {Nombre} tomados durante entrenamientos, partidos y eventos del club:
 
 1. **Dentro del club.** Su foto en la Credencial Tanner (visible por unos minutos a quien verifica el código QR), en avisos y en álbumes que solo ven las familias y el personal del club.
-2. **Redes y página del club.** Publicaciones del club en sus redes sociales y su sitio web sobre su actividad deportiva.
+2. **Redes, transmisiones de partidos y página del club.** Publicaciones del club en sus redes sociales y su sitio web, y transmisiones en vivo de partidos (Tanner LIVE), sobre su actividad deportiva.
 3. **Publicidad del club.** Anuncios pagados y material promocional del club (por ejemplo, campañas de inscripciones).
 4. **Patrocinadores.** Material de campañas de patrocinadores del club relacionadas con su actividad deportiva.
 
@@ -85,3 +85,12 @@ Documentos (acta, CURP, foto, certificado médico opcional) van aparte, en *Mi e
 4. **Sí** se ajusta el Aviso de privacidad v4 para remitir a los 4 usos.
 5. **Sí** vale un botón para los 3 acuerdos, con registro por separado.
 6. Conservación: **1 año después de que el niño deja el club** (ya en el texto B).
+
+## F. Decisiones de operación (Mich, 14/12/2026)
+1. **Transmisiones en vivo (Tanner LIVE)** van dentro del uso 2: "Redes, transmisiones de partidos y página del club".
+2. **Quien ya contestó con el permiso v1:**
+   - Dijo **sí**: queda en sí para los usos 1, 2 y 3. Patrocinadores (uso 4) se le pregunta.
+   - Dijo **no**: queda en no en los 4 usos y no se le vuelve a preguntar (puede cambiarlo en *Mis permisos*).
+   - **Nunca contestó**: se le preguntan los 4.
+3. **Cuando una familia cambia un uso a "No"**, el sistema avisa a **Marketing y Presidencia**, que tienen **7 días** para retirar el material de los canales del club.
+4. **El año de conservación aplica solo a imágenes y al registro de permisos.** Pagos y recibos se guardan lo que pide el SAT (5 años).

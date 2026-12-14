@@ -99,7 +99,8 @@ export function piezaTexto(i = {}) {
 /* Documentos que se leen CON el niño (08/12/2026, Mich: "esta parte la
    leyeran con su hijo... y la otra que diga leerla en otro momento, y que se
    quede como tarea pendiente... puede ser la última"). Van al final de las
-   misiones y se aceptan con "La leímos juntos". */
+   misiones: se leen con el niño (pedagógico) y las acepta el tutor
+   con "Acepto como tutor" (legal). El niño no firma. */
 export const LEER_CON_TANNER = new Set(['codigo_jugador']);
 
 /* La versión para el niño viene dentro del texto: «…» después de

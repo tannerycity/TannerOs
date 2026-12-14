@@ -446,9 +446,9 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   await p.waitForSelector('.fam-mision-cuerpo[data-tipo="fotos"]', { timeout: 4000 });
   await p.click('[data-m="fotos-si"]');
   await p.waitForSelector('.fam-mision-nino', { timeout: 4000 }).catch(() => {});
-  revisa('[juntos] es el último paso de papeles', /Para leer con Jorge/.test(await p.textContent('.fam-mision-kicker')) && /Paso 3 de 3/.test(await p.textContent('.fam-mision-num')));
+  revisa('[juntos] es el último paso de papeles', /Léanlo juntos · Jorge/.test(await p.textContent('.fam-mision-kicker')) && /Paso 3 de 3/.test(await p.textContent('.fam-mision-num')));
   revisa('[juntos] la versión para el niño en grande y el código completo plegado', /Soy Tanner/.test(await p.textContent('.fam-mision-nino')) && !(await p.isVisible('.fam-mision-completo .fam-mision-texto')));
-  revisa('[juntos] botones: "La leímos juntos" y "en otro momento"', /La leímos juntos/.test(await p.textContent('[data-m="firmar"]')) && /Leerla con Jorge en otro momento/.test(await p.textContent('.fam-mision-cuerpo [data-m="saltar"]')));
+  revisa('[juntos] leer juntos es pedagógico y la firma es del tutor: "Acepto como tutor" y "Primero lo leo con Jorge"', /Acepto como tutor/.test(await p.textContent('[data-m="firmar"]')) && !/leímos/i.test(await p.textContent('#famMision')) && /no firma/.test(await p.textContent('#famMision')) && /Primero lo leo con Jorge/.test(await p.textContent('.fam-mision-cuerpo [data-m="saltar"]')));
   revisa('[juntos] cabe a 390px', await cabe(p));
   if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-juntos.png') });
   await p.click('.fam-mision-cuerpo [data-m="saltar"]');
@@ -462,7 +462,7 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   await p.waitForSelector('.fam-mision-nino', { timeout: 4000 }).catch(() => {});
   await p.click('[data-m="firmar"]');
   await p.waitForSelector('.fam-victoria', { timeout: 5000 }).catch(() => {});
-  revisa('[juntos] "La leímos juntos" la acepta', (await llamadas(p, 'v2_portal_accept_consent')).some(x => x.code === 'codigo_jugador'));
+  revisa('[juntos] "Acepto como tutor" lo acepta', (await llamadas(p, 'v2_portal_accept_consent')).some(x => x.code === 'codigo_jugador'));
   await p.close();
 }
 

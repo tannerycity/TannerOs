@@ -39,7 +39,8 @@ export const AQUI_YT = AQUI;
 // (agente.mjs); pide el código de Tanner LIVE y el cliente OAuth de YouTube.
 export function leeConfig(texto, { modo = 'manual' } = {}) {
   let c;
-  try { c = JSON.parse(texto); } catch (_) { throw new Error('config.json no es JSON válido. Cópialo otra vez de config.ejemplo.json.'); }
+  // Un config.json guardado con Bloc de notas puede traer BOM al inicio.
+  try { c = JSON.parse(String(texto).replace(/^\uFEFF/, '')); } catch (_) { throw new Error('config.json no es JSON válido. Cópialo otra vez de config.ejemplo.json.'); }
   const errores = [];
   if (!c?.dvr?.host) errores.push('Falta dvr.host (la IP del DVR, ej. 192.168.100.200).');
   if (!c?.dvr?.usuario || /ESCRIBE/i.test(c.dvr.usuario)) errores.push('Falta dvr.usuario (el usuario limitado del DVR).');

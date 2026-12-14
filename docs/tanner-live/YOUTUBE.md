@@ -54,7 +54,17 @@ Mbps sobran para las 4.
 |---|---|---|
 | 6 | **Código de la laptop** | Tanner LIVE › Ajustes (engrane) › **Laptop del parque** › Conectar una laptop. Sale un código de 64 letras **una sola vez**: cópialo |
 
-### C. La laptop del parque (conectada al internet del parque)
+### C. La computadora del parque (conectada al internet del parque)
+
+**Con instalador (Windows, recomendado):** copia la carpeta `gateway/youtube/`
+(o el .zip *TannerLIVE-parque*) a la computadora del parque, *Extraer todo* y
+doble clic en **`Instalar en esta compu`**. Instala Node y ffmpeg, pide los
+datos una vez (IP, usuario y clave del DVR, canales, código de la laptop y el
+`client_secret_….json` de Google), revisa las cámaras, conecta YouTube, la
+deja arrancando sola al prender y sin dormirse, y la prende. Todo queda en
+`C:\TannerLIVE`. Equivale a los pasos 7 a 13 de abajo.
+
+**A mano:**
 
 | # | Qué | Cómo |
 |---|---|---|

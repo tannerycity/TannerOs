@@ -1,0 +1,29 @@
+TANNER LIVE · COMPUTADORA DEL PARQUE
+=====================================
+
+Esta carpeta convierte una computadora con Windows en la "laptop del parque":
+toma las cámaras del DVR y las manda a YouTube cuando alguien toca
+Transmitir en Tanner LIVE.
+
+ANTES (en cualquier computadora)
+  1. YouTube: directos activados en el canal del club.
+  2. Google Cloud: proyecto "Tanner LIVE" y cliente "App de escritorio".
+     Descarga el archivo client_secret_....json y pásalo a esta computadora
+     (a Descargas).
+  3. Tanner LIVE › Ajustes › Laptop del parque › Conectar una laptop:
+     copia el código de 64 letras (sale una sola vez).
+  4. Ten a la mano el usuario y la contraseña del DVR.
+
+EN LA COMPUTADORA DEL PARQUE (conectada por cable al router del parque)
+  1. Clic derecho en el .zip › Extraer todo.
+  2. Doble clic en "Instalar en esta compu".
+     Si Windows avisa: Más información › Ejecutar de todas formas.
+  3. Contesta lo que pide. Al final se abre Google: entra con la cuenta
+     DUEÑA del canal y acepta (si dice "no verificada": Configuración
+     avanzada › Ir a Tanner LIVE).
+  4. Listo. En Tanner LIVE › Ajustes › Laptop del parque debe decir
+     "En línea". Déjala conectada a la corriente.
+
+Desde ahí se transmite en Tanner LIVE › Transmitir › YouTube.
+Las claves se quedan SOLO en esta computadora (C:\TannerLIVE).
+Guía completa: docs/tanner-live/YOUTUBE.md

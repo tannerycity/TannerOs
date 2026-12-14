@@ -1,4 +1,4 @@
--- h124 · Permisos de imagen por uso (P0-b de Mi Carrera Tanner, 14/12/2026)
+-- h125 · Permisos de imagen por uso (P0-b de Mi Carrera Tanner, 14/12/2026)
 --
 -- Antes: un solo sí/no (players.image_consent). Ahora la familia decide 4
 -- usos por separado, como pide el borrador revisado por Mich

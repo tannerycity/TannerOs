@@ -1,0 +1,78 @@
+/* Pendientes de tus profes (h124): la hoja que se abre desde "Hoy te toca". */
+body.pp-abierta{overflow:hidden}
+.pp-hoja{position:fixed;inset:0;z-index:1200;display:flex;align-items:flex-end;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif}
+.pp-fondo{position:absolute;inset:0;background:rgba(1,20,30,.45);opacity:0;transition:opacity .2s}
+.pp-panel{position:relative;width:min(560px,100%);max-height:88vh;overflow:auto;background:#f7f9f8;border-radius:22px 22px 0 0;padding:8px 16px calc(18px + env(safe-area-inset-bottom));transform:translateY(24px);opacity:0;transition:transform .25s ease,opacity .2s}
+.pp-hoja.abierta .pp-fondo{opacity:1}
+.pp-hoja.abierta .pp-panel{transform:none;opacity:1}
+@media (min-width:821px){.pp-hoja{align-items:center}.pp-panel{border-radius:22px}}
+.pp-asa{width:38px;height:5px;border-radius:3px;background:rgba(0,0,0,.18);margin:4px auto 10px}
+.pp-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.pp-cab h2{margin:0;font-size:24px;letter-spacing:-.02em;color:#0b3d5c}
+.pp-cab p{margin:2px 0 0;font-size:13px;color:#6b7c80}
+.pp-x{width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.07);font-size:22px;line-height:1;cursor:pointer;color:#0b3d5c}
+.pp-semana{display:grid;gap:2px;margin-bottom:12px;padding:12px 14px;border-radius:16px;background:#0b3d5c;color:#fff;text-decoration:none}
+.pp-semana span{color:#ffd60a;font-weight:700;font-size:14px}
+.pp-lista{display:grid;gap:10px}
+.pp-profe{background:#fff;border-radius:18px;padding:14px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.pp-profe.al-dia{opacity:.75}
+.pp-profe header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.pp-profe header strong{display:block;font-size:16px;color:#0b3d5c}
+.pp-profe header small{font-size:12.5px;color:#6b7c80}
+.pp-avatar{flex:0 0 40px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#0b3d5c;color:#ffd60a;font-weight:800;font-size:14px}
+.pp-semaforo{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.pp-fila{display:grid;grid-template-columns:12px auto 1fr;align-items:center;gap:8px;font-size:14px}
+.pp-fila i{width:10px;height:10px;border-radius:50%;background:#11773c}
+.pp-fila.amarillo i{background:#c6ac5c}
+.pp-fila.rojo i{background:#a32920}
+.pp-fila span{color:#6b7c80}
+.pp-fila b{justify-self:end;text-align:right;font-weight:700;color:#0b3d5c}
+.pp-fila.verde b{color:#6b7c80;font-weight:600}
+.pp-profe footer{display:grid;gap:6px;margin-top:12px}
+.pp-btn{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:999px;border:0;background:#ffd60a;color:#0b3d5c;font:inherit;font-weight:800;font-size:15px;text-decoration:none;cursor:pointer}
+.pp-btn.sec{background:rgba(11,61,92,.08)}
+.pp-btn:disabled{opacity:.55;cursor:default}
+.pp-ok{font-size:14px;font-weight:700;color:#11773c}
+.pp-nota{min-height:15px;font-size:12px;color:#6b7c80;text-align:center}
+.pp-vacio{color:#6b7c80;text-align:center}
+
+/* La tarjeta de "Tus profes" arriba de "Hoy te toca" (14/12/2026). */
+.pp-hero{display:grid;gap:12px;padding:16px;border-radius:20px;background:#0b3d5c;color:#fff}
+.pp-hero-cab{display:grid;gap:2px}
+.pp-hero-eti{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#ffd60a}
+.pp-hero-cab strong{font-size:20px;letter-spacing:-.01em}
+.pp-caras{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}
+.pp-caras::-webkit-scrollbar{display:none}
+.pp-cara{flex:0 0 auto;display:grid;justify-items:center;gap:4px;border:0;background:none;color:#fff;font:inherit;cursor:pointer;padding:0}
+.pp-cara span{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.12);font-weight:800;font-size:15px;box-shadow:0 0 0 3px #11773c}
+.pp-cara.amarillo span{box-shadow:0 0 0 3px #ffd60a}
+.pp-cara.rojo span{box-shadow:0 0 0 3px #a32920;background:rgba(163,41,32,.35)}
+.pp-cara small{font-size:12px;opacity:.9;max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.pp-chips span{padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.12);font-size:13px;font-weight:700}
+.pp-chips span.rojo{background:#a32920}
+.pp-hero-semana{color:#ffd60a;font-size:14px;text-decoration:none}
+.pp-hero-btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;background:#ffd60a;color:#0b3d5c;font-weight:800;font-size:16px;text-decoration:none}
+.pp-profe.foco{box-shadow:0 0 0 3px #ffd60a}
+
+/* Los 5 ajustes (14/12/2026): globito con número (el color nunca va solo),
+   franja de hoy, racha, valoraciones sólo al cierre del trimestre y
+   "Recordar a todos". */
+.pp-cara span{position:relative}
+.pp-globo{position:absolute;top:-4px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;display:grid;place-items:center;background:#a32920;color:#fff;font-style:normal;font-size:12px;font-weight:800;box-shadow:0 0 0 2px #0b3d5c}
+.pp-cara.amarillo .pp-globo{background:#ffd60a;color:#0b3d5c}
+.pp-globo.ok{background:#11773c;padding:0}
+.pp-globo svg{width:12px;height:12px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.pp-racha{display:inline-flex;align-items:center;gap:2px;font-style:normal;font-size:12px;font-weight:800;color:#ffd60a}
+.pp-racha svg{width:13px;height:13px;fill:#ffd60a}
+.pp-hoy{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px}
+.pp-hoy b{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#ffd60a;margin-right:2px}
+.pp-hoy span{padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.12);font-weight:700}
+.pp-hoy span.ok{background:#11773c}
+.pp-hoy span.mal{background:#a32920}
+.pp-hoy span.cancha{background:#ffd60a;color:#0b3d5c}
+.pp-hero.al-dia .pp-hero-cab strong{color:#fff}
+.pp-hero-btn.sec{background:rgba(255,255,255,.14);color:#fff;min-height:44px;font-size:15px}
+.pp-fila.neutro i{background:#c9d4d6}
+.pp-fila.neutro b{color:#6b7c80;font-weight:600}
+.pp-todos{width:100%;margin-bottom:12px}

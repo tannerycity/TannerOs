@@ -8,6 +8,7 @@ import {iniciarUsoStaff,apagaAlSalir} from '/v2/analitica-uso.js';
 import {entraDirecto,puertasConSesion,puertasSinSesion} from '/v2/entrada-sesion.js';
 import {pintaMiSemana,pintaEquipo,pintaActivarAvisos} from '/v2/mi-semana.js';
 import {pintaHoyEntrenas} from '/v2/hoy-entrenas.js';
+import {tarjetaProfes,tarjetaPide,abrePendientes} from '/v2/pendientes-profes.js';
 import {pintaCadena} from '/v2/cadena.js';
 import {pintaRadiografia} from '/v2/radiografia.js?v=20261209a';
 
@@ -254,7 +255,7 @@ async function retireLegacyCaches(){
 }
 
 function resetHomeState(){
-  state.players=[];state.prospects=[];state.calendar=[];state.orders=[];state.executive=null;state.actionCenter=null;state.rx=null;
+  state.players=[];state.prospects=[];state.calendar=[];state.orders=[];state.executive=null;state.actionCenter=null;state.rx=null;state.deportivo=null;
 }
 
 function renderImmediateHome(){
@@ -427,6 +428,9 @@ async function loadHomeData(generation){
   if((ctx.is_owner||ctx.role==='Presidencia')&&can('patrocinadores'))jobs.push(rpcSafe('v2_sponsor_quotes',{organization_id:org},null).then(v=>state.descuentos=(Array.isArray(v?.quotes)?v.quotes:[]).filter(q=>q.approvalStatus==='pending'&&q.status!=='accepted').length));
   // Ideas a mi cargo (25/10/2026): las vencidas, las que vencen en 3 días y
   // las que alguien más me asignó y no he abierto en el tablero.
+  // Pendientes de tus profes (h124, 14/12/2026): Presidencia y quien dirige Formación.
+  state.deportivo=null;
+  if(ctx.is_owner||ctx.role==='Presidencia'||can('formacion_direccion',true))jobs.push(rpcSafe('v2_sports_pending',{organization_id:org},null).then(v=>state.deportivo=v&&typeof v==='object'?v:null));
   state.ideas=null;
   if(ctx.role!=='Tanner')jobs.push(rpcSafe('v2_ideas',{organization_id:org},null).then(v=>{
     if(!v?.me)return;let vistas=[];try{vistas=JSON.parse(localStorage.getItem(claveVistas(v.me))||'[]');}catch{vistas=[];}
@@ -479,6 +483,7 @@ function actionAllowed(item){
 }
 function actionHref(item){
   const href=String(item?.href||'').trim();
+  if(href==='#profes')return href;
   if(href.startsWith('/')&&!href.startsWith('//'))return href;
   const fallbacks={billing_overdue:'/metricas/#cobrar',billing_review:'/metricas/#cobranza',players_review:'/jugadores/',prospects_overdue:'/prospectos/',prospects_unplanned:'/prospectos/',orders_ready:'/pedidos/',orders_payment_pending:'/pedidos/',sponsors_renewal_overdue:'/patrocinadores/',sponsors_renewal_soon:'/patrocinadores/',sponsors_followup_overdue:'/patrocinadores/',equipment_low:'/utileria/'};
   return fallbacks[item?.code]||'/';
@@ -492,12 +497,17 @@ function renderAttention(){
   if(ideas?.pronto.length)items.unshift({code:'ideas_soon',priority:'info',title:ideas.pronto.length===1?'Una idea tuya vence pronto':'Ideas tuyas que vencen pronto',count:ideas.pronto.length,detail:cuales(ideas.pronto),href:'/ideas/?mias=1'});
   if(ideas?.nuevas.length)items.unshift({code:'ideas_new',priority:'attention',title:ideas.nuevas.length===1?'Te asignaron una idea':'Te asignaron ideas',count:ideas.nuevas.length,detail:cuales(ideas.nuevas),href:'/ideas/?mias=1'});
   if(ideas?.vencidas.length)items.unshift({code:'ideas_overdue',priority:'attention',title:ideas.vencidas.length===1?'Una idea tuya ya venció':'Ideas tuyas vencidas',count:ideas.vencidas.length,detail:cuales(ideas.vencidas),href:'/ideas/?mias=1'});
-  if(state.descuentos>0)items.unshift({code:'quotes_approval',priority:'attention',title:state.descuentos===1?'Un descuento por autorizar':'Descuentos por autorizar',count:state.descuentos,detail:'Cotizaciones de patrocinio arriba del tope: sin tu sí no se pueden enviar',href:'/patrocinadores/?vista=cotizaciones'});
+  if(state.descuentos>0)items.unshift({code:'quotes_approval',priority:'attention',title:state.descuentos===1?'Autoriza un descuento':`Autoriza ${state.descuentos} descuentos`,count:state.descuentos,detail:'Cotizaciones de patrocinio arriba del tope: sin tu sí no se pueden enviar',href:'/patrocinadores/?vista=cotizaciones'});
   if(state.reporteMarcas>0)items.unshift({code:'sponsor_report',priority:'attention',title:'Manda el reporte del mes a tus marcas',count:state.reporteMarcas,detail:'Abre cada marca y toca "Reporte para la marca": lo entregado, con fotos',href:'/patrocinadores/'});
   if(state.cambios>0)items.unshift({code:'changes_review',priority:'attention',title:state.cambios===1?'Un cambio por revisar':'Cambios por revisar',count:state.cambios,detail:'Correcciones en pedidos y cobros, con su motivo',href:'/cambios/'});
+  // Lo deportivo va primero y con tarjeta propia (14/12/2026): caras de los
+  // profes con su semáforo. Lo demás, en la lista de abajo.
+  const profes=tarjetaProfes(state.deportivo);
+  pintaCuenta(items.length+(tarjetaPide(state.deportivo)?1:0));
   if(!items.length){
     $('attentionList').classList.add('hoy');
-    $('attentionList').innerHTML='<article class="tos-alert good hoy-vacio"><span class="hoy-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span><div><b>Todo en orden</b><small>No hay pendientes visibles para tus módulos.</small></div></article>';
+    $('attentionList').innerHTML=profes+'<article class="tos-alert good hoy-vacio"><span class="hoy-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span><div><b>Todo en orden</b><small>No hay pendientes visibles para tus módulos.</small></div></article>';
+    if(profes)$('attentionList').querySelector('.hoy-vacio b').textContent='Lo demás, en orden';
     setShellHealth({state:'ok',label:'Todo en orden'});return;
   }
   // Lo urgente primero, luego lo que pide atención y al final el seguimiento.
@@ -511,28 +521,39 @@ function renderAttention(){
   const fila=item=>{
     const priority=safePriorities.has(item.priority)?item.priority:'info';
     const n=Number(item.count||0);
-    return `<a class="tos-action-alert ${priority}" href="${esc(actionHref(item))}"><span class="hoy-ic" aria-hidden="true">${iconoPendiente(item.code)}</span><div><b>${esc(item.title||'Pendiente')}</b><small>${esc(item.detail||'Abrir para revisar')}</small></div><span class="hoy-der">${n>0?`<strong>${n}</strong>`:''}<span class="sr-only">${priorityLabels[priority]}</span><svg class="hoy-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a>`;
+    return `<a class="tos-action-alert ${priority}" href="${esc(actionHref(item))}"><span class="hoy-ic area-${areaPendiente(item.code)}" aria-hidden="true">${iconoPendiente(item.code)}</span><div><b>${esc(item.title||'Pendiente')}</b>${item.detail?`<small>${esc(item.detail)}</small>`:''}</div><span class="hoy-der">${n>1?`<strong>${n}</strong>`:''}<span class="sr-only">${priorityLabels[priority]}</span><svg class="hoy-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></a>`;
   };
   const cuenta={critical:0,attention:0,info:0};items.forEach(x=>{cuenta[safePriorities.has(x.priority)?x.priority:'info']++;});
-  const total=items.length,parte=k=>cuenta[k]?`<i class="${k}" style="--w:${(cuenta[k]/total*100).toFixed(1)}%"></i>`:'';
-  const etq={critical:['urgente','urgentes'],attention:['de atención','de atención'],info:['de seguimiento','de seguimiento']};
-  const resumen=`<div class="hoy-resumen"><div class="hoy-resumen-num"><strong>${total}</strong><span>${total===1?'pendiente':'pendientes'}</span></div><div class="hoy-barra" role="img" aria-label="${['critical','attention','info'].filter(k=>cuenta[k]).map(k=>cuenta[k]+' '+etq[k][cuenta[k]===1?0:1]).join(', ')}">${parte('critical')}${parte('attention')}${parte('info')}</div><div class="hoy-leyenda">${['critical','attention','info'].filter(k=>cuenta[k]).map(k=>`<span><i class="${k}"></i>${cuenta[k]} ${etq[k][cuenta[k]===1?0:1]}</span>`).join('')}</div></div>`;
   const resto=items.length-PENDIENTES_A_LA_VISTA;
   // Cobranza: ya no es una liga suelta; es una tarjeta con el % cobrado.
   let cobranza='';
   if(deDinero&&can('metricas')){
     const b=state.executive?.billing||{},rate=b.collection_rate!=null?Math.round(Number(b.collection_rate)):null;
     const avisos=todos.filter(x=>/^billing/.test(String(x?.code||''))),vencidos=avisos.reduce((t,x)=>t+Number(x.count||0),0);
-    cobranza=`<a class="hoy-cobranza rx-a-metricas" href="/metricas/#cobranza"><span class="hoy-anillo" style="--p:${rate??0}"><b>${rate==null?'—':rate+'%'}</b></span><span class="hoy-cob-txt"><small>Cobranza</small><b>${rate==null?'Revisa la cobranza':rate+'% al corriente'}</b><em>${vencidos>0?`${vencidos} ${vencidos===1?'pendiente de cobro':'pendientes de cobro'} · `:''}Ver en Métricas</em></span><svg class="hoy-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`;
+    cobranza=`<a class="hoy-cobranza rx-a-metricas" href="/metricas/#cobranza">${rate==null?`<span class="hoy-ic area-dinero hoy-cob-ic" aria-hidden="true">${iconoPendiente('billing')}</span>`:`<span class="hoy-anillo" style="--p:${rate}"><b>${rate}%</b></span>`}<span class="hoy-cob-txt"><small>Cobranza</small><b>${rate==null?'Revisa la cobranza':rate+'% al corriente'}</b><em>${vencidos>0?`${vencidos} ${vencidos===1?'pendiente de cobro':'pendientes de cobro'} · `:''}Ver en Métricas</em></span><svg class="hoy-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`;
   }
   const lista=$('attentionList');
   lista.classList.add('hoy');
-  lista.innerHTML=resumen+`<div class="hoy-grupo">${items.slice(0,PENDIENTES_A_LA_VISTA).map(fila).join('')}`
+  lista.innerHTML=profes+`<div class="hoy-grupo">${items.slice(0,PENDIENTES_A_LA_VISTA).map(fila).join('')}`
     +(resto>0?`<button type="button" class="tos-ver-todos hoy-mas" data-ver-pendientes><span>Ver ${resto===1?'1 más':`los otros ${resto}`}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`:'')+'</div>'+cobranza;
   lista.querySelector('[data-ver-pendientes]')?.addEventListener('click',e=>{e.currentTarget.outerHTML=items.slice(PENDIENTES_A_LA_VISTA).map(fila).join('');});
   requestAnimationFrame(()=>requestAnimationFrame(()=>lista.classList.add('hoy-entra')));
   const critical=cuenta.critical,attention=cuenta.attention;
   setShellHealth(critical?{state:'danger',label:`${critical} urgente${critical===1?'':'s'}`}:attention?{state:'attention',label:`${attention} por atender`}:{state:'ok',label:'Todo en orden'});
+}
+// El número de "Hoy te toca" va en un globito junto al título (14/12/2026):
+// antes era un bloque con barra de un solo color que repetía la lista.
+function pintaCuenta(n){
+  const h=document.querySelector('#attentionPanel h2');if(!h)return;
+  let c=h.querySelector('.hoy-cuenta');
+  if(!n){c?.remove();return;}
+  if(!c){c=document.createElement('span');c.className='hoy-cuenta';h.appendChild(c);}
+  c.textContent=String(n);c.setAttribute('aria-label',`${n} ${n===1?'pendiente':'pendientes'}`);
+}
+// Un color por área: deporte, dinero, ideas, gente, pedidos.
+function areaPendiente(code){
+  const c=String(code||'');
+  return /^(sports|players|equipment)/.test(c)?'deporte':/^(quotes|sponsor|billing)/.test(c)?'dinero':/^ideas/.test(c)?'ideas':/^prospects/.test(c)?'gente':/^orders/.test(c)?'pedidos':'general';
 }
 // Un icono por área, para reconocer el pendiente sin leer.
 function iconoPendiente(code){
@@ -544,10 +565,18 @@ function iconoPendiente(code){
     :/^(sponsor|quotes)/.test(c)?'<path d="M3 7h18v12H3zM8 7V5h8v2M3 12h18"/>'
     :/^orders/.test(c)?'<path d="M5 8h14l-1 12H6L5 8ZM9 8V6a3 3 0 0 1 6 0v2"/>'
     :/^players/.test(c)?'<circle cx="12" cy="12" r="9"/><path d="m12 7 3 2-1 4h-4l-1-4 3-2Z"/>'
+    :/^sports/.test(c)?'<path d="M9 3h6v3H9zM7 4.5H5V21h14V4.5h-2"/><path d="m9 13 2 2 4-4"/>'
+    :/^billing/.test(c)?'<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4V7ZM4 7l11-3v3M16 13h1"/>'
     :/^equipment/.test(c)?'<path d="M4 8l8-4 8 4v8l-8 4-8-4V8ZM4 8l8 4 8-4M12 12v8"/>'
     :'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 21h4"/>';
   return `<svg viewBox="0 0 24 24">${d}</svg>`;
 }
+
+// La fila "Tus profes" abre su hoja en lugar de navegar.
+document.addEventListener('click',e=>{
+  const a=e.target.closest?.('a[href="#profes"],.pp-hero [data-profe]');if(!a||!state.deportivo)return;
+  e.preventDefault();abrePendientes({rpc,org:ctx?.organization_id,data:state.deportivo,alCambiar:()=>{},enProfe:a.dataset.profe??null});
+});
 
 function fmtDateTime(value){
   if(!value)return 'Sin fecha';const date=new Date(value);if(Number.isNaN(date.getTime()))return String(value);

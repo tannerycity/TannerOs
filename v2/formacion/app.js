@@ -26,7 +26,7 @@ const esPresidencia = ctx.role === 'Presidencia' || !!ctx.is_owner;
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const URLQ = new URLSearchParams(location.search);
-const TAB_URL = ['convivencia', ...(esPresidencia ? ['bono'] : [])].includes(URLQ.get('tab')) ? URLQ.get('tab') : null;
+const TAB_URL = ['convivencia', 'banco', ...(esPresidencia ? ['bono'] : [])].includes(URLQ.get('tab')) ? URLQ.get('tab') : null;
 let catalogo = { concepts: [], tasks: [] }, semana = null, tab = TAB_URL || (esDireccion ? 'semana' : 'sesiones'), tz = 'America/Mexico_City';
 let dataDir = null, dataMia = null, dataHoy = null, borrador = {};
 // h117: el Plan del mes vive en Planear (Semana | Mes) y el Formador cambia jugadas antes de confirmar.

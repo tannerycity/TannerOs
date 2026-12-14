@@ -492,7 +492,7 @@ function consentsBlock(pw){
       <summary><span><strong>${esc(d.title)}</strong><span>${esc(pie)}</span></span>
         <i class="fam-doc-mark" data-ok="${firmado?'1':'0'}" aria-hidden="true"></i></summary>
       <p class="fam-doc-body">${esc(d.body)}</p>
-      ${firmado?'':`<button class="fam-btn fam-doc-sign" type="button" data-consent="${esc(d.code)}">${LEER_CON_TANNER.has(d.code)?'La leímos juntos':'Leí y acepto'}</button>`}
+      ${firmado?'':`<button class="fam-btn fam-doc-sign" type="button" data-consent="${esc(d.code)}">${LEER_CON_TANNER.has(d.code)?'Acepto como tutor':'Leí y acepto'}</button>`}
     </details>`;
   }).join('');
   // Un documento que el club cambió después de firmarlo también avisa, aunque
@@ -767,7 +767,7 @@ function cableaTramites(p){
       await renderCuenta();
     }catch(error){
       await tosAlert({kicker:'PAPELES',title:'No se pudo firmar',message:friendly(error)});
-      btn.disabled=false;btn.textContent=LEER_CON_TANNER.has(btn.dataset.consent)?'La leímos juntos':'Leí y acepto';
+      btn.disabled=false;btn.textContent=LEER_CON_TANNER.has(btn.dataset.consent)?'Acepto como tutor':'Leí y acepto';
     }
   }));
   $('famBody').querySelectorAll('[data-imagen]').forEach(btn=>btn.addEventListener('click',async()=>{
@@ -1474,9 +1474,9 @@ function pendientesEnUnToque(pend,players,ICO){
       // Tarea para leer con el niño: siempre al final de los pendientes.
       const p=porId.get(String(x.player)),nino=esc(primerNombre(p)||'tu Tanner');
       juntos.forEach(d=>{const corto=versionParaNino(d.body);despues.push(`<article class="fam-pend" data-tipo="leer-juntos">
-        <div class="fam-pend-fila"><span class="fam-pend-ico" data-i="${ICO.firma}" aria-hidden="true"></span><span class="fam-pend-txt"><strong>Leer con ${nino}: ${esc(d.title)}</strong><small>Un minuto juntos para que sepa qué espera el club de un Tanner.</small></span></div>
+        <div class="fam-pend-fila"><span class="fam-pend-ico" data-i="${ICO.firma}" aria-hidden="true"></span><span class="fam-pend-txt"><strong>Léanlo juntos: ${esc(d.title)}</strong><small>Platíquenlo; la aceptación es tuya, como tutor.</small></span></div>
         ${corto?`<blockquote class="fam-pend-nino">«${esc(corto)}»</blockquote>`:''}<details class="fam-pend-doc"><summary>Ver el código completo</summary><p class="fam-doc-body">${esc(d.body)}</p></details>
-        <div class="fam-pend-acciones"><button type="button" class="fam-accion fam-accion-main" data-inicio-firma="${esc(d.code)}" data-player="${pid}">✓ La leímos juntos</button></div></article>`);});
+        <div class="fam-pend-acciones"><button type="button" class="fam-accion fam-accion-main" data-inicio-firma="${esc(d.code)}" data-player="${pid}">Acepto como tutor</button></div></article>`);});
     }else if(x.tipo==='docs'){
       const p=porId.get(String(x.player));
       const nombres=((state.statements[x.player]||{}).documents||[]).filter(d=>!d.received).map(d=>DOC_LABEL[d.type]||String(d.type).replace(/_/g,' '));
@@ -1904,15 +1904,15 @@ function pintaMision(){
   let cuerpo='';
   if(m.tipo==='firma'&&m.conTanner){
     const nino=esc(m.nombre||'tu Tanner');
-    cuerpo=`<p class="fam-mision-kicker">Para leer con ${nino} · 1 minuto</p>
+    cuerpo=`<p class="fam-mision-kicker">Léanlo juntos · ${nino} · 1 minuto</p>
       <h2 id="famMisionT">${esc(m.titulo)}</h2>
       ${m.paraNino?`<blockquote class="fam-mision-nino"><small>Léanlo juntos en voz alta</small>«${esc(m.paraNino)}»</blockquote>
       <details class="fam-mision-completo"><summary>Ver el código completo</summary><div class="fam-mision-texto" tabindex="0">${esc(m.texto)}</div></details>`
       :`<div class="fam-mision-texto" tabindex="0">${esc(m.texto)}</div>`}
-      <p class="fam-mision-p fam-mision-chico">La idea es que ${nino} sepa qué espera el club de un Tanner. Al tocar, lo aceptas como tutor y confirmas que lo platicaron.</p>
+      <p class="fam-mision-p fam-mision-chico">Leerlo con ${nino} es una invitación para platicarlo, no una firma. ${nino} no firma: la aceptación es tuya, como tutor.</p>
       <div class="fam-mision-acciones">
-        <button type="button" class="fam-mision-btn" data-m="firmar"><span>✓ La leímos juntos</span></button>
-        <button type="button" class="fam-mision-btn2" data-m="saltar">Leerla con ${nino} en otro momento</button>
+        <button type="button" class="fam-mision-btn" data-m="firmar"><span>Acepto como tutor</span></button>
+        <button type="button" class="fam-mision-btn2" data-m="saltar">Primero lo leo con ${nino}</button>
       </div>`;
   }else if(m.tipo==='firma'){
     cuerpo=`<p class="fam-mision-kicker">${m.opcional?'Opcional':'Papeles del club'}${quien}</p>

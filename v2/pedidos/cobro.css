@@ -126,7 +126,7 @@
   font-size:12.5px;
   font-weight:750;
 }
-.order-tracker-alert.cancelled{background:var(--tos-peligro-suave);color:#943c35;}
+.order-tracker-alert.cancelled{background:var(--tos-peligro-suave);color:var(--tos-peligro);}
 .order-tracker-alert.refunded{background:rgba(184,164,100,.18);color:#766526;}
 
 /* Tarjetas de artículo estilo e-commerce: miniatura + variantes + estado de datos */
@@ -139,14 +139,14 @@
 .item-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;}
 .item-info strong{font-size:14px;}
 .item-chips{display:flex;flex-wrap:wrap;gap:6px;}
-.item-chip{font-size:12px;font-weight:750;padding:3px 8px;border-radius:999px;background:var(--tos-fondo-2);color:#42575d;}
+.item-chip{font-size:12px;font-weight:750;padding:3px 8px;border-radius:999px;background:var(--tos-fondo-2);color:var(--tos-texto-medio);}
 .item-chip.bundle{background:rgba(184,164,100,.18);color:#766526;}
 .item-chip.muted{background:transparent;color:var(--muted);padding:3px 0;}
 .item-qty{font-size:12px;color:var(--muted);}
 .item-price{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px;}
 .item-badge{font-size:12px;font-weight:800;padding:3px 7px;border-radius:999px;white-space:nowrap;}
 .item-badge.ok{background:var(--tos-ok-suave);color:#226b45;}
-.item-badge.warn{background:var(--tos-peligro-suave);color:#943c35;}
+.item-badge.warn{background:var(--tos-peligro-suave);color:var(--tos-peligro);}
 
 /* Tarjeta de kit/paquete: una sola cabecera con nombre y precio total del kit;
    las piezas individuales van adentro, sin precio propio (evita mostrar precios
@@ -200,7 +200,7 @@
 .warranty-row span{display:block;color:var(--muted);font-size:12px;margin-top:2px;}
 .warranty-row-side{display:flex;align-items:center;gap:8px;}
 .warranty-items{display:grid;gap:6px;margin-bottom:10px;}
-.warranty-item-pick{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#42575d;}
+.warranty-item-pick{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--tos-texto-medio);}
 #warrantyForm textarea{width:100%;min-height:60px;border:1px solid var(--tos-linea-fuerte);border-radius:10px;padding:8px 10px;font:inherit;resize:vertical;margin-bottom:10px;}
 
 @media (max-width:620px){

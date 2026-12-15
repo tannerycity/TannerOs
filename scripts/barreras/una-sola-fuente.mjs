@@ -22,12 +22,12 @@ const FUERA = new Set(['.git', 'node_modules', 'vendor', 'dist', 'docs', 'script
 const PALETAS_PENDIENTES = new Set([
   'centro-tanner/styles.css', 'costos/styles.css', 'demo/styles.css', 'encuesta/styles.css',
   'pagar/styles.css', 'pedido/tienda.css', 'precios/estilos.css', 'trabaja/styles.css',
-  'v2/admin/club/styles.css', 'v2/admin/clubes/styles.css', 'v2/asistencia/styles.css', 'v2/becas/styles.css',
-  'v2/calendario/styles.css', 'v2/candidatos/styles.css', 'v2/encuestas/styles.css', 'v2/entrada.css',
-  'v2/estacionamiento/styles.css', 'v2/invitaciones/styles.css', 'v2/live/styles.css', 'v2/metricas/styles.css',
-  'v2/partidos/styles.css', 'v2/pedidos/entrega.css', 'v2/pedidos/tienda.css', 'v2/programas/styles.css',
-  'v2/qa/styles.css', 'v2/shell.css', 'v2/taquilla/styles.css', 'v2/utileria/styles.css',
-  'v2/visorias/styles.css', 'v2/vitrina.css', 'visoria/styles.css',
+  'v2/admin/clubes/styles.css', 'v2/asistencia/styles.css', 'v2/becas/styles.css', 'v2/calendario/styles.css',
+  'v2/candidatos/styles.css', 'v2/encuestas/styles.css', 'v2/entrada.css', 'v2/estacionamiento/styles.css',
+  'v2/invitaciones/styles.css', 'v2/live/styles.css', 'v2/metricas/styles.css', 'v2/partidos/styles.css',
+  'v2/pedidos/tienda.css', 'v2/programas/styles.css', 'v2/qa/styles.css', 'v2/shell.css',
+  'v2/taquilla/styles.css', 'v2/utileria/styles.css', 'v2/visorias/styles.css', 'v2/vitrina.css',
+  'visoria/styles.css',
 ]);
 // Hojas que aún declaran @font-face. Migrar = borrar el bloque y cargar /fonts.css.
 const LETRAS_PENDIENTES = new Set([
@@ -37,7 +37,7 @@ const LETRAS_PENDIENTES = new Set([
 // de otro club deja de verse ahí (v2/branding.js sólo escribe --tos-marca-*).
 const SIGUEN_A_LA_MARCA = /(^|[;{\s])--(tos-marca-[a-z]+|ink|teal|gold|tos-ink|tos-ink-deep|tos-teal|tos-teal-soft|tos-gold|tos-bg)\s*:/;
 // #hex sueltos en todas las hojas (fuera de tokens.css). Sólo baja.
-const MAX_HEX_SUELTOS = 3918;
+const MAX_HEX_SUELTOS = 3303;
 
 function hojas(dir = '.', fuera = []) {
   for (const n of fs.readdirSync(dir)) {

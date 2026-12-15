@@ -7,7 +7,7 @@
 .pres-sheet.cobro-sheet{z-index:9996}
 .cobro-form{gap:14px}
 .cobro-bloque{display:grid;gap:9px}
-.cobro-titulo{font-size:12px;font-weight:700;color:#3c4e52}
+.cobro-titulo{font-size:12px;font-weight:700;color:var(--tos-texto-medio)}
 .cobro-titulo small{font-weight:600;color:var(--tos-texto-tenue)}
 .cobro-opt{font-weight:600;color:var(--tos-texto-tenue)}
 .cobro-chips{display:flex;flex-wrap:wrap;gap:7px}
@@ -18,7 +18,7 @@
 .cobro-chip[aria-pressed="true"] b,.cobro-chip[aria-pressed="true"] i{color:#bfe6ec}
 .cobro-extra .cobro-chip{border-style:dashed}
 .cobro-extra .cobro-chip[aria-pressed="true"]{border-style:solid}
-.cobro-vacio{margin:0;font-size:13px;color:#4a6870;background:var(--tos-fondo-2);border-radius:12px;padding:10px 12px}
+.cobro-vacio{margin:0;font-size:13px;color:var(--tos-texto-medio);background:var(--tos-fondo-2);border-radius:12px;padding:10px 12px}
 .cobro-lineas{display:grid;gap:8px}
 .cobro-linea{display:grid;gap:7px;padding:11px 12px;border-radius:14px;background:var(--tos-fondo-frio);border:1px solid var(--tos-linea)}
 .cobro-linea-top{display:flex;align-items:center;gap:10px}
@@ -31,14 +31,14 @@
 .cobro-nota{font-size:12px;color:var(--tos-texto-suave)}
 .cobro-dos{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .cobro-mini{display:flex;flex-wrap:wrap;gap:6px}
-.cobro-mini button{border:1px solid var(--tos-linea-fuerte);background:#fff;border-radius:999px;padding:6px 11px;font:inherit;font-size:12.5px;font-weight:700;color:#3c4e52;cursor:pointer}
+.cobro-mini button{border:1px solid var(--tos-linea-fuerte);background:#fff;border-radius:999px;padding:6px 11px;font:inherit;font-size:12.5px;font-weight:700;color:var(--tos-texto-medio);cursor:pointer}
 .cobro-mini button[aria-pressed="true"]{background:var(--tos-info-suave);border-color:var(--tos-acento);color:#05505d}
 .cobro-total{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:12px 2px 2px;border-top:1px solid var(--tos-linea)}
-.cobro-total span{font-size:13px;font-weight:700;color:#3c4e52}
+.cobro-total span{font-size:13px;font-weight:700;color:var(--tos-texto-medio)}
 .cobro-total strong{font-size:30px;letter-spacing:-.03em;color:var(--tos-tinta);font-variant-numeric:tabular-nums}
 .cobro-link{justify-self:start;border:0;background:none;padding:2px 0;font:inherit;font-size:13px;font-weight:700;color:var(--tos-acento-texto);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .cobro-hecho{display:grid;justify-items:center;gap:8px;text-align:center;padding:6px 0 4px}
-.cobro-palomita{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--tos-ok-suave);color:#0b7e3b}
+.cobro-palomita{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--tos-ok-suave);color:var(--tos-ok)}
 .cobro-palomita svg{width:28px;height:28px}
 .cobro-hecho>strong{font-size:34px;letter-spacing:-.03em;color:var(--tos-tinta);font-variant-numeric:tabular-nums}
 .cobro-hecho>span{font-size:13px;color:var(--tos-texto-suave)}
@@ -58,7 +58,7 @@
 .cobro-menos{justify-self:center;font-size:12.5px}
 .cobro-mas{padding:12px;border-radius:14px;background:var(--tos-fondo-frio);border:1px solid var(--tos-linea)}
 /* Quién cobra (sólo en cuentas compartidas). */
-.cobro-cobra{margin:0;font-size:13px;color:#4a6870}
+.cobro-cobra{margin:0;font-size:13px;color:var(--tos-texto-medio)}
 .cobro-cobra b{color:var(--tos-tinta)}
 .cobro-quien{padding:12px;border-radius:14px;background:var(--tos-papel);border:1px solid #eddfba}
 .cobro-quien-fila{display:flex;gap:8px}
@@ -78,9 +78,9 @@
 .cobro-linea-txt strong{font-size:15.5px;font-weight:600;color:var(--tos-tinta);letter-spacing:-.01em}
 .cobro-linea-txt .cobro-nota{font-size:12.5px}
 .cobro-linea-mas{grid-column:2/-1;display:grid;gap:8px;padding-bottom:4px}
-.cobro-precio{display:grid;grid-template-columns:minmax(0,1fr) 124px;align-items:center;gap:10px;font-size:13px;font-weight:600;color:#4a6870}
+.cobro-precio{display:grid;grid-template-columns:minmax(0,1fr) 124px;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--tos-texto-medio)}
 /* Quitar: el círculo rojo con menos, como al editar una lista en el iPhone. */
-.cobro-va .cobro-quita{position:relative;flex:none;width:24px;height:24px;border-radius:50%;background:#ff3b30;padding:0}
+.cobro-va .cobro-quita{position:relative;flex:none;width:24px;height:24px;border-radius:50%;background:var(--tos-peligro);padding:0}
 .cobro-va .cobro-quita span{position:absolute;left:6px;right:6px;top:50%;height:2px;margin-top:-1px;border-radius:2px;background:#fff}
 .cobro-va .cobro-peso input{min-height:42px;border-radius:11px;background:var(--tos-fondo-frio);border:1px solid transparent;font-size:17px}
 .cobro-va .cobro-peso input:focus{background:#fff;border-color:var(--tos-acento)}
@@ -121,7 +121,7 @@
 /* La fecha del pago, a la vista: "Pagó · Hoy". */
 .cobro-fecha{display:grid;gap:4px}
 .cobro-form .cobro-fecha label{position:relative;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:0 14px;border-radius:14px;background:var(--tos-fondo-frio);cursor:pointer}
-.cobro-fecha label span{font-size:15px;font-weight:600;color:#3c4e52}
+.cobro-fecha label span{font-size:15px;font-weight:600;color:var(--tos-texto-medio)}
 .cobro-fecha label b{font-size:15px;font-weight:700;color:var(--tos-acento-texto)}.cobro-fecha label b::after{content:"\203A";margin-left:8px;color:#9aa8ac;font-weight:600}
 .cobro-fecha input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0}
 .cobro-fecha small{font-size:12px;color:var(--tos-texto-suave);padding-left:4px}
@@ -170,7 +170,7 @@
 .cobro-cara{flex:none;width:48px;height:48px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--tos-linea-fuerte);background:var(--tos-relleno);padding:0;overflow:hidden;display:grid;place-items:center;cursor:zoom-in}
 .cobro-cara:disabled{cursor:default}
 .cobro-cara img{width:100%;height:100%;object-fit:cover;display:block}
-.cobro-cara b{font-size:16px;color:#3c4e52}
+.cobro-cara b{font-size:16px;color:var(--tos-texto-medio)}
 .cobro-cara-grande{position:fixed;inset:0;z-index:9999;background:rgba(6,20,24,.92);display:grid;place-items:center;align-content:center;gap:12px;padding:24px;cursor:zoom-out}
 .cobro-cara-grande img{max-width:min(92vw,520px);max-height:72vh;border-radius:20px;object-fit:contain;box-shadow:0 20px 60px rgba(0,0,0,.45)}
 .cobro-cara-grande p{margin:0;color:#fff;font-size:17px;font-weight:700;text-align:center}
@@ -179,12 +179,12 @@
 
 /* Agrupado por mes (09/11/2026). */
 .cobro-mes{margin:0 0 10px}
-.cobro-mes-tit{display:flex;justify-content:space-between;align-items:baseline;margin:0 4px 6px;font-size:13px;font-weight:800;color:#3c4e52}
+.cobro-mes-tit{display:flex;justify-content:space-between;align-items:baseline;margin:0 4px 6px;font-size:13px;font-weight:800;color:var(--tos-texto-medio)}
 .cobro-mes-tit b{font-variant-numeric:tabular-nums;color:var(--tos-tinta)}
 .cobro-info{margin:0 0 8px;font-size:13px;color:#1e5b33;background:var(--tos-ok-suave);border-radius:12px;padding:10px 12px}
 
 /* Recibo en PDF (13/11/2026): enviar, ver y descargar */
 .cobro-recibo-pdf{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
 .cobro-recibo-pdf .cobro-wa{grid-column:1/-1;min-height:50px;border:0;font:inherit;font-weight:800;color:#fff;cursor:pointer}
-.cobro-recibo-msg{margin:0;min-height:18px;font-size:13px;color:#4f6469}
+.cobro-recibo-msg{margin:0;min-height:18px;font-size:13px;color:var(--tos-texto-medio)}
 .cobro-recibo-btn{width:100%;min-height:46px;border:1px solid var(--tos-linea-fuerte);border-radius:14px;background:#fff;font:inherit;font-size:15px;font-weight:700;color:var(--tos-tinta);cursor:pointer}

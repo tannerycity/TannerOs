@@ -214,22 +214,22 @@ body:has(.tc-cristal:not(.hidden)){background:linear-gradient(160deg,var(--tos-b
 .tc-puerta:active{transform:scale(.985)}
 .tc-puerta:focus-visible,.tc-trabaja:focus-visible{outline:2px solid #64a8ff;outline-offset:3px}
 .tc-puerta.principal{background:#fff!important;color:#0a1d33!important;border-color:#fff!important}
-.tc-puerta.principal:hover{background:#eef6ff!important}
+.tc-puerta.principal:hover{background:var(--tos-acento-suave)!important}
 .tc-icono{flex:0 0 46px;width:46px;height:46px;border-radius:13px;display:grid;place-items:center}
 .tc-icono svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.tc-icono-portal{background:#0a84ff;color:#fff}
+.tc-icono-portal{background:var(--tos-acento);color:#fff}
 .tc-icono-tienda{background:#c9a96e;color:#0a1d33}
-.tc-icono-registro{background:#ff9f0a;color:#0a1d33}
+.tc-icono-registro{background:var(--tos-oro);color:#0a1d33}
 .tc-icono-centro{background:#bf5af2;color:#fff}
 .tc-icono-calendario{background:#fff;color:#b4532a}
 /* Sesión abierta en las puertas (04/11/2026). */
 #abreStaff[data-con-sesion="1"] .tc-icono-staff{background:#fff;color:#0a1d33}
 .tc-sesion-nota{margin:-4px 0 0;text-align:center;font-size:13px;color:rgba(255,255,255,.7)}
 .tc-sesion-salir{border:0;background:none;color:#fff;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;padding:6px 4px}
-.tc-icono-costos{background:#ff9f0a;color:#0a1d33}
+.tc-icono-costos{background:var(--tos-oro);color:#0a1d33}
 .tc-icono-staff{background:rgba(255,255,255,.14);color:#fff}
 /* Tanner LIVE (25/11/2026): ya se ve, todavía no abre. */
-.tc-icono-live{background:#ff3b30;color:#fff}
+.tc-icono-live{background:var(--tos-peligro);color:#fff}
 .tc-icono-live .tc-live-punto{fill:currentColor}
 .tc-puerta.tc-puerta-pronto{cursor:default}
 .tc-puerta.tc-puerta-pronto:hover{background:rgba(255,255,255,.08)!important}
@@ -258,7 +258,7 @@ body:has(.tc-cristal:not(.hidden)){background:linear-gradient(160deg,var(--tos-b
 /* Adiós al foquito verde: la etiqueta queda limpia. */
 :is(.tc-entrada,.tc-cristal) .preview-pill::before{display:none!important}
 :is(.tc-entrada,.tc-cristal) .preview-pill{background:rgba(255,255,255,.10)!important;color:rgba(255,255,255,.8)!important;border-color:rgba(255,255,255,.14)!important;letter-spacing:.06em}
-:is(.tc-entrada,.tc-cristal) input:focus{border-color:#0a84ff!important;box-shadow:0 0 0 4px rgba(10,132,255,.25)!important}
+:is(.tc-entrada,.tc-cristal) input:focus{border-color:var(--tos-acento)!important;box-shadow:0 0 0 4px rgba(10,132,255,.25)!important}
 :is(.tc-entrada,.tc-cristal) input:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px #13304f inset}
 body:has(.tc-cristal:not(.hidden)){background:radial-gradient(120% 70% at 50% 0%,#1d4a78 0%,#0f2c4c 45%,#0a1d33 100%) fixed}
 .tc-pie{color:rgba(255,255,255,.5)!important;font-size:13px!important}

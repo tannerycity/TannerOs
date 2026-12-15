@@ -718,10 +718,10 @@ body.st-sin-scroll { overflow: hidden; }
 .st-corte-punto { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #1f9d55; box-shadow: 0 0 0 4px rgba(31, 157, 85, .16); }
 /* Compra con tu cuenta (11/11/2026). */
 .st-hola { display: flex; align-items: center; gap: 12px; margin: 10px 0; padding: 12px 14px; border-radius: 16px; background: #fff; box-shadow: 0 1px 3px rgba(7, 25, 30, .08); }
-.st-hola span { display: grid; gap: 2px; } .st-hola strong { font-size: 16px; color: var(--st-ink); } .st-hola small { font-size: 13px; color: #6e6e73; }
+.st-hola span { display: grid; gap: 2px; } .st-hola strong { font-size: 16px; color: var(--st-ink); } .st-hola small { font-size: 13px; color: var(--tos-texto-suave); }
 .st-mis-tanners { display: grid; gap: 8px; margin: 4px 0 10px; }
 .st-mis-tanners button { display: grid; gap: 2px; text-align: left; min-height: 56px; padding: 10px 14px; border: 1.5px solid #e2e6e8; border-radius: 14px; background: #fff; font: inherit; cursor: pointer; }
-.st-mis-tanners button b { font-size: 15.5px; color: var(--st-ink); } .st-mis-tanners button small { font-size: 13px; color: #6e6e73; }
+.st-mis-tanners button b { font-size: 15.5px; color: var(--st-ink); } .st-mis-tanners button small { font-size: 13px; color: var(--tos-texto-suave); }
 .st-mis-tanners button.activa { border-color: var(--st-brand); background: color-mix(in srgb, var(--st-brand) 7%, #fff); box-shadow: 0 0 0 3px color-mix(in srgb, var(--st-brand) 14%, transparent); }
 .st-pers-mios { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 2px; }
 .st-pers-mios button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--st-brand) 11%, #fff); color: var(--st-brand); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
@@ -730,7 +730,7 @@ body.st-sin-scroll { overflow: hidden; }
 .st-conf-lista { list-style: none; margin: 0; padding: 4px 16px; border-radius: 18px; background: #fff; box-shadow: 0 1px 3px rgba(7, 25, 30, .08); }
 .st-conf-lista li { display: grid; gap: 3px; padding: 12px 0; border-top: 1px solid #eef1f1; }
 .st-conf-lista li:first-child { border-top: 0; }
-.st-conf-lista strong { font-size: 15.5px; color: var(--st-ink); } .st-conf-lista span { font-size: 13.5px; color: #6e6e73; }
+.st-conf-lista strong { font-size: 15.5px; color: var(--st-ink); } .st-conf-lista span { font-size: 13.5px; color: var(--tos-texto-suave); }
 .st-conf .st-cta { margin: 0; }
 .st-conf .st-cta-ya { background: color-mix(in srgb, var(--st-brand) 12%, #fff); color: var(--st-brand); }
 .st-conf-nota { display: grid; gap: 10px; } .st-conf-nota.hidden { display: none; }
@@ -742,7 +742,7 @@ body.st-sin-scroll { overflow: hidden; }
 /* Pagar al confirmar (11/11/2026). */
 .st-como-paga-opc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .st-como-paga-opc button { display: grid; gap: 2px; text-align: left; min-height: 60px; padding: 10px 12px; border: 1.5px solid #e2e6e8; border-radius: 14px; background: #fff; font: inherit; cursor: pointer; }
-.st-como-paga-opc b { font-size: 15px; color: var(--st-ink); } .st-como-paga-opc small { font-size: 12.5px; color: #6e6e73; }
+.st-como-paga-opc b { font-size: 15px; color: var(--st-ink); } .st-como-paga-opc small { font-size: 12.5px; color: var(--tos-texto-suave); }
 .st-como-paga-opc button.activa { border-color: var(--st-brand); background: color-mix(in srgb, var(--st-brand) 7%, #fff); box-shadow: 0 0 0 3px color-mix(in srgb, var(--st-brand) 14%, transparent); }
 /* QR para recoger. */
 .st-qr { display: flex; align-items: center; gap: 14px; margin: 14px 0; padding: 14px; border-radius: 20px; background: #fff; box-shadow: 0 1px 3px rgba(7, 25, 30, .08); }

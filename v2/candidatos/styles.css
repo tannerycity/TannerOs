@@ -88,7 +88,7 @@
 .cand-paso-btn{flex:1 1 auto;min-height:46px;padding:10px 14px;border-radius:12px;border:1px solid var(--tos-linea-fuerte);background:#fff;color:var(--noche);font:inherit;font-weight:800;font-size:14.5px;cursor:pointer;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
 .cand-paso-btn.principal{background:var(--tos-boton);border-color:var(--tos-boton);color:#fff}
 .cand-fecha{display:grid;gap:8px}
-.cand-fecha label{display:grid;gap:4px;font-size:12px;font-weight:800;color:#42575d}
+.cand-fecha label{display:grid;gap:4px;font-size:12px;font-weight:800;color:var(--tos-texto-medio)}
 .cand-fecha input{padding:11px 12px;border-radius:12px;border:1px solid var(--tos-linea-fuerte);font:inherit;font-size:15px}
 .cand-fecha div{display:flex;flex-wrap:wrap;gap:8px}
 .cand-mas summary{cursor:pointer;font-size:12.5px;font-weight:800;color:#8a7a4d}

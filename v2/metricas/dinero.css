@@ -1,7 +1,7 @@
 /* Gráficas del dinero (25/11/2026). Barras de un solo color contra su
    carril; el texto siempre en tinta, nunca en el color de la barra. */
 .gr-chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
-.gr-chips button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--tos-linea-fuerte);background:#fff;color:#31525c;font:inherit;font-weight:800;font-size:13px;cursor:pointer}
+.gr-chips button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--tos-linea-fuerte);background:#fff;color:var(--tos-texto-medio);font:inherit;font-weight:800;font-size:13px;cursor:pointer}
 .gr-chips button[aria-pressed="true"]{background:var(--tos-boton);border-color:var(--tos-boton);color:#fff}
 .gr-chips.chico{margin:0}
 .gr-chips.chico button{min-height:34px;padding:0 12px;font-size:12px}
@@ -16,7 +16,7 @@
 .gr-fila strong{font-size:14px;color:var(--tos-texto);white-space:nowrap;text-align:right}
 .gr-resto{font-size:12px;color:var(--tos-texto-suave);margin:4px 0 0}
 .gr-vacio{color:var(--tos-texto-suave);font-size:13px;padding:8px 0}
-.gr-tag{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:var(--tos-fondo-2);color:#31525c;font-size:12px;font-weight:700;vertical-align:middle}
+.gr-tag{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:var(--tos-fondo-2);color:var(--tos-texto-medio);font-size:12px;font-weight:700;vertical-align:middle}
 .gr-nomina td,.gr-nomina th{text-align:right}
 .gr-nomina td:first-child,.gr-nomina th:first-child{text-align:left;white-space:normal}
 .gr-nomina td.cero{color:#a8bcc0}
@@ -27,7 +27,7 @@
 .gr-prov header b{font-size:15px;min-width:0;overflow-wrap:anywhere}
 .gr-prov header strong{flex:none;white-space:nowrap}
 .gr-prov ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
-.gr-prov li{min-width:0;display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#31525c}
+.gr-prov li{min-width:0;display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--tos-texto-medio)}
 .gr-prov li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gr-prov li b{flex:none;white-space:nowrap}
 .gr-uni{display:grid;gap:12px}
@@ -99,7 +99,7 @@ body.gr-ocupado .gr-grid{opacity:.55;transition:opacity .2s ease}
 /* Semana por semana: fecha de cada pago y semanas sin pago. */
 .gr-semanas{margin:2px 0 12px;padding:12px;border-radius:14px;background:#fff}
 .gr-sem-titulo{display:block;font-size:14px;margin-bottom:6px}
-.gr-sem-aviso{margin:0 0 8px;font-size:13px;font-weight:700;color:#31525c;line-height:1.4}
+.gr-sem-aviso{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--tos-texto-medio);line-height:1.4}
 .gr-sem-aviso.falta{padding:8px 10px;border-radius:10px;background:var(--tos-peligro-suave);color:var(--tos-peligro)}
 .gr-sem-aviso.doble{padding:8px 10px;border-radius:10px;background:var(--tos-fondo-2);color:var(--tos-texto)}
 .gr-sem-lista{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:320px;overflow-y:auto}
@@ -160,7 +160,7 @@ body.gr-ocupado .gr-grid{opacity:.55;transition:opacity .2s ease}
 .gr-persona-ult{grid-column:1/-1;margin-top:-4px;font-size:12px;color:var(--tos-texto-suave)}
 .gr-avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;letter-spacing:.02em;background:var(--tos-boton);color:#fff;grid-row:span 1}
 .gr-avatar.proveedor{background:var(--tos-oro);color:var(--tos-texto)}
-.gr-avatar.otro{background:var(--tos-relleno);color:#31525c}
+.gr-avatar.otro{background:var(--tos-relleno);color:var(--tos-texto-medio)}
 .gr-avatar.grande{width:56px;height:56px;font-size:19px;flex:none}
 .gr-hoja{max-height:88dvh;overflow:auto}
 .gr-hoja-head{display:flex;align-items:center;gap:14px;margin:4px 0 14px}

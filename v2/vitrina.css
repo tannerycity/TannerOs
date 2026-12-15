@@ -51,7 +51,7 @@
    familia quiere comparar dos jerseys. */
 .fam-tallas{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
 .fam-talla{min-width:44px;min-height:44px;padding:0 11px;border-radius:11px;
-  border:1px solid var(--fam-line,var(--vit-line));background:#fff;color:#31525c;
+  border:1px solid var(--fam-line,var(--vit-line));background:#fff;color:var(--tos-texto-medio);
   font:inherit;font-weight:800;font-size:13.5px;cursor:pointer}
 .fam-talla.activa{background:var(--fam-ink,var(--vit-ink));
   border-color:var(--fam-ink,var(--vit-ink));color:#fff}
@@ -59,7 +59,7 @@
 /* Una talla única se dice, no se ofrece: tocar "Universal" es un toque que
    no informa. */
 .fam-talla-unica{display:inline-block;margin-top:8px;padding:5px 10px;border-radius:9px;
-  background:var(--tos-fondo-2);color:#4a6870;font-size:12px;font-weight:800}
+  background:var(--tos-fondo-2);color:var(--tos-texto-medio);font-size:12px;font-weight:800}
 
 /* ---- Nombre y número, sólo cuando ya hay talla ---- */
 .fam-pers{display:grid;grid-template-columns:1fr 62px;gap:6px;margin-top:8px}

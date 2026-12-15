@@ -25,7 +25,7 @@
 .vs-desglose span{padding:5px 10px;border-radius:999px;background:var(--tos-fondo-2);font-size:13.5px;font-weight:700;color:var(--tos-noche)}
 .vs-filtros{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
 .vs-seg{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:var(--tos-fondo-2)}
-.vs-seg button{min-height:38px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:#3c4e52;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.vs-seg button{min-height:38px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:var(--tos-texto-medio);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .vs-seg button[aria-pressed="true"]{background:#fff;color:var(--tos-noche);box-shadow:0 1px 3px rgba(7,25,30,.12)}
 #vsBusca{flex:1 1 220px;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--tos-fondo-2);font:inherit;font-size:15px}
 .vs-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:14px}
@@ -36,7 +36,7 @@
 .vs-ev-cab{display:flex;justify-content:space-between;gap:12px}
 .vs-ev-cab h2{margin:0;font-size:21px;color:var(--tos-noche)}
 .vs-ev-cab p{margin:2px 0 0;color:var(--tos-texto-suave);font-size:13.5px}
-.vs-cierra{width:34px;height:34px;flex:0 0 34px;border:0;border-radius:50%;background:var(--tos-fondo-2);color:#42575d;font-size:20px;cursor:pointer}
+.vs-cierra{width:34px;height:34px;flex:0 0 34px;border:0;border-radius:50%;background:var(--tos-fondo-2);color:var(--tos-texto-medio);font-size:20px;cursor:pointer}
 .vs-ev-fila{display:grid;grid-template-columns:72px 1fr;align-items:center;gap:8px}
 .vs-ev-fila span{font-weight:700;font-size:14.5px}
 .vs-ev-fila>div{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
@@ -54,14 +54,14 @@
 .vs-datos dd{margin:2px 0 0;font-weight:700;color:var(--tos-noche)}
 /* h54: acceso, evento e incidentes. */
 .vs-alerta{padding:12px 14px;border-radius:14px;background:var(--tos-aviso-suave);border-left:4px solid #c98a12;color:#5c4300;font-size:14px}
-.vs-enlace{border:0;background:none;padding:0;color:#1f5fbf;font:inherit;font-weight:800;cursor:pointer;text-decoration:underline}
+.vs-enlace{border:0;background:none;padding:0;color:var(--tos-acento-texto);font:inherit;font-weight:800;cursor:pointer;text-decoration:underline}
 .vs-pestanas{display:flex;flex-wrap:wrap;margin-bottom:12px}
 .vs-etiquetas .acc-ok{background:var(--tos-ok-suave);color:var(--tos-tinta)}
 .vs-etiquetas .acc-aviso,.vs-puerta-estado .acc-aviso{background:var(--tos-aviso-suave);color:var(--tos-aviso)}
 .vs-etiquetas .acc-falta,.vs-puerta-estado .acc-falta{background:var(--tos-peligro-suave);color:var(--tos-peligro)}
 .vs-puerta-estado .acc-ok{background:var(--tos-ok-suave);color:var(--tos-tinta)}
 .vs-puerta-estado em{font-style:normal;font-size:12.5px;font-weight:800;padding:3px 9px;border-radius:999px}
-.vs-recuerda{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--tos-fondo-2);color:#3c4e52;font-size:13.5px}
+.vs-recuerda{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--tos-fondo-2);color:var(--tos-texto-medio);font-size:13.5px}
 .vs-seg-acceso{display:flex;flex-wrap:wrap;margin-bottom:10px}
 .vs-puerta{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .vs-puerta li{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:12px 14px;border-radius:14px;background:#fff;box-shadow:0 0 0 1px rgba(7,25,30,.06);border-left:5px solid var(--tos-peligro)}
@@ -73,7 +73,7 @@
 .vs-estado-acceso{display:grid;gap:2px;padding:12px 14px;border-radius:12px;background:var(--tos-peligro-suave);color:var(--tos-peligro)}
 .vs-estado-acceso.acc-ok{background:var(--tos-ok-suave);color:var(--tos-tinta)}
 .vs-estado-acceso.acc-aviso{background:var(--tos-aviso-suave);color:var(--tos-aviso)}
-.vs-estado-acceso span{color:#3c4e52;font-size:13.5px}
+.vs-estado-acceso span{color:var(--tos-texto-medio);font-size:13.5px}
 .vs-acciones{display:grid;gap:8px}
 .vs-acciones .vs-boton{width:100%}
 .vs-boton.rojo,.vs-guarda.rojo{background:var(--tos-peligro);color:#fff}
@@ -172,19 +172,19 @@
 .vs-links{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px 8px;margin-top:auto}
 .vs-links button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 10px;border:0;border-radius:10px;background:transparent;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .vs-links svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.vs-ver{color:#1f5fbf}
-.vs-ver:hover{background:#eef6ff}
+.vs-ver{color:var(--tos-acento-texto)}
+.vs-ver:hover{background:var(--tos-acento-suave)}
 .vs-eliminar{color:var(--tos-peligro);margin-left:auto}
 .vs-eliminar:hover{background:var(--tos-peligro-suave)}
 .vs-links button:focus-visible,.vs-acc button:focus-visible{outline:3px solid var(--oro);outline-offset:2px}
 @media (max-width:420px){.vs-nombre{font-size:26px}.vs-mini dd{font-size:17px}.vs-carta-cab{grid-template-columns:72px 1fr}.vs-foto{width:72px;height:72px}}
 @media (prefers-reduced-motion:reduce){.vs-carta{transition:none}.vs-carta:hover{transform:none}}
 .vs-etiquetas{display:flex;flex-wrap:wrap;gap:4px}
-.vs-etiquetas em{font-style:normal;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--tos-fondo-2);color:#3c4e52}
+.vs-etiquetas em{font-style:normal;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--tos-fondo-2);color:var(--tos-texto-medio)}
 .vs-etiquetas .ok,.vs-etiquetas .acc-ok{background:var(--tos-ok-suave);color:var(--tos-tinta)}
 .vs-etiquetas .falta,.vs-etiquetas .acc-falta{background:var(--tos-peligro-suave);color:var(--tos-peligro)}
 .vs-etiquetas .acc-aviso{background:var(--tos-aviso-suave);color:var(--tos-aviso)}
-.vs-etiquetas .eval{background:#eef6ff;color:#1f5fbf}
+.vs-etiquetas .eval{background:var(--tos-acento-suave);color:var(--tos-acento-texto)}
 .vs-estado em{box-shadow:0 0 0 1px rgba(255,255,255,.18)}
 .vs-mini dd{font-size:18px}
 .vs-links button{white-space:nowrap}

@@ -11,7 +11,7 @@
 .thumbs-bar{height:10px;border-radius:99px;background:#ececf1;overflow:hidden;margin-bottom:12px}
 .thumbs-bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--tos-teal);transition:width .2s}
 .thumbs-message{border-radius:12px;padding:11px 13px;margin-bottom:12px;font-size:13px;font-weight:700;
-  background:#fbe7e5;color:var(--tos-peligro)}
+  background:var(--tos-peligro-suave);color:var(--tos-peligro)}
 .thumbs-message[data-type="success"]{background:var(--tos-ok-suave);color:var(--tos-ok)}
 .thumbs-page button.primary{border:0;border-radius:14px;padding:13px 18px;background:var(--tos-teal);color:#fff;
   font:inherit;font-weight:1000;cursor:pointer}
@@ -32,7 +32,7 @@
 .thumbs-batch span{font:800 10px/1 Inter,system-ui;letter-spacing:.08em;color:#6b8592}
 .thumbs-batch input{width:96px;padding:9px 10px;border:1px solid #cfe2e5;border-radius:10px;font:700 14px Inter,system-ui}
 .thumbs-huerfanos{width:100%;margin-top:10px;padding:10px;border:1px solid #cfe2e5;border-radius:10px;
-  font:500 12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#42575d;background:var(--tos-fondo-frio);resize:vertical}
+  font:500 12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--tos-texto-medio);background:var(--tos-fondo-frio);resize:vertical}
 @media(max-width:560px){.thumbs-actions{flex-direction:column;align-items:stretch}.thumbs-batch input{width:100%}}
 
 /* El aviso de permisos en la pantalla de fotos. Es de mantenimiento, pero es

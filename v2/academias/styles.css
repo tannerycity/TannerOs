@@ -23,7 +23,7 @@
 
 .staff-chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}
 .staff-chip{display:inline-flex;align-items:center;gap:6px;background:var(--tos-fondo-2);border-radius:999px;padding:6px 6px 6px 11px;font-size:12px;font-weight:800;color:var(--program-ink)}
-.staff-chip button{border:0;background:var(--tos-linea);color:#4f6469;width:19px;height:19px;border-radius:50%;font-size:12px;line-height:1;cursor:pointer}
+.staff-chip button{border:0;background:var(--tos-linea);color:var(--tos-texto-medio);width:19px;height:19px;border-radius:50%;font-size:12px;line-height:1;cursor:pointer}
 .staff-add-row{display:flex;gap:7px}
 .staff-add-row select{flex:1;border:1px solid var(--tos-linea-fuerte);background:#fff;color:var(--tos-noche);border-radius:12px;padding:10px 12px;font:inherit}
 .staff-section-gap{margin-top:18px}
@@ -62,7 +62,7 @@
 .dinero-row-amount .ok{color:var(--tos-ok)}
 .dinero-row-amount .pend{color:var(--tos-peligro)}
 .dinero-pagos{margin:9px 0 0;padding:9px 0 0 16px;border-top:1px solid var(--tos-fondo-2);display:grid;gap:4px}
-.dinero-pagos li{font-size:12px;color:#42575d;line-height:1.45}
+.dinero-pagos li{font-size:12px;color:var(--tos-texto-medio);line-height:1.45}
 .dinero-pagos b{color:var(--tos-noche)}
 .dinero-parcial{color:var(--tos-texto-tenue)}
 .dinero-sinpago{margin-top:9px;padding-top:9px;border-top:1px solid var(--tos-fondo-2);font-size:12px;color:var(--tos-texto-tenue)}
@@ -72,7 +72,7 @@
 .leave-button{border:1px solid #edcac6;background:var(--tos-peligro-suave);color:#a4352b;border-radius:10px;
   padding:7px 11px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
 .leave-button:hover{background:var(--tos-peligro-suave)}
-.leave-hint{margin:12px 0 0;padding:9px 11px;border-radius:10px;background:var(--tos-fondo-frio);color:#42575d;font-size:12px;line-height:1.45}
+.leave-hint{margin:12px 0 0;padding:9px 11px;border-radius:10px;background:var(--tos-fondo-frio);color:var(--tos-texto-medio);font-size:12px;line-height:1.45}
 /* Día suelto: se distingue de la mensualidad sin gritar. */
 .inscritos-actions{display:flex;gap:7px;flex-wrap:wrap}
 .dinero-row.dia{border-left:3px solid var(--tos-oro)}

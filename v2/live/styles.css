@@ -5,8 +5,8 @@
    Colores: sólo los que ya existen en el sistema (tope de diseno-limpio):
    azul noche y dorado del club, grises y rojo de Apple. "En vivo" siempre
    lleva palabra, nunca sólo color. */
-.live-page{--fondo:var(--tos-noche);--capa:var(--tos-boton);--capa2:#1c1c1e;--linea:rgba(255,255,255,.09);--txt:#fff;--txt2:#8e8e93;
-  --oro:var(--tos-oro);--oro2:var(--tos-oro-claro);--vivo:#ff3b30;--aviso:var(--tos-oro-claro);
+.live-page{--fondo:var(--tos-noche);--capa:var(--tos-boton);--capa2:var(--tos-texto);--linea:rgba(255,255,255,.09);--txt:#fff;--txt2:var(--tos-texto-suave);
+  --oro:var(--tos-oro);--oro2:var(--tos-oro-claro);--vivo:var(--tos-peligro);--aviso:var(--tos-oro-claro);
   --f:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,system-ui,sans-serif;
   font-family:var(--f);color:var(--txt);background:var(--fondo);border-radius:24px;padding:20px;
   display:grid;gap:22px;align-content:start;min-width:0;-webkit-font-smoothing:antialiased}
@@ -120,14 +120,14 @@ html.live-cine,html.live-cine body{overflow:hidden}
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;animation:tvSube .22s cubic-bezier(.2,.9,.3,1)}
 @media (min-width:720px){.tv-hoja-fondo{align-items:center}.tv-hoja{border-radius:22px;padding-bottom:24px}}
 @keyframes tvSube{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
-.tv-agarre{width:40px;height:5px;border-radius:3px;background:#3a3a3c;justify-self:center}
+.tv-agarre{width:40px;height:5px;border-radius:3px;background:var(--tos-texto-medio);justify-self:center}
 .tv-hoja h2{font-size:24px;font-weight:800;margin:0;letter-spacing:-.02em}
 .tv-hoja p{margin:0;color:var(--txt2);font-size:15px;line-height:1.4}
 .tv-campo{display:grid;gap:8px}
 .tv-campo>span{font-size:13px;font-weight:600;color:var(--txt2);text-transform:uppercase;letter-spacing:.06em}
 .tv-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.07)}
 .tv-seg button{border:0;border-radius:11px;min-height:42px;padding:6px 8px;background:none;color:var(--txt);font-size:15px;font-weight:600;cursor:pointer}
-.tv-seg button[aria-checked="true"]{background:#3a3a3c;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.tv-seg button[aria-checked="true"]{background:var(--tos-texto-medio);box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .tv-hoja input{font:inherit;font-size:17px;min-height:48px;padding:0 14px;border-radius:12px;border:0;background:rgba(255,255,255,.07);color:var(--txt);width:100%;box-sizing:border-box}
 .tv-hoja input::placeholder{color:var(--txt2)}
 .tv-grande{border:0;border-radius:14px;min-height:54px;font-size:17px;font-weight:700;cursor:pointer;background:var(--vivo);color:#fff;width:100%}
@@ -157,7 +157,7 @@ html.live-cine,html.live-cine body{overflow:hidden}
 .tv-fila:first-child{border-top:0}
 .tv-fila span{flex:1;min-width:0}
 .tv-fila small{color:var(--txt2);font-size:14px}
-.tv-fila em{font-style:normal;color:#3a3a3c;font-size:22px;line-height:1}
+.tv-fila em{font-style:normal;color:var(--tos-texto-medio);font-size:22px;line-height:1}
 .tv-fila.rojo{color:var(--vivo);font-weight:600}
 .tv-fila.oro{color:var(--oro2);font-weight:600}
 .tv-pie{color:var(--txt2);font-size:13px;line-height:1.45;padding:0 4px}
@@ -207,7 +207,7 @@ html.live-cine,html.live-cine body{overflow:hidden}
 .live-errores{margin:0;color:var(--vivo);font-weight:600;font-size:14px;min-height:1px}
 .live-pasos{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:15px}
 .live-pasos li{display:flex;align-items:center;gap:10px;color:var(--txt2)}
-.live-pasos li span{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 2px #3a3a3c;flex:0 0 auto}
+.live-pasos li span{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--tos-texto-medio);flex:0 0 auto}
 .live-pasos li.hecho{color:var(--txt)}
 .live-pasos li.hecho span{background:var(--oro);box-shadow:none}
 .live-code{display:block;padding:12px;border-radius:12px;background:rgba(255,255,255,.06);font-size:13px;overflow-wrap:anywhere;color:var(--txt);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}

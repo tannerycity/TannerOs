@@ -18,7 +18,7 @@
 .rx-entra .rx-sexo-barra i{width:var(--w)}
 .rx-sexo-barra i.m,.rx-leyenda i.m,.rx-carril i.m{background:var(--tos-boton)}
 .rx-sexo-barra i.f,.rx-leyenda i.f,.rx-carril i.f{background:var(--tos-oro)}
-.rx-leyenda{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;font-weight:700;color:#31525c}
+.rx-leyenda{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;font-weight:700;color:var(--tos-texto-medio)}
 .rx-leyenda.chica{font-size:12px;color:var(--tos-texto-suave)}
 .rx-leyenda span{display:inline-flex;align-items:center;gap:6px}
 .rx-leyenda i{width:10px;height:10px;border-radius:3px;display:inline-block}
@@ -65,7 +65,7 @@ button.rx-fila:hover,button.rx-fila[aria-pressed="true"]{background:var(--tos-fo
 .rx-ab-resumen{display:flex;gap:18px;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
 .rx-ab-resumen small{font-size:13px;font-weight:700;color:var(--tos-texto-suave)}
 .rx-ab-resumen .alta{color:var(--tos-boton)}.rx-ab-resumen .baja{color:var(--tos-peligro)}
-.rx-ab-resumen .neto{color:#31525c;font-size:18px;align-self:flex-end}
+.rx-ab-resumen .neto{color:var(--tos-texto-medio);font-size:18px;align-self:flex-end}
 .rx-ab-cuando{margin:0;font-size:13px;font-weight:800;color:var(--tos-texto-suave)}
 .rx-ab-antes{margin:-4px 0 0;font-size:13px;color:var(--tos-texto-suave)}
 .rx-ab{display:flex;gap:4px;height:150px}

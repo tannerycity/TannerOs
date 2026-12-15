@@ -6,7 +6,7 @@
 .st-btn{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--tos-boton);color:#fff;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
 .st-btn.grande{width:100%;min-height:52px;font-size:16px}
 .st-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--tos-fondo-2);margin-bottom:12px}
-.st-seg button{min-height:40px;border:0;border-radius:10px;background:transparent;font:inherit;font-weight:700;font-size:15px;color:#3c4e52;cursor:pointer}
+.st-seg button{min-height:40px;border:0;border-radius:10px;background:transparent;font:inherit;font-weight:700;font-size:15px;color:var(--tos-texto-medio);cursor:pointer}
 .st-seg button.activo{background:#fff;color:var(--tos-noche);box-shadow:0 1px 3px rgba(7,25,30,.12)}
 .st-avisos{display:grid;gap:8px;margin-bottom:12px}
 .st-aviso{margin:0;padding:10px 14px;border-radius:12px;background:var(--tos-aviso-suave);color:#6b4e08;font-size:14px;font-weight:600}
@@ -54,10 +54,10 @@
 .st-dato{display:grid;gap:4px;margin:10px 0;font-size:14px}
 .st-dato b{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--tos-texto-suave)}
 .st-form{display:grid;gap:12px}
-.st-form label,.st-campo{display:grid;gap:6px;font-size:13px;font-weight:700;color:#4a6870}
+.st-form label,.st-campo{display:grid;gap:6px;font-size:13px;font-weight:700;color:var(--tos-texto-medio)}
 .st-form input,.st-form select{min-height:44px;border:1px solid var(--tos-linea-fuerte);border-radius:12px;padding:0 12px;font:inherit;font-size:15px;color:var(--tos-noche);background:#fff}
 .st-chips{display:flex;flex-wrap:wrap;gap:6px}
-.st-chip{min-height:38px;padding:0 14px;border:1px solid var(--tos-linea-fuerte);border-radius:999px;background:#fff;font:inherit;font-weight:700;font-size:14px;color:#3c4e52;cursor:pointer}
+.st-chip{min-height:38px;padding:0 14px;border:1px solid var(--tos-linea-fuerte);border-radius:999px;background:#fff;font:inherit;font-weight:700;font-size:14px;color:var(--tos-texto-medio);cursor:pointer}
 .st-chip.activo{background:var(--tos-noche);border-color:var(--tos-noche);color:#fff}
 .st-vence{max-width:200px}
 .st-check{display:flex!important;align-items:center;gap:10px;font-weight:600!important}

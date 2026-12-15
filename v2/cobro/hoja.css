@@ -188,3 +188,9 @@
 .cobro-recibo-pdf .cobro-wa{grid-column:1/-1;min-height:50px;border:0;font:inherit;font-weight:800;color:#fff;cursor:pointer}
 .cobro-recibo-msg{margin:0;min-height:18px;font-size:13px;color:#4f6469}
 .cobro-recibo-btn{width:100%;min-height:46px;border:1px solid #d6dfdd;border-radius:14px;background:#fff;font:inherit;font-size:15px;font-weight:700;color:#0b2a33;cursor:pointer}
+/* Cobro por familia (h128): hermanos juntos, cada uno se quita con un toque */
+.cobro-familia{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px;padding:10px 12px;border-radius:14px;background:#f7f9f8;border:1px solid #dfe7e5}
+.cobro-familia>span{flex-basis:100%;font-size:13px;font-weight:800;color:#0b2a33}
+.cobro-familia-chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 12px;border-radius:999px;border:1px solid #dfe7e5;background:#fff;font:inherit;font-size:13px;font-weight:700;color:#0b2a33}
+button.cobro-familia-chip{cursor:pointer}
+.cobro-familia-chip i{font-style:normal;color:#8a969b}

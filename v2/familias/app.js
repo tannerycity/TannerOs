@@ -63,7 +63,7 @@ const VUELTA_PAGO=(()=>{const q=new URLSearchParams(location.search),e=q.get('es
 const VUELTA_INTENTO=new URLSearchParams(location.search).get('i')||'';
 const IR_A=(()=>{const v=new URLSearchParams(location.search).get('ir');return ['pagar','firmar','fotos','docs','avisos'].includes(v)?v:'';})();
 const TAB_INICIAL=IR_A?'inicio':VUELTA_PAGO?'cuenta':['inicio','cuenta','progreso','tienda','club'].includes(TAB_PEDIDA)?TAB_PEDIDA:['calendario','gafete','guia','adn'].includes(TAB_PEDIDA)?'club':'inicio';
-const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:['gafete','guia','adn'].includes(TAB_PEDIDA)?TAB_PEDIDA:'calendario',expediente:{},cuentaSub:'pagos',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},enLinea:{},semanas:{},progress:{},paperwork:{},scholarships:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},uniformes:{},uniOp:{},recompra:null};
+const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:['gafete','guia','adn'].includes(TAB_PEDIDA)?TAB_PEDIDA:'calendario',expediente:{},cuentaSub:'pagos',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},enLinea:{},familia:undefined,semanas:{},progress:{},paperwork:{},scholarships:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},uniformes:{},uniOp:{},recompra:null};
 
 function show(id){['loginView','passwordView','inviteView','appView'].forEach(v=>$(v)?.classList.toggle('hidden',v!==id));}
 function msg(id,text='',type='error'){
@@ -317,7 +317,8 @@ function cableaComoPagar(p,root=document){
     // Sin casillas, o con todas marcadas, es "todo" (y descuenta el saldo a favor).
     const sel='elegidos' in b.dataset?elegidos():[];
     if('elegidos' in b.dataset&&!sel.length)return;
-    const chargeIds=sel.length&&sel.length<casillas.length?sel.map(c=>c.dataset.cargo):null;
+    const chargeIds='familia' in b.dataset?(familiaConSaldo()?.cargos||[]).map(c=>c.chargeId)
+      :sel.length&&sel.length<casillas.length?sel.map(c=>c.dataset.cargo):null;
     root.querySelectorAll('[data-pagar-linea]').forEach(x=>{x.disabled=true;});
     b.textContent='Abriendo Mercado Pago…';
     try{
@@ -346,6 +347,49 @@ function cableaComoPagar(p,root=document){
     catch(_){b.textContent='Mantén presionado para copiar';}
     setTimeout(()=>{b.textContent='Copiar';},2200);
   }));
+}
+
+/* Cobro por familia (h128, 15/12/2026, Mich: "que no se divida el cobro"):
+   los hermanos Tanner pagan juntos. Un total, desglosado por concepto y mes
+   (con los nombres), y un solo botón que paga todo en un movimiento. */
+async function cargaFamilia(){
+  if(state.familia!==undefined)return state.familia;
+  const p=(state.home?.players||[])[0];
+  if(!p||(state.home?.players||[]).length<2){state.familia=null;return null;}
+  try{state.familia=await rpc('v2_portal_family_online_payment',{player_id:p.id})||null;}
+  catch(_){state.familia=null;}
+  return state.familia;
+}
+// Sólo cuando deben 2 o más hijos: si debe uno, se ve como siempre.
+function familiaConSaldo(){
+  const f=state.familia;
+  if(!f?.cargos?.length)return null;
+  const hijos=new Set(f.cargos.map(c=>String(c.playerId)));
+  if(hijos.size<2)return null;
+  const total=f.cargos.reduce((a,c)=>a+Number(c.amount||0),0);
+  return {...f,pagar:Math.round(total*100)/100};
+}
+const listaNombres=n=>n.length<2?(n[0]||''):`${n.slice(0,-1).join(', ')} y ${n[n.length-1]}`;
+function desgloseFamilia(cargos){
+  const grupos=new Map();
+  cargos.forEach(c=>{
+    const k=c.label||'Otro';
+    const g=grupos.get(k)||{label:k,monto:0,nombres:[]};
+    g.monto+=Number(c.amount||0);
+    const n=String(c.playerName||'').split(/\s+/)[0];
+    if(n&&!g.nombres.includes(n))g.nombres.push(n);
+    grupos.set(k,g);
+  });
+  return [...grupos.values()];
+}
+function familiaBlock(f){
+  const filas=desgloseFamilia(f.cargos).map(g=>`<li><span>${esc(g.label)}<small>${esc(listaNombres(g.nombres))}</small></span><b>${money.format(g.monto)}</b></li>`).join('');
+  const nombres=listaNombres((f.hijos||[]).map(h=>String(h.nombre||'').split(/\s+/)[0]));
+  const boton=f.enabled?`<button type="button" class="fam-btn-pagar" data-pagar-linea="" data-familia>Pagar ${money.format(f.pagar)}</button>
+    <small class="fam-pagar-nota">Un solo pago por ${esc(nombres)} · Tarjeta, OXXO o meses sin intereses</small>`:'';
+  return `<section class="fam-balance fam-familia" id="famSaldo" data-state="due"><div class="fam-balance-top"><span>Saldo de la familia</span></div>
+    <strong>${money.format(f.pagar)}</strong><small>${esc(nombres)} pagan juntos</small>
+    <ul class="fam-familia-lista">${filas}</ul>${boton}</section>`;
 }
 
 function balanceBlock(st,info){
@@ -647,6 +691,8 @@ async function renderCuenta(){
   if(!(p.id in state.expediente)){
     try{state.expediente[p.id]=await rpc('v2_portal_expediente',{player_id:p.id})||null;}catch(_){state.expediente[p.id]=null;}
   }
+  await cargaFamilia();
+  const fam=familiaConSaldo();
   const st=state.statements[p.id],pw=state.paperwork[p.id],linea=state.enLinea[p.id];
   const saldo=Number(st.summary?.balance||0);
   // Rediseño 12/2026: Cuenta eran 14 tarjetas en una sola tira. Ahora son
@@ -665,10 +711,10 @@ async function renderCuenta(){
   if(sub==='movimientos')cuerpo=ledgerBlock(st)||'<div class="fam-empty">Todavía no hay movimientos en tu cuenta.</div>';
   else if(sub==='becas')cuerpo=benefitBlock(pw,state.scholarships[p.id],p);
   else if(sub==='tramites')cuerpo=`${lanzaMisionBlock(p)}${docsBlock(st)}${imagenBlock(pw,p)}${consentsBlock(pw)}${accesoBlock()}`;
-  else cuerpo=`${balanceBlock(st,linea)}${acuerdoBlock(state.acuerdos[p.id])}${saldo>0.004||pedidosPorPagar?comoPagarBlock(p,saldo,linea):''}${monthsBlock(st)}${puntualidadBlock(state.puntualidad[p.id])}`;
+  else cuerpo=`${fam?familiaBlock(fam):balanceBlock(st,linea)}${acuerdoBlock(state.acuerdos[p.id])}${saldo>0.004||pedidosPorPagar?comoPagarBlock(p,saldo,linea):''}${monthsBlock(st)}${puntualidadBlock(state.puntualidad[p.id])}`;
   $('famBody').innerHTML=seg+cuerpo;
   $('famBody').querySelector('[data-jugar-tanner]')?.addEventListener('click',()=>abreMisiones(misionesDe([p],{[p.id]:st},{[p.id]:pw})));
-  $('famBody').querySelectorAll('[data-cuenta]').forEach(b=>b.addEventListener('click',()=>{state.cuentaSub=b.dataset.cuenta;renderCuenta();}));
+  $('famBody').querySelectorAll('[data-cuenta]').forEach(b=>b.addEventListener('click',()=>{state.cuentaSub=b.dataset.cuenta;paint();}));
   $('famBody').querySelector('[data-ir-pagar]')?.addEventListener('click',e=>{e.preventDefault();document.getElementById('famComoPagar')?.scrollIntoView({behavior:'smooth',block:'start'});});
   cableaTramites(p);cableaAcceso();cableaComoPagar(p);cableaAcuerdo(p);
 }
@@ -837,7 +883,7 @@ async function renderCalendario(){
       <div class="fam-cal-grid">${celdas}</div>
       <label class="fam-cal-filtro"><input type="checkbox" data-cumples ${conCumples?'checked':''}><span class="fam-cal-switch" aria-hidden="true"></span><span>Cumpleaños Tanner</span></label>
     </section>
-    <section class="fam-card fam-cal-agenda"><div class="fam-card-head"><h2>${esc(titulo.charAt(0).toUpperCase()+titulo.slice(1))}</h2>${state.calDia!==hoyK&&hoyK.startsWith(llave)?'<button type="button" class="fam-link" data-cal-hoy>Hoy</button>':''}</div>
+    <section class="fam-card fam-cal-agenda"><div class="fam-card-head"><h2>${esc(titulo.charAt(0).toUpperCase()+titulo.slice(1))}</h2>${state.calDia!==hoyK&&hoyK.startsWith(llave)?'<button type="button" class="fam-link" data-cal-hoy>Volver a hoy</button>':''}</div>
       ${delDia.length?delDia.map(tarjeta).join(''):'<p class="fam-muted" style="margin:0;font-size:13px">Nada este día.</p>'}</section>`;
   const body=$('famBody');
   body.querySelectorAll('[data-dia]').forEach(b=>b.addEventListener('click',()=>{state.calDia=b.dataset.dia;renderClub();}));
@@ -1299,10 +1345,35 @@ async function renderTabs(){
     state.playerId=b.dataset.player;renderTabs();paint();
   }));
 }
+/* Atrás en toda la app (15/12/2026, Mich: "el botón de atrás es
+   importante"). Cada cambio de pantalla queda en el historial del navegador:
+   el botón Atrás de arriba, el gesto del celular y el botón del navegador
+   regresan a la pantalla anterior, no fuera del portal. */
+const pantalla=()=>({tab:state.tab,clubSub:state.clubSub,cuentaSub:state.cuentaSub});
+const llavePantalla=x=>`${x.tab}|${x.tab==='club'?x.clubSub:x.tab==='cuenta'?x.cuentaSub:''}`;
+let pilaAtras=0,regresando=false,ultimaPantalla='';
+function marcaPantalla(){
+  const k=llavePantalla(pantalla());
+  if(!ultimaPantalla){history.replaceState({fam:pantalla()},'');}
+  else if(k!==ultimaPantalla&&!regresando){history.pushState({fam:pantalla()},'');pilaAtras++;}
+  ultimaPantalla=k;regresando=false;
+  $('famAtras')?.classList.toggle('hidden',state.tab==='inicio'&&!pilaAtras);
+}
+window.addEventListener('popstate',e=>{
+  const x=e.state?.fam;if(!x)return;
+  pilaAtras=Math.max(0,pilaAtras-1);regresando=true;
+  Object.assign(state,x);window.scrollTo(0,0);paint();
+});
+$('famAtras')?.addEventListener('click',()=>{
+  if(pilaAtras>0)history.back();else{state.tab='inicio';window.scrollTo(0,0);paint();}
+});
+// Escuela de Papás y ADN Tanner son una sola sección abajo.
+const subDeBarra=s=>s==='adn'?'guia':s;
 function paint(){
   const tabs=$('playerTabs');if(tabs)tabs.classList.toggle('hidden',(state.home?.players||[]).length<2||['inicio','club'].includes(state.tab));
   document.querySelectorAll('.fam-nav-item').forEach(b=>
-    b.setAttribute('aria-current',b.dataset.tab===state.tab?'page':'false'));
+    b.setAttribute('aria-current',b.dataset.tab===state.tab&&(!b.dataset.sub||b.dataset.sub===subDeBarra(state.clubSub))?'page':'false'));
+  marcaPantalla();
   document.getElementById('famCart')?.remove();
   if(state.tab==='inicio')return renderInicio();
   if(state.tab==='club')return renderClub();
@@ -1358,7 +1429,8 @@ async function renderInicio(){
     ...players.map(cargaSemana),
     ...players.map(p=>(p.id in state.progress)?null:rpc('v2_portal_progress',{player_id:p.id}).then(r=>{state.progress[p.id]=r||{};}).catch(()=>{})),
     // Pagar con tarjeta (h112): si falla, queda la transferencia.
-    ...players.map(p=>(p.id in state.enLinea)?null:rpc('v2_portal_online_payment',{player_id:p.id}).then(r=>{state.enLinea[p.id]=r;}).catch(()=>{state.enLinea[p.id]=null;}))
+    ...players.map(p=>(p.id in state.enLinea)?null:rpc('v2_portal_online_payment',{player_id:p.id}).then(r=>{state.enLinea[p.id]=r;}).catch(()=>{state.enLinea[p.id]=null;})),
+    cargaFamilia()
   ]);
   if(state.tab!=='inicio')return;
   state.inicioListo=true;
@@ -1391,6 +1463,7 @@ async function renderInicio(){
     <div id="famLive"></div>
     ${prox?`<section class="fam-card fam-prox"><div class="fam-card-head"><h2>Lo próximo</h2><button type="button" class="fam-link" data-ir-club>Ver calendario</button></div>
       <div class="fam-prox-ev"><span class="fam-prox-cuando">${esc(cuandoEs(prox.starts_at))}</span><strong>${esc(prox.title||'Entrenamiento')}</strong><small>${esc([prox.location,prox.category].filter(Boolean).join(' · '))}</small></div></section>`:''}
+    <button type="button" class="fam-card fam-atajo" data-ir-tienda><span class="fam-nav-ico" data-i="bag" aria-hidden="true"></span><span><strong>Tienda Tanner</strong><small>Uniformes, jerseys y más</small></span><i aria-hidden="true">›</i></button>
     ${j12Hecho()?'':j12Block(true)}
     ${valorSemanaBlock()}
     <section class="fam-card fam-avisos" id="famAvisos"><div class="fam-card-head"><h2>Avisos del club</h2><span>${avisosSinLeer(avisos)?`${avisosSinLeer(avisos)} nuevo${avisosSinLeer(avisos)===1?'':'s'}`:''}</span></div>${avisosHtml}</section>
@@ -1401,6 +1474,7 @@ async function renderInicio(){
   body.querySelectorAll('[data-hijo],[data-ficha]').forEach(b=>b.addEventListener('click',()=>irA('progreso',null,b.dataset.hijo||b.dataset.ficha)));
   body.querySelectorAll('[data-pagar-pedido]').forEach(b=>b.addEventListener('click',()=>irA('cuenta',null,b.dataset.pagarPedido)));
   body.querySelector('[data-ir-club]')?.addEventListener('click',()=>{state.clubSub='calendario';irA('club');});
+  body.querySelector('[data-ir-tienda]')?.addEventListener('click',()=>irA('tienda'));
   cableaAdn(body);
   body.querySelector('[data-ver-avisos]')?.addEventListener('click',()=>{state.verTodosAvisos=true;renderInicio();});
   cableaComoPagar();
@@ -1433,7 +1507,11 @@ function pendientesEnUnToque(pend,players,ICO){
     const total=pagos.reduce((a,x)=>a+Number(x.monto||0),0);
     const hijos=pagos.map(x=>porId.get(String(x.player))).filter(Boolean);
     const cabeza=pagos.length===1?pagos[0]:{tipo:'pago',titulo:'Saldo de la familia',monto:total};
-    const desglose=pagos.length>1?`<small>${pagos.map(x=>`${esc(primerNombre(porId.get(String(x.player))))} ${money.format(x.monto)}`).join(' · ')}</small>`:'';
+    // Hermanos: se desglosa por concepto ("Mensualidad dic · Agustín y María"),
+    // nunca "uno paga tanto y otro tanto".
+    const fam=pagos.length>1?familiaConSaldo():null;
+    const desglose=fam?`<small>${desgloseFamilia(fam.cargos).map(g=>`${esc(g.label)} ${money.format(g.monto)}`).join(' · ')}</small>`
+      :pagos.length>1?`<small>${esc(listaNombres(hijos.map(primerNombre)))} pagan juntos</small>`:'';
     // Un lugar para pagar (10/12/2026, Mich: "un lugar solamente para tener
     // el botón de pagar"): aquí sólo se avisa cuánto es y un botón lleva a
     // Cuenta › Pagos, donde están todas las formas de pagar.
@@ -2008,12 +2086,12 @@ async function pintaPush(){
 async function renderClub(){
   if(state.clubSub==='gafete')await renderGafete(); else if(state.clubSub==='guia')renderGuia(); else if(state.clubSub==='adn')renderAdn(); else await renderCalendario();
   if(state.tab!=='club')return;
-  $('famBody').insertAdjacentHTML('afterbegin',`<div class="fam-seg fam-seg-4" role="tablist" aria-label="Club">
-    <button type="button" role="tab" data-club="calendario" aria-selected="${state.clubSub==='calendario'}">Calendario</button>
-    <button type="button" role="tab" data-club="adn" aria-selected="${state.clubSub==='adn'}">ADN Tanner</button>
-    <button type="button" role="tab" data-club="guia" aria-selected="${state.clubSub==='guia'}">Guía</button>
-    <button type="button" role="tab" data-club="gafete" aria-selected="${state.clubSub==='gafete'}">Parking</button></div>`);
-  $('famBody').querySelectorAll('[data-club]').forEach(b=>b.addEventListener('click',()=>{state.clubSub=b.dataset.club;renderClub();}));
+  // Calendario y Parking ya están abajo; Escuela junta la guía y el ADN.
+  if(!['guia','adn'].includes(state.clubSub))return;
+  $('famBody').insertAdjacentHTML('afterbegin',`<h1 class="fam-escuela-tit">Escuela de Papás Tanner</h1><div class="fam-seg" role="tablist" aria-label="Escuela de Papás Tanner">
+    <button type="button" role="tab" data-club="guia" aria-selected="${state.clubSub==='guia'}">Guía para papás</button>
+    <button type="button" role="tab" data-club="adn" aria-selected="${state.clubSub==='adn'}">ADN Tanner</button></div>`);
+  $('famBody').querySelectorAll('[data-club]').forEach(b=>b.addEventListener('click',()=>{state.clubSub=b.dataset.club;window.scrollTo(0,0);paint();}));
 }
 
 /* Sólo se cierra la sesión cuando el servidor dice que esta cuenta no es de
@@ -2045,7 +2123,7 @@ async function avisaVueltaDePago(){
   }[real]||{title:'Pago en proceso',message:'En cuanto Mercado Pago lo acredite se registra solo.'};
   await tosAlert({kicker:'PAGO',...m});
   // El saldo ya cambió: se vuelve a pedir y se repinta.
-  if(real==='ok'||real==='revision'){state.statements={};state.enLinea={};paint();}
+  if(real==='ok'||real==='revision'){state.statements={};state.enLinea={};state.familia=undefined;paint();}
 }
 
 async function boot(){
@@ -2231,7 +2309,7 @@ $('loginForm')?.addEventListener('submit',handleLogin);
 $('passwordForm')?.addEventListener('submit',handlePassword);
 $('signOut')?.addEventListener('click',async()=>{await clearPhotoCache();await supabase.auth.signOut();location.reload();});
 document.querySelectorAll('.fam-nav-item').forEach(b=>b.addEventListener('click',()=>{
-  state.tab=b.dataset.tab;paint();
+  state.tab=b.dataset.tab;if(b.dataset.sub)state.clubSub=b.dataset.sub;window.scrollTo(0,0);paint();
 }));
 await boot();
 

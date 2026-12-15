@@ -112,6 +112,8 @@ async function abre(canCollect, ruta = '/v2/tanner/?id=p1', ancho = 390, usuario
         window.__llamadas.push({ n, params });
         if (n==='v2_collect_ticket' && window.__fallaCobro>0) { window.__fallaCobro--; return { data:null, error:{ message:'Failed to fetch' } }; }
         if (n==='v2_player_collection') return { data: params.player_id === 'p2' ? hermana : cobro, error:null };
+        // h128: la hermana que debe entra sola al cobro; sólo el primer caso la pone a deber.
+        if (n==='v2_player_family') return { data: R[n].map(h => ({ ...h, balance: window.__hermanaDebe ? h.balance : 0 })), error:null };
         return { data:R[n] ?? null, error:null };
       },
       from:()=>({ select(){return this;}, eq(){return this;}, order(){return this;}, limit(){return Promise.resolve({data:[],error:null});}, then(r){return Promise.resolve({data:[],error:null}).then(r);} }),
@@ -147,8 +149,16 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
   revisa('[contacto] WhatsApp y Llamar con un toque', await p.getAttribute('.tan-contacto [data-kind="wa"]', 'href') === 'https://wa.me/524771234567' && await p.getAttribute('.tan-contacto a[href^="tel:"]', 'href') === 'tel:+524771234567');
   revisa('[cuenta] el pago cobrado junto con otros lleva su folio', /Folio C-0007 \(2 partes\)/.test(await texto(p, '.tan-ledger')));
 
+  await p.evaluate(() => { window.__hermanaDebe = true; });
   await p.click('.tan-balance [data-cobrar]');
   await p.waitForSelector(hoja, { timeout:5000 });
+  // Cobro por familia (h128, 15/12/2026): la hermana que debe entra sola.
+  await p.waitForSelector('[data-linea="c:h-oct"]', { timeout:5000 }).catch(() => {});
+  revisa('[familia] la hermana que debe entra sola al cobro', !!(await p.$('[data-linea="c:h-oct"]')) && /Cobro de la familia/.test(await texto(p, '.cobro-familia')));
+  revisa('[familia] se ve el total de los dos: $1,500.00', /\$1,500\.00/.test(await texto(p, '#cobroTotal')), await texto(p, '#cobroTotal'));
+  await p.waitForTimeout(300); await foto(p, 'cobro-hoja-familia');
+  await p.click('[data-sin-hermano="p2"]');
+  revisa('[familia] un toque la quita del cobro', !(await p.$('[data-linea="c:h-oct"]')) && !(await p.$('.cobro-familia')));
   await p.waitForTimeout(300); await foto(p, 'cobro-hoja-arriba');
   const elegidos = await lineas(p);
   revisa('[hoja] propone todo lo que debe', JSON.stringify(elegidos) === JSON.stringify(['c:c-ago','c:c-oct','c:c-rec']), JSON.stringify(elegidos));

@@ -344,7 +344,10 @@ await pagina.route(/\/tienda(\?.*)?$/, r => r.fulfill({ status: 200, contentType
    los 2 jerseys, las tallas de su último pedido, nombre y número) y un
    semáforo de 2 jerseys. Lo que no sabemos se pregunta UNA vez. */
 await pagina.evaluate(() => localStorage.setItem('tiendaCarrito:1850TC1850', JSON.stringify({ v:1, at:Date.now(), lineas:{ 'ya|estaba':{ kind:'product', productId:'prod-calcetas', cantidad:1, precioUnitario:200, total:200 } } })));
-await pagina.click('[data-tab="tienda"]');
+// Reacomodo 15/12/2026: la Tienda dejó la barra; queda a un toque en Inicio.
+await pagina.click('.fam-nav-item[data-tab="inicio"]');
+await pagina.waitForSelector('[data-ir-tienda]', { timeout: 6000 });
+await pagina.click('[data-ir-tienda]');
 await pagina.waitForSelector('.fam-uni', { timeout: 6000 });
 const uniTxt = (await pagina.textContent('.fam-uni')).replace(/\s+/g, ' ');
 revisa('[uniforme] la tarjeta del uniforme va primero', await pagina.$eval('#famBody', b => b.firstElementChild?.classList.contains('fam-uni')));
@@ -403,7 +406,7 @@ await pagina.screenshot({ path: path.join(RAIZ, 'docs/evidencias/familias-asiste
 await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=tienda', { waitUntil: 'networkidle' });
 await pagina.waitForSelector('#appView:not(.hidden)', { timeout: 8000 });
 revisa('?tab=tienda abre el portal en la Tienda',
-  await pagina.getAttribute('.fam-nav-item[data-tab="tienda"]', 'aria-current') === 'page');
+  !!(await pagina.waitForSelector('.fam-vitrina', { timeout: 6000 }).catch(() => null)));
 // Una sola tienda (09/12/2026): arriba la vitrina y UNA puerta a la tienda
 // oficial; ya no está la tarjeta "Tienda del club" repetida.
 await pagina.waitForSelector('.fam-vitrina', { timeout: 6000 });
@@ -433,10 +436,9 @@ revisa('Inicio dice en qué paso va el pedido', /¡Ya llegó! Pasa por él/.test
 revisa('y marca el paso actual', await pagina.textContent('.fam-pasos [aria-current="step"] em').catch(() => '') === 'Listo');
 if (process.env.SHOTS) await (await pagina.$('.fam-pedidos')).screenshot({ path: `${process.env.SHOTS}/mi-pedido.png` });
 await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=gafete', { waitUntil: 'networkidle' });
-await pagina.waitForSelector('.fam-seg', { timeout: 8000 }).catch(() => {});
-revisa('la liga vieja ?tab=gafete abre Club en Estacionamiento',
-  await pagina.getAttribute('.fam-nav-item[data-tab="club"]', 'aria-current') === 'page'
-  && await pagina.getAttribute('[data-club="gafete"]', 'aria-selected') === 'true');
+await pagina.waitForSelector('.fam-nav-item[data-sub="gafete"][aria-current="page"]', { timeout: 8000 }).catch(() => {});
+revisa('la liga vieja ?tab=gafete abre Parking, marcado en la barra',
+  await pagina.getAttribute('.fam-nav-item[data-sub="gafete"]', 'aria-current') === 'page');
 
 // h90 · D (12/11/2026): sin Reto publicado, la familia ve el objetivo del Formador.
 await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=progreso&semana=objetivo', { waitUntil: 'networkidle' });

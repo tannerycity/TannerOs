@@ -53,7 +53,15 @@ async function abre(ruta, opts = {}) {
       v2_public_family_invite: () => opts.usada ? { valid: false, reason: 'used' } : { valid: true, purpose: 'invite', primerNombre: 'Adriana Elizabeth Sánchez Alvarado', club: 'Tannery City FC', usuario: '4773979631', hijos: [{ primerNombre: 'Adrian Mateo', categoria: 'T6' }, { primerNombre: 'Jorge Alfonso', categoria: 'T10' }] },
       v2_public_family_login: prm => ({ login: prm.contrasena === 'Buena-1850' ? '4773979631@familias.tanneros.invalid' : null }),
       v2_save_my_contact_email: prm => ({ ok: true, email: prm.email }),
-      v2_portal_home: () => { if (opts.caido && !window.__reintento) throw new Error('Failed to fetch'); return { guardian: { name: 'Adriana Elizabeth Sánchez', phone: '+524773979631', email: null }, organization: { name: 'Tannery City FC', whatsapp: '524792651338', transfer: { bank: 'Banregio / Hey Banco', clabe: '167210000079567650', holder: 'Proyecto Leyenda SA de CV' } }, players: [{ id: 'p1', first_name: 'Jorge Alfonso', last_name: 'Sánchez', category: 'T10', jersey_number: '9', ...(opts.debe ? { photo_bucket: 'tanneros-private', photo_thumb_path: 'organizations/o/players/p1/t.webp', photo_path: 'organizations/o/players/p1/p.webp' } : {}) }] }; },
+      v2_portal_home: () => { if (opts.caido && !window.__reintento) throw new Error('Failed to fetch'); return { guardian: { name: 'Adriana Elizabeth Sánchez', phone: '+524773979631', email: null }, organization: { name: 'Tannery City FC', whatsapp: '524792651338', transfer: { bank: 'Banregio / Hey Banco', clabe: '167210000079567650', holder: 'Proyecto Leyenda SA de CV' } }, players: [{ id: 'p1', first_name: 'Jorge Alfonso', last_name: 'Sánchez', category: 'T10', jersey_number: '9', ...(opts.debe ? { photo_bucket: 'tanneros-private', photo_thumb_path: 'organizations/o/players/p1/t.webp', photo_path: 'organizations/o/players/p1/p.webp' } : {}) }, ...(opts.hermanos ? [{ id: 'p2', first_name: 'Ana Sofía', last_name: 'Sánchez', category: 'T6' }] : [])] }; },
+      // h128: lo que debe toda la familia, con el niño y el mes de cada concepto.
+      v2_portal_family_online_payment: () => ({ enabled: true, total: 2500, credito: 0, hijos: [{ id: 'p2', nombre: 'Ana Sofía' }, { id: 'p1', nombre: 'Jorge Alfonso' }], cargos: [
+        { chargeId: 'f1', playerId: 'p2', playerName: 'Ana Sofía', period: '2026-11-01', label: 'Mensualidad nov', amount: 400 },
+        { chargeId: 'f2', playerId: 'p1', playerName: 'Jorge Alfonso', period: '2026-12-01', label: 'Mensualidad dic', amount: 750 },
+        { chargeId: 'f3', playerId: 'p2', playerName: 'Ana Sofía', period: '2026-12-01', label: 'Mensualidad dic', amount: 750 },
+        { chargeId: 'f4', playerId: 'p1', playerName: 'Jorge Alfonso', period: '2026-12-01', label: 'Recargo dic', amount: 100 },
+        { chargeId: 'f5', playerId: 'p2', playerName: 'Ana Sofía', period: '2026-12-01', label: 'Recargo dic', amount: 100 },
+        { chargeId: 'f6', playerId: 'p1', playerName: 'Jorge Alfonso', period: null, label: 'Inscripción', amount: 400 }] }),
       v2_portal_statement: () => ({ summary: { balance: opts.debe ? 1250 : 0 }, ledger: [], documents: [] }),
       v2_portal_paperwork: () => opts.debe ? { image_consent: { status: sessionStorage.getItem('__fotos') || 'sin_preguntar' }, consents: [{ code: 'reglamento', title: 'Reglamento del club', body: 'Texto', required: true, accepted_at: sessionStorage.getItem('__firmado') },
         ...(opts.juntos ? [{ code: 'codigo_jugador', title: 'Código del Jugador Tanner', body: 'Para la familia.\n\nVersión para el niño (60 segundos): «Soy Tanner. Me gusta jugar y ser equipo.»\n\nFÚTBOL CURTIDO', required: true, accepted_at: sessionStorage.getItem('__juntos') }] : [])] } : {},
@@ -265,12 +273,22 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   await p.click('[data-copiar-clabe]');
   revisa('[pagar] "Copiar" copia la CLABE sin espacios', await p.evaluate(() => window.__copiado) === '167210000079567650' && /Copiada/.test(await p.textContent('[data-copiar-clabe]')));
   revisa('[pagar] cabe a 390px', await cabe(p));
-  await p.click('.fam-nav-item[data-tab="club"]');
-  await p.waitForSelector('.fam-seg', { timeout: 4000 });
+  /* Reacomodo 15/12/2026: Calendario, Parking y Escuela en la barra de abajo. */
+  revisa('[barra] 6 secciones: Inicio, Mi Tanner, Calendario, Parking, Escuela y Cuenta',
+    JSON.stringify(await p.$$eval('.fam-nav-item', x => x.map(b => b.textContent.replace(/\d+/g, '').trim()))) === '["Inicio","Mi Tanner","Calendario","Parking","Escuela","Cuenta"]');
+  await p.click('.fam-nav-item[data-sub="calendario"]');
+  await p.waitForSelector('.fam-cal-grid', { timeout: 4000 });
   revisa('[club] el calendario trae el entrenamiento', /Entrenamiento T10/.test(await p.textContent('#famBody')));
-  await p.click('[data-club="gafete"]');
+  await p.click('.fam-nav-item[data-sub="gafete"]');
   await p.waitForSelector('#famPedirGafete', { timeout: 4000 }).catch(() => {});
-  revisa('[club] Estacionamiento en la misma pestaña', await p.isVisible('#famPedirGafete') && await p.getAttribute('[data-club="gafete"]', 'aria-selected') === 'true');
+  revisa('[club] Parking directo desde la barra', await p.isVisible('#famPedirGafete') && await p.getAttribute('.fam-nav-item[data-sub="gafete"]', 'aria-current') === 'page');
+  revisa('[atrás] se ve el botón Atrás fuera de Inicio', await p.isVisible('#famAtras'));
+  await p.click('#famAtras');
+  await p.waitForSelector('.fam-cal-grid', { timeout: 4000 }).catch(() => {});
+  revisa('[atrás] Atrás regresa a la pantalla anterior (Calendario)', await p.getAttribute('.fam-nav-item[data-sub="calendario"]', 'aria-current') === 'page');
+  await p.goBack();
+  await p.waitForSelector('#famSaldo', { timeout: 4000 }).catch(() => {});
+  revisa('[atrás] el botón del navegador también regresa, sin salir del portal', /\/familias\//.test(p.url()) && await p.getAttribute('.fam-nav-item[data-tab="cuenta"]', 'aria-current') === 'page');
   await p.close();
 }
 
@@ -360,7 +378,7 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   revisa('[adn] con flechas también', /Curtibrother/.test(await p.textContent('#famMisionT')));
   await p.keyboard.press('Escape');
   revisa('[adn] Escape cierra y regresa el scroll', !(await p.$('#famMision')) && !(await p.evaluate(() => document.body.classList.contains('fam-sin-scroll'))));
-  await p.click('.fam-nav-item[data-tab="club"]');
+  await p.click('.fam-nav-item[data-sub="guia"]');
   await p.click('[data-club="guia"]');
   await p.waitForSelector('.fam-j12', { timeout: 5000 });
   revisa('[guía] Conducta Tanner con liga a cada regla en Centro Tanner', (await p.$$('.fam-guia-reglas a[href^="/centro-tanner/p/"]')).length >= 5);
@@ -397,15 +415,16 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   revisa('[beca] cabe a 390px', await cabe(p));
   if (process.env.QA_CAPTURA) { await p.click('[data-cuenta="becas"]'); await p.waitForSelector('#famBecas'); await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-beca.png'), fullPage: true }); }
   /* Tienda con vitrina y una sola puerta (09/12/2026) */
-  await p.click('.fam-nav-item[data-tab="tienda"]');
+  await p.click('.fam-nav-item[data-tab="inicio"]');
+  await p.waitForSelector('[data-ir-tienda]', { timeout: 5000 });
+  await p.click('[data-ir-tienda]');
   await p.waitForSelector('.fam-vit-foto.con-foto', { timeout: 5000 }).catch(() => {});
   revisa('[tienda] la vitrina enseña las fotos reales de la tienda', (await p.$$('.fam-vit-foto.con-foto')).length === 4);
   revisa('[tienda] una sola puerta a la tienda oficial', (await p.$$('[data-tienda-oficial]')).length === 1 && await p.getAttribute('[data-tienda-oficial]', 'href') === '/tienda');
   revisa('[tienda] cabe a 390px', await cabe(p));
   if (process.env.QA_CAPTURA) { await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-tienda.png') }); }
   /* Calendario en mes y gafete como pase (09/12/2026) */
-  await p.click('.fam-nav-item[data-tab="club"]');
-  await p.click('[data-club="calendario"]');
+  await p.click('.fam-nav-item[data-sub="calendario"]');
   await p.waitForSelector('.fam-cal-grid', { timeout: 5000 }).catch(() => {});
   revisa('[calendario] se ve el mes en cuadrícula, como el del staff', (await p.$$('.fam-cal-grid .fam-cal-dia:not(.blank)')).length >= 28 && (await p.$$('.fam-cal-sem')).length === 7);
   revisa('[calendario] el día con entrenamiento enseña su hora', (await p.$$('.fam-cal-chip')).length >= 1);
@@ -421,7 +440,7 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   await p.waitForFunction(m => document.querySelector('.fam-cal-cab h2')?.textContent !== m, mes, { timeout: 4000 }).catch(() => {});
   revisa('[calendario] cambia de mes y pide sólo ese mes', (await p.textContent('.fam-cal-cab h2')) !== mes && (await llamadas(p, 'v2_portal_calendar')).some(x => new Date(x.from_at).getDate() === 1));
   revisa('[calendario] cabe a 390px', await cabe(p));
-  await p.click('[data-club="gafete"]');
+  await p.click('.fam-nav-item[data-sub="gafete"]');
   await p.waitForSelector('.fam-pase', { timeout: 5000 }).catch(() => {});
   const pases = await p.$$eval('.fam-pase', x => x.map(e => e.dataset.estado));
   revisa('[gafete] pases vigentes primero, el cancelado va a "anteriores"', JSON.stringify(pases) === '["vigente","por_pagar"]' && /OLD111/.test(await p.textContent('.fam-pase-viejos')), JSON.stringify(pases));
@@ -436,6 +455,21 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   const [bajada] = await Promise.all([p.waitForEvent('download', { timeout: 12000 }).catch(() => null), p.click('[data-pase-bajar="g1"]')]);
   revisa('[gafete] "Guardar pase" descarga la imagen del pase', !!bajada && /^gafete-ABC189189\.png$/.test(bajada.suggestedFilename()));
   if (bajada && process.env.QA_CAPTURA) await bajada.saveAs(process.env.QA_CAPTURA.replace(/\.png$/, '-gafete-descarga.png'));
+  await p.close();
+}
+
+{ // Cobro por familia (h128, 15/12/2026): hermanos Tanner pagan juntos, un total y un botón
+  const p = await abre('/v2/familias/index.html', { conSesion: true, debe: true, hermanos: true });
+  await p.waitForSelector('.fam-pend[data-tipo="pago"]', { timeout: 6000 });
+  const pago = (await p.textContent('.fam-pend[data-tipo="pago"]')).replace(/\s+/g, ' ');
+  revisa('[familia] Inicio: un total por concepto, no "uno paga tanto y otro tanto"', /Saldo de la familia/.test(pago) && /Mensualidad dic \$1,500\.00/.test(pago) && !/Jorge \$/.test(pago), pago);
+  await p.click('.fam-pend[data-tipo="pago"] [data-ir-pagar]');
+  await p.waitForSelector('.fam-familia', { timeout: 5000 }).catch(() => {});
+  const fam = (await p.textContent('.fam-familia').catch(() => '')).replace(/\s+/g, ' ');
+  revisa('[familia] Cuenta: "Saldo de la familia" con los nombres en cada concepto', /Saldo de la familia/.test(fam) && /\$2,500\.00/.test(fam) && /Mensualidad dic\s*Jorge y Ana/.test(fam), fam);
+  revisa('[familia] un solo botón paga a los dos', (await p.textContent('.fam-familia [data-familia]')).trim() === 'Pagar $2,500.00');
+  revisa('[familia] cabe a 390px', await cabe(p));
+  if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-familia.png'), fullPage: true });
   await p.close();
 }
 

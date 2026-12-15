@@ -76,7 +76,9 @@ async function load(){
 }
 
 /* ---------- Piezas ---------- */
-const placa=(v,grande=false)=>`<span class="pk-plate${grande?' big':''}">${esc(v||'SIN PLACAS')}</span>`;
+// La placa se dibuja como placa (15/12/2026): franja arriba con el tipo de
+// pase (azul Tanner Pass, oro VIP), número grande y dos tornillos.
+const placa=(v,grande=false,tipo='tanner')=>`<span class="pk-plate${grande?' big':''}" data-t="${tipo==='vip'?'vip':'tanner'}"><i>${tipo==='vip'?'VIP':'TANNER PASS'}</i><b>${esc(v||'SIN PLACAS')}</b></span>`;
 const vigente=p=>['issued','approved'].includes(p.status);
 
 /* El veredicto de la caseta (auditoría 19/10/2026). Antes la placa salía como
@@ -112,7 +114,7 @@ function tarjeta(p,{accion=true}={}){
   const sub=[p.holder_kind!=='familia'&&PORTADOR[p.holder_kind],p.vehicle,p.category,p.folio].filter(Boolean).map(esc).join(' · ');
   const boton=accion&&puedeEscribir&&['requested','approved'].includes(p.status)
     ?`<button class="pk-go" type="button" data-cobrar="${esc(p.id)}">${p.is_courtesy||(p.status==='approved'&&saldo<=0)?'Entregar':`Cobrar ${esc(money.format(p.status==='approved'?saldo:precio(p.pass_type)))}`}</button>`:'';
-  return `<article class="pk-card" data-tone="${tono}"><button class="pk-card-main" type="button" data-detail="${esc(p.id)}">${placa(p.plate)}<span class="pk-who"><strong>${esc(nombreDe(p))}</strong><small>${pago?`<span class="pk-tag" data-k="${pago[0]}">${esc(pago[1])}</span>`:''}${sub||esc(TIPO[p.pass_type]||'')}</small></span><span class="pk-pill" data-tone="${tono}">${esc(etiqueta)}</span></button>${boton}</article>`;
+  return `<article class="pk-card" data-tone="${tono}"><button class="pk-card-main" type="button" data-detail="${esc(p.id)}" aria-label="Ver ficha de ${esc(p.plate||'este auto')}">${placa(p.plate,false,p.pass_type)}<span class="pk-who"><strong>${esc(nombreDe(p))}</strong><small>${pago?`<span class="pk-tag" data-k="${pago[0]}">${esc(pago[1])}</span>`:''}${sub||esc(TIPO[p.pass_type]||'')}</small></span><span class="pk-pill" data-tone="${tono}">${esc(etiqueta)}</span><span class="pk-chev" aria-hidden="true">›</span></button>${boton}</article>`;
 }
 
 /* ---------- Pestañas ---------- */
@@ -295,7 +297,7 @@ function pintarHoja(){
   const box=$('pkSheetBody');
   if(h.listo){
     const r=h.listo;
-    box.innerHTML=`<div class="pk-done"><span class="pk-check" aria-hidden="true">✓</span><small>${r.inscripcion?'Incluido en su inscripción · $0':r.courtesy?'Gafete sin costo':`Cobrado ${esc(money.format(Number(r.paid||0)))}${r.method?` · ${esc(METODO[r.method]||r.method)}`:''}`}</small><h2>Entrega el gafete</h2><div class="pk-folio">${esc(r.folio||'—')}</div><p>a <b>${esc(r.nombre)}</b> · ${placa(r.placa)}</p><button id="pkListo" class="pk-primary" type="button">Listo, ya lo entregué</button></div>`;
+    box.innerHTML=`<div class="pk-done"><span class="pk-check" aria-hidden="true">✓</span><small>${r.inscripcion?'Incluido en su inscripción · $0':r.courtesy?'Gafete sin costo':`Cobrado ${esc(money.format(Number(r.paid||0)))}${r.method?` · ${esc(METODO[r.method]||r.method)}`:''}`}</small><h2>Entrega el gafete</h2><div class="pk-folio">${esc(r.folio||'—')}</div><p>a <b>${esc(r.nombre)}</b> · ${placa(r.placa,false,h.tipo)}</p><button id="pkListo" class="pk-primary" type="button">Listo, ya lo entregué</button></div>`;
     $('pkListo').addEventListener('click',cerrarHoja);
     $('pkListo').focus();
     return;
@@ -303,7 +305,7 @@ function pintarHoja(){
   const monto=cuanto(h),falta=faltante(h);
   let quien='';
   if(h.pase){
-    quien=`<div class="pk-who-fixed">${placa(h.pase.plate,true)}<div><strong>${esc(nombreDe(h.pase))}</strong><small>${esc([h.pase.category,h.pase.guardian&&`Tutor: ${h.pase.guardian}`,h.pase.status==='requested'?'Lo pidió desde el portal':null].filter(Boolean).join(' · '))}</small></div></div>`;
+    quien=`<div class="pk-who-fixed">${placa(h.pase.plate,true,h.pase.pass_type)}<div><strong>${esc(nombreDe(h.pase))}</strong><small>${esc([h.pase.category,h.pase.guardian&&`Tutor: ${h.pase.guardian}`,h.pase.status==='requested'?'Lo pidió desde el portal':null].filter(Boolean).join(' · '))}</small></div></div>`;
   }else{
     const lq=h.busca.trim().toLowerCase();
     const lista=(state.tanners||[]).filter(t=>!lq||t.nombre.toLowerCase().includes(lq)||t.cat.toLowerCase().includes(lq)).slice(0,6);
@@ -411,7 +413,7 @@ async function verHistorial(id){
   try{d=await rpc('v2_parking_pass_detail',{organization_id:ctx.organization_id,pass_id:id});}
   catch(error){$('parkDrawerBody').innerHTML=`<div class="tos-empty">${esc(String(error?.message||error))}</div>`;return;}
   if(!d){$('parkDrawerBody').innerHTML='<div class="tos-empty">No encontramos este gafete. Recarga la página.</div>';return;}
-  $('parkDrawerTitle').textContent='Detalle del gafete';
+  $('parkDrawerTitle').textContent='Ficha del auto';
   const saldo=Number(d.balance||0),nombre=nombreDe(d);
   const datos=[['Portador',nombre],['Tutor',d.guardian],['Vehículo',d.vehicle],['Tipo',TIPO[d.pass_type]],['Folio',d.folio],
     ['Temporada',d.season],['Vence',d.expires_on],['Estado',ESTADO[d.status]||d.status],
@@ -426,7 +428,14 @@ async function verHistorial(id){
   const accion=puedeEscribir&&['requested','approved'].includes(d.status)?`<button class="pk-primary" type="button" data-drawer-cobrar="${esc(id)}">${d.status==='approved'&&(d.is_courtesy||saldo<=0)?'Entregar gafete':'Cobrar y entregar'}</button>`:'';
   const cierres=puedeEscribir&&d.status==='issued'?`<div class="pk-drawer-more"><button class="pk-ghost" type="button" data-lost="${esc(id)}">Se perdió</button><button class="pk-ghost danger" type="button" data-revoke="${esc(id)}">Cancelar gafete</button></div>`:'';
   const eliminar=ctx.role==='Presidencia'&&terminal?`<button class="park-delete" type="button" data-delete-pass="${esc(id)}">Eliminar registro definitivamente</button>`:'';
-  $('parkDrawerBody').innerHTML=`<section class="park-detail-hero"><span class="park-detail-plate">${esc(d.plate||'Sin placas')}</span><div><strong>${esc(nombre)}</strong><small>${esc([d.category,d.guardian&&`Tutor: ${d.guardian}`].filter(Boolean).join(' · ')||PORTADOR[d.holder_kind]||'')}</small></div><span class="park-state" data-s="${esc(d.status)}">${esc(ESTADO[d.status]||d.status)}</span></section>${accion}<section class="park-detail-section"><h3>Datos del gafete</h3><div class="park-facts">${datos}</div></section><section class="park-detail-section"><h3>Historial</h3><div class="park-log">${eventos||'<div class="tos-empty">Sin movimientos.</div>'}</div></section>${cierres}${eliminar}`;
+  const pago=comoPago(d);
+  const veredictoFicha=d.status==='issued'
+    ?['ok','✓','Puede entrar',[pago?.[1],d.expires_on&&`vence ${d.expires_on}`].filter(Boolean).join(' · ')]
+    :['requested','approved'].includes(d.status)
+      ?['wait','!',d.is_courtesy||(d.status==='approved'&&saldo<=0)?'Falta entregar el gafete':`Falta pagar ${money.format(d.status==='approved'?saldo:precio(d.pass_type))}`,'Todavía no puede entrar']
+      :['no','✕','No puede entrar',`Gafete ${(ESTADO[d.status]||d.status).toLowerCase()}`];
+  const fichaTanner=d.player_id?`<a class="pk-ghost pk-ficha-link" href="/v2/jugadores/?player=${encodeURIComponent(d.player_id)}">Ver ficha del Tanner <span aria-hidden="true">›</span></a>`:'';
+  $('parkDrawerBody').innerHTML=`<section class="pk-ficha">${placa(d.plate,true,d.pass_type)}<div class="pk-ficha-who"><strong>${esc(nombre)}</strong><small>${esc([d.category,d.guardian&&`Tutor: ${d.guardian}`,d.vehicle].filter(Boolean).join(' · ')||PORTADOR[d.holder_kind]||'')}</small></div><div class="pk-verdict ${veredictoFicha[0]}" role="status"><span class="pk-verdict-ico" aria-hidden="true">${veredictoFicha[1]}</span><div><strong>${esc(veredictoFicha[2])}</strong><small>${esc(veredictoFicha[3]||'')}</small></div></div>${fichaTanner}</section>${accion}<section class="park-detail-section"><h3>Datos del gafete</h3><div class="park-facts">${datos}</div></section><section class="park-detail-section"><h3>Historial</h3><div class="park-log">${eventos||'<div class="tos-empty">Sin movimientos.</div>'}</div></section>${cierres}${eliminar}`;
   const b=$('parkDrawerBody');
   b.querySelector('[data-drawer-cobrar]')?.addEventListener('click',()=>{const p=pases().find(x=>x.id===id);cerrarDrawer();if(p)abrirHoja({pase:p});});
   b.querySelector('[data-lost]')?.addEventListener('click',()=>cerrar(id,'lost','¿Qué reportó la familia?'));

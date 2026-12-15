@@ -101,10 +101,19 @@
 .pk-who{display:grid;gap:2px;min-width:0}
 .pk-who strong{font-size:16px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pk-who small{font-size:13px;color:var(--pk-mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pk-plate{display:inline-flex;align-items:center;justify-content:center;min-width:86px;padding:7px 9px;border-radius:8px;
-  background:#fff;border:2px solid var(--pk-ink);color:var(--pk-ink);font:800 14px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
-  letter-spacing:.06em;white-space:nowrap;box-shadow:inset 0 3px 0 var(--tos-acento-texto)}
-.pk-plate.big{min-width:120px;font-size:18px;padding:10px 12px}
+.pk-plate{position:relative;display:inline-grid;justify-items:center;min-width:112px;padding:0 0 7px;border-radius:9px;overflow:hidden;
+  background:var(--tos-tarjeta);border:2px solid var(--pk-ink);color:var(--pk-ink);white-space:nowrap;
+  box-shadow:0 2px 0 var(--tos-linea-fuerte),inset 0 0 0 2px var(--tos-tarjeta)}
+.pk-plate i{display:block;width:100%;padding:3px 6px 2px;background:var(--tos-boton);color:var(--tos-tarjeta);
+  font:800 11px/1.1 var(--tos-font-texto);font-style:normal;letter-spacing:.12em;text-align:center}
+.pk-plate[data-t="vip"] i{background:var(--tos-oro);color:var(--tos-tinta)}
+.pk-plate b{padding:6px 12px 0;font:800 17px/1 var(--tos-font-mono);letter-spacing:.07em}
+.pk-plate::before,.pk-plate::after{content:"";position:absolute;bottom:5px;width:4px;height:4px;border-radius:50%;background:var(--tos-linea-fuerte)}
+.pk-plate::before{left:6px}.pk-plate::after{right:6px}
+.pk-plate.big{min-width:150px;border-width:3px;border-radius:12px;padding-bottom:10px}
+.pk-plate.big i{font-size:12px;padding:5px 8px 4px}
+.pk-plate.big b{font-size:26px;padding:9px 16px 0}
+.pk-plate.big::before,.pk-plate.big::after{width:6px;height:6px;bottom:7px}
 .pk-pill{padding:6px 10px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap}
 .pk-pill[data-tone="ok"]{background:var(--pk-ok-bg);color:var(--pk-ok)}
 .pk-pill[data-tone="wait"]{background:var(--pk-wait-bg);color:var(--pk-wait)}
@@ -287,7 +296,6 @@ body.pk-locked{overflow:hidden}
 .pk-tag[data-k="insc"]{background:var(--pk-ok-bg);color:var(--pk-ok);box-shadow:inset 0 0 0 1px var(--pk-ok)}
 .pk-tag[data-k="free"]{background:var(--pk-line);color:var(--pk-ink)}
 .pk-card[data-tone="off"]{opacity:.72}
-.pk-card .pk-plate{min-width:104px;font-size:16px;padding:9px 10px}
 @media (max-width:700px){
   .pk-sts{gap:8px}
   .pk-st{grid-template-columns:1fr;justify-items:center;gap:6px;min-height:0;padding:12px 6px;text-align:center}
@@ -301,3 +309,20 @@ body.pk-locked{overflow:hidden}
   .pk-padron-actions{width:100%}.pk-padron-actions .pk-go{flex:1}
 }
 @media (prefers-reduced-motion:reduce){.pk-st{transition:none}}
+
+/* Placa con diseño y ficha del auto (15/12/2026). Toda la fila se toca para
+   abrir la ficha; la flecha lo dice sin palabras. */
+.pk-card-main{grid-template-columns:auto minmax(0,1fr) auto auto}
+.pk-chev{font-size:26px;line-height:1;font-weight:300;color:var(--tos-texto-tenue);padding-right:4px}
+.pk-card-main:hover .pk-chev{color:var(--pk-ink)}
+.pk-ficha{display:grid;justify-items:center;gap:12px;padding:18px 14px;border-radius:20px;background:var(--tos-fondo-frio);border:1px solid var(--tos-linea);text-align:center}
+.pk-ficha-who{display:grid;gap:3px}
+.pk-ficha-who strong{font-size:20px;letter-spacing:-.01em;color:var(--tos-tinta)}
+.pk-ficha-who small{font-size:13.5px;color:var(--tos-texto-suave)}
+.pk-ficha .pk-verdict{width:100%;text-align:left}
+.pk-ficha-link{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;text-decoration:none}
+.park-drawer .pk-ficha+.pk-primary{margin-top:12px}
+@container (max-width:560px){
+  .pk-card-main{grid-template-columns:auto minmax(0,1fr) auto}
+  .pk-card-main .pk-chev{grid-column:3;grid-row:1/span 2;align-self:center}
+}

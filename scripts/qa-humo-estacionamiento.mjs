@@ -56,6 +56,7 @@ const shell = `
       summary:{requested:1,approved:0,issued:1,cortesias:0,cortesia_valor:0,por_cobrar:0}, passes:${JSON.stringify(PASES)} };
     if(name==='v2_players') return [{id:'p1',first_name:'Matías',last_name:'Campos Rizo',category:'T10'},
                                     {id:'p7',first_name:'Gisele',last_name:'Sanchez Velazquez',category:'Mini Baby Tanner'}];
+    if(name==='v2_parking_pass_detail') return { ...${JSON.stringify(PASES)}.find(p => p.id === params.pass_id), events:[] };
     if(name==='v2_parking_express') return { ok:true, pass_id:'nuevo', folio:'TC007', courtesy:!!params.courtesy,
       paid: params.courtesy ? 0 : 200, method: params.courtesy ? null : params.method };
     return null;
@@ -304,6 +305,24 @@ if (process.env.QA_CAPTURA) {
   const { pg } = await abre({ width:1280, height:900 });
   await pg.click('[data-tab="padron"]');
   await pg.screenshot({ path: process.env.QA_CAPTURA.replace('.png','-padron-escritorio.png'), fullPage:true });
+  await pg.close();
+}
+
+/* ===== PLACA CON DISEÑO Y FICHA DEL AUTO (15/12/2026) ===== */
+{
+  const { pg, errs } = await abre();
+  await pg.click('[data-tab="padron"]');
+  const pl = await pg.$eval('.pk-card .pk-plate', e => ({ banda:e.querySelector('i')?.textContent, num:e.querySelector('b')?.textContent, t:e.dataset.t }));
+  revisa('la placa trae franja con el tipo de pase y el número', pl.banda === 'TANNER PASS' && pl.num === 'GTO-123-A' && pl.t === 'tanner', JSON.stringify(pl));
+  revisa('cada fila enseña que se puede abrir', await pg.isVisible('.pk-card .pk-chev'));
+  await pg.click('.pk-card [data-detail="g1"]'); await pg.waitForTimeout(200);
+  revisa('tocar el auto abre su ficha', await pg.isVisible('#parkDrawer') && (await pg.textContent('#parkDrawerTitle')) === 'Ficha del auto');
+  const ficha = (await pg.textContent('#parkDrawerBody')).replace(/\s+/g, ' ');
+  revisa('la ficha dice en grande si puede entrar y cómo pagó', /Puede entrar/.test(ficha) && /Pagado/.test(ficha) && /GTO-123-A/.test(ficha), ficha);
+  const liga = await pg.getAttribute('.pk-ficha-link', 'href');
+  revisa('y lleva a la ficha del Tanner', liga === '/v2/jugadores/?player=p1', liga);
+  if (process.env.QA_CAPTURA) await pg.screenshot({ path: process.env.QA_CAPTURA.replace('.png','-ficha.png') });
+  revisa('sin errores de consola (ficha)', errs.length === 0, errs.join(' | '));
   await pg.close();
 }
 

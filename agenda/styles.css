@@ -1,11 +1,6 @@
 /* Agenda pública del club. Toma los colores de la marca del club (app.js
    sobreescribe --ag-ink/--ag-gold/--ag-teal); estos son los de respaldo. */
-@font-face{font-family:AgDisplay;src:url(/fonts/anton-latin.woff2) format("woff2");font-display:swap}
-@font-face{font-family:AgCond;src:url(/fonts/barlow-condensed-700.woff2) format("woff2");font-weight:700;font-display:swap}
-@font-face{font-family:AgCond;src:url(/fonts/barlow-condensed-800.woff2) format("woff2");font-weight:800;font-display:swap}
-@font-face{font-family:AgSans;src:url(/fonts/inter-400.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:AgSans;src:url(/fonts/inter-600.woff2) format("woff2");font-weight:600;font-display:swap}
-:root{--ag-ink:#07191e;--ag-gold:#b8a464;--ag-teal:#056c7f;--ag-paper:#f6f2e8;--ag-soft:rgba(246,242,232,.68);--ag-line:rgba(255,255,255,.12);--ag-card:rgba(255,255,255,.06)}
+:root{--ag-ink:var(--tos-noche);--ag-gold:var(--tos-oro);--ag-teal:var(--tos-acento-texto);--ag-paper:var(--tos-crema);--ag-soft:rgba(246,242,232,.68);--ag-line:rgba(255,255,255,.12);--ag-card:rgba(255,255,255,.06)}
 *{box-sizing:border-box}
 html,body{margin:0}
 body.ag{min-height:100vh;background:var(--ag-ink);color:var(--ag-paper);font-family:AgSans,system-ui,sans-serif;-webkit-font-smoothing:antialiased}

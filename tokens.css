@@ -37,11 +37,14 @@
   --tos-boton-hondo:color-mix(in srgb,var(--tos-marca-primario) 88%,#000);
   --tos-tinta-2:#123a43;
   --tos-texto:#10252b;
+  --tos-texto-medio:#42575d;      /* texto secundario oscuro · 7.4:1 (unifica 7 grises, fase 4) */
   --tos-texto-suave:#5f7076;      /* 4.6:1 aun sobre fondo-2 (el #6b7c80 daba 3.9) */
   --tos-texto-tenue:#8a969b;      /* 3:1 · sólo deshabilitado o decoración */
   --tos-fondo:var(--tos-marca-fondo);
   --tos-fondo-2:#eef2f1;          /* bloques y renglones alternos */
   --tos-tarjeta:#ffffff;
+  --tos-fondo-frio:#f7f9f8;       /* fondo gris de las pantallas de staff (v2/styles.css) */
+  --tos-relleno:#e4ebe9;          /* relleno de controles, chips y segmentados */
   --tos-linea:#dfe7e5;
   --tos-linea-fuerte:#cedbd8;
   --tos-linea-control:#7f8c91;

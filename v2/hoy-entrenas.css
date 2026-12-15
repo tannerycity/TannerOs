@@ -1,10 +1,10 @@
 /* Hoy entrenas (h120): la tarjeta del Inicio y de la lista de Asistencia. */
 .he-inicio{display:grid;gap:12px;margin:0 0 16px}
 .he-card{background:var(--tos-boton);color:#fff;border-radius:20px;padding:16px 18px;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif}
-.he-eti{margin:0;font-size:12px;font-weight:800;letter-spacing:.08em;color:#ffd60a}
+.he-eti{margin:0;font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--tos-oro)}
 .he-card h3{margin:4px 0 6px;font-size:24px;line-height:1.1;letter-spacing:-.025em;color:#fff}
 .he-busca,.he-jug{margin:4px 0 0;font-size:15px;line-height:1.35;color:#fff;opacity:.92}
-.he-ir{display:inline-flex;align-items:center;gap:6px;margin-top:12px;min-height:44px;padding:0 18px;border-radius:999px;background:#ffd60a;color:var(--tos-boton);font-weight:800;text-decoration:none}
+.he-ir{display:inline-flex;align-items:center;gap:6px;margin-top:12px;min-height:44px;padding:0 18px;border-radius:999px;background:var(--tos-oro);color:var(--tos-boton);font-weight:800;text-decoration:none}
 .he-cierre{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.2)}
 .he-cierre p{margin:0 0 8px;font-size:14px}
 .he-cierre-ops{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}

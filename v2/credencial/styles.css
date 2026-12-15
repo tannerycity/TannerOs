@@ -18,7 +18,7 @@ body{margin:0;min-height:100dvh;background:#f5f3eb;color:var(--tos-texto);font-f
 .cr-sello{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;padding:14px 16px;border-radius:18px;background:#e2f1e6;color:#08713a}
 .cr-sello svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .cr-sello b{display:block;font-size:17px}
-.cr-sello small{display:block;font-size:13px;color:#31525c;margin-top:2px}
+.cr-sello small{display:block;font-size:13px;color:var(--tos-texto-medio);margin-top:2px}
 .cr-sello.neutro{background:var(--tos-fondo-2);color:var(--tos-texto-suave)}
 .cr-sello.mal{background:var(--tos-peligro-suave);color:var(--tos-peligro)}
 .cr-datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px}

@@ -210,3 +210,23 @@ Tokens nuevos de superficie: `--tos-fondo-frio` (`#f7f9f8`, el gris de las panta
 - **Grises oscuros de texto secundario** (`#42575d`, `#3c4e52`, `#4b6066`, `#4a6870`, `#4f6469`, `#31525c`: unos 310 usos). Todos pasan AA; falta decidir un solo `--tos-texto-medio`.
 - **Colores de sistema iOS** en Taquilla y Tienda (`#0a84ff`, `#ffd60a`, `#1c1c1e`, `#6e6e73`). Son deliberados del "estilo Apple"; decidir si se quedan o pasan a la marca.
 - **Blancos** (`#fff`): se quedan como `#fff`, no tienen ambigüedad.
+
+## 8. Fase 4 · Grises y colores de iOS siguen la marca del club (15/12/2026)
+
+Decisión de Presidencia: **Taquilla, Tienda y el resto siguen la marca del club, no los colores de sistema de iOS.**
+
+| Antes | Después | Por qué |
+|---|---|---|
+| Azul iOS `#0a84ff`, `#0a6ad8`, `#1f5fbf` (botones y enlaces) | `--tos-acento` / `--tos-acento-texto` | Un botón azul de Apple en el cobro de otro club rompe su identidad |
+| Fondo azul claro `#eef6ff` | `--tos-acento-suave` | Igual |
+| Amarillo iOS `#ffd60a` (acentos sobre oscuro) | `--tos-oro` | Es el papel del acento de marca |
+| Naranja iOS `#ff9f0a` con letra blanca (2:1) | `--tos-oro` con letra `--tos-noche` (8:1) | Marca y contraste |
+| Rojo iOS `#ff3b30` en insignias (3.5:1 con blanco) | `--tos-peligro` (5.9:1) | Contraste AA |
+| 7 grises oscuros (`#42575d`, `#3c4e52`, `#4b6066`, `#4a6870`, `#4f6469`, `#31525c`, `#3a3a3c`) | `--tos-texto-medio` (`#42575d`, 7.4:1) | Un solo texto secundario |
+| Grises iOS `#1c1c1e`, `#6e6e73`, `#8e8e93`, `#c7c7cc`, `#e5e5ea`, `#d1d1d6` | `--tos-texto`, `--tos-texto-suave`, `--tos-texto-tenue`, `--tos-relleno`, `--tos-linea-fuerte` | Mismo papel, una fuente. `#8e8e93` daba 3.3:1 y ahora 4.6:1 |
+
+| Indicador | Al empezar (09/12) | Fase 3 | **Fase 4** |
+|---|---|---|---|
+| `#hex` sueltos | 8,225 | 3,918 | **3,303** (1,407 son `#fff`) |
+| Colores distintos (v2 + visoria) | 488 | 426 | **402** |
+| Hojas con paleta propia | 38 | 31 | **29** |

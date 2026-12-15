@@ -21,7 +21,7 @@
 .hoy-barra i.critical,.hoy-leyenda i.critical{background:var(--tos-peligro)}
 .hoy-barra i.attention,.hoy-leyenda i.attention{background:var(--tos-oro)}
 .hoy-barra i.info,.hoy-leyenda i.info{background:var(--tos-boton)}
-.hoy-leyenda{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;font-weight:700;color:#31525c}
+.hoy-leyenda{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;font-weight:700;color:var(--tos-texto-medio)}
 .hoy-leyenda span{display:inline-flex;align-items:center;gap:6px}
 .hoy-leyenda i{width:9px;height:9px;border-radius:50%;display:inline-block}
 .hoy-grupo{border:1px solid var(--tos-relleno);border-radius:20px;background:#fff;overflow:hidden}
@@ -66,7 +66,7 @@
 .hoy-cuenta{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 8px;border-radius:999px;background:var(--tos-boton);color:#fff;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
 #attentionList.hoy .tos-action-alert b{font-size:15.5px;line-height:1.25}
 #attentionList.hoy .tos-action-alert small{-webkit-line-clamp:1}
-.tos-action-alert.attention .hoy-ic,.hoy-ic.area-general{background:var(--tos-fondo-2);color:#42575d}
+.tos-action-alert.attention .hoy-ic,.hoy-ic.area-general{background:var(--tos-fondo-2);color:var(--tos-texto-medio)}
 .tos-action-alert .hoy-ic.area-deporte{background:var(--tos-info-suave);color:var(--tos-boton)}
 .tos-action-alert .hoy-ic.area-dinero{background:var(--tos-aviso-suave);color:var(--tos-aviso)}
 .tos-action-alert .hoy-ic.area-ideas{background:var(--tos-aviso-suave);color:var(--tos-aviso)}

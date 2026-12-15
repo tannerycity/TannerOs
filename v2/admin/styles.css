@@ -40,5 +40,5 @@
 .plan-cobro-pagar{font-weight:800}
 .plan-cobro[data-tono="aviso"]{background:var(--tos-aviso-suave);border-color:#f0dcb0}
 .plan-cobro[data-tono="tarde"]{background:var(--tos-peligro-suave);border-color:#f2c9b3}
-.plan-cobro[data-tono="bloqueo"]{background:#fbe7e5;border-color:#e9a99f}
+.plan-cobro[data-tono="bloqueo"]{background:var(--tos-peligro-suave);border-color:#e9a99f}
 .plan-cobro[data-tono="bloqueo"] strong{color:#9c2b1d}

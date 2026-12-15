@@ -4,8 +4,8 @@
  * /v2/pedidos/entrega.js. */
 
 .ent-capa {
-  --ent-accion: var(--tos-boton); --ent-oro: var(--tos-oro); --ent-fondo: var(--tos-fondo-2); --ent-texto: #1c1c1e;
-  --ent-gris: #6e6e73; --ent-gris-2: #8e8e93; --ent-linea: #e5e5ea; --ent-apagado: #c7c7cc; --ent-relleno: #d1d1d6;
+  --ent-accion: var(--tos-boton); --ent-oro: var(--tos-oro); --ent-fondo: var(--tos-fondo-2); --ent-texto: var(--tos-texto);
+  --ent-gris: var(--tos-texto-suave); --ent-gris-2: var(--tos-texto-suave); --ent-linea: var(--tos-relleno); --ent-apagado: var(--tos-texto-tenue); --ent-relleno: var(--tos-linea-fuerte);
   position: fixed; inset: 0; z-index: 1000; display: flex; align-items: flex-end; justify-content: center;
   background: rgba(0, 0, 0, 0); transition: background .25s ease;
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;

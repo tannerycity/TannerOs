@@ -42,7 +42,7 @@
 }
 .cart-row b{color:var(--teal);}
 .cart-remove{border:none;background:none;color:var(--muted);font-size:14px;cursor:pointer;padding:2px 4px;}
-.cart-remove:hover{color:#943c35;}
+.cart-remove:hover{color:var(--tos-peligro);}
 .cart-total{
   display:flex;align-items:center;justify-content:space-between;
   padding:12px 14px;border-radius:12px;background:var(--ink);color:#fff;margin:6px 0 16px;
@@ -87,7 +87,7 @@
    y esto se usa de pie en el mostrador, no sentado. */
 .tallas-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
 .talla-chip{min-width:48px;min-height:44px;padding:0 13px;border-radius:12px;
-  border:1px solid var(--tos-line,var(--tos-linea));background:#fff;color:#31525c;
+  border:1px solid var(--tos-line,var(--tos-linea));background:#fff;color:var(--tos-texto-medio);
   font:inherit;font-weight:900;font-size:14px;cursor:pointer}
 .talla-chip:hover{border-color:#a8bcc0}
 .talla-chip.activa{background:var(--tos-acento);border-color:var(--tos-acento);color:#fff}
@@ -105,7 +105,7 @@
 .cap-quien{display:flex;flex-direction:column;gap:2px;padding:13px 15px;border-radius:15px;
   background:var(--tos-ok-suave);border:1px solid #cfe6e2;margin-bottom:10px}
 .cap-quien strong{font-size:16px;font-weight:900;letter-spacing:-.01em;color:var(--tos-boton-hondo)}
-.cap-quien span{font-size:13px;font-weight:750;color:#4a6870}
+.cap-quien span{font-size:13px;font-weight:750;color:var(--tos-texto-medio)}
 /* Dice qué gana el club, no sólo qué pasó: el pedido entra a su cuenta. */
 .cap-quien small{margin-top:4px;font-size:12px;color:var(--tos-texto-suave);line-height:1.45}
 #capExterno{margin-top:2px}
@@ -115,15 +115,15 @@
 .num-campo{display:flex;gap:8px;align-items:stretch}
 .num-campo input{flex:1;min-width:0}
 .num-elegir{border:0;border-radius:12px;background:var(--tos-boton);color:#f2e6bd;font-weight:800;padding:0 14px;cursor:pointer;white-space:nowrap}
-.num-pista{display:block;margin-top:5px;font-size:12px;color:#5b6b70;font-weight:600}
+.num-pista{display:block;margin-top:5px;font-size:12px;color:var(--tos-texto-suave);font-weight:600}
 .num-pista.ok{color:#0b7b5a}
 .num-pista.mal{color:var(--tos-peligro)}
 .campo-num{display:grid;gap:6px;align-content:start;min-width:0}
 /* Manga del jersey (13/10/2026): corta o larga, a lo ancho del bloque. */
 .campo-manga{grid-column:1/-1;display:grid;gap:6px}
-.campo-manga>span{font-size:12px;font-weight:800;color:#4a6870}
+.campo-manga>span{font-size:12px;font-weight:800;color:var(--tos-texto-medio)}
 .manga-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--tos-fondo-2)}
-.manga-seg button{min-height:40px;border:0;border-radius:9px;background:transparent;font:inherit;font-weight:700;color:#3c4e52;cursor:pointer}
+.manga-seg button{min-height:40px;border:0;border-radius:9px;background:transparent;font:inherit;font-weight:700;color:var(--tos-texto-medio);cursor:pointer}
 .manga-seg button.activa{background:var(--tos-noche);color:#fff}
 
 /* ¿Lo conviertes en kit? (13/10/2026) */
@@ -173,7 +173,7 @@
 .cobro-ahora{display:grid;gap:10px;margin:14px 0 6px;padding:16px;border-radius:18px;background:var(--tos-ok-suave);text-align:left}
 .cobro-ahora h3{margin:0;font-size:18px}
 .cobro-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:12px;background:var(--tos-relleno)}
-.cobro-seg button{min-height:42px;border:0;border-radius:9px;background:transparent;font:inherit;font-weight:700;font-size:14px;color:#3c4e52;cursor:pointer}
+.cobro-seg button{min-height:42px;border:0;border-radius:9px;background:transparent;font:inherit;font-weight:700;font-size:14px;color:var(--tos-texto-medio);cursor:pointer}
 .cobro-seg button.activo{background:#fff;color:var(--tos-noche);box-shadow:0 1px 3px rgba(7,25,30,.12)}
 .cobro-monto{border:1px solid var(--tos-linea-fuerte);border-radius:12px;min-height:46px;padding:0 14px;font:inherit;font-size:17px}
 .cobro-ok{min-height:52px;border:0;border-radius:999px;background:var(--tos-boton);color:#fff;font:inherit;font-weight:800;font-size:17px;cursor:pointer}

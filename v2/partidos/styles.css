@@ -50,7 +50,7 @@
 /* Estadísticas */
 .pt-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 .pt-chips::-webkit-scrollbar{display:none}
-.pt-chips button{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 13px;font-weight:850;font-size:12.5px;color:#4b6066;cursor:pointer}
+.pt-chips button{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 13px;font-weight:850;font-size:12.5px;color:var(--tos-texto-medio);cursor:pointer}
 .pt-chips button.activo{background:var(--tos-noche);border-color:var(--tos-noche);color:#fff}
 .pt-record{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;border-radius:20px;padding:12px;color:#fff;background:linear-gradient(160deg,#0b4a43,var(--tos-noche))}
 .pt-record div{background:rgba(0,0,0,.24);border-radius:12px;padding:8px 4px;text-align:center;border-top:3px solid var(--oro)}
@@ -103,7 +103,7 @@
 .pp-tabs button{flex:1;border:0;background:transparent;border-radius:999px;padding:9px;font-weight:900;font-size:13px;color:var(--muted);cursor:pointer}
 .pp-tabs button.activo{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(7,25,30,.14)}
 .pp-tabs b{margin-left:4px;font-weight:950}
-.pp-ayuda{margin:10px 16px 0;font-size:12.5px;font-weight:750;color:#4b6066}
+.pp-ayuda{margin:10px 16px 0;font-size:12.5px;font-weight:750;color:var(--tos-texto-medio)}
 .pp-herr{display:flex;gap:6px;margin:8px 14px 0}
 .pp-herr button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-weight:850;font-size:12px;cursor:pointer}
 
@@ -115,7 +115,7 @@
 .pp-toque:disabled{cursor:default}
 .pp-cara{position:relative;width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;background:linear-gradient(160deg,var(--tos-linea),#c9d4d6);display:grid;place-items:center}
 .pp-cara img{width:100%;height:100%;object-fit:cover;display:block}
-.pp-cara>span{font-size:22px;font-weight:950;font-style:italic;color:#4b6066}
+.pp-cara>span{font-size:22px;font-weight:950;font-style:italic;color:var(--tos-texto-medio)}
 .pp-cara em{position:absolute;left:5px;bottom:5px;font-style:normal;font-size:12px;font-weight:950;background:var(--tos-noche);color:#fff;border-radius:7px;padding:1px 6px}
 .pp-nombre{display:grid;line-height:1.1;min-width:0}
 .pp-nombre strong{font-size:13px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -127,7 +127,7 @@
 .pp-estampa.st-no_jugo{--c:var(--gris)}
 .pp-estampa.st-no_llego{--c:var(--mal)}
 .pp-estampa.st-nova{--c:#c9d4d6}
-.pp-estampa.st-nova .pp-estado{color:#4b6066}
+.pp-estampa.st-nova .pp-estado{color:var(--tos-texto-medio)}
 .pp-estampa.st-nova .pp-cara img,.pp-estampa.st-no_llego .pp-cara img,.pp-estampa.st-no_jugo .pp-cara img{filter:grayscale(1);opacity:.55}
 .pp-mas{position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;border:0;padding:0;cursor:pointer;background:rgba(7,25,30,.55);display:flex;align-items:center;justify-content:center;gap:2.5px}
 .pp-mas i{width:3.5px;height:3.5px;border-radius:50%;background:#fff}
@@ -191,7 +191,7 @@
 
 /* Invitar de otra categoría (14/10/2026) */
 .pp-herr .pp-invitar{margin-left:auto;background:var(--tos-ok-suave);border-color:#bfe3cb;color:var(--tos-ok)}
-.pp-de{display:inline-block;margin-top:2px;padding:1px 6px;border-radius:999px;background:#eef6ff;color:#2f5bd3;font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pp-de{display:inline-block;margin-top:2px;padding:1px 6px;border-radius:999px;background:var(--tos-acento-suave);color:#2f5bd3;font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .pp-vacio-cat{grid-column:1/-1;display:grid;gap:4px;justify-items:center;text-align:center;padding:28px 16px;color:var(--muted)}
 .pp-vacio-cat p{margin:0;font-size:14px}
 .pp-vacio-cat b{color:var(--ink)}

@@ -223,3 +223,29 @@ body.pk-locked{overflow:hidden}
 .pk-verdict.ok{background:var(--tos-ok-suave);border-color:#bfe3cb;color:#14532d}.pk-verdict.ok .pk-verdict-ico{background:var(--tos-ok)}
 .pk-verdict.wait{background:var(--tos-aviso-suave);border-color:#eedca6;color:#6b4e08}.pk-verdict.wait .pk-verdict-ico{background:#b8791f}
 .pk-verdict.no{background:var(--pk-off-bg);border-color:#f0d0ca;color:#7a2318}.pk-verdict.no .pk-verdict-ico{background:var(--pk-off)}
+
+/* "Ya lo pagó en su inscripción" (15/12/2026): un interruptor tipo iOS, grande
+   para el dedo, que apaga el cobro y enseña el recibo en $0. */
+.pk-insc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;min-height:72px;padding:12px 14px;
+  border:1px solid var(--tos-linea);border-radius:16px;background:var(--tos-tarjeta);font:inherit;text-align:left;color:var(--tos-tinta);cursor:pointer;
+  transition:background .2s,border-color .2s}
+.pk-insc:focus-visible{outline:0;box-shadow:0 0 0 4px rgba(8,125,142,.18)}
+.pk-insc[aria-checked="true"]{background:var(--tos-ok-suave);border-color:color-mix(in srgb,var(--tos-ok) 25%,white)}
+.pk-insc-ico{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--tos-fondo-2);color:var(--tos-acento-texto);font-size:20px;font-weight:800;transition:background .2s,color .2s}
+.pk-insc[aria-checked="true"] .pk-insc-ico{background:var(--tos-ok);color:white}
+.pk-insc-txt{display:grid;gap:2px;min-width:0}
+.pk-insc-txt strong{font-size:16.5px;letter-spacing:-.01em}
+.pk-insc-txt small{font-size:13px;color:var(--tos-texto-suave)}
+.pk-insc[aria-checked="true"] .pk-insc-txt small{color:var(--tos-ok)}
+.pk-switch{position:relative;flex:0 0 auto;width:51px;height:31px;border-radius:999px;background:var(--tos-linea-fuerte);transition:background .2s}
+.pk-switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:white;
+  box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.08);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.pk-insc[aria-checked="true"] .pk-switch{background:var(--tos-ok)}
+.pk-insc[aria-checked="true"] .pk-switch::after{transform:translateX(20px)}
+.pk-receipt{display:grid;gap:1px;overflow:hidden;border-radius:14px;background:var(--tos-linea);border:1px solid var(--tos-linea);animation:pk-fade .22s ease-out}
+@keyframes pk-fade{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.pk-receipt>div{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:50px;padding:0 15px;background:var(--tos-tarjeta);font-size:15.5px}
+.pk-receipt s{color:var(--tos-texto-tenue)}
+.pk-receipt b{font-size:18px;color:var(--tos-ok)}
+.pk-primary.ok{background:var(--tos-ok);color:white;box-shadow:0 8px 20px rgba(29,122,70,.22)}
+@media (prefers-reduced-motion:reduce){.pk-insc,.pk-insc-ico,.pk-switch,.pk-switch::after,.pk-receipt{transition:none;animation:none}}

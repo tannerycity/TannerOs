@@ -40,7 +40,9 @@ const PASES = [
   { id:'g2', folio:null, status:'requested', season:2026, plate:'JAL-555-B', vehicle:null, holder:'Dario Montalvo Díaz',
     holder_kind:'familia', pass_type:'tanner', is_courtesy:false, player_id:'p2', category:'T10', guardian:'Alejandro Montalvo', balance:0 },
   { id:'g3', folio:'TC002', status:'revoked', season:2026, plate:'QRO-900-C', holder:'Staff QA', holder_kind:'staff',
-    pass_type:'tanner', is_courtesy:true, courtesy_reason:'Staff', balance:0 }
+    pass_type:'tanner', is_courtesy:true, courtesy_reason:'Staff', balance:0 },
+  { id:'g4', folio:'TC003', status:'issued', season:2026, plate:'GTO-444-I', holder:'Sofía Arenas Vela',
+    holder_kind:'familia', pass_type:'tanner', is_courtesy:true, courtesy_reason:'Incluido en su inscripción', player_id:'p4', balance:0, issued_at:HOY }
 ];
 
 const shell = `
@@ -205,6 +207,60 @@ const llamada = (pg, n) => pg.evaluate(n => window.__rpc.filter(c => c.name === 
   revisa('"Vigentes" no enseña los cancelados', !filas.some(t => /QRO-900-C/.test(t)), JSON.stringify(filas));
   await pg.click('[data-f="cancelados"]');
   revisa('"Cancelados" sí', (await pg.$$eval('.pk-card', e => e.map(x => x.innerText))).some(t => /QRO-900-C/.test(t)));
+  await pg.close();
+}
+
+/* ===== YA LO PAGÓ EN SU INSCRIPCIÓN (15/12/2026) =====
+ * Muchas familias ya pagaron el gafete dentro de su inscripción. Un interruptor
+ * lo deja en $0, viaja como cortesía con el motivo fijo y se ve en el padrón. */
+{
+  const { pg, errs, toca, toques } = await abre();
+  await toca('#pkNuevo');                                    // 1
+  revisa('el interruptor aparece para la familia de un Tanner', await pg.isVisible('#pkInsc'));
+  await pg.fill('#pkTannerBusca', 'gise');
+  await toca('[data-tanner="p7"]');                          // 2
+  await pg.fill('#pkPlaca', 'gto-321-q');
+  await toca('#pkInsc');                                     // 3
+  revisa('al prenderlo queda marcado', await pg.getAttribute('#pkInsc', 'aria-checked') === 'true');
+  revisa('ya no pide cómo pagó', !(await pg.$('[data-pago]')));
+  const recibo = (await pg.textContent('.pk-receipt').catch(() => '')).replace(/\s+/g, ' ');
+  revisa('el recibo tacha el precio y deja $0', /\$200/.test(recibo) && /Incluido en su inscripción/.test(recibo) && /\$0/.test(recibo), recibo);
+  const boton = await pg.textContent('#pkPay');
+  revisa('el botón dice "Entregar sin costo" en verde', /Entregar sin costo/.test(boton) && await pg.$eval('#pkPay', b => b.classList.contains('ok')), boton);
+  if (process.env.QA_CAPTURA) await pg.screenshot({ path: process.env.QA_CAPTURA.replace('.png','-inscripcion.png') });
+  await toca('#pkPay');                                      // 4
+  await pg.waitForTimeout(250);
+  revisa('con inscripción son 4 toques', toques() === 4, `fueron ${toques()}`);
+  const p = (await llamada(pg, 'v2_parking_express'))[0] || {};
+  revisa('viaja como cortesía con el motivo fijo y sin método',
+    p.courtesy === true && p.courtesy_reason === 'Incluido en su inscripción' && p.method === null && p.player_id === 'p7', JSON.stringify(p));
+  revisa('al terminar dice que venía en la inscripción', /Incluido en su inscripción/.test(await pg.textContent('#pkSheetBody')));
+  await pg.click('#pkListo');
+  await pg.click('#pkNuevo');
+  await pg.click('[data-quien="otro"]');
+  revisa('para otra persona (profe, proveedor) no aparece', !(await pg.$('#pkInsc')));
+  await pg.click('[data-quien="tanner"]');
+  await pg.click('#pkInsc'); await pg.click('#pkInsc');
+  revisa('apagarlo regresa a Efectivo', await pg.getAttribute('[data-pago="cash"]', 'aria-checked') === 'true');
+  const ancho = await pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  revisa('sin scroll horizontal con el interruptor', ancho <= 0, `sobran ${ancho}px`);
+  revisa('sin errores de consola (inscripción)', errs.length === 0, errs.join(' | '));
+  await pg.close();
+}
+
+/* ===== EL PADRÓN DISTINGUE LA INSCRIPCIÓN DE UNA CORTESÍA ===== */
+{
+  const { pg } = await abre();
+  await pg.click('[data-tab="padron"]');
+  await pg.click('[data-f="inscripcion"]');
+  const insc = await pg.$$eval('.pk-card', e => e.map(x => x.innerText));
+  revisa('"Con inscripción" enseña sólo esos', insc.length === 1 && /Sofía Arenas/.test(insc[0]) && /inscripción/.test(insc[0]), JSON.stringify(insc));
+  await pg.click('[data-f="cortesias"]');
+  const cort = await pg.$$eval('.pk-card', e => e.map(x => x.innerText));
+  revisa('"Sin costo" ya no los mezcla', !cort.some(t => /Sofía Arenas/.test(t)), JSON.stringify(cort));
+  await pg.click('[data-tab="caseta"]');
+  await pg.fill('#pkBusca', 'GTO-444-I'); await pg.waitForTimeout(150);
+  revisa('la caseta dice que va incluido en la inscripción', /incluido en inscripción/.test(await pg.textContent('.pk-verdict')));
   await pg.close();
 }
 

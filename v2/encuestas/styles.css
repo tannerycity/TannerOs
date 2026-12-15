@@ -2,8 +2,7 @@
    crema. Series de las gráficas validadas para daltonismo y contraste:
    Tanner #1f6fa3, Visitantes #b8791f, Otros #8a5aa8. El semáforo y el NPS
    siempre llevan palabra o número, nunca sólo color. */
-@font-face{font-family:'Barlow Condensed';font-weight:800;src:url('/fonts/barlow-condensed-800.woff2') format('woff2');font-display:swap}
-.enc-page{--noche:#07191e;--noche2:#0b2a33;--oro:#c6ac5c;--oro-claro:#e9d19c;--oro-oscuro:#a9895a;--crema:#f6f2e8;--linea:#e3d9b8;--tinta:#10252b;--gris:#5c6a63;
+.enc-page{--noche:var(--tos-noche);--noche2:var(--tos-boton);--oro:var(--tos-oro);--oro-claro:var(--tos-oro-claro);--oro-oscuro:#a9895a;--crema:var(--tos-crema);--linea:#e3d9b8;--tinta:var(--tos-texto);--gris:#5c6a63;
   --bien:#2f7d4a;--regular:#9a6a12;--mal:#b3412e;display:grid;gap:14px;min-width:0}
 .enc-page h1,.enc-page h2,.enc-kpis b,.enc-tarjeta-tit{font-family:'Barlow Condensed',Inter,sans-serif;text-transform:uppercase;font-weight:800}
 .enc-hero{position:relative;overflow:hidden;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;padding:22px;border-radius:24px;color:#fff;
@@ -52,7 +51,7 @@
 .enc-visita span{padding:4px 10px;border-radius:999px;background:#fff;border:1px solid var(--linea);font-weight:700;color:var(--tinta)}
 .enc-visita i{font-style:normal;margin-left:4px;color:var(--gris)}
 .enc-n{font-weight:600;font-size:12px;color:var(--gris)}
-.enc-aviso{margin:0;padding:10px 14px;border-radius:12px;background:#fdf2dc;color:#6b5414;font-size:13.5px;line-height:1.4}
+.enc-aviso{margin:0;padding:10px 14px;border-radius:12px;background:var(--tos-aviso-suave);color:#6b5414;font-size:13.5px;line-height:1.4}
 
 .enc-concl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
 .enc-concl article{padding:14px 16px;border-radius:16px;background:#fff;border:1px solid var(--linea);border-left:5px solid var(--gris)}
@@ -71,7 +70,7 @@
 .enc-fila{display:grid;gap:4px}
 .enc-fila-cab{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:14px;font-weight:700}
 .enc-sem{font-style:normal;font-size:12px;font-weight:800;white-space:nowrap;padding:2px 8px;border-radius:999px}
-.enc-sem.bien{background:#e2f1e6;color:var(--bien)}.enc-sem.regular{background:#fdf2dc;color:var(--regular)}.enc-sem.mal{background:#f8e2dd;color:var(--mal)}
+.enc-sem.bien{background:#e2f1e6;color:var(--bien)}.enc-sem.regular{background:var(--tos-aviso-suave);color:var(--regular)}.enc-sem.mal{background:#f8e2dd;color:var(--mal)}
 .enc-barra{position:relative;display:grid;grid-template-columns:1fr 30px;gap:8px;align-items:center;outline:none}
 .enc-barra-pista{display:block;height:10px;border-radius:0 4px 4px 0;background:#eeeae0}
 .enc-barra-pista span{display:block;height:100%;border-radius:0 4px 4px 0}

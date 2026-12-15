@@ -10,15 +10,13 @@
    TannerOS se entera. Va al final de los <link> porque polish.css fuerza la
    tarjeta blanca con !important. */
 
-@font-face{font-family:'Barlow Condensed';font-weight:700;font-display:swap;src:url('/fonts/barlow-condensed-700.woff2') format('woff2');}
-@font-face{font-family:'Barlow Condensed';font-weight:800;font-display:swap;src:url('/fonts/barlow-condensed-800.woff2') format('woff2');}
 
 .tc-entrada,.tc-cristal{
-  --tc-noche:#0b1418;
-  --tc-azul:#0b2a33;
-  --tc-oro:#c6ac5c;
-  --tc-oro-claro:#e9d19c;
-  --tc-crema:#f6f2e8;
+  --tc-noche:var(--tos-noche);
+  --tc-azul:var(--tos-boton);
+  --tc-oro:var(--tos-oro);
+  --tc-oro-claro:var(--tos-oro-claro);
+  --tc-crema:var(--tos-crema);
   --tc-tenue:rgba(244,239,226,.62);
   --tc-linea:rgba(200,173,98,.22);
 }
@@ -96,11 +94,11 @@
 }
 :is(.tc-entrada,.tc-cristal) input::placeholder{color:rgba(244,239,226,.38)!important}
 :is(.tc-entrada,.tc-cristal) input:focus{outline:none;border-color:var(--tc-oro)!important;box-shadow:0 0 0 4px rgba(200,173,98,.2)!important;background:rgba(0,0,0,.36)!important}
-:is(.tc-entrada,.tc-cristal) input:-webkit-autofill{-webkit-text-fill-color:var(--tc-crema);-webkit-box-shadow:0 0 0 1000px #0b2a33 inset;transition:background-color 9999s}
+:is(.tc-entrada,.tc-cristal) input:-webkit-autofill{-webkit-text-fill-color:var(--tc-crema);-webkit-box-shadow:0 0 0 1000px var(--tos-boton) inset;transition:background-color 9999s}
 
 /* Botón principal, dorado. */
 :is(.tc-entrada,.tc-cristal) button.primary{
-  background:linear-gradient(180deg,var(--tc-oro-claro),var(--tc-oro))!important;color:#10252b!important;
+  background:linear-gradient(180deg,var(--tc-oro-claro),var(--tc-oro))!important;color:var(--tos-texto)!important;
   border:0!important;border-radius:14px!important;font-weight:800!important;letter-spacing:.01em;
   box-shadow:0 12px 30px rgba(200,173,98,.28),inset 0 1px 0 rgba(255,255,255,.5)!important;
   transition:transform .15s ease,box-shadow .2s ease,filter .2s;
@@ -137,7 +135,7 @@
 .tc-demo a{color:var(--tc-crema);font-weight:800;text-decoration:underline;text-underline-offset:3px}
 .tc-familias div{display:flex;flex-wrap:wrap;gap:8px}
 .tc-familias a{flex:1 1 auto;min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:0 14px;border-radius:99px;border:1px solid rgba(198,172,92,.45);color:var(--tc-oro);font-weight:700;text-decoration:none;white-space:nowrap}
-.tc-familias a[data-familia="tienda"]{background:var(--tc-oro);border-color:var(--tc-oro);color:#0b2a33}
+.tc-familias a[data-familia="tienda"]{background:var(--tc-oro);border-color:var(--tc-oro);color:var(--tos-tinta)}
 .tc-familias a:hover{border-color:var(--tc-oro)}
 .tc-pie{grid-column:1/-1;justify-self:center;margin:8px 0 0;font-size:12px;color:rgba(244,239,226,.42);letter-spacing:.02em}
 
@@ -145,7 +143,7 @@
 .tc-cristal{max-width:440px;margin:0 auto;padding:32px!important}
 .tc-cristal .brand-mark{background:transparent!important;box-shadow:none!important;color:transparent!important;width:56px;height:56px;
   background-image:url('/brand/crest-gold.png')!important;background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important}
-body:has(.tc-cristal:not(.hidden)){background:linear-gradient(160deg,#0b2a33,#0b1418) fixed}
+body:has(.tc-cristal:not(.hidden)){background:linear-gradient(160deg,var(--tos-boton),var(--tos-noche)) fixed}
 
 /* ---- Teléfono: todo en una columna, la marca compacta arriba ---- */
 @media (max-width:860px){
@@ -216,22 +214,22 @@ body:has(.tc-cristal:not(.hidden)){background:linear-gradient(160deg,#0b2a33,#0b
 .tc-puerta:active{transform:scale(.985)}
 .tc-puerta:focus-visible,.tc-trabaja:focus-visible{outline:2px solid #64a8ff;outline-offset:3px}
 .tc-puerta.principal{background:#fff!important;color:#0a1d33!important;border-color:#fff!important}
-.tc-puerta.principal:hover{background:#eef6ff!important}
+.tc-puerta.principal:hover{background:var(--tos-acento-suave)!important}
 .tc-icono{flex:0 0 46px;width:46px;height:46px;border-radius:13px;display:grid;place-items:center}
 .tc-icono svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.tc-icono-portal{background:#0a84ff;color:#fff}
+.tc-icono-portal{background:var(--tos-acento);color:#fff}
 .tc-icono-tienda{background:#c9a96e;color:#0a1d33}
-.tc-icono-registro{background:#ff9f0a;color:#0a1d33}
+.tc-icono-registro{background:var(--tos-oro);color:#0a1d33}
 .tc-icono-centro{background:#bf5af2;color:#fff}
 .tc-icono-calendario{background:#fff;color:#b4532a}
 /* Sesión abierta en las puertas (04/11/2026). */
 #abreStaff[data-con-sesion="1"] .tc-icono-staff{background:#fff;color:#0a1d33}
 .tc-sesion-nota{margin:-4px 0 0;text-align:center;font-size:13px;color:rgba(255,255,255,.7)}
 .tc-sesion-salir{border:0;background:none;color:#fff;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;padding:6px 4px}
-.tc-icono-costos{background:#ff9f0a;color:#0a1d33}
+.tc-icono-costos{background:var(--tos-oro);color:#0a1d33}
 .tc-icono-staff{background:rgba(255,255,255,.14);color:#fff}
 /* Tanner LIVE (25/11/2026): ya se ve, todavía no abre. */
-.tc-icono-live{background:#ff3b30;color:#fff}
+.tc-icono-live{background:var(--tos-peligro);color:#fff}
 .tc-icono-live .tc-live-punto{fill:currentColor}
 .tc-puerta.tc-puerta-pronto{cursor:default}
 .tc-puerta.tc-puerta-pronto:hover{background:rgba(255,255,255,.08)!important}
@@ -260,7 +258,7 @@ body:has(.tc-cristal:not(.hidden)){background:linear-gradient(160deg,#0b2a33,#0b
 /* Adiós al foquito verde: la etiqueta queda limpia. */
 :is(.tc-entrada,.tc-cristal) .preview-pill::before{display:none!important}
 :is(.tc-entrada,.tc-cristal) .preview-pill{background:rgba(255,255,255,.10)!important;color:rgba(255,255,255,.8)!important;border-color:rgba(255,255,255,.14)!important;letter-spacing:.06em}
-:is(.tc-entrada,.tc-cristal) input:focus{border-color:#0a84ff!important;box-shadow:0 0 0 4px rgba(10,132,255,.25)!important}
+:is(.tc-entrada,.tc-cristal) input:focus{border-color:var(--tos-acento)!important;box-shadow:0 0 0 4px rgba(10,132,255,.25)!important}
 :is(.tc-entrada,.tc-cristal) input:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px #13304f inset}
 body:has(.tc-cristal:not(.hidden)){background:radial-gradient(120% 70% at 50% 0%,#1d4a78 0%,#0f2c4c 45%,#0a1d33 100%) fixed}
 .tc-pie{color:rgba(255,255,255,.5)!important;font-size:13px!important}

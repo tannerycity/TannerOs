@@ -73,7 +73,7 @@ Era cierto. Además había 35 paletas de módulo encima de esos tres.
 | **0** | Crear `tokens.css`, `fonts.css`, la barrera y este documento | Ninguno (aún no se cargan) | ✅ Hecho |
 | **1** | Cargar `/fonts.css` + `/tokens.css` **primero** en todas las páginas (72). Quitar el `:root` de `polish.css` y de `v2/styles.css` (los alias toman su lugar) | Bajo: en pantallas con sesión manda la marca guardada en la base (ver §4.4) | ✅ Hecho |
 | **2** | `branding.js` escribe sólo las 4 variables `--tos-marca-*`; `tokens.css` hace que `--ink`, `--tos-ink`, `--tc-navy`, `--gold`… las sigan. Se quitó la paleta fija de `v2/shell.css` y `public-form.css`. Oro de Tannery en la base: `#9A9169` → `#C6AC5C` | Bajo: oro del escudo en toda la app | ✅ Hecho (14/12/2026) |
-| **3** | Migrar módulo por módulo (Familias primero: hoy fija `--tc-*`/`--fam-*` y por eso la marca de otro club aún no llega ahí), de mayor a menor peso: Jugadores (115 KB), Taquilla, Familias, Tienda, Formación, Patrocinadores… Cada PR cambia `#hex` → `var(--tos-*)`, borra su paleta y baja el tope de la barrera | Bajo, con captura antes/después por módulo | Pendiente |
+| **3** | Migrar módulo por módulo. ✅ Familias (§5). Siguen: Jugadores, Taquilla, Tienda, Formación, Patrocinadores… | Bajo, con captura antes/después por módulo | Pendiente |
 | **4** | Borrar alias y nombres de letra viejos cuando tengan 0 usos | Ninguno | Pendiente |
 
 ### Checklist por PR de migración (Definition of Done)
@@ -150,3 +150,85 @@ Además, `branding.js` y la migración de marca blanca traen su propio valor por
 - Contraste con los valores finales: blanco sobre primario 10.8:1, blanco sobre secundario 4.8:1, enlace (`--tos-acento-texto`) 6.5:1 sobre blanco y 5.9:1 sobre crema, oro sobre primario 4.9:1, texto suave sobre crema 4.7:1.
 - Pruebas: `scripts/qa-humo-marca-unica.mjs` (Chromium) comprueba que otro club cambia `--ink`, `--tos-ink`, `--tc-navy`, `--gold`, fondo y enlaces con sólo sus 4 colores. La barrera `una-sola-fuente.mjs` falla si otra hoja vuelve a fijar uno de esos nombres.
 - Pendiente: los colores por omisión de clubes nuevos (`#012A3A` en `branding.js`, Brand Studio, `admin/clubes`, `jersey-mockup.js` y la función SQL) siguen siendo los de la plataforma; se unifican en una sola constante en la fase 4.
+
+## 5. Fase 3 · Portal de Familias (14/12/2026)
+
+**Antes:** el portal nunca pedía los colores del club (`v2_portal_home` no los trae) y además tenía dos paletas propias (`--fam-*` y `--tc-*`), 13 `@font-face` y 376 colores sueltos. Una familia de otro club veía los colores de Tannery.
+
+| Qué | Antes | Después |
+|---|---|---|
+| Colores del club | Nunca se pedían | `v2_portal_marca()` (migración h126) da los 4 colores del club de la familia; `aplicaColoresDeMarca` (en `v2/branding.js`) los escribe y se guardan para la siguiente visita, para que no parpadee otro club |
+| Paletas propias | `--fam-*` y `--tc-*` con `#hex` | `--fam-*` son nombres cortos de `--tos-*`; `--tc-*` viven en `tokens.css` |
+| `@font-face` | 13 | 0 (`/fonts.css`) |
+| `#hex` sueltos | 376 | 249 (todos los de marca y estado ya son tokens; quedan blancos y neutros) |
+| Gris de texto | `#6b7c80` (3.9:1 sobre gris) | `--tos-texto-suave` (4.6:1) |
+
+- Tokens nuevos: `--tos-linea-marca` (filete dorado que sigue al acento), `--tos-linea-tenue(-2)` y `--tos-rojo-club` (`#d6452e`, valor Curti Brother).
+- Para Tannery cambia: los botones oscuros pasan de `#0b2a33` al azul del escudo `#184159` y el fondo de `#f4eedc` a la crema de marca `#f5f3eb`. La barra superior se queda en noche `#07191e`, que funciona con cualquier club.
+- Pruebas: `qa-humo-familias.mjs` ahora entra como otro club y comprueba primario, oro, fondo y el guardado para la siguiente visita (se rompió a propósito: 4 fallas).
+- Evidencia: `docs/evidencias/familias-marca-unica-arranque.png` y `familias-marca-unica-cuenta.png` (antes / Tannery / otro club).
+
+## 6. Fase 3 · Jugadores (15/12/2026)
+
+La hoja más pesada de la app (`v2/jugadores/styles.css`, 115 KB) no usaba variables: 824 `#hex` escritos a mano, así que la marca del club no llegaba a ninguna parte de Jugadores.
+
+| Qué | Antes | Después |
+|---|---|---|
+| `#hex` sueltos | 824 | 404 (420 pasan a `var(--tos-*)`) |
+| `@font-face` propios | 2 | 0 (`/fonts.css`) |
+| Marca de otro club | No llegaba | Filtros activos, avatares, menú y botón + toman el primario del club |
+| Grises de texto | `#6b7c80`, `#718386`, `#66737a`, `#68777d`, `#7a8a8e` | Uno: `--tos-texto-suave` (4.6:1) |
+| Rojos de alerta | 5 tonos | Uno: `--tos-peligro` |
+
+- Para Tannery el cambio visible es mínimo: los textos en petróleo usan `--tos-acento-texto`, el tono que pasa AA.
+- Lo que queda en `#hex` son neutros (blancos, grises de fondo) sin dueño claro todavía. Se consolidan cuando haya tokens de superficie (fase 4).
+- Pruebas: las 11 suites de humo que abren Jugadores en verde (lista, ficha, evaluación, posición, números, foto, fechas de ingreso, historial de pagos, importar, terminar patrocinio, uniformes).
+- Evidencia: `docs/evidencias/jugadores-tokens-tannery.png`, `jugadores-tokens-ficha.png` y `jugadores-tokens-otro-club.png`.
+
+## 7. Fase 3 · Todos los demás módulos (15/12/2026)
+
+Se aplicó la misma migración a las 84 hojas del sitio (Taquilla, Tienda, Patrocinadores, Formación, Shell, Catálogo, Prospectos, Visorias, Usuarios, Mensajes, Cobro, Asistencia, Becas…), con una regla por propiedad:
+
+| Propiedad | Navy del club `#0b2a33` | Petróleo `#087d8e` |
+|---|---|---|
+| `color` y demás que pintan letra | `--tos-tinta` (fijo, 15:1) | `--tos-acento-texto` (6.5:1) |
+| Fondos, bordes, sombras, rellenos | `--tos-boton` (marca) | `--tos-acento` (marca) |
+| Variables propias del módulo | `--tos-boton` | `--tos-acento-texto` |
+
+También se unificaron: 6 grises de texto en `--tos-texto-suave`, 10 rojos en `--tos-peligro`, 5 verdes en `--tos-ok`, 3 ámbar en `--tos-aviso`, sus fondos suaves, 4 azules viejos de marca (`#053746`, `#0b3d4a`, `#0b3d5c`, `#184159`) en `--tos-boton` y 3 oros en `--tos-oro`.
+
+Tokens nuevos de superficie: `--tos-fondo-frio` (`#f7f9f8`, el gris de las pantallas de staff) y `--tos-relleno` (`#e4ebe9`, chips y segmentados).
+
+| Indicador | Al empezar (09/12) | Hoy |
+|---|---|---|
+| `#hex` sueltos en estilos | 8,225 | **3,918** (1,407 son `#fff`) |
+| Colores distintos (v2 + visoria) | 488 | **426** |
+| Hojas con `@font-face` propio | 17 | **0** |
+| Hojas con paleta propia | 38 | 31 (ya escritas con tokens; quedan variantes por estado) |
+
+### Lo que queda para la fase 4
+- **Grises oscuros de texto secundario** (`#42575d`, `#3c4e52`, `#4b6066`, `#4a6870`, `#4f6469`, `#31525c`: unos 310 usos). Todos pasan AA; falta decidir un solo `--tos-texto-medio`.
+- **Colores de sistema iOS** en Taquilla y Tienda (`#0a84ff`, `#ffd60a`, `#1c1c1e`, `#6e6e73`). Son deliberados del "estilo Apple"; decidir si se quedan o pasan a la marca.
+- **Blancos** (`#fff`): se quedan como `#fff`, no tienen ambigüedad.
+
+## 8. Fase 4 · Grises y colores de iOS siguen la marca del club (15/12/2026)
+
+Decisión de Presidencia: **Taquilla, Tienda y el resto siguen la marca del club, no los colores de sistema de iOS.**
+
+| Antes | Después | Por qué |
+|---|---|---|
+| Azul iOS `#0a84ff`, `#0a6ad8`, `#1f5fbf` (botones y enlaces) | `--tos-acento` / `--tos-acento-texto` | Un botón azul de Apple en el cobro de otro club rompe su identidad |
+| Fondo azul claro `#eef6ff` | `--tos-acento-suave` | Igual |
+| Amarillo iOS `#ffd60a` (acentos sobre oscuro) | `--tos-oro` | Es el papel del acento de marca |
+| Naranja iOS `#ff9f0a` con letra blanca (2:1) | `--tos-oro` con letra `--tos-noche` (8:1) | Marca y contraste |
+| Rojo iOS `#ff3b30` en insignias (3.5:1 con blanco) | `--tos-peligro` (5.9:1) | Contraste AA |
+| 7 grises oscuros (`#42575d`, `#3c4e52`, `#4b6066`, `#4a6870`, `#4f6469`, `#31525c`, `#3a3a3c`) | `--tos-texto-medio` (`#42575d`, 7.4:1) | Un solo texto secundario |
+| Grises iOS `#1c1c1e`, `#6e6e73`, `#8e8e93`, `#c7c7cc`, `#e5e5ea`, `#d1d1d6` | `--tos-texto`, `--tos-texto-suave`, `--tos-texto-tenue`, `--tos-relleno`, `--tos-linea-fuerte` | Mismo papel, una fuente. `#8e8e93` daba 3.3:1 y ahora 4.6:1 |
+
+| Indicador | Al empezar (09/12) | Fase 3 | **Fase 4** |
+|---|---|---|---|
+| `#hex` sueltos | 8,225 | 3,918 | **3,303** (1,407 son `#fff`) |
+| Colores distintos (v2 + visoria) | 488 | 426 | **402** |
+| Hojas con paleta propia | 38 | 31 | **29** |
+
+**Verificación fase 4:** 86 suites de navegador en verde (Mensajes ahora espera el color del club en el globito y el contador de menciones). Con capturas regeneradas en ambas versiones sólo cambian 6 pantallas, todas por el cambio buscado: botones y enlaces azules de iOS → acento del club, amarillo iOS → oro del escudo. Ver `docs/evidencias/fase4-costos-antes-despues.png` y `docs/evidencias/fase4-profes-antes-despues.png`.

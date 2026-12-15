@@ -248,7 +248,8 @@ const cap = async (pg, nombre) => { if (process.env.QA_CAPTURA) await pg.screens
     color: getComputedStyle(document.getElementById('msNChats')).backgroundColor }));
   // El chat silenciado (4 sin leer) sólo suma su mención: 2 + 1 = 3.
   revisa('[origen] Chats cuenta lo no leído sin lo silenciado, salvo menciones (3), y Avisos (1)', globos.chats === '3' && globos.avisos === '1', JSON.stringify(globos));
-  revisa('[origen] el globito es azul', globos.color === 'rgb(10, 132, 255)', globos.color);
+  // Sigue la marca del club (--tos-acento), ya no el azul de iOS.
+  revisa('[origen] el globito lleva el color del club', globos.color === 'rgb(36, 124, 143)', globos.color);
   await pg.click('[data-tab="avisos"]'); await pg.waitForTimeout(300);
   const nuevo = await pg.$$eval('.ms-aviso.unread', as => as.map(a => a.textContent));
   revisa('[origen] el aviso nuevo se ve resaltado mientras lo lees', nuevo.length === 1 && /postulación/.test(nuevo[0]), JSON.stringify(nuevo));
@@ -357,9 +358,9 @@ const cap = async (pg, nombre) => { if (process.env.QA_CAPTURA) await pg.screens
   const { pg, errs } = await abre();
   const lista = await pg.$eval('[data-thread="dm-emma"]', e => ({ mudo: !!e.querySelector('.ms-muted'), at: !!e.querySelector('.ms-at'),
     gris: getComputedStyle(e.querySelector('.ms-count')).backgroundColor }));
-  // Con una mención pendiente el contador se queda azul; sin ella iría en gris.
-  revisa('[pro] el chat silenciado lleva su campana tachada, la @ de la mención y el contador azul por la mención',
-    lista.mudo && lista.at && lista.gris === 'rgb(10, 132, 255)', JSON.stringify(lista));
+  // Con una mención pendiente el contador lleva el color del club; sin ella iría en gris.
+  revisa('[pro] el chat silenciado lleva su campana tachada, la @ de la mención y el contador con el color del club por la mención',
+    lista.mudo && lista.at && lista.gris === 'rgb(36, 124, 143)', JSON.stringify(lista));
 
   await pg.click('[data-thread="area-ops"]'); await pg.waitForTimeout(300);
   // Responder citando: tocar la burbuja de Brandon.

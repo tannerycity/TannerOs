@@ -22,14 +22,23 @@ function ensureLink(rel,id){let link=document.getElementById(id);if(!link){link=
 function ensureMeta(name){let meta=document.querySelector(`meta[name="${name}"]`);if(!meta){meta=document.createElement('meta');meta.name=name;document.head.appendChild(meta);}return meta;}
 function setImage(el,url,alt){if(!el||!url)return;el.innerHTML='';const img=document.createElement('img');img.src=url;img.alt=alt||'';img.decoding='async';img.style.width='100%';img.style.height='100%';img.style.objectFit='contain';el.appendChild(img);el.classList.add('has-brand-image');}
 
+// Los 4 colores de marca del club → --tos-marca-* (/tokens.css hace el resto).
+// Lo usan applyBranding (staff) y el portal de Familias. Un color que no sea
+// #RRGGBB no se escribe: se queda el de /tokens.css.
+export const MARCA_VARS={primary:'--tos-marca-primario',secondary:'--tos-marca-secundario',accent:'--tos-marca-acento',background:'--tos-marca-fondo'};
+export function aplicaColoresDeMarca(colores,root=document.documentElement){
+  const escritos={};
+  for(const [rol,variable] of Object.entries(MARCA_VARS)){const v=String(colores?.[rol]||'');if(/^#[0-9a-f]{6}$/i.test(v)){root.style.setProperty(variable,v);escritos[rol]=v;}}
+  return escritos;
+}
+
 export function applyBranding(raw,{organizationId}={}){
   const brand=normalizeBranding(raw),root=document.documentElement,c=brand.colors;
   // Un club que no es Tannery (y los demos) ve el nombre de la plataforma, no TannerOS (v2/plataforma.js).
   const delClub=vocabularioDelClub(raw);if(delClub.marca){brand.product=delClub.marca.producto;if(!raw?.appName||/tanner/i.test(raw.appName))brand.appName=delClub.marca.producto;}
   // Una sola fuente (docs/SISTEMA_DE_DISENO.md): el club sólo escribe sus 4 colores de marca.
   // Todo lo demás (--ink, --tos-ink, --tc-navy, botones, enlaces…) sale de ellos en /tokens.css.
-  const vars={'--tos-marca-primario':c.primary,'--tos-marca-secundario':c.secondary,'--tos-marca-acento':c.accent,'--tos-marca-fondo':c.background};
-  Object.entries(vars).forEach(([k,v])=>root.style.setProperty(k,v));
+  aplicaColoresDeMarca(c,root);
   document.body?.style.setProperty('--brand-primary',c.primary);
   let runtime=document.getElementById('tosBrandRuntime');if(!runtime){runtime=document.createElement('style');runtime.id='tosBrandRuntime';document.head.appendChild(runtime);}runtime.textContent=`.tos-nav-item.active{background:color-mix(in srgb,var(--tos-teal) 72%,var(--tos-ink-deep))!important}.tos-welcome,.brand-hero,.hero{background:#fff!important;color:#17262c!important}.tos-brand-mark{background:#f2f4f3!important;color:var(--tos-ink-deep)!important}.primary{background:var(--tos-ink-deep)}`;
   ensureMeta('theme-color').content=c.primary;ensureMeta('apple-mobile-web-app-capable').content='yes';ensureMeta('apple-mobile-web-app-status-bar-style').content='black-translucent';ensureMeta('apple-mobile-web-app-title').content=brand.appName;

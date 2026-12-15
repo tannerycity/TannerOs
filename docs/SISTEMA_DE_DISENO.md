@@ -167,3 +167,20 @@ Además, `branding.js` y la migración de marca blanca traen su propio valor por
 - Para Tannery cambia: los botones oscuros pasan de `#0b2a33` al azul del escudo `#184159` y el fondo de `#f4eedc` a la crema de marca `#f5f3eb`. La barra superior se queda en noche `#07191e`, que funciona con cualquier club.
 - Pruebas: `qa-humo-familias.mjs` ahora entra como otro club y comprueba primario, oro, fondo y el guardado para la siguiente visita (se rompió a propósito: 4 fallas).
 - Evidencia: `docs/evidencias/familias-marca-unica-arranque.png` y `familias-marca-unica-cuenta.png` (antes / Tannery / otro club).
+
+## 6. Fase 3 · Jugadores (15/12/2026)
+
+La hoja más pesada de la app (`v2/jugadores/styles.css`, 115 KB) no usaba variables: 824 `#hex` escritos a mano, así que la marca del club no llegaba a ninguna parte de Jugadores.
+
+| Qué | Antes | Después |
+|---|---|---|
+| `#hex` sueltos | 824 | 404 (420 pasan a `var(--tos-*)`) |
+| `@font-face` propios | 2 | 0 (`/fonts.css`) |
+| Marca de otro club | No llegaba | Filtros activos, avatares, menú y botón + toman el primario del club |
+| Grises de texto | `#6b7c80`, `#718386`, `#66737a`, `#68777d`, `#7a8a8e` | Uno: `--tos-texto-suave` (4.6:1) |
+| Rojos de alerta | 5 tonos | Uno: `--tos-peligro` |
+
+- Para Tannery el cambio visible es mínimo: los textos en petróleo usan `--tos-acento-texto`, el tono que pasa AA.
+- Lo que queda en `#hex` son neutros (blancos, grises de fondo) sin dueño claro todavía. Se consolidan cuando haya tokens de superficie (fase 4).
+- Pruebas: las 11 suites de humo que abren Jugadores en verde (lista, ficha, evaluación, posición, números, foto, fechas de ingreso, historial de pagos, importar, terminar patrocinio, uniformes).
+- Evidencia: `docs/evidencias/jugadores-tokens-tannery.png`, `jugadores-tokens-ficha.png` y `jugadores-tokens-otro-club.png`.

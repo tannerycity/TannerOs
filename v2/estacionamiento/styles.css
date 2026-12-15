@@ -249,3 +249,55 @@ body.pk-locked{overflow:hidden}
 .pk-receipt b{font-size:18px;color:var(--tos-ok)}
 .pk-primary.ok{background:var(--tos-ok);color:white;box-shadow:0 8px 20px rgba(29,122,70,.22)}
 @media (prefers-reduced-motion:reduce){.pk-insc,.pk-insc-ico,.pk-switch,.pk-switch::after,.pk-receipt{transition:none;animation:none}}
+
+/* Padrón = "¿Quién puede entrar?" (15/12/2026). Semáforo grande que también
+   filtra, lista agrupada por color y la lista para la caseta en un toque. */
+.pk-padron-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:2px 2px 14px}
+.pk-padron-head h2{margin:0;font-size:28px;letter-spacing:-.025em;line-height:1.1}
+.pk-padron-head small{display:block;margin-top:4px;font-size:14px;color:var(--pk-mute)}
+.pk-padron-actions{display:flex;gap:10px}
+.pk-sts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.pk-st{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;min-height:96px;padding:14px 16px;border-radius:20px;
+  border:2px solid transparent;background:var(--pk-card);font:inherit;text-align:left;color:var(--pk-ink);cursor:pointer;
+  box-shadow:0 1px 2px rgba(0,0,0,.04);transition:transform .12s ease,border-color .2s,background .2s}
+.pk-st:active{transform:scale(.98)}
+.pk-st:focus-visible{outline:0;box-shadow:0 0 0 4px rgba(8,125,142,.18)}
+.pk-st-ico{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--tos-tarjeta);font-size:21px;font-weight:900}
+.pk-st-txt{display:grid;min-width:0}
+.pk-st b{font-size:32px;line-height:1;letter-spacing:-.03em}
+.pk-st strong{margin-top:4px;font-size:15.5px}
+.pk-st small{font-size:13px;color:var(--pk-mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pk-st[data-tone="ok"] .pk-st-ico{background:var(--pk-ok)}
+.pk-st[data-tone="wait"] .pk-st-ico{background:var(--pk-wait)}
+.pk-st[data-tone="off"] .pk-st-ico{background:var(--pk-off)}
+.pk-st[data-tone="ok"][aria-pressed="true"]{background:var(--pk-ok-bg);border-color:var(--pk-ok)}
+.pk-st[data-tone="wait"][aria-pressed="true"]{background:var(--pk-wait-bg);border-color:var(--pk-wait)}
+.pk-st[data-tone="off"][aria-pressed="true"]{background:var(--pk-off-bg);border-color:var(--pk-off)}
+.pk-st[data-tone="wait"] b{color:var(--pk-wait)}
+.pk-more{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 2px 6px}
+.pk-more>span{font-size:13px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;color:var(--pk-mute);margin-right:2px}
+.pk-chip.sm{min-height:36px;padding:0 12px;font-size:13.5px}
+.pk-group{display:flex;align-items:center;gap:10px;margin:18px 4px 10px}
+.pk-group>span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;color:var(--tos-tarjeta);font-size:14px;font-weight:900}
+.pk-group[data-tone="ok"]>span{background:var(--pk-ok)}.pk-group[data-tone="wait"]>span{background:var(--pk-wait)}.pk-group[data-tone="off"]>span{background:var(--pk-off)}
+.pk-group h3{margin:0;font-size:18px;letter-spacing:-.01em}
+.pk-group small{padding:2px 9px;border-radius:999px;background:var(--pk-line);font-size:13px;font-weight:700;color:var(--pk-ink)}
+.pk-tag{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:6px;font-size:12px;font-weight:700;vertical-align:1px}
+.pk-tag[data-k="paid"]{background:var(--pk-ok-bg);color:var(--pk-ok)}
+.pk-tag[data-k="insc"]{background:var(--pk-ok-bg);color:var(--pk-ok);box-shadow:inset 0 0 0 1px var(--pk-ok)}
+.pk-tag[data-k="free"]{background:var(--pk-line);color:var(--pk-ink)}
+.pk-card[data-tone="off"]{opacity:.72}
+.pk-card .pk-plate{min-width:104px;font-size:16px;padding:9px 10px}
+@media (max-width:700px){
+  .pk-sts{gap:8px}
+  .pk-st{grid-template-columns:1fr;justify-items:center;gap:6px;min-height:0;padding:12px 6px;text-align:center}
+  .pk-st-ico{width:30px;height:30px;font-size:15px}
+  .pk-st-txt{justify-items:center}
+  .pk-st b{font-size:26px}
+  .pk-st strong{margin-top:2px;font-size:13.5px;line-height:1.2}
+  .pk-st small{display:none}
+  .pk-st[data-tone="wait"] small{display:block;font-size:12px;white-space:normal;line-height:1.2;color:var(--pk-wait);font-weight:700}
+  .pk-padron-head h2{font-size:24px}
+  .pk-padron-actions{width:100%}.pk-padron-actions .pk-go{flex:1}
+}
+@media (prefers-reduced-motion:reduce){.pk-st{transition:none}}

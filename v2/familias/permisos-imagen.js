@@ -42,7 +42,7 @@ export function textoCompletoImagen(nombre) {
     `2. Redes, transmisiones de partidos y página del club. Publicaciones en las redes sociales y el sitio web del club, y transmisiones en vivo de partidos, sobre su actividad deportiva.`,
     `3. Publicidad del club. Anuncios pagados y material promocional del club, por ejemplo campañas de inscripciones.`,
     `4. Patrocinadores del club. Material de campañas de patrocinadores del club relacionadas con su actividad deportiva.`,
-    `El club usará las imágenes solo para los fines que autorice, sin venderlas ni cederlas para otros usos, y no publicará datos de contacto, escuela, domicilio ni información de salud junto con la imagen. Si retiro un permiso, el club deja de usar material nuevo para ese fin y retira lo publicado en sus propios canales en un máximo de 7 días, en la medida en que sea técnicamente posible; no puede garantizar el retiro de copias hechas por terceros.`,
+    `El club usará las imágenes solo para los fines que autorice, sin venderlas ni cederlas para otros usos, y no publicará datos de contacto, escuela, domicilio ni información de salud junto con la imagen. Si retiro un permiso, desde ese día el club no publica fotos ni video nuevos de mi hijo o hija para ese fin. Lo que ya se publicó antes, con mi permiso, se queda; si quiero que se baje algo en particular, lo pido al club.`,
     `Negarme a cualquiera de estos usos no afecta la inscripción, entrenamientos, convocatorias, beca ni oportunidades deportivas de ${n}.`,
     `El club conserva este registro y el material con la imagen de ${n} hasta 1 año después de que deje el club; después lo elimina, salvo lo que la ley obligue a guardar.`,
     `Puedo cambiar mis decisiones cuando quiera en este portal (Mis permisos). Este permiso forma parte del Aviso de privacidad del club.`
@@ -63,6 +63,7 @@ export function filasImagenHtml(pw, nombre, boton = 'Guardar mis decisiones') {
   }).join('');
   return `<div class="fam-perm" data-perm>
     ${filas}
+    <p class="fam-perm-nota hidden" data-perm-nota>Lo que ya se publicó se queda. Desde hoy sólo dejamos de publicar fotos y video nuevos en lo que marcaste que No.</p>
     <button type="button" class="fam-btn fam-perm-guardar" data-perm-guardar disabled>${esc(boton)}</button>
     <details class="fam-perm-legal"><summary>Ver el texto completo</summary><p class="fam-doc-body">${esc(textoCompletoImagen(nombre))}</p></details>
   </div>`;
@@ -85,6 +86,9 @@ export function cableaPermisos(root, pw, guardar) {
   box.querySelectorAll('.fam-perm-op').forEach(op => op.addEventListener('click', () => {
     actual[op.dataset.uso] = op.dataset.val;
     box.querySelectorAll(`.fam-perm-op[data-uso="${op.dataset.uso}"]`).forEach(x => x.setAttribute('aria-pressed', String(x === op)));
+    // De Sí a No: se avisa que lo ya publicado no se borra (Presidencia, 15/12/2026).
+    const quita = USOS_IMAGEN.some(u => inicial[u.uso] === 'si' && actual[u.uso] === 'no');
+    box.querySelector('[data-perm-nota]')?.classList.toggle('hidden', !quita);
     refresca();
   }));
   btn.addEventListener('click', async () => {

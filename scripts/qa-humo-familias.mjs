@@ -84,7 +84,8 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
     const KIT_DUO = { id:'kit-duo', name:'Kit Dúo', price_adult:1500, price_kid:1299, pieces:[
       { pool:['prod-jersey','prod-black'], poolName:'Jersey a elegir', qty:2 },
       { product_id:'prod-short', name:'Short', qty:1, sizes:TALLAS }] };
-    const RESP = { v2_portal_home: HOME, v2_portal_progress: PROGRESS,
+    // h126: la familia ve la marca de SU club (aquí, uno que no es Tannery).
+    const RESP = { v2_portal_home: HOME, v2_portal_marca: { primary:'#23395B', secondary:'#3B8E7A', accent:'#E0B23A', background:'#FFFFFF' }, v2_portal_progress: PROGRESS,
       v2_portal_statement: STATEMENT,
       v2_portal_calendar: [], v2_portal_catalog: { products: CATALOGO, bundles: [KIT_DUO] },
       // Tiene 1 jersey en camino: le falta 1 para sus 2.
@@ -522,6 +523,17 @@ await pagina.goto('http://127.0.0.1:4601/v2/familias/?ir=fotos&tanner=p1', { wai
 await pagina.waitForSelector('.fam-temporada.fam-resalta, .fam-pend[data-tipo="fotos"].fam-resalta', { timeout: 6000 }).catch(() => {});
 revisa('[liga directa] ?ir=fotos abre Inicio y resalta "Completar ahora"', await pagina.getAttribute('.fam-nav-item[data-tab="inicio"]', 'aria-current') === 'page' && !!(await pagina.$('.fam-temporada.fam-resalta, .fam-pend[data-tipo="fotos"].fam-resalta')));
 revisa('[liga directa] y limpia la liga para que no se repita', !/ir=/.test(pagina.url()), pagina.url());
+
+// h126 · Una sola fuente de diseño: el portal toma los 4 colores de marca del club.
+const marca = await pagina.evaluate(() => {
+  const r = getComputedStyle(document.documentElement), v = n => r.getPropertyValue(n).trim().toLowerCase();
+  return { primario: v('--tos-marca-primario'), tcNavy: v('--tc-navy'), oro: v('--tc-gold'), famDeep: v('--fam-deep'),
+    fondo: getComputedStyle(document.body).backgroundColor, guardada: localStorage.getItem('tos.familias.marca') };
+});
+revisa('[marca] el portal usa el primario del club de la familia', marca.primario === '#23395b' && marca.tcNavy === '#23395b' && marca.famDeep === '#23395b', JSON.stringify(marca));
+revisa('[marca] y su oro', marca.oro === '#e0b23a', JSON.stringify(marca));
+revisa('[marca] y su fondo', marca.fondo === 'rgb(255, 255, 255)', marca.fondo);
+revisa('[marca] se guarda para la siguiente visita (sin parpadeo de otro club)', /23395B/i.test(marca.guardada || ''), marca.guardada);
 
 await navegador.close();
 server.close();

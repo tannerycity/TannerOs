@@ -1,6 +1,7 @@
 import {supabase,rpc,money,$,PUSH_PUBLIC_KEY,urlBase64ToUint8Array} from '/v2/shell.js';
 import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto, misionesDe, temporadaDe, LEER_CON_TANNER, versionParaNino } from '/v2/familias/inicio.js';
 import { instalaDelClub } from '/v2/vocabulario.js';
+import { aplicaColoresDeMarca } from '/v2/branding.js';
 import { filasImagenHtml, cableaPermisos, imagenPendiente } from '/v2/familias/permisos-imagen.js';
 import { formaDe, rachaDe, suFuerte, tonoAsistencia, arcoDe, acentoDe } from '/v2/familias/metricas.js';
 import { proximaVentana, textoVentana } from '/v2/live/live.js';
@@ -26,6 +27,15 @@ import {conOferta, kitConOferta, sugerenciasDeKit, textoSugerencia, quitaUnaPiez
    publico de compra. Ver el encabezado de /v2/vitrina.js. */
 import {inicialesDe, filaDeTalla, tarjetaProducto as dibujaProducto,
         tarjetaKit as dibujaKit, lineaDelCarrito} from '/v2/vitrina.js';
+
+// Los colores del club de la familia (h126). Primero los de la última visita,
+// para que no parpadee el azul de Tannery en otro club; luego los de la base.
+const LLAVE_MARCA='tos.familias.marca';
+try{aplicaColoresDeMarca(JSON.parse(localStorage.getItem(LLAVE_MARCA)||'null'));}catch{}
+function marcaDelClub(){
+  rpc('v2_portal_marca').then(c=>{const ok=aplicaColoresDeMarca(c);try{localStorage.setItem(LLAVE_MARCA,JSON.stringify(ok));}catch{}}).catch(()=>{});
+}
+
 
 // Portal de familias. No usa el shell del staff a propósito: un tutor no tiene
 // módulos que navegar, y mezclar ambas superficies es como se filtran datos.
@@ -2136,6 +2146,7 @@ async function boot(){
     $('contactEmailField')?.classList.toggle('hidden',user?.app_metadata?.login_type!=='username');
     show('passwordView');return;
   }
+  marcaDelClub();
   try{state.home=await rpc('v2_portal_home');instalaDelClub(state.home?.organization);}
   catch(error){
     // Sin señal o el servidor tardó: la sesión sigue buena. Antes se cerraba

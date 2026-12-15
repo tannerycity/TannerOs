@@ -396,7 +396,7 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
   const chips = await p.$$eval('#hoyEsperamos .hoy-chip', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
   revisa('[hoy] "Hoy esperamos" con monto y cuándo (vencido incluido)', JSON.stringify(chips) === JSON.stringify(['Liam Santos$600.00 · hoy','Liam Santos$300.00 · vencido']), JSON.stringify(chips));
   const corte = await texto(p, '#miCorte');
-  revisa('[corte] si salió más de lo que entró: no sale en verde ni con menos', /\$6,870\.00\s*salió de más \(a reponer\)/.test(corte) && !/-\$6,870/.test(corte) && await p.$eval('#miCorte strong.debe-caja', e => getComputedStyle(e).color) === 'rgb(163, 41, 32)', corte);
+  revisa('[corte] si salió más de lo que entró: no sale en verde ni con menos', /\$6,870\.00\s*salió de más \(a reponer\)/.test(corte) && !/-\$6,870/.test(corte) && await p.$eval('#miCorte strong.debe-caja', e => getComputedStyle(e).color) === 'rgb(189, 46, 34)' /* --tos-peligro (sistema de diseño, 15/12/2026) */, corte);
   revisa('[corte] Mi corte de hoy: cobrado por método y efectivo a entregar', /Cobró \$2,300\.00/.test(corte) && /efectivo \$1,500\.00/.test(corte) && /\$1,300\.00\s*efectivo a entregar/.test(corte), corte);
   await foto(p, 'taquilla-arriba');
   await p.click('#hoyEsperamos .hoy-chip');

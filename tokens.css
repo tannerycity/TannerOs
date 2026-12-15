@@ -1,0 +1,112 @@
+/* tokens.css · LA fuente de verdad del diseño de TannerOS (09/12/2026).
+ *
+ * Regla: un color, una letra, un radio o una sombra que se use en más de un
+ * lugar vive AQUÍ, con nombre. Las pantallas usan var(--tos-*), nunca un #hex.
+ * Documento: docs/SISTEMA_DE_DISENO.md · Barrera: scripts/barreras/una-sola-fuente.mjs
+ *
+ * Tres capas, en este orden:
+ *   1. MARCA     · 4 colores que el club puede cambiar (v2/branding.js).
+ *   2. SISTEMA   · todo lo demás sale de la marca o es fijo de la plataforma.
+ *   3. ALIAS     · los nombres viejos (--ink, --tc-*, --fam-*, --oro…) apuntan
+ *                  aquí para no romper nada. Se borran módulo por módulo.
+ *
+ * Valores aprobados por Presidencia el 09/12/2026 tras revisión de contraste
+ * (WCAG 2.2 AA y APCA) y daltonismo: docs/SISTEMA_DE_DISENO.md §4.
+ * Reglas de uso que salen de esa revisión:
+ *   - El oro NUNCA es texto sobre claro (2.2:1). Para eso: --tos-oro-tinta.
+ *   - Texto en petróleo: --tos-acento-texto (el petróleo puro es para rellenos).
+ *   - --tos-texto-tenue sólo para deshabilitado o decoración, no para leer.
+ *   - Un estado (ok/aviso/peligro) nunca se dice sólo con color: siempre
+ *     ícono o palabra (aviso y peligro se ven iguales con deuteranopía).
+ */
+
+:root{
+  /* ================= 1. MARCA (white-label) ================= */
+  /* Son los mismos que Tannery City FC tiene guardados en organizations.branding
+   * (14/12/2026). Si cambian en Brand Studio, se cambian también aquí. */
+  --tos-marca-primario:#184159;   /* azul del escudo (crest-navy.png) · botones, barra, encabezados · blanco 10.8:1 */
+  --tos-marca-secundario:#247c8f; /* petróleo · rellenos y activo · blanco encima 4.8:1 */
+  --tos-marca-acento:#c6ac5c;     /* oro del escudo (crest-gold.png ≈ #c8a860) · sobre azul 4.9:1 */
+  --tos-marca-fondo:#f5f3eb;      /* crema de la app */
+
+  /* ================= 2. SISTEMA ================= */
+  /* Tinta y superficies */
+  --tos-noche:#07191e;            /* lo más oscuro: héroes, barra de estado, theme-color */
+  --tos-tinta:#0b2a33;            /* texto fuerte · fijo, no cambia con la marca (15:1) */
+  --tos-boton:var(--tos-marca-primario);
+  --tos-boton-hondo:color-mix(in srgb,var(--tos-marca-primario) 88%,#000);
+  --tos-tinta-2:#123a43;
+  --tos-texto:#10252b;
+  --tos-texto-medio:#42575d;      /* texto secundario oscuro · 7.4:1 (unifica 7 grises, fase 4) */
+  --tos-texto-suave:#5f7076;      /* 4.6:1 aun sobre fondo-2 (el #6b7c80 daba 3.9) */
+  --tos-texto-tenue:#8a969b;      /* 3:1 · sólo deshabilitado o decoración */
+  --tos-fondo:var(--tos-marca-fondo);
+  --tos-fondo-2:#eef2f1;          /* bloques y renglones alternos */
+  --tos-tarjeta:#ffffff;
+  --tos-fondo-frio:#f7f9f8;       /* fondo gris de las pantallas de staff (v2/styles.css) */
+  --tos-relleno:#e4ebe9;          /* relleno de controles, chips y segmentados */
+  --tos-linea:#dfe7e5;
+  --tos-linea-fuerte:#cedbd8;
+  --tos-linea-control:#7f8c91;
+  --tos-linea-tenue:rgba(7,25,30,.09);   --tos-linea-tenue-2:rgba(7,25,30,.14);
+  --tos-linea-marca:color-mix(in srgb,var(--tos-marca-acento) 40%,#fff); /* filete dorado de tarjetas de club */    /* borde de campos y casillas: 3:1 (WCAG 1.4.11) */
+
+  /* Marca derivada */
+  --tos-acento:var(--tos-marca-secundario);
+  --tos-acento-texto:color-mix(in srgb,var(--tos-marca-secundario) 82%,#000); /* enlaces: 6.5:1 (5.8 sobre gris) */
+  --tos-acento-suave:color-mix(in srgb,var(--tos-marca-secundario) 10%,#fff);
+  --tos-oro:var(--tos-marca-acento);
+  --tos-oro-claro:#e2c977;
+  --tos-oro-tinta:#745f22;        /* oro legible sobre claro */
+  --tos-rojo-club:#d6452e;         /* rojo de identidad (valor Curti Brother) · nunca texto chico sobre claro */
+  --tos-crema:#f6f2e8;            /* papel de páginas públicas de club */
+  --tos-papel:#fffdf8;
+
+  /* Estados (texto + fondo suave) */
+  --tos-ok:#1e6b3c;      --tos-ok-suave:#edf8f2;
+  --tos-aviso:#8a6410;   --tos-aviso-suave:#fdf2dc;
+  --tos-peligro:#bd2e22; --tos-peligro-suave:#fdecea;
+  --tos-info:var(--tos-acento); --tos-info-suave:#e3f1f3;
+  --tos-whatsapp:#25d366; --tos-whatsapp-texto:var(--tos-noche); /* blanco encima da 2:1 */
+
+  /* Letra */
+  --tos-font-texto:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,sans-serif; /* estilo Apple */
+  --tos-font-titulo:'Barlow Condensed','Arial Narrow',sans-serif;
+  --tos-font-cartel:'Anton',Impact,'Arial Black',sans-serif;
+  --tos-font-mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  --tos-t-12:12px; --tos-t-14:14px; --tos-t-16:16px; --tos-t-20:20px; --tos-t-24:24px; --tos-t-32:32px; --tos-t-44:44px;
+
+  /* Espacio (escala de 4) */
+  --tos-s-1:4px; --tos-s-2:8px; --tos-s-3:12px; --tos-s-4:16px; --tos-s-5:20px; --tos-s-6:24px; --tos-s-8:32px; --tos-s-12:48px;
+
+  /* Radio: 5 tamaños (hoy hay 100) */
+  --tos-r-chico:8px; --tos-r:12px; --tos-r-tarjeta:18px; --tos-r-hoja:24px; --tos-r-pastilla:999px;
+
+  /* Sombra: 3 niveles (hoy hay 448) */
+  --tos-sombra-1:0 1px 2px rgba(7,25,30,.04),0 1px 3px rgba(7,25,30,.06);
+  --tos-sombra-2:0 1px 2px rgba(7,25,30,.04),0 8px 24px -16px rgba(7,25,30,.22);
+  --tos-sombra-3:0 18px 48px -20px rgba(7,25,30,.35);
+
+  /* Movimiento */
+  --tos-ease:cubic-bezier(.22,1,.36,1);
+  --tos-rapido:160ms; --tos-normal:240ms;
+
+  /* ================= 3. ALIAS (nombres viejos → fuente única) ================= */
+  /* Sistema "TannerOS clásico" (v2/styles.css, public-form.css) */
+  /* --ink/--teal/--gold y --tos-ink… los escribía branding.js con la marca;
+   * ahora siguen a --tos-marca-* desde aquí. */
+  --ink:var(--tos-boton); --teal:var(--tos-acento-texto); --gold:var(--tos-oro);
+  --line:var(--tos-linea); --muted:var(--tos-texto-suave); --card:var(--tos-tarjeta);
+  /* Sistema "shell / estilo Apple" (v2/shell.css, polish.css) */
+  --tos-ink:var(--tos-boton); --tos-ink-deep:var(--tos-boton-hondo); --tos-teal:var(--tos-acento);
+  --tos-teal-soft:var(--tos-acento-suave); --tos-gold:var(--tos-oro); --tos-bg:var(--tos-fondo);
+  --tos-card:var(--tos-tarjeta); --tos-line:var(--tos-linea); --tos-muted:var(--tos-texto-suave);
+  --tos-success:var(--tos-tinta); /* "Pagado" va en azul noche, no en verde (diseno-limpio.mjs) */
+  --tos-blue:#2d69b6; --tos-danger:var(--tos-peligro); --tos-ease-out:var(--tos-ease);
+  /* Sistema "Tannery City" (familias, pagar, costos, encuesta, trabaja, visoria) */
+  --tc-night:var(--tos-noche); --tc-navy:var(--tos-boton); --tc-navy-2:var(--tos-tinta-2);
+  --tc-gold:var(--tos-oro); --tc-gold-2:var(--tos-oro-claro); --tc-gold-ink:var(--tos-oro-tinta);
+  --tc-cream:var(--tos-fondo); --tc-line:var(--tos-linea-tenue); --tc-line-2:var(--tos-linea-tenue-2); --tc-paper:var(--tos-papel); --tc-shadow:var(--tos-sombra-2);
+  --noche:var(--tos-noche); --noche2:var(--tos-tinta-2); --oro:var(--tos-oro); --oro-claro:var(--tos-oro-claro);
+  --crema:var(--tos-crema); --linea:var(--tos-linea);
+}

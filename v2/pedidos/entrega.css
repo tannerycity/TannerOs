@@ -2,14 +2,9 @@
  * abajo, listas agrupadas como en Ajustes, control segmentado, interruptor y un
  * solo botón. Azul noche del club como color de acción. Lógica en
  * /v2/pedidos/entrega.js. */
-@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-display: swap; src: url('/fonts/barlow-condensed-700.woff2') format('woff2'); }
-@font-face { font-family: 'Barlow Condensed'; font-weight: 800; font-display: swap; src: url('/fonts/barlow-condensed-800.woff2') format('woff2'); }
-@font-face { font-family: 'Inter'; font-weight: 400; font-display: swap; src: url('/fonts/inter-400.woff2') format('woff2'); }
-@font-face { font-family: 'Inter'; font-weight: 600; font-display: swap; src: url('/fonts/inter-600.woff2') format('woff2'); }
-@font-face { font-family: 'Inter'; font-weight: 800; font-display: swap; src: url('/fonts/inter-800.woff2') format('woff2'); }
 
 .ent-capa {
-  --ent-accion: #0b2a33; --ent-oro: #c6ac5c; --ent-fondo: #eef2f1; --ent-texto: #1c1c1e;
+  --ent-accion: var(--tos-boton); --ent-oro: var(--tos-oro); --ent-fondo: var(--tos-fondo-2); --ent-texto: #1c1c1e;
   --ent-gris: #6e6e73; --ent-gris-2: #8e8e93; --ent-linea: #e5e5ea; --ent-apagado: #c7c7cc; --ent-relleno: #d1d1d6;
   position: fixed; inset: 0; z-index: 1000; display: flex; align-items: flex-end; justify-content: center;
   background: rgba(0, 0, 0, 0); transition: background .25s ease;
@@ -112,5 +107,5 @@ body.ent-sin-scroll { overflow: hidden; }
 }
 
 /* En la lista de Entregar: el pedido que ya se llevó una parte. */
-.t-parcial { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 10px; border-radius: 99px; background: #fff8e6; color: #8a4b00; font-size: 13px; font-weight: 600; }
-.t-parcial::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #c6ac5c; }
+.t-parcial { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 10px; border-radius: 99px; background: var(--tos-aviso-suave); color: #8a4b00; font-size: 13px; font-weight: 600; }
+.t-parcial::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--tos-oro); }

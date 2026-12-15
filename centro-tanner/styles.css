@@ -2,14 +2,14 @@
    jerarquía tipográfica clara, tarjetas grandes, casi sin color salvo acento. */
 :root{
   --ct-ink:#1A1A1A;
-  --ct-teal:#056C7F;
+  --ct-teal:var(--tos-acento-texto);
   --ct-navy:#004568;
   --ct-ivory:#E6E5DC;
   --ct-line:#e3e2da;
   --ct-muted:#5f6b6d;
   --ct-bg:#fbfbf9;
   --ct-card:#ffffff;
-  --ct-gold:#b8a464;
+  --ct-gold:var(--tos-oro);
   --ct-cherry:#A8324A;
 }
 *{box-sizing:border-box}

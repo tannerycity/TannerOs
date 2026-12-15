@@ -42,6 +42,8 @@
   --tos-fondo:var(--tos-marca-fondo);
   --tos-fondo-2:#eef2f1;          /* bloques y renglones alternos */
   --tos-tarjeta:#ffffff;
+  --tos-fondo-frio:#f7f9f8;       /* fondo gris de las pantallas de staff (v2/styles.css) */
+  --tos-relleno:#e4ebe9;          /* relleno de controles, chips y segmentados */
   --tos-linea:#dfe7e5;
   --tos-linea-fuerte:#cedbd8;
   --tos-linea-control:#7f8c91;

@@ -1,7 +1,6 @@
 /* Candidatos (12/10/2026): "que se vea chido, más futbolero, con el branding
    de Tannery". Paleta de la credencial: azul noche, dorado, crema. */
-@font-face{font-family:'Barlow Condensed';font-weight:800;src:url('/fonts/barlow-condensed-800.woff2') format('woff2');font-display:swap}
-.cand-page{--noche:#07191e;--noche2:#0b2a33;--oro:#c6ac5c;--oro-claro:#e9d19c;--oro-oscuro:#a9895a;--crema:#f6f2e8;--linea:#e3d9b8;display:grid;gap:14px}
+.cand-page{--noche:var(--tos-noche);--noche2:var(--tos-boton);--oro:var(--tos-oro);--oro-claro:var(--tos-oro-claro);--oro-oscuro:#a9895a;--crema:var(--tos-crema);--linea:#e3d9b8;display:grid;gap:14px}
 .cand-page .cond,.cand-hero h1,.cand-nombre,.cand-kpis b{font-family:'Barlow Condensed',Inter,sans-serif;text-transform:uppercase}
 .cand-hero{position:relative;overflow:hidden;display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center;padding:22px;border-radius:24px;color:#fff;
   background:radial-gradient(120% 120% at 0% 0%,var(--noche2),var(--noche) 70%)}
@@ -42,7 +41,7 @@
 .cand-puestos{display:flex;flex-wrap:wrap;gap:6px}
 .cand-puestos span{padding:5px 10px;border-radius:999px;background:var(--crema);border:1px solid var(--linea);font:800 13px 'Barlow Condensed',sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--noche)}
 .cand-ficha{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.cand-ficha div{padding:8px 10px;border-radius:12px;background:#fdf3f1}
+.cand-ficha div{padding:8px 10px;border-radius:12px;background:var(--tos-peligro-suave)}
 .cand-ficha small{display:block;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#8a7a4d}
 .cand-ficha b{display:block;margin-top:2px;font-size:13.5px;line-height:1.25;overflow-wrap:anywhere}
 .cand-datos{font-size:13.5px;color:#2b3d42;line-height:1.4}
@@ -50,19 +49,19 @@
 .cand details p{margin:6px 0 0;white-space:pre-wrap;line-height:1.45;font-size:14px}
 .cand-acciones{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .cand-acciones a,.cand-acciones button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border-radius:12px;font:inherit;font-weight:800;font-size:14px;text-decoration:none;cursor:pointer}
-.cand-acciones a.cand-wa{background:#fff;color:#1a7f4a;border:1.5px solid #0b2a33}
+.cand-acciones a.cand-wa{background:#fff;color:#1a7f4a;border:1.5px solid var(--tos-boton)}
 .cand-acciones button{background:var(--noche);color:var(--oro-claro);border:0}
-.cand-sin-cv{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;border:1px dashed var(--linea);font-size:13px;color:#8a969b;font-weight:700}
+.cand-sin-cv{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;border:1px dashed var(--linea);font-size:13px;color:var(--tos-texto-tenue);font-weight:700}
 .cand-mover{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#8a7a4d}
 .cand-mover select{padding:10px 12px;border-radius:12px;border:1px solid var(--linea);font:inherit;font-size:14px;font-weight:800;background:#fff;letter-spacing:0;text-transform:none}
 .cand-nota{display:grid;gap:4px;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#8a7a4d}
-.cand-nota textarea{font:inherit;font-size:14px;letter-spacing:0;text-transform:none;border:1px solid var(--linea);border-radius:12px;padding:9px 11px;resize:vertical;background:#fffaf0}
-.cand-vacio{grid-column:1/-1;text-align:center;padding:36px 16px;border-radius:20px;border:1px dashed var(--linea);background:#fffaf0;color:#5c6a63}
+.cand-nota textarea{font:inherit;font-size:14px;letter-spacing:0;text-transform:none;border:1px solid var(--linea);border-radius:12px;padding:9px 11px;resize:vertical;background:var(--tos-papel)}
+.cand-vacio{grid-column:1/-1;text-align:center;padding:36px 16px;border-radius:20px;border:1px dashed var(--linea);background:var(--tos-papel);color:#5c6a63}
 .cand-vacio b{display:block;margin-bottom:4px;font:800 22px 'Barlow Condensed',sans-serif;text-transform:uppercase;color:var(--noche)}
 @media(max-width:760px){.cand-hero{grid-template-columns:1fr;padding:18px}.cand-hero h1{font-size:40px}.cand-liga{max-width:none}.cand-lista{grid-template-columns:1fr}}
 @media(max-width:420px){.cand-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.cand-ficha{grid-template-columns:1fr 1fr}}
 /* Seguimiento para quien no es de tecnología: el camino y el siguiente paso. */
-.cand-guia{padding:14px 16px;border-radius:18px;background:#fffaf0;border:1px solid var(--linea)}
+.cand-guia{padding:14px 16px;border-radius:18px;background:var(--tos-papel);border:1px solid var(--linea)}
 .cand-guia-tit{margin:0 0 8px;font-size:12px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--oro-oscuro)}
 .cand-guia ol{margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;counter-reset:g}
 .cand-guia li{list-style:none;counter-increment:g;padding:8px;border-radius:12px;background:var(--crema);display:grid;gap:2px}
@@ -82,15 +81,15 @@
 .cand-camino li.actual::before{background:var(--noche)}
 .cand-camino.descartado{grid-template-columns:1fr}
 .cand-camino.descartado li::before{background:#d9cfcd}
-.cand-tarde{padding:8px 12px;border-radius:10px;background:#fdecea;color:#9c2b1d;font-size:13px;font-weight:800}
-.cand-paso{display:grid;gap:10px;padding:12px;border-radius:14px;background:#f7f9f8;border:1px solid #cfe8da}
+.cand-tarde{padding:8px 12px;border-radius:10px;background:var(--tos-peligro-suave);color:#9c2b1d;font-size:13px;font-weight:800}
+.cand-paso{display:grid;gap:10px;padding:12px;border-radius:14px;background:var(--tos-fondo-frio);border:1px solid #cfe8da}
 .cand-paso p{margin:0;font-size:14.5px;line-height:1.4}
 .cand-paso-btns{display:flex;flex-wrap:wrap;gap:8px}
-.cand-paso-btn{flex:1 1 auto;min-height:46px;padding:10px 14px;border-radius:12px;border:1px solid #cedbd8;background:#fff;color:var(--noche);font:inherit;font-weight:800;font-size:14.5px;cursor:pointer;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
-.cand-paso-btn.principal{background:#0b2a33;border-color:#0b2a33;color:#fff}
+.cand-paso-btn{flex:1 1 auto;min-height:46px;padding:10px 14px;border-radius:12px;border:1px solid var(--tos-linea-fuerte);background:#fff;color:var(--noche);font:inherit;font-weight:800;font-size:14.5px;cursor:pointer;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.cand-paso-btn.principal{background:var(--tos-boton);border-color:var(--tos-boton);color:#fff}
 .cand-fecha{display:grid;gap:8px}
 .cand-fecha label{display:grid;gap:4px;font-size:12px;font-weight:800;color:#42575d}
-.cand-fecha input{padding:11px 12px;border-radius:12px;border:1px solid #cedbd8;font:inherit;font-size:15px}
+.cand-fecha input{padding:11px 12px;border-radius:12px;border:1px solid var(--tos-linea-fuerte);font:inherit;font-size:15px}
 .cand-fecha div{display:flex;flex-wrap:wrap;gap:8px}
 .cand-mas summary{cursor:pointer;font-size:12.5px;font-weight:800;color:#8a7a4d}
 .cand-mas .cand-mover{margin-top:8px}
@@ -100,6 +99,6 @@
 @media(max-width:420px){.cand-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 /* Eliminar (b5): escondido en "Cambiar estado a mano", en rojo. */
-.cand-eliminar{margin-top:10px;width:100%;min-height:42px;border:1px solid #e6b8b2;border-radius:12px;background:#fff;color:#a92a21;font:inherit;font-weight:800;cursor:pointer}
-.cand-eliminar:hover{background:#fdecea}
-.cand-eliminar-nota{display:block;margin-top:6px;font-size:12px;color:#6b7c80}
+.cand-eliminar{margin-top:10px;width:100%;min-height:42px;border:1px solid #e6b8b2;border-radius:12px;background:#fff;color:var(--tos-peligro);font:inherit;font-weight:800;cursor:pointer}
+.cand-eliminar:hover{background:var(--tos-peligro-suave)}
+.cand-eliminar-nota{display:block;margin-top:6px;font-size:12px;color:var(--tos-texto-suave)}

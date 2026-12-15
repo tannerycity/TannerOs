@@ -1,21 +1,21 @@
 /* CALENDARIO estilo iOS (30/11/2026): "lo más sencillo posible, los menos
    toques posibles". Un mes limpio, hoy ya elegido y su agenda abajo. */
-:root{--ic-sport:var(--teal,#056c7f);--ic-final:var(--gold,#b8a464);--ic-community:#7b67a7;--ic-admin:#b4532a;--ic-store:#0a5c68;--ic-internal:#8a969b;--ic-birthday:#c26a00;--ic-red:#b4532a}
+:root{--ic-sport:var(--teal,var(--tos-acento-texto));--ic-final:var(--gold,var(--tos-oro));--ic-community:#7b67a7;--ic-admin:#b4532a;--ic-store:var(--tos-acento-texto);--ic-internal:var(--tos-texto-tenue);--ic-birthday:#c26a00;--ic-red:#b4532a}
 #view.app-wrap{max-width:760px}
 .ic-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 2px 10px}
 .ic-title{display:flex;align-items:center;gap:4px;min-width:0}
 .ic-title h1{margin:0;font-size:30px;line-height:1.1;letter-spacing:-.02em;white-space:nowrap}
 .ic-title h1 small{font-size:30px;font-weight:600;color:var(--ic-red)}
 .ic-nav{width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--ic-red);font-size:30px;line-height:1;cursor:pointer}
-.ic-nav:hover{background:#eef2f1}
+.ic-nav:hover{background:var(--tos-fondo-2)}
 .ic-actions{display:flex;align-items:center;gap:8px}
 .ic-pill{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ic-red);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
 .ic-plus{width:44px;height:44px;border-radius:50%;border:0;background:var(--ic-red);color:#fff;font-size:28px;line-height:1;cursor:pointer;box-shadow:0 6px 16px rgba(7,25,30,.18)}
 .ic-month{background:#fff;border:1px solid var(--line);border-radius:22px;padding:10px 8px 8px;touch-action:pan-y}
 .ic-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:2px}
 .ic-grid .weekday{text-align:center;font-size:12px;font-weight:700;color:var(--muted);padding:4px 0 8px}
-.ic-grid .day{appearance:none;border:0;background:transparent;min-height:52px;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--ink);border-top:1px solid #eef2f1;border-radius:0}
-.ic-grid .day.blank{border-top:1px solid #eef2f1;pointer-events:none}
+.ic-grid .day{appearance:none;border:0;background:transparent;min-height:52px;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--ink);border-top:1px solid var(--tos-fondo-2);border-radius:0}
+.ic-grid .day.blank{border-top:1px solid var(--tos-fondo-2);pointer-events:none}
 .ic-grid .day b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font-size:18px;font-weight:500}
 .ic-grid .day.weekend b{color:var(--muted)}
 .ic-grid .day.today b{color:var(--ic-red);font-weight:800}
@@ -26,7 +26,7 @@
 .ic-day{margin-top:16px}
 .ic-day-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 10px}
 .ic-day-head h2{margin:0;font-size:20px;letter-spacing:-.01em}
-.ic-add{min-height:44px;padding:0 16px;border-radius:999px;border:0;background:#eef2f1;color:var(--ic-red);font:inherit;font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap}
+.ic-add{min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--tos-fondo-2);color:var(--ic-red);font:inherit;font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap}
 .ic-list{display:grid;gap:8px}
 .ic-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:#fff;border:1px solid var(--line);text-decoration:none;color:inherit;min-height:60px}
 .ic-bar{align-self:stretch;width:4px;border-radius:4px;background:var(--c);flex:none}
@@ -35,14 +35,14 @@
 .ic-row small{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ic-time{display:grid;justify-items:end;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;flex:none}
 .ic-time small{font-weight:400}
-.ic-row .rail-foto{width:44px;height:44px;flex:none;border-radius:50%;background-size:cover;background-position:center 22%;background-color:#e9d19c;display:grid;place-items:center;font-size:14px;font-weight:800;color:#594719;box-shadow:0 0 0 2px var(--c)}
+.ic-row .rail-foto{width:44px;height:44px;flex:none;border-radius:50%;background-size:cover;background-position:center 22%;background-color:var(--tos-oro-claro);display:grid;place-items:center;font-size:14px;font-weight:800;color:#594719;box-shadow:0 0 0 2px var(--c)}
 .ic-empty{margin:0;padding:22px 16px;border-radius:16px;background:#fff;border:1px dashed var(--line);color:var(--muted);text-align:center}
 .ic-more{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:22px 0 8px}
 .ic-more button,.ic-more a{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-weight:600;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
 .ic-form .ic-mas{border-top:1px solid var(--line);padding-top:10px}
 .ic-form .ic-mas summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--teal);min-height:32px;display:flex;align-items:center}
 .ic-form .ic-mas .form-grid{margin-top:10px}
-.tanner-avatar{display:block;border-radius:50%;background-size:cover;background-position:center top;background-color:#e9d19c;flex:0 0 auto}
+.tanner-avatar{display:block;border-radius:50%;background-size:cover;background-position:center top;background-color:var(--tos-oro-claro);flex:0 0 auto}
 @media(max-width:560px){
   #view .ic-top{padding-top:0}
   .ic-title h1,.ic-title h1 small{font-size:23px}
@@ -68,10 +68,10 @@
 .nav-link{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 /* Póster del mes (fase 2) */
 .poster-card{width:min(520px,100%)}
-.poster-formats{display:flex;gap:6px;padding:4px;background:#eef2f1;border-radius:12px;margin-bottom:12px}
+.poster-formats{display:flex;gap:6px;padding:4px;background:var(--tos-fondo-2);border-radius:12px;margin-bottom:12px}
 .poster-formats button{flex:1;min-height:40px;border:0;border-radius:9px;background:transparent;font-weight:800;color:var(--muted);cursor:pointer}
 .poster-formats button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(7,25,30,.12)}
-.poster-preview{display:grid;place-items:center;min-height:200px;background:#eef2f1;border-radius:14px;padding:10px}
+.poster-preview{display:grid;place-items:center;min-height:200px;background:var(--tos-fondo-2);border-radius:14px;padding:10px}
 .poster-preview img{display:block;max-width:100%;max-height:58vh;border-radius:6px;box-shadow:0 10px 30px rgba(7,25,30,.25)}
 .poster-preview img:not([src]){display:none}
 .poster-note{font-size:12px;margin:10px 0}
@@ -79,55 +79,55 @@
 .poster-actions button{min-height:44px}
 
 /* Plan del mes (fase 4) */
-.plan-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:16px;background:#fdf2dc;border:1px solid #f2e6bd;color:#8a4b00}
+.plan-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:16px;background:var(--tos-aviso-suave);border:1px solid #f2e6bd;color:#8a4b00}
 .plan-banner div{display:grid;gap:2px}
 .plan-banner b{color:var(--ink)}
 .plan-banner span{font-size:13px}
-.plan-banner[data-estado="vencido"]{background:#fdecea;border-color:#fbe7e5;color:#943c35}
+.plan-banner[data-estado="vencido"]{background:var(--tos-peligro-suave);border-color:#fbe7e5;color:#943c35}
 .plan-banner .ic-add{background:#fff;flex:none}
 .plan-banner div{min-width:0}
 .plan-backdrop{z-index:190}
 .pl-card{--v-pad:20px;width:min(980px,100%);background:#fff;border-radius:22px;padding:20px;box-shadow:0 24px 70px rgba(11,20,24,.28);display:grid;gap:12px}
 .pl-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .pl-head h2{margin:2px 0;font-size:28px;text-transform:capitalize}
-.pl-estado{display:inline-block;margin-top:4px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;background:#eef2f1;color:#31565e}
-.pl-estado[data-estado="publicado"]{background:#edf8f2;color:#226b45}
-.pl-estado[data-estado="urgente"]{background:#fdf2dc;color:#8a4b00}
-.pl-estado[data-estado="vencido"]{background:#fdecea;color:#943c35}
+.pl-estado{display:inline-block;margin-top:4px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;background:var(--tos-fondo-2);color:#31565e}
+.pl-estado[data-estado="publicado"]{background:var(--tos-ok-suave);color:#226b45}
+.pl-estado[data-estado="urgente"]{background:var(--tos-aviso-suave);color:#8a4b00}
+.pl-estado[data-estado="vencido"]{background:var(--tos-peligro-suave);color:#943c35}
 .pl-meses,.pl-cats{display:flex;gap:6px;flex-wrap:wrap}
 .pl-meses button,.pl-cats button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font:inherit;font-weight:700;font-size:13px;color:var(--ink);cursor:pointer;text-transform:capitalize}
 .pl-meses button[aria-pressed="true"],.pl-cats button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
 .pl-resumen{margin:0;font-size:14px;color:var(--muted)}
 .pl-resumen b{color:var(--ink)}
-.pl-alerta{margin:0;padding:10px 12px;border-radius:12px;background:#fdecea;color:#943c35;font-size:13px;font-weight:700}
+.pl-alerta{margin:0;padding:10px 12px;border-radius:12px;background:var(--tos-peligro-suave);color:#943c35;font-size:13px;font-weight:700}
 .pl-solo-ver{margin:0;font-size:13px;color:var(--muted)}
 .pl-link{border:0;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
 .pl-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .pl-wd{text-align:center;font-size:12px;font-weight:800;color:#7b8f92}
 .pl-dia{min-height:92px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:7px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;text-align:left;cursor:pointer;min-width:0}
 .pl-dia b{font-size:15px}
-.pl-dia.festivo{background:#fdf2dc}
+.pl-dia.festivo{background:var(--tos-aviso-suave)}
 .pl-dia.alerta{border-color:#b4532a;box-shadow:inset 0 0 0 1px #b4532a}
 .pl-dia.sel{border-color:var(--teal);box-shadow:inset 0 0 0 2px var(--teal)}
 .pl-fest{font-size:11px;font-weight:700;color:#8a4b00;line-height:1.2}
-.pl-tag{display:inline-block;font-style:normal;font-size:11px;font-weight:800;padding:2px 6px;border-radius:6px;background:#eef2f1;color:#31565e;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.pl-tag.entreno{background:#e3f1f3;color:#0a5c68}
-.pl-tag.quitado{background:#fdf2dc;color:#8a4b00}
-.pl-tag.cerrado{background:#fdecea;color:#943c35}
+.pl-tag{display:inline-block;font-style:normal;font-size:11px;font-weight:800;padding:2px 6px;border-radius:6px;background:var(--tos-fondo-2);color:#31565e;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.pl-tag.entreno{background:var(--tos-info-suave);color:var(--tos-acento-texto)}
+.pl-tag.quitado{background:var(--tos-aviso-suave);color:#8a4b00}
+.pl-tag.cerrado{background:var(--tos-peligro-suave);color:#943c35}
 .pl-tag.partido{background:var(--ink);color:#fff}
 .pl-tag.evento{background:#f6edd2;color:#6e602f}
 .pl-diapanel{border-top:1px solid var(--line);padding-top:12px}
 .pl-diapanel h3{margin:0 0 8px;font-size:18px}
 .pl-diapanel h4{margin:10px 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.pl-fest-tag{font-size:12px;font-weight:800;padding:3px 8px;border-radius:999px;background:#fdf2dc;color:#8a4b00;text-transform:none}
+.pl-fest-tag{font-size:12px;font-weight:800;padding:3px 8px;border-radius:999px;background:var(--tos-aviso-suave);color:#8a4b00;text-transform:none}
 .pl-ayuda{margin:0;color:var(--muted);font-size:14px}
 .pl-lista{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.pl-lista li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:12px;background:#f7f9f8;font-size:14px}
+.pl-lista li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:12px;background:var(--tos-fondo-frio);font-size:14px}
 .pl-lista li.pl-quitada span{text-decoration:line-through;color:var(--muted)}
 .pl-lista .secondary.mini{min-height:36px}
 .pl-acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .pl-acciones .secondary{min-height:44px}
-.pl-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px;padding:12px;border-radius:14px;background:#f7f9f8}
+.pl-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px;padding:12px;border-radius:14px;background:var(--tos-fondo-frio)}
 .pl-form .pl-check{grid-column:1/-1;display:flex!important;flex-direction:row!important;align-items:center;gap:8px}
 .pl-form .pl-check input{width:auto}
 .pl-form .primary{grid-column:1/-1;min-height:44px}
@@ -140,7 +140,7 @@
   .pl-dia .pl-fest{display:none}
   /* En celular las etiquetas son puntos de color; el detalle sale al tocar el día. */
   .pl-dia .pl-tag{width:9px;height:9px;padding:0;border-radius:50%;text-indent:-999px;overflow:hidden}
-  .pl-dia .pl-tag.entreno{background:#0a5c68}
+  .pl-dia .pl-tag.entreno{background:var(--tos-acento-texto)}
   .pl-dia .pl-tag.quitado{background:#b4532a}
   .pl-dia .pl-tag.cerrado{background:#943c35}
   .pl-dia .pl-tag.evento{background:#6e602f}
@@ -158,7 +158,7 @@
 .ag-op:hover{border-color:var(--teal)}
 .ag-op b{font-size:17px}
 .ag-op small{grid-column:2;font-size:13px;color:var(--muted)}
-.ag-op-ico{grid-row:1/3;width:44px;height:44px;border-radius:12px;background:var(--c,#eef2f1);display:grid;place-items:center;color:#fff}
+.ag-op-ico{grid-row:1/3;width:44px;height:44px;border-radius:12px;background:var(--c,var(--tos-fondo-2));display:grid;place-items:center;color:#fff}
 .ag-op-ico .tos-icon{width:22px;height:22px}
 .ag-op-ico.partido{--c:var(--ic-final)}
 .ag-op-ico.entreno{--c:var(--ic-sport)}
@@ -178,15 +178,15 @@
 
 /* Reto y plan del profe (solo Dirección y Presidencia) */
 .ic-plan{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
-.ic-plan em{font-style:normal;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:#eef2f1;color:#31565e}
-.ic-plan .ic-reto{background:#e3f1f3;color:#0a5c68}
-.ic-plan .ic-reto.sin{background:#eef2f1;color:var(--muted)}
-.ic-plan .ic-estado[data-plan="listo"]{background:#edf8f2;color:#226b45}
-.ic-plan .ic-estado[data-plan="borrador"]{background:#fdf2dc;color:#8a4b00}
-.ic-plan .ic-estado[data-plan="pendiente"]{background:#fdecea;color:#943c35}
+.ic-plan em{font-style:normal;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--tos-fondo-2);color:#31565e}
+.ic-plan .ic-reto{background:var(--tos-info-suave);color:var(--tos-acento-texto)}
+.ic-plan .ic-reto.sin{background:var(--tos-fondo-2);color:var(--muted)}
+.ic-plan .ic-estado[data-plan="listo"]{background:var(--tos-ok-suave);color:#226b45}
+.ic-plan .ic-estado[data-plan="borrador"]{background:var(--tos-aviso-suave);color:#8a4b00}
+.ic-plan .ic-estado[data-plan="pendiente"]{background:var(--tos-peligro-suave);color:#943c35}
 
 /* Dos vistas como la agenda pública (30/11/2026): Calendario (de entrada) y Lista. */
-.ic-vistas{display:flex;gap:4px;padding:4px;margin:0 0 12px;border-radius:14px;background:#eef2f1}
+.ic-vistas{display:flex;gap:4px;padding:4px;margin:0 0 12px;border-radius:14px;background:var(--tos-fondo-2)}
 .ic-vistas button{flex:1;min-height:44px;border:0;border-radius:11px;background:transparent;color:var(--muted);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
 .ic-vistas button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(7,25,30,.12)}
 #view[data-vista="cal"] .ic-lista-mes{display:none}
@@ -196,19 +196,19 @@
 .ic-grid .day b{width:30px;height:30px;font-size:17px}
 .ic-chips{display:flex;flex-direction:column;align-items:stretch;gap:2px;width:100%;min-width:0;padding:0 2px}
 .ic-chip{display:block;font-style:normal;font-size:11px;font-weight:800;line-height:1.4;border-radius:5px;white-space:nowrap;overflow:hidden;text-align:center}
-.ic-chip.ent{background:#e3f1f3;color:#0a5c68}
+.ic-chip.ent{background:var(--tos-info-suave);color:var(--tos-acento-texto)}
 .ic-chip.par{color:#6e602f;box-shadow:inset 0 0 0 1px var(--ic-final)}
 .ic-chip.par.final{background:var(--ic-final);color:var(--ink);box-shadow:none}
 .ic-chip.mas{color:var(--muted)}
 .ic-chips .day-dots{justify-content:center;margin-top:1px}
-.ic-grid .day.selected .ic-chip.ent{background:#0a5c68;color:#fff}
+.ic-grid .day.selected .ic-chip.ent{background:var(--tos-acento-texto);color:#fff}
 .ic-grid .day.vacio b{color:var(--muted)}
 /* Lista: una tarjeta por día. */
 .ic-lista-mes{display:grid;gap:10px}
 .ic-dia{position:relative;display:grid;grid-template-columns:60px minmax(0,1fr);gap:12px;align-items:start;padding:12px;border-radius:18px;background:#fff;border:1px solid var(--line);scroll-margin-top:90px}
 .ic-dia.hoy{box-shadow:inset 0 0 0 2px var(--ic-red)}
-.ic-dia.finde{background:#f7f9f8}
-.ic-num{display:grid;justify-items:center;gap:2px;padding:6px 0;border-radius:14px;background:#eef2f1}
+.ic-dia.finde{background:var(--tos-fondo-frio)}
+.ic-num{display:grid;justify-items:center;gap:2px;padding:6px 0;border-radius:14px;background:var(--tos-fondo-2)}
 .ic-num b{font-size:28px;line-height:1;font-weight:800}
 .ic-num span{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase}
 .ic-num i{font-style:normal;font-size:11px;font-weight:800;color:#fff;background:var(--ic-red);padding:1px 6px;border-radius:6px;margin-top:2px}
@@ -218,14 +218,14 @@
 .ic-dia.vacio{padding:8px 12px;align-items:center}
 .ic-dia.vacio .ic-num{background:transparent;padding:0}
 .ic-dia.vacio .ic-num b{font-size:22px;color:var(--muted)}
-.ic-dia-mas{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:0;background:#eef2f1;color:var(--ic-red);font-size:22px;line-height:1;cursor:pointer}
+.ic-dia-mas{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:0;background:var(--tos-fondo-2);color:var(--ic-red);font-size:22px;line-height:1;cursor:pointer}
 /* Retos (h118): qué entrena cada categoría, semana por semana. */
 #view[data-vista="retos"] .ic-month,#view[data-vista="retos"] .ic-day,#view[data-vista="retos"] .ic-lista-mes{display:none}
 #view:not([data-vista="retos"]) .ic-retos-mes{display:none}
 .ic-retos-mes{display:grid;gap:12px}
 .ic-retos-filtro{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .ic-retos-filtro button{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
-.ic-retos-filtro button[aria-pressed="true"]{background:#0b3d5c;color:#fff;border-color:#0b3d5c}
+.ic-retos-filtro button[aria-pressed="true"]{background:var(--tos-boton);color:#fff;border-color:var(--tos-boton)}
 .ic-retos-semana{background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px}
 .ic-retos-semana h3{margin:0 0 10px;font-size:16px}
 .ic-reto-fila{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}

@@ -1,21 +1,20 @@
 /* Tipografía de dorsal para la vista previa del jersey (13/10/2026): Anton,
    licencia SIL Open Font License, servida desde el sitio (la CSP no deja fuentes externas). */
-@font-face { font-family: 'Anton'; font-weight: 400; font-display: swap; src: url('/fonts/anton-latin.woff2') format('woff2'); }
 /* Tienda Tanner (09/10/2026): la tienda en línea del club.
  *
  * Criterio: el producto es el protagonista. Fondo blanco, fotos sobre gris
  * muy claro, tipografía del sistema (San Francisco en iPhone), mucho aire y un
  * solo color de acción. Todo lo táctil mide 44px o más. */
 .st-body {
-  --st-ink: #0b1418;
+  --st-ink: var(--tos-noche);
   --st-ink-2: #3a4a50;
-  --st-muted: #6e7b80;
+  --st-muted: var(--tos-texto-suave);
   --st-line: #e6eae9;
   --st-soft: #f4f5f4;
-  --st-brand: #0b3d4a;
-  --st-gold: #c6ac5c;
-  --st-ok: #1d7a46;
-  --st-bad: #b13d34;
+  --st-brand: var(--tos-boton);
+  --st-gold: var(--tos-oro);
+  --st-ok: var(--tos-ok);
+  --st-bad: var(--tos-peligro);
   margin: 0;
   min-height: 100vh;
   background: #fff;
@@ -238,11 +237,11 @@
 
 /* ¿Lo conviertes en kit? (13/10/2026) */
 .st-sugiere { display: grid; gap: 10px; margin: 14px 0 6px; }
-.st-sugiere-kit { display: grid; gap: 10px; padding: 14px; border-radius: 16px; background: #fff8e6; border: 1px solid #f1dfae; }
-.st-sugiere-kit strong { display: block; font-size: 15px; color: #07191e; }
+.st-sugiere-kit { display: grid; gap: 10px; padding: 14px; border-radius: 16px; background: var(--tos-aviso-suave); border: 1px solid #f1dfae; }
+.st-sugiere-kit strong { display: block; font-size: 15px; color: var(--tos-noche); }
 .st-sugiere-kit span { font-size: 14px; color: #4f3b06; line-height: 1.4; }
-.st-sugiere-btn { min-height: 44px; border: 0; border-radius: 999px; background: #07191e; color: #fff; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; }
-.st-convierte { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: #fff8e6; color: #4f3b06; font-size: 14px; font-weight: 600; }
+.st-sugiere-btn { min-height: 44px; border: 0; border-radius: 999px; background: var(--tos-noche); color: #fff; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; }
+.st-convierte { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--tos-aviso-suave); color: #4f3b06; font-size: 14px; font-weight: 600; }
 .st-sugiere-kit.ahorro { background: #eaf6ee; border-color: #bfe3cb; }
 .st-sugiere-kit.ahorro span { color: #1e5b33; }
 .st-precio s { color: var(--st-muted); font-weight: 500; font-size: .85em; }
@@ -603,14 +602,14 @@ body.st-sin-scroll { overflow: hidden; }
 .st-banners { position: relative; margin: 14px -4px 0; }
 .st-bn-pista { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 24px; overscroll-behavior-x: contain; }
 .st-bn-pista::-webkit-scrollbar { display: none; }
-.st-bn { position: relative; flex: 0 0 100%; scroll-snap-align: start; aspect-ratio: 4 / 5; max-height: 80vh; overflow: hidden; background: #0b1418; color: #fff; text-decoration: none; }
+.st-bn { position: relative; flex: 0 0 100%; scroll-snap-align: start; aspect-ratio: 4 / 5; max-height: 80vh; overflow: hidden; background: var(--tos-noche); color: #fff; text-decoration: none; }
 .st-bn picture, .st-bn img { display: block; width: 100%; height: 100%; }
 .st-bn img { object-fit: cover; }
 .st-bn::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 42%, rgba(0, 0, 0, .66) 100%); pointer-events: none; }
 .st-bn-txt { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; display: grid; justify-items: start; gap: 6px; padding: 22px 20px 46px; }
 .st-bn-txt h2 { margin: 0; font-size: 30px; line-height: 1.05; font-weight: 800; letter-spacing: -.02em; text-shadow: 0 2px 14px rgba(0, 0, 0, .35); }
 .st-bn-txt p { margin: 0; max-width: 34ch; font-size: 16px; line-height: 1.35; opacity: .94; }
-.st-bn-cta { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; padding: 0 22px; border-radius: 999px; background: #fff; color: #0b1418; font-size: 15px; font-weight: 700; }
+.st-bn-cta { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; padding: 0 22px; border-radius: 999px; background: #fff; color: var(--tos-noche); font-size: 15px; font-weight: 700; }
 .st-bn:focus-visible { outline: 3px solid var(--st-gold); outline-offset: -3px; }
 .st-bn-puntos { position: absolute; left: 0; right: 0; bottom: 16px; z-index: 2; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
 .st-bn-puntos button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 99px; background: rgba(255, 255, 255, .55); cursor: pointer; pointer-events: auto; transition: width .25s ease, background .25s ease; }
@@ -650,12 +649,7 @@ body.st-sin-scroll { overflow: hidden; }
  * Lo mínimo que la vuelve del club: Barlow Condensed en lo que grita, el filo
  * dorado bajo la cabecera, el lema al pie y el recibo navy con escudo. El
  * producto sigue siendo el protagonista: fondo blanco y mucho aire. */
-@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-display: swap; src: url('/fonts/barlow-condensed-700.woff2') format('woff2'); }
-@font-face { font-family: 'Barlow Condensed'; font-weight: 800; font-display: swap; src: url('/fonts/barlow-condensed-800.woff2') format('woff2'); }
-@font-face { font-family: 'Inter'; font-weight: 400; font-display: swap; src: url('/fonts/inter-400.woff2') format('woff2'); }
-@font-face { font-family: 'Inter'; font-weight: 600; font-display: swap; src: url('/fonts/inter-600.woff2') format('woff2'); }
-@font-face { font-family: 'Inter'; font-weight: 800; font-display: swap; src: url('/fonts/inter-800.woff2') format('woff2'); }
-.st-body { --st-navy: #07191e; --st-oro: #c8ae62; --st-oro-claro: #e9d19c; --st-oro-osc: #a9895a; --st-crema: #f6f2e8; --st-titulo: 'Barlow Condensed', 'Arial Narrow', Impact, sans-serif; }
+.st-body { --st-navy: var(--tos-noche); --st-oro: var(--tos-oro); --st-oro-claro: var(--tos-oro-claro); --st-oro-osc: #a9895a; --st-crema: var(--tos-crema); --st-titulo: 'Barlow Condensed', 'Arial Narrow', Impact, sans-serif; }
 .st-head::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: linear-gradient(90deg, transparent, var(--st-oro-osc) 20%, var(--st-oro-claro) 50%, var(--st-oro-osc) 80%, transparent); opacity: .7; }
 .st-marca span { font-family: var(--st-titulo); font-weight: 800; font-size: 21px; letter-spacing: .03em; text-transform: uppercase; }
 .st-head-acc { display: flex; align-items: center; gap: 2px; }
@@ -677,7 +671,7 @@ body.st-sin-scroll { overflow: hidden; }
 .st-recibo-eyebrow { margin: 4px 0 0; font-size: 11.5px; font-weight: 800; letter-spacing: .26em; text-transform: uppercase; color: var(--st-oro-claro); }
 .st-body .st-recibo-hero h2 { margin: 0; font-family: var(--st-titulo); font-weight: 800; font-size: 48px; line-height: .95; text-transform: uppercase; letter-spacing: .01em; color: #fff; }
 .st-recibo-gracias { margin: 2px 0 6px; font-size: 15px; color: #c9d4d6; }
-.st-boleto { position: relative; width: min(100%, 360px); margin-top: 6px; padding: 14px 18px 12px; border-radius: 18px; background: #fffdf8; border: 1.5px solid var(--st-oro); color: var(--st-navy); }
+.st-boleto { position: relative; width: min(100%, 360px); margin-top: 6px; padding: 14px 18px 12px; border-radius: 18px; background: var(--tos-papel); border: 1.5px solid var(--st-oro); color: var(--st-navy); }
 .st-boleto::before, .st-boleto::after { content: ""; position: absolute; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; background: var(--st-navy); }
 .st-boleto::before { left: -12px; } .st-boleto::after { right: -12px; }
 .st-boleto > span { display: block; font-size: 11px; font-weight: 800; letter-spacing: .24em; text-transform: uppercase; color: var(--st-oro-osc); }
@@ -764,7 +758,7 @@ body.st-sin-scroll { overflow: hidden; }
 .st-hero-lema { margin: 8px 0 0 !important; font-size: 13px !important; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--st-gold) !important; }
 
 /* Sin cuenta: invitación a entrar para que su Tanner salga solo (13/11/2026) */
-.st-entra-familia{display:grid;gap:2px;padding:12px 14px;border-radius:14px;background:#eef6f7;color:#07191e;text-decoration:none;box-shadow:inset 0 0 0 1px #cfe4e7}
+.st-entra-familia{display:grid;gap:2px;padding:12px 14px;border-radius:14px;background:#eef6f7;color:var(--tos-noche);text-decoration:none;box-shadow:inset 0 0 0 1px #cfe4e7}
 .st-entra-familia b{font-size:15px}
 .st-entra-familia span{font-size:13.5px;color:#3f5157}
 .st-entra-familia:hover{background:#e3f0f2}

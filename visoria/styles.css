@@ -3,12 +3,7 @@
    inscribiendo a tu hijo al mejor equipo del mundo". La marca del club:
    navy, dorado, escudo, Barlow Condensed para lo que grita e Inter para leer.
    Una cosa por pantalla, botones grandes, todo cabe a 390px. */
-@font-face{font-family:'Barlow Condensed';font-weight:700;font-display:swap;src:url('/fonts/barlow-condensed-700.woff2') format('woff2')}
-@font-face{font-family:'Barlow Condensed';font-weight:800;font-display:swap;src:url('/fonts/barlow-condensed-800.woff2') format('woff2')}
-@font-face{font-family:'Inter';font-weight:400;font-display:swap;src:url('/fonts/inter-400.woff2') format('woff2')}
-@font-face{font-family:'Inter';font-weight:600;font-display:swap;src:url('/fonts/inter-600.woff2') format('woff2')}
-@font-face{font-family:'Inter';font-weight:800;font-display:swap;src:url('/fonts/inter-800.woff2') format('woff2')}
-:root{--navy:#07191e;--navy2:#0b2a33;--oro:#c6ac5c;--oro-claro:#e9d19c;--oro-osc:#a9895a;--crema:#f6f2e8;--papel:#fffaf0;--linea:#e6ddc4;--gris:#5c6a63;--verde:#0b2a33;--rojo:#a92a21;
+:root{--navy:var(--tos-noche);--navy2:var(--tos-boton);--oro:var(--tos-oro);--oro-claro:var(--tos-oro-claro);--oro-osc:#a9895a;--crema:var(--tos-crema);--papel:var(--tos-papel);--linea:#e6ddc4;--gris:#5c6a63;--verde:var(--tos-boton);--rojo:var(--tos-peligro);
   --titulo:'Barlow Condensed','Arial Narrow',Impact,sans-serif;--texto:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -112,7 +107,7 @@ h1,h2{font-family:var(--titulo);text-transform:uppercase;letter-spacing:.01em;li
 .vi-switch{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:16px;border-radius:16px;background:var(--papel);box-shadow:0 0 0 1px var(--linea);cursor:pointer}
 .vi-switch small{display:block;color:var(--gris);font-size:13px}
 .vi-switch input{position:absolute;opacity:0;pointer-events:none}
-.vi-switch i{position:relative;width:52px;height:32px;border-radius:32px;background:#d6dfdd;transition:background .2s}
+.vi-switch i{position:relative;width:52px;height:32px;border-radius:32px;background:var(--tos-linea-fuerte);transition:background .2s}
 .vi-switch i::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
 .vi-switch input:checked+i{background:var(--verde)}
 .vi-switch input:checked+i::after{transform:translateX(20px)}
@@ -127,7 +122,7 @@ h1,h2{font-family:var(--titulo);text-transform:uppercase;letter-spacing:.01em;li
 .vi-check{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;font-size:14.5px}
 .vi-check input{width:24px;height:24px;margin-top:1px;accent-color:var(--navy)}
 .vi-check a{color:var(--navy);font-weight:800}
-.vi-aviso{padding:12px 14px;border-radius:12px;background:#fdecea;color:var(--rojo);font-size:14.5px;font-weight:800;border-left:4px solid var(--rojo)}
+.vi-aviso{padding:12px 14px;border-radius:12px;background:var(--tos-peligro-suave);color:var(--rojo);font-size:14.5px;font-weight:800;border-left:4px solid var(--rojo)}
 
 /* Pase */
 .vi-pase{display:grid;gap:12px;padding:20px 16px 0;text-align:center}
@@ -159,10 +154,10 @@ h1,h2{font-family:var(--titulo);text-transform:uppercase;letter-spacing:.01em;li
 .vi-evento dl div{display:grid;grid-template-columns:92px 1fr;gap:8px;font-size:13.5px}
 .vi-evento dt{color:#c9d4d6}
 .vi-evento dd{margin:0;font-weight:600}
-.vi-seguro{display:grid;gap:6px;padding:16px;border-radius:16px;background:#fdf3f1;border:2px solid #b3261e;color:#7c1a14}
+.vi-seguro{display:grid;gap:6px;padding:16px;border-radius:16px;background:var(--tos-peligro-suave);border:2px solid #b3261e;color:#7c1a14}
 .vi-seguro b{font:800 19px/1.15 var(--titulo);letter-spacing:.02em}
 .vi-seguro span{font-size:13.5px}
-.vi-seguro.con{background:#edf8f2;border-color:var(--verde);color:#0b5e30}
+.vi-seguro.con{background:var(--tos-ok-suave);border-color:var(--verde);color:#0b5e30}
 .vi-riesgos{padding:14px 16px;border-radius:16px;background:var(--papel);box-shadow:0 0 0 1px var(--linea);font-size:14px}
 .vi-riesgos b{font:800 18px var(--titulo);text-transform:uppercase}
 .vi-riesgos ul{margin:8px 0;padding-left:20px;display:grid;gap:4px}
@@ -171,7 +166,7 @@ h1,h2{font-family:var(--titulo);text-transform:uppercase;letter-spacing:.01em;li
 .vi-doc-boton{display:grid;gap:2px;text-align:left;padding:14px 16px;border:1.5px solid var(--navy);border-radius:14px;background:#fff;color:var(--navy);cursor:pointer;font:inherit}
 .vi-doc-boton b{font-size:15px}
 .vi-doc-boton span{font-size:12px;color:var(--gris)}
-.vi-doc-boton.leido{border-color:var(--verde);background:#edf8f2}
+.vi-doc-boton.leido{border-color:var(--verde);background:var(--tos-ok-suave)}
 .vi-doc-boton.leido b::after{content:"  · leído";color:var(--verde);font-weight:800}
 .vi-decision{display:grid;gap:10px;padding:14px;border-radius:16px;background:var(--papel);box-shadow:0 0 0 1px var(--linea)}
 .vi-decision p{margin:0;font-size:14.5px}
@@ -189,8 +184,8 @@ h1,h2{font-family:var(--titulo);text-transform:uppercase;letter-spacing:.01em;li
 .vi-estado{display:grid;gap:4px;text-align:left;padding:14px 16px;border-radius:16px;border-left:5px solid var(--oro)}
 .vi-estado b{font-size:15.5px}
 .vi-estado span{font-size:13.5px;color:#3c4e52}
-.vi-estado.pendiente{background:#fdf2dc;border-color:#c98a12}
-.vi-estado.ok{background:#edf8f2;border-color:var(--verde)}
+.vi-estado.pendiente{background:var(--tos-aviso-suave);border-color:#c98a12}
+.vi-estado.ok{background:var(--tos-ok-suave);border-color:var(--verde)}
 @media(max-width:380px){.vi-hero h1{font-size:40px}.vi-paso h2{font-size:34px}.vi-foto{grid-template-columns:86px 1fr}.vi-foto-circulo{width:86px;height:86px}}
 
 /* Promoción "Últimos lugares" (16/11/2026) */
@@ -201,5 +196,5 @@ h1,h2{font-family:var(--titulo);text-transform:uppercase;letter-spacing:.01em;li
 .vi-proxima{display:grid;gap:12px;margin-top:8px}
 .vi-proxima .vi-campo{display:grid;gap:6px}
 .vi-proxima .vi-campo span{font-weight:700;font-size:.95rem}
-.vi-proxima input{border:1px solid #d6dfdd;border-radius:12px;padding:12px 14px;font:inherit;font-size:16px;background:#fff}
+.vi-proxima input{border:1px solid var(--tos-linea-fuerte);border-radius:12px;padding:12px 14px;font:inherit;font-size:16px;background:#fff}
 .vi-listo-px{text-align:center;padding:32px 8px}

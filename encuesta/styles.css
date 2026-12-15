@@ -1,11 +1,7 @@
 /* Encuesta de experiencia (Presidencia, 15/10/2026). Misma paleta que la
    credencial Tanner y /trabaja/: azul noche, dorado y crema. Pensada para el
    celular: botones grandes, una mano, sin escribir si no quieres. */
-@font-face{font-family:'Barlow Condensed';font-weight:800;src:url('/fonts/barlow-condensed-800.woff2') format('woff2');font-display:swap}
-@font-face{font-family:'Inter';font-weight:400;src:url('/fonts/inter-400.woff2') format('woff2');font-display:swap}
-@font-face{font-family:'Inter';font-weight:600;src:url('/fonts/inter-600.woff2') format('woff2');font-display:swap}
-@font-face{font-family:'Inter';font-weight:800;src:url('/fonts/inter-800.woff2') format('woff2');font-display:swap}
-:root{--noche:#07191e;--noche2:#0f2b32;--oro:#c8ae62;--oro-claro:#e9d19c;--oro-oscuro:#a9895a;--crema:#f6f2e8;--linea:#ddd2ab;--tinta:#0d2229;--gris:#5c6a63;
+:root{--noche:var(--tos-noche);--noche2:#0f2b32;--oro:var(--tos-oro);--oro-claro:var(--tos-oro-claro);--oro-oscuro:#a9895a;--crema:var(--tos-crema);--linea:#ddd2ab;--tinta:#0d2229;--gris:#5c6a63;
   --n1:#c2412d;--n2:#e07a3a;--n3:#d9a93a;--n4:#6fa64a;--n5:#2f8a4f}
 *{box-sizing:border-box}
 html,body{margin:0}

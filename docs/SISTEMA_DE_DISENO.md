@@ -230,3 +230,5 @@ Decisión de Presidencia: **Taquilla, Tienda y el resto siguen la marca del club
 | `#hex` sueltos | 8,225 | 3,918 | **3,303** (1,407 son `#fff`) |
 | Colores distintos (v2 + visoria) | 488 | 426 | **402** |
 | Hojas con paleta propia | 38 | 31 | **29** |
+
+**Verificación fase 4:** 86 suites de navegador en verde (Mensajes ahora espera el color del club en el globito y el contador de menciones). Con capturas regeneradas en ambas versiones sólo cambian 6 pantallas, todas por el cambio buscado: botones y enlaces azules de iOS → acento del club, amarillo iOS → oro del escudo. Ver `docs/evidencias/fase4-costos-antes-despues.png` y `docs/evidencias/fase4-profes-antes-despues.png`.

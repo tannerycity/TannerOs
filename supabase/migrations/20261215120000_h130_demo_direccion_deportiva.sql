@@ -1,4 +1,4 @@
--- h128 (15/12/2026): el perfil "Dirección deportiva" del demo entra con el
+-- h130 (15/12/2026; antes h128, chocaba con h128_cobro_por_familia): el perfil "Dirección deportiva" del demo entra con el
 -- rol nuevo (h126) en lugar de Operaciones. El botón del demo ya decía
 -- "Dirección deportiva"; por dentro abría caja, tienda y utilería.
 -- Sólo cambia el rol que reciben las cuentas de demo; no toca a Tannery City.

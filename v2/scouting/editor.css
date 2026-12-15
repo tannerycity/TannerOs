@@ -24,9 +24,9 @@
 .editor-note {
   margin: 0 0 16px;
   padding: 11px 13px;
-  border: 1px solid #d9e4e1;
+  border: 1px solid var(--tos-linea);
   border-radius: 14px;
-  background: #f7f9f8;
+  background: var(--tos-fondo-frio);
   color: #526a70;
   font-size: 12px;
   line-height: 1.45;
@@ -35,7 +35,7 @@
 .editor-block {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid #e4ebe9;
+  border-top: 1px solid var(--tos-relleno);
 }
 
 .editor-block-title {
@@ -50,7 +50,7 @@
 }
 
 .editor-block-title small {
-  color: #718386;
+  color: var(--tos-texto-suave);
   font-size: 12px;
 }
 

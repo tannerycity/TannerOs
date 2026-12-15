@@ -23,6 +23,12 @@ const PORTADOR={familia:'Familia',coach:'Profe',scout:'Visor',staff:'Staff',
   sponsor:'Patrocinador',vendor:'Proveedor',other:'Otro'};
 const METODO={cash:'Efectivo',transfer:'Transferencia',card:'Tarjeta'};
 const MOTIVOS=['Patrocinio','Staff del club','Profe','Proveedor'];
+// Pedido de Mich (15/12/2026): muchas familias ya pagaron el gafete dentro de
+// su inscripción. Es un "sin costo" con un motivo fijo, así que en el servidor
+// viaja como cortesía (deja motivo, nombre y bitácora) y no se cobra dos veces.
+// El texto exacto del motivo es lo que lo distingue en el padrón: no cambiarlo.
+const INSCRIPCION='Incluido en su inscripción';
+const esInscripcion=p=>!!p?.is_courtesy&&p?.courtesy_reason===INSCRIPCION;
 
 const ESTADO={requested:'Solicitado',approved:'Autorizado',issued:'Entregado',
   rejected:'Rechazado',revoked:'Cancelado',lost:'Perdido',expired:'Vencido'};
@@ -53,7 +59,7 @@ function hojaImpresa(lista,etiqueta,season){
   const grupos=Object.keys(TIPO).map(t=>[t,lista.filter(p=>(p.pass_type||'tanner')===t)
     .sort((a,b)=>String(a.plate||'').localeCompare(String(b.plate||''),'es'))]).filter(([,f])=>f.length);
   const bloques=grupos.map(([t,f])=>`<h2>${esc(TIPO[t])} <small>${f.length} ${f.length===1?'gafete':'gafetes'}</small></h2><table class="park-print-table"><thead><tr><th>Placas</th><th>Vehículo</th><th>Portador</th><th>Folio</th><th>Estado</th></tr></thead><tbody>${
-    f.map(p=>`<tr><td class="pp-plate">${esc(p.plate||'—')}</td><td>${esc(p.vehicle||'—')}</td><td>${esc(nombreDe(p))}${p.category?`<small> · ${esc(p.category)}</small>`:''}${p.guardian?`<br><small>tutor: ${esc(p.guardian)}</small>`:''}</td><td>${esc(p.folio||'—')}</td><td>${esc(ESTADO[p.status]||p.status||'')}${p.is_courtesy?' · cortesía':''}</td></tr>`).join('')
+    f.map(p=>`<tr><td class="pp-plate">${esc(p.plate||'—')}</td><td>${esc(p.vehicle||'—')}</td><td>${esc(nombreDe(p))}${p.category?`<small> · ${esc(p.category)}</small>`:''}${p.guardian?`<br><small>tutor: ${esc(p.guardian)}</small>`:''}</td><td>${esc(p.folio||'—')}</td><td>${esc(ESTADO[p.status]||p.status||'')}${esInscripcion(p)?' · inscripción':p.is_courtesy?' · cortesía':''}</td></tr>`).join('')
   }</tbody></table>`).join('');
   return `<header class="park-print-head"><div><strong>${esc(nombreDelClub(ctx))} · Gafetes de estacionamiento</strong><small>${esc(etiqueta)}${season?` · temporada ${esc(String(season))}`:''}</small></div><div class="park-print-meta"><small>${esc(hoy)}</small><small>${lista.length} ${lista.length===1?'gafete':'gafetes'} en la lista</small></div></header>${
     bloques||'<p class="park-print-empty">No hay gafetes en esta lista.</p>'
@@ -84,7 +90,7 @@ function veredicto(nq,lista){
   if(!exactos.length)return '';
   const p=exactos.find(x=>x.status==='issued')||exactos.find(x=>['requested','approved'].includes(x.status))||exactos[0];
   const quien=[nombreDe(p),p.folio].filter(Boolean).map(esc).join(' · ');
-  if(p.status==='issued')return `<div class="pk-verdict ok" role="status"><span class="pk-verdict-ico" aria-hidden="true">✓</span><div><strong>Puede pasar</strong><small>${quien}${p.is_courtesy?' · sin costo':''}</small></div></div>`;
+  if(p.status==='issued')return `<div class="pk-verdict ok" role="status"><span class="pk-verdict-ico" aria-hidden="true">✓</span><div><strong>Puede pasar</strong><small>${quien}${esInscripcion(p)?' · incluido en inscripción':p.is_courtesy?' · sin costo':''}</small></div></div>`;
   if(!TERMINAL.includes(p.status))return `<div class="pk-verdict wait" role="status"><span class="pk-verdict-ico" aria-hidden="true">!</span><div><strong>Todavía no tiene gafete</strong><small>${quien} · falta cobrar y entregar</small></div></div>`;
   return `<div class="pk-verdict no" role="status"><span class="pk-verdict-ico" aria-hidden="true">✕</span><div><strong>No autorizar</strong><small>${quien} · gafete ${esc((ESTADO[p.status]||p.status).toLowerCase())}</small></div></div>`;
 }
@@ -92,7 +98,7 @@ function tarjeta(p,{accion=true}={}){
   const saldo=Number(p.balance||0);
   const sub=[p.holder_kind!=='familia'&&PORTADOR[p.holder_kind],p.category,p.vehicle,p.folio].filter(Boolean).join(' · ');
   const tono=p.status==='issued'?'ok':['requested','approved'].includes(p.status)?'wait':'off';
-  const etiqueta=p.status==='issued'?`Vigente${p.is_courtesy?' · sin costo':''}`:p.status==='requested'?'Por cobrar y entregar':p.status==='approved'?(saldo>0?`Debe ${money.format(saldo)}`:'Listo para entregar'):(ESTADO[p.status]||p.status);
+  const etiqueta=p.status==='issued'?`Vigente${esInscripcion(p)?' · inscripción':p.is_courtesy?' · sin costo':''}`:p.status==='requested'?'Por cobrar y entregar':p.status==='approved'?(saldo>0?`Debe ${money.format(saldo)}`:'Listo para entregar'):(ESTADO[p.status]||p.status);
   const boton=accion&&puedeEscribir&&['requested','approved'].includes(p.status)
     ?`<button class="pk-go" type="button" data-cobrar="${esc(p.id)}">${p.is_courtesy||(p.status==='approved'&&saldo<=0)?'Entregar':`Cobrar ${esc(money.format(p.status==='approved'?saldo:precio(p.pass_type)))}`}</button>`:'';
   return `<article class="pk-card" data-tone="${tono}"><button class="pk-card-main" type="button" data-detail="${esc(p.id)}">${placa(p.plate)}<span class="pk-who"><strong>${esc(nombreDe(p))}</strong><small>${esc(sub||TIPO[p.pass_type]||'')}</small></span><span class="pk-pill" data-tone="${tono}">${esc(etiqueta)}</span></button>${boton}</article>`;
@@ -129,17 +135,19 @@ function filtrados(){
       :state.filtro==='vigentes'?vivos.includes(p.status)
       :state.filtro==='cancelados'?['rejected','revoked','lost','expired'].includes(p.status)
       :state.filtro==='por_cobrar'?Number(p.balance||0)>0
-      :state.filtro==='cortesias'?p.is_courtesy
+      :state.filtro==='inscripcion'?esInscripcion(p)
+      :state.filtro==='cortesias'?p.is_courtesy&&!esInscripcion(p)
       :p.status===state.filtro;
     if(!ok)return false;
     if(!q)return true;
     return (nq.length>=2&&normPlaca(p.plate).includes(nq))||[nombreDe(p),p.guardian,p.folio,p.vehicle].filter(Boolean).some(v=>String(v).toLowerCase().includes(q));
   });
 }
-const ETIQUETA={issued:'Entregados',vigentes:'Vigentes',por_cobrar:'Por cobrar',cortesias:'Sin costo',cancelados:'Cancelados',todos:'Todos'};
+const ETIQUETA={issued:'Entregados',vigentes:'Vigentes',por_cobrar:'Por cobrar',inscripcion:'Con inscripción',cortesias:'Sin costo',cancelados:'Cancelados',todos:'Todos'};
 function vistaPadron(){
   const s=state.data?.summary||{};
-  const resumen=`<div class="pk-stats"><div><b>${s.issued||0}</b><small>Entregados</small></div><div><b>${(s.requested||0)+(s.approved||0)}</b><small>Pendientes</small></div><div${Number(s.por_cobrar||0)>0?' class="due"':''}><b>${esc(money.format(Number(s.por_cobrar||0)))}</b><small>Por cobrar</small></div><div><b>${s.cortesias||0}</b><small>Sin costo · ${esc(money.format(Number(s.cortesia_valor||0)))}</small></div></div>`;
+  const conInsc=pases().filter(p=>esInscripcion(p)&&['requested','approved','issued'].includes(p.status)).length;
+  const resumen=`<div class="pk-stats"><div><b>${s.issued||0}</b><small>Entregados</small></div><div><b>${(s.requested||0)+(s.approved||0)}</b><small>Pendientes</small></div><div${Number(s.por_cobrar||0)>0?' class="due"':''}><b>${esc(money.format(Number(s.por_cobrar||0)))}</b><small>Por cobrar</small></div><div><b>${s.cortesias||0}</b><small>Sin costo · ${esc(money.format(Number(s.cortesia_valor||0)))}${conInsc?` · ${conInsc} por inscripción`:''}</small></div></div>`;
   const chips=Object.entries(ETIQUETA).map(([k,l])=>`<button class="pk-chip" type="button" data-f="${k}" aria-pressed="${state.filtro===k}">${l}</button>`).join('');
   const lista=filtrados();
   return `${resumen}<div class="pk-toolbar"><label class="pk-search small"><span class="tos-icon tos-icon-search" aria-hidden="true"></span><input id="pkPadronBusca" type="search" placeholder="Placa, nombre, tutor o folio" value="${esc(state.busca)}" aria-label="Buscar en el padrón"></label><button id="parkPrintBtn" class="pk-ghost" type="button">Imprimir / PDF</button></div><div class="pk-chips">${chips}</div><div class="pk-list">${lista.map(p=>tarjeta(p,{accion:false})).join('')||'<div class="tos-empty">No hay gafetes con ese filtro.</div>'}</div>`;
@@ -182,7 +190,7 @@ async function cargarTanners(){
 function abrirHoja({pase=null,placa:placaInicial=''}){
   state.hoja={pase,quien:pase?'existente':'tanner',tanner:null,busca:'',kind:'coach',nombre:'',tel:'',
     placa:placaInicial,vehiculo:'',tipo:pase?.pass_type||'tanner',
-    pago:pase?.is_courtesy?'free':'cash',motivo:pase?.courtesy_reason||'',ref:'',llave:llave(),enviando:false,error:'',listo:null};
+    pago:esInscripcion(pase)?'inscripcion':pase?.is_courtesy?'free':'cash',motivo:esInscripcion(pase)?'':pase?.courtesy_reason||'',ref:'',llave:llave(),enviando:false,error:'',listo:null};
   $('pkSheet').classList.remove('hidden');$('pkSheetBackdrop').classList.remove('hidden');
   document.body.classList.add('pk-locked');
   pintarHoja();
@@ -196,8 +204,15 @@ function cerrarHoja(){
 
 const seg=(name,opciones,actual)=>`<div class="pk-seg" role="radiogroup">${opciones.map(([k,l])=>`<button type="button" role="radio" data-${name}="${k}" aria-checked="${actual===k}">${l}</button>`).join('')}</div>`;
 
+// "Ya lo pagó en su inscripción" sólo aplica a la familia de un Tanner y a un
+// gafete que todavía no tiene cargo (si ya lo autorizaron con cargo, el saldo
+// se ajusta en Cobranza, no aquí).
+function esFamilia(h){
+  if(h.pase)return !!h.pase.player_id&&h.pase.status==='requested';
+  return h.quien==='tanner';
+}
 function cuanto(h){
-  if(h.pago==='free')return 0;
+  if(h.pago==='free'||h.pago==='inscripcion')return 0;
   if(h.pase&&h.pase.status==='approved')return Number(h.pase.balance||0);
   return precio(h.tipo);
 }
@@ -216,7 +231,7 @@ function pintarHoja(){
   const box=$('pkSheetBody');
   if(h.listo){
     const r=h.listo;
-    box.innerHTML=`<div class="pk-done"><span class="pk-check" aria-hidden="true">✓</span><small>${r.courtesy?'Gafete sin costo':`Cobrado ${esc(money.format(Number(r.paid||0)))}${r.method?` · ${esc(METODO[r.method]||r.method)}`:''}`}</small><h2>Entrega el gafete</h2><div class="pk-folio">${esc(r.folio||'—')}</div><p>a <b>${esc(r.nombre)}</b> · ${placa(r.placa)}</p><button id="pkListo" class="pk-primary" type="button">Listo, ya lo entregué</button></div>`;
+    box.innerHTML=`<div class="pk-done"><span class="pk-check" aria-hidden="true">✓</span><small>${r.inscripcion?'Incluido en su inscripción · $0':r.courtesy?'Gafete sin costo':`Cobrado ${esc(money.format(Number(r.paid||0)))}${r.method?` · ${esc(METODO[r.method]||r.method)}`:''}`}</small><h2>Entrega el gafete</h2><div class="pk-folio">${esc(r.folio||'—')}</div><p>a <b>${esc(r.nombre)}</b> · ${placa(r.placa)}</p><button id="pkListo" class="pk-primary" type="button">Listo, ya lo entregué</button></div>`;
     $('pkListo').addEventListener('click',cerrarHoja);
     $('pkListo').focus();
     return;
@@ -235,17 +250,24 @@ function pintarHoja(){
   }
   const tipo=h.pase&&h.pase.status!=='requested'?'':`<div class="pk-field"><span>Tipo de pase</span>${seg('tipo',[['tanner',`Tanner Pass · ${money.format(precio('tanner'))}`],['vip',`VIP · ${money.format(precio('vip'))}`]],h.tipo)}</div>`;
   const yaPagado=h.pase&&h.pase.status==='approved'&&(h.pase.is_courtesy||Number(h.pase.balance||0)<=0);
-  const pago=yaPagado?`<p class="pk-paid">${h.pase.is_courtesy?'Autorizado sin costo':'Ya está pagado'}: sólo falta entregarlo.</p>`
-    :`<div class="pk-field"><span>¿Cómo pagó?</span>${seg('pago',[['cash','Efectivo'],['transfer','Transferencia'],['card','Tarjeta'],['free','Sin costo']],h.pago)}</div>${
+  if(h.pago==='inscripcion'&&!esFamilia(h))h.pago='cash';
+  const insc=h.pago==='inscripcion';
+  const lista=precio(h.pase?.pass_type&&h.pase.status!=='requested'?h.pase.pass_type:h.tipo);
+  const switchInsc=!yaPagado&&esFamilia(h)?`<button id="pkInsc" class="pk-insc" type="button" role="switch" aria-checked="${insc}"><span class="pk-insc-ico" aria-hidden="true">${insc?'✓':'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/></svg>'}</span><span class="pk-insc-txt"><strong>Ya lo pagó en su inscripción</strong><small>${insc?'El gafete va incluido: no se cobra nada.':'Actívalo si el gafete venía en su paquete.'}</small></span><span class="pk-switch" aria-hidden="true"></span></button>`:'';
+  const recibo=`<div class="pk-receipt" role="status"><div><span>Gafete ${esc(TIPO[h.tipo]||'')}</span><s>${esc(money.format(lista))}</s></div><div><span>${INSCRIPCION}</span><b>${esc(money.format(0))}</b></div></div>`;
+  const pago=yaPagado?`<p class="pk-paid">${esInscripcion(h.pase)?INSCRIPCION:h.pase.is_courtesy?'Autorizado sin costo':'Ya está pagado'}: sólo falta entregarlo.</p>`
+    :insc?`${switchInsc}${recibo}`
+    :`${switchInsc}<div class="pk-field"><span>¿Cómo pagó?</span>${seg('pago',[['cash','Efectivo'],['transfer','Transferencia'],['card','Tarjeta'],['free','Sin costo']],h.pago)}</div>${
       h.pago==='transfer'||h.pago==='card'?`<label class="pk-field"><span>Referencia <i>(opcional)</i></span><input id="pkRef" maxlength="60" autocomplete="off" value="${esc(h.ref)}"></label>`:''}${
       h.pago==='free'?`<div class="pk-field"><span>¿Por qué sin costo?</span><div class="pk-chips tight">${MOTIVOS.map(m=>`<button class="pk-chip" type="button" data-motivo="${esc(m)}" aria-pressed="${h.motivo===m}">${esc(m)}</button>`).join('')}</div><input id="pkMotivo" maxlength="120" autocomplete="off" placeholder="O escribe el motivo" value="${esc(MOTIVOS.includes(h.motivo)?'':h.motivo)}"><small class="pk-hint">Queda registrado con tu nombre.</small></div>`:''}`;
-  const texto=yaPagado||h.pago==='free'?'Entregar gafete':`Cobrar ${money.format(monto)} y entregar`;
-  box.innerHTML=`<header class="pk-sheet-head"><h2>${h.pase?'Cobrar y entregar':'Nuevo gafete'}</h2><button id="pkCerrar" class="pk-close" type="button" aria-label="Cerrar">✕</button></header>${quien}${tipo}${pago}${h.error?`<div class="pk-error" role="alert">${esc(h.error)}</div>`:''}<button id="pkPay" class="pk-primary" type="button"${falta||h.enviando?' disabled':''}>${h.enviando?'Un momento…':esc(falta||texto)}</button>`;
+  const texto=insc?'Entregar sin costo':yaPagado||h.pago==='free'?'Entregar gafete':`Cobrar ${money.format(monto)} y entregar`;
+  box.innerHTML=`<header class="pk-sheet-head"><h2>${h.pase?'Cobrar y entregar':'Nuevo gafete'}</h2><button id="pkCerrar" class="pk-close" type="button" aria-label="Cerrar">✕</button></header>${quien}${tipo}${pago}${h.error?`<div class="pk-error" role="alert">${esc(h.error)}</div>`:''}<button id="pkPay" class="pk-primary${insc&&!falta?' ok':''}" type="button"${falta||h.enviando?' disabled':''}>${h.enviando?'Un momento…':esc(falta||texto)}</button>`;
 
   $('pkCerrar').addEventListener('click',cerrarHoja);
   const re=(fn)=>e=>{fn(e);h.error='';pintarHoja();};
   box.querySelectorAll('[data-quien]').forEach(b=>b.addEventListener('click',re(()=>{h.quien=b.dataset.quien;})));
   box.querySelectorAll('[data-tipo]').forEach(b=>b.addEventListener('click',re(()=>{h.tipo=b.dataset.tipo;})));
+  $('pkInsc')?.addEventListener('click',re(()=>{h.pago=h.pago==='inscripcion'?'cash':'inscripcion';}));
   box.querySelectorAll('[data-pago]').forEach(b=>b.addEventListener('click',re(()=>{h.pago=b.dataset.pago;})));
   box.querySelectorAll('[data-kind]').forEach(b=>b.addEventListener('click',re(()=>{h.kind=b.dataset.kind;})));
   box.querySelectorAll('[data-motivo]').forEach(b=>b.addEventListener('click',re(()=>{h.motivo=b.dataset.motivo;})));
@@ -256,17 +278,17 @@ function pintarHoja(){
   // Lo que se escribe no repinta toda la hoja (perdería el teclado), sólo el botón.
   const campo=(id,clave)=>$(id)?.addEventListener('input',e=>{h[clave]=e.target.value;
     if(clave==='busca'){pintarHoja();const n=$(id);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length);}return;}
-    const f=faltante(h),b=$('pkPay');if(b&&!h.enviando){b.disabled=!!f;b.textContent=f||texto;}});
+    const f=faltante(h),b=$('pkPay');if(b&&!h.enviando){b.disabled=!!f;b.textContent=f||texto;b.classList.toggle('ok',insc&&!f);}});
   campo('pkTannerBusca','busca');campo('pkNombre','nombre');campo('pkPlaca','placa');campo('pkVehiculo','vehiculo');campo('pkRef','ref');
   $('pkMotivo')?.addEventListener('input',e=>{h.motivo=e.target.value;box.querySelectorAll('[data-motivo]').forEach(c=>c.setAttribute('aria-pressed','false'));
-    const f=faltante(h),b=$('pkPay');if(b&&!h.enviando){b.disabled=!!f;b.textContent=f||texto;}});
+    const f=faltante(h),b=$('pkPay');if(b&&!h.enviando){b.disabled=!!f;b.textContent=f||texto;b.classList.toggle('ok',insc&&!f);}});
   $('pkPay').addEventListener('click',()=>enviar(yaPagado));
 }
 
 async function enviar(yaPagado){
   const h=state.hoja;if(!h||h.enviando||faltante(h))return;
   h.enviando=true;h.error='';pintarHoja();
-  const p=h.pase,gratis=h.pago==='free';
+  const p=h.pase,insc=h.pago==='inscripcion',gratis=h.pago==='free'||insc;
   try{
     let r;
     if(yaPagado){
@@ -277,10 +299,10 @@ async function enviar(yaPagado){
         holder_kind:p?null:(h.quien==='tanner'?'familia':h.kind),player_id:p?null:(h.quien==='tanner'?h.tanner.id:null),
         holder_name:p||h.quien==='tanner'?null:h.nombre.trim(),holder_phone:null,
         plate:p?null:h.placa.trim().toUpperCase(),vehicle:p?null:(h.vehiculo.trim()||null),
-        pass_type:h.tipo,courtesy:gratis,courtesy_reason:gratis?h.motivo.trim():null,
+        pass_type:h.tipo,courtesy:gratis,courtesy_reason:insc?INSCRIPCION:gratis?h.motivo.trim():null,
         method:gratis?null:h.pago,reference:h.ref.trim()||null,collected_by_name:quienCobra(),idempotency_key:h.llave});
     }
-    h.listo={...r,nombre:p?nombreDe(p):(h.quien==='tanner'?h.tanner.nombre:h.nombre.trim()),placa:p?p.plate:h.placa.trim().toUpperCase()};
+    h.listo={...r,inscripcion:insc||(yaPagado&&esInscripcion(p)),nombre:p?nombreDe(p):(h.quien==='tanner'?h.tanner.nombre:h.nombre.trim()),placa:p?p.plate:h.placa.trim().toUpperCase()};
     h.enviando=false;state.caseta='';pintarHoja();
     load();
   }catch(error){
@@ -329,7 +351,7 @@ async function verHistorial(id){
   const saldo=Number(d.balance||0),nombre=nombreDe(d);
   const datos=[['Portador',nombre],['Tutor',d.guardian],['Vehículo',d.vehicle],['Tipo',TIPO[d.pass_type]],['Folio',d.folio],
     ['Temporada',d.season],['Vence',d.expires_on],['Estado',ESTADO[d.status]||d.status],
-    ['Cobro',d.is_courtesy?`Sin costo${d.courtesy_reason?` · ${d.courtesy_reason}`:''}`:saldo>0?`${money.format(saldo)} pendiente`:'Cubierto'],['Motivo',d.close_reason]]
+    ['Cobro',esInscripcion(d)?INSCRIPCION:d.is_courtesy?`Sin costo${d.courtesy_reason?` · ${d.courtesy_reason}`:''}`:saldo>0?`${money.format(saldo)} pendiente`:'Cubierto'],['Motivo',d.close_reason]]
     .filter(([,v])=>v!=null&&v!=='')
     .map(([k,v])=>`<div class="park-fact"><span>${esc(k)}</span><strong>${esc(String(v))}</strong></div>`).join('');
   const eventos=(d.events||[]).map(e=>{

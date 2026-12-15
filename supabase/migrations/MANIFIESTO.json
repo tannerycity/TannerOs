@@ -1,8 +1,8 @@
 {
-  "migraciones": 695,
-  "bytes": 4551466,
-  "huella": "9004d043d4e03f7752be849f6dbc5d50",
+  "migraciones": 696,
+  "bytes": 4552445,
+  "huella": "13a9e45d225d8009165fcb4c64200ccc",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
-  "ultima": "20261214200000_h126_rol_direccion_deportiva.sql",
-  "verificadoContraLaBase": "2026-12-14"
+  "ultima": "20261215003947_h127_gafete_estacionamiento_a_500.sql",
+  "verificadoContraLaBase": "2026-12-15"
 }

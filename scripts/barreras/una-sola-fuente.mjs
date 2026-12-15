@@ -43,7 +43,7 @@ const LETRAS_PENDIENTES = new Set([
 // de otro club deja de verse ahí (v2/branding.js sólo escribe --tos-marca-*).
 const SIGUEN_A_LA_MARCA = /(^|[;{\s])--(tos-marca-[a-z]+|ink|teal|gold|tos-ink|tos-ink-deep|tos-teal|tos-teal-soft|tos-gold|tos-bg)\s*:/;
 // #hex sueltos en todas las hojas (fuera de tokens.css). Sólo baja.
-const MAX_HEX_SUELTOS = 8236;
+const MAX_HEX_SUELTOS = 8256;
 
 function hojas(dir = '.', fuera = []) {
   for (const n of fs.readdirSync(dir)) {

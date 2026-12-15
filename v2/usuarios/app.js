@@ -21,13 +21,14 @@ let wizard={kind:null,role:null,method:'username',familyMethod:'username',person
 let lastCredentialText='';
 
 const roleLabels={
-  president:'Presidencia',operations:'Operación',coach:'Formador',academy:'Academia',
+  president:'Presidencia',operations:'Operación',sports_director:'Dirección deportiva',coach:'Formador',academy:'Academia',
   cashier:'Taquilla',accounting:'Contabilidad',commercial:'Marketing',scouting:'Scouting',player:'Familia'
 };
 const profileDescriptions={
   guardian:'Acompaña únicamente a sus Tanners: ficha, estado de cuenta, pagos, calendario, tienda y gafete.',
   president:'Abre todo el club y la administración de sus llaves.',
   operations:'Mantiene en movimiento jugadores, programas, tienda y utilería.',
+  sports_director:'Dirige lo deportivo de todo el club: Semana Tanner, banco de tareas, planes y listas de cada profe. Sin dinero.',
   coach:'Dirige jugadores, asistencia, convocatorias, calendario y trabajo deportivo.',
   academy:'Acompaña academias, asistencia y calendario.',
   cashier:'Recibe cobros y acompaña pedidos, programas y calendario.',
@@ -39,6 +40,7 @@ const profileHighlights={
   guardian:['Sus Tanners','Historial de pagos','Calendario'],
   president:['Todo TannerOS','Usuarios y permisos','Administración'],
   operations:['Jugadores','Operación diaria','Tienda y utilería'],
+  sports_director:['Todas las categorías','Formación y profes','Partidos'],
   coach:['Jugadores','Asistencia','Convocatorias'],
   academy:['Academias','Asistencia','Calendario'],
   cashier:['Cobros','Pedidos','Calendario'],
@@ -247,7 +249,7 @@ function setFilter(filter){
    El buscador es uno solo a propósito. Buscar antes de crear es la regla que
    evita expedientes duplicados: si la persona ya existe en el club aparece; si
    no, ese mismo texto se vuelve el nombre del nuevo registro. */
-const ROLES_VISIBLES=['coach','operations','cashier','academy','scouting','accounting','commercial','president'];
+const ROLES_VISIBLES=['coach','sports_director','operations','cashier','academy','scouting','accounting','commercial','president'];
 
 function openWizard(guardianId=''){
   wizard={step:1,kind:null,role:null,method:'username',familyMethod:'username',
@@ -287,13 +289,13 @@ function closeWizard(){
    en Staff, sin llave"). Al elegirla, la llave nueva queda conectada a esa
    ficha: una sola persona en el organigrama, el Portal y los permisos. */
 let fichasSinLlave=[];
-const NIVEL_A_ROL={formador:'coach',coordinacion:'coach',direccion:'coach',operacion:'operations',presidencia:'president',
+const NIVEL_A_ROL={formador:'coach',coordinacion:'coach',direccion:'sports_director',operacion:'operations',presidencia:'president',
   academia:'academy',scouting:'scouting',marketing:'commercial',contabilidad:'accounting',taquilla:'cashier'};
 /* Sin depender del orden (11/11/2026). Presidencia: que no importe si primero
    se da de alta en Staff o primero se le entrega la llave. Alguien nuevo con
    una llave de staff también queda en Staff (organigrama) con su puesto. */
 const NIVEL_DE_ANTES={academia:'coordinacion',scouting:'coordinacion',taquilla:'operacion',contabilidad:'operacion',marketing:'operacion'};
-const ROL_A_FICHA={coach:['formador','Formador'],president:['presidencia','Presidencia'],academy:['academia','Academia'],
+const ROL_A_FICHA={coach:['formador','Formador'],sports_director:['direccion','Dirección deportiva'],president:['presidencia','Presidencia'],academy:['academia','Academia'],
   scouting:['scouting','Scouting'],operations:['operacion','Operación'],cashier:['taquilla','Taquilla'],
   accounting:['contabilidad','Contabilidad'],commercial:['marketing','Marketing']};
 function buscaPersonas(q){

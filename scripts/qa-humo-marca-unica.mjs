@@ -14,9 +14,15 @@ const revisa = (nombre, ok, detalle) => { corridas++; if (!ok) { fallos++; conso
 
 const tokens = fs.readFileSync(new URL('../tokens.css', import.meta.url), 'utf8');
 const branding = fs.readFileSync(new URL('../v2/branding.js', import.meta.url), 'utf8');
-const escritas = [...branding.matchAll(/'(--[a-z0-9-]+)':c\./g)].map(m => m[1]);
+// Los 4 viven en MARCA_VARS; applyBranding y el portal de Familias los escriben
+// con aplicaColoresDeMarca. Ningún otro color se escribe a mano.
+const mapa = (branding.match(/MARCA_VARS=\{([^}]*)\}/) || [])[1] || '';
+const escritas = [...mapa.matchAll(/'(--[a-z0-9-]+)'/g)].map(m => m[1]);
 revisa('branding.js escribe exactamente los 4 colores de marca',
   JSON.stringify(escritas.sort()) === JSON.stringify(['--tos-marca-acento', '--tos-marca-fondo', '--tos-marca-primario', '--tos-marca-secundario']), escritas.join(', '));
+revisa('applyBranding usa aplicaColoresDeMarca', /aplicaColoresDeMarca\(c,root\)/.test(branding));
+const sueltas = [...branding.matchAll(/setProperty\('(--(?:ink|teal|gold|tos-[a-z-]+))'/g)].map(m => m[1]).filter(v => !/^--tos-(barra)$/.test(v));
+revisa('nadie más escribe --ink/--tos-* a mano en branding.js', !sueltas.length, sueltas.join(', '));
 
 const navegador = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
 try {

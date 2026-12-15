@@ -9,7 +9,7 @@ const corsHeaders={
 };
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:corsHeaders});
 const roles:Record<string,string>={
-  president:"Presidencia",operations:"Operaciones",coach:"Formadores",academy:"Academia",
+  president:"Presidencia",operations:"Operaciones",sports_director:"Dirección deportiva",coach:"Formadores",academy:"Academia",
   cashier:"Taquilla",accounting:"Contabilidad",commercial:"Marketing",scouting:"Scouting",player:"Tanner"
 };
 function usernameOf(value:unknown){

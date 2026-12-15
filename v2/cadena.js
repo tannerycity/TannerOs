@@ -63,7 +63,11 @@ export function htmlCadena(d) {
   const lista = eslabones(d);
   if (!lista.length) return '';
   const alDia = lista.filter((e) => e.estado === 'ok').length;
-  return `<div class="tos-panel-head"><div><h2>Cadena del club</h2><div class="tos-user-note">Plan del mes → Retos → Planes de los profes → Listas. ${alDia === lista.length ? 'Todo al día.' : `${alDia} de ${lista.length} al día.`}</div></div></div>
+  /* 14/12/2026: "que sea como un videojuego... te falta esto y esto". La
+     cadena es el camino del club: cada eslabón al día es una jugada ganada. */
+  const pct = Math.round((alDia / lista.length) * 100);
+  return `<div class="tos-panel-head"><div><h2>Camino del club</h2><div class="tos-user-note">Plan del mes → Retos → Planes de los profes → Listas. ${alDia === lista.length ? 'Todo al día.' : `${alDia} de ${lista.length} al día.`}</div>
+    <div class="cd-avance"><span class="cd-avance-barra" data-lleno="${alDia === lista.length ? 1 : 0}" role="progressbar" aria-valuemin="0" aria-valuemax="${lista.length}" aria-valuenow="${alDia}" aria-label="Eslabones al día"><i style="width:${pct}%"></i></span><b>${alDia === lista.length ? 'Partido ganado' : `Te ${lista.length - alDia === 1 ? 'falta 1' : `faltan ${lista.length - alDia}`}`}</b></div></div></div>
     <ol class="cd-lista">${lista.map((e, i) => `<li class="cd-eslabon" data-estado="${e.estado}">
       <a href="${esc(e.href)}"><span class="cd-num" aria-hidden="true">${i + 1}</span>
         <span class="cd-txt"><span class="cd-top"><strong>${esc(e.titulo)}</strong><em data-estado="${e.estado}">${ETQ[e.estado]}</em></span>

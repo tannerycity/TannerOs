@@ -45,7 +45,7 @@ Como madre, padre o tutor de {Nombre}, indico en cuáles de los siguientes usos 
 El club se compromete a:
 - Usar las imágenes solo para los fines que autorice, sin venderlas ni cederlas para otros usos.
 - No publicar datos de contacto, escuela, domicilio ni información de salud junto con la imagen.
-- Respetar el cambio de decisión: si retiro un permiso, el club deja de usar material nuevo para ese fin y retira lo publicado en sus propios canales en la medida en que sea técnicamente posible. No puede garantizar el retiro de copias hechas por terceros.
+- Respetar el cambio de decisión: si retiro un permiso, desde ese día el club no publica material nuevo para ese fin. Lo ya publicado con permiso se queda; si la familia quiere que se baje algo en particular, lo pide al club.
 
 Negarme a cualquiera de estos usos no afecta la inscripción, entrenamientos, convocatorias, beca ni oportunidades deportivas de {Nombre}.
 
@@ -92,5 +92,5 @@ Documentos (acta, CURP, foto, certificado médico opcional) van aparte, en *Mi e
    - Dijo **sí**: queda en sí para los usos 1, 2 y 3. Patrocinadores (uso 4) se le pregunta.
    - Dijo **no**: queda en no en los 4 usos y no se le vuelve a preguntar (puede cambiarlo en *Mis permisos*).
    - **Nunca contestó**: se le preguntan los 4.
-3. **Cuando una familia cambia un uso a "No"**, el sistema avisa a **Marketing y Presidencia**, que tienen **7 días** para retirar el material de los canales del club.
+3. **Cuando una familia cambia un uso a "No"**, el sistema avisa a **Marketing y Presidencia**, para que **desde ese día no publiquen material nuevo** del niño en esos canales. Lo ya publicado se queda (decisión de Presidencia, 15/12/2026).
 4. **El año de conservación aplica solo a imágenes y al registro de permisos.** Pagos y recibos se guardan lo que pide el SAT (5 años).

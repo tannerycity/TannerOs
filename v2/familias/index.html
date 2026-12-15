@@ -1,4 +1,4 @@
-<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07191e"><title>Familias</title><link rel="manifest" href="/v2/familias/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Familias"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="/tokens.css"><link rel="stylesheet" href="/icons.css?v=20260907a"><link rel="stylesheet" href="/polish.css?v=20260907a"><link rel="stylesheet" href="/v2/familias/styles.css?v=20261214v"><link rel="stylesheet" href="/v2/vitrina.css?v=20261013a"></head><body class="fam-body">
+<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07191e"><title>Familias</title><link rel="manifest" href="/v2/familias/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Familias"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="/tokens.css"><link rel="stylesheet" href="/icons.css?v=20260907a"><link rel="stylesheet" href="/polish.css?v=20260907a"><link rel="stylesheet" href="/v2/familias/styles.css?v=20261215a"><link rel="stylesheet" href="/v2/vitrina.css?v=20261013a"></head><body class="fam-body">
 
 <section id="loginView" class="fam-auth hidden">
   <div class="fam-auth-card">
@@ -47,6 +47,7 @@
 <section id="appView" class="hidden">
   <header class="fam-top">
     <div class="fam-top-in">
+      <button id="famAtras" class="fam-atras hidden" type="button" aria-label="Atrás"><span aria-hidden="true">‹</span>Atrás</button>
       <div class="fam-brand"><span class="fam-mark small" data-escudo>T</span><strong id="orgName"></strong></div>
       <button id="signOut" class="fam-link" type="button">Salir</button>
     </div>
@@ -56,11 +57,12 @@
   <main id="famBody" class="fam-main"><div class="fam-empty">Cargando…</div></main>
   <nav class="fam-nav">
     <button class="fam-nav-item" data-tab="inicio" type="button" aria-current="page"><span class="fam-nav-ico" data-i="home"></span><span class="fam-nav-globo hidden" aria-label="avisos nuevos"></span>Inicio</button>
-    <button class="fam-nav-item" data-tab="cuenta" type="button"><span class="fam-nav-ico" data-i="wallet"></span>Cuenta</button>
     <button class="fam-nav-item" data-tab="progreso" type="button"><span class="fam-nav-ico" data-i="star"></span>Mi Tanner</button>
-    <button class="fam-nav-item" data-tab="tienda" type="button"><span class="fam-nav-ico" data-i="bag"></span>Tienda</button>
-    <button class="fam-nav-item" data-tab="club" type="button"><span class="fam-nav-ico" data-i="calendar"></span>Club</button>
+    <button class="fam-nav-item" data-tab="club" data-sub="calendario" type="button"><span class="fam-nav-ico" data-i="calendar"></span>Calendario</button>
+    <button class="fam-nav-item" data-tab="club" data-sub="gafete" type="button"><span class="fam-nav-ico" data-i="car"></span>Parking</button>
+    <button class="fam-nav-item" data-tab="club" data-sub="guia" type="button"><span class="fam-nav-ico" data-i="doc"></span>Escuela</button>
+    <button class="fam-nav-item" data-tab="cuenta" type="button"><span class="fam-nav-ico" data-i="wallet"></span>Cuenta</button>
   </nav>
 </section>
 
-<script src="/v2/tos-dialog.js?v=20260909a"></script><script type="module" src="/v2/familias/app.js?v=20261214v"></script></body></html>
+<script src="/v2/tos-dialog.js?v=20260909a"></script><script type="module" src="/v2/familias/app.js?v=20261215a"></script></body></html>

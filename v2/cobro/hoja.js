@@ -248,7 +248,11 @@ function pinta() {
   const t = total();
   const err = s.error ? `<div class="pres-error" role="alert">${esc(s.error)}</div>` : '';
   const info = s.info ? `<p class="cobro-info" role="status">${esc(s.info)}</p>` : '';
-  const lista = lineas.length ? porMes(lineas)
+  // Cobro por familia (h128): los hermanos van juntos; cada uno se quita con un toque.
+  const familia = variasCuentas() ? `<div class="cobro-familia" role="group" aria-label="Familia en este cobro"><span>Cobro de la familia · ${money.format(t)}</span>
+      ${[...s.cuentas.values()].map(c => c.id === s.playerId ? `<b class="cobro-familia-chip">${esc(primerNombre(c.nombre))}</b>`
+        : `<button type="button" class="cobro-familia-chip" data-sin-hermano="${esc(c.id)}" aria-label="Quitar a ${esc(primerNombre(c.nombre))} de este cobro">${esc(primerNombre(c.nombre))} <i aria-hidden="true">×</i></button>`).join('')}</div>` : '';
+  const lista = lineas.length ? familia + porMes(lineas)
     : `<p class="cobro-vacio">${debeAlgo() ? 'Toca Agregar y elige qué paga.' : 'No debe nada. Agrega la mensualidad, la inscripción o lo que vaya a pagar.'}</p>`;
   b.innerHTML = `${cab('Cobrar', nombres())}<form class="pres-form cobro-form" novalidate>
     ${quienHtml()}${fechaHtml()}
@@ -574,6 +578,11 @@ function alClic(e) {
     if (i && !(num(i.amount) > 0)) document.querySelector(`[data-linea="${CSS.escape(o.key)}"] [data-monto]`)?.focus();
   } else if (t.dataset.hermano) { s.panel = false; sumaHermano(t.dataset.hermano); }
   else if (t.dataset.quita) { s.sel.delete(t.dataset.quita); pinta(); }
+  else if (t.dataset.sinHermano) {
+    const id = t.dataset.sinHermano;
+    for (const [k, i] of [...s.sel]) if (i.player === id) s.sel.delete(k);
+    s.cuentas.delete(id); pinta();
+  }
   else if (t.dataset.cat) {
     const c = inscripciones().find(x => x.clave === t.dataset.cat), i = s.sel.get(t.dataset.reg);
     if (c && i) { i.cat = c.clave; i.total = c.precio; i.amount = c.precio; pinta(); }
@@ -795,5 +804,10 @@ export async function abrirCobro({ rpc, org, playerId, nombre, telefono = '', na
     if (!s.sel.size && pidio) s.panel = true;
   }
   pinta();
+  // Hermanos Tanner (h128, 15/12/2026): si cobras lo que debe y su hermano
+  // también debe, entra solo al mismo cobro y se ve el total de la familia.
+  if (col?.canCollect && (preseleccion === 'todo' || preseleccion == null)) {
+    for (const h of yo.familia) if (Number(h.balance) > 0.004 && s === yo) await sumaHermano(h.id);
+  }
   setTimeout(() => document.querySelector('#cobroBody #cobroQuienNuevo, #cobroBody [data-agregar]')?.focus(), 60);
 }

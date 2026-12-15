@@ -112,7 +112,7 @@ const PANTALLAS = [
   ['tienda-familias', '/v2/familias/', stub(`
     if(n==='v2_portal_home')return{data:{organization:{name:'Tannery City FC'},guardian:{id:'g1',firstName:'Ana',lastName:'Ávila'},players:[{id:'t1',firstName:'Mauricio',lastName:'Torres Avila',category:'Baby Tanner',balance:0}],account:{balance:0}},error:null};
     if(n==='v2_portal_catalog')return{data:${JSON.stringify({products: PRODUCTOS.map(p => ({ ...p, photo_thumb_path: p.photoThumbPath || null })),bundles: KITS_PORTAL })},error:null};
-    ${COMUN}`), '[data-tab="tienda"]', '[data-tab="tienda"]', '.fam-prod .fam-talla-sel']
+    ${COMUN}`), '[data-ir-tienda]', '[data-ir-tienda]', '.fam-prod .fam-talla-sel']
 ,
   /* La CUARTA tienda: la que ve quien entra por un link compartido, sin cuenta
    * y sin sesión. Es la que el club pega en WhatsApp. */

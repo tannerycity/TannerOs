@@ -425,6 +425,8 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   await p.waitForSelector('.fam-pase', { timeout: 5000 }).catch(() => {});
   const pases = await p.$$eval('.fam-pase', x => x.map(e => e.dataset.estado));
   revisa('[gafete] pases vigentes primero, el cancelado va a "anteriores"', JSON.stringify(pases) === '["vigente","por_pagar"]' && /OLD111/.test(await p.textContent('.fam-pase-viejos')), JSON.stringify(pases));
+  // El QR se dibuja después (import dinámico): en el CI tarda más que aquí.
+  await p.waitForSelector('.fam-pase[data-estado="vigente"] .fam-pase-qr svg', { timeout: 8000 }).catch(() => {});
   revisa('[gafete] el pase trae placas, auto y QR', /ABC189189/.test(await p.textContent('.fam-pase[data-estado="vigente"] .fam-pase-placa')) && /Honda/.test(await p.textContent('.fam-pase[data-estado="vigente"]')) && await p.isVisible('.fam-pase[data-estado="vigente"] .fam-pase-qr svg'));
   revisa('[gafete] el QR lleva a la verificación pública', String(await p.getAttribute('.fam-pase[data-estado="vigente"] .fam-pase-acciones a', 'href')).endsWith('/gafete/#TokenDePrueba1234567890'));
   revisa('[gafete] si falta pagar lo dice, lleva a pagar y no enseña QR', /Por pagar/.test(await p.textContent('.fam-pase[data-estado="por_pagar"]')) && await p.isVisible('.fam-pase[data-estado="por_pagar"] [data-pase-pagar]') && !(await p.$('.fam-pase[data-estado="por_pagar"] .fam-pase-qr')) && !(await p.$('.fam-pase[data-estado="por_pagar"] [data-pase-bajar]')));

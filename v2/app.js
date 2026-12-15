@@ -9,7 +9,7 @@ import {entraDirecto,puertasConSesion,puertasSinSesion} from '/v2/entrada-sesion
 import {pintaMiSemana,pintaEquipo,pintaActivarAvisos} from '/v2/mi-semana.js';
 import {pintaHoyEntrenas} from '/v2/hoy-entrenas.js';
 import {tarjetaProfes,tarjetaPide,abrePendientes} from '/v2/pendientes-profes.js';
-import {pintaCadena} from '/v2/cadena.js';
+import {pintaCadena} from '/v2/cadena.js?v=20261214j';
 import {pintaRadiografia} from '/v2/radiografia.js?v=20261209a';
 
 const views=['authView','pendingView','forcePasswordView','appView'];
@@ -23,6 +23,7 @@ let loadGeneration=0;
 const roleProfiles={
   Presidencia:{subtitle:'Control del club · una sola operación, datos vivos',focus:'Inteligencia del club'},
   Operaciones:{subtitle:'La operación de hoy, en un solo lugar',focus:'Operación del día'},
+  'Dirección deportiva':{subtitle:'Que cada Tanner se forme bien, en todas las categorías',focus:'Pulso deportivo'},
   Formadores:{subtitle:'Entrenamientos, jugadores y seguimiento',focus:'Pulso deportivo'},
   Academia:{subtitle:'Academias, asistencia y calendario',focus:'Academia hoy'},
   Contabilidad:{subtitle:'Cobranza, pagos y caja del club',focus:'Pulso financiero'},
@@ -63,6 +64,7 @@ const ACCESOS_POR_ROL={
   Presidencia:['Jugadores','Taquilla','Tienda','Fichajes'],
   Operaciones:['Taquilla','Tienda','Jugadores','Utilería'],
   Formadores:['Asistencia','Jugadores','Partidos','Formación'],
+  'Dirección deportiva':['Formación','Asistencia','Partidos','Jugadores'],
   Contabilidad:['Finanzas','Taquilla','Contabilidad'],
   Scouting:['Scouting','Fichajes','Calendario'],
   Marketing:['Patrocinadores','Calendario']
@@ -469,9 +471,56 @@ function accesosDelRol(){
   for(const x of [...puede].sort((a,b)=>(b.primary?1:0)-(a.primary?1:0)))if(elegidos.length<MAX_ACCESOS&&!elegidos.includes(x))elegidos.push(x);
   return elegidos.slice(0,MAX_ACCESOS);
 }
+/* Tu vestidor (14/12/2026). Presidencia: "esos 3 botones como de acceso
+   rápido... eso es un sistema muy de software... que se vean chidos". Cada
+   rol ve tarjetas grandes con icono, color y para qué sirven; Presidencia no
+   ve accesos ni caja rápida: su Inicio es el club, no atajos. */
+const ICONOS_VESTIDOR={
+  lista:'<path d="M9 4h6v3H9zM7 5.5H5V21h14V5.5h-2"/><path d="m9 13 2 2 4-4"/>',
+  pizarra:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M7 9l3 3 4-4 3 3"/>',
+  banco:'<path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/>',
+  balon:'<circle cx="12" cy="12" r="9"/><path d="m12 7 3 2-1 4h-4l-1-4 3-2Z"/>',
+  gente:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.7-3.4 3.3-5.5 6.5-5.5s5.8 2.1 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.8 3.1 2.6 3.5 5.2"/>',
+  radar:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 18 6"/>',
+  estrella:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"/>',
+  calendario:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  caja:'<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4V7ZM4 7l11-3v3M16 13h1"/>',
+  bolsa:'<path d="M5 8h14l-1 12H6L5 8ZM9 8V6a3 3 0 0 1 6 0v2"/>',
+  flecha:'<path d="M5 12h14M13 6l6 6-6 6"/>'
+};
+const VESTIDOR_POR_ROL={
+  Formadores:[
+    {label:'Pasar lista',sub:'Tu entrenamiento de hoy',href:'/asistencia/',codes:['asistencia'],icono:'lista',tono:'oro'},
+    {label:'Mis entrenamientos',sub:'Tu semana y tu sesión',href:'/formacion/',codes:['formacion'],icono:'pizarra',tono:'petroleo'},
+    {label:'Banco de tareas',sub:'Jugadas listas para usar',href:'/formacion/?tab=banco',codes:['formacion'],icono:'banco',tono:'teal'},
+    {label:'Partidos',sub:'Registra resultados y goles',href:'/partidos/',codes:['callups','convocatoria'],icono:'balon',tono:'claro'},
+    {label:'Jugadores',sub:'Las fichas de tus Tanners',href:'/jugadores/',codes:['jugadores'],icono:'gente',tono:'claro'}],
+  'Dirección deportiva':[
+    {label:'Planear la semana',sub:'Retos y planes de cada categoría',href:'/formacion/',codes:['formacion_direccion'],icono:'pizarra',tono:'oro'},
+    {label:'Banco de tareas',sub:'Las jugadas del club',href:'/formacion/?tab=banco',codes:['formacion'],icono:'banco',tono:'petroleo'},
+    {label:'Asistencia',sub:'Listas de todos los profes',href:'/asistencia/',codes:['asistencia'],icono:'lista',tono:'teal'},
+    {label:'Partidos',sub:'Resultados y convocatorias',href:'/partidos/',codes:['callups','convocatoria'],icono:'balon',tono:'claro'}],
+  Scouting:[
+    {label:'Abrir visoría',sub:'Programa la próxima prueba',href:'/visorias/',codes:['scouting'],icono:'estrella',tono:'oro'},
+    {label:'Scouting',sub:'Evalúa a los que vienen',href:'/scouting/',codes:['scouting'],icono:'radar',tono:'petroleo'},
+    {label:'Fichajes',sub:'Los registrados y su seguimiento',href:'/prospectos/',codes:['prospectos'],icono:'gente',tono:'teal'},
+    {label:'Calendario',sub:'Próximos llamados',href:'/calendario/',codes:['calendario'],icono:'calendario',tono:'claro'}]
+};
+const ICONO_POR_ACCESO={Asistencia:'lista',Jugadores:'gente',Partidos:'balon',Formación:'pizarra',Taquilla:'caja',Cobrar:'caja',Métricas:'radar',Tienda:'bolsa',Catálogo:'bolsa',Fichajes:'gente',Scouting:'radar',Calendario:'calendario',Contabilidad:'caja',Patrocinadores:'estrella',Utilería:'bolsa',Academias:'gente',Programas:'estrella'};
+const TONOS_VESTIDOR=['oro','petroleo','teal','claro'];
+const esPresidencia=()=>Boolean(ctx?.is_owner||ctx?.role==='Presidencia');
+function tarjetasDelVestidor(){
+  const propias=VESTIDOR_POR_ROL[ctx?.role];
+  if(propias)return propias.filter(t=>canAny(t.codes)).slice(0,MAX_ACCESOS);
+  return accesosDelRol().map((item,i)=>({label:item.label,sub:'',href:item.href,icono:ICONO_POR_ACCESO[item.label]||'flecha',tono:TONOS_VESTIDOR[Math.min(i,3)]}));
+}
 function renderQuickActions(){
-  const visible=accesosDelRol();
-  $('quickActions').innerHTML=visible.map((item,index)=>`<a class="tos-quick-action ${(item.primary||index===0)?'primary':''}" href="${item.href}">${esc(item.label)}</a>`).join('')||'<div class="tos-empty">No hay acciones disponibles para tu rol.</div>';
+  const grid=$('accesosGrid');
+  if(esPresidencia()){grid?.classList.add('hidden');return;}
+  grid?.classList.remove('hidden');
+  const visible=tarjetasDelVestidor();
+  $('quickActions').classList.add('vt-grid');
+  $('quickActions').innerHTML=visible.map((t,i)=>`<a class="vt vt-${esc(t.tono)}" href="${esc(t.href)}" style="--i:${i}"><span class="vt-ic" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONOS_VESTIDOR[t.icono]||ICONOS_VESTIDOR.flecha}</svg></span><span class="vt-txt"><b class="vt-nombre">${esc(t.label)}</b>${t.sub?`<small>${esc(t.sub)}</small>`:''}</span></a>`).join('')||'<div class="tos-empty">No hay acciones disponibles para tu rol.</div>';
   const cashVisible=can('taquilla',true)||can('cobranza',true)||can('contabilidad',true);
   $('cashPanel').classList.toggle('hidden',!cashVisible);
   $('cashActions').innerHTML=`${(can('taquilla',true)||can('cobranza',true))?'<a class="tos-action-big collect" href="/taquilla/?action=cobrar">COBRAR</a>':''}${can('contabilidad',true)?'<a class="tos-action-big pay" href="/taquilla/?action=pagar">PAGAR</a>':''}`;
@@ -589,6 +638,8 @@ function fmtDateTime(value){
 function renderAgenda(){
   const rows=[...state.calendar].sort((a,b)=>new Date(a.startsAt||a.starts_at)-new Date(b.startsAt||b.starts_at)).slice(0,6);
   $('calendarLink').classList.toggle('hidden',!can('calendario'));
+  const tituloAgenda=$('agendaList')?.closest('.tos-panel')?.querySelector('h2');
+  if(tituloAgenda&&ctx?.role==='Scouting')tituloAgenda.textContent='Próximos llamados';
   const esHoy=v=>{const d=new Date(v);return !Number.isNaN(d.getTime())&&d.toDateString()===new Date().toDateString();};
   $('agendaList').innerHTML=rows.length?rows.map(item=>`<a class="tos-list-row${esHoy(item.startsAt||item.starts_at)?' hoy':''}" href="/calendario/"><div><strong>${esc(item.title||'Actividad')}</strong><span>${esc(fmtDateTime(item.startsAt||item.starts_at))}${item.location?` · ${esc(item.location)}`:''}</span></div><b>›</b></a>`).join(''):'<div class="tos-empty">Sin eventos en los próximos 7 días.</div>';
 }

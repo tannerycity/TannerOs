@@ -179,8 +179,13 @@ function vistaPadron(){
   const tarjetas=GRUPOS.map(([k,t,tono,sub])=>{
     const detalle=k==='pendientes'?(pend.length?(debe>0?`${money.format(debe)} por cobrar`:'Sólo falta entregar'):'Nadie pendiente'):sub;
     return `<button class="pk-st" type="button" data-f="${k}" data-tone="${tono}" aria-pressed="${state.filtro===k}"><span class="pk-st-ico" aria-hidden="true">${ICONO[tono]}</span><span class="pk-st-txt"><b>${n(k)}</b><strong>${t}</strong><small>${esc(detalle)}</small></span></button>`;}).join('');
+  // Filtros como control segmentado de iOS: una barra, una píldora que se
+  // desliza a la opción elegida y el conteo en cada una. En teléfono se
+  // desliza con el dedo en vez de partirse en dos renglones.
+  const conteo={vigentes:todos.filter(p=>grupoDe(p)!=='cancelados').length,todos:todos.length,
+    inscripcion:todos.filter(esInscripcion).length,cortesias:todos.filter(p=>p.is_courtesy&&!esInscripcion(p)).length};
   const extras=[['vigentes','Activos'],['todos','Todos'],['inscripcion','Con inscripción'],['cortesias','Sin costo']]
-    .map(([k,l])=>`<button class="pk-chip sm" type="button" data-f="${k}" aria-pressed="${state.filtro===k}">${l}</button>`).join('');
+    .map(([k,l])=>`<button class="pk-fil" type="button" role="tab" data-f="${k}" aria-selected="${state.filtro===k}" aria-pressed="${state.filtro===k}">${l}<i>${conteo[k]}</i></button>`).join('');
   const lista=filtrados().sort(porPlaca);
   const agrupar=['vigentes','todos'].includes(state.filtro);
   const bloques=agrupar
@@ -193,7 +198,7 @@ function vistaPadron(){
   return `<div class="pk-padron-head"><div><h2>¿Quién puede entrar?</h2><small>Temporada ${esc(String(state.data?.season||''))} · ${n('issued')} ${n('issued')===1?'auto con gafete':'autos con gafete'}</small></div><div class="pk-padron-actions"><button id="pkCompartir" class="pk-go" type="button">Mandar lista a la caseta</button><button id="parkPrintBtn" class="pk-ghost" type="button">Imprimir</button></div></div>
 <div class="pk-sts" role="group" aria-label="Filtrar por estado">${tarjetas}</div>
 <label class="pk-search"><span class="tos-icon tos-icon-search" aria-hidden="true"></span><input id="pkPadronBusca" type="search" autocomplete="off" autocapitalize="characters" placeholder="Busca la placa o el nombre" value="${esc(state.busca)}" aria-label="Buscar en el padrón"></label>
-<div class="pk-more"><span>Ver</span>${extras}</div>
+<div class="pk-filtros-wrap"><div class="pk-filtros" role="tablist" aria-label="Ver"><span class="pk-thumb" aria-hidden="true"></span>${extras}</div></div>
 ${bloques||vacio}`;
 }
 
@@ -216,6 +221,30 @@ async function compartirCaseta(){
   window.open(`https://wa.me/?text=${encodeURIComponent(text)}`,'_blank','noopener');
 }
 
+// La píldora sale de donde estaba y se desliza a la opción nueva; la barra
+// conserva su scroll y, si la opción quedó fuera, la trae a la vista.
+function moverPildora(body){
+  const fil=body.querySelector('.pk-filtros');if(!fil)return;
+  const th=fil.querySelector('.pk-thumb'),sel=fil.querySelector('[aria-selected="true"]');
+  fil.scrollLeft=state.filScroll||0;
+  const bordes=()=>{const sobra=fil.scrollWidth-fil.clientWidth;
+    fil.parentElement.classList.toggle('izq',fil.scrollLeft>4);
+    fil.parentElement.classList.toggle('der',sobra>4&&fil.scrollLeft<sobra-4);};
+  fil.addEventListener('scroll',()=>{state.filScroll=fil.scrollLeft;bordes();},{passive:true});
+  if(!sel){th.classList.remove('on');state.pildora=null;bordes();return;}
+  const a=state.pildora,b={x:sel.offsetLeft,w:sel.offsetWidth};
+  th.classList.add('quieto');
+  th.style.width=`${(a||b).w}px`;th.style.transform=`translateX(${(a||b).x}px)`;th.classList.add('on');
+  th.getBoundingClientRect();
+  th.classList.remove('quieto');
+  th.style.width=`${b.w}px`;th.style.transform=`translateX(${b.x}px)`;
+  state.pildora=b;
+  const ini=b.x-12,fin=b.x+b.w+12;
+  if(ini<fil.scrollLeft)fil.scrollTo({left:ini,behavior:'smooth'});
+  else if(fin>fil.scrollLeft+fil.clientWidth)fil.scrollTo({left:fin-fil.clientWidth,behavior:'smooth'});
+  bordes();
+}
+
 function render(){
   const s=state.data?.summary||{},pend=Number(s.requested||0)+Number(s.approved||0);
   const tabs=[['caseta','Caseta'],['pendientes',`Pendientes${pend?` <i>${pend}</i>`:''}`],['padron','Padrón']]
@@ -231,6 +260,7 @@ function render(){
   body.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{
     state.filtro=state.filtro===b.dataset.f&&b.classList.contains('pk-st')?'vigentes':b.dataset.f;render();}));
   $('pkCompartir')?.addEventListener('click',compartirCaseta);
+  moverPildora(body);
   body.querySelectorAll('[data-detail]').forEach(b=>b.addEventListener('click',()=>verHistorial(b.dataset.detail)));
   body.querySelectorAll('[data-cobrar]').forEach(b=>b.addEventListener('click',()=>abrirHoja({pase:pases().find(p=>p.id===b.dataset.cobrar)})));
   body.querySelectorAll('[data-reject]').forEach(b=>b.addEventListener('click',()=>cerrar(b.dataset.reject,'rejected','Motivo del rechazo:')));

@@ -326,3 +326,30 @@ body.pk-locked{overflow:hidden}
   .pk-card-main{grid-template-columns:auto minmax(0,1fr) auto}
   .pk-card-main .pk-chev{grid-column:3;grid-row:1/span 2;align-self:center}
 }
+
+/* Filtros = control segmentado de iOS (15/12/2026). Una barra gris, una
+   píldora blanca que se desliza y el conteo de cada opción. Si no cabe, se
+   desliza con el dedo y el borde se desvanece para decir "hay más". */
+.pk-filtros-wrap{position:relative;margin:12px 0 6px}
+.pk-filtros{position:relative;display:flex;gap:2px;width:max-content;max-width:100%;padding:3px;border-radius:13px;
+  background:rgba(118,118,128,.12);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pk-filtros::-webkit-scrollbar{display:none}
+.pk-filtros-wrap.der .pk-filtros{-webkit-mask-image:linear-gradient(90deg,black 82%,transparent);mask-image:linear-gradient(90deg,black 82%,transparent)}
+.pk-filtros-wrap.izq .pk-filtros{-webkit-mask-image:linear-gradient(90deg,transparent,black 18%);mask-image:linear-gradient(90deg,transparent,black 18%)}
+.pk-filtros-wrap.izq.der .pk-filtros{-webkit-mask-image:linear-gradient(90deg,transparent,black 14%,black 86%,transparent);mask-image:linear-gradient(90deg,transparent,black 14%,black 86%,transparent)}
+.pk-fil{position:relative;z-index:1;flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;
+  border:0;border-radius:10px;background:transparent;font:inherit;font-size:15px;font-weight:600;color:var(--tos-texto-suave);
+  white-space:nowrap;cursor:pointer;transition:color .2s;-webkit-tap-highlight-color:transparent}
+.pk-fil:active{opacity:.6}
+.pk-fil[aria-selected="true"]{color:var(--pk-ink)}
+.pk-fil:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(8,125,142,.18)}
+.pk-fil i{min-width:22px;padding:2px 7px;border-radius:999px;background:var(--tos-linea-tenue-2);color:var(--tos-texto-suave);
+  font-style:normal;font-size:12px;font-weight:700;text-align:center;transition:background .2s,color .2s}
+.pk-fil[aria-selected="true"] i{background:var(--pk-ink);color:var(--tos-tarjeta)}
+.pk-thumb{position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:10px;background:var(--tos-tarjeta);
+  box-shadow:0 3px 8px rgba(0,0,0,.08);opacity:0;pointer-events:none;
+  transition:transform .34s var(--tos-ease),width .34s var(--tos-ease),opacity .2s}
+.pk-thumb.on{opacity:1}
+.pk-thumb.quieto{transition:none}
+@media (max-width:700px){.pk-filtros{width:auto}}
+@media (prefers-reduced-motion:reduce){.pk-thumb,.pk-fil,.pk-fil i{transition:none}}

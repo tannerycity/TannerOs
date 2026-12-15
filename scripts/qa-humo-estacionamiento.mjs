@@ -326,6 +326,31 @@ if (process.env.QA_CAPTURA) {
   await pg.close();
 }
 
+/* ===== FILTROS COMO CONTROL SEGMENTADO DE iOS (15/12/2026) ===== */
+{
+  const { pg, errs } = await abre();
+  await pg.click('[data-tab="padron"]');
+  const fil = await pg.$$eval('.pk-fil', e => e.map(x => ({ t:x.innerText.replace(/\s+/g, ' '), top:Math.round(x.getBoundingClientRect().top) })));
+  revisa('los filtros traen su conteo', fil.map(f => f.t).join('|') === 'Activos 3|Todos 4|Con inscripción 1|Sin costo 1', fil.map(f => f.t).join('|'));
+  revisa('van en un solo renglón, no se parten', new Set(fil.map(f => f.top)).size === 1, JSON.stringify(fil));
+  const desliza = await pg.$eval('.pk-filtros', e => e.scrollWidth > e.clientWidth);
+  revisa('en teléfono la barra se desliza con el dedo', desliza);
+  const pildora = async () => pg.evaluate(() => { const t = document.querySelector('.pk-thumb').getBoundingClientRect(), s = document.querySelector('.pk-fil[aria-selected="true"]')?.getBoundingClientRect();
+    return s ? Math.abs(t.left - s.left) < 2 && Math.abs(t.width - s.width) < 2 : null; });
+  await pg.waitForTimeout(400);
+  revisa('la píldora está debajo de "Activos"', await pildora() === true);
+  await pg.click('.pk-fil[data-f="cortesias"]'); await pg.waitForTimeout(500);
+  revisa('al tocar "Sin costo" la píldora se desliza ahí', await pildora() === true);
+  revisa('y la opción queda a la vista', await pg.$eval('.pk-fil[data-f="cortesias"]', e => { const r = e.getBoundingClientRect(), c = e.parentElement.getBoundingClientRect(); return r.right <= c.right + 1 && r.left >= c.left - 1; }));
+  const cort = await pg.$$eval('.pk-card', e => e.map(x => x.innerText));
+  revisa('y filtra: sólo la cortesía (cancelada)', cort.length === 1 && /QRO-900-C/.test(cort[0]), JSON.stringify(cort));
+  if (process.env.QA_CAPTURA) await pg.screenshot({ path: process.env.QA_CAPTURA.replace('.png','-filtros.png'), clip:{ x:0, y:420, width:390, height:260 } });
+  await pg.click('.pk-st[data-f="issued"]'); await pg.waitForTimeout(300);
+  revisa('si eliges una tarjeta del semáforo, la píldora se esconde', await pg.$eval('.pk-thumb', e => getComputedStyle(e).opacity) === '0');
+  revisa('sin errores de consola (filtros)', errs.length === 0, errs.join(' | '));
+  await pg.close();
+}
+
 /* ===== iPAD ===== */
 {
   const { pg, errs } = await abre({ width:1024, height:1366 });

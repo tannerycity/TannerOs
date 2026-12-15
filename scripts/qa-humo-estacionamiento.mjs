@@ -56,6 +56,7 @@ const shell = `
       summary:{requested:1,approved:0,issued:1,cortesias:0,cortesia_valor:0,por_cobrar:0}, passes:${JSON.stringify(PASES)} };
     if(name==='v2_players') return [{id:'p1',first_name:'Matías',last_name:'Campos Rizo',category:'T10'},
                                     {id:'p7',first_name:'Gisele',last_name:'Sanchez Velazquez',category:'Mini Baby Tanner'}];
+    if(name==='v2_parking_pass_detail') return { ...${JSON.stringify(PASES)}.find(p => p.id === params.pass_id), events:[] };
     if(name==='v2_parking_express') return { ok:true, pass_id:'nuevo', folio:'TC007', courtesy:!!params.courtesy,
       paid: params.courtesy ? 0 : 200, method: params.courtesy ? null : params.method };
     return null;
@@ -189,7 +190,7 @@ const llamada = (pg, n) => pg.evaluate(n => window.__rpc.filter(c => c.name === 
   const { pg } = await abre();
   await pg.fill('#pkBusca', 'gto123'); await pg.waitForTimeout(150);
   const hit = await pg.$$eval('.pk-card', e => e.map(x => ({ t:x.innerText, tono:x.dataset.tone })));
-  revisa('una placa con gafete sale en verde, sin importar guiones', hit[0]?.tono === 'ok' && /Vigente/.test(hit[0]?.t), JSON.stringify(hit));
+  revisa('una placa con gafete sale en verde, sin importar guiones', hit[0]?.tono === 'ok' && /Puede entrar/.test(hit[0]?.t), JSON.stringify(hit));
   await pg.fill('#pkBusca', 'zzz-999-x'); await pg.waitForTimeout(150);
   const no = await pg.textContent('.pk-nohit').catch(() => '');
   revisa('una placa sin gafete lo dice claro y ofrece darle uno', /no tiene gafete/.test(no) && /Darle gafete/.test(no), no);
@@ -254,13 +255,99 @@ const llamada = (pg, n) => pg.evaluate(n => window.__rpc.filter(c => c.name === 
   await pg.click('[data-tab="padron"]');
   await pg.click('[data-f="inscripcion"]');
   const insc = await pg.$$eval('.pk-card', e => e.map(x => x.innerText));
-  revisa('"Con inscripción" enseña sólo esos', insc.length === 1 && /Sofía Arenas/.test(insc[0]) && /inscripción/.test(insc[0]), JSON.stringify(insc));
+  revisa('"Con inscripción" enseña sólo esos', insc.length === 1 && /Sofía Arenas/.test(insc[0]) && /Inscripción/.test(insc[0]), JSON.stringify(insc));
   await pg.click('[data-f="cortesias"]');
   const cort = await pg.$$eval('.pk-card', e => e.map(x => x.innerText));
   revisa('"Sin costo" ya no los mezcla', !cort.some(t => /Sofía Arenas/.test(t)), JSON.stringify(cort));
   await pg.click('[data-tab="caseta"]');
   await pg.fill('#pkBusca', 'GTO-444-I'); await pg.waitForTimeout(150);
   revisa('la caseta dice que va incluido en la inscripción', /incluido en inscripción/.test(await pg.textContent('.pk-verdict')));
+  await pg.close();
+}
+
+/* ===== PADRÓN = ¿QUIÉN PUEDE ENTRAR? (15/12/2026) =====
+ * Que se entienda sin saber de sistemas: semáforo grande que filtra, lista
+ * agrupada por color, cómo pagó en una palabra y la lista para la caseta. */
+{
+  const { pg, errs } = await abre();
+  await pg.evaluate(() => { window.__compartido = null;
+    navigator.share = async d => { window.__compartido = d.text; }; });
+  await pg.click('[data-tab="padron"]');
+  revisa('la pregunta va en grande', /¿Quién puede entrar\?/.test(await pg.textContent('.pk-padron-head h2')));
+  const st = await pg.$$eval('.pk-st', e => e.map(x => x.innerText.replace(/\s+/g, ' ')));
+  revisa('semáforo: 2 pueden entrar, 1 falta pagar con monto, 1 sin acceso',
+    st.length === 3 && /2 Pueden entrar/.test(st[0]) && /1 Falta pagar \$200/.test(st[1]) && /1 Sin acceso/.test(st[2]), JSON.stringify(st));
+  const grupos = await pg.$$eval('.pk-group h3', e => e.map(x => x.textContent));
+  revisa('la lista va agrupada: primero quién entra', grupos.join('|') === 'Pueden entrar|Falta pagar', grupos.join('|'));
+  const filas = await pg.$$eval('.pk-card', e => e.map(x => x.innerText.replace(/\s+/g, ' ')));
+  revisa('cada auto dice cómo pagó en una palabra', filas.some(t => /Pagado/.test(t) && /GTO-123-A/.test(t)) && filas.some(t => /Inscripción/.test(t)), JSON.stringify(filas));
+  revisa('desde el padrón se puede cobrar', await pg.isVisible('.pk-card [data-cobrar="g2"]'));
+  await pg.click('.pk-st[data-f="pendientes"]');
+  const solo = await pg.$$eval('.pk-card', e => e.map(x => x.innerText));
+  revisa('tocar "Falta pagar" deja sólo a los que deben', solo.length === 1 && /JAL-555-B/.test(solo[0]), JSON.stringify(solo));
+  await pg.click('.pk-st[data-f="pendientes"]');
+  revisa('tocarla otra vez regresa a todos los activos', (await pg.$$('.pk-card')).length === 3);
+  await pg.click('#pkCompartir'); await pg.waitForTimeout(150);
+  const txt = await pg.evaluate(() => window.__compartido) || '';
+  revisa('la lista para la caseta trae placas, primero las que entran', /PUEDEN ENTRAR \(2\)[\s\S]*GTO-123-A · CR-V gris · TC001[\s\S]*TODAVÍA NO \(1\)[\s\S]*JAL-555-B/.test(txt), txt);
+  revisa('y no trae nombres de los niños', !/Matías|Dario|Sofía/.test(txt), txt);
+  revisa('ni los cancelados', !/QRO-900-C/.test(txt), txt);
+  await pg.fill('#pkPadronBusca', 'zzz999'); await pg.waitForTimeout(150);
+  revisa('si no encuentra la placa, lo dice en español claro', /no tiene gafete/.test(await pg.textContent('.pk-calm')));
+  await pg.fill('#pkPadronBusca', ''); await pg.waitForTimeout(150);
+  if (process.env.QA_CAPTURA) await pg.screenshot({ path: process.env.QA_CAPTURA.replace('.png','-padron.png'), fullPage:true });
+  const ancho = await pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  revisa('padrón sin scroll horizontal en teléfono', ancho <= 0, `sobran ${ancho}px`);
+  revisa('sin errores de consola (padrón)', errs.length === 0, errs.join(' | '));
+  await pg.close();
+}
+if (process.env.QA_CAPTURA) {
+  const { pg } = await abre({ width:1280, height:900 });
+  await pg.click('[data-tab="padron"]');
+  await pg.screenshot({ path: process.env.QA_CAPTURA.replace('.png','-padron-escritorio.png'), fullPage:true });
+  await pg.close();
+}
+
+/* ===== PLACA CON DISEÑO Y FICHA DEL AUTO (15/12/2026) ===== */
+{
+  const { pg, errs } = await abre();
+  await pg.click('[data-tab="padron"]');
+  const pl = await pg.$eval('.pk-card .pk-plate', e => ({ banda:e.querySelector('i')?.textContent, num:e.querySelector('b')?.textContent, t:e.dataset.t }));
+  revisa('la placa trae franja con el tipo de pase y el número', pl.banda === 'TANNER PASS' && pl.num === 'GTO-123-A' && pl.t === 'tanner', JSON.stringify(pl));
+  revisa('cada fila enseña que se puede abrir', await pg.isVisible('.pk-card .pk-chev'));
+  await pg.click('.pk-card [data-detail="g1"]'); await pg.waitForTimeout(200);
+  revisa('tocar el auto abre su ficha', await pg.isVisible('#parkDrawer') && (await pg.textContent('#parkDrawerTitle')) === 'Ficha del auto');
+  const ficha = (await pg.textContent('#parkDrawerBody')).replace(/\s+/g, ' ');
+  revisa('la ficha dice en grande si puede entrar y cómo pagó', /Puede entrar/.test(ficha) && /Pagado/.test(ficha) && /GTO-123-A/.test(ficha), ficha);
+  const liga = await pg.getAttribute('.pk-ficha-link', 'href');
+  revisa('y lleva a la ficha del Tanner', liga === '/v2/jugadores/?player=p1', liga);
+  if (process.env.QA_CAPTURA) await pg.screenshot({ path: process.env.QA_CAPTURA.replace('.png','-ficha.png') });
+  revisa('sin errores de consola (ficha)', errs.length === 0, errs.join(' | '));
+  await pg.close();
+}
+
+/* ===== FILTROS COMO CONTROL SEGMENTADO DE iOS (15/12/2026) ===== */
+{
+  const { pg, errs } = await abre();
+  await pg.click('[data-tab="padron"]');
+  const fil = await pg.$$eval('.pk-fil', e => e.map(x => ({ t:x.innerText.replace(/\s+/g, ' '), top:Math.round(x.getBoundingClientRect().top) })));
+  revisa('los filtros traen su conteo', fil.map(f => f.t).join('|') === 'Activos 3|Todos 4|Con inscripción 1|Sin costo 1', fil.map(f => f.t).join('|'));
+  revisa('van en un solo renglón, no se parten', new Set(fil.map(f => f.top)).size === 1, JSON.stringify(fil));
+  const desliza = await pg.$eval('.pk-filtros', e => e.scrollWidth > e.clientWidth);
+  revisa('en teléfono la barra se desliza con el dedo', desliza);
+  const pildora = async () => pg.evaluate(() => { const t = document.querySelector('.pk-thumb').getBoundingClientRect(), s = document.querySelector('.pk-fil[aria-selected="true"]')?.getBoundingClientRect();
+    return s ? Math.abs(t.left - s.left) < 2 && Math.abs(t.width - s.width) < 2 : null; });
+  await pg.waitForTimeout(400);
+  revisa('la píldora está debajo de "Activos"', await pildora() === true);
+  await pg.click('.pk-fil[data-f="cortesias"]'); await pg.waitForTimeout(500);
+  revisa('al tocar "Sin costo" la píldora se desliza ahí', await pildora() === true);
+  revisa('y la opción queda a la vista', await pg.$eval('.pk-fil[data-f="cortesias"]', e => { const r = e.getBoundingClientRect(), c = e.parentElement.getBoundingClientRect(); return r.right <= c.right + 1 && r.left >= c.left - 1; }));
+  const cort = await pg.$$eval('.pk-card', e => e.map(x => x.innerText));
+  revisa('y filtra: sólo la cortesía (cancelada)', cort.length === 1 && /QRO-900-C/.test(cort[0]), JSON.stringify(cort));
+  if (process.env.QA_CAPTURA) await pg.screenshot({ path: process.env.QA_CAPTURA.replace('.png','-filtros.png'), clip:{ x:0, y:420, width:390, height:260 } });
+  await pg.click('.pk-st[data-f="issued"]'); await pg.waitForTimeout(300);
+  revisa('si eliges una tarjeta del semáforo, la píldora se esconde', await pg.$eval('.pk-thumb', e => getComputedStyle(e).opacity) === '0');
+  revisa('sin errores de consola (filtros)', errs.length === 0, errs.join(' | '));
   await pg.close();
 }
 

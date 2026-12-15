@@ -76,7 +76,9 @@ async function load(){
 }
 
 /* ---------- Piezas ---------- */
-const placa=(v,grande=false)=>`<span class="pk-plate${grande?' big':''}">${esc(v||'SIN PLACAS')}</span>`;
+// La placa se dibuja como placa (15/12/2026): franja arriba con el tipo de
+// pase (azul Tanner Pass, oro VIP), número grande y dos tornillos.
+const placa=(v,grande=false,tipo='tanner')=>`<span class="pk-plate${grande?' big':''}" data-t="${tipo==='vip'?'vip':'tanner'}"><i>${tipo==='vip'?'VIP':'TANNER PASS'}</i><b>${esc(v||'SIN PLACAS')}</b></span>`;
 const vigente=p=>['issued','approved'].includes(p.status);
 
 /* El veredicto de la caseta (auditoría 19/10/2026). Antes la placa salía como
@@ -94,14 +96,25 @@ function veredicto(nq,lista){
   if(!TERMINAL.includes(p.status))return `<div class="pk-verdict wait" role="status"><span class="pk-verdict-ico" aria-hidden="true">!</span><div><strong>Todavía no tiene gafete</strong><small>${quien} · falta cobrar y entregar</small></div></div>`;
   return `<div class="pk-verdict no" role="status"><span class="pk-verdict-ico" aria-hidden="true">✕</span><div><strong>No autorizar</strong><small>${quien} · gafete ${esc((ESTADO[p.status]||p.status).toLowerCase())}</small></div></div>`;
 }
+// Cómo se pagó, en una palabra: lo primero que pregunta el de la caseta.
+function comoPago(p){
+  if(esInscripcion(p))return ['insc','Inscripción'];
+  if(p.is_courtesy)return ['free',`Cortesía${p.courtesy_reason?` · ${p.courtesy_reason}`:''}`];
+  if(p.status==='issued')return ['paid','Pagado'];
+  return null;
+}
 function tarjeta(p,{accion=true}={}){
   const saldo=Number(p.balance||0);
-  const sub=[p.holder_kind!=='familia'&&PORTADOR[p.holder_kind],p.category,p.vehicle,p.folio].filter(Boolean).join(' · ');
   const tono=p.status==='issued'?'ok':['requested','approved'].includes(p.status)?'wait':'off';
-  const etiqueta=p.status==='issued'?`Vigente${esInscripcion(p)?' · inscripción':p.is_courtesy?' · sin costo':''}`:p.status==='requested'?'Por cobrar y entregar':p.status==='approved'?(saldo>0?`Debe ${money.format(saldo)}`:'Listo para entregar'):(ESTADO[p.status]||p.status);
+  const etiqueta=p.status==='issued'?'Puede entrar'
+    :p.status==='requested'?(p.is_courtesy?'Falta entregar':'Falta pagar')
+    :p.status==='approved'?(saldo>0?`Debe ${money.format(saldo)}`:'Falta entregar')
+    :`No entra · ${(ESTADO[p.status]||p.status).toLowerCase()}`;
+  const pago=comoPago(p);
+  const sub=[p.holder_kind!=='familia'&&PORTADOR[p.holder_kind],p.vehicle,p.category,p.folio].filter(Boolean).map(esc).join(' · ');
   const boton=accion&&puedeEscribir&&['requested','approved'].includes(p.status)
     ?`<button class="pk-go" type="button" data-cobrar="${esc(p.id)}">${p.is_courtesy||(p.status==='approved'&&saldo<=0)?'Entregar':`Cobrar ${esc(money.format(p.status==='approved'?saldo:precio(p.pass_type)))}`}</button>`:'';
-  return `<article class="pk-card" data-tone="${tono}"><button class="pk-card-main" type="button" data-detail="${esc(p.id)}">${placa(p.plate)}<span class="pk-who"><strong>${esc(nombreDe(p))}</strong><small>${esc(sub||TIPO[p.pass_type]||'')}</small></span><span class="pk-pill" data-tone="${tono}">${esc(etiqueta)}</span></button>${boton}</article>`;
+  return `<article class="pk-card" data-tone="${tono}"><button class="pk-card-main" type="button" data-detail="${esc(p.id)}" aria-label="Ver ficha de ${esc(p.plate||'este auto')}">${placa(p.plate,false,p.pass_type)}<span class="pk-who"><strong>${esc(nombreDe(p))}</strong><small>${pago?`<span class="pk-tag" data-k="${pago[0]}">${esc(pago[1])}</span>`:''}${sub||esc(TIPO[p.pass_type]||'')}</small></span><span class="pk-pill" data-tone="${tono}">${esc(etiqueta)}</span><span class="pk-chev" aria-hidden="true">›</span></button>${boton}</article>`;
 }
 
 /* ---------- Pestañas ---------- */
@@ -134,6 +147,7 @@ function filtrados(){
     const ok=state.filtro==='todos'?true
       :state.filtro==='vigentes'?vivos.includes(p.status)
       :state.filtro==='cancelados'?['rejected','revoked','lost','expired'].includes(p.status)
+      :state.filtro==='pendientes'?['requested','approved'].includes(p.status)
       :state.filtro==='por_cobrar'?Number(p.balance||0)>0
       :state.filtro==='inscripcion'?esInscripcion(p)
       :state.filtro==='cortesias'?p.is_courtesy&&!esInscripcion(p)
@@ -143,14 +157,92 @@ function filtrados(){
     return (nq.length>=2&&normPlaca(p.plate).includes(nq))||[nombreDe(p),p.guardian,p.folio,p.vehicle].filter(Boolean).some(v=>String(v).toLowerCase().includes(q));
   });
 }
-const ETIQUETA={issued:'Entregados',vigentes:'Vigentes',por_cobrar:'Por cobrar',inscripcion:'Con inscripción',cortesias:'Sin costo',cancelados:'Cancelados',todos:'Todos'};
+const ETIQUETA={vigentes:'Activos',issued:'Pueden entrar',pendientes:'Falta pagar o entregar',por_cobrar:'Por cobrar',inscripcion:'Con inscripción',cortesias:'Sin costo',cancelados:'Sin acceso',todos:'Todos'};
+// El Padrón responde UNA pregunta: ¿quién puede entrar? (15/12/2026). Tres
+// tarjetas de semáforo que también filtran, la lista agrupada por color y la
+// lista lista para mandarla a la caseta por WhatsApp o imprimirla.
+const GRUPOS=[
+  ['issued','Pueden entrar','ok','Tienen su gafete'],
+  ['pendientes','Falta pagar','wait',''],
+  ['cancelados','Sin acceso','off','Cancelados o vencidos']];
+const grupoDe=p=>p.status==='issued'?'issued':['requested','approved'].includes(p.status)?'pendientes':'cancelados';
+const porPlaca=(a,b)=>String(a.plate||'').localeCompare(String(b.plate||''),'es');
+const ICONO={ok:'✓',wait:'!',off:'✕'};
+function debeDe(p){
+  if(p.is_courtesy)return 0;
+  return p.status==='approved'?Number(p.balance||0):p.status==='requested'?precio(p.pass_type):0;
+}
 function vistaPadron(){
-  const s=state.data?.summary||{};
-  const conInsc=pases().filter(p=>esInscripcion(p)&&['requested','approved','issued'].includes(p.status)).length;
-  const resumen=`<div class="pk-stats"><div><b>${s.issued||0}</b><small>Entregados</small></div><div><b>${(s.requested||0)+(s.approved||0)}</b><small>Pendientes</small></div><div${Number(s.por_cobrar||0)>0?' class="due"':''}><b>${esc(money.format(Number(s.por_cobrar||0)))}</b><small>Por cobrar</small></div><div><b>${s.cortesias||0}</b><small>Sin costo · ${esc(money.format(Number(s.cortesia_valor||0)))}${conInsc?` · ${conInsc} por inscripción`:''}</small></div></div>`;
-  const chips=Object.entries(ETIQUETA).map(([k,l])=>`<button class="pk-chip" type="button" data-f="${k}" aria-pressed="${state.filtro===k}">${l}</button>`).join('');
-  const lista=filtrados();
-  return `${resumen}<div class="pk-toolbar"><label class="pk-search small"><span class="tos-icon tos-icon-search" aria-hidden="true"></span><input id="pkPadronBusca" type="search" placeholder="Placa, nombre, tutor o folio" value="${esc(state.busca)}" aria-label="Buscar en el padrón"></label><button id="parkPrintBtn" class="pk-ghost" type="button">Imprimir / PDF</button></div><div class="pk-chips">${chips}</div><div class="pk-list">${lista.map(p=>tarjeta(p,{accion:false})).join('')||'<div class="tos-empty">No hay gafetes con ese filtro.</div>'}</div>`;
+  const todos=pases(),n=k=>todos.filter(p=>grupoDe(p)===k).length;
+  const pend=todos.filter(p=>grupoDe(p)==='pendientes');
+  const debe=pend.reduce((t,p)=>t+debeDe(p),0);
+  const tarjetas=GRUPOS.map(([k,t,tono,sub])=>{
+    const detalle=k==='pendientes'?(pend.length?(debe>0?`${money.format(debe)} por cobrar`:'Sólo falta entregar'):'Nadie pendiente'):sub;
+    return `<button class="pk-st" type="button" data-f="${k}" data-tone="${tono}" aria-pressed="${state.filtro===k}"><span class="pk-st-ico" aria-hidden="true">${ICONO[tono]}</span><span class="pk-st-txt"><b>${n(k)}</b><strong>${t}</strong><small>${esc(detalle)}</small></span></button>`;}).join('');
+  // Filtros como control segmentado de iOS: una barra, una píldora que se
+  // desliza a la opción elegida y el conteo en cada una. En teléfono se
+  // desliza con el dedo en vez de partirse en dos renglones.
+  const conteo={vigentes:todos.filter(p=>grupoDe(p)!=='cancelados').length,todos:todos.length,
+    inscripcion:todos.filter(esInscripcion).length,cortesias:todos.filter(p=>p.is_courtesy&&!esInscripcion(p)).length};
+  const extras=[['vigentes','Activos'],['todos','Todos'],['inscripcion','Con inscripción'],['cortesias','Sin costo']]
+    .map(([k,l])=>`<button class="pk-fil" type="button" role="tab" data-f="${k}" aria-selected="${state.filtro===k}" aria-pressed="${state.filtro===k}">${l}<i>${conteo[k]}</i></button>`).join('');
+  const lista=filtrados().sort(porPlaca);
+  const agrupar=['vigentes','todos'].includes(state.filtro);
+  const bloques=agrupar
+    ?GRUPOS.filter(([k])=>state.filtro==='todos'||k!=='cancelados').map(([k,t,tono])=>{const f=lista.filter(p=>grupoDe(p)===k);
+      return f.length?`<div class="pk-group" data-tone="${tono}"><span aria-hidden="true">${ICONO[tono]}</span><h3>${t}</h3><small>${f.length}</small></div><div class="pk-list">${f.map(p=>tarjeta(p)).join('')}</div>`:'';}).join('')
+    :lista.length?`<div class="pk-list">${lista.map(p=>tarjeta(p)).join('')}</div>`:'';
+  const vacio=state.busca.trim()
+    ?`<div class="pk-calm"><span aria-hidden="true">?</span><strong>No encontré "${esc(state.busca.trim())}"</strong><small>Si la placa no está aquí, ese auto no tiene gafete.</small></div>`
+    :`<div class="pk-calm"><span aria-hidden="true">✓</span><strong>Nada en esta lista</strong><small>Toca otra tarjeta de arriba para ver más.</small></div>`;
+  return `<div class="pk-padron-head"><div><h2>¿Quién puede entrar?</h2><small>Temporada ${esc(String(state.data?.season||''))} · ${n('issued')} ${n('issued')===1?'auto con gafete':'autos con gafete'}</small></div><div class="pk-padron-actions"><button id="pkCompartir" class="pk-go" type="button">Mandar lista a la caseta</button><button id="parkPrintBtn" class="pk-ghost" type="button">Imprimir</button></div></div>
+<div class="pk-sts" role="group" aria-label="Filtrar por estado">${tarjetas}</div>
+<label class="pk-search"><span class="tos-icon tos-icon-search" aria-hidden="true"></span><input id="pkPadronBusca" type="search" autocomplete="off" autocapitalize="characters" placeholder="Busca la placa o el nombre" value="${esc(state.busca)}" aria-label="Buscar en el padrón"></label>
+<div class="pk-filtros-wrap"><div class="pk-filtros" role="tablist" aria-label="Ver"><span class="pk-thumb" aria-hidden="true"></span>${extras}</div></div>
+${bloques||vacio}`;
+}
+
+// La lista para el de la caseta: sólo placas, vehículo y folio (sin nombres
+// de los niños), primero quién entra y luego quién todavía tiene que pagar.
+function textoCaseta(){
+  const fecha=new Intl.DateTimeFormat('es-MX',{weekday:'long',day:'numeric',month:'long'}).format(new Date());
+  const linea=p=>`${p.plate||'—'}${p.vehicle?` · ${p.vehicle}`:''}${p.folio?` · ${p.folio}`:''}`;
+  const ok=pases().filter(p=>p.status==='issued').sort(porPlaca);
+  const pend=pases().filter(p=>['requested','approved'].includes(p.status)).sort(porPlaca);
+  return [`*${nombreDelClub(ctx)} · Estacionamiento*`,`Lista de acceso del ${fecha}`,'',
+    `*PUEDEN ENTRAR (${ok.length})*`,...(ok.length?ok.map(linea):['Nadie todavía']),
+    ...(pend.length?['',`*TODAVÍA NO (${pend.length})* · primero pagan en la oficina`,...pend.map(linea)]:[]),
+    '','Si la placa no está en la lista, no tiene gafete.'].join('\n');
+}
+async function compartirCaseta(){
+  const text=textoCaseta();
+  if(navigator.share){try{await navigator.share({title:'Lista de estacionamiento',text});return;}catch(e){if(e?.name==='AbortError')return;}}
+  try{await navigator.clipboard?.writeText(text);}catch(e){/* sin permiso de portapapeles */}
+  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`,'_blank','noopener');
+}
+
+// La píldora sale de donde estaba y se desliza a la opción nueva; la barra
+// conserva su scroll y, si la opción quedó fuera, la trae a la vista.
+function moverPildora(body){
+  const fil=body.querySelector('.pk-filtros');if(!fil)return;
+  const th=fil.querySelector('.pk-thumb'),sel=fil.querySelector('[aria-selected="true"]');
+  fil.scrollLeft=state.filScroll||0;
+  const bordes=()=>{const sobra=fil.scrollWidth-fil.clientWidth;
+    fil.parentElement.classList.toggle('izq',fil.scrollLeft>4);
+    fil.parentElement.classList.toggle('der',sobra>4&&fil.scrollLeft<sobra-4);};
+  fil.addEventListener('scroll',()=>{state.filScroll=fil.scrollLeft;bordes();},{passive:true});
+  if(!sel){th.classList.remove('on');state.pildora=null;bordes();return;}
+  const a=state.pildora,b={x:sel.offsetLeft,w:sel.offsetWidth};
+  th.classList.add('quieto');
+  th.style.width=`${(a||b).w}px`;th.style.transform=`translateX(${(a||b).x}px)`;th.classList.add('on');
+  th.getBoundingClientRect();
+  th.classList.remove('quieto');
+  th.style.width=`${b.w}px`;th.style.transform=`translateX(${b.x}px)`;
+  state.pildora=b;
+  const ini=b.x-12,fin=b.x+b.w+12;
+  if(ini<fil.scrollLeft)fil.scrollTo({left:ini,behavior:'smooth'});
+  else if(fin>fil.scrollLeft+fil.clientWidth)fil.scrollTo({left:fin-fil.clientWidth,behavior:'smooth'});
+  bordes();
 }
 
 function render(){
@@ -164,7 +256,11 @@ function render(){
   const body=$('parkBody');
   body.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
     state.tab=b.dataset.tab;try{localStorage.setItem('tos.park.tab',state.tab);}catch(e){/* modo privado */}render();}));
-  body.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{state.filtro=b.dataset.f;render();}));
+  // Tocar la tarjeta que ya está elegida regresa a la lista de activos.
+  body.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{
+    state.filtro=state.filtro===b.dataset.f&&b.classList.contains('pk-st')?'vigentes':b.dataset.f;render();}));
+  $('pkCompartir')?.addEventListener('click',compartirCaseta);
+  moverPildora(body);
   body.querySelectorAll('[data-detail]').forEach(b=>b.addEventListener('click',()=>verHistorial(b.dataset.detail)));
   body.querySelectorAll('[data-cobrar]').forEach(b=>b.addEventListener('click',()=>abrirHoja({pase:pases().find(p=>p.id===b.dataset.cobrar)})));
   body.querySelectorAll('[data-reject]').forEach(b=>b.addEventListener('click',()=>cerrar(b.dataset.reject,'rejected','Motivo del rechazo:')));
@@ -231,7 +327,7 @@ function pintarHoja(){
   const box=$('pkSheetBody');
   if(h.listo){
     const r=h.listo;
-    box.innerHTML=`<div class="pk-done"><span class="pk-check" aria-hidden="true">✓</span><small>${r.inscripcion?'Incluido en su inscripción · $0':r.courtesy?'Gafete sin costo':`Cobrado ${esc(money.format(Number(r.paid||0)))}${r.method?` · ${esc(METODO[r.method]||r.method)}`:''}`}</small><h2>Entrega el gafete</h2><div class="pk-folio">${esc(r.folio||'—')}</div><p>a <b>${esc(r.nombre)}</b> · ${placa(r.placa)}</p><button id="pkListo" class="pk-primary" type="button">Listo, ya lo entregué</button></div>`;
+    box.innerHTML=`<div class="pk-done"><span class="pk-check" aria-hidden="true">✓</span><small>${r.inscripcion?'Incluido en su inscripción · $0':r.courtesy?'Gafete sin costo':`Cobrado ${esc(money.format(Number(r.paid||0)))}${r.method?` · ${esc(METODO[r.method]||r.method)}`:''}`}</small><h2>Entrega el gafete</h2><div class="pk-folio">${esc(r.folio||'—')}</div><p>a <b>${esc(r.nombre)}</b> · ${placa(r.placa,false,h.tipo)}</p><button id="pkListo" class="pk-primary" type="button">Listo, ya lo entregué</button></div>`;
     $('pkListo').addEventListener('click',cerrarHoja);
     $('pkListo').focus();
     return;
@@ -239,7 +335,7 @@ function pintarHoja(){
   const monto=cuanto(h),falta=faltante(h);
   let quien='';
   if(h.pase){
-    quien=`<div class="pk-who-fixed">${placa(h.pase.plate,true)}<div><strong>${esc(nombreDe(h.pase))}</strong><small>${esc([h.pase.category,h.pase.guardian&&`Tutor: ${h.pase.guardian}`,h.pase.status==='requested'?'Lo pidió desde el portal':null].filter(Boolean).join(' · '))}</small></div></div>`;
+    quien=`<div class="pk-who-fixed">${placa(h.pase.plate,true,h.pase.pass_type)}<div><strong>${esc(nombreDe(h.pase))}</strong><small>${esc([h.pase.category,h.pase.guardian&&`Tutor: ${h.pase.guardian}`,h.pase.status==='requested'?'Lo pidió desde el portal':null].filter(Boolean).join(' · '))}</small></div></div>`;
   }else{
     const lq=h.busca.trim().toLowerCase();
     const lista=(state.tanners||[]).filter(t=>!lq||t.nombre.toLowerCase().includes(lq)||t.cat.toLowerCase().includes(lq)).slice(0,6);
@@ -347,7 +443,7 @@ async function verHistorial(id){
   try{d=await rpc('v2_parking_pass_detail',{organization_id:ctx.organization_id,pass_id:id});}
   catch(error){$('parkDrawerBody').innerHTML=`<div class="tos-empty">${esc(String(error?.message||error))}</div>`;return;}
   if(!d){$('parkDrawerBody').innerHTML='<div class="tos-empty">No encontramos este gafete. Recarga la página.</div>';return;}
-  $('parkDrawerTitle').textContent='Detalle del gafete';
+  $('parkDrawerTitle').textContent='Ficha del auto';
   const saldo=Number(d.balance||0),nombre=nombreDe(d);
   const datos=[['Portador',nombre],['Tutor',d.guardian],['Vehículo',d.vehicle],['Tipo',TIPO[d.pass_type]],['Folio',d.folio],
     ['Temporada',d.season],['Vence',d.expires_on],['Estado',ESTADO[d.status]||d.status],
@@ -362,7 +458,14 @@ async function verHistorial(id){
   const accion=puedeEscribir&&['requested','approved'].includes(d.status)?`<button class="pk-primary" type="button" data-drawer-cobrar="${esc(id)}">${d.status==='approved'&&(d.is_courtesy||saldo<=0)?'Entregar gafete':'Cobrar y entregar'}</button>`:'';
   const cierres=puedeEscribir&&d.status==='issued'?`<div class="pk-drawer-more"><button class="pk-ghost" type="button" data-lost="${esc(id)}">Se perdió</button><button class="pk-ghost danger" type="button" data-revoke="${esc(id)}">Cancelar gafete</button></div>`:'';
   const eliminar=ctx.role==='Presidencia'&&terminal?`<button class="park-delete" type="button" data-delete-pass="${esc(id)}">Eliminar registro definitivamente</button>`:'';
-  $('parkDrawerBody').innerHTML=`<section class="park-detail-hero"><span class="park-detail-plate">${esc(d.plate||'Sin placas')}</span><div><strong>${esc(nombre)}</strong><small>${esc([d.category,d.guardian&&`Tutor: ${d.guardian}`].filter(Boolean).join(' · ')||PORTADOR[d.holder_kind]||'')}</small></div><span class="park-state" data-s="${esc(d.status)}">${esc(ESTADO[d.status]||d.status)}</span></section>${accion}<section class="park-detail-section"><h3>Datos del gafete</h3><div class="park-facts">${datos}</div></section><section class="park-detail-section"><h3>Historial</h3><div class="park-log">${eventos||'<div class="tos-empty">Sin movimientos.</div>'}</div></section>${cierres}${eliminar}`;
+  const pago=comoPago(d);
+  const veredictoFicha=d.status==='issued'
+    ?['ok','✓','Puede entrar',[pago?.[1],d.expires_on&&`vence ${d.expires_on}`].filter(Boolean).join(' · ')]
+    :['requested','approved'].includes(d.status)
+      ?['wait','!',d.is_courtesy||(d.status==='approved'&&saldo<=0)?'Falta entregar el gafete':`Falta pagar ${money.format(d.status==='approved'?saldo:precio(d.pass_type))}`,'Todavía no puede entrar']
+      :['no','✕','No puede entrar',`Gafete ${(ESTADO[d.status]||d.status).toLowerCase()}`];
+  const fichaTanner=d.player_id?`<a class="pk-ghost pk-ficha-link" href="/v2/jugadores/?player=${encodeURIComponent(d.player_id)}">Ver ficha del Tanner <span aria-hidden="true">›</span></a>`:'';
+  $('parkDrawerBody').innerHTML=`<section class="pk-ficha">${placa(d.plate,true,d.pass_type)}<div class="pk-ficha-who"><strong>${esc(nombre)}</strong><small>${esc([d.category,d.guardian&&`Tutor: ${d.guardian}`,d.vehicle].filter(Boolean).join(' · ')||PORTADOR[d.holder_kind]||'')}</small></div><div class="pk-verdict ${veredictoFicha[0]}" role="status"><span class="pk-verdict-ico" aria-hidden="true">${veredictoFicha[1]}</span><div><strong>${esc(veredictoFicha[2])}</strong><small>${esc(veredictoFicha[3]||'')}</small></div></div>${fichaTanner}</section>${accion}<section class="park-detail-section"><h3>Datos del gafete</h3><div class="park-facts">${datos}</div></section><section class="park-detail-section"><h3>Historial</h3><div class="park-log">${eventos||'<div class="tos-empty">Sin movimientos.</div>'}</div></section>${cierres}${eliminar}`;
   const b=$('parkDrawerBody');
   b.querySelector('[data-drawer-cobrar]')?.addEventListener('click',()=>{const p=pases().find(x=>x.id===id);cerrarDrawer();if(p)abrirHoja({pase:p});});
   b.querySelector('[data-lost]')?.addEventListener('click',()=>cerrar(id,'lost','¿Qué reportó la familia?'));

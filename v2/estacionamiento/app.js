@@ -236,7 +236,8 @@ function mensajeCaseta(t,nombre){
   return [`*Caseta de estacionamiento · ${nombreDelClub(ctx)}*`,'',
     `${nombre?`${nombre}, este`:'Este'} es tu link para revisar quién puede entrar:`,ligaCaseta(t),'',
     '1. Ábrelo en tu celular (guárdalo en tu pantalla de inicio).',
-    '2. Escribe la placa o el folio del gafete, o toca «Escanear QR del gafete».',
+    '2. Toca «Escanear QR del gafete» y apunta al QR del papá (o escribe la placa o el folio).',
+    '   No te olvides de revisar las placas: si no son las placas, cobra.',
     '3. Verde: puede entrar. Amarillo: que pase a la oficina. Rojo: cobra la entrada normal.','',
     'Es sólo para la caseta: no lo compartas.'].join('\n');
 }

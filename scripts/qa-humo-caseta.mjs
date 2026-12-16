@@ -112,6 +112,7 @@ const rpcs = pg => pg.evaluate(() => window.__rpc);
   await pg.click('#csBtn'); await pg.waitForTimeout(250);
   const verde = (await pg.textContent('#csRes')).replace(/\s+/g, ' ');
   revisa('verde: "Puede entrar" con la placa dibujada', await pg.getAttribute('#csRes', 'data-tono') === 'bien' && /Puede entrar/.test(verde) && /TANNER PASS/.test(verde) && /GTO-123-A/.test(verde), verde);
+  revisa('con la placa escrita no hace falta el aviso de placas', !(await pg.$('.cs-ojo')));
   revisa('dice vehículo y folio, nunca nombres ni dinero', /CR-V gris/.test(verde) && /Folio TC001/.test(verde) && !/\$/.test(verde), verde);
   revisa('"Siguiente auto" queda listo para el dedo', await pg.evaluate(() => document.activeElement?.id) === 'csOtra');
   if (process.env.QA_CAPTURA) await pg.screenshot({ path:process.env.QA_CAPTURA.replace('.png','-caseta-verde.png') });
@@ -136,6 +137,7 @@ const rpcs = pg => pg.evaluate(() => window.__rpc);
   revisa('con sólo el folio («12») ya deja revisar', !(await pg.isDisabled('#csBtn')));
   await pg.click('#csBtn'); await pg.waitForTimeout(250);
   const folio = (await pg.textContent('#csRes')).replace(/\s+/g, ' ');
+  revisa('por folio: aviso grande "revisa las placas; si no son, cobra"', /No te olvides de revisar las placas/.test(folio) && /Si no son estas placas, cobra la entrada/.test(folio), folio);
   revisa('por folio: verde con el folio TC012', await pg.getAttribute('#csRes', 'data-tono') === 'bien' && /Folio TC012/.test(folio), folio);
   await pg.click('#csOtra');
   // Bloqueado: rojo con el motivo.
@@ -145,7 +147,8 @@ const rpcs = pg => pg.evaluate(() => window.__rpc);
   if (process.env.QA_CAPTURA) await pg.screenshot({ path:process.env.QA_CAPTURA.replace('.png','-caseta-bloqueado.png') });
   await pg.click('#csOtra');
   // QR del gafete con la cámara.
-  revisa('el botón "Escanear QR del gafete" está a la vista', await pg.isVisible('#csQR'));
+  revisa('el botón "Escanear QR del gafete" es el primero y el más grande', await pg.isVisible('#csQR')
+    && await pg.evaluate(() => { const q = document.querySelector('#csQR').getBoundingClientRect(), p = document.querySelector('#csPlaca').getBoundingClientRect(), b = document.querySelector('#csBtn').getBoundingClientRect(); return q.top < p.top && q.height >= b.height; }));
   await pg.evaluate(() => { window.__sinQR = true; });
   await pg.click('#csQR'); await pg.waitForTimeout(400);
   revisa('abre el visor de la cámara y espera el QR', await pg.isVisible('#csCam') && await pg.isHidden('#csForm'));
@@ -158,7 +161,9 @@ const rpcs = pg => pg.evaluate(() => window.__rpc);
   await pg.waitForFunction(() => !document.querySelector('#csRes').hidden, null, { timeout:8000 }).catch(() => {});
   const qrc = (await rpcs(pg)).find(c => c.name === 'v2_public_caseta_qr');
   revisa('lee el QR y manda sólo la llave del gafete', qrc && qrc.params.gafete === TOKEN_QR && qrc.params.token === LLAVE, JSON.stringify(qrc));
-  revisa('QR: verde "Puede entrar"', await pg.getAttribute('#csRes', 'data-tono') === 'bien' && /Puede entrar/.test(await pg.textContent('#csRes')));
+  const qrTxt = (await pg.textContent('#csRes')).replace(/\s+/g, ' ');
+  revisa('QR: verde "Puede entrar" con la placa y el aviso grande de revisar placas', await pg.getAttribute('#csRes', 'data-tono') === 'bien' && /Puede entrar/.test(qrTxt) && /GTO-123-A/.test(qrTxt) && /No te olvides de revisar las placas/.test(qrTxt) && /cobra/.test(qrTxt), qrTxt);
+  if (process.env.QA_CAPTURA) await pg.screenshot({ path:process.env.QA_CAPTURA.replace('.png','-caseta-qr.png') });
   revisa('al leer, la cámara se apaga', await pg.evaluate(() => document.querySelector('#csCam').hidden && !document.querySelector('#csVideo').srcObject));
   await pg.click('#csOtra');
   await pg.evaluate(() => { window.__qrTexto = 'https://otro-sitio.com/promo'; });

@@ -68,3 +68,13 @@ body{margin:0;min-height:100dvh;background:var(--tos-fondo);color:var(--tos-text
 .cs-visor{position:relative;aspect-ratio:1;border-radius:20px;overflow:hidden;background:var(--tos-tinta)}
 .cs-visor video{width:100%;height:100%;object-fit:cover;display:block}
 .cs-mira{position:absolute;inset:18%;border:3px solid var(--tos-tarjeta);border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+/* 16/12/2026 · Mich: escanear es el botón principal y, con QR o folio, un aviso
+   grande para comparar las placas («si no son las placas, cobra»). */
+.cs-qr{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:72px;font-size:21px}
+.cs-qr svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cs-o{display:flex;align-items:center;gap:10px;margin:2px 0;color:var(--tos-texto-suave);font-size:14px;font-weight:600}
+.cs-o::before,.cs-o::after{content:"";flex:1;height:1px;background:var(--tos-linea)}
+.cs-oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.cs-ojo{display:grid;gap:4px;width:100%;padding:16px 14px;border-radius:20px;background:var(--tos-aviso-suave);color:var(--tos-aviso);border:3px solid var(--tos-aviso);text-align:center}
+.cs-ojo strong{font-size:clamp(21px,6vw,26px);line-height:1.1;font-weight:900;letter-spacing:-.01em}
+.cs-ojo span{font-size:17px;font-weight:700}

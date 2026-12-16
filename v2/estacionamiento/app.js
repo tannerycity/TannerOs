@@ -195,7 +195,7 @@ function vistaPadron(){
   const vacio=state.busca.trim()
     ?`<div class="pk-calm"><span aria-hidden="true">?</span><strong>No encontré "${esc(state.busca.trim())}"</strong><small>Si la placa no está aquí, ese auto no tiene gafete.</small></div>`
     :`<div class="pk-calm"><span aria-hidden="true">✓</span><strong>Nada en esta lista</strong><small>Toca otra tarjeta de arriba para ver más.</small></div>`;
-  return `<div class="pk-padron-head"><div><h2>¿Quién puede entrar?</h2><small>Temporada ${esc(String(state.data?.season||''))} · ${n('issued')} ${n('issued')===1?'auto con gafete':'autos con gafete'}</small></div><div class="pk-padron-actions"><button id="pkCompartir" class="pk-go" type="button">Mandar lista a la caseta</button><button id="parkPrintBtn" class="pk-ghost" type="button">Imprimir</button></div></div>
+  return `<div class="pk-padron-head"><div><h2>¿Quién puede entrar?</h2><small>Temporada ${esc(String(state.data?.season||''))} · ${n('issued')} ${n('issued')===1?'auto con gafete':'autos con gafete'}</small></div><div class="pk-padron-actions"><button id="pkCompartir" class="pk-go" type="button"><span class="pk-vivo-dot" aria-hidden="true"></span>Caseta en vivo</button><button id="parkPrintBtn" class="pk-ghost" type="button">Imprimir</button></div></div>
 <div class="pk-sts" role="group" aria-label="Filtrar por estado">${tarjetas}</div>
 <label class="pk-search"><span class="tos-icon tos-icon-search" aria-hidden="true"></span><input id="pkPadronBusca" type="search" autocomplete="off" autocapitalize="characters" placeholder="Busca la placa o el nombre" value="${esc(state.busca)}" aria-label="Buscar en el padrón"></label>
 <div class="pk-filtros-wrap"><div class="pk-filtros" role="tablist" aria-label="Ver"><span class="pk-thumb" aria-hidden="true"></span>${extras}</div></div>
@@ -219,6 +219,62 @@ async function compartirCaseta(){
   if(navigator.share){try{await navigator.share({title:'Lista de estacionamiento',text});return;}catch(e){if(e?.name==='AbortError')return;}}
   try{await navigator.clipboard?.writeText(text);}catch(e){/* sin permiso de portapapeles */}
   window.open(`https://wa.me/?text=${encodeURIComponent(text)}`,'_blank','noopener');
+}
+
+// Caseta en vivo (16/12/2026, h131). Un link sin cuenta para el de la
+// entrada: escribe la placa y ve verde, amarillo o rojo, siempre al día. Aquí
+// se crea, se manda por WhatsApp, se cambia (el anterior deja de servir al
+// instante) o se apaga. La lista de texto queda como respaldo sin internet.
+const ligaCaseta=t=>`${location.origin}/caseta/#${t}`;
+function mensajeCaseta(t){
+  return [`*Caseta de estacionamiento · ${nombreDelClub(ctx)}*`,'',
+    'Este es el link para revisar quién puede entrar:',ligaCaseta(t),'',
+    '1. Ábrelo en tu celular (guárdalo en tu pantalla de inicio).',
+    '2. Escribe la placa del auto y toca «Revisar placa».',
+    '3. Verde: puede entrar. Amarillo: que pase a la oficina. Rojo: cobra la entrada normal.','',
+    'Es sólo para la caseta: no lo compartas.'].join('\n');
+}
+async function abrirCaseta(){
+  state.hoja=null;
+  $('pkSheet').classList.remove('hidden');$('pkSheetBackdrop').classList.remove('hidden');
+  document.body.classList.add('pk-locked');
+  pintaCaseta({cargando:true});
+  try{pintaCaseta({link:await rpc('v2_caseta_link',{organization_id:ctx.organization_id})});}
+  catch(error){pintaCaseta({error:amable(error)});}
+}
+function pintaCaseta({cargando=false,link=null,error='',aviso=''}){
+  const box=$('pkSheetBody');
+  const cabeza=`<header class="pk-sheet-head"><h2>Caseta en vivo</h2><button id="pkCerrar" class="pk-close" type="button" aria-label="Cerrar">✕</button></header>`;
+  const como=`<ol class="pk-cs-pasos"><li><b>1</b><span>Mandas el link al de la caseta</span></li><li><b>2</b><span>Escribe la placa del auto</span></li><li><b>3</b><span><i data-t="ok"></i><i data-t="wait"></i><i data-t="off"></i> Ve si entra, al momento</span></li></ol>`;
+  let cuerpo='';
+  if(cargando)cuerpo='<p class="pk-hint">Cargando…</p>';
+  else if(link?.token){
+    const consultas=Number(link.consultas_hoy||0);
+    const vence=link.expires_on?new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short'}).format(new Date(`${link.expires_on}T12:00:00`)).replace('.',''):'';
+    cuerpo=`<div class="pk-cs-estado"><span class="pk-vivo-dot" aria-hidden="true"></span><div><strong>Link activo</strong><small>${consultas} ${consultas===1?'consulta':'consultas'} hoy${vence?` · vence ${esc(vence)}`:''}</small></div></div>
+<div class="pk-cs-liga"><span>${esc(ligaCaseta(link.token).replace(/^https?:\/\//,''))}</span></div>
+<button id="pkCsWa" class="pk-primary ok" type="button">Mandar por WhatsApp</button>
+<div class="pk-row2"><button id="pkCsCopiar" class="pk-ghost" type="button">${aviso==='copiado'?'¡Copiado!':'Copiar link'}</button><a class="pk-ghost pk-cs-abrir" href="${esc(ligaCaseta(link.token))}" target="_blank" rel="noopener">Probarlo</a></div>
+${puedeEscribir?`<div class="pk-cs-peligro"><button id="pkCsCambiar" class="pk-link" type="button">Cambiar link</button><button id="pkCsApagar" class="pk-link danger" type="button">Apagar link</button></div><small class="pk-hint">Si cambia la persona de la caseta, cambia el link: el anterior deja de servir al instante.</small>`:''}`;
+  }else{
+    cuerpo=`<p class="pk-cs-intro">El de la caseta no necesita usuario: abre el link, escribe la placa y ve un color. Siempre al día, sin nombres ni pagos.</p>${
+      puedeEscribir?'<button id="pkCsCrear" class="pk-primary" type="button">Crear link de la caseta</button>':'<p class="pk-hint">Pide a Administración que cree el link.</p>'}`;
+  }
+  const respaldo=`<div class="pk-cs-respaldo"><span>¿Sin internet en la caseta?</span><button id="pkListaTexto" class="pk-link" type="button">Mandar la lista de texto</button></div>`;
+  box.innerHTML=`${cabeza}${como}${error?`<div class="pk-error" role="alert">${esc(error)}</div>`:''}${cuerpo}${respaldo}`;
+  $('pkCerrar').addEventListener('click',cerrarHoja);
+  $('pkListaTexto').addEventListener('click',compartirCaseta);
+  const trabaja=async(nombre,msg)=>{
+    if(msg&&!(await window.tosConfirm({kicker:'CASETA',title:msg.title,message:msg.message,confirmText:msg.ok,danger:true})))return;
+    pintaCaseta({cargando:true});
+    try{pintaCaseta({link:await rpc(nombre,{organization_id:ctx.organization_id})});}
+    catch(error){pintaCaseta({link,error:amable(error)});}
+  };
+  $('pkCsCrear')?.addEventListener('click',()=>trabaja('v2_caseta_link_nuevo'));
+  $('pkCsCambiar')?.addEventListener('click',()=>trabaja('v2_caseta_link_nuevo',{title:'¿Cambiar el link?',message:'El link que ya tiene la caseta deja de servir al instante. Tendrás que mandarles el nuevo.',ok:'Cambiar link'}));
+  $('pkCsApagar')?.addEventListener('click',()=>trabaja('v2_caseta_link_apagar',{title:'¿Apagar el link?',message:'La caseta ya no podrá revisar placas hasta que crees uno nuevo.',ok:'Apagar link'}));
+  $('pkCsWa')?.addEventListener('click',()=>window.open(`https://wa.me/?text=${encodeURIComponent(mensajeCaseta(link.token))}`,'_blank','noopener'));
+  $('pkCsCopiar')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(ligaCaseta(link.token));pintaCaseta({link,aviso:'copiado'});}catch(e){window.prompt('Copia el link:',ligaCaseta(link.token));}});
 }
 
 // La píldora sale de donde estaba y se desliza a la opción nueva; la barra
@@ -259,7 +315,7 @@ function render(){
   // Tocar la tarjeta que ya está elegida regresa a la lista de activos.
   body.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{
     state.filtro=state.filtro===b.dataset.f&&b.classList.contains('pk-st')?'vigentes':b.dataset.f;render();}));
-  $('pkCompartir')?.addEventListener('click',compartirCaseta);
+  $('pkCompartir')?.addEventListener('click',abrirCaseta);
   moverPildora(body);
   body.querySelectorAll('[data-detail]').forEach(b=>b.addEventListener('click',()=>verHistorial(b.dataset.detail)));
   body.querySelectorAll('[data-cobrar]').forEach(b=>b.addEventListener('click',()=>abrirHoja({pase:pases().find(p=>p.id===b.dataset.cobrar)})));

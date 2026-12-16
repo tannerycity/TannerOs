@@ -236,7 +236,9 @@ export default function comprobar() {
   // (sí o no) en Jugadores, en Chromium. La corre navegador-qa.
   // Sube a 88 por qa-humo-marca-unica.mjs (14/12/2026): los 4 colores de marca
   // del club llegan a --ink, --tos-ink y --tc-navy; necesita Chromium.
-  const MAX_EXCLUIDAS = 88;
+  // Sube a 89 por qa-humo-caseta.mjs (16/12/2026): la Caseta en vivo sin cuenta
+  // (/caseta/), placa → verde, amarillo o rojo, en Chromium. La corre navegador-qa.
+  const MAX_EXCLUIDAS = 89;
   if (excluidas.length > MAX_EXCLUIDAS)
     errors.push(`Suites: hay ${excluidas.length} excluidas y el tope son ${MAX_EXCLUIDAS}. `
       + 'Excluir una suite es ocultarla: arregla lo que falla o sube el tope a proposito.');

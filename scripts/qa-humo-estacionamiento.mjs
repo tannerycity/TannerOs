@@ -56,6 +56,10 @@ const shell = `
       summary:{requested:1,approved:0,issued:1,cortesias:0,cortesia_valor:0,por_cobrar:0}, passes:${JSON.stringify(PASES)} };
     if(name==='v2_players') return [{id:'p1',first_name:'Matías',last_name:'Campos Rizo',category:'T10'},
                                     {id:'p7',first_name:'Gisele',last_name:'Sanchez Velazquez',category:'Mini Baby Tanner'}];
+    if(name==='v2_caseta_link') return window.__caseta || null;
+    if(name==='v2_caseta_link_nuevo'){ window.__casetas = (window.__casetas||0) + 1;
+      return (window.__caseta = { token:'LlaveCaseta' + window.__casetas + 'xxxxxxxxxx', expires_on:'2026-12-31', consultas_hoy:0 }); }
+    if(name==='v2_caseta_link_apagar') return (window.__caseta = null);
     if(name==='v2_parking_pass_detail') return { ...${JSON.stringify(PASES)}.find(p => p.id === params.pass_id), events:[] };
     if(name==='v2_parking_express') return { ok:true, pass_id:'nuevo', folio:'TC007', courtesy:!!params.courtesy,
       paid: params.courtesy ? 0 : 200, method: params.courtesy ? null : params.method };
@@ -288,6 +292,7 @@ const llamada = (pg, n) => pg.evaluate(n => window.__rpc.filter(c => c.name === 
   await pg.click('.pk-st[data-f="pendientes"]');
   revisa('tocarla otra vez regresa a todos los activos', (await pg.$$('.pk-card')).length === 3);
   await pg.click('#pkCompartir'); await pg.waitForTimeout(150);
+  await pg.click('#pkListaTexto'); await pg.waitForTimeout(150);
   const txt = await pg.evaluate(() => window.__compartido) || '';
   revisa('la lista para la caseta trae placas, primero las que entran', /PUEDEN ENTRAR \(2\)[\s\S]*GTO-123-A · CR-V gris · TC001[\s\S]*TODAVÍA NO \(1\)[\s\S]*JAL-555-B/.test(txt), txt);
   revisa('y no trae nombres de los niños', !/Matías|Dario|Sofía/.test(txt), txt);
@@ -348,6 +353,34 @@ if (process.env.QA_CAPTURA) {
   await pg.click('.pk-st[data-f="issued"]'); await pg.waitForTimeout(300);
   revisa('si eliges una tarjeta del semáforo, la píldora se esconde', await pg.$eval('.pk-thumb', e => getComputedStyle(e).opacity) === '0');
   revisa('sin errores de consola (filtros)', errs.length === 0, errs.join(' | '));
+  await pg.close();
+}
+
+/* ===== CASETA EN VIVO: CREAR, MANDAR, CAMBIAR Y APAGAR EL LINK (16/12/2026) ===== */
+{
+  const { pg, errs } = await abre();
+  await pg.evaluate(() => { window.__abierto = []; window.open = (u) => { window.__abierto.push(u); return null; };
+    window.tosConfirm = async () => true; });
+  await pg.click('[data-tab="padron"]');
+  revisa('el botón dice "Caseta en vivo"', /Caseta en vivo/.test(await pg.textContent('#pkCompartir')));
+  await pg.click('#pkCompartir'); await pg.waitForTimeout(200);
+  revisa('sin link, explica y ofrece crearlo', /no necesita usuario/.test(await pg.textContent('#pkSheetBody')) && await pg.isVisible('#pkCsCrear'));
+  await pg.click('#pkCsCrear'); await pg.waitForTimeout(200);
+  const hoja = (await pg.textContent('#pkSheetBody')).replace(/\s+/g, ' ');
+  revisa('creado: dice que está activo y enseña el link', /Link activo/.test(hoja) && /\/caseta\/#LlaveCaseta1/.test(hoja), hoja);
+  if (process.env.QA_CAPTURA) await pg.screenshot({ path: process.env.QA_CAPTURA.replace('.png','-caseta-hoja.png') });
+  await pg.click('#pkCsWa'); await pg.waitForTimeout(100);
+  const wa = decodeURIComponent((await pg.evaluate(() => window.__abierto[0])) || '');
+  revisa('WhatsApp lleva el link y cómo usarlo', /^https:\/\/wa\.me\/\?text=/.test(wa) && /\/caseta\/#LlaveCaseta1/.test(wa) && /Verde: puede entrar/.test(wa) && /no lo compartas/.test(wa), wa);
+  revisa('"Probarlo" abre el link de la caseta', /\/caseta\/#LlaveCaseta1/.test(await pg.getAttribute('.pk-cs-abrir', 'href')));
+  await pg.click('#pkCsCambiar'); await pg.waitForTimeout(200);
+  revisa('"Cambiar link" da uno nuevo', /#LlaveCaseta2/.test(await pg.textContent('.pk-cs-liga')));
+  await pg.click('#pkCsApagar'); await pg.waitForTimeout(200);
+  revisa('"Apagar link" lo quita y ofrece crear otro', await pg.isVisible('#pkCsCrear'));
+  revisa('la lista de texto sigue como respaldo', await pg.isVisible('#pkListaTexto'));
+  const nombres = (await llamada(pg, 'v2_caseta_link_nuevo')).length;
+  revisa('crear y cambiar fueron 2 llamadas al servidor', nombres === 2, String(nombres));
+  revisa('sin errores de consola (caseta en vivo)', errs.length === 0, errs.join(' | '));
   await pg.close();
 }
 

@@ -353,3 +353,23 @@ body.pk-locked{overflow:hidden}
 .pk-thumb.quieto{transition:none}
 @media (max-width:700px){.pk-filtros{width:auto}}
 @media (prefers-reduced-motion:reduce){.pk-thumb,.pk-fil,.pk-fil i{transition:none}}
+
+/* Caseta en vivo (16/12/2026, h131): la hoja para mandar el link. */
+.pk-vivo-dot{display:inline-block;width:9px;height:9px;margin-right:8px;border-radius:50%;background:var(--tos-ok);box-shadow:0 0 0 3px var(--tos-ok-suave);animation:pk-late 1.6s ease-in-out infinite;vertical-align:1px}
+@keyframes pk-late{50%{opacity:.35}}
+.pk-cs-pasos{display:grid;gap:1px;margin:0;padding:0;list-style:none;overflow:hidden;border-radius:16px;background:var(--tos-linea);border:1px solid var(--tos-linea)}
+.pk-cs-pasos li{display:flex;align-items:center;gap:12px;min-height:50px;padding:0 14px;background:var(--tos-tarjeta);font-size:15px;font-weight:600}
+.pk-cs-pasos b{display:grid;place-items:center;flex:0 0 26px;height:26px;border-radius:50%;background:var(--tos-boton);color:var(--tos-tarjeta);font-size:13px}
+.pk-cs-pasos i{display:inline-block;width:11px;height:11px;margin-right:3px;border-radius:50%;vertical-align:-1px}
+.pk-cs-pasos i[data-t="ok"]{background:var(--tos-ok)}.pk-cs-pasos i[data-t="wait"]{background:var(--tos-aviso)}.pk-cs-pasos i[data-t="off"]{background:var(--tos-peligro)}
+.pk-cs-intro{margin:0;font-size:15.5px;line-height:1.45;color:var(--tos-texto-suave)}
+.pk-cs-estado{display:flex;align-items:center;gap:6px;padding:14px;border-radius:16px;background:var(--tos-ok-suave);border:1px solid var(--tos-linea)}
+.pk-cs-estado div{display:grid}
+.pk-cs-estado strong{font-size:16px;color:var(--tos-ok)}
+.pk-cs-estado small{font-size:13px;color:var(--tos-texto-suave)}
+.pk-cs-liga{padding:13px 15px;border-radius:14px;background:var(--tos-tarjeta);border:1px dashed var(--tos-linea-fuerte);font:600 14px/1.3 var(--tos-font-mono);color:var(--tos-texto-suave);overflow-wrap:anywhere}
+.pk-cs-abrir{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.pk-cs-peligro{display:flex;justify-content:space-between;gap:10px}
+.pk-cs-peligro .danger{color:var(--tos-peligro)}
+.pk-cs-respaldo{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--tos-linea);font-size:13.5px;color:var(--tos-texto-suave)}
+@media (prefers-reduced-motion:reduce){.pk-vivo-dot{animation:none}}

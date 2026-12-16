@@ -53,9 +53,17 @@ const shell = `
   export async function rpc(name, params={}){
     window.__rpc.push({name, params});
     // Caseta v2: window.__bloq = { id, motivo } simula un gafete bloqueado.
-    const conBloqueo = p => window.__bloq && window.__bloq.id === p.id ? { ...p, blocked_at:'2026-12-16T10:00:00Z', blocked_reason:window.__bloq.motivo, blocked_by:'Zul' } : p;
+    const conBloqueo0 = p => window.__bloq && window.__bloq.id === p.id ? { ...p, blocked_at:'2026-12-16T10:00:00Z', blocked_reason:window.__bloq.motivo, blocked_by:'Zul' } : p;
+    const conBloqueo = p => { p = conBloqueo0(p); if (p.id !== 'g1') return p;
+      if (window.__edit) p = { ...p, plate:window.__edit.plate, vehicle:window.__edit.vehicle };
+      if (window.__pend === undefined) { try { window.__pend = JSON.parse(sessionStorage.getItem('qa.pend') || 'null'); } catch (e) { window.__pend = null; } }
+      if (window.__pend) p = { ...p, ...window.__pend };
+      return p; };
     if(name==='v2_parking_passes') return { season:2026, price:200, prices:{tanner:200,vip:200},
       summary:{requested:1,approved:0,issued:1,cortesias:0,cortesia_valor:0,por_cobrar:0}, passes:${JSON.stringify(PASES)}.map(conBloqueo) };
+    // h133: editar placa y el cambio que pidió la familia.
+    if(name==='v2_parking_editar'){ window.__edit = { plate:params.plate.toUpperCase(), vehicle:params.vehicle }; window.__pend = null; return null; }
+    if(name==='v2_parking_cambio_pendiente'){ if(params.aplicar && window.__pend) window.__edit = { plate:window.__pend.pending_plate, vehicle:window.__pend.pending_vehicle }; window.__pend = null; sessionStorage.removeItem('qa.pend'); return null; }
     if(name==='v2_parking_bloquear'){ window.__bloq = { id:params.pass_id, motivo:params.motivo }; return null; }
     if(name==='v2_parking_desbloquear'){ window.__bloq = null; return null; }
     if(name==='v2_players') return [{id:'p1',first_name:'Matías',last_name:'Campos Rizo',category:'T10'},
@@ -437,6 +445,38 @@ if (process.env.QA_CAPTURA) {
   await pg.click('[data-desbloq]'); await pg.waitForTimeout(300);
   revisa('quitar el bloqueo regresa a "Puede entrar"', (await llamada(pg, 'v2_parking_desbloquear')).length === 1 && /Puede entrar/.test(await pg.textContent('#parkDrawerBody')));
   revisa('sin errores de consola (bloqueado)', errs.length === 0, errs.join(' | '));
+  await pg.close();
+}
+
+/* ===== h133: EDITAR PLACA Y AUTO, Y EL CAMBIO QUE PIDIÓ LA FAMILIA ===== */
+{
+  const { pg, errs } = await abre();
+  await pg.evaluate(() => { window.tosAlert = async () => true; });
+  await pg.click('[data-tab="padron"]');
+  await pg.click('.pk-card [data-detail="g1"]'); await pg.waitForTimeout(250);
+  revisa('la ficha trae "Placa y auto" con lo actual', await pg.inputValue('form[data-editar] input[name="plate"]') === 'GTO-123-A' && await pg.inputValue('form[data-editar] input[name="vehicle"]') === 'CR-V gris');
+  revisa('sin cambios, "Guardar" está apagado', await pg.isDisabled('form[data-editar] button'));
+  await pg.fill('form[data-editar] input[name="plate"]', 'gto-999-b');
+  revisa('al escribir, la placa va en mayúsculas y "Guardar" se prende', await pg.inputValue('form[data-editar] input[name="plate"]') === 'GTO-999-B' && !(await pg.isDisabled('form[data-editar] button')));
+  await pg.click('form[data-editar] button'); await pg.waitForTimeout(300);
+  const ed = await llamada(pg, 'v2_parking_editar');
+  revisa('guarda en un toque, al momento', ed.length === 1 && ed[0].pass_id === 'g1' && ed[0].plate === 'GTO-999-B' && ed[0].vehicle === 'CR-V gris', JSON.stringify(ed));
+  revisa('la ficha ya enseña la placa nueva y lo confirma', /GTO-999-B/.test(await pg.textContent('.pk-ficha')) && /Guardado/.test(await pg.textContent('[data-editar-msg]')));
+  await pg.click('#parkClose'); await pg.waitForTimeout(100);
+  // La familia pidió cambiar a otra placa (se activa en 2 h).
+  await pg.evaluate(() => { sessionStorage.setItem('qa.pend', JSON.stringify({ pending_plate:'NUE-777-Z', pending_vehicle:'Jetta blanco', pending_at:new Date(Date.now() + 7200000).toISOString() })); });
+  await pg.reload({ waitUntil:'networkidle' }); await pg.waitForTimeout(300);
+  await pg.click('[data-tab="padron"]'); await pg.waitForTimeout(150);
+  const tarjetaG1 = (await pg.textContent('.pk-card:has([data-detail="g1"])')).replace(/\s+/g, ' ');
+  revisa('el padrón avisa "Cambia a NUE-777-Z a las …"', /Cambia a NUE-777-Z a las/.test(tarjetaG1), tarjetaG1);
+  await pg.click('.pk-card [data-detail="g1"]'); await pg.waitForTimeout(250);
+  const caja = (await pg.textContent('.pk-cambio')).replace(/\s+/g, ' ');
+  revisa('la ficha dice que la familia cambió y a qué hora se activa', /La familia cambió a NUE-777-Z/.test(caja) && /Se activa sola a las/.test(caja) && /sigue valiendo/.test(caja), caja);
+  if (process.env.QA_CAPTURA) await pg.screenshot({ path: process.env.QA_CAPTURA.replace('.png','-cambio-placa.png'), fullPage:true });
+  await pg.click('[data-cambio-ya]'); await pg.waitForTimeout(300);
+  const ya = await llamada(pg, 'v2_parking_cambio_pendiente');
+  revisa('"Aplicar ya" lo aplica al momento', ya.length === 1 && ya[0].aplicar === true && /NUE-777-Z/.test(await pg.textContent('.pk-ficha')) && !(await pg.$('.pk-cambio')), JSON.stringify(ya));
+  revisa('sin errores de consola (editar placa)', errs.length === 0, errs.join(' | '));
   await pg.close();
 }
 

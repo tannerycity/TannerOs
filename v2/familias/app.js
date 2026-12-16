@@ -1282,6 +1282,25 @@ async function renderGafete(){
   const lista=[...passes].sort((a,b)=>orden[estadoDelPase(a)]-orden[estadoDelPase(b)]);
   const activos=lista.filter(p=>estadoDelPase(p)!=='vencido');
   const viejos=lista.filter(p=>estadoDelPase(p)==='vencido');
+  // h133 (16/12/2026), Mich: «que sea bien fácil para el papá avisar "cambié
+  // de coche o de placa"… y que se tengan que esperar 2 horas, para que no nos
+  // hackeen». Mientras tanto sigue valiendo la placa de arriba.
+  const horaDe=iso=>{const d=new Date(iso),hoy=new Date();
+    const h=new Intl.DateTimeFormat('es-MX',{hour:'numeric',minute:'2-digit',timeZone:'America/Mexico_City'}).format(d);
+    return d.toDateString()===hoy.toDateString()?`hoy a las ${h}`:`el ${new Intl.DateTimeFormat('es-MX',{weekday:'long',timeZone:'America/Mexico_City'}).format(d)} a las ${h}`;};
+  const cambio=p=>p.pending_at?`<div class="fam-pase-cambio" role="status"><span><b>Placa nueva ${esc(String(p.pending_plate||'').toUpperCase())}</b>Se activa ${esc(horaDe(p.pending_at).replace(/\.$/,''))}. Mientras, sigue valiendo la de arriba.</span><button type="button" class="fam-link" data-cambio-cancelar="${esc(p.id)}">Cancelar cambio</button></div>`:'';
+  const editarAuto=p=>{
+    if(!['requested','approved','issued'].includes(p.status)||p.blocked||p.pending_at||estadoDelPase(p)==='vencido')return '';
+    const espera=p.status!=='requested';
+    return `<details class="fam-pase-editar"><summary><span aria-hidden="true">⇄</span>Cambié de auto o de placa</summary>
+      <form class="fam-pase-editar-form" data-cambio="${esc(p.id)}" autocomplete="off">
+        <label>Placas nuevas<input name="plate" maxlength="15" placeholder="ABC-123-X" autocapitalize="characters" required value="${esc(p.plate||'')}"></label>
+        <label>Vehículo <span>(opcional)</span><input name="vehicle" maxlength="60" placeholder="Mazda 3 gris" value="${esc(p.vehicle||'')}"></label>
+        ${espera?'<p class="fam-pase-regla"><b>Por seguridad, la placa nueva se activa 2 horas después de guardarla.</b> Mientras, sigue valiendo la anterior. Puedes cambiarla una vez por semana.</p>':'<p class="fam-pase-regla">Tu gafete está en revisión: el cambio se guarda al momento.</p>'}
+        <button class="fam-btn" type="submit">Guardar cambio</button>
+        <div class="fam-message hidden" data-cambio-msg></div>
+      </form></details>`;
+  };
   const pase=p=>{
     const e=estadoDelPase(p),st=ESTADO_PASE[e];
     const saldo=Number(p.balance||0);
@@ -1295,10 +1314,11 @@ async function renderGafete(){
       <div class="fam-pase-placa">${esc(String(p.plate||'Sin placas').toUpperCase())}</div>
       <p class="fam-pase-auto">${esc([p.vehicle,p.player].filter(Boolean).join(' · '))}</p>
       <div class="fam-pase-estado" data-tono="${st.tono}"><b>${esc(st.t)}</b><span>${esc(st.d)}</span></div>
-      ${pagar}${qr}
+      ${pagar}${cambio(p)}${qr}
       <dl class="fam-pase-datos"><div><dt>Folio</dt><dd>${esc(p.folio||'—')}</dd></div><div><dt>Vence</dt><dd>${p.expires_on?esc(fmtDate(p.expires_on)):'—'}</dd></div><div><dt>Tipo</dt><dd>${p.is_courtesy?'Cortesía':'Temporada'}</dd></div></dl>
       ${listo?`<div class="fam-pase-acciones"><button type="button" class="fam-btn" data-pase-bajar="${esc(p.id)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Guardar pase</button>
         <a class="fam-btn fam-btn-claro" href="${esc(ligaDelPase(p,location.origin))}" target="_blank" rel="noopener">Ver verificación</a></div>`:''}
+      ${editarAuto(p)}
     </article>`;
   };
   const form=`<details class="fam-card fam-pase-pedir"${passes.length?'':' open'} id="famPedirGafete"><summary><span class="fam-pase-mas" aria-hidden="true">+</span><span><strong>${passes.length?'Solicitar otro gafete':'Solicitar un gafete'}</strong><small>${money.format(Number(price||0))} por la temporada ${esc(String(season))} · uno por vehículo</small></span></summary>
@@ -1310,6 +1330,22 @@ async function renderGafete(){
   (state.home?.players||[]).forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=[p.first_name,p.last_name].filter(Boolean).join(' ');sel.appendChild(o);});
   if(state.playerId)sel.value=state.playerId;
   $('famBody').querySelectorAll('[data-pase-pagar]').forEach(b=>b.addEventListener('click',()=>irA('cuenta','famSaldo')));
+  $('famBody').querySelectorAll('form[data-cambio]').forEach(form=>form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const btn=form.querySelector('button[type="submit"]'),box=form.querySelector('[data-cambio-msg]');
+    const decir=(t,tipo='error')=>{box.textContent=t;box.dataset.type=tipo;box.classList.toggle('hidden',!t);};
+    decir('');btn.disabled=true;btn.textContent='Guardando…';
+    try{
+      const r=await rpc('v2_portal_cambiar_placa',{pass_id:form.dataset.cambio,plate:form.elements.plate.value,vehicle:form.elements.vehicle.value||null});
+      state.parking=null;await renderGafete();
+      if(r&&r.aplicado===false&&r.pending_at)await tosAlert({kicker:'GAFETE',title:'Listo, cambio guardado',message:`Tu placa nueva se activa ${horaDe(r.pending_at).replace(/\.$/,'')}. Mientras, sigue valiendo la anterior.`});
+    }catch(error){decir(friendly(error));btn.disabled=false;btn.textContent='Guardar cambio';}
+  }));
+  $('famBody').querySelectorAll('[data-cambio-cancelar]').forEach(b=>b.addEventListener('click',async()=>{
+    b.disabled=true;
+    try{await rpc('v2_portal_cancelar_cambio_placa',{pass_id:b.dataset.cambioCancelar});state.parking=null;await renderGafete();}
+    catch(error){b.disabled=false;await tosAlert({kicker:'GAFETE',title:'No se pudo cancelar',message:friendly(error)});}
+  }));
   if(activos.some(p=>estadoDelPase(p)==='vigente'&&p.verify_token)){
     try{const {default:qrcode}=await import('/vendor/qrcode.mjs');
       $('famBody').querySelectorAll('[data-qr]').forEach(box=>{const p=passes.find(x=>String(x.id)===box.dataset.qr);if(p)box.innerHTML=qrSvg(qrcode,ligaDelPase(p,location.origin));});

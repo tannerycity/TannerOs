@@ -162,6 +162,15 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
         PAPERWORK = { ...PAPERWORK, image_permissions:{ usos, pendientes: usos.filter(u => !u.decision).map(u => u.uso) } };
         return { ok:true };
       }
+      // h133: «Cambié de auto o de placa» con la regla de 2 horas.
+      if(name==='v2_portal_parking') return { price:500, season:2026, passes:[{ id:'pp1', folio:'TC001', status:'issued', season:2026,
+        plate:'GTO-123-A', vehicle:'CR-V gris', player:'Matías Campos', expires_on:'2099-12-31', balance:0, is_courtesy:false,
+        verify_token:'GafeteDePruebaQA_0123', ...(window.__cambio||{}) }] };
+      if(name==='v2_portal_cambiar_placa'){ (window.__cambios=window.__cambios||[]).push(params);
+        const at = new Date(Date.now() + 2*3600*1000).toISOString();
+        window.__cambio = { pending_plate:String(params.plate).toUpperCase(), pending_vehicle:params.vehicle, pending_at:at };
+        return { aplicado:false, pending_plate:window.__cambio.pending_plate, pending_at:at }; }
+      if(name==='v2_portal_cancelar_cambio_placa'){ window.__cambio = null; (window.__cancelados=window.__cancelados||[]).push(params); return null; }
       return RESP[name] ?? null;
     }
     export const PUSH_PUBLIC_KEY = 'x';
@@ -440,6 +449,31 @@ await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=gafete', { waitUntil: 
 await pagina.waitForSelector('.fam-nav-item[data-sub="gafete"][aria-current="page"]', { timeout: 8000 }).catch(() => {});
 revisa('la liga vieja ?tab=gafete abre Parking, marcado en la barra',
   await pagina.getAttribute('.fam-nav-item[data-sub="gafete"]', 'aria-current') === 'page');
+
+// h133 (16/12/2026): el papá avisa «cambié de auto o de placa» en 2 toques; la
+// placa nueva se activa 2 horas después y mientras sigue valiendo la anterior.
+await pagina.waitForSelector('.fam-pase-editar summary', { timeout: 6000 }).catch(() => {});
+revisa('[placa] el gafete ofrece "Cambié de auto o de placa"', /Cambié de auto o de placa/.test(await pagina.textContent('.fam-pase-editar summary').catch(() => '')));
+await pagina.click('.fam-pase-editar summary');
+const regla = (await pagina.textContent('.fam-pase-regla').catch(() => '')).replace(/\s+/g, ' ');
+revisa('[placa] avisa la regla: se activa 2 horas después, una vez por semana', /se activa 2 horas después/.test(regla) && /sigue valiendo la anterior/.test(regla) && /una vez por semana/.test(regla), regla);
+await pagina.evaluate(() => { window.__avisos = []; window.tosAlert = async (o) => { window.__avisos.push(o); }; });
+await pagina.fill('.fam-pase-editar-form input[name="plate"]', 'nue-777-z');
+await pagina.fill('.fam-pase-editar-form input[name="vehicle"]', 'Jetta blanco');
+await pagina.click('.fam-pase-editar-form button[type="submit"]');
+await pagina.waitForSelector('.fam-pase-cambio', { timeout: 5000 }).catch(() => {});
+const pedido = await pagina.evaluate(() => window.__cambios || []);
+revisa('[placa] manda el gafete, la placa y el auto', pedido.length === 1 && pedido[0].pass_id === 'pp1' && /nue-777-z/i.test(pedido[0].plate) && pedido[0].vehicle === 'Jetta blanco', JSON.stringify(pedido));
+const pend = (await pagina.textContent('.fam-pase-cambio').catch(() => '')).replace(/\s+/g, ' ');
+revisa('[placa] el gafete dice "Placa nueva … se activa hoy a las …" y que sigue la anterior', /Placa nueva NUE-777-Z/.test(pend) && /Se activa (hoy|el)/.test(pend) && /sigue valiendo/.test(pend), pend);
+revisa('[placa] la placa grande sigue siendo la anterior', /GTO-123-A/.test(await pagina.textContent('.fam-pase-placa')));
+revisa('[placa] mientras hay cambio pendiente no ofrece otro', !(await pagina.$('.fam-pase-editar')));
+await pagina.waitForFunction(() => (window.__avisos || []).length > 0, null, { timeout: 5000 }).catch(() => {});
+revisa('[placa] confirma con la hora en que se activa', /se activa/.test((await pagina.evaluate(() => window.__avisos[0]?.message)) || ''));
+if (process.env.SHOTS) await (await pagina.$('.fam-pase')).screenshot({ path: `${process.env.SHOTS}/gafete-cambio.png` });
+await pagina.click('[data-cambio-cancelar]');
+await pagina.waitForSelector('.fam-pase-editar', { timeout: 5000 }).catch(() => {});
+revisa('[placa] "Cancelar cambio" lo quita y vuelve a ofrecer el cambio', !(await pagina.$('.fam-pase-cambio')) && !!(await pagina.$('.fam-pase-editar')));
 
 // h90 · D (12/11/2026): sin Reto publicado, la familia ve el objetivo del Formador.
 await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=progreso&semana=objetivo', { waitUntil: 'networkidle' });

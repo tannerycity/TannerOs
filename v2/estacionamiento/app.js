@@ -34,7 +34,9 @@ const ESTADO={requested:'Solicitado',approved:'Autorizado',issued:'Entregado',
   rejected:'Rechazado',revoked:'Cancelado',lost:'Perdido',expired:'Vencido'};
 const EVENTO={requested:'Solicitado',approved:'Autorizado',courtesy:'Autorizado como cortesía',
   paid:'Pagado',issued:'Gafete entregado',rejected:'Solicitud rechazada',revoked:'Gafete cancelado',
-  lost:'Reportado perdido',expired:'Vencido por temporada',bloqueado:'Bloqueado',desbloqueado:'Se quitó el bloqueo'};
+  lost:'Reportado perdido',expired:'Vencido por temporada',bloqueado:'Bloqueado',desbloqueado:'Se quitó el bloqueo',
+  editado:'Placa o auto editados',auto_editado:'Auto actualizado',placa_cambiada:'Placa cambiada',
+  cambio_de_placa_pedido:'Pidió cambio de placa',cambio_de_placa_cancelado:'Cambio de placa cancelado'};
 const ACTOR={familia:'desde el portal',staff:'por el club',sistema:'automático'};
 
 const nombreDe=p=>p?.player||p?.holder||PORTADOR[p?.holder_kind]||'Sin nombre';
@@ -83,6 +85,9 @@ const vigente=p=>['issued','approved'].includes(p.status)&&!p.blocked_at;
 // Caseta v2 (h132): el club bloqueó el gafete (multa, veto). Aunque esté pagado
 // no entra: en la caseta sale en rojo con el motivo.
 const bloqueado=p=>!!p?.blocked_at&&['requested','approved','issued'].includes(p.status);
+// h133: la familia pidió cambiar de placa; se activa a las pending_at (2 h).
+const pendiente=p=>!!p?.pending_at&&new Date(p.pending_at)>new Date();
+const horaCorta=iso=>`a las ${new Intl.DateTimeFormat('es-MX',{hour:'numeric',minute:'2-digit',timeZone:'America/Mexico_City'}).format(new Date(iso))}`;
 
 /* El veredicto de la caseta (auditoría 19/10/2026). Antes la placa salía como
    una tarjeta más y "vigente" incluía los autorizados SIN entregar: quien no
@@ -115,7 +120,7 @@ function tarjeta(p,{accion=true}={}){
     :p.status==='approved'?(saldo>0?`Debe ${money.format(saldo)}`:'Falta entregar')
     :`No entra · ${(ESTADO[p.status]||p.status).toLowerCase()}`;
   const pago=comoPago(p);
-  const sub=[bloqueado(p)&&p.blocked_reason,p.holder_kind!=='familia'&&PORTADOR[p.holder_kind],p.vehicle,p.category,p.folio].filter(Boolean).map(esc).join(' · ');
+  const sub=[pendiente(p)&&`Cambia a ${p.pending_plate} ${horaCorta(p.pending_at)}`,bloqueado(p)&&p.blocked_reason,p.holder_kind!=='familia'&&PORTADOR[p.holder_kind],p.vehicle,p.category,p.folio].filter(Boolean).map(esc).join(' · ');
   const boton=accion&&puedeEscribir&&!bloqueado(p)&&['requested','approved'].includes(p.status)
     ?`<button class="pk-go" type="button" data-cobrar="${esc(p.id)}">${p.is_courtesy||(p.status==='approved'&&saldo<=0)?'Entregar':`Cobrar ${esc(money.format(p.status==='approved'?saldo:precio(p.pass_type)))}`}</button>`:'';
   return `<article class="pk-card" data-tone="${tono}"><button class="pk-card-main" type="button" data-detail="${esc(p.id)}" aria-label="Ver ficha de ${esc(p.plate||'este auto')}">${placa(p.plate,false,p.pass_type)}<span class="pk-who"><strong>${esc(nombreDe(p))}</strong><small>${pago?`<span class="pk-tag" data-k="${pago[0]}">${esc(pago[1])}</span>`:''}${sub||esc(TIPO[p.pass_type]||'')}</small></span><span class="pk-pill" data-tone="${tono}">${esc(etiqueta)}</span><span class="pk-chev" aria-hidden="true">›</span></button>${boton}</article>`;
@@ -236,7 +241,8 @@ function mensajeCaseta(t,nombre){
   return [`*Caseta de estacionamiento · ${nombreDelClub(ctx)}*`,'',
     `${nombre?`${nombre}, este`:'Este'} es tu link para revisar quién puede entrar:`,ligaCaseta(t),'',
     '1. Ábrelo en tu celular (guárdalo en tu pantalla de inicio).',
-    '2. Escribe la placa o el folio del gafete, o toca «Escanear QR del gafete».',
+    '2. Toca «Escanear QR del gafete» y apunta al QR del papá (o escribe la placa o el folio).',
+    '   No te olvides de revisar las placas: si no son las placas, cobra.',
     '3. Verde: puede entrar. Amarillo: que pase a la oficina. Rojo: cobra la entrada normal.','',
     'Es sólo para la caseta: no lo compartas.'].join('\n');
 }
@@ -535,10 +541,14 @@ async function verHistorial(id){
     .map(([k,v])=>`<div class="park-fact"><span>${esc(k)}</span><strong>${esc(String(v))}</strong></div>`).join('');
   const eventos=(d.events||[]).map(e=>{
     const quien=[ACTOR[e.actor_kind]||e.actor_kind,e.actor].filter(Boolean).join(' · ');
-    return `<div class="park-ev"><span class="park-ev-dot"></span><span><strong>${esc(EVENTO[e.event]||e.event)}</strong><span>${esc(fmtFecha(e.at))} · ${esc(quien)}${e.note?` · ${esc(e.note)}`:''}</span></span></div>`;
+    const cambio=e.payload?.nueva?` · ${e.payload.antes?`${e.payload.antes} → `:''}${e.payload.nueva}`:'';
+    return `<div class="park-ev"><span class="park-ev-dot"></span><span><strong>${esc(EVENTO[e.event]||e.event)}${esc(cambio)}</strong><span>${esc(fmtFecha(e.at))} · ${esc(quien)}${e.note?` · ${esc(e.note)}`:''}</span></span></div>`;
   }).join('');
   const terminal=['rejected','revoked','lost','expired'].includes(d.status);
   const bloq=bloqueado(d);
+  const vivo=['requested','approved','issued'].includes(d.status);
+  const cambioPend=pendiente(d)?`<div class="pk-cambio" role="status"><div><strong>La familia cambió a ${esc(d.pending_plate)}</strong><small>Se activa sola ${esc(horaCorta(d.pending_at))}${d.pending_vehicle?` · ${esc(d.pending_vehicle)}`:''}. Mientras, sigue valiendo ${esc(d.plate||'la anterior')}.</small></div>${puedeEscribir?`<div class="pk-row2"><button class="pk-primary ok" type="button" data-cambio-ya="${esc(id)}">Aplicar ya</button><button class="pk-ghost" type="button" data-cambio-no="${esc(id)}">Cancelar cambio</button></div>`:''}</div>`:'';
+  const editar=puedeEscribir&&vivo?`<form class="pk-editar" data-editar="${esc(id)}" autocomplete="off"><h3>Placa y auto</h3><div class="pk-editar-campos"><label><span>Placas</span><input name="plate" maxlength="15" required autocapitalize="characters" value="${esc(d.plate||'')}"></label><label><span>Vehículo</span><input name="vehicle" maxlength="60" placeholder="Mazda 3 gris" value="${esc(d.vehicle||'')}"></label></div><button class="pk-primary" type="submit" disabled>Guardar</button><small class="pk-hint" data-editar-msg>El cambio del club aplica al momento y queda en el historial.</small></form>`:'';
   const accion=puedeEscribir&&!bloq&&['requested','approved'].includes(d.status)?`<button class="pk-primary" type="button" data-drawer-cobrar="${esc(id)}">${d.status==='approved'&&(d.is_courtesy||saldo<=0)?'Entregar gafete':'Cobrar y entregar'}</button>`:'';
   const cierres=puedeEscribir&&d.status==='issued'?`<div class="pk-drawer-more"><button class="pk-ghost" type="button" data-lost="${esc(id)}">Se perdió</button><button class="pk-ghost danger" type="button" data-revoke="${esc(id)}">Cancelar gafete</button></div>`:'';
   const bloqueo=puedeEscribir&&['requested','approved','issued'].includes(d.status)
@@ -554,16 +564,34 @@ async function verHistorial(id){
       ?['wait','!',d.is_courtesy||(d.status==='approved'&&saldo<=0)?'Falta entregar el gafete':`Falta pagar ${money.format(d.status==='approved'?saldo:precio(d.pass_type))}`,'Todavía no puede entrar']
       :['no','✕','No puede entrar',`Gafete ${(ESTADO[d.status]||d.status).toLowerCase()}`];
   const fichaTanner=d.player_id?`<a class="pk-ghost pk-ficha-link" href="/v2/jugadores/?player=${encodeURIComponent(d.player_id)}">Ver ficha del Tanner <span aria-hidden="true">›</span></a>`:'';
-  $('parkDrawerBody').innerHTML=`<section class="pk-ficha">${placa(d.plate,true,d.pass_type)}<div class="pk-ficha-who"><strong>${esc(nombre)}</strong><small>${esc([d.category,d.guardian&&`Tutor: ${d.guardian}`,d.vehicle].filter(Boolean).join(' · ')||PORTADOR[d.holder_kind]||'')}</small></div><div class="pk-verdict ${veredictoFicha[0]}" role="status"><span class="pk-verdict-ico" aria-hidden="true">${veredictoFicha[1]}</span><div><strong>${esc(veredictoFicha[2])}</strong><small>${esc(veredictoFicha[3]||'')}</small></div></div>${fichaTanner}</section>${accion}${bloqueo}<section class="park-detail-section"><h3>Datos del gafete</h3><div class="park-facts">${datos}</div></section><section class="park-detail-section"><h3>Historial</h3><div class="park-log">${eventos||'<div class="tos-empty">Sin movimientos.</div>'}</div></section>${cierres}${eliminar}`;
+  $('parkDrawerBody').innerHTML=`<section class="pk-ficha">${placa(d.plate,true,d.pass_type)}<div class="pk-ficha-who"><strong>${esc(nombre)}</strong><small>${esc([d.category,d.guardian&&`Tutor: ${d.guardian}`,d.vehicle].filter(Boolean).join(' · ')||PORTADOR[d.holder_kind]||'')}</small></div><div class="pk-verdict ${veredictoFicha[0]}" role="status"><span class="pk-verdict-ico" aria-hidden="true">${veredictoFicha[1]}</span><div><strong>${esc(veredictoFicha[2])}</strong><small>${esc(veredictoFicha[3]||'')}</small></div></div>${fichaTanner}</section>${cambioPend}${accion}${editar}${bloqueo}<section class="park-detail-section"><h3>Datos del gafete</h3><div class="park-facts">${datos}</div></section><section class="park-detail-section"><h3>Historial</h3><div class="park-log">${eventos||'<div class="tos-empty">Sin movimientos.</div>'}</div></section>${cierres}${eliminar}`;
   const b=$('parkDrawerBody');
   b.querySelector('[data-drawer-cobrar]')?.addEventListener('click',()=>{const p=pases().find(x=>x.id===id);cerrarDrawer();if(p)abrirHoja({pase:p});});
   b.querySelector('[data-lost]')?.addEventListener('click',()=>cerrar(id,'lost','¿Qué reportó la familia?'));
   b.querySelector('[data-revoke]')?.addEventListener('click',()=>cerrar(id,'revoked','Motivo de la cancelación:'));
   b.querySelector('[data-delete-pass]')?.addEventListener('click',()=>eliminarRegistro(id,d));
   b.querySelector('[data-bloq]')?.addEventListener('click',()=>bloquear(id,d));
+  b.querySelector('[data-cambio-ya]')?.addEventListener('click',()=>cambioPendiente(id,true));
+  b.querySelector('[data-cambio-no]')?.addEventListener('click',()=>cambioPendiente(id,false));
+  const fe=b.querySelector('form[data-editar]');
+  if(fe){
+    const btn=fe.querySelector('button'),nota=fe.querySelector('[data-editar-msg]');
+    const cambio=()=>{btn.disabled=normPlaca(fe.elements.plate.value)===normPlaca(d.plate)&&fe.elements.vehicle.value.trim()===String(d.vehicle||'').trim();};
+    fe.elements.plate.addEventListener('input',()=>{fe.elements.plate.value=fe.elements.plate.value.toUpperCase();cambio();});
+    fe.elements.vehicle.addEventListener('input',cambio);
+    fe.addEventListener('submit',async e=>{e.preventDefault();btn.disabled=true;btn.textContent='Guardando…';
+      try{await rpc('v2_parking_editar',{organization_id:ctx.organization_id,pass_id:id,plate:fe.elements.plate.value,vehicle:fe.elements.vehicle.value||null});
+        await load();await verHistorial(id);
+        const n=$('parkDrawerBody').querySelector('[data-editar-msg]');if(n){n.textContent='Guardado. La caseta ya lo ve así.';n.classList.add('ok');}}
+      catch(error){btn.textContent='Guardar';btn.disabled=false;nota.textContent=amable(error);nota.classList.add('mal');}});
+  }
   b.querySelector('[data-desbloq]')?.addEventListener('click',()=>desbloquear(id,d));
 }
 
+async function cambioPendiente(id,aplicar){
+  try{await rpc('v2_parking_cambio_pendiente',{organization_id:ctx.organization_id,pass_id:id,aplicar});await load();verHistorial(id);}
+  catch(error){await tosAlert({kicker:'ESTACIONAMIENTO',title:'No se pudo',message:amable(error)});}
+}
 async function bloquear(id,d){
   const motivo=await tosPrompt({kicker:'ESTACIONAMIENTO',title:'¿Por qué se bloquea?',
     message:`${d.plate||'Este auto'} · ${nombreDe(d)}. En la caseta saldrá en rojo con este motivo, aunque el gafete esté pagado.`,

@@ -69,11 +69,15 @@ function resultado(v) {
   const extra = v.estado === 'puede_entrar'
     ? [v.vehiculo, v.folio && `Folio ${v.folio}`, v.vence && `vence ${fecha(v.vence)}`].filter(Boolean).join(' · ')
     : '';
-  const conPlaca = ['puede_entrar', 'falta_pagar', 'sin_gafete', 'bloqueado'].includes(v.estado) && !!v.placas;
+  const conPlaca = ['puede_entrar', 'falta_pagar', 'sin_gafete', 'bloqueado', 'placa_en_espera'].includes(v.estado) && !!v.placas;
+  // Pedido de Mich: con el QR (o el folio) el gafete puede venir de otro auto,
+  // por ejemplo una captura de pantalla. Aviso grande: si no son las placas, cobra.
+  const ojo = v.estado === 'puede_entrar' && ['qr', 'folio'].includes(v.por)
+    ? `<div class="cs-ojo" role="alert"><strong>No te olvides de revisar las placas</strong><span>Si no son estas placas, cobra la entrada.</span></div>` : '';
   $('csForm').hidden = true;
   $('csRes').hidden = false;
   $('csRes').dataset.tono = v.tono;
-  $('csRes').innerHTML = `<span class="cs-ico">${ICONO[v.tono]}</span><h2>${esc(v.titulo)}</h2>${conPlaca ? placaDibujo(v.placas, v.estado === 'puede_entrar' ? v.tipo : null) : ''}<p>${esc(v.texto)}</p>${extra ? `<small class="cs-extra">${esc(extra)}</small>` : ''}<button id="csOtra" class="cs-btn" type="button">Siguiente auto</button><div class="cs-timer" aria-hidden="true"><span></span></div>`;
+  $('csRes').innerHTML = `<span class="cs-ico">${ICONO[v.tono]}</span><h2>${esc(v.titulo)}</h2>${conPlaca ? placaDibujo(v.placas, v.estado === 'puede_entrar' ? v.tipo : null) : ''}${ojo}<p>${esc(v.texto)}</p>${extra ? `<small class="cs-extra">${esc(extra)}</small>` : ''}<button id="csOtra" class="cs-btn" type="button">Siguiente auto</button><div class="cs-timer" aria-hidden="true"><span></span></div>`;
   $('csOtra').addEventListener('click', siguiente);
   $('csOtra').focus();
   if (conPlaca || (v.estado === 'bloqueado' && v.folio)) {

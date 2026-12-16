@@ -354,9 +354,7 @@ body.pk-locked{overflow:hidden}
 @media (max-width:700px){.pk-filtros{width:auto}}
 @media (prefers-reduced-motion:reduce){.pk-thumb,.pk-fil,.pk-fil i{transition:none}}
 
-/* Caseta en vivo (16/12/2026, h131): la hoja para mandar el link. */
-.pk-vivo-dot{display:inline-block;width:9px;height:9px;margin-right:8px;border-radius:50%;background:var(--tos-ok);box-shadow:0 0 0 3px var(--tos-ok-suave);animation:pk-late 1.6s ease-in-out infinite;vertical-align:1px}
-@keyframes pk-late{50%{opacity:.35}}
+/* Link de la caseta (16/12/2026, h131): la hoja para mandar el link. */
 .pk-cs-pasos{display:grid;gap:1px;margin:0;padding:0;list-style:none;overflow:hidden;border-radius:16px;background:var(--tos-linea);border:1px solid var(--tos-linea)}
 .pk-cs-pasos li{display:flex;align-items:center;gap:12px;min-height:50px;padding:0 14px;background:var(--tos-tarjeta);font-size:15px;font-weight:600}
 .pk-cs-pasos b{display:grid;place-items:center;flex:0 0 26px;height:26px;border-radius:50%;background:var(--tos-boton);color:var(--tos-tarjeta);font-size:13px}
@@ -372,4 +370,3 @@ body.pk-locked{overflow:hidden}
 .pk-cs-peligro{display:flex;justify-content:space-between;gap:10px}
 .pk-cs-peligro .danger{color:var(--tos-peligro)}
 .pk-cs-respaldo{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--tos-linea);font-size:13.5px;color:var(--tos-texto-suave)}
-@media (prefers-reduced-motion:reduce){.pk-vivo-dot{animation:none}}

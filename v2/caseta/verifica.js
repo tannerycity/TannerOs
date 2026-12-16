@@ -1,4 +1,4 @@
-/* Caseta en vivo · qué decirle al de la entrada (16/12/2026, h131).
+/* Link de la caseta · qué decirle al de la entrada (16/12/2026, h131).
  * Sin DOM: entra la respuesta del servidor y sale qué enseñar. Se prueba con node.
  *
  * La usa quien cuida el estacionamiento, sin cuenta. Una placa a la vez; nunca

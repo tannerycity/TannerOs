@@ -1,4 +1,4 @@
-/* Caseta en vivo (16/12/2026, h131). Una pantalla, una pregunta: ¿esta placa
+/* Link de la caseta (16/12/2026, h131). Una pantalla, una pregunta: ¿esta placa
    entra? Estilo Apple, letra grande y el semáforo a pantalla. Sólo colores del
    sistema (tokens.css). */
 :root{--cs-marca:var(--tos-boton)}
@@ -11,9 +11,6 @@ body{margin:0;min-height:100dvh;background:var(--tos-fondo);color:var(--tos-text
 .cs-top small{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--tos-texto-suave)}
 .cs-top strong{font-size:20px;letter-spacing:-.01em;color:var(--tos-tinta);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cs-escudo{width:46px;height:46px;object-fit:contain;border-radius:12px;background:var(--tos-tarjeta);border:1px solid var(--tos-linea)}
-.cs-vivo{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:var(--tos-ok-suave);color:var(--tos-ok);font-size:12.5px;font-weight:800}
-.cs-vivo i{width:8px;height:8px;border-radius:50%;background:var(--tos-ok);animation:cs-late 1.6s ease-in-out infinite}
-@keyframes cs-late{50%{opacity:.25}}
 
 .cs-form{display:grid;gap:14px;padding:22px 18px;border-radius:28px;background:var(--tos-tarjeta);border:1px solid var(--tos-linea);box-shadow:0 18px 40px rgba(7,25,30,.08)}
 .cs-form label{font-size:17px;font-weight:700;text-align:center;color:var(--tos-tinta)}
@@ -62,4 +59,4 @@ body{margin:0;min-height:100dvh;background:var(--tos-fondo);color:var(--tos-text
 .cs-hist li small{font-size:13px;color:var(--tos-texto-suave);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cs-pie{margin:0;font-size:12.5px;line-height:1.45;text-align:center;color:var(--tos-texto-suave)}
 @keyframes cs-entra{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.cs-res,.cs-vivo i{animation:none}.cs-timer span{transition:none}}
+@media (prefers-reduced-motion:reduce){.cs-res{animation:none}.cs-timer span{transition:none}}

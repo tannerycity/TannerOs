@@ -195,7 +195,7 @@ function vistaPadron(){
   const vacio=state.busca.trim()
     ?`<div class="pk-calm"><span aria-hidden="true">?</span><strong>No encontré "${esc(state.busca.trim())}"</strong><small>Si la placa no está aquí, ese auto no tiene gafete.</small></div>`
     :`<div class="pk-calm"><span aria-hidden="true">✓</span><strong>Nada en esta lista</strong><small>Toca otra tarjeta de arriba para ver más.</small></div>`;
-  return `<div class="pk-padron-head"><div><h2>¿Quién puede entrar?</h2><small>Temporada ${esc(String(state.data?.season||''))} · ${n('issued')} ${n('issued')===1?'auto con gafete':'autos con gafete'}</small></div><div class="pk-padron-actions"><button id="pkCompartir" class="pk-go" type="button"><span class="pk-vivo-dot" aria-hidden="true"></span>Caseta en vivo</button><button id="parkPrintBtn" class="pk-ghost" type="button">Imprimir</button></div></div>
+  return `<div class="pk-padron-head"><div><h2>¿Quién puede entrar?</h2><small>Temporada ${esc(String(state.data?.season||''))} · ${n('issued')} ${n('issued')===1?'auto con gafete':'autos con gafete'}</small></div><div class="pk-padron-actions"><button id="pkCompartir" class="pk-go" type="button">Link de la caseta</button><button id="parkPrintBtn" class="pk-ghost" type="button">Imprimir</button></div></div>
 <div class="pk-sts" role="group" aria-label="Filtrar por estado">${tarjetas}</div>
 <label class="pk-search"><span class="tos-icon tos-icon-search" aria-hidden="true"></span><input id="pkPadronBusca" type="search" autocomplete="off" autocapitalize="characters" placeholder="Busca la placa o el nombre" value="${esc(state.busca)}" aria-label="Buscar en el padrón"></label>
 <div class="pk-filtros-wrap"><div class="pk-filtros" role="tablist" aria-label="Ver"><span class="pk-thumb" aria-hidden="true"></span>${extras}</div></div>
@@ -221,7 +221,7 @@ async function compartirCaseta(){
   window.open(`https://wa.me/?text=${encodeURIComponent(text)}`,'_blank','noopener');
 }
 
-// Caseta en vivo (16/12/2026, h131). Un link sin cuenta para el de la
+// Link de la caseta (16/12/2026, h131). Un link sin cuenta para el de la
 // entrada: escribe la placa y ve verde, amarillo o rojo, siempre al día. Aquí
 // se crea, se manda por WhatsApp, se cambia (el anterior deja de servir al
 // instante) o se apaga. La lista de texto queda como respaldo sin internet.
@@ -244,14 +244,14 @@ async function abrirCaseta(){
 }
 function pintaCaseta({cargando=false,link=null,error='',aviso=''}){
   const box=$('pkSheetBody');
-  const cabeza=`<header class="pk-sheet-head"><h2>Caseta en vivo</h2><button id="pkCerrar" class="pk-close" type="button" aria-label="Cerrar">✕</button></header>`;
+  const cabeza=`<header class="pk-sheet-head"><h2>Link de la caseta</h2><button id="pkCerrar" class="pk-close" type="button" aria-label="Cerrar">✕</button></header>`;
   const como=`<ol class="pk-cs-pasos"><li><b>1</b><span>Mandas el link al de la caseta</span></li><li><b>2</b><span>Escribe la placa del auto</span></li><li><b>3</b><span><i data-t="ok"></i><i data-t="wait"></i><i data-t="off"></i> Ve si entra, al momento</span></li></ol>`;
   let cuerpo='';
   if(cargando)cuerpo='<p class="pk-hint">Cargando…</p>';
   else if(link?.token){
     const consultas=Number(link.consultas_hoy||0);
     const vence=link.expires_on?new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short'}).format(new Date(`${link.expires_on}T12:00:00`)).replace('.',''):'';
-    cuerpo=`<div class="pk-cs-estado"><span class="pk-vivo-dot" aria-hidden="true"></span><div><strong>Link activo</strong><small>${consultas} ${consultas===1?'consulta':'consultas'} hoy${vence?` · vence ${esc(vence)}`:''}</small></div></div>
+    cuerpo=`<div class="pk-cs-estado"><div><strong>Link activo</strong><small>${consultas} ${consultas===1?'consulta':'consultas'} hoy${vence?` · vence ${esc(vence)}`:''}</small></div></div>
 <div class="pk-cs-liga"><span>${esc(ligaCaseta(link.token).replace(/^https?:\/\//,''))}</span></div>
 <button id="pkCsWa" class="pk-primary ok" type="button">Mandar por WhatsApp</button>
 <div class="pk-row2"><button id="pkCsCopiar" class="pk-ghost" type="button">${aviso==='copiado'?'¡Copiado!':'Copiar link'}</button><a class="pk-ghost pk-cs-abrir" href="${esc(ligaCaseta(link.token))}" target="_blank" rel="noopener">Probarlo</a></div>

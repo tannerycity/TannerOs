@@ -362,7 +362,7 @@ if (process.env.QA_CAPTURA) {
   await pg.evaluate(() => { window.__abierto = []; window.open = (u) => { window.__abierto.push(u); return null; };
     window.tosConfirm = async () => true; });
   await pg.click('[data-tab="padron"]');
-  revisa('el botón dice "Caseta en vivo"', /Caseta en vivo/.test(await pg.textContent('#pkCompartir')));
+  revisa('el botón dice "Link de la caseta"', /Link de la caseta/.test(await pg.textContent('#pkCompartir')));
   await pg.click('#pkCompartir'); await pg.waitForTimeout(200);
   revisa('sin link, explica y ofrece crearlo', /no necesita usuario/.test(await pg.textContent('#pkSheetBody')) && await pg.isVisible('#pkCsCrear'));
   await pg.click('#pkCsCrear'); await pg.waitForTimeout(200);

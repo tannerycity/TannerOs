@@ -1,7 +1,7 @@
 import { createClient } from '/v2/supabase-client.js';
 import { codigoDeLiga, limpiaPlaca, vistaDeCaseta } from '/v2/caseta/verifica.js';
 
-/* Caseta en vivo (16/12/2026, h131). Pedido de Mich: que el de la caseta, sin
+/* Link de la caseta (16/12/2026, h131). Pedido de Mich: que el de la caseta, sin
  * saber de tecnología, vea si un auto puede entrar, siempre al día.
  *
  * Sin cuenta: la llave va después de # y nunca viaja en la URL que ve un

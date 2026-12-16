@@ -70,7 +70,8 @@ const rpcs = pg => pg.evaluate(() => window.__rpc);
 
 {
   const { pg, errs } = await abre(`#${LLAVE}`);
-  revisa('abre con el nombre del club y "En vivo"', (await pg.textContent('#csClub')) === 'Tannery City FC' && await pg.isVisible('.cs-vivo'));
+  revisa('abre con el nombre del club', (await pg.textContent('#csClub')) === 'Tannery City FC');
+  revisa('sin indicador "En vivo" (REGLAS_UI §2)', !/en vivo/i.test(await pg.textContent('body')) && !(await pg.$('.cs-vivo')));
   revisa('el teclado va directo a la placa', await pg.evaluate(() => document.activeElement?.id) === 'csPlaca');
   revisa('sin placa el botón no deja revisar', await pg.isDisabled('#csBtn'));
   const primera = (await rpcs(pg))[0] || {};

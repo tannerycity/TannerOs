@@ -40,3 +40,16 @@ No hacer:
 
 `scripts/qa-static.mjs` revisa que la regla siga en `polish.css` y que las ventanas del
 Calendario usen `ventana-cabeza` y `ventana-cerrar`.
+
+## 2. Cero indicadores "En vivo" o de estado tipo sistema (16/12/2026)
+
+> "Todo lo que hicieras en mi app no venía con el iconito de la derecha en vivo.
+> Así como si apareciera un sistema… 0 iconitos de en vivo."
+
+| # | Regla | Cómo se cumple |
+|---|---|---|
+| 1 | **Nada de "● En vivo"** ni puntitos que laten para decir que algo está conectado | Si los datos están al día, no se anuncia: simplemente lo están |
+| 2 | **Nada de "● Todo en orden" / "● 1 por entregar"** arriba a la derecha | `v2/shell.css` esconde `.tos-health` en todas las pantallas. Lo pendiente se dice dentro de la pantalla, en palabras (p. ej. la pestaña "Pendientes 1") |
+| 3 | **Única excepción: Tanner LIVE**, donde "EN VIVO" dice que de verdad hay transmisión de video | `v2/live/`, `v2/ver/`, el portal de familias y la puerta de Inicio |
+
+La barrera `scripts/barreras/sin-indicador-en-vivo.mjs` falla si vuelve a colarse.

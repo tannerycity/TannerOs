@@ -60,3 +60,11 @@ body{margin:0;min-height:100dvh;background:var(--tos-fondo);color:var(--tos-text
 .cs-pie{margin:0;font-size:12.5px;line-height:1.45;text-align:center;color:var(--tos-texto-suave)}
 @keyframes cs-entra{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.cs-res{animation:none}.cs-timer span{transition:none}}
+/* Caseta v2 (h132): botón del QR y visor de cámara */
+.cs-btn-2{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;background:var(--tos-relleno);color:var(--tos-tinta);font-size:17px}
+.cs-btn-2 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cs-cam{display:grid;gap:14px;padding:16px;border-radius:28px;background:var(--tos-tinta);color:var(--tos-tarjeta);text-align:center}
+.cs-cam p{margin:0;font-size:17px;font-weight:700}
+.cs-visor{position:relative;aspect-ratio:1;border-radius:20px;overflow:hidden;background:var(--tos-tinta)}
+.cs-visor video{width:100%;height:100%;object-fit:cover;display:block}
+.cs-mira{position:absolute;inset:18%;border:3px solid var(--tos-tarjeta);border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}

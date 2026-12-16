@@ -52,15 +52,27 @@ const shell = `
   export const $ = id => document.getElementById(id);
   export async function rpc(name, params={}){
     window.__rpc.push({name, params});
+    // Caseta v2: window.__bloq = { id, motivo } simula un gafete bloqueado.
+    const conBloqueo = p => window.__bloq && window.__bloq.id === p.id ? { ...p, blocked_at:'2026-12-16T10:00:00Z', blocked_reason:window.__bloq.motivo, blocked_by:'Zul' } : p;
     if(name==='v2_parking_passes') return { season:2026, price:200, prices:{tanner:200,vip:200},
-      summary:{requested:1,approved:0,issued:1,cortesias:0,cortesia_valor:0,por_cobrar:0}, passes:${JSON.stringify(PASES)} };
+      summary:{requested:1,approved:0,issued:1,cortesias:0,cortesia_valor:0,por_cobrar:0}, passes:${JSON.stringify(PASES)}.map(conBloqueo) };
+    if(name==='v2_parking_bloquear'){ window.__bloq = { id:params.pass_id, motivo:params.motivo }; return null; }
+    if(name==='v2_parking_desbloquear'){ window.__bloq = null; return null; }
     if(name==='v2_players') return [{id:'p1',first_name:'Matías',last_name:'Campos Rizo',category:'T10'},
                                     {id:'p7',first_name:'Gisele',last_name:'Sanchez Velazquez',category:'Mini Baby Tanner'}];
-    if(name==='v2_caseta_link') return window.__caseta || null;
-    if(name==='v2_caseta_link_nuevo'){ window.__casetas = (window.__casetas||0) + 1;
-      return (window.__caseta = { token:'LlaveCaseta' + window.__casetas + 'xxxxxxxxxx', expires_on:'2026-12-31', consultas_hoy:0 }); }
-    if(name==='v2_caseta_link_apagar') return (window.__caseta = null);
-    if(name==='v2_parking_pass_detail') return { ...${JSON.stringify(PASES)}.find(p => p.id === params.pass_id), events:[] };
+    // Caseta v2: un link por persona.
+    window.__links = window.__links || []; window.__n = window.__n || 0;
+    const estado = () => ({ links: window.__links.slice(), consultas: window.__links.length
+      ? [{ at:new Date().toISOString(), placa:'GTO123A', resultado:'puede_entrar', quien:window.__links[0].nombre }] : [] });
+    if(name==='v2_caseta_links') return estado();
+    if(name==='v2_caseta_link_crear'){ window.__n++;
+      window.__links.push({ id:'k' + window.__n, nombre:params.nombre, token:'LlaveCaseta' + window.__n + 'xxxxxxxxxx', expires_on:'2026-12-31', consultas_hoy:window.__n === 1 ? 3 : 0 });
+      return estado(); }
+    if(name==='v2_caseta_link_renovar'){ window.__n++;
+      window.__links = window.__links.map(l => l.id === params.link_id ? { ...l, id:'k' + window.__n, token:'LlaveCaseta' + window.__n + 'xxxxxxxxxx', consultas_hoy:0 } : l);
+      return estado(); }
+    if(name==='v2_caseta_link_quitar'){ window.__links = window.__links.filter(l => l.id !== params.link_id); return estado(); }
+    if(name==='v2_parking_pass_detail') return { ...conBloqueo(${JSON.stringify(PASES)}.find(p => p.id === params.pass_id)), events:[] };
     if(name==='v2_parking_express') return { ok:true, pass_id:'nuevo', folio:'TC007', courtesy:!!params.courtesy,
       paid: params.courtesy ? 0 : 200, method: params.courtesy ? null : params.method };
     return null;
@@ -356,7 +368,7 @@ if (process.env.QA_CAPTURA) {
   await pg.close();
 }
 
-/* ===== CASETA EN VIVO: CREAR, MANDAR, CAMBIAR Y APAGAR EL LINK (16/12/2026) ===== */
+/* ===== CASETA v2: UN LINK POR PERSONA (h132, 16/12/2026) ===== */
 {
   const { pg, errs } = await abre();
   await pg.evaluate(() => { window.__abierto = []; window.open = (u) => { window.__abierto.push(u); return null; };
@@ -364,23 +376,67 @@ if (process.env.QA_CAPTURA) {
   await pg.click('[data-tab="padron"]');
   revisa('el botón dice "Link de la caseta"', /Link de la caseta/.test(await pg.textContent('#pkCompartir')));
   await pg.click('#pkCompartir'); await pg.waitForTimeout(200);
-  revisa('sin link, explica y ofrece crearlo', /no necesita usuario/.test(await pg.textContent('#pkSheetBody')) && await pg.isVisible('#pkCsCrear'));
-  await pg.click('#pkCsCrear'); await pg.waitForTimeout(200);
+  revisa('sin links, explica y pide el nombre de quien está en la caseta', /no necesita usuario/.test(await pg.textContent('#pkSheetBody')) && await pg.isVisible('#pkCsNombre'));
+  await pg.click('#pkCsCrear'); await pg.waitForTimeout(150);
+  revisa('sin nombre no crea nada', (await llamada(pg, 'v2_caseta_link_crear')).length === 0);
+  await pg.fill('#pkCsNombre', 'Don Juan'); await pg.click('#pkCsCrear'); await pg.waitForTimeout(200);
+  await pg.fill('#pkCsNombre', 'Lupita turno tarde'); await pg.click('#pkCsCrear'); await pg.waitForTimeout(200);
+  const personas = await pg.$$eval('.pk-cs-persona strong', l => l.map(e => e.textContent));
+  revisa('dos personas, cada una con su link', personas.join('|') === 'Don Juan|Lupita turno tarde', personas.join('|'));
   const hoja = (await pg.textContent('#pkSheetBody')).replace(/\s+/g, ' ');
-  revisa('creado: dice que está activo y enseña el link', /Link activo/.test(hoja) && /\/caseta\/#LlaveCaseta1/.test(hoja), hoja);
-  if (process.env.QA_CAPTURA) await pg.screenshot({ path: process.env.QA_CAPTURA.replace('.png','-caseta-hoja.png') });
-  await pg.click('#pkCsWa'); await pg.waitForTimeout(100);
+  revisa('cuenta revisiones de hoy por persona', /3 revisiones hoy/.test(hoja) && /0 revisiones hoy/.test(hoja), hoja);
+  revisa('dice quién revisó cada auto', /Revisado hace poco/.test(hoja) && /GTO123A/.test(hoja) && /Entra · Don Juan/.test(hoja), hoja);
+  if (process.env.QA_CAPTURA) await pg.screenshot({ path: process.env.QA_CAPTURA.replace('.png','-caseta-hoja.png'), fullPage:true });
+  await pg.click('.pk-cs-persona:nth-child(2) [data-wa]'); await pg.waitForTimeout(100);
   const wa = decodeURIComponent((await pg.evaluate(() => window.__abierto[0])) || '');
-  revisa('WhatsApp lleva el link y cómo usarlo', /^https:\/\/wa\.me\/\?text=/.test(wa) && /\/caseta\/#LlaveCaseta1/.test(wa) && /Verde: puede entrar/.test(wa) && /no lo compartas/.test(wa), wa);
-  revisa('"Probarlo" abre el link de la caseta', /\/caseta\/#LlaveCaseta1/.test(await pg.getAttribute('.pk-cs-abrir', 'href')));
-  await pg.click('#pkCsCambiar'); await pg.waitForTimeout(200);
-  revisa('"Cambiar link" da uno nuevo', /#LlaveCaseta2/.test(await pg.textContent('.pk-cs-liga')));
-  await pg.click('#pkCsApagar'); await pg.waitForTimeout(200);
-  revisa('"Apagar link" lo quita y ofrece crear otro', await pg.isVisible('#pkCsCrear'));
+  revisa('WhatsApp lleva SU link, su nombre y cómo usarlo', /^https:\/\/wa\.me\/\?text=/.test(wa) && /\/caseta\/#LlaveCaseta2/.test(wa) && /Lupita turno tarde, este es tu link/.test(wa) && /folio/.test(wa) && /Escanear QR/.test(wa) && /no lo compartas/.test(wa), wa);
+  revisa('"Probar" abre el link de esa persona', /\/caseta\/#LlaveCaseta1/.test(await pg.getAttribute('.pk-cs-persona:nth-child(1) a', 'href')));
+  await pg.click('.pk-cs-persona:nth-child(1) [data-renovar]'); await pg.waitForTimeout(200);
+  revisa('"Cambiar su link" sólo cambia el de esa persona', /#LlaveCaseta3/.test(await pg.getAttribute('.pk-cs-persona:nth-child(1) a', 'href'))
+    && /#LlaveCaseta2/.test(await pg.getAttribute('.pk-cs-persona:nth-child(2) a', 'href')));
+  await pg.click('.pk-cs-persona:nth-child(1) [data-quitar]'); await pg.waitForTimeout(200);
+  const quedan = await pg.$$eval('.pk-cs-persona strong', l => l.map(e => e.textContent));
+  revisa('"Quitar" apaga a uno y los demás siguen', quedan.join('|') === 'Lupita turno tarde', quedan.join('|'));
   revisa('la lista de texto sigue como respaldo', await pg.isVisible('#pkListaTexto'));
-  const nombres = (await llamada(pg, 'v2_caseta_link_nuevo')).length;
-  revisa('crear y cambiar fueron 2 llamadas al servidor', nombres === 2, String(nombres));
-  revisa('sin errores de consola (caseta en vivo)', errs.length === 0, errs.join(' | '));
+  revisa('sin indicador "En vivo" en la hoja', !/en vivo/i.test(await pg.textContent('#pkSheetBody')));
+  const ancho = await pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  revisa('la hoja no da scroll horizontal en teléfono', ancho <= 0, `sobran ${ancho}px`);
+  revisa('sin errores de consola (caseta v2)', errs.length === 0, errs.join(' | '));
+  await pg.close();
+}
+
+/* ===== BLOQUEADO: MULTA O VETO (h132) ===== */
+{
+  const { pg, errs } = await abre();
+  await pg.evaluate(() => { window.tosPrompt = async () => 'Multa por doble fila'; window.tosConfirm = async () => true; window.tosAlert = async () => true; });
+  await pg.click('[data-tab="padron"]');
+  await pg.click('.pk-card [data-detail="g1"]'); await pg.waitForTimeout(250);
+  revisa('la ficha ofrece "Bloquear (multa o veto)"', await pg.isVisible('[data-bloq]'));
+  await pg.click('[data-bloq]'); await pg.waitForTimeout(300);
+  const b = await llamada(pg, 'v2_parking_bloquear');
+  revisa('bloquear manda el motivo', b.length === 1 && b[0].pass_id === 'g1' && b[0].motivo === 'Multa por doble fila', JSON.stringify(b));
+  const ficha = (await pg.textContent('#parkDrawerBody')).replace(/\s+/g, ' ');
+  revisa('la ficha dice "Bloqueado: no puede entrar" con el motivo y quién', /Bloqueado: no puede entrar/.test(ficha) && /Multa por doble fila/.test(ficha) && /por Zul/.test(ficha), ficha);
+  revisa('la ficha ofrece quitar el bloqueo', await pg.isVisible('[data-desbloq]'));
+  if (process.env.QA_CAPTURA) await pg.screenshot({ path: process.env.QA_CAPTURA.replace('.png','-bloqueado.png') });
+  await pg.click('#parkClose'); await pg.waitForTimeout(150);
+  const tarjeta = (await pg.textContent('.pk-card:has([data-detail="g1"])')).replace(/\s+/g, ' ');
+  revisa('en el padrón sale "Bloqueado" en rojo', /Bloqueado/.test(tarjeta) && await pg.getAttribute('.pk-card:has([data-detail="g1"])', 'data-tone') === 'off', tarjeta);
+  const grupoRojo = await pg.$$eval('.pk-group', gs => gs.map(g => g.dataset.tone));
+  revisa('en Activos, los bloqueados van al grupo rojo "Sin acceso"', grupoRojo.includes('off'), grupoRojo.join(','));
+  const verdes = await pg.$eval('.pk-st[data-f="issued"] b', e => e.textContent);
+  revisa('ya no cuenta como "Pueden entrar"', verdes === '1', verdes);
+  await pg.evaluate(() => { window.__wa = []; window.open = u => { window.__wa.push(decodeURIComponent(u)); return null; };
+    try { Object.defineProperty(navigator, 'share', { value:undefined, configurable:true }); } catch (e) {} });
+  await pg.click('#pkCompartir'); await pg.waitForTimeout(150); await pg.click('#pkListaTexto'); await pg.waitForTimeout(150);
+  const lista = await pg.evaluate(() => (window.__wa || [])[0] || '');
+  revisa('la lista de texto los pone en "NO PUEDEN ENTRAR"', /NO PUEDEN ENTRAR \(1\)/.test(lista) && !/PUEDEN ENTRAR \(2\)/.test(lista), lista.slice(0, 400));
+  await pg.evaluate(() => { document.querySelector('#pkCerrar')?.click(); });
+  await pg.waitForTimeout(100);
+  await pg.click('.pk-card [data-detail="g1"]'); await pg.waitForTimeout(250);
+  await pg.click('[data-desbloq]'); await pg.waitForTimeout(300);
+  revisa('quitar el bloqueo regresa a "Puede entrar"', (await llamada(pg, 'v2_parking_desbloquear')).length === 1 && /Puede entrar/.test(await pg.textContent('#parkDrawerBody')));
+  revisa('sin errores de consola (bloqueado)', errs.length === 0, errs.join(' | '));
   await pg.close();
 }
 

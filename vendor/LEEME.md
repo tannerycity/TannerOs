@@ -18,6 +18,7 @@ actualizarlo, se vuelve a copiar la versión nueva.
 | `jspdf.mjs` | jspdf 2.5.2 | MIT · © James Hall y colaboradores | https://www.npmjs.com/package/jspdf | Recibos, estados de cuenta y el PDF del proveedor |
 | `libphonenumber-js.mjs` | libphonenumber-js 1.11.20 (`/max`) | MIT · © Nikolay Kuchumov | https://www.npmjs.com/package/libphonenumber-js | Validar y dar formato a los teléfonos de los formularios |
 | `xlsx.mjs` | xlsx (SheetJS CE) 0.18.5 | Apache-2.0 · © SheetJS LLC | https://www.npmjs.com/package/xlsx | Leer el Excel al importar jugadores |
+| `jsqr.mjs` | jsqr 1.4.0 | Apache-2.0 · © Cosmo Wolfe | https://www.npmjs.com/package/jsqr | Leer con la cámara el QR del gafete en la caseta (h132). Generado con `export { default as jsQR } from 'jsqr'` y la misma línea de esbuild, con la licencia en la cabecera |
 
 ## Por qué estas cuatro ya no se piden a un CDN (11/11/2026)
 

@@ -1,12 +1,16 @@
 import { createClient } from '/v2/supabase-client.js';
-import { codigoDeLiga, limpiaPlaca, vistaDeCaseta } from '/v2/caseta/verifica.js';
+import { codigoDeLiga, limpiaPlaca, vistaDeCaseta, sePuedeRevisar, gafeteDeQR } from '/v2/caseta/verifica.js';
 
 /* Link de la caseta (16/12/2026, h131). Pedido de Mich: que el de la caseta, sin
  * saber de tecnología, vea si un auto puede entrar, siempre al día.
  *
  * Sin cuenta: la llave va después de # y nunca viaja en la URL que ve un
  * servidor. Escribe la placa → un color en grande → «Siguiente auto». La
- * respuesta se limpia sola a los 15 segundos para el que sigue. */
+ * respuesta se limpia sola a los 15 segundos para el que sigue.
+ *
+ * Caseta v2 (h132): placa o folio en el mismo campo, «Escanear QR del gafete»
+ * con la cámara (jsQR, copia propia en /vendor) y «No puede entrar» si el club
+ * bloqueó el gafete (multa, veto), con el motivo. */
 const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
   { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 const $ = (id) => document.getElementById(id);
@@ -23,7 +27,7 @@ const ICONO = {
 const ESPERA = 15;
 const token = codigoDeLiga(location.hash);
 const historial = [];
-let reloj = null, enviando = false;
+let reloj = null, enviando = false, camara = null, buscando = 0;
 
 function escudoDe(marca) {
   const ruta = marca?.assets?.mark;
@@ -53,7 +57,7 @@ function pintaHistorial() {
 }
 
 function siguiente() {
-  clearInterval(reloj);
+  clearInterval(reloj); apagaCamara();
   $('csRes').hidden = true; $('csRes').innerHTML = '';
   $('csForm').hidden = false;
   $('csPlaca').value = ''; boton();
@@ -65,15 +69,15 @@ function resultado(v) {
   const extra = v.estado === 'puede_entrar'
     ? [v.vehiculo, v.folio && `Folio ${v.folio}`, v.vence && `vence ${fecha(v.vence)}`].filter(Boolean).join(' · ')
     : '';
-  const conPlaca = ['puede_entrar', 'falta_pagar', 'sin_gafete'].includes(v.estado);
+  const conPlaca = ['puede_entrar', 'falta_pagar', 'sin_gafete', 'bloqueado'].includes(v.estado) && !!v.placas;
   $('csForm').hidden = true;
   $('csRes').hidden = false;
   $('csRes').dataset.tono = v.tono;
   $('csRes').innerHTML = `<span class="cs-ico">${ICONO[v.tono]}</span><h2>${esc(v.titulo)}</h2>${conPlaca ? placaDibujo(v.placas, v.estado === 'puede_entrar' ? v.tipo : null) : ''}<p>${esc(v.texto)}</p>${extra ? `<small class="cs-extra">${esc(extra)}</small>` : ''}<button id="csOtra" class="cs-btn" type="button">Siguiente auto</button><div class="cs-timer" aria-hidden="true"><span></span></div>`;
   $('csOtra').addEventListener('click', siguiente);
   $('csOtra').focus();
-  if (conPlaca) {
-    historial.unshift({ placa: v.placas, tono: v.tono, titulo: v.titulo, hora: hora() });
+  if (conPlaca || (v.estado === 'bloqueado' && v.folio)) {
+    historial.unshift({ placa: v.placas || v.folio, tono: v.tono, titulo: v.titulo, hora: hora() });
     historial.splice(5);
     pintaHistorial();
   }
@@ -87,17 +91,14 @@ function resultado(v) {
 
 function boton() {
   const p = limpiaPlaca($('csPlaca').value);
-  $('csBtn').disabled = p.replace(/-/g, '').length < 4 || enviando;
-  $('csBtn').textContent = enviando ? 'Revisando…' : 'Revisar placa';
+  $('csBtn').disabled = !sePuedeRevisar(p) || enviando;
+  $('csBtn').textContent = enviando ? 'Revisando…' : 'Revisar';
 }
 
-async function revisa(e) {
-  e?.preventDefault();
-  const placa = limpiaPlaca($('csPlaca').value);
-  if (placa.replace(/-/g, '').length < 4 || enviando) return;
+async function consulta(rpc, args) {
   enviando = true; boton();
   try {
-    const { data, error } = await supabase.rpc('v2_public_caseta', { token, placa });
+    const { data, error } = await supabase.rpc(rpc, { token, ...args });
     if (error) throw error;
     const v = vistaDeCaseta(data);
     if (v.estado === 'link_no_valido') { cerrado(v); return; }
@@ -107,6 +108,67 @@ async function revisa(e) {
   } finally { enviando = false; boton(); }
 }
 
+// El QR del gafete del papá, con la cámara de atrás.
+function apagaCamara() {
+  cancelAnimationFrame(buscando); buscando = 0;
+  camara?.getTracks().forEach((t) => t.stop()); camara = null;
+  $('csVideo').srcObject = null;
+  $('csCam').hidden = true;
+}
+function cierraCamara() { apagaCamara(); $('csForm').hidden = false; }
+
+async function escanea() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    resultado({ estado: 'error', tono: 'neutro', titulo: 'Sin cámara', texto: 'Este celular no deja usar la cámara aquí. Escribe la placa o el folio.' });
+    return;
+  }
+  clearInterval(reloj);
+  $('csRes').hidden = true; $('csForm').hidden = true; $('csCam').hidden = false;
+  $('csCamTxt').textContent = 'Apunta al QR del gafete';
+  try {
+    const [{ jsQR }, stream] = await Promise.all([
+      import('/vendor/jsqr.mjs'),
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }),
+    ]);
+    if ($('csCam').hidden) { stream.getTracks().forEach((t) => t.stop()); return; }
+    camara = stream;
+    const video = $('csVideo');
+    video.srcObject = stream;
+    await video.play();
+    const lienzo = document.createElement('canvas');
+    const ctx = lienzo.getContext('2d', { willReadFrequently: true });
+    let ultimo = 0;
+    const mira = (t) => {
+      if (!camara) return;
+      buscando = requestAnimationFrame(mira);
+      if (t - ultimo < 180 || video.readyState < 2) return;
+      ultimo = t;
+      const lado = Math.min(video.videoWidth, video.videoHeight, 720);
+      if (!lado) return;
+      lienzo.width = lado; lienzo.height = lado;
+      ctx.drawImage(video, (video.videoWidth - lado) / 2, (video.videoHeight - lado) / 2, lado, lado, 0, 0, lado, lado);
+      const qr = jsQR(ctx.getImageData(0, 0, lado, lado).data, lado, lado, { inversionAttempts: 'dontInvert' });
+      if (!qr?.data) return;
+      const gafete = gafeteDeQR(qr.data);
+      apagaCamara();
+      if (navigator.vibrate) navigator.vibrate(60);
+      if (!gafete) { resultado(vistaDeCaseta({ estado: 'qr_no_valido' })); return; }
+      consulta('v2_public_caseta_qr', { gafete });
+    };
+    buscando = requestAnimationFrame(mira);
+  } catch (_) {
+    apagaCamara();
+    resultado({ estado: 'error', tono: 'neutro', titulo: 'Sin cámara', texto: 'Para escanear, permite usar la cámara. También puedes escribir la placa o el folio.' });
+  }
+}
+
+async function revisa(e) {
+  e?.preventDefault();
+  const placa = limpiaPlaca($('csPlaca').value);
+  if (!sePuedeRevisar(placa) || enviando) return;
+  await consulta('v2_public_caseta', { placa });
+}
+
 (async () => {
   $('csPlaca').addEventListener('input', () => {
     const limpio = limpiaPlaca($('csPlaca').value);
@@ -114,6 +176,9 @@ async function revisa(e) {
     boton();
   });
   $('csForm').addEventListener('submit', revisa);
+  $('csQR').addEventListener('click', escanea);
+  $('csCamCerrar').addEventListener('click', cierraCamara);
+  addEventListener('pagehide', apagaCamara);
   boton();
   if (!token) { cerrado(vistaDeCaseta({ estado: 'link_no_valido' })); return; }
   try {

@@ -9,6 +9,7 @@ export const ESTADOS = {
   puede_entrar: { tono: 'bien', titulo: 'Puede entrar', texto: 'Tiene gafete vigente: no paga estacionamiento.' },
   falta_pagar: { tono: 'aviso', titulo: 'Todavía no', texto: 'Pidió gafete pero no lo ha pagado. Que pase a la oficina o cobra la entrada normal.' },
   sin_gafete: { tono: 'mal', titulo: 'No tiene gafete', texto: 'Esta placa no está en la lista. Cobra la entrada normal.' },
+  placa_en_espera: { tono: 'aviso', titulo: 'Todavía no', texto: 'Es una placa nueva que todavía no se activa. Cobra la entrada o que espere.' },
   bloqueado: { tono: 'mal', titulo: 'No puede entrar', texto: 'El club bloqueó este gafete. Que pase a la oficina.' },
   qr_no_valido: { tono: 'mal', titulo: 'QR no válido', texto: 'Ese QR no es un gafete del club. Revisa la placa o el folio.' },
   placa_corta: { tono: 'neutro', titulo: 'Falta la placa', texto: 'Escribe la placa completa o el número de folio.' },
@@ -40,9 +41,16 @@ export function gafeteDeQR(texto) {
 export function vistaDeCaseta(r = {}) {
   const estado = ESTADOS[r?.estado] ? r.estado : 'link_no_valido';
   const base = { estado, ...ESTADOS[estado], club: String(r?.club || '').trim() || null, por: ['placa', 'folio', 'qr'].includes(r?.por) ? r.por : null };
-  if (!['puede_entrar', 'falta_pagar', 'sin_gafete', 'bloqueado'].includes(estado)) return base;
+  if (!['puede_entrar', 'falta_pagar', 'sin_gafete', 'bloqueado', 'placa_en_espera'].includes(estado)) return base;
   const placas = String(r.placas || '').trim().toUpperCase() || null;
   if (estado === 'sin_gafete' && base.por === 'folio') return { ...base, placas, texto: 'Ese folio no está en la lista. Revisa el número o cobra la entrada normal.' };
+  // h133: la familia cambió de placa hace menos de 2 horas (regla anti-truco).
+  if (estado === 'placa_en_espera') {
+    const d = new Date(String(r.activa || ''));
+    if (Number.isNaN(d.getTime())) return { ...base, placas };
+    const hora = new Intl.DateTimeFormat('es-MX', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Mexico_City' }).format(d);
+    return { ...base, placas, activa: d.toISOString(), texto: `Es una placa nueva: se activa a las ${hora.replace(/\.$/, '')}. Antes de esa hora, cobra la entrada.` };
+  }
   if (estado === 'bloqueado') {
     const motivo = String(r.motivo || '').trim().slice(0, 120);
     return { ...base, placas, folio: String(r.folio || '').trim() || null, texto: motivo ? `Motivo: ${motivo}. Que pase a la oficina.` : base.texto };

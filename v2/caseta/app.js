@@ -69,7 +69,7 @@ function resultado(v) {
   const extra = v.estado === 'puede_entrar'
     ? [v.vehiculo, v.folio && `Folio ${v.folio}`, v.vence && `vence ${fecha(v.vence)}`].filter(Boolean).join(' · ')
     : '';
-  const conPlaca = ['puede_entrar', 'falta_pagar', 'sin_gafete', 'bloqueado'].includes(v.estado) && !!v.placas;
+  const conPlaca = ['puede_entrar', 'falta_pagar', 'sin_gafete', 'bloqueado', 'placa_en_espera'].includes(v.estado) && !!v.placas;
   // Pedido de Mich: con el QR (o el folio) el gafete puede venir de otro auto,
   // por ejemplo una captura de pantalla. Aviso grande: si no son las placas, cobra.
   const ojo = v.estado === 'puede_entrar' && ['qr', 'folio'].includes(v.por)

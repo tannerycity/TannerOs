@@ -398,3 +398,19 @@ body.pk-locked{overflow:hidden}
 @media (max-width:420px){.pk-cs-alta div{grid-template-columns:1fr}}
 .pk-bloq,.pk-desbloq{width:100%;min-height:48px;margin-top:10px}
 .pk-bloq{color:var(--tos-peligro)}
+/* h133 · editar placa y auto, y el cambio que pidió la familia */
+.pk-editar{display:grid;gap:10px;margin-top:12px;padding:14px;border-radius:16px;background:var(--tos-tarjeta);border:1px solid var(--tos-linea)}
+.pk-editar h3{margin:0;font-size:15px;color:var(--tos-tinta)}
+.pk-editar-campos{display:grid;grid-template-columns:1fr 1.3fr;gap:8px}
+.pk-editar label{display:grid;gap:4px}
+.pk-editar label span{font-size:12px;font-weight:700;color:var(--tos-texto-suave)}
+.pk-editar input{min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--tos-linea-fuerte);background:var(--tos-tarjeta);font:inherit;font-size:16px;color:var(--tos-tinta)}
+.pk-editar input[name="plate"]{font-family:var(--tos-font-mono);font-weight:700;letter-spacing:.06em}
+.pk-editar .pk-primary{min-height:48px}
+.pk-editar .pk-primary:disabled{opacity:.4}
+.pk-editar small.ok{color:var(--tos-ok);font-weight:700}
+.pk-editar small.mal{color:var(--tos-peligro);font-weight:700}
+.pk-cambio{display:grid;gap:10px;margin-top:12px;padding:14px;border-radius:16px;background:var(--tos-aviso-suave);border:1px solid var(--tos-aviso)}
+.pk-cambio strong{display:block;font-size:16px;color:var(--tos-aviso)}
+.pk-cambio small{display:block;font-size:13.5px;color:var(--tos-tinta)}
+@media (max-width:420px){.pk-editar-campos{grid-template-columns:1fr}}

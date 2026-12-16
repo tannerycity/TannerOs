@@ -47,6 +47,8 @@ revisa('el QR del gafete da su llave', gafeteDeQR(`https://app.tannerycity.com/g
 revisa('un QR de otra cosa no se manda', gafeteDeQR('https://otro-sitio.com/promo') === '' && gafeteDeQR('hola') === '' && gafeteDeQR('https://x.com/gafete/#<b>xxxxxxxxxxxxxxxx') === '');
 const vb = vistaDeCaseta({ estado:'bloqueado', placas:'gto-1', folio:'TC001', motivo:'Multa por doble fila', nombre:'Matías' });
 revisa('bloqueado: rojo, "No puede entrar" y el motivo, sin nombres', vb.tono === 'mal' && vb.titulo === 'No puede entrar' && /Multa por doble fila/.test(vb.texto) && !('nombre' in vb), JSON.stringify(vb));
+const ve = vistaDeCaseta({ estado:'placa_en_espera', placas:'NUE-777-Z', activa:'2026-12-16T23:40:00Z' });
+revisa('placa nueva en espera: amarillo con la hora en que se activa', ve.tono === 'aviso' && /se activa a las/.test(ve.texto) && /cobra la entrada/.test(ve.texto) && !/\.\./.test(ve.texto), ve.texto);
 revisa('QR que no es del club: rojo', vistaDeCaseta({ estado:'qr_no_valido' }).tono === 'mal');
 revisa('amarillo no trae folio ni vehículo', !('folio' in vistaDeCaseta({ estado:'falta_pagar', placas:'X', folio:'TC1', vehiculo:'CR-V' })));
 
@@ -56,6 +58,7 @@ const RESP = {
   'GTO123A': { estado:'puede_entrar', placas:'GTO-123-A', vehiculo:'CR-V gris', folio:'TC001', tipo:'tanner', vence:'2026-12-31' },
   'JAL555B': { estado:'falta_pagar', placas:'JAL-555-B' },
   'MUL001A': { estado:'bloqueado', placas:'MUL-001-A', folio:'TC009', motivo:'Multa por doble fila' },
+  'NUE777Z': { estado:'placa_en_espera', placas:'NUE-777-Z', activa:'2026-12-16T23:40:00Z' },
   '12': { estado:'puede_entrar', por:'folio', placas:'SIN-PLACA', vehiculo:'Moto roja', folio:'TC012', tipo:'tanner', vence:'2026-12-31' },
 };
 const nav = await chromium.launch({ executablePath:process.env.CHROME_PATH||'/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args:['--no-sandbox'] });
@@ -132,6 +135,11 @@ const rpcs = pg => pg.evaluate(() => window.__rpc);
   const ancho = await pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   revisa('en teléfono no hay scroll horizontal', ancho <= 0, `sobran ${ancho}px`);
 
+  // h133: la familia cambió de placa hace menos de 2 horas.
+  await pg.fill('#csPlaca', 'NUE777Z'); await pg.click('#csBtn'); await pg.waitForTimeout(250);
+  const espera = (await pg.textContent('#csRes')).replace(/\s+/g, ' ');
+  revisa('placa nueva antes de 2 h: amarillo "Todavía no" con la hora', await pg.getAttribute('#csRes', 'data-tono') === 'aviso' && /Todavía no/.test(espera) && /se activa a las/.test(espera) && /NUE-777-Z/.test(espera), espera);
+  await pg.click('#csOtra');
   // Caseta v2: el auto no trae placa → folio del gafete.
   await pg.fill('#csPlaca', '12');
   revisa('con sólo el folio («12») ya deja revisar', !(await pg.isDisabled('#csBtn')));

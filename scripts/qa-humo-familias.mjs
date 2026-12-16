@@ -468,6 +468,7 @@ const pend = (await pagina.textContent('.fam-pase-cambio').catch(() => '')).repl
 revisa('[placa] el gafete dice "Placa nueva … se activa hoy a las …" y que sigue la anterior', /Placa nueva NUE-777-Z/.test(pend) && /Se activa (hoy|el)/.test(pend) && /sigue valiendo/.test(pend), pend);
 revisa('[placa] la placa grande sigue siendo la anterior', /GTO-123-A/.test(await pagina.textContent('.fam-pase-placa')));
 revisa('[placa] mientras hay cambio pendiente no ofrece otro', !(await pagina.$('.fam-pase-editar')));
+await pagina.waitForFunction(() => (window.__avisos || []).length > 0, null, { timeout: 5000 }).catch(() => {});
 revisa('[placa] confirma con la hora en que se activa', /se activa/.test((await pagina.evaluate(() => window.__avisos[0]?.message)) || ''));
 if (process.env.SHOTS) await (await pagina.$('.fam-pase')).screenshot({ path: `${process.env.SHOTS}/gafete-cambio.png` });
 await pagina.click('[data-cambio-cancelar]');

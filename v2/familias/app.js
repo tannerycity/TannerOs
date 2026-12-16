@@ -376,8 +376,11 @@ function familiaConSaldo(){
   if(!f?.cargos?.length)return null;
   const hijos=new Set(f.cargos.map(c=>String(c.playerId)));
   if(hijos.size<2)return null;
-  const total=f.cargos.reduce((a,c)=>a+Number(c.amount||0),0);
-  return {...f,pagar:Math.round(total*100)/100};
+  // h134: el total que se paga ya trae descontado el saldo a favor de cada
+  // hijo (lo calcula el servidor, el mismo que va a Mercado Pago).
+  const bruto=f.cargos.reduce((a,c)=>a+Number(c.amount||0),0);
+  const pagar=f.total!=null?Number(f.total):bruto;
+  return {...f,credito:Math.max(0,Math.round((bruto-pagar)*100)/100),pagar:Math.round(pagar*100)/100};
 }
 const listaNombres=n=>n.length<2?(n[0]||''):`${n.slice(0,-1).join(', ')} y ${n[n.length-1]}`;
 function desgloseFamilia(cargos){
@@ -393,7 +396,8 @@ function desgloseFamilia(cargos){
   return [...grupos.values()];
 }
 function familiaBlock(f){
-  const filas=desgloseFamilia(f.cargos).map(g=>`<li><span>${esc(g.label)}<small>${esc(listaNombres(g.nombres))}</small></span><b>${money.format(g.monto)}</b></li>`).join('');
+  const filas=desgloseFamilia(f.cargos).map(g=>`<li><span>${esc(g.label)}<small>${esc(listaNombres(g.nombres))}</small></span><b>${money.format(g.monto)}</b></li>`).join('')
+    +(f.credito>0.004?`<li class="fam-familia-favor"><span>Saldo a favor<small>ya descontado</small></span><b>−${money.format(f.credito)}</b></li>`:'');
   const nombres=listaNombres((f.hijos||[]).map(h=>String(h.nombre||'').split(/\s+/)[0]));
   const boton=f.enabled?`<button type="button" class="fam-btn-pagar" data-pagar-linea="" data-familia>Pagar ${money.format(f.pagar)}</button>
     <small class="fam-pagar-nota">Un solo pago por ${esc(nombres)} · Tarjeta, OXXO o meses sin intereses</small>`:'';
@@ -1550,13 +1554,13 @@ function pendientesEnUnToque(pend,players,ICO){
   // Un solo pago por familia: el papá transfiere una vez, no una por hijo.
   const pagos=pend.filter(x=>x.tipo==='pago');
   if(pagos.length){
-    const total=pagos.reduce((a,x)=>a+Number(x.monto||0),0);
     const hijos=pagos.map(x=>porId.get(String(x.player))).filter(Boolean);
-    const cabeza=pagos.length===1?pagos[0]:{tipo:'pago',titulo:'Saldo de la familia',monto:total};
     // Hermanos: se desglosa por concepto ("Mensualidad dic · Agustín y María"),
-    // nunca "uno paga tanto y otro tanto".
+    // nunca "uno paga tanto y otro tanto", y el total ya trae el saldo a favor (h134).
     const fam=pagos.length>1?familiaConSaldo():null;
-    const desglose=fam?`<small>${desgloseFamilia(fam.cargos).map(g=>`${esc(g.label)} ${money.format(g.monto)}`).join(' · ')}</small>`
+    const total=fam?fam.pagar:pagos.reduce((a,x)=>a+Number(x.monto||0),0);
+    const cabeza=pagos.length===1?pagos[0]:{tipo:'pago',titulo:'Saldo de la familia',monto:total};
+    const desglose=fam?`<small>${desgloseFamilia(fam.cargos).map(g=>`${esc(g.label)} ${money.format(g.monto)}`).join(' · ')}${fam.credito>0.004?` · Saldo a favor −${money.format(fam.credito)}`:''}</small>`
       :pagos.length>1?`<small>${esc(listaNombres(hijos.map(primerNombre)))} pagan juntos</small>`:'';
     // Un lugar para pagar (10/12/2026, Mich: "un lugar solamente para tener
     // el botón de pagar"): aquí sólo se avisa cuánto es y un botón lleva a

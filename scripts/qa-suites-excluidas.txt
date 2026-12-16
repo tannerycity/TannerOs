@@ -111,5 +111,6 @@ qa-humo-egresos-beneficiarios.mjs
 qa-humo-gestos.mjs
 qa-humo-login-telefono.mjs
 qa-humo-credencial-verifica.mjs
+qa-humo-caseta.mjs
 qa-humo-uniformes-admin.mjs
 qa-humo-marca-unica.mjs

@@ -252,6 +252,17 @@ for (const ancho of [1280, 390]) {
   revisa('9. marca la semana que no se le pagó' + n, /sin pago: 12–18 oct/.test(sem) && (await g.pg.$$('#grBenef .gr-sem-lista li.falta')).length >= 1, sem.slice(0, 300));
   revisa('9. avisa si una semana trae dos pagos' + n, /dos pagos o más: 5–11 oct, 16–22 nov/.test(sem), sem);
   revisa('8. con su mini gráfica por mes' + n, (await g.pg.$$('#grBenef .gr-mes')).length === 2);
+  // Tocar un mes: cuánto fue ese mes y sólo sus movimientos (18/12/2026).
+  await g.pg.click('#grBenef .gr-meses [data-mes$="-11"]');
+  const elegido = await txt(g.pg, '#grBenef .gr-mes-elegido');
+  revisa('8. tocar un mes dice cuánto se pagó ese mes' + n, /Nov 2026 · se pagó/.test(elegido) && /\$2,000/.test(elegido) && /5 movimientos/.test(elegido), elegido);
+  const visibles = await g.pg.$$eval('#grBenef .gr-det li:not([hidden])', (l) => l.map((x) => x.dataset.mes));
+  revisa('8. y deja sólo los movimientos de ese mes' + n, visibles.length === 5 && visibles.every((m) => m === '2026-11'), JSON.stringify(visibles));
+  await g.pg.click('#grBenef .gr-meses [data-mes$="-11"]');
+  revisa('8. tocarlo otra vez regresa a todos' + n, (await g.pg.$$('#grBenef .gr-det li:not([hidden])')).length === 10 && /Toca un mes/.test(await txt(g.pg, '#grBenef .gr-mes-elegido')));
+  await g.pg.click('#grBenef button.gr-fila[data-clave="b"]'); await g.pg.waitForTimeout(350);
+  await g.pg.click('#grBenef button.gr-fila[data-clave="b"]');
+  await g.pg.waitForSelector('#grBenef .gr-desglose.abierto .gr-det', { timeout: 3000 });
   if (process.env.SHOTS) await g.pg.waitForTimeout(600), await (await g.pg.$('#grBenef')).screenshot({ path: `${process.env.SHOTS}/graficas-desglose${ancho === 390 ? '-cel' : ''}.png` });
   revisa('8. muestra 8 y deja ver todos' + n, (await g.pg.$$('#grBenef .gr-det li:not([hidden])')).length === 8 && /Ver los 10/.test(det));
   await g.pg.click('#grBenef .gr-mas');

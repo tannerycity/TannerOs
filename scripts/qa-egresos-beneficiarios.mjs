@@ -4,7 +4,7 @@
  * ligar por nombre o alias igual que el servidor) y las cuentas de las
  * gráficas (periodos, barras, nómina por mes y uniformes). */
 import { agrupa, coincide } from '../v2/beneficiarios.js';
-import { rangoDe, barras, tablaNomina, etiquetaMes, filtraTipo, uniformes, semanasDePago, lunesDe, rangoAnterior, cambioPct, sumaMeses, mesAMes } from '../v2/contabilidad/graficas/graficas.js';
+import { rangoDe, barras, tablaNomina, etiquetaMes, filtraTipo, uniformes, semanasDePago, lunesDe, rangoAnterior, cambioPct, sumaMeses, mesAMes, porMes, delMes } from '../v2/contabilidad/graficas/graficas.js';
 
 let casos = 0, fallos = 0;
 const ok = (n, c, d) => { casos++; if (!c) { fallos++; console.error(' - ' + n + (d !== undefined ? '\n   ' + JSON.stringify(d) : '')); } };
@@ -76,6 +76,14 @@ ok('anterior: 31 de marzo cae en el último día de febrero', rangoAnterior('mes
 ok('anterior: "Todo" no se compara', rangoAnterior('todo', '2026-11-26') === null);
 ok('cambio: % redondeado y sin inventar si antes fue 0', cambioPct(120, 100) === 20 && cambioPct(80, 100) === -20 && cambioPct(50, 0) === null);
 ok('mes a mes: suma y alturas contra el mayor', sumaMeses([{ ingresos: 10, egresos: 4 }, { ingresos: 5, egresos: 1 }]).ingresos === 15 && mesAMes([{ mes: '2026-10', ingresos: 100, egresos: 50 }])[0].hEg === 50 && mesAMes([{ mes: '2026-10', ingresos: 100, egresos: 150 }])[0].queda === -50);
+
+// Tocar un mes del desglose (18/12/2026): el total de ese mes, en valores frontera.
+const R = [{ fecha: '2026-07-31', monto: 0.1 }, { fecha: '2026-07-31', monto: 0.2 }, { fecha: '2026-08-01', monto: 500 }, { fecha: '2026-08-15', monto: 250.5 }];
+ok('por mes: el 31 cae en su mes y el 1 en el siguiente', JSON.stringify(porMes(R).map((m) => [m.mes, m.total, m.n])) === '[["2026-07",0.3,2],["2026-08",750.5,2]]');
+ok('el mes tocado suma al centavo (0.1 + 0.2 = 0.30)', delMes(R, '2026-07').total === 0.3 && delMes(R, '2026-07').n === 2);
+ok('el mes tocado dice movimientos y promedio', delMes(R, '2026-08').n === 2 && delMes(R, '2026-08').promedio === 375);
+ok('un mes sin movimientos da 0, sin NaN', JSON.stringify(delMes(R, '2026-09')) === '{"mes":"2026-09","total":0,"n":0,"promedio":0}' && delMes([], '2026-07').total === 0);
+ok('la suma de los meses = el total del desglose', porMes(R).reduce((a, m) => a + Math.round(m.total * 100), 0) === Math.round(750.8 * 100));
 
 if (fallos) { console.error(`Egresos y gráficas QA: ${fallos} de ${casos} fallaron`); process.exit(1); }
 console.log(`Egresos y gráficas QA OK · ${casos} casos: lista de a quién se le paga, ligar por alias, periodos, barras, nómina, uniformes y semana por semana`);

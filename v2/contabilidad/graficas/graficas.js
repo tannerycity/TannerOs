@@ -70,11 +70,24 @@ export function resumenDetalle(rows, dim) {
 
 // Los renglones por mes, para la mini gráfica del desglose (en orden).
 export function porMes(rows) {
+  // En centavos, para que el total de cada mes cuadre con el de arriba.
   const m = new Map();
-  for (const r of rows || []) { const k = String(r.fecha || '').slice(0, 7); if (k) m.set(k, (m.get(k) || 0) + Number(r.monto || 0)); }
-  const xs = [...m.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([mes, total]) => ({ mes, total }));
+  for (const r of rows || []) {
+    const k = String(r.fecha || '').slice(0, 7); if (!k) continue;
+    const x = m.get(k) || { c: 0, n: 0 };
+    x.c += Math.round(Number(r.monto || 0) * 100); x.n += 1; m.set(k, x);
+  }
+  const xs = [...m.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([mes, x]) => ({ mes, total: x.c / 100, n: x.n }));
   const max = Math.max(0, ...xs.map((x) => x.total));
   return xs.map((x) => ({ ...x, pct: max ? Math.max(4, Math.round((x.total / max) * 100)) : 0 }));
+}
+
+/* Lo de un solo mes del desglose (Presidencia, 18/12/2026: "que cuando le
+ * demos click en cada mes sepamos el total que entró"). */
+export function delMes(rows, mes) {
+  const x = porMes(rows).find((m) => m.mes === mes);
+  if (!x) return { mes, total: 0, n: 0, promedio: 0 };
+  return { mes, total: x.total, n: x.n, promedio: Math.round(x.total / x.n) };
 }
 
 // Contar hacia arriba con freno al final (para los números grandes).

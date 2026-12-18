@@ -10,7 +10,7 @@
  *   - Cada proveedor abre todos sus pagos.
  * Sin animación si el teléfono pide menos movimiento. */
 import { rpc } from '/v2/shell.js';
-import { PERIODOS, rangoDe, barras, tablaNomina, etiquetaMes, filtraTipo, ETIQUETA_TIPO, uniformes, esAdeudo, metodo, resumenDetalle, porMes, suaviza, semanasDePago, rangoAnterior, cambioPct, sumaMeses, mesAMes } from '/v2/contabilidad/graficas/graficas.js';
+import { PERIODOS, rangoDe, barras, tablaNomina, etiquetaMes, filtraTipo, ETIQUETA_TIPO, uniformes, esAdeudo, metodo, resumenDetalle, porMes, delMes, suaviza, semanasDePago, rangoAnterior, cambioPct, sumaMeses, mesAMes } from '/v2/contabilidad/graficas/graficas.js';
 import { cargaBeneficiarios } from '/v2/beneficiarios.js';
 import { segmentos } from '/v2/segmento.js';
 
@@ -160,6 +160,7 @@ async function abreDesglose(boton) {
   catch { caja.innerHTML = '<p class="gr-vacio">No se pudo abrir el desglose.</p>'; return; }
   if (caja.dataset.de !== clave) return;
   caja.innerHTML = htmlDesglose(dim, titulo, rows, clave);
+  renglonesDe.set(caja, rows);
   creceBarras(caja);
   caja.querySelectorAll('.gr-mes i').forEach((i) => { requestAnimationFrame(() => requestAnimationFrame(() => { i.style.height = i.dataset.pct + '%'; })); });
   caja.querySelector('.gr-mas')?.addEventListener('click', (e) => { e.stopPropagation(); caja.querySelectorAll('.gr-det li[hidden]').forEach((li) => { li.hidden = false; }); e.target.remove(); });
@@ -188,16 +189,44 @@ function htmlSemanas(rows, clave) {
   return '<div class="gr-semanas"><b class="gr-sem-titulo">Semana por semana</b>' + aviso + dobles + '<ol class="gr-sem-lista">' + w.semanas.slice().reverse().map((s, i) => '<li style="--i:' + Math.min(i, 12) + '" class="' + (s.pagos.length ? (s.pagos.length > 1 ? 'doble' : 'pagada') : (s.enCurso ? 'curso' : 'falta')) + '"><span>' + esc(rangoSemana(s)) + '</span><small>' +
     (s.pagos.length ? esc(s.pagos.map((p) => 'pagado el ' + conDia(p.fecha)).join(' y ')) : (s.enCurso ? 'semana en curso' : 'sin pago')) + '</small><strong>' + (s.pagos.length ? money.format(s.total) : '—') + '</strong></li>').join('') + '</ol></div>';
 }
+const esIngreso = (dim) => /^ingreso/.test(String(dim));
+// Los renglones del último desglose pintado en cada caja, para sumar un mes.
+const renglonesDe = new WeakMap();
+function eligeMes(boton) {
+  const caja = boton.closest('.gr-desglose'); if (!caja) return;
+  const rows = renglonesDe.get(caja) || [];
+  const ya = boton.getAttribute('aria-pressed') === 'true';
+  caja.querySelectorAll('.gr-meses .gr-mes').forEach((b) => b.setAttribute('aria-pressed', String(!ya && b === boton)));
+  const p = caja.querySelector('.gr-mes-elegido'); const dim = p?.dataset.dim || '';
+  const verbo = esIngreso(dim) ? 'entró' : 'se pagó';
+  caja.querySelector('.gr-mas')?.remove();
+  if (ya) {
+    caja.querySelectorAll('.gr-det li').forEach((li) => { li.hidden = false; });
+    if (p) p.textContent = 'Toca un mes para ver cuánto ' + verbo + '.';
+    p?.classList.remove('activo');
+    return;
+  }
+  const m = delMes(rows, boton.dataset.mes);
+  caja.querySelectorAll('.gr-det li').forEach((li) => { li.hidden = li.dataset.mes !== m.mes; });
+  if (p) {
+    p.classList.add('activo');
+    p.innerHTML = '<span>' + esc(etiquetaMes(m.mes).replace(/ (\d\d)$/, ' 20$1')) + ' · ' + verbo + '</span><strong>' + money.format(m.total) + '</strong><small>' + m.n + (m.n === 1 ? ' movimiento' : ' movimientos') + (m.n > 1 ? ' · promedio ' + money.format(m.promedio) : '') + ' · toca otra vez para ver todo</small>';
+  }
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('.gr-meses .gr-mes'); if (b) { e.stopPropagation(); eligeMes(b); } }, true);
+
 function htmlDesglose(dim, titulo, rows, clave = '') {
   const r = resumenDetalle(rows, dim);
   if (!rows.length) return '<p class="gr-vacio">Sin renglones.</p>';
   const cabeza = '<div class="gr-det-cabeza"><b>' + esc(titulo) + '</b><span>' + r.n + (esAdeudo(dim) ? (r.n === 1 ? ' jugador' : ' jugadores') : (r.n === 1 ? ' movimiento' : ' movimientos')) +
     ' · ' + money.format(r.total) + (r.n > 1 ? ' · promedio ' + money.format(r.promedio) : '') + '</span></div>';
   const meses = esAdeudo(dim) ? [] : porMes(rows);
-  const mini = meses.length > 1 ? '<div class="gr-meses" aria-hidden="true">' + meses.map((m) => '<div class="gr-mes"><i data-pct="' + m.pct + '"></i><small>' + esc(etiquetaMes(m.mes).split(' ')[0]) + '</small></div>').join('') + '</div>' : '';
+  // Cada mes es un botón: al tocarlo dice cuánto fue ese mes y deja sólo sus movimientos.
+  const mini = meses.length > 1 ? '<div class="gr-meses" role="group" aria-label="Por mes">' + meses.map((m) => '<button type="button" class="gr-mes" data-mes="' + esc(m.mes) + '" aria-pressed="false" aria-label="' + esc(etiquetaMes(m.mes) + ': ' + money.format(m.total)) + '"><i data-pct="' + m.pct + '"></i><small>' + esc(etiquetaMes(m.mes).split(' ')[0]) + '</small></button>').join('') + '</div>' +
+    '<p class="gr-mes-elegido" aria-live="polite" data-dim="' + esc(dim) + '">Toca un mes para ver cuánto ' + (esIngreso(dim) ? 'entró' : 'se pagó') + '.</p>' : '';
   const semanas = dim === 'beneficiario' && esStaff(clave) ? htmlSemanas(rows, clave) : '';
   const VISIBLES = 8;
-  const li = (x, i) => '<li style="--i:' + Math.min(i, 12) + '"' + (i >= VISIBLES ? ' hidden' : '') + '>' + (esAdeudo(dim)
+  const li = (x, i) => '<li style="--i:' + Math.min(i, 12) + '"' + (x.fecha ? ' data-mes="' + esc(String(x.fecha).slice(0, 7)) + '"' : '') + (i >= VISIBLES ? ' hidden' : '') + '>' + (esAdeudo(dim)
     ? '<div><b>' + esc(x.jugador) + '</b><small>' + esc([x.categoria, x.cargos + (x.cargos === 1 ? ' cargo' : ' cargos'), x.desde ? 'desde ' + fechaCorta(x.desde) : '', ...(x.conceptos || []).slice(0, 2)].filter(Boolean).join(' · ')) + '</small></div><strong>' + money.format(Number(x.saldo || 0)) + '</strong>'
     : '<div><b>' + esc(x.concepto || x.categoria || 'Movimiento') + '</b><small>' + esc([(dim === 'beneficiario' || dim === 'egresoCategoria' ? 'Pagado el ' : '') + conDia(x.fecha), x.jugador || x.quien, x.categoria, metodo(x.metodo)].filter(Boolean).join(' · ')) + '</small></div><strong>' + money.format(Number(x.monto || 0)) + '</strong>') + '</li>';
   return cabeza + mini + semanas + '<ul class="gr-det">' + rows.map(li).join('') + '</ul>' + (rows.length > VISIBLES ? '<button type="button" class="gr-mas">Ver los ' + rows.length + '</button>' : '');
@@ -255,6 +284,7 @@ async function abreHojaPersona(id) {
     const rows = await rpc('v2_finance_detail', { organization_id: ctx.organization_id, desde: rango.desde, hasta: rango.hasta, dimension: 'beneficiario', clave: p.id }) || [];
     if (!$('grHojaPagos')) return;
     $('grHojaPagos').innerHTML = rows.length ? htmlDesglose('beneficiario', 'Sus pagos · ' + (PERIODOS.find((x) => x.k === periodo)?.t || ''), rows, p.id) : '<p class="gr-vacio">Sin pagos en este periodo.</p>';
+    renglonesDe.set($('grHojaPagos'), rows);
     creceBarras($('grHojaPagos'));
     $('grHojaPagos').querySelectorAll('.gr-mes i').forEach((i) => { requestAnimationFrame(() => requestAnimationFrame(() => { i.style.height = i.dataset.pct + '%'; })); });
   } catch { if ($('grHojaPagos')) $('grHojaPagos').innerHTML = '<p class="gr-vacio">No se pudieron traer sus pagos.</p>'; }

@@ -1471,3 +1471,4 @@ button.fam-profile-photo:focus-visible{outline:3px solid var(--tc-gold);outline-
 .fam-pase-regla{margin:0;padding:10px 12px;border-radius:12px;background:rgba(198,172,92,.14);font-size:13px;line-height:1.4;color:rgba(255,255,255,.85)}
 .fam-pase-regla b{color:var(--tc-gold)}
 .fam-pase-editar-form .fam-btn{margin:0;background:var(--tc-gold);color:var(--tc-night)}
+.fam-familia-lista li.fam-familia-favor b{color:var(--fam-ok)}

@@ -55,7 +55,7 @@ async function abre(ruta, opts = {}) {
       v2_save_my_contact_email: prm => ({ ok: true, email: prm.email }),
       v2_portal_home: () => { if (opts.caido && !window.__reintento) throw new Error('Failed to fetch'); return { guardian: { name: 'Adriana Elizabeth Sánchez', phone: '+524773979631', email: null }, organization: { name: 'Tannery City FC', whatsapp: '524792651338', transfer: { bank: 'Banregio / Hey Banco', clabe: '167210000079567650', holder: 'Proyecto Leyenda SA de CV' } }, players: [{ id: 'p1', first_name: 'Jorge Alfonso', last_name: 'Sánchez', category: 'T10', jersey_number: '9', ...(opts.debe ? { photo_bucket: 'tanneros-private', photo_thumb_path: 'organizations/o/players/p1/t.webp', photo_path: 'organizations/o/players/p1/p.webp' } : {}) }, ...(opts.hermanos ? [{ id: 'p2', first_name: 'Ana Sofía', last_name: 'Sánchez', category: 'T6' }] : [])] }; },
       // h128: lo que debe toda la familia, con el niño y el mes de cada concepto.
-      v2_portal_family_online_payment: () => ({ enabled: true, total: 2500, credito: 0, hijos: [{ id: 'p2', nombre: 'Ana Sofía' }, { id: 'p1', nombre: 'Jorge Alfonso' }], cargos: [
+      v2_portal_family_online_payment: () => ({ enabled: true, total: 2300, credito: 200, hijos: [{ id: 'p2', nombre: 'Ana Sofía' }, { id: 'p1', nombre: 'Jorge Alfonso' }], cargos: [
         { chargeId: 'f1', playerId: 'p2', playerName: 'Ana Sofía', period: '2026-11-01', label: 'Mensualidad nov', amount: 400 },
         { chargeId: 'f2', playerId: 'p1', playerName: 'Jorge Alfonso', period: '2026-12-01', label: 'Mensualidad dic', amount: 750 },
         { chargeId: 'f3', playerId: 'p2', playerName: 'Ana Sofía', period: '2026-12-01', label: 'Mensualidad dic', amount: 750 },
@@ -462,14 +462,21 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   const p = await abre('/v2/familias/index.html', { conSesion: true, debe: true, hermanos: true });
   await p.waitForSelector('.fam-pend[data-tipo="pago"]', { timeout: 6000 });
   const pago = (await p.textContent('.fam-pend[data-tipo="pago"]')).replace(/\s+/g, ' ');
+  revisa('[familia] Inicio: el botón ya trae el saldo a favor descontado', (await p.textContent('.fam-pend[data-tipo="pago"] [data-ir-pagar]')).trim() === 'Pagar $2,300.00' && /Saldo a favor −\$200\.00/.test(pago), pago);
   revisa('[familia] Inicio: un total por concepto, no "uno paga tanto y otro tanto"', /Saldo de la familia/.test(pago) && /Mensualidad dic \$1,500\.00/.test(pago) && !/Jorge \$/.test(pago), pago);
   await p.click('.fam-pend[data-tipo="pago"] [data-ir-pagar]');
   await p.waitForSelector('.fam-familia', { timeout: 5000 }).catch(() => {});
   const fam = (await p.textContent('.fam-familia').catch(() => '')).replace(/\s+/g, ' ');
-  revisa('[familia] Cuenta: "Saldo de la familia" con los nombres en cada concepto', /Saldo de la familia/.test(fam) && /\$2,500\.00/.test(fam) && /Mensualidad dic\s*Jorge y Ana/.test(fam), fam);
-  revisa('[familia] un solo botón paga a los dos', (await p.textContent('.fam-familia [data-familia]')).trim() === 'Pagar $2,500.00');
+  revisa('[familia] Cuenta: "Saldo de la familia" con los nombres en cada concepto', /Saldo de la familia/.test(fam) && /Mensualidad dic\s*Jorge y Ana/.test(fam), fam);
+  // h134: $2,500 en cargos y $200 a favor → se pagan $2,300, no $2,500.
+  revisa('[familia] descuenta el saldo a favor: se ve la línea y el total queda en $2,300', /Saldo a favor\s*ya descontado\s*−\$200\.00/.test(fam) && /\$2,300\.00/.test(fam) && !/\$2,500\.00/.test(fam), fam);
+  revisa('[familia] un solo botón paga a los dos, ya con el saldo a favor', (await p.textContent('.fam-familia [data-familia]')).trim() === 'Pagar $2,300.00');
   revisa('[familia] cabe a 390px', await cabe(p));
   if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-familia.png'), fullPage: true });
+  await p.click('.fam-familia [data-familia]');
+  await p.waitForFunction(() => JSON.parse(sessionStorage.getItem('__llamadas') || '[]').some(x => x.n === 'fn:pago-en-linea'), null, { timeout: 4000 }).catch(() => {});
+  const envio = (await llamadas(p, 'fn:pago-en-linea'))[0] || {};
+  revisa('[familia] manda los 6 conceptos de los dos hermanos; el monto lo calcula el servidor', JSON.stringify(envio.chargeIds) === '["f1","f2","f3","f4","f5","f6"]' && envio.action === 'portal', JSON.stringify(envio));
   await p.close();
 }
 

@@ -82,8 +82,10 @@ async function voidExpense(id){
 $('expenseForm').addEventListener('submit',saveExpense);$('fundingForm').addEventListener('submit',saveFunding);$('fundingPlayer').addEventListener('change',fillFundingForm);['fundingMonthlyTotal','fundingMode','fundingValue'].forEach(id=>$(id).addEventListener('input',updateFundingHint));$('waiverForm').addEventListener('submit',authorizeAdjustment);$('waiverCharge').addEventListener('change',fillAdjustment);$('refresh').addEventListener('click',loadExpenses);$('period').addEventListener('change',loadExpenses);boot().catch(e=>{$('deniedText').textContent=friendly(e);show('deniedView');});
 let __contaPeriod=null;
 async function renderAccountingOverview(){
-  const box=$('accountingOverview');if(!box)return;
+  // Los egresos se registran en Taquilla › Pagar. Los números del mes viven en
+  // Dinero (18/12/2026): aquí sólo queda lo que espera una decisión.
   try{const ef=$('expenseForm');if(ef){const sec=ef.closest('.accounting-grid')||ef.closest('.panel');if(sec)sec.style.display='none';}}catch(e){}
+  const box=$('accountingOverview');if(!box)return;
   // Mandar p_period:null (en vez de omitirlo) pisa el default de la función en
   // Postgres con NULL real — todo el rango de fechas queda NULL y ningún
   // movimiento hace match, así se veía todo en $0.00 hasta que alguien tocaba

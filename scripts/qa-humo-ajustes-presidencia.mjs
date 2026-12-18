@@ -268,12 +268,12 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
   await p.close();
 }
 
-/* ---------- Finanzas: cargo a varios Tanners ---------- */
+/* ---------- Finanzas: cargo a varios Tanners (en Dinero desde el 18/12/2026) ---------- */
 {
-  const p = await abre(true, 390, '/v2/metricas/index.html');
-  await p.waitForSelector('#abrirCargoMasivo', { timeout:8000 });
+  const p = await abre(true, 390, '/v2/dinero/index.html');
+  await p.waitForSelector('#dnCargoVarios', { timeout:8000 });
   await p.evaluate(() => { window.__fallaAjuste = 1; });
-  await p.click('#abrirCargoMasivo');
+  await p.click('#dnCargoVarios');
   await p.waitForSelector('[data-cat="Sub-12"]', { timeout:5000 });
   await p.fill('#mConcepto', 'Torneo de Navidad');
   await p.fill('#mMonto', '350');

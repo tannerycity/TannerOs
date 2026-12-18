@@ -12,7 +12,7 @@
  *   3. Arriba de la pantalla salen las pestañas de la sección, con la actual
  *      marcada.
  *   4. Quien no ve la sección conserva su pantalla suelta (Formador con
- *      Asistencia sin Jugadores; Taquilla sin Finanzas conserva Contabilidad).
+ *      Asistencia sin Jugadores; Taquilla sin Finanzas conserva Dinero).
  *   5. Una sección de una sola pantalla no pinta pestañas.
  *   6. La Tienda trae sus propias pestañas: no se duplican.
  *   7. Menú por rol (19/11/2026): arriba lo del rol, en su orden; lo demás en
@@ -45,7 +45,7 @@ const BASE = `http://127.0.0.1:${srv.address().port}`;
 
 const mods = list => list.map(c => ({ module_code:c, enabled:true, can_read:true, can_write:true }));
 const TODO = mods(['direccion','club','finanzas','taquilla','contabilidad','jugadores','asistencia','partidos','calendario','centro_tanner',
-  'academias','formacion','prospectos','scouting','cursosVerano','tienda','catalogo','utileria','estacionamiento','patrocinadores','usuarios','admin','qa','encuestas']);
+  'academias','formacion','prospectos','scouting','cursosVerano','tienda','catalogo','utileria','estacionamiento','patrocinadores','usuarios','admin','qa','encuestas','metricas']);
 const ROLES = {
   Presidencia:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Presidencia', is_owner:true, display_name:'Mich' }, nav:TODO },
   Formadores:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Formadores', display_name:'Profe' }, nav:mods(['asistencia','partidos']) },
@@ -94,10 +94,12 @@ async function menu(rol, active, opts = '', { masRecordado = null } = {}) {
   // Finanzas se va del menú (todo lo suyo vive en Métricas); Contabilidad,
   // que vivía dentro de Finanzas, queda sola en "Más".
   // Calendario (30/11/2026): "que exista el calendario en esta barra".
-  const principal = ['Inicio','Mensajes','Calendario','Jugadores','Taquilla','Tienda','Fichajes','Métricas'];
-  const mas = ['Partidos','Formación','Staff','Contabilidad','Patrocinadores','Utilería','Administración'];
-  revisa('1. Presidencia: arriba sólo sus 8 (con Calendario), en el orden de lo que más usa', JSON.stringify(m.principal) === JSON.stringify(principal), JSON.stringify(m.principal));
-  revisa('7. lo demás vive en "Más" (no se pierde nada: 15 en total)', JSON.stringify(m.mas) === JSON.stringify(mas) && m.arriba.length === 15 && m.masCuenta === '7', JSON.stringify(m));
+  // Dinero (18/12/2026): todo el dinero en una pantalla, arriba junto a
+  // Taquilla; Contabilidad vive dentro de Dinero (sale como su pestaña).
+  const principal = ['Inicio','Mensajes','Calendario','Jugadores','Taquilla','Dinero','Tienda','Fichajes','Métricas'];
+  const mas = ['Partidos','Formación','Staff','Patrocinadores','Utilería','Administración'];
+  revisa('1. Presidencia: arriba sólo sus 9 (con Calendario y Dinero), en el orden de lo que más usa', JSON.stringify(m.principal) === JSON.stringify(principal), JSON.stringify(m.principal));
+  revisa('7. lo demás vive en "Más" (no se pierde nada: 15 en total)', JSON.stringify(m.mas) === JSON.stringify(mas) && m.arriba.length === 15 && m.masCuenta === '6', JSON.stringify(m));
   revisa('7. estando en Asistencia (arriba), "Más" sigue cerrado', m.masAbierto === false);
   revisa('7. "Más" mide lo que un dedo', m.masAlto >= 44, String(m.masAlto));
   revisa('2. en Asistencia, Jugadores queda marcada', m.activa.includes('Jugadores') && m.activa.includes('Asistencia'), JSON.stringify(m.activa));
@@ -129,7 +131,7 @@ async function menu(rol, active, opts = '', { masRecordado = null } = {}) {
   revisa('7. y en "Más" Staff, Scouting, Visorías y Utilería', JSON.stringify(pr.mas) === '["Staff","Scouting","Visorías","Utilería"]', JSON.stringify(pr.mas));
   revisa('7. sin errores (Formador)', !pr.errs.length, pr.errs.join(' | '));
   const t = await menu('Taquilla', 'taquilla');
-  revisa('4. Taquilla sin Finanzas conserva Contabilidad', t.arriba.includes('Contabilidad') && !t.arriba.includes('Finanzas'), JSON.stringify(t.arriba));
+  revisa('4. Taquilla sin Finanzas conserva el dinero (Dinero, con Contabilidad dentro)', t.arriba.includes('Dinero') && !t.arriba.includes('Finanzas'), JSON.stringify(t.arriba));
   revisa('4. y Estacionamiento sale debajo de Taquilla', JSON.stringify(t.sub) === '["Estacionamiento"]', JSON.stringify(t.sub));
 }
 {

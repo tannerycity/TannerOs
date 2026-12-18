@@ -1,0 +1,243 @@
+/* DINERO (18/12/2026): todo el dinero del club en una pantalla.
+ * Presidencia: "que sea bien sencillo para el de contabilidad, que vea y sepa
+ * cómo tiene que cobrar... no quiero que parezca sistema... que no se me
+ * dupliquen pantallas ni información".
+ *
+ * Dos lugares para el dinero: Taquilla para HACER (cobrar, pagar, caja) y
+ * Dinero para VER Y DECIDIR. De arriba hacia abajo:
+ *   1. El marcador del mes: entró vs salió, la línea a superar y la posesión.
+ *   2. Quién nos debe: tarjetas grandes, de la deuda más grande a la más chica.
+ *      Tocas una y sale su ficha con Cobrar, WhatsApp y su estado de cuenta.
+ *      Las bajas quedan como histórico ("se fue debiendo $X") y se cierran
+ *      con un ajuste que autoriza Presidencia.
+ *   3. Cómo entra el dinero: transferencia, efectivo, tarjeta, en línea.
+ *   4. Análisis: mes a mes, a quién se le paga, nómina, proveedores (lo que
+ *      antes vivía en Métricas › Dinero; ahora vive sólo aquí).
+ * Cada número sale de indicadores.js / por-cobrar.js (probados en node). */
+import { bootstrapProtectedShell, moduleAccess, rpc, $ } from '/v2/shell.js';
+import { resumenMes, lineaASuperar, posesion, comoEntra, pesos } from '/v2/dinero/indicadores.js';
+import { porCobrar, filtra, GRUPOS, ETAPA } from '/v2/dinero/por-cobrar.js';
+import { preparaCobro } from '/v2/cobranza-whatsapp.js';
+import { mensajeSegunEtapa, fechaCorta } from '/v2/cobranza-etapas.js';
+import { conLigaDePago } from '/v2/liga-de-pago.js';
+
+const boot = await bootstrapProtectedShell({ active: 'dinero', title: 'Dinero' });
+if (!boot) throw new Error('No access');
+const { ctx, navigation } = boot;
+const org = ctx.organization_id;
+const esPresidencia = Boolean(ctx.is_owner) || ctx.role === 'Presidencia';
+const veDinero = moduleAccess(navigation, 'contabilidad') || moduleAccess(navigation, 'finanzas');
+
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const safe = (p, f) => p.catch(() => f);
+const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+const hoyLocal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const corto = (n) => pesos(n).replace(/\.00$/, '');
+
+if (!veDinero) {
+  $('dnDenied').classList.remove('hidden');
+  document.querySelectorAll('.dn-marcador,.dn-cobrar,.dn-entra').forEach((el) => { el.hidden = true; });
+  throw new Error('Sin acceso a Dinero');
+}
+
+// ── 1. El marcador del mes ───────────────────────────────────────────────
+let mes = hoyLocal().slice(0, 7);
+let explicaciones = {};
+const mueveMes = (d) => { const [a, m] = mes.split('-').map(Number); const x = new Date(a, m - 1 + d, 1); mes = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`; pintaMarcador(); };
+$('dnMesAntes').addEventListener('click', () => mueveMes(-1));
+$('dnMesDespues').addEventListener('click', () => mueveMes(1));
+document.querySelectorAll('[data-explica]').forEach((b) => b.addEventListener('click', () => {
+  const p = $('dnExplica'), t = explicaciones[b.dataset.explica];
+  const igual = !p.hidden && p.dataset.k === b.dataset.explica;
+  p.hidden = igual || !t; p.dataset.k = b.dataset.explica; p.textContent = t || '';
+}));
+
+async function pintaMarcador() {
+  const [a, m] = mes.split('-').map(Number);
+  $('dnMesT').textContent = `${MESES[m - 1]} ${a}`;
+  $('dnMesDespues').disabled = mes >= hoyLocal().slice(0, 7);
+  $('dnExplica').hidden = true;
+  const ov = await safe(rpc('v2_accounting_overview', { p_organization_id: org, p_period: `${mes}-01` }), null);
+  if (!ov) { $('dnResultado').textContent = 'No se pudo leer el mes. Intenta de nuevo.'; return; }
+  const mo = ov.month || {}, q = ov.quality || {}, be = ov.breakEven || {};
+  const r = resumenMes({ entro: Number(mo.income || 0), salio: Number(mo.expense || 0) });
+  $('dnEntro').textContent = corto(r.entro);
+  $('dnSalio').textContent = corto(r.salio);
+  const res = $('dnResultado');
+  res.dataset.estado = r.estado;
+  res.innerHTML = r.estado === 'a_favor' ? `<b>Mes a favor +${esc(corto(r.quedo))}</b>` : r.estado === 'en_contra' ? `<b>Mes en contra −${esc(corto(Math.abs(r.quedo)))}</b> · faltan ${esc(corto(Math.abs(r.quedo)))} para empatar` : '<b>Empate</b> · entró lo mismo que salió';
+  const l = lineaASuperar({ recurrente: Number(be.recurrentMonth || 0), costoFijo: Number(be.fixedMonthly || 0) });
+  const cob = l.cobertura == null ? 0 : Math.min(100, l.cobertura);
+  $('dnLineaFill').style.width = `${cob}%`;
+  $('dnLineaFill').dataset.estado = l.estado;
+  $('dnLineaV').textContent = l.cobertura == null ? 'Sin datos' : `${l.cobertura}%`;
+  $('dnLineaF').textContent = l.frase;
+  const po = posesion({ recurrente: Number(q.recurrent || 0), extraordinario: Number(q.extraordinary || 0) });
+  $('dnPosFill').style.width = `${po.recurrente ?? 0}%`;
+  $('dnPosV').textContent = po.recurrente == null ? 'Sin datos' : `${po.recurrente}% recurrente`;
+  $('dnPosF').textContent = po.frase;
+  explicaciones = {
+    entro: r.frase || `Este mes entraron ${pesos(r.entro)}.`,
+    salio: `Este mes salieron ${pesos(r.salio)}: nómina, renta, proveedores y lo demás. El detalle está abajo, en Análisis.`,
+    linea: `La línea a superar es el costo fijo del mes (${pesos(Number(be.fixedMonthly || 0))}). Si las mensualidades y academias la cubren, el club no depende de torneos ni tienda para sobrevivir.`,
+    posesion: 'Recurrente es lo que entra cada mes (mensualidades y academias). Entre más alto, más estable el club.',
+  };
+  pintaComoEntra(ov, Number(mo.income || 0));
+}
+
+// ── 3. Cómo entra el dinero ──────────────────────────────────────────────
+const ICONO = { transferencia: '⇄', efectivo: '$', tarjeta: '▭', en_linea: '◎', otro: '·' };
+function pintaComoEntra(ov, ingreso) {
+  const items = (ov.incomeByCategory || []).flatMap((x) => x.items || []);
+  const e = comoEntra(items, ingreso);
+  $('dnEntraTotal').textContent = corto(e.total);
+  $('dnMetodos').innerHTML = e.metodos.map((m) => `<button type="button" class="dn-metodo" data-k="${m.k}" aria-pressed="false"><span class="dn-metodo-ico" aria-hidden="true">${ICONO[m.k]}</span><span class="dn-metodo-t">${esc(m.t)}</span><strong>${esc(corto(m.monto))}</strong><span class="dn-metodo-pista"><i style="width:${m.pct ?? 0}%"></i></span><small>${m.pct == null ? 'Sin movimientos' : `${m.pct}% · ${m.movimientos} ${m.movimientos === 1 ? 'pago' : 'pagos'}`}</small></button>`).join('');
+  const dif = Math.round((ingreso - e.total) * 100) / 100;
+  $('dnEntraF').textContent = e.frase + (e.cuadra === false && dif > 0 ? ` Hay ${pesos(dif)} sin forma de pago registrada.` : '');
+  $('dnMetodos').querySelectorAll('.dn-metodo').forEach((b) => b.addEventListener('click', () => {
+    const m = e.metodos.find((x) => x.k === b.dataset.k);
+    $('dnMetodos').querySelectorAll('.dn-metodo').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    $('dnEntraF').textContent = m.monto > 0 ? `${m.t}: ${pesos(m.monto)} en ${m.movimientos} ${m.movimientos === 1 ? 'pago' : 'pagos'}, el ${m.pct}% de lo que entró en el mes.` : `Este mes no entró nada por ${m.t.toLowerCase()}.`;
+  }));
+}
+
+// ── 2. Quién nos debe ────────────────────────────────────────────────────
+let resumen = null, grupo = 'todos', club = null, telefonos = {}, padron = [];
+async function cargaDeben() {
+  const [rec, idx, conc, cred, cfg, ajustes, snap, lista] = await Promise.all([
+    safe(rpc('v2_open_receivables', { organization_id: org }), []),
+    safe(rpc('v2_search_index', { organization_id: org }), []),
+    safe(rpc('v2_payments_to_reconcile', { organization_id: org, status_filter: null, from_date: null, to_date: null }), null),
+    safe(rpc('v2_unresolved_credit', { organization_id: org }), []),
+    safe(rpc('v2_club_config', { organization_id: org }), null),
+    safe(rpc('v2_adjustment_authorizations', { organization_id: org, status_filter: null }), []),
+    safe(rpc('v2_collection_snapshot', { organization_id: org, billing_period: `${hoyLocal().slice(0, 7)}-01` }), null),
+    ctx.role !== 'Taquilla' ? safe(rpc('v2_billing_players', { organization_id: org }), []) : [],
+  ]);
+  padron = Array.isArray(lista) ? lista : [];
+  pintaRitmo(snap);
+  club = cfg;
+  telefonos = {};
+  (idx || []).forEach((x) => { if (x?.id && x.phones) telefonos[x.id] = String(x.phones).split(' ')[0]; });
+  resumen = porCobrar(rec, hoyLocal(), { telefonos, porConciliar: conc?.rows || [], saldosAFavor: cred || [] });
+  // Lo que espera una decisión: ajustes autorizados sin aplicar y saldo a favor sin resolver.
+  const pendientes = (ajustes || []).filter((x) => x.status === 'approved').length + (cred || []).length;
+  const pill = $('dnPorAutorizar');
+  pill.hidden = !pendientes;
+  pill.textContent = `Por autorizar · ${pendientes}`;
+  pintaDeben();
+}
+
+// El ritmo de cobro del mes (v2_collection_snapshot, la misma regla del
+// portal): qué % va al corriente contra el objetivo, y lo de meses anteriores.
+const OBJETIVO = 85;
+function pintaRitmo(c) {
+  const box = $('dnRitmo');
+  if (!c) { box.hidden = true; return; }
+  const tasa = Math.max(0, Math.min(100, Number(c.collection_rate || 0)));
+  const residual = Number(c.residual_receivable || 0), rp = Number(c.residual_players || 0);
+  box.hidden = false;
+  box.innerHTML = `<div class="dn-anillo" style="--p:${tasa}" data-bajo="${tasa < OBJETIVO}"><b>${tasa}%</b></div>`
+    + `<div class="dn-ritmo-t"><b>Al corriente este mes</b><small>${Number(c.covered || 0)} de ${Number(c.collection_population || 0)} Tanners · objetivo ${OBJETIVO}%</small></div>`
+    + (residual > 0 ? `<div class="dn-ritmo-t dn-ritmo-viejo"><b>${esc(corto(residual))} de meses anteriores</b><small>${rp} ${rp === 1 ? 'Tanner' : 'Tanners'} · es lo más viejo, cóbralo primero</small></div>` : '');
+}
+
+function pintaDeben() {
+  const r = resumen;
+  $('dnDeben').textContent = corto(r.total);
+  $('dnDebenF').textContent = r.frase + (r.grupos.bajas.cuantos ? ` Más ${corto(r.grupos.bajas.monto)} de bajas, aparte.` : '');
+  // El mapa: una barra con las etapas, del tamaño de su deuda. Tocar = filtrar.
+  const partes = [['dos_meses', r.grupos.dos_meses], ['vencido', r.grupos.vencido], ['por_vencer', r.grupos.por_vencer]].filter(([, g]) => g.monto > 0);
+  $('dnMapa').innerHTML = partes.length ? partes.map(([k, g]) => `<button type="button" class="dn-mapa-parte" data-tono="${ETAPA[k].tono}" data-grupo="${k}" style="flex:${g.monto}"><b>${esc(corto(g.monto))}</b><span>${esc(ETAPA[k].t)} · ${g.cuantos}</span></button>`).join('') : '';
+  $('dnMapa').querySelectorAll('[data-grupo]').forEach((b) => b.addEventListener('click', () => { grupo = b.dataset.grupo; pintaTiles(); }));
+  pintaTiles();
+}
+
+function pintaTiles() {
+  const r = resumen;
+  const cuenta = (k) => (k === 'todos' ? r.tanners : r.grupos[k]?.cuantos || 0);
+  $('dnChips').innerHTML = GRUPOS.map((g) => `<button type="button" role="tab" class="dn-chip" data-grupo="${g.k}" aria-selected="${g.k === grupo}">${esc(g.t)} <small>${cuenta(g.k)}</small></button>`).join('');
+  $('dnChips').querySelectorAll('[data-grupo]').forEach((b) => b.addEventListener('click', () => { grupo = b.dataset.grupo; pintaTiles(); }));
+  const lista = filtra(r, grupo, $('dnBusca').value);
+  const aviso = $('dnAviso');
+  aviso.hidden = grupo === 'bajas' ? false : !r.enRevision;
+  aviso.textContent = grupo === 'bajas'
+    ? 'Ya no vienen al club. Se quedan como histórico: cuánto debían al irse. Se cierran con un ajuste que autoriza Presidencia; el cargo nunca se borra.'
+    : `${r.enRevision} ${r.enRevision === 1 ? 'Tanner tiene' : 'Tanners tienen'} una transferencia por revisar: antes de cobrarles, revisa Taquilla › Por conciliar.`;
+  if (!lista.length) {
+    $('dnTiles').innerHTML = `<p class="dn-vacio">${grupo === 'bajas' ? 'Ninguna baja con saldo.' : $('dnBusca').value ? 'Nadie con ese nombre debe.' : 'Nadie debe aquí. Todo al corriente.'}</p>`;
+    return;
+  }
+  $('dnTiles').innerHTML = lista.map((t, i) => {
+    const e = ETAPA[t.etapa] || ETAPA.vencido;
+    const sub = t.etapa === 'baja' ? `Se fue debiendo · desde ${fechaCorta(t.desde)}`
+      : t.etapa === 'por_vencer' ? `Vence el ${fechaCorta(t.vence)}`
+      : t.etapa === 'dos_meses' ? `${t.meses} meses sin pagar` : `Debe desde el ${fechaCorta(t.vencidoDesde)}`;
+    const marcas = [t.enRevision > 0 ? '<i class="dn-marca">Transferencia por revisar</i>' : '', t.aFavor > 0 ? '<i class="dn-marca">Tiene saldo a favor</i>' : '', t.familia ? `<i class="dn-marca">Familia: ${esc(corto(t.familia.monto))}</i>` : ''].join('');
+    return `<button type="button" class="dn-tile${i === 0 && grupo !== 'bajas' ? ' dn-tile-grande' : ''}" data-tono="${e.tono}" data-i="${i}" style="--i:${Math.min(i, 12)}"><span class="dn-tile-etapa">${esc(e.t)}</span><strong>${esc(corto(t.monto))}</strong><b>${esc(t.nombre)}</b><small>${esc(sub)}</small>${marcas ? `<span class="dn-marcas">${marcas}</span>` : ''}</button>`;
+  }).join('');
+  $('dnTiles').querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => abreFicha(lista[Number(b.dataset.i)])));
+}
+// El mismo buscador abre el estado de cuenta de cualquier Tanner, deba o no.
+function pintaPadron() {
+  const box = $('dnPadron');
+  const q = $('dnBusca').value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  const conDeuda = new Set([...resumen.activos, ...resumen.bajas].map((t) => t.id));
+  const hits = q.length < 2 ? [] : padron.filter((p) => !conDeuda.has(p.player_id) && String(p.player_name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q)).slice(0, 6);
+  box.hidden = !hits.length;
+  box.innerHTML = hits.length ? `<p class="dn-eyebrow">Al corriente · su estado de cuenta</p>${hits.map((p) => `<a class="dn-padron-fila" href="/tanner/?id=${encodeURIComponent(p.player_id)}"><b>${esc(p.player_name)}</b><small>${p.last_payment_date ? `Último pago: ${esc(fechaCorta(p.last_payment_date))}` : 'Sin pagos registrados'}</small></a>`).join('')}` : '';
+}
+$('dnBusca').addEventListener('input', () => { pintaTiles(); pintaPadron(); });
+if (esPresidencia) {
+  $('dnCargoVarios').hidden = false;
+  $('dnCargoVarios').addEventListener('click', () => import('/v2/cargo-masivo.js').then((m) => m.abrirCargoMasivo({ org })));
+}
+
+function ligaWhatsApp(t) {
+  const c = preparaCobro(t.id ? telefonos[t.id] : '', club?.whatsapp || '');
+  if (c.estado !== 'ok') return null;
+  const etapa = { etapa: t.etapa, monto: t.monto, recargo: t.recargo, meses: t.meses, vence: t.vence, desde: t.vencidoDesde };
+  const texto = mensajeSegunEtapa(etapa, { club: club?.name || '', tanner: t.nombre, pesos: (n) => pesos(n) });
+  return texto ? `https://wa.me/${c.numero}?text=${encodeURIComponent(texto)}` : null;
+}
+
+function abreFicha(t) {
+  const e = ETAPA[t.etapa] || ETAPA.vencido;
+  const baja = t.etapa === 'baja';
+  const wa = baja ? null : ligaWhatsApp(t);
+  const lineas = t.cargos.map((x) => `<li><span>${esc(x.concepto)}<small>${x.periodo ? esc(fechaCorta(x.periodo)) : ''}${x.vence && x.vence !== x.periodo ? ` · vence ${esc(fechaCorta(x.vence))}` : ''}</small></span><b>${esc(pesos(x.saldo))}</b></li>`).join('');
+  const avisos = [
+    t.enRevision > 0 ? `<p class="dn-hoja-aviso">Tiene una transferencia de ${esc(pesos(t.enRevision))} por revisar. Revísala en Taquilla › Por conciliar antes de cobrar: no le cobres dos veces.</p>` : '',
+    t.aFavor > 0 ? `<p class="dn-hoja-aviso">Tiene ${esc(pesos(t.aFavor))} a favor sin aplicar. Aplícalo antes de cobrar.</p>` : '',
+    t.familia ? `<p class="dn-hoja-nota">Familia: ${esc(t.familia.tanners.join(' y '))} deben ${esc(pesos(t.familia.monto))} entre todos.</p>` : '',
+  ].join('');
+  const cobrar = !baja && t.id ? `<a class="dn-btn dn-btn-oro" href="/taquilla/?action=cobrar&player=${encodeURIComponent(t.id)}&amount=${Math.round(t.monto)}&name=${encodeURIComponent(t.nombre)}">Cobrar ${esc(corto(t.monto))}</a>` : '';
+  const whats = wa ? `<a class="dn-btn dn-btn-wa" target="_blank" rel="noopener" data-liga-pago="${esc(t.id)}" href="${esc(wa)}">${t.etapa === 'por_vencer' ? 'Recordar por WhatsApp' : 'Cobrar por WhatsApp'}</a>`
+    : baja ? '' : `<a class="dn-btn" href="${t.id ? `/jugadores/?player=${encodeURIComponent(t.id)}` : '/jugadores/'}">Sin WhatsApp: agregar teléfono</a>`;
+  const ajustar = baja ? `<a class="dn-btn dn-btn-oro" href="/contabilidad/#ajustes">${esPresidencia ? 'Ajustar (autorizas tú)' : 'Pedir ajuste a Presidencia'}</a>` : '';
+  const estado = t.id ? `<a class="dn-btn" href="/tanner/?id=${encodeURIComponent(t.id)}">Estado de cuenta</a>` : '';
+  $('dnHojaCuerpo').innerHTML = `
+    <button type="button" class="dn-hoja-cerrar" aria-label="Cerrar">×</button>
+    <p class="dn-hoja-etapa" data-tono="${e.tono}">${esc(e.t)}</p>
+    <h2 id="dnHojaNombre">${esc(t.nombre)}</h2>
+    <p class="dn-hoja-debe"><span>${baja ? 'Se fue debiendo' : 'Debe'}</span><strong>${esc(pesos(t.monto))}</strong></p>
+    <p class="dn-hoja-frase">${esc(t.frase)}</p>
+    ${avisos}
+    <ul class="dn-hoja-lineas">${lineas}</ul>
+    <div class="dn-hoja-acciones">${cobrar}${ajustar}${whats}${estado}</div>`;
+  const hoja = $('dnHoja');
+  hoja.querySelector('.dn-hoja-cerrar').addEventListener('click', () => hoja.close());
+  if (typeof hoja.showModal === 'function') hoja.showModal(); else hoja.setAttribute('open', '');
+}
+$('dnHoja').addEventListener('click', (ev) => { if (ev.target === $('dnHoja')) $('dnHoja').close(); });
+
+// ── 4. Análisis (lo que era Métricas › Dinero) ───────────────────────────
+async function montaAnalisis() {
+  const m = await import('/v2/metricas/dinero.js');
+  const ok = await m.montaDinero({ ctx, canWrite: moduleAccess(navigation, 'contabilidad', true) });
+  $('secDinero').hidden = !ok;
+}
+
+conLigaDePago(rpc);
+await Promise.allSettled([pintaMarcador(), cargaDeben(), montaAnalisis()]);
+if (location.hash === '#cobrar') $('cobrar').scrollIntoView({ block: 'start' });

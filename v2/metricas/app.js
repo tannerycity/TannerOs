@@ -9,9 +9,14 @@
  * Cada quien ve sólo lo suyo, con los permisos que ya existen: Presidencia
  * todo, Contabilidad dinero y cobranza, Marketing sólo crecimiento. La base
  * vuelve a revisar cada número (si dice Not authorized, la sección se va).
- * Arriba, un selector deslizante para ver todo o una sola sección. */
+ * Arriba, un selector deslizante para ver todo o una sola sección.
+ * 18/12/2026: Dinero y Cobranza se fueron a /dinero/ ("que no se me dupliquen
+ * pantallas ni información"). Aquí queda Crecimiento. */
 import { bootstrapProtectedShell, moduleAccess, $ } from '/v2/shell.js';
+// Desde el 18/12/2026 el dinero y la cobranza viven en /dinero/ (una sola
+// pantalla, sin duplicar números). Las ligas viejas llegan allá.
 import { segmentos } from '/v2/segmento.js';
+if (['#dinero', '#cobranza', '#cobrar'].includes(location.hash)) location.replace(location.hash === '#dinero' ? '/dinero/' : '/dinero/#cobrar');
 
 const boot = await bootstrapProtectedShell({ active: 'metricas', title: 'Métricas' });
 if (!boot) throw new Error('No access');
@@ -19,23 +24,14 @@ const { ctx, navigation } = boot;
 const org = ctx.organization_id;
 
 export const SECCIONES = Object.freeze([
-  { k: 'dinero', t: 'Dinero', el: 'secDinero' },
-  { k: 'cobranza', t: 'Cobranza', el: 'secCobranza' },
   { k: 'crecimiento', t: 'Crecimiento', el: 'secCrecimiento' },
 ]);
 const leer = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
 const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } };
 
-const veDinero = moduleAccess(navigation, 'contabilidad') || moduleAccess(navigation, 'finanzas');
 const veCrecimiento = moduleAccess(navigation, 'metricas');
 const montar = [];
 const recargas = [];
-if (veDinero) {
-  montar.push(import('/v2/metricas/dinero.js').then(async (m) => ({ k: 'dinero', ok: await m.montaDinero({ ctx, canWrite: moduleAccess(navigation, 'contabilidad', true) }), recarga: m.recargaDinero })));
-  // Para cobrar (lo que era Finanzas) también hace que Cobranza salga.
-  montar.push(import('/v2/metricas/cobrar.js').then(async (m) => ({ k: 'cobranza', ok: await m.montaCobrar({ ctx, navigation }), recarga: () => {} })));
-  montar.push(import('/v2/metricas/cobranza.js').then(async (m) => ({ k: 'cobranza', ok: await m.montaCobranza({ org }), recarga: m.recargaCobranza })));
-}
 if (veCrecimiento) montar.push(import('/v2/metricas/crecimiento.js').then(async (m) => ({ k: 'crecimiento', ok: await m.montaCrecimiento({ org, nombre: ctx.organization_name }), recarga: m.recargaCrecimiento })));
 
 const resultados = (await Promise.allSettled(montar)).map((r) => r.status === 'fulfilled' ? r.value : null).filter(Boolean);
@@ -53,7 +49,6 @@ if (!disponibles.length) {
   const tabs = $('metSecciones');
   const pinta = () => {
     for (const s of SECCIONES) $(s.el).hidden = !disponibles.some((d) => d.k === s.k) || (vista !== 'todo' && vista !== s.k);
-    $('metDecidir').hidden = !hayCobranza || !$('metDecidirLista').children.length || !(vista === 'todo' || vista === 'cobranza');
     tabs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vista === vista)));
   };
   // Con una sola sección (Marketing) no hace falta el selector.

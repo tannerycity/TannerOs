@@ -76,3 +76,25 @@ body.pp-abierta{overflow:hidden}
 .pp-fila.neutro i{background:#c9d4d6}
 .pp-fila.neutro b{color:var(--tos-texto-suave);font-weight:600}
 .pp-todos{width:100%;margin-bottom:12px}
+
+/* Por categoría (h135, 18/12/2026): cada tarjeta es un equipo y cada
+   entrenamiento dice quién pasó la lista. */
+.pp-cara small{max-width:84px}
+.pp-equipo header{position:relative}
+.pp-equipo header div{flex:1;min-width:0}
+.pp-equipo header .pp-racha{color:var(--tos-boton)}
+.pp-equipo header .pp-racha svg{fill:var(--tos-oro)}
+.pp-quien{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:4px}
+.pp-quien li{display:grid;grid-template-columns:22px 52px 1fr;align-items:center;column-gap:8px;padding:7px 10px;border-radius:12px;background:rgba(17,119,60,.08);font-size:14px}
+.pp-quien li.mal{background:rgba(163,41,32,.08)}
+.pp-quien li i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--tos-ok)}
+.pp-quien li.mal i{background:none;box-shadow:inset 0 0 0 2px var(--tos-peligro)}
+.pp-quien li i svg{width:12px;height:12px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.pp-quien li span{color:var(--tos-texto-suave);font-weight:600}
+.pp-quien li b{color:var(--tos-boton);font-weight:700}
+.pp-quien li.mal b{color:var(--tos-peligro)}
+.pp-quien li small{grid-column:3;font-size:12.5px;color:var(--tos-texto-suave)}
+.pp-quien li small.falta{color:var(--tos-boton);font-weight:700}
+.pp-quien-vacio{margin:0 0 10px;font-size:13px;color:var(--tos-texto-suave)}
+.pp-was{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.pp-wa{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:999px;background:rgba(11,61,92,.08);color:var(--tos-boton);font-weight:700;font-size:14px;text-decoration:none}

@@ -27,9 +27,32 @@ export function ventanaValoraciones(hoyIso) {
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const fechaCorta = d => `${d.getDate()} ${MESES[d.getMonth()]}`;
 
+/* Por equipo (h135, 18/12/2026). Presidencia: "si el auxiliar llenó la de
+   la Baby Tanner, sería incorrecto decir que el entrenador no la llenó... es
+   un equipo... que se pueda ver por categoría, y primero quién la llenó".
+   Si el servidor manda 'equipos', cada tarjeta es una categoría con sus
+   profes (entrenador y auxiliares): lo que falta cuenta una vez para todo el
+   equipo y cada sesión dice quién pasó la lista. */
+const nombres = arr => { const n = arr.map(primerNombre); return n.length > 1 ? `${n.slice(0, -1).join(', ')} y ${n.at(-1)}` : n[0] || ''; };
+function deEquipo(e) {
+  const staff = Array.isArray(e.staff) ? e.staff : [];
+  const sesiones = Array.isArray(e.sesiones) ? e.sesiones : [];
+  const kinds = ['lista', 'funciono', 'valoraciones'];
+  return {
+    equipo: true, categoryId: e.categoryId, name: e.name, staff, sesiones,
+    userId: staff.length ? `equipo:${e.categoryId}` : null,
+    categories: staff.map(x => x.name),
+    listas: Number(e.listas || 0), funciono: Number(e.funciono || 0),
+    valoraciones: Number(e.valoraciones || 0), tanners: Number(e.tanners || 0), racha: Number(e.racha || 0),
+    listaDias: sesiones.filter(x => !x.lista).map(x => ({ date: x.date, category: e.name })),
+    recordado: Object.fromEntries(kinds.filter(k => staff.length && staff.every(x => x.recordado?.[k])).map(k => [k, true]))
+  };
+}
+
 /** Marca en cada profe si sus valoraciones ya cuentan (idempotente). */
 export function prepara(data) {
   if (!data || data.__listo) return data;
+  if (Array.isArray(data.equipos)) { data.porEquipo = true; data.profes = data.equipos.map(deEquipo); }
   const v = ventanaValoraciones(data.today);
   data.valoraciones = { urgente: v.urgente, fin: fechaCorta(v.fin), dias: v.dias };
   for (const p of Array.isArray(data.profes) ? data.profes : []) p.valUrg = v.urgente;
@@ -61,18 +84,19 @@ export function filaPendientes(data) {
   const conAlgo = profes.filter(p => p.userId).length;
   return {
     code: 'sports_pending', priority: suma('listas') ? 'attention' : 'info',
-    title: conAlgo ? `Tus profes: ${conAlgo} con pendientes` : 'Pendientes deportivos',
+    title: conAlgo ? (data.porEquipo ? `Tus categorías: ${conAlgo} con pendientes` : `Tus profes: ${conAlgo} con pendientes`) : 'Pendientes deportivos',
     count: conAlgo || profes.length || 1, detail: partes.join(' · '), href: '#profes'
   };
 }
 
 /** El texto de WhatsApp: corto, en tono de equipo, con lo que le falta. */
-export function mensajeWhatsApp(p, origen = '') {
+export function mensajeWhatsApp(p, origen = '', a = null) {
   const f = faltantes(p), cosas = [];
   if (f.includes('lista')) cosas.push(`pasar ${p.listas === 1 ? 'la lista' : 'las listas'} de ${(p.listaDias || []).map(x => dia(x.date)).filter(Boolean).join(', ') || 'esta semana'}`);
   if (f.includes('funciono')) cosas.push('contestar "¿les funcionó?" al pasar lista');
   if (f.includes('valoraciones')) cosas.push(`las valoraciones (${pl(p.valoraciones, 'Tanner pendiente', 'Tanners pendientes')})`);
   const lista = cosas.length > 1 ? `${cosas.slice(0, -1).join(', ')} y ${cosas.at(-1)}` : cosas[0] || 'revisar tus pendientes';
+  if (p.equipo) return `Hola ${primerNombre(a?.name)}, en ${p.name} falta ${lista}. Lo puede hacer cualquiera del equipo; es un minuto en TannerOS${origen ? `: ${origen}${f[0] === 'valoraciones' ? '/jugadores/?ver=evaluacion' : '/asistencia/'}` : '.'} ¡Gracias, profe!`;
   return `Hola ${primerNombre(p.name)}, te falta ${lista}. Es un minuto en TannerOS${origen ? `: ${origen}${f[0] === 'valoraciones' ? '/jugadores/?ver=evaluacion' : '/asistencia/'}` : '.'} ¡Gracias, profe!`;
 }
 
@@ -80,13 +104,47 @@ function semaforo(p) {
   const fila = (estado, nombre, texto) => `<li class="pp-fila ${estado}"><i aria-hidden="true"></i><span>${nombre}</span><b>${esc(texto)}</b></li>`;
   const dias = (p.listaDias || []).map(x => dia(x.date)).filter(Boolean);
   return `<ul class="pp-semaforo">
-    ${fila(p.listas ? 'rojo' : 'verde', 'Lista', p.listas ? `${pl(p.listas, 'sin pasar', 'sin pasar')}${dias.length ? ' · ' + dias.join(', ') : ''}` : 'Al día')}
+    ${p.equipo ? '' : fila(p.listas ? 'rojo' : 'verde', 'Lista', p.listas ? `${pl(p.listas, 'sin pasar', 'sin pasar')}${dias.length ? ' · ' + dias.join(', ') : ''}` : 'Al día')}
     ${fila(p.funciono ? 'amarillo' : 'verde', '¿Les funcionó?', p.funciono ? pl(p.funciono, 'sin contestar', 'sin contestar') : 'Al día')}
     ${p.userId ? fila(!p.valoraciones ? 'verde' : p.valUrg === false ? 'neutro' : 'amarillo', 'Valoraciones', p.valoraciones ? `${p.valoraciones} de ${p.tanners} pendientes${p.valUrg === false && p.__fin ? ` · cierre ${p.__fin}` : ''}` : 'Al día') : ''}
   </ul>`;
 }
 
+const PALOMITA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>';
+const FUNCIONO = { si: '¡Lo logramos!', a_veces: 'Vamos avanzando', todavia_no: 'Todavía no' };
+/* Quién pasó cada lista: lo primero que quiere saber Presidencia. */
+function quienPaso(p) {
+  if (!p.sesiones.length) return '<p class="pp-quien-vacio">Sin entrenamientos en los últimos 7 días.</p>';
+  return `<ol class="pp-quien" aria-label="Listas de ${esc(p.name)}">${p.sesiones.map(x => {
+    const fun = x.lista && x.reto ? (x.closure ? `<small>¿Les funcionó? ${esc(FUNCIONO[x.closure] || x.closure)}${x.closureBy ? ` · ${esc(primerNombre(x.closureBy))}` : ''}</small>` : '<small class="falta">Falta «¿les funcionó?»</small>') : '';
+    return `<li class="${x.lista ? 'ok' : 'mal'}"><i aria-hidden="true">${x.lista ? PALOMITA : ''}</i><span>${esc(dia(x.date))}</span><b>${x.lista ? `La pasó ${esc(x.by || 'alguien del club')}` : 'Sin pasar'}</b>${fun}</li>`;
+  }).join('')}</ol>`;
+}
+function tarjetaEquipo(p, i) {
+  const f = faltantes(p);
+  const yaTodo = f.length && f.every(k => p.recordado?.[k]);
+  let accion = '';
+  if (!f.length) accion = '<span class="pp-ok">Todo al día</span>';
+  else if (!p.staff.length) accion = '<a class="pp-btn sec" href="/jugadores/">Asignar profe</a>';
+  else {
+    const was = p.staff.filter(a => a.phone && telefonoWa(a.phone)).map(a =>
+      `<a class="pp-wa" data-recordar="${i}" href="${esc(`https://wa.me/${telefonoWa(a.phone)}?text=${encodeURIComponent(mensajeWhatsApp(p, location.origin, a))}`)}" target="_blank" rel="noopener">WhatsApp a ${esc(primerNombre(a.name))}</a>`).join('');
+    accion = `<button class="pp-btn" type="button" data-recordar="${i}" ${yaTodo ? 'disabled' : ''}>${yaTodo ? 'Ya les recordaste hoy' : p.staff.length > 1 ? 'Recordar al equipo' : `Recordarle a ${esc(primerNombre(p.staff[0].name))}`}</button>${was ? `<div class="pp-was">${was}</div>` : ''}`;
+  }
+  const quien = p.staff.length ? nombres(p.staff.map(a => a.name)) : 'Sin profe asignado';
+  return `<article class="pp-profe pp-equipo${f.length ? '' : ' al-dia'}" data-i="${i}">
+    <header><span class="pp-avatar" aria-hidden="true">${esc(siglas(p.name))}</span><div><strong>${esc(p.name)}</strong><small>${esc(quien)}</small></div>${p.racha >= 2 ? `<em class="pp-racha">${SVG_RACHA}${p.racha} sem</em>` : ''}</header>
+    ${quienPaso(p)}
+    ${semaforo(p)}
+    <footer>${accion}<small class="pp-nota" data-nota="${i}">${yaTodo ? 'Ya les llegó el aviso a su campana hoy.' : (f.length && p.staff.length ? `Le llega a la campana de ${esc(quien)}.` : '')}</small></footer>
+  </article>`;
+}
+const siglas = n => { const t = String(n || '?').trim(); return t.length <= 4 ? t : t.split(/\s+/).slice(0, 2).map(x => x[0] || '').join('').toUpperCase(); };
+/* A quién le llega el aviso: el profe, o todo el equipo de la categoría. */
+const destinatarios = p => p.equipo ? p.staff.map(a => a.userId).filter(Boolean) : (p.userId ? [p.userId] : []);
+
 function tarjeta(p, i) {
+  if (p.equipo) return tarjetaEquipo(p, i);
   const f = faltantes(p), iniciales = String(p.name || '?').split(/\s+/).slice(0, 2).map(x => x[0] || '').join('').toUpperCase();
   const yaTodo = f.length && f.every(k => p.recordado?.[k]);
   const tel = p.phone ? telefonoWa(p.phone) : '';
@@ -122,7 +180,7 @@ export async function abrePendientes({ rpc, org, data, alCambiar, enProfe = null
     const semana = d?.semana?.faltan ? `<a class="pp-semana" href="/formacion/"><b>Falta publicar la Semana Tanner</b><span>${esc(d.semana.faltan)} · Publicar ›</span></a>` : '';
     hoja.innerHTML = `<div class="pp-fondo" data-cerrar></div><section class="pp-panel">
       <div class="pp-asa" aria-hidden="true"></div>
-      <div class="pp-cab"><div><h2>Tus profes</h2><p>Últimos 7 días · valoraciones cada 3 meses</p></div><button type="button" class="pp-x" data-cerrar aria-label="Cerrar">×</button></div>
+      <div class="pp-cab"><div><h2>Tus profes</h2><p>${d?.porEquipo ? 'Por categoría: cuenta lo que hizo cualquiera del equipo' : 'Últimos 7 días · valoraciones cada 3 meses'}</p></div><button type="button" class="pp-x" data-cerrar aria-label="Cerrar">×</button></div>
       ${semana}${todos}
       <div class="pp-lista">${profes.length ? profes.map(tarjeta).join('') : '<p class="pp-vacio">Todavía no hay profes asignados a categorías.</p>'}</div>
     </section>`;
@@ -141,9 +199,9 @@ export async function abrePendientes({ rpc, org, data, alCambiar, enProfe = null
     if (t) {
       // Ajuste 5: un toque para todos, sólo a la campana (WhatsApp es uno por uno).
       t.disabled = true;
-      const lote = data.profes.filter(p => p.userId).flatMap(p => faltantes(p).filter(k => !p.recordado?.[k]).map(kind => ({ p, kind })));
-      Promise.all(lote.map(({ p, kind }) => rpc('v2_remind_coach', { organization_id: org, coach_id: p.userId, kind }).then(() => { p.recordado = { ...(p.recordado || {}), [kind]: true }; })))
-        .then(() => { t.textContent = `Listo: les llegó a su campana a ${new Set(lote.map(x => x.p.userId)).size}`; alCambiar?.(data); })
+      const lote = data.profes.filter(p => p.userId).flatMap(p => faltantes(p).filter(k => !p.recordado?.[k]).flatMap(kind => destinatarios(p).map(uid => ({ p, kind, uid }))));
+      Promise.all(lote.map(({ p, kind, uid }) => rpc('v2_remind_coach', { organization_id: org, coach_id: uid, kind }).then(() => { p.recordado = { ...(p.recordado || {}), [kind]: true }; })))
+        .then(() => { t.textContent = `Listo: les llegó a su campana a ${new Set(lote.map(x => x.uid)).size}`; alCambiar?.(data); })
         .catch(err => { console.warn('recordar a todos', err); t.disabled = false; t.textContent = 'No se pudo. Intenta de nuevo.'; });
       return;
     }
@@ -154,11 +212,13 @@ export async function abrePendientes({ rpc, org, data, alCambiar, enProfe = null
     const nota = hoja.querySelector(`[data-nota="${b.dataset.recordar}"]`);
     if (!pendientes.length) return;
     if (b.tagName === 'BUTTON') b.disabled = true;
-    Promise.all(pendientes.map(kind => rpc('v2_remind_coach', { organization_id: org, coach_id: p.userId, kind })))
+    Promise.all(pendientes.flatMap(kind => destinatarios(p).map(uid => rpc('v2_remind_coach', { organization_id: org, coach_id: uid, kind }))))
       .then(() => {
         p.recordado = { ...(p.recordado || {}), ...Object.fromEntries(pendientes.map(k => [k, true])) };
-        if (nota) nota.textContent = `Listo: le llegó a su campana${b.tagName === 'A' ? ' y se abrió WhatsApp' : ''}.`;
-        if (b.tagName === 'A') b.textContent = 'Escribirle otra vez'; else b.textContent = 'Ya le recordaste hoy';
+        const plural = p.equipo && p.staff.length > 1;
+        if (nota) nota.textContent = `Listo: ${plural ? 'les' : 'le'} llegó a su campana${b.tagName === 'A' ? ' y se abrió WhatsApp' : ''}.`;
+        if (p.equipo) { const btn = hoja.querySelector(`button[data-recordar="${b.dataset.recordar}"]`); if (btn) { btn.disabled = true; btn.textContent = plural ? 'Ya les recordaste hoy' : 'Ya le recordaste hoy'; } }
+        else if (b.tagName === 'A') b.textContent = 'Escribirle otra vez'; else b.textContent = 'Ya le recordaste hoy';
         alCambiar?.(data);
       })
       .catch(err => { console.warn('recordar', err); if (nota) nota.textContent = 'No se pudo avisar en su campana. Intenta de nuevo.'; if (b.tagName === 'BUTTON') b.disabled = false; });
@@ -210,15 +270,15 @@ export function tarjetaProfes(data) {
   if (suma('funciono')) chips.push(`<span>${suma('funciono')} sin «¿les funcionó?»</span>`);
   if (todos.some(p => faltantes(p).includes('valoraciones'))) chips.push(`<span>${pl(suma('valoraciones'), 'valoración', 'valoraciones')} · cierre ${esc(data.valoraciones?.fin || '')}</span>`);
   const caras = todos.slice(0, 8).map(p => {
-    const ini = String(p.name || '?').split(/\s+/).slice(0, 2).map(x => x[0] || '').join('').toUpperCase();
+    const ini = p.equipo ? siglas(p.name) : String(p.name || '?').split(/\s+/).slice(0, 2).map(x => x[0] || '').join('').toUpperCase();
     // Ajuste 4: la racha premia a quien va al día.
-    const racha = `<small>${esc(primerNombre(p.name))}</small>${Number(p.racha || 0) >= 2 ? `<em class="pp-racha">${SVG_RACHA}${p.racha} sem</em>` : ""}`;
+    const racha = `<small>${esc(p.equipo ? nombres(p.staff.map(a => a.name)) : primerNombre(p.name))}</small>${Number(p.racha || 0) >= 2 ? `<em class="pp-racha">${SVG_RACHA}${p.racha} sem</em>` : ""}`;
     return `<button type="button" class="pp-cara ${colorProfe(p)}" data-profe="${data.profes.indexOf(p)}" aria-label="${esc(p.name)}: ${faltantes(p).length ? 'con pendientes' : 'al día'}${Number(p.racha) >= 2 ? `, ${p.racha} semanas seguidas` : ''}"><span>${esc(ini)}${globito(p)}</span>${racha}</button>`;
   }).join('');
   const semana = data?.semana?.faltan ? `<a class="pp-hero-semana" href="/formacion/">Semana Tanner sin publicar: <b>${esc(data.semana.faltan)}</b> ›</a>` : '';
   const alDia = !fila;
   return `<section class="pp-hero${alDia ? ' al-dia' : ''}" aria-label="Tus profes">
-    <div class="pp-hero-cab"><span class="pp-hero-eti">Tus profes</span><strong>${con ? `${con} de ${todos.length} con pendientes` : 'Todos al día'}</strong></div>
+    <div class="pp-hero-cab"><span class="pp-hero-eti">Tus profes</span><strong>${con ? `${con} de ${todos.length} ${data.porEquipo ? 'categorías' : ''} con pendientes`.replace('  ', ' ') : 'Todos al día'}</strong></div>
     ${franjaHoy(data.hoy)}
     ${caras ? `<div class="pp-caras">${caras}</div>` : ''}
     ${chips.length ? `<div class="pp-chips">${chips.join('')}</div>` : ''}

@@ -66,11 +66,16 @@ export const navItems=[
   {code:'club',label:'Club',href:'/club/',group:'main',icon:'shield',dentroDe:'inicio'},
   {code:'direccion',label:'Dirección',href:'/direccion/',group:'main',icon:'chart',dentroDe:'inicio'},
   {code:'taquilla',label:'Taquilla',href:'/taquilla/',group:'finance',icon:'cashier'},
-  {code:'contabilidad',label:'Contabilidad',href:'/contabilidad/',group:'finance',icon:'ledger'},
+  // Dinero (18/12/2026): todo el dinero en una pantalla (marcador, quién debe,
+  // cómo entra y el análisis). Taquilla para HACER, Dinero para VER Y DECIDIR.
+  {code:'dinero',label:'Dinero',href:'/dinero/',group:'finance',icon:'wallet',lee:['contabilidad','finanzas']},
+  // Contabilidad se queda para lo que espera una decisión: ajustes de deuda,
+  // saldo a favor y patrocinios. Sus números viven en Dinero.
+  {code:'contabilidad',label:'Contabilidad',href:'/contabilidad/',group:'finance',icon:'ledger',dentroDe:'dinero'},
   // Finanzas (26/11/2026): todo lo suyo vive en Métricas (el centro de dinero):
   // tablero, quién debe, estado de cuenta y cargo a varios. No sale en el menú;
   // se queda para los permisos y /finanzas/ lleva a Métricas.
-  {code:'finanzas',label:'Finanzas',href:'/metricas/#cobranza',group:'finance',icon:'wallet',aliases:['cobranza'],fueraDelMenu:true},
+  {code:'finanzas',label:'Finanzas',href:'/dinero/#cobrar',group:'finance',icon:'wallet',aliases:['cobranza'],fueraDelMenu:true},
   {code:'jugadores',label:'Jugadores',href:'/jugadores/',group:'club',icon:'users'},
   {code:'asistencia',label:'Asistencia',href:'/asistencia/',group:'club',icon:'check',dentroDe:'jugadores'},
   // Becas no es un módulo: lo ve quien ve Dirección (Presidencia, 09/10/2026).
@@ -114,7 +119,8 @@ export const navItems=[
   {code:'patrocinadores',label:'Patrocinadores',href:'/patrocinadores/',group:'marketing',icon:'briefcase'},
   // Métricas (02/11/2026, h58): redes, Google, web y prospectos para decidir.
   // Módulo por persona (Usuarios > persona > Métricas); así se le dio a Zul.
-  {code:'metricas',label:'Métricas',href:'/metricas/',group:'main',icon:'chart',lee:['contabilidad','finanzas']},
+  // Desde el 18/12/2026 el dinero vive en Dinero: Métricas es sólo crecimiento.
+  {code:'metricas',label:'Métricas',href:'/metricas/',group:'main',icon:'chart'},
   // Ideas (11/11/2026, Presidencia: "sácala del menú, déjala en marketing"): ya
   // no sale suelta; es una pestaña de Patrocinadores para quien ve marketing.
   {code:'ideas',label:'Ideas',href:'/ideas/',group:'marketing',icon:'bulb',always:true,dentroDe:'patrocinadores',soloDentro:true},
@@ -411,10 +417,10 @@ function destinoAcademias(navigation,item){
    permiso: lo que no está arriba sigue en "Más" y en el buscador. La lista es
    fija a propósito (un menú que se reacomoda solo obliga a buscar cada vez). */
 export const MENU_PRINCIPAL={
-  Presidencia:['inicio','mensajes','calendario','jugadores','taquilla','tienda','prospectos','metricas'],
+  Presidencia:['inicio','mensajes','calendario','jugadores','taquilla','dinero','tienda','prospectos','metricas'],
   Operaciones:['inicio','mensajes','calendario','taquilla','tienda','jugadores','utileria'],
   Formadores:['inicio','mensajes','calendario','jugadores','asistencia','partidos','formacion'],
-  Contabilidad:['inicio','mensajes','metricas','taquilla','contabilidad'],
+  Contabilidad:['inicio','mensajes','dinero','taquilla'],
   Academia:['inicio','mensajes','academias','asistencia'],
   Scouting:['inicio','mensajes','prospectos','scouting','visorias'],
   Marketing:['inicio','mensajes','patrocinadores','metricas']
@@ -769,6 +775,7 @@ const ACCIONES_POR_RUTA=[
 ];
 // Finanzas comparte las de Contabilidad.
 ACCIONES_POR_RUTA.push(['/finanzas',ACCIONES_POR_RUTA.find(([r])=>r==='/contabilidad')[1]]);
+ACCIONES_POR_RUTA.push(['/dinero',ACCIONES_POR_RUTA.find(([r])=>r==='/contabilidad')[1]]);
 export function setAccionesDePantalla(lista){window.tosAccionesDePantalla=Array.isArray(lista)?lista:[];window.dispatchEvent(new Event('tos:acciones'));}
 const rutaSinV2=(p=location.pathname)=>p.replace(/^\/v2/,'');
 const accionesDeRuta=ruta=>(ACCIONES_POR_RUTA.find(([r])=>ruta===r||ruta.startsWith(r+'/'))||[])[1]||[];

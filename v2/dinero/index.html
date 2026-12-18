@@ -1,0 +1,80 @@
+<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07191e"><title>Dinero · TannerOS</title><link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="/tokens.css"><link rel="stylesheet" href="/v2/styles.css"><link rel="stylesheet" href="/v2/shell.css"><link rel="stylesheet" href="/v2/metricas/dinero.css?v=20261126e"><link rel="stylesheet" href="/v2/dinero/dinero.css?v=20261218a"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="stylesheet" href="/icons.css?v=20260907a"><link rel="stylesheet" href="/polish.css?v=20260907a"></head><body class="tos-body"><div class="tos-layout"><aside class="tos-sidebar"><div class="tos-brand"><div class="tos-brand-mark">T</div><div><strong data-brand-product>TannerOS</strong><small><span id="sidebarName">Usuario</span> · <span id="sidebarRole">Rol</span></small><small class="tos-version">TannerOS</small></div></div><nav id="sidebarNav" class="tos-nav"></nav><div class="tos-sidebar-bottom"><button id="shellSignOut" class="tos-signout" type="button">Salir del vestidor</button></div></aside><div id="shellNavBackdrop" class="tos-nav-backdrop"></div><div class="tos-main"><header class="tos-topbar"><div class="tos-top-left"><button id="shellMenuToggle" class="tos-menu-toggle" type="button"><span class="tos-icon tos-icon-menu" aria-hidden="true"></span></button><span id="shellTitle" class="tos-page-title">Dinero</span></div><div class="tos-search-wrap"><div class="tos-search-box"><span class="tos-icon tos-icon-search" aria-hidden="true"></span><input id="shellSearch" type="search" placeholder="Buscar en todo TannerOS…"><kbd>Ctrl K</kbd></div><div id="shellSearchResults" class="tos-search-results hidden"></div></div><div class="tos-top-right"><span id="shellRole" class="tos-role">Rol</span></div></header><main class="tos-content dn-page">
+<section class="dn-marcador" aria-labelledby="dnMesT">
+  <div class="dn-jornada">
+    <button type="button" class="dn-flecha" id="dnMesAntes" aria-label="Mes anterior">‹</button>
+    <h1 id="dnMesT">—</h1>
+    <button type="button" class="dn-flecha" id="dnMesDespues" aria-label="Mes siguiente">›</button>
+  </div>
+  <div class="dn-score">
+    <button type="button" class="dn-equipo dn-entro" data-explica="entro"><span>Entró</span><strong id="dnEntro">—</strong></button>
+    <span class="dn-vs" aria-hidden="true">vs</span>
+    <button type="button" class="dn-equipo dn-salio" data-explica="salio"><span>Salió</span><strong id="dnSalio">—</strong></button>
+  </div>
+  <p class="dn-resultado" id="dnResultado" aria-live="polite"></p>
+  <div class="dn-barras">
+    <button type="button" class="dn-barra" data-explica="linea"><span class="dn-barra-t">La línea a superar <b id="dnLineaV"></b></span><span class="dn-pista"><i id="dnLineaFill"></i><em id="dnLineaMeta"></em></span><small id="dnLineaF"></small></button>
+    <button type="button" class="dn-barra" data-explica="posesion"><span class="dn-barra-t">Posesión del ingreso <b id="dnPosV"></b></span><span class="dn-pista dn-pista-pos"><i id="dnPosFill"></i></span><small id="dnPosF"></small></button>
+  </div>
+  <p class="dn-explica" id="dnExplica" aria-live="polite" hidden></p>
+  <nav class="dn-acciones" aria-label="Acciones">
+    <a class="dn-btn dn-btn-oro" href="/taquilla/?action=cobrar">Cobrar</a>
+    <a class="dn-btn" href="/taquilla/?action=pagar">Pagar</a>
+    <button type="button" class="dn-btn" id="dnCargoVarios" hidden>Cargo a varios</button>
+    <a class="dn-btn dn-btn-pill" id="dnPorAutorizar" href="/contabilidad/" hidden></a>
+  </nav>
+</section>
+
+<section class="dn-cobrar" id="cobrar" aria-labelledby="dnDebenT">
+  <header class="dn-cobrar-head">
+    <p class="dn-eyebrow">Quién nos debe</p>
+    <h2 id="dnDebenT"><span>Nos deben</span> <strong id="dnDeben">—</strong></h2>
+    <p id="dnDebenF" class="dn-sub"></p>
+    <div class="dn-mapa" id="dnMapa" role="group" aria-label="Deuda por etapa"></div>
+    <div class="dn-ritmo" id="dnRitmo" hidden></div>
+  </header>
+  <div class="dn-filtros">
+    <div class="dn-chips" id="dnChips" role="tablist" aria-label="Qué ver"></div>
+    <label class="dn-busca"><span class="tos-icon tos-icon-search" aria-hidden="true"></span><input id="dnBusca" type="search" placeholder="Buscar Tanner…" autocomplete="off"></label>
+  </div>
+  <p class="dn-aviso" id="dnAviso" hidden></p>
+  <div class="dn-tiles" id="dnTiles" aria-live="polite"></div>
+  <div class="dn-padron" id="dnPadron" hidden></div>
+</section>
+
+<section class="dn-entra" aria-labelledby="dnEntraT">
+  <p class="dn-eyebrow">Cómo entra el dinero</p>
+  <h2 id="dnEntraT"><strong id="dnEntraTotal">—</strong> <span>entraron así</span></h2>
+  <div class="dn-metodos" id="dnMetodos"></div>
+  <p class="dn-sub" id="dnEntraF"></p>
+</section>
+
+<section id="secDinero" class="dn-analisis" aria-labelledby="secDineroT" hidden>
+  <header class="dn-analisis-head"><p class="dn-eyebrow">Análisis</p><h2 id="secDineroT">De dónde entra, a dónde se va</h2><p class="dn-sub">Toca cualquier barra o mes para ver el detalle.</p></header>
+  <nav id="periodos" class="gr-chips" data-segmento aria-label="Periodo"></nav>
+  <section class="kpis compact-kpis gr-kpis" aria-label="Resumen" hidden>
+    <button type="button" class="gr-kpi" data-ir="grIngTipo"><span>Entró</span><strong id="kIngresos">—</strong><small class="gr-delta" id="dIngresos" hidden></small></button>
+    <button type="button" class="gr-kpi" data-ir="grBenef"><span>Salió</span><strong id="kEgresos">—</strong><small class="gr-delta" id="dEgresos" hidden></small></button>
+    <button type="button" class="gr-kpi" data-ir="grEgCat"><span>Quedó</span><strong id="kQueda">—</strong><small class="gr-delta" id="dQueda" hidden></small></button>
+    <button type="button" class="gr-kpi" data-ir="grDeuCat"><span>Nos deben hoy</span><strong id="kAdeudo">—</strong></button>
+  </section>
+  <div id="grMensaje" class="inline-message hidden"></div>
+  <section class="gr-grid">
+    <article class="panel gr-ancho gr-mespanel" id="grMesPanel" hidden><div class="panel-head"><div><div class="eyebrow">MES A MES</div><h2>Lo que entró y lo que salió</h2><p class="muted tiny">Toca un mes para ver cuánto quedó.</p></div>
+      <div class="gr-leyenda" aria-hidden="true"><span><i class="ing"></i>Entró</span><span><i class="eg"></i>Salió</span></div></div>
+      <div id="grMesDetalle" class="gr-mes-detalle" aria-live="polite"></div><div id="grMes" class="gr-mesames" role="group" aria-label="Meses"></div></article>
+    <article class="panel gr-ancho"><div class="panel-head"><div><div class="eyebrow">EGRESOS</div><h2>¿A quién se le paga más?</h2></div><div id="filtroTipo" class="gr-chips chico" data-segmento role="group" aria-label="Tipo"></div></div><div id="grBenef"></div></article>
+    <article class="panel gr-ancho"><div class="panel-head"><div><div class="eyebrow">NÓMINA</div><h2>Lo pagado a cada profe por mes</h2></div></div><div id="grNomina" class="table-wrap"></div></article>
+    <article class="panel"><div class="panel-head"><div><div class="eyebrow">INGRESOS</div><h2>Por tipo</h2></div></div><div id="grIngTipo"></div></article>
+    <article class="panel"><div class="panel-head"><div><div class="eyebrow">INGRESOS</div><h2>Por categoría</h2></div></div><div id="grIngCat"></div></article>
+    <article class="panel"><div class="panel-head"><div><div class="eyebrow">UNIFORMES Y TIENDA</div><h2>Lo que entró y lo pagado a Tremor</h2></div></div><div id="grUniformes"></div></article>
+    <article class="panel"><div class="panel-head"><div><div class="eyebrow">EGRESOS</div><h2>Por categoría</h2></div></div><div id="grEgCat"></div></article>
+    <article class="panel"><div class="panel-head"><div><div class="eyebrow">NOS DEBEN HOY</div><h2>Por categoría</h2><p class="muted tiny">Quién se atrasa más. Toca una para ver quién debe.</p></div></div><div id="grDeuCat"></div></article>
+    <article class="panel"><div class="panel-head"><div><div class="eyebrow">NOS DEBEN HOY</div><h2>Por tipo</h2><p class="muted tiny">Mensualidad, uniforme, inscripción…</p></div></div><div id="grDeuTipo"></div></article>
+    <article class="panel gr-ancho"><div class="panel-head"><div><div class="eyebrow">PROVEEDORES</div><h2>Cuándo y cuánto se les pagó</h2></div></div><div id="grProv" class="gr-prov"></div></article>
+    <article class="panel gr-ancho"><div class="panel-head"><div><div class="eyebrow">LA LISTA</div><h2>A quién se le paga</h2><p class="muted tiny">Es la lista que sale al registrar un egreso en Taquilla. Quien ya no está se da de baja: sus pagos se quedan.</p></div><button id="grAgregar" class="primary mini" type="button">+ Agregar</button></div><div class="gr-lista-barra"><div id="grListaFiltro" class="gr-chips chico" data-segmento role="group" aria-label="Quiénes"></div><label class="gr-lista-busca"><input id="grListaBusca" type="search" autocomplete="off" placeholder="Buscar" aria-label="Buscar en la lista"></label></div><div id="grLista"></div></article>
+  </section>
+</section>
+
+<dialog class="dn-hoja" id="dnHoja" aria-labelledby="dnHojaNombre"><div class="dn-hoja-cuerpo" id="dnHojaCuerpo"></div></dialog>
+<section id="dnDenied" class="tos-panel hidden"><h2>Esta pantalla no es para tu cuenta</h2><p>Dinero lo ven Presidencia y Contabilidad (Usuarios &gt; persona &gt; Contabilidad o Cobranza).</p></section>
+</main></div></div><script src="/v2/tos-dialog.js?v=20260909a"></script><script type="module" src="/v2/branding-auto.js"></script><script type="module" src="/v2/dinero/app.js?v=20261218a"></script></body></html>

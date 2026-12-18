@@ -10,6 +10,8 @@
  *      nómina por mes, proveedores con fechas, adeudos y la lista con
  *      "Dar de baja".
  *   6. En el celular nada se sale de la pantalla.
+ *   Desde el 18/12/2026 las gráficas viven en Dinero (/dinero/), con el
+ *   marcador, quién nos debe y cómo entra el dinero.
  */
 import { chromium } from 'playwright-core';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
@@ -65,16 +67,20 @@ const FAKE = `
       if(n==='v2_finance_detail'){window.__det=(window.__det||[]).concat(p);if(p.dimension==='adeudoCategoria')return ok([{jugador:'Niño Uno',categoria:'Baby Tanner',cargos:3,saldo:1850,desde:'2026-09-05',conceptos:['Mensualidad 2026-09']},{jugador:'Niño Dos',categoria:'Baby Tanner',cargos:1,saldo:650,desde:'2026-11-05',conceptos:[]}]);
         if(window.__largo)return ok([{fecha:'2026-10-02',concepto:'Pago de publicidad de Facebook e Instagram - Campaña de porteros y Tanners de septiembre y octubre',categoria:'Publicidad en internet y redes sociales',quien:'Meta Platforms Ireland Limited',metodo:'transfer',monto:1690}]);
         return ok(['2026-10-01','2026-10-08','2026-10-09','2026-10-22','2026-10-29','2026-11-05','2026-11-12','2026-11-19','2026-11-20','2026-11-24'].map((fecha,i)=>({fecha,concepto:'Semana '+(i+1),categoria:'Nómina profesores',quien:'DT Brandon',metodo:'transfer',monto:400})));}
-      if(n==='v2_open_receivables')return ok([{player_id:'p1',player_name:'Adán Ibarra',player_status:'active',billing_period:'2026-09-01',due_date:'2026-09-05',balance_due:1300},
-        {player_id:'p1',player_name:'Adán Ibarra',player_status:'active',billing_period:'2026-10-01',due_date:'2026-10-05',balance_due:650},
+      if(n==='v2_open_receivables')return ok([{player_id:'p1',player_name:'Adán Ibarra',player_status:'active',charge_type:'monthly_fee',billing_period:'2026-09-01',due_date:'2026-09-05',balance_due:1300},
+        {player_id:'p1',player_name:'Adán Ibarra',player_status:'active',charge_type:'monthly_fee',billing_period:'2026-10-01',due_date:'2026-10-05',balance_due:650},
         {player_id:'p2',player_name:'Beto Ruiz',player_status:'active',billing_period:'2026-10-01',due_date:'2026-10-05',balance_due:650},
         {player_id:'p5',player_name:'Maximiliano Alejandro de la Santísima Trinidad Hernández Villaseñor',player_status:'active',billing_period:'2026-11-01',due_date:'2026-11-05',balance_due:650},
         {player_id:'p3',player_name:'Ciro Baja',player_status:'inactive',billing_period:'2026-08-01',due_date:'2026-08-05',balance_due:900},
         {player_id:'p4',player_name:'Dani Futuro',player_status:'active',billing_period:'2099-01-01',due_date:'2099-01-05',balance_due:650}]);
       if(n==='v2_search_index')return ok([{id:'p1',phones:'4771234567'}]);
       if(n==='v2_club_config')return ok({whatsapp:'524771112233',name:'Tannery City FC'});
-      if(n==='v2_billing_players')return ok([{player_id:'p1',player_name:'Adán Ibarra',last_payment_date:'2026-10-05'},{player_id:'p2',player_name:'Beto Ruiz',last_payment_date:null}]);
-      if(['v2_expenses','v2_adjustment_authorizations','v2_unresolved_credit'].includes(n))return ok([]);
+      if(n==='v2_billing_players')return ok([{player_id:'p1',player_name:'Adán Ibarra',last_payment_date:'2026-10-05'},{player_id:'p2',player_name:'Beto Ruiz',last_payment_date:null},{player_id:'p9',player_name:'Zoe Al Corriente',last_payment_date:'2026-12-03'}]);
+      if(n==='v2_accounting_overview')return ok({period:String(p.p_period||'').slice(0,7),month:{income:24250,expense:36400,result:-12150},quality:{recurrent:21200,extraordinary:3050},breakEven:{fixedMonthly:17816.67,recurrentMonth:21200,covered:true},
+        incomeByCategory:[{category:'Mensualidad',amount:21200,count:5,items:[{method:'Transferencia',amount:13600},{method:'Efectivo',amount:4000},{method:'Tarjeta',amount:2150},{method:'Mercado Pago',amount:1450}]},{category:'Tienda',amount:3050,count:3,items:[{method:'Efectivo',amount:2450},{method:'Tarjeta',amount:600}]}]});
+      if(n==='v2_payments_to_reconcile')return ok({rows:[{paymentId:'x1',playerId:'p2',status:'pending',amount:650}],summary:{}});
+      if(n==='v2_adjustment_authorizations')return ok([{id:'a1',status:'approved'},{id:'a2',status:'posted'}]);
+      if(['v2_expenses','v2_unresolved_credit'].includes(n))return ok([]);
       return ok(null);}}}`;
 const nav = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
 let fallos = 0, corridas = 0;
@@ -86,7 +92,7 @@ async function abre(url, ancho) {
   await pg.route('**/v2/supabase-client.js', (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE }));
   await pg.route('**/v2/branding-auto.js', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
   await pg.goto(BASE + url, { waitUntil: 'networkidle' });
-  await pg.waitForSelector(url.includes('metricas') ? '#secDinero:not([hidden])' : '#view:not(.hidden)', { timeout: 8000 });
+  await pg.waitForSelector(url.includes('dinero') ? '#secDinero:not([hidden])' : '#view:not(.hidden)', { timeout: 8000 });
   return { pg, errs };
 }
 // Taquilla y Contabilidad usan el mismo campo.
@@ -151,7 +157,7 @@ for (const ancho of [1280, 390]) {
   await pg.close();
 
   // Gráficas
-  const g = await abre('/v2/metricas/index.html', ancho);
+  const g = await abre('/v2/dinero/index.html', ancho);
   // Mes a mes (h104): "que sea interactivo... como una web de $50,000".
   await g.pg.waitForSelector('#grMesPanel:not([hidden]) .gr-mescol', { timeout: 5000 });
   revisa('F2. mes a mes: una columna por mes con Entró y Salió' + n, (await g.pg.$$('#grMes .gr-mescol')).length === 2 && (await g.pg.$$('#grMes .gr-mescol i.ing')).length === 2 && /Entró/.test(await txt(g.pg, '#grMesPanel .gr-leyenda')));
@@ -165,44 +171,56 @@ for (const ancho of [1280, 390]) {
   const dIng = await txt(g.pg, '#dIngresos'), dEg = await txt(g.pg, '#dEgresos');
   revisa('F2. Entró dice cuánto subió contra el año pasado' + n, /\+35%/.test(dIng) && /año pasado/.test(dIng) && await g.pg.$eval('#dIngresos', (e) => e.dataset.tono) === 'bien', dIng);
   revisa('F2. Salió subió: se marca como malo' + n, /\+17%/.test(dEg) && await g.pg.$eval('#dEgresos', (e) => e.dataset.tono) === 'mal', dEg);
-  // Métricas en una hoja (26/11/2026): "vamos a concentrar todo en una hoja".
-  await g.pg.waitForSelector('#secCobranza:not([hidden]) .cob-kpi', { timeout: 5000 });
-  const tabs = await g.pg.$$eval('#metSecciones button', (bs) => bs.map((b) => b.textContent.trim()));
-  revisa('M. arriba: Todo, Dinero y Cobranza (sin permiso de Crecimiento no sale)' + n, JSON.stringify(tabs) === '["Todo","Dinero","Cobranza"]' && await g.pg.$eval('#secCrecimiento', (e) => e.hidden), JSON.stringify(tabs));
-  revisa('M. el selector es deslizante' + n, await g.pg.$eval('#metSecciones', (e) => e.classList.contains('tos-seg')));
-  const decide = await txt(g.pg, '#metDecidir');
-  revisa('M. Para decidir: lo más viejo primero y la cobranza abajo del objetivo' + n, /Para decidir/i.test(decide) && /9 Tanners deben meses anteriores/.test(decide) && decide.indexOf('meses anteriores') < decide.indexOf('por cobrar') && /Cobranza del mes en 72%/.test(decide), decide);
-  revisa('M. de Para decidir se va a cobrar' + n, await g.pg.$eval('#metDecidir .met-decide-ir', (a) => a.getAttribute('href')) === '#cobrar');
-  const cob = await txt(g.pg, '#cobKpis');
-  revisa('M. Cobranza del mes: % y lo que se debe, tal cual de la base' + n, /72%/.test(cob) && /36 de 50/.test(cob) && /\$43,388/.test(cob) && /\$12,000/.test(cob), cob);
-  if (process.env.SHOTS) await g.pg.waitForTimeout(1200), await g.pg.screenshot({ path: `${process.env.SHOTS}/metricas-arriba${ancho === 390 ? '-cel' : ''}.png` });
-  // Fase 3: "deja nuestro centro de dinero" (lo que era Finanzas, en orden).
-  await g.pg.waitForSelector('#secCobrar:not([hidden]) .cobrar-fila', { timeout: 5000 });
-  const pasos = await g.pg.$$eval('#secCobrar .cobrar-paso:not([hidden]) h4', (h) => h.map((x) => x.textContent.trim()));
-  revisa('C. Para cobrar: tres pasos en orden' + n, JSON.stringify(pasos) === '["Quién debe","Estado de cuenta","Cargo a varios Tanners"]', JSON.stringify(pasos));
-  const filas = await g.pg.$$eval('#cobrarDeben .cobrar-fila', (f) => f.map((x) => x.innerText.replace(/\s+/g, ' ')));
-  revisa('C. quién debe: lo más viejo primero, sólo vencidos y activos' + n, filas.length === 3 && /Adán Ibarra/.test(filas[0]) && /\$1,950/.test(filas[0]) && /5 sep 2026/.test(filas[0]) && /2 cargos/.test(filas[0]) && /Beto Ruiz/.test(filas[1]) && !/Dani|Ciro/.test(filas.join(' ')), JSON.stringify(filas));
-  const wa = await g.pg.$eval('#cobrarDeben .cobrar-fila:first-child .cobrar-btn.wa', (a) => a.getAttribute('href'));
-  revisa('C. WhatsApp con el mensaje listo y el número completo' + n, /^https:\/\/wa\.me\/524771234567\?text=/.test(wa) && /Ad%C3%A1n/.test(wa), wa);
-  revisa('C. sin teléfono lo dice en vez de esconder el botón' + n, /Falta teléfono/.test(filas[1]));
-  revisa('C. Cobrar lleva a Taquilla con el Tanner y el monto' + n, /action=cobrar&player=p1&amount=1950/.test(await g.pg.$eval('#cobrarDeben .cobrar-fila:first-child .cobrar-btn.pri', (a) => a.getAttribute('href'))));
-  revisa('C. los dados de baja van aparte, para ajustar' + n, /1 Tanner dado de baja con saldo/.test(await txt(g.pg, '#cobrarDeben .cobrar-bajas')) && await g.pg.$eval('#cobrarDeben .cobrar-bajas', (a) => a.getAttribute('href')) === '/contabilidad/#ajustes');
-  await g.pg.fill('#cobrarEdoBusca', 'adan');
-  revisa('C. estado de cuenta: busca sin acentos y abre su estado' + n, /Adán Ibarra/.test(await txt(g.pg, '#cobrarEdoLista')) && await g.pg.$eval('#cobrarEdoLista a', (a) => a.getAttribute('href')) === '/tanner/?id=p1');
-  await g.pg.click('#metDecidir .met-decide-ir');
-  await g.pg.waitForTimeout(700);
-  revisa('C. "Cobrar" en Para decidir baja a quién debe (misma hoja)' + n, await g.pg.evaluate(() => { const r = document.getElementById('cobrar').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }));
-  await g.pg.click('#abrirCargoMasivo');
+  // DINERO (18/12/2026): el marcador, quién nos debe (tarjetas y ficha), las bajas
+  // como histórico, cómo entra el dinero; todo en la misma hoja que las gráficas.
+  await g.pg.waitForFunction(() => document.getElementById('dnEntro').textContent !== '—', null, { timeout: 5000 });
+  const marc = await txt(g.pg, '.dn-marcador');
+  revisa('D. marcador: entró vs salió del mes y el resultado' + n, /\$24,250/.test(marc) && /\$36,400/.test(marc) && /Mes en contra −\$12,150/.test(marc), marc.slice(0, 200));
+  revisa('D. la línea a superar y la posesión, en palabras' + n, /119\.1%|119%/.test(marc) && /sobran \$3,383\.33/.test(marc) && /87% recurrente/.test(marc), marc);
+  await g.pg.click('.dn-barra[data-explica="linea"]');
+  revisa('D. tocar una barra explica qué es' + n, /costo fijo del mes/.test(await txt(g.pg, '#dnExplica')) && !(await g.pg.$eval('#dnExplica', (e) => e.hidden)));
+  revisa('D. sin indicadores tipo sistema' + n, !(await g.pg.$('.health,.tos-health')));
+  revisa('D. Por autorizar con lo que espera decisión' + n, /Por autorizar · 1/.test(await txt(g.pg, '#dnPorAutorizar')) && await g.pg.$eval('#dnPorAutorizar', (a) => a.getAttribute('href')) === '/contabilidad/');
+  await g.pg.waitForSelector('#dnTiles .dn-tile', { timeout: 5000 });
+  const deben = await txt(g.pg, '.dn-cobrar-head');
+  revisa('C. nos deben: sólo activos (sin bajas) y lo dice en palabras' + n, /Nos deben \$3,900/.test(deben) && /4 Tanners/.test(deben) && /Más \$900 de bajas, aparte/.test(deben), deben);
+  revisa('C. ritmo del mes y meses anteriores, tal cual de la base' + n, /72%/.test(deben) && /36 de 50/.test(deben) && /\$12,000 de meses anteriores/.test(deben), deben);
+  const tiles = await g.pg.$$eval('#dnTiles .dn-tile', (t) => t.map((x) => x.innerText.replace(/\s+/g, ' ')));
+  revisa('C. tarjetas: la deuda más grande primero y grande' + n, tiles.length === 4 && /\$1,950/.test(tiles[0]) && /Adán Ibarra/.test(tiles[0]) && await g.pg.$eval('#dnTiles .dn-tile', (b) => b.classList.contains('dn-tile-grande')) && !/Ciro/.test(tiles.join(' ')), JSON.stringify(tiles));
+  revisa('C. etapa en cada tarjeta (2 meses, vencido, por vencer)' + n, /2 meses o más/i.test(tiles[0]) && tiles.some((t) => /Por vencer/i.test(t) && /Dani Futuro/.test(t)), JSON.stringify(tiles));
+  revisa('C. avisa la transferencia por revisar (no cobrar dos veces)' + n, tiles.some((t) => /Beto Ruiz/.test(t) && /Transferencia por revisar/.test(t)) && /transferencia por revisar/.test(await txt(g.pg, '#dnAviso')));
+  await g.pg.click('#dnTiles .dn-tile');
+  await g.pg.waitForSelector('#dnHoja[open]', { timeout: 3000 });
+  const ficha = await txt(g.pg, '#dnHoja');
+  revisa('C. tocar la tarjeta abre su ficha: cuánto debe y de qué' + n, /Adán Ibarra/.test(ficha) && /Debe\s*\$1,950\.00/.test(ficha) && /2 meses/.test(ficha), ficha.slice(0, 200));
+  revisa('C. Cobrar lleva a Taquilla con el Tanner y el monto' + n, /action=cobrar&player=p1&amount=1950/.test(await g.pg.$eval('#dnHoja .dn-btn-oro', (a) => a.getAttribute('href'))));
+  const wa = await g.pg.$eval('#dnHoja .dn-btn-wa', (a) => a.getAttribute('href'));
+  revisa('C. WhatsApp con el mensaje de su etapa y el número completo' + n, /^https:\/\/wa\.me\/524771234567\?text=/.test(wa) && /Ad%C3%A1n/.test(wa), wa);
+  revisa('C. y su estado de cuenta' + n, await g.pg.$eval('#dnHoja a[href^="/tanner/"]', (a) => a.getAttribute('href')) === '/tanner/?id=p1');
+  await g.pg.click('#dnHoja .dn-hoja-cerrar');
+  revisa('C. la ficha se cierra' + n, !(await g.pg.$('#dnHoja[open]')));
+  await g.pg.click('#dnChips [data-grupo="bajas"]');
+  const bajas = await txt(g.pg, '#dnTiles');
+  revisa('C. bajas: histórico de lo que debían al irse' + n, /Ciro Baja/.test(bajas) && /\$900/.test(bajas) && /Se fue debiendo/.test(bajas) && /histórico/.test(await txt(g.pg, '#dnAviso')), bajas);
+  await g.pg.click('#dnTiles .dn-tile');
+  await g.pg.waitForSelector('#dnHoja[open]');
+  revisa('C. una baja se cierra con ajuste de Presidencia, no se cobra' + n, /Se fue debiendo/.test(await txt(g.pg, '#dnHoja')) && await g.pg.$eval('#dnHoja .dn-btn-oro', (a) => a.getAttribute('href')) === '/contabilidad/#ajustes' && !(await g.pg.$('#dnHoja .dn-btn-wa')));
+  await g.pg.click('#dnHoja .dn-hoja-cerrar');
+  await g.pg.click('#dnChips [data-grupo="todos"]');
+  await g.pg.fill('#dnBusca', 'adan');
+  revisa('C. el buscador encuentra sin acentos' + n, (await g.pg.$$('#dnTiles .dn-tile')).length === 1 && /Adán/.test(await txt(g.pg, '#dnTiles')));
+  await g.pg.fill('#dnBusca', 'zoe');
+  revisa('C. y abre el estado de cuenta de quien no debe' + n, /Zoe Al Corriente/.test(await txt(g.pg, '#dnPadron')) && await g.pg.$eval('#dnPadron a', (a) => a.getAttribute('href')) === '/tanner/?id=p9');
+  await g.pg.fill('#dnBusca', '');
+  const metodos = await txt(g.pg, '.dn-entra');
+  revisa('E. cómo entra el dinero: por forma de pago y suma lo del mes' + n, /\$24,250 entraron así/.test(metodos) && /Transferencia\s*\$13,600/.test(metodos) && /Efectivo\s*\$6,450/.test(metodos) && /En línea/.test(metodos) && !/sin forma de pago/.test(metodos), metodos);
+  await g.pg.click('.dn-metodo[data-k="efectivo"]');
+  revisa('E. tocar un método dice cuánto y cuántos pagos' + n, /Efectivo: \$6,450\.00 en 2 pagos/.test(await txt(g.pg, '#dnEntraF')));
+  await g.pg.click('#dnCargoVarios');
   await g.pg.waitForSelector('#presSheet:not(.hidden)', { timeout: 4000 });
   revisa('C. cargo a varios Tanners abre su hoja' + n, /Cargo a varios Tanners/.test(await txt(g.pg, '#presSheet')));
   await g.pg.click('#mCerrar');
-  await g.pg.click('#metSecciones [data-vista="cobranza"]'); await g.pg.waitForTimeout(200);
-  revisa('M. tocar Cobranza deja sólo Cobranza' + n, await g.pg.$eval('#secDinero', (e) => e.hidden) && !(await g.pg.$eval('#secCobranza', (e) => e.hidden)) && !(await g.pg.$eval('#metDecidir', (e) => e.hidden)) && await g.pg.evaluate(() => location.hash) === '#cobranza');
-  await g.pg.click('#metSecciones [data-vista="dinero"]'); await g.pg.waitForTimeout(200);
-  revisa('M. tocar Dinero esconde Cobranza y Para decidir' + n, await g.pg.$eval('#secCobranza', (e) => e.hidden) && await g.pg.$eval('#metDecidir', (e) => e.hidden));
-  await g.pg.click('.gr-kpi[data-ir="grDeuCat"]'); await g.pg.waitForTimeout(300);
-  revisa('M. "Nos deben hoy" desde Dinero enseña su gráfica de Cobranza' + n, !(await g.pg.$eval('#secCobranza', (e) => e.hidden)));
-  await g.pg.click('#metSecciones [data-vista="todo"]'); await g.pg.waitForTimeout(200);
+  if (process.env.SHOTS) await g.pg.waitForTimeout(800), await g.pg.screenshot({ path: `${process.env.SHOTS}/dinero${ancho === 390 ? '-cel' : ''}.png`, fullPage: true });
   await g.pg.waitForFunction(() => document.getElementById('kIngresos').textContent !== '—', null, { timeout: 5000 });
   await g.pg.waitForTimeout(1100); // las cifras cuentan hacia arriba
   revisa('5. entró, salió, quedó y nos deben' + n, /269,633/.test(await txt(g.pg, '#kIngresos')) && /175,310/.test(await txt(g.pg, '#kEgresos')) && /94,323/.test(await txt(g.pg, '#kQueda')) && /43,388/.test(await txt(g.pg, '#kAdeudo')));
@@ -255,8 +273,6 @@ for (const ancho of [1280, 390]) {
   await g.pg.click('#grUniformes button.gr-fila[data-clave="Uniformes y tienda"]');
   await g.pg.waitForSelector('#grUniformes .gr-desglose.abierto');
   revisa('8. uniformes: lo que entró abre sus cobros' + n, (await g.pg.evaluate(() => window.__det.at(-1))).dimension === 'ingresoTipo' && !!(await g.pg.$('.gr-anillo')));
-  await g.pg.click('.gr-kpi[data-ir="grDeuCat"]'); await g.pg.waitForTimeout(500);
-  revisa('8. las cifras de arriba llevan a su gráfica' + n, await g.pg.$eval('#grDeuCat', (e) => e.closest('.panel').classList.contains('gr-brilla')));
   // La lista en tarjetas (26/11/2026): "hazla más interactiva... que no sea una fila larguísima".
   const chips = await g.pg.$$eval('#grListaFiltro button', (bs) => bs.map((b) => b.textContent.replace(/\s+/g, ' ').trim()));
   revisa('L. filtros con cuántos hay en cada uno' + n, JSON.stringify(chips) === '["Todos 3","Staff 1","Proveedores 2","De baja 1"]', JSON.stringify(chips));
@@ -288,10 +304,10 @@ for (const ancho of [1280, 390]) {
   await g.pg.click('#grEgCat button.gr-fila'); await g.pg.waitForSelector('#grEgCat .gr-desglose.abierto .gr-det', { timeout: 4000 });
   // Ningún texto se sale de su tarjeta (los que se desplazan de lado a propósito no cuentan).
   const salidos = await g.pg.evaluate(() => {
-    const raiz = document.querySelector('.met-page'); const malos = [];
+    const raiz = document.querySelector('.dn-page'); const malos = [];
     for (const el of raiz.querySelectorAll('span,b,strong,small,a,button,li,p,h2,h3,h4,td,th')) {
-      if (!el.offsetParent || el.closest('.table-wrap,.gr-mesames,.tos-seg,.gr-chips,.met-secciones,[hidden]')) continue;
-      const caja = el.parentElement.closest('.panel,.cobrar-paso,.gr-prov article,.met-decide,.cob-kpi,.gr-kpi,.met-bloque,.met-seccion-head'); if (!caja) continue;
+      if (!el.offsetParent || el.closest('.table-wrap,.gr-mesames,.tos-seg,.gr-chips,.dn-chips,[hidden]')) continue;
+      const caja = el.parentElement.closest('.panel,.gr-prov article,.gr-kpi,.dn-tile,.dn-metodo,.dn-barra,.dn-mapa-parte'); if (!caja) continue;
       const r = el.getBoundingClientRect(), c = caja.getBoundingClientRect();
       if (r.width && (r.right > c.right + 1 || r.left < c.left - 1)) malos.push((el.className || el.tagName) + ': ' + el.textContent.trim().slice(0, 40));
     }

@@ -49,9 +49,9 @@ async function renderDirection(){
   if(can('patrocinadores'))cards.push(kpi('Marcas activas',sponsors.filter(s=>Number(s.active_agreements||0)>0).length,`${renewal.length} por revisar`));
   const attention=[];
   const _cobrable=collection?Number(collection.total_receivable||0):0;
-  if(_cobrable>0)attention.push(alerta('Atención','Cartera cobrable',money.format(_cobrable),`${collection.pending_players||0} Tanners activos con saldo por cobrar.`,'danger','/metricas/#cobranza'));
-  if(collection&&Number(collection.residual_receivable||0)>0)attention.push(alerta('Atención','Arrastre de meses anteriores',money.format(Number(collection.residual_receivable)),`${collection.residual_players||0} Tanners con saldo de meses previos. Es lo más viejo por cobrar.`,'danger','/metricas/#cobrar'));
-  if(collection&&Number(collection.needs_configuration||0)>0)attention.push(alerta('Atención','Cuotas por configurar',collection.needs_configuration,'Se requiere definición antes de cobrar.','','/metricas/#cobranza'));
+  if(_cobrable>0)attention.push(alerta('Atención','Cartera cobrable',money.format(_cobrable),`${collection.pending_players||0} Tanners activos con saldo por cobrar.`,'danger','/dinero/#cobrar'));
+  if(collection&&Number(collection.residual_receivable||0)>0)attention.push(alerta('Atención','Arrastre de meses anteriores',money.format(Number(collection.residual_receivable)),`${collection.residual_players||0} Tanners con saldo de meses previos. Es lo más viejo por cobrar.`,'danger','/dinero/#cobrar'));
+  if(collection&&Number(collection.needs_configuration||0)>0)attention.push(alerta('Atención','Cuotas por configurar',collection.needs_configuration,'Se requiere definición antes de cobrar.','','/dinero/#cobrar'));
   if(overdue.length)attention.push(alerta('Atención','Seguimientos vencidos',overdue.length,'Fichajes requiere acción.','danger','/prospectos/'));
   if(open.length)attention.push(alerta('Oportunidad','Talento en seguimiento',open.length,'Niños en proceso de fichaje.','opportunity','/prospectos/'));
   if(renewal.length)attention.push(alerta('Oportunidad','Patrocinios por revisar',renewal.length,'Revisa convenios y renovaciones.','opportunity','/patrocinadores/'));

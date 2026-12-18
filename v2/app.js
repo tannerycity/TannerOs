@@ -534,7 +534,7 @@ function actionHref(item){
   const href=String(item?.href||'').trim();
   if(href==='#profes')return href;
   if(href.startsWith('/')&&!href.startsWith('//'))return href;
-  const fallbacks={billing_overdue:'/metricas/#cobrar',billing_review:'/metricas/#cobranza',players_review:'/jugadores/',prospects_overdue:'/prospectos/',prospects_unplanned:'/prospectos/',orders_ready:'/pedidos/',orders_payment_pending:'/pedidos/',sponsors_renewal_overdue:'/patrocinadores/',sponsors_renewal_soon:'/patrocinadores/',sponsors_followup_overdue:'/patrocinadores/',equipment_low:'/utileria/'};
+  const fallbacks={billing_overdue:'/dinero/#cobrar',billing_review:'/dinero/#cobrar',players_review:'/jugadores/',prospects_overdue:'/prospectos/',prospects_unplanned:'/prospectos/',orders_ready:'/pedidos/',orders_payment_pending:'/pedidos/',sponsors_renewal_overdue:'/patrocinadores/',sponsors_renewal_soon:'/patrocinadores/',sponsors_followup_overdue:'/patrocinadores/',equipment_low:'/utileria/'};
   return fallbacks[item?.code]||'/';
 }
 function renderAttention(){
@@ -579,7 +579,7 @@ function renderAttention(){
   if(deDinero&&can('metricas')){
     const b=state.executive?.billing||{},rate=b.collection_rate!=null?Math.round(Number(b.collection_rate)):null;
     const avisos=todos.filter(x=>/^billing/.test(String(x?.code||''))),vencidos=avisos.reduce((t,x)=>t+Number(x.count||0),0);
-    cobranza=`<a class="hoy-cobranza rx-a-metricas" href="/metricas/#cobranza">${rate==null?`<span class="hoy-ic area-dinero hoy-cob-ic" aria-hidden="true">${iconoPendiente('billing')}</span>`:`<span class="hoy-anillo" style="--p:${rate}"><b>${rate}%</b></span>`}<span class="hoy-cob-txt"><small>Cobranza</small><b>${rate==null?'Revisa la cobranza':rate+'% al corriente'}</b><em>${vencidos>0?`${vencidos} ${vencidos===1?'pendiente de cobro':'pendientes de cobro'} · `:''}Ver en Métricas</em></span><svg class="hoy-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`;
+    cobranza=`<a class="hoy-cobranza rx-a-metricas" href="/dinero/#cobrar">${rate==null?`<span class="hoy-ic area-dinero hoy-cob-ic" aria-hidden="true">${iconoPendiente('billing')}</span>`:`<span class="hoy-anillo" style="--p:${rate}"><b>${rate}%</b></span>`}<span class="hoy-cob-txt"><small>Cobranza</small><b>${rate==null?'Revisa la cobranza':rate+'% al corriente'}</b><em>${vencidos>0?`${vencidos} ${vencidos===1?'pendiente de cobro':'pendientes de cobro'} · `:''}Ver en Métricas</em></span><svg class="hoy-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`;
   }
   const lista=$('attentionList');
   lista.classList.add('hoy');
@@ -662,7 +662,7 @@ function renderRoleFocus(){
   // en un solo párrafo, así que había que leerlo completo para encontrar el dato.
   const insights=[];
   const plural=(n,one,many)=>Number(n)===1?one:many;
-  if(false&&billing?.current_period_receivable>0)insights.push({icon:'wallet',tone:'danger',module:'cobranza',href:'/metricas/#cobranza',value:money.format(Number(billing.current_period_receivable)),label:`Pendiente del periodo · ${billing.pending_players||0} ${plural(billing.pending_players,'Tanner','Tanners')} con saldo activo`});
+  if(false&&billing?.current_period_receivable>0)insights.push({icon:'wallet',tone:'danger',module:'cobranza',href:'/dinero/#cobrar',value:money.format(Number(billing.current_period_receivable)),label:`Pendiente del periodo · ${billing.pending_players||0} ${plural(billing.pending_players,'Tanner','Tanners')} con saldo activo`});
   if(acquisition?.unplanned>0)insights.push({icon:'target',tone:'attention',module:'prospectos',href:'/prospectos/',value:String(acquisition.unplanned),label:`${plural(acquisition.unplanned,'Prospecto nuevo','Prospectos nuevos')} sin próxima acción agendada`});
   if(acquisition?.topSource?.count>0)insights.push({icon:'spark',tone:'',module:'prospectos',href:'/prospectos/',value:String(acquisition.topSource.count),label:`${acquisition.topSource.label} es la fuente con más registros`});
   const best=usefulSourceRows().sort((a,b)=>Number(b.conversionRate||0)-Number(a.conversionRate||0))[0];
@@ -679,7 +679,7 @@ function renderRoleFocus(){
       : `<div class="tos-insight" data-tone="${esc(item.tone)}">${body}</div>`;
   }).join('');
   $('roleFocusBody').innerHTML=`<div class="tos-mini-stats">${stats.slice(0,3).join('')}</div>${rows?`<div class="tos-insight-list">${rows}</div>`:'<div class="tos-empty">Sin alertas relevantes en los datos cargados.</div>'}`;
-  const href=billing?.current_period_receivable>0?'/metricas/#cobranza':acquisition?.unplanned>0?'/prospectos/':commerce?.pendingPayment>0?'/pedidos/':'';
+  const href=billing?.current_period_receivable>0?'/dinero/#cobrar':acquisition?.unplanned>0?'/prospectos/':commerce?.pendingPayment>0?'/pedidos/':'';
   $('roleFocusLink').classList.toggle('hidden',!href);if(href)$('roleFocusLink').href=href;
 }
 

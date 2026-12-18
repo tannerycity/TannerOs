@@ -12,6 +12,9 @@
 //   2. Ninguna pantalla pinta "En vivo" ni un puntito de "vivo". La unica
 //      excepcion es Tanner LIVE (transmision de video real), donde "EN VIVO"
 //      dice que de verdad hay senal.
+//   3. (18/12/2026) Ni el puntito de estado con otro nombre: <span class="health">
+//      ("● Movimientos protegidos", "● Información completa"). Se habia colado
+//      en Contabilidad, Jugadores y Fichajes porque no se llamaba .tos-health.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -40,6 +43,8 @@ export default function comprobar() {
       .filter(m => !/Tanner LIVE/.test(sinComentarios.slice(Math.max(0, m.index - 160), m.index)));
     if (enVivo.length || /[a-z]-vivo-dot|\bcs-vivo\b|\blive-dot\b/i.test(sinComentarios))
       errors.push(`Sin "en vivo": ${f} pinta un indicador "En vivo". Quitalo (docs/REGLAS_UI.md §2)`);
+    if (f.endsWith('.html') && /class="(?:[^"]*\s)?health(?:\s[^"]*)?"/.test(sinComentarios))
+      errors.push(`Sin indicadores de sistema: ${f} pinta un puntito de estado (class="health"). Quitalo (docs/REGLAS_UI.md §2)`);
   }
   return errors;
 }

@@ -219,3 +219,45 @@ export function cierreEstimado({ entro = 0, salio = 0, porCobrar = 0, porPagar =
   const c = aCentavos(entro) + aCentavos(porCobrar) - aCentavos(salio) - aCentavos(porPagar);
   return { cierre: aPesos(c), frase: c >= 0 ? `Si se cobra y se paga todo, el mes cierra ${pesos(aPesos(c))} a favor.` : `Aun cobrando todo, el mes cierra ${pesos(aPesos(-c))} en contra.` };
 }
+
+/* Cómo entra el dinero: el ingreso del mes por forma de pago.
+ * items: movimientos con { method, amount } (incomeByCategory[].items de
+ * v2_accounting_overview). Los nombres de método se agrupan en 4 + "Otro".
+ * Los % suman 100 y `cuadra` dice si la suma coincide con el ingreso del mes. */
+export const METODOS = Object.freeze([
+  { k: 'transferencia', t: 'Transferencia' },
+  { k: 'efectivo', t: 'Efectivo' },
+  { k: 'tarjeta', t: 'Tarjeta' },
+  { k: 'en_linea', t: 'En línea (Mercado Pago)' },
+  { k: 'otro', t: 'Otro' },
+]);
+export function metodoDe(nombre) {
+  const n = String(nombre || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (/mercado|en linea|online|link|liga/.test(n)) return 'en_linea';
+  if (/transf|spei|deposito/.test(n)) return 'transferencia';
+  if (/efect|cash/.test(n)) return 'efectivo';
+  if (/tarj|terminal|card|debito|credito/.test(n)) return 'tarjeta';
+  return 'otro';
+}
+export function comoEntra(items, ingresoDelMes = null) {
+  const suma = new Map(METODOS.map((m) => [m.k, 0]));
+  const cuenta = new Map(METODOS.map((m) => [m.k, 0]));
+  for (const it of items || []) {
+    const v = aCentavos(it && it.amount);
+    if (!(v > 0)) continue;
+    const k = metodoDe(it.method);
+    suma.set(k, suma.get(k) + v);
+    cuenta.set(k, cuenta.get(k) + 1);
+  }
+  const total = [...suma.values()].reduce((s, x) => s + x, 0);
+  const pcts = repartePorcentajes(METODOS.map((m) => aPesos(suma.get(m.k))));
+  const metodos = METODOS.map((m, i) => ({ ...m, monto: aPesos(suma.get(m.k)), movimientos: cuenta.get(m.k), pct: pcts[i] }))
+    .filter((m) => m.monto > 0 || m.k !== 'otro');
+  const lider = [...metodos].sort((a, b) => b.monto - a.monto)[0];
+  return {
+    total: aPesos(total),
+    metodos,
+    cuadra: ingresoDelMes == null ? null : aCentavos(ingresoDelMes) === total,
+    frase: total > 0 ? `La mayor parte entra por ${lider.t.toLowerCase()}: ${pesos(lider.monto)} (${lider.pct}%).` : 'Este mes todavía no entra dinero.',
+  };
+}

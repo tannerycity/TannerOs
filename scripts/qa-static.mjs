@@ -35,6 +35,7 @@ const routeContract={
   '/pedidos/':'v2/pedidos/index.html',
   '/utileria/':'v2/utileria/index.html',
   '/patrocinadores/':'v2/patrocinadores/index.html',
+  '/dinero/':'v2/dinero/index.html',
   '/contabilidad/':'v2/contabilidad/index.html',
   '/usuarios/':'v2/usuarios/index.html',
   '/admin/':'v2/admin/index.html',

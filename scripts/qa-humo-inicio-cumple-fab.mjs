@@ -227,8 +227,8 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   revisa('[Hoy] el panel se llama "Hoy te toca"', (await p.$eval('#attentionPanel h2', h => h.firstChild.textContent)).trim() === 'Hoy te toca');
   const filas = await p.$$eval('#attentionList .tos-action-alert', xs => xs.map(x => ({ t: x.querySelector('b')?.textContent || '', c: x.className })));
   revisa('[Hoy] cinco a la vista, no siete', filas.length === 5, String(filas.length));
-  // 29/11/2026: la cobranza ya no va en "Hoy te toca": vive en Métricas.
-  revisa('[Hoy] la cobranza ya no sale aquí y queda la liga a Métricas', !/Mensualidades vencidas/.test(await p.textContent('#attentionList')) && await p.$eval('#attentionList .rx-a-metricas', (a) => a.getAttribute('href')) === '/metricas/#cobranza');
+  // 29/11/2026: la cobranza ya no va en "Hoy te toca". 18/12/2026: vive en Dinero.
+  revisa('[Hoy] la cobranza ya no sale aquí y queda la liga a Dinero', !/Mensualidades vencidas/.test(await p.textContent('#attentionList')) && await p.$eval('#attentionList .rx-a-metricas', (a) => a.getAttribute('href')) === '/dinero/#cobrar');
   // 30/11/2026: "se ve culero eso de cobranza está en Métricas y esos botones... estilo Apple".
   const hoyTxt = (await p.textContent('#attentionList')).replace(/\s+/g, ' ');
   // 14/12/2026: "no me gusta mucho esta pantalla". El número va en un globito junto al título; sin barra.

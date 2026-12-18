@@ -498,6 +498,47 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   revisa('[profes] con todo al día la tarjeta dice "Todos al día" y no suma al globito', /Todos al día/.test(await z.textContent('.pp-hero').catch(() => '')) && /Ver a tus profes/.test(await z.textContent('.pp-hero-btn')) && !(await z.$('.pp-chips')) && !/Tus profes:/.test(await z.textContent('#attentionList').catch(() => '')));
   await z.close();
 }
+// Por categoría (h135, 18/12/2026): entrenador y auxiliar son un equipo; si
+// cualquiera pasó la lista, la categoría está al día y dice quién la pasó.
+{
+  const eq = { today: '2026-12-18', semana: null, hoy: [], profes: [],
+    equipos: [
+      { categoryId: 'c-t12', name: 'T12', listas: 1, funciono: 0, valoraciones: 10, tanners: 10, racha: 0,
+        staff: [{ userId: 'u-checo', name: 'Checo Martínez', phone: '4775550001', recordado: {} }, { userId: 'u-luis', name: 'Luis Felipe Becerra', phone: '4775550002', recordado: {} }],
+        sesiones: [{ date: '2026-12-15', lista: true, by: 'Luis Felipe Becerra', reto: true, closure: 'si', closureBy: 'Luis Felipe Becerra' },
+                   { date: '2026-12-16', lista: true, by: 'Brandon Ruiz', reto: false, closure: null },
+                   { date: '2026-12-17', lista: false, by: null, reto: false, closure: null }] },
+      { categoryId: 'c-baby', name: 'Baby Tanner', listas: 0, funciono: 0, valoraciones: 0, tanners: 20, racha: 4,
+        staff: [{ userId: 'u-mafer', name: 'Mafer Terrones', phone: null, recordado: {} }],
+        sesiones: [{ date: '2026-12-16', lista: true, by: 'Mafer Terrones', reto: false, closure: null }] }] };
+  const p = await abre('Presidencia', { gente: [], extra: { v2_sports_pending: eq, v2_remind_coach: { sent: true } } });
+  p.on('popup', w => w.close().catch(() => {}));
+  await p.waitForSelector('.pp-hero', { timeout: 4000 }).catch(() => {});
+  const hero = ((await p.textContent('.pp-hero').catch(() => '')) || '').replace(/\s+/g, ' ');
+  revisa('[equipo] la tarjeta cuenta categorías, no personas', /1 de 2 categorías con pendientes/.test(hero) && /1 lista sin pasar/.test(hero), hero);
+  const caras = await p.$$eval('.pp-cara', xs => xs.map(x => `${x.textContent.trim().replace(/\s+/g, ' ')}:${x.className.split(' ').pop()}`).join(','));
+  revisa('[equipo] cada círculo es una categoría con los nombres de su equipo', caras === 'T121Checo y Luis:rojo,BTMafer4 sem:verde', caras);
+  await p.click('.pp-hero-btn');
+  await p.waitForSelector('.pp-hoja.abierta', { timeout: 3000 }).catch(() => {});
+  const t12 = ((await p.textContent('.pp-equipo[data-i="0"]').catch(() => '')) || '').replace(/\s+/g, ' ');
+  revisa('[equipo] la hoja dice quién pasó cada lista, aunque sea el auxiliar o Brandon', /T12/.test(t12) && /Checo y Luis/.test(t12) && /mar 15\s*La pasó Luis Felipe Becerra/.test(t12) && /mié 16\s*La pasó Brandon Ruiz/.test(t12) && /jue 17\s*Sin pasar/.test(t12), t12);
+  revisa('[equipo] y quién contestó "¿les funcionó?"', /¿Les funcionó\? ¡Lo logramos! · Luis/.test(t12), t12);
+  revisa('[equipo] la lista no se cuenta dos veces (una fila por entrenamiento, sin "Lista" repetida)', await p.$$eval('.pp-equipo[data-i="0"] .pp-quien li', x => x.length) === 3 && !/Lista \d sin pasar/.test(t12));
+  revisa('[equipo] un botón para el equipo y un WhatsApp para cada profe', /Recordar al equipo/.test(t12) && /WhatsApp a Checo/.test(t12) && /WhatsApp a Luis/.test(t12));
+  const wa = await p.getAttribute('.pp-equipo[data-i="0"] .pp-wa', 'href');
+  const txt = decodeURIComponent(String(wa || '').split('text=')[1] || '');
+  revisa('[equipo] el WhatsApp habla del equipo', /^https:\/\/wa\.me\/524775550001/.test(wa || '') && /Hola Checo, en T12 falta pasar la lista de jue 17/.test(txt) && /cualquiera del equipo/.test(txt), txt);
+  await p.click('.pp-equipo[data-i="0"] button[data-recordar]');
+  await p.waitForFunction(() => window.__llamadas.filter(l => l.name === 'v2_remind_coach').length >= 4, null, { timeout: 3000 }).catch(() => {});
+  const avisos = await p.evaluate(() => window.__llamadas.filter(l => l.name === 'v2_remind_coach').map(l => `${l.params.coach_id}:${l.params.kind}`).sort().join(','));
+  revisa('[equipo] "Recordar al equipo" avisa a la campana de los dos', avisos === 'u-checo:lista,u-checo:valoraciones,u-luis:lista,u-luis:valoraciones', avisos);
+  await p.waitForFunction(() => /les llegó/.test(document.querySelector('[data-nota="0"]')?.textContent || ''), null, { timeout: 3000 }).catch(() => {});
+  revisa('[equipo] confirma y no deja repetir', /Listo: les llegó a su campana/.test(await p.textContent('[data-nota="0"]')) && await p.$eval('.pp-equipo[data-i="0"] button[data-recordar]', b => b.disabled && /Ya les recordaste hoy/.test(b.textContent)));
+  const baby = ((await p.textContent('.pp-equipo[data-i="1"]').catch(() => '')) || '').replace(/\s+/g, ' ');
+  revisa('[equipo] la categoría al día dice quién pasó y lleva su racha', /mié 16\s*La pasó Mafer Terrones/.test(baby) && /4 sem/.test(baby) && /Todo al día/.test(baby), baby);
+  if (process.env.QA_FOTO) { await p.waitForTimeout(350); await p.screenshot({ path: process.env.QA_FOTO + '-hoja-equipos.png' }); }
+  await p.close();
+}
 await navegador.close(); srv.close();
 let mal = 0;
 for (const r of revisiones) { if (!r.ok) { mal++; console.error(` - ${r.nombre}${r.detalle ? ' :: ' + r.detalle : ''}`); } }

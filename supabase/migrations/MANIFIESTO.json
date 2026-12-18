@@ -3,6 +3,6 @@
   "bytes": 4678472,
   "huella": "710ea7752bb0322529171df8d0c2a010",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
-  "ultima": "20261218190000_h135_tus_profes_por_categoria.sql",
+  "ultima": "20261218213324_h135_tus_profes_por_categoria.sql",
   "verificadoContraLaBase": "2026-12-18"
 }

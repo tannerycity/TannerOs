@@ -3,6 +3,6 @@
   "bytes": 4701750,
   "huella": "0f0b84b2458a59b411ec17f2ea927f19",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
-  "ultima": "20261220120000_h136_live_marcador.sql",
+  "ultima": "20261220170013_h136_live_marcador.sql",
   "verificadoContraLaBase": "2026-12-20"
 }

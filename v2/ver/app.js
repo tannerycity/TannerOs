@@ -1,6 +1,7 @@
 import { createClient } from '/v2/supabase-client.js';
 import { esc, motivo, codigoDeEnlace, embedYoutube, miniaturaYoutube } from '/v2/live/live.js';
 import { creaReproductor } from '/v2/live/reproductor.js';
+import { barraHtml, sigueMarcador } from '/v2/live/marcador.js';
 
 // Tanner LIVE · el enlace (24/11/2026). Lo abre quien recibió el enlace por
 // WhatsApp, sin cuenta: la renta de TCP, la final del torneo.
@@ -36,7 +37,7 @@ function pintaYoutube(yt) {
   const nombre = yt.titulo || 'En vivo';
   body.innerHTML = `<header class="tv-cab"><div class="tv-marca"><h1>Tanner <b>LIVE</b></h1><span class="live-pill vivo">EN VIVO</span></div></header>
     <section class="tv-escenario"><div class="tv-yt"><iframe src="${esc(embedYoutube(c.video))}" title="${esc(c.nombre)}"
-      allow="encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></section>
+      allow="encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>${yt.marcador ? '<div class="mc-sobre" id="mcSobre"></div>' : ''}</div></section>
     <div class="tv-info"><div><h2 class="live-pub-tit">${esc(nombre)}</h2>
       <p class="tv-sub">${esc([canales.length > 1 ? c.nombre : null, yt.termina ? `hasta las ${hora(yt.termina)}` : ''].filter(Boolean).join(' · '))}</p></div></div>
     ${canales.length > 1 ? `<section class="tv-seccion"><h3>Cámaras</h3><div class="tv-canales">${canales.map((k, i) => `<button type="button" class="tv-canal" data-canal="${i}" aria-current="${k === c}">
@@ -69,6 +70,10 @@ function abreYoutube(yt) {
   if (!yt?.ok || !(yt.canales || []).length) { const m = motivo(yt?.motivo); return aviso(m.titulo, m.texto); }
   pintaYoutube(yt);
   ESTADO_YT.vigila = setInterval(vigilaYoutube, 45000);
+  // Marcador en vivo encima del video (h136), si el club lo prendió.
+  if (/^[0-9a-f]{32}$/.test(yt.marcador || '')) sigueMarcador({ supabase, vista: yt.marcador,
+    leer: () => rpc('v2_live_marcador_ver', { vista: yt.marcador }),
+    alCambiar: (e, extra) => { const el = document.getElementById('mcSobre'); if (!el) return; const h = barraHtml(e, extra); if (el.innerHTML !== h) el.innerHTML = h; } });
 }
 
 async function abre() {

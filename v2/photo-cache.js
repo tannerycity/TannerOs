@@ -197,3 +197,15 @@ export async function clearPhotoCache() {
   } catch (_) { /* sessionStorage puede estar bloqueado */ }
   try { if (typeof caches !== 'undefined') await caches.delete(BYTES_CACHE); } catch (_) { /* sin Cache API */ }
 }
+
+// Tanner LIVE · marcador (20/12/2026): logos de patrocinadores que ve gente SIN
+// cuenta (OBS y el enlace de Tanner LIVE) durante todo el partido. El enlace
+// tiene que durar lo que dure el marcador (horas), no la hora del caché, y no
+// se guarda: se firma una sola vez al elegir patrocinadores. Son pocos y chicos.
+export async function firmaParaCompartir(supabase, bucket, paths, segundos) {
+  const unicos = [...new Set((paths || []).filter(Boolean))];
+  if (!unicos.length) return {};
+  const { data, error } = await supabase.storage.from(bucket).createSignedUrls(unicos, Math.min(43200 + 3600, Math.max(600, Number(segundos) || 3600)));
+  if (error) throw error;
+  return Object.fromEntries((data || []).filter((x) => x?.signedUrl && !x.error).map((x) => [x.path, x.signedUrl]));
+}

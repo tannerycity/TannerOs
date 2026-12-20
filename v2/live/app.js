@@ -1,10 +1,13 @@
-import { bootstrapProtectedShell, rpc, $, moduleAccess, setShellHealth } from '/v2/shell.js';
+import { bootstrapProtectedShell, rpc, $, moduleAccess, setShellHealth, supabase } from '/v2/shell.js';
 import {
   esc, motivo, DIAS, REGLAS, REGLAS_VERSION, ESTADO_CAMARA, textoHorario, textoVentana, proximaVentana,
   validaGrabador, validaCamara, faltaParaEncender, NO_ENCIENDE, plantillaRtspDahua, limpiaSecretos,
   enlaceDe, mensajeWhatsApp, minutosHasta, DURACIONES, videoDeYoutube, embedYoutube, miniaturaYoutube
 } from '/v2/live/live.js';
 import { creaReproductor } from '/v2/live/reproductor.js';
+import { barraHtml, sigueMarcador } from '/v2/live/marcador.js';
+import { nombreCorto } from '/v2/club.js';
+import { getSignedPhotoUrls, firmaParaCompartir } from '/v2/photo-cache.js';
 
 // Tanner LIVE para el staff. Rediseño 25/11/2026 (Presidencia: "estilo Apple,
 // fácil, como Real Madrid TV o MUTV; tenemos un chingo de botones").
@@ -26,7 +29,7 @@ const ORG = ctx.organization_id;
 const ADMIN = moduleAccess(navigation, 'live', true);
 const TZ = 'America/Mexico_City';
 const state = { tab: 'ver', mis: null, panel: null, camara: null, accesosDe: null, accesos: null, bitacora: null, edita: null, error: null,
-  youtube: [], agentes: [], codigoNuevo: null, ytCanal: 0, tx: { via: null, camara: null, modo: 'enlace', dura: '120', titulo: '', yt: {}, manual: false, sel: null } };
+  youtube: [], agentes: [], marcadores: [], codigoNuevo: null, ytCanal: 0, tx: { via: null, camara: null, modo: 'enlace', dura: '120', titulo: '', yt: {}, manual: false, sel: null } };
 let refresco = 0;
 let reproductor = null;
 const body = $('liveBody');
@@ -48,9 +51,11 @@ const activas = () => [...(state.youtube || []).map(deYoutube), ...transmisiones
 async function carga() {
   state.error = null;
   try {
-    const [mis, panel, youtube, agentes] = await Promise.all([rpc('v2_live_mis_camaras', { organization_id: ORG }), ADMIN ? rpc('v2_live_panel', { organization_id: ORG }) : null,
+    const [mis, panel, youtube, agentes, marcadores] = await Promise.all([rpc('v2_live_mis_camaras', { organization_id: ORG }), ADMIN ? rpc('v2_live_panel', { organization_id: ORG }) : null,
       ADMIN ? rpc('v2_live_youtube_activas', { organization_id: ORG }).catch(() => []) : [],
-      ADMIN ? rpc('v2_live_agentes', { organization_id: ORG }).catch(() => []) : []]);
+      ADMIN ? rpc('v2_live_agentes', { organization_id: ORG }).catch(() => []) : [],
+      ADMIN ? rpc('v2_live_marcadores', { organization_id: ORG }).catch(() => []) : []]);
+    state.marcadores = Array.isArray(marcadores) ? marcadores : [];
     state.youtube = Array.isArray(youtube) ? youtube : [];
     state.agentes = Array.isArray(agentes) ? agentes : [];
     state.mis = mis || { camaras: [], terminos: { version: REGLAS_VERSION, aceptados: false }, pausado: false };
@@ -63,7 +68,7 @@ async function carga() {
   pinta();
 }
 
-const TITULOS = { ajustes: 'Ajustes', camaras: 'Cámaras', diagnostico: 'Diagnóstico', accesos: 'Accesos', bitacora: 'Bitácora', laptop: 'Laptop del parque' };
+const TITULOS = { ajustes: 'Ajustes', camaras: 'Cámaras', diagnostico: 'Diagnóstico', accesos: 'Accesos', bitacora: 'Bitácora', laptop: 'Laptop del parque', marcadores: 'Marcadores' };
 function cabecera() {
   if (state.tab === 'ver') {
     const enVivo = activas().length;
@@ -97,10 +102,10 @@ function pinta() {
   // Mientras la laptop prende YouTube, se vuelve a preguntar solo.
   clearTimeout(refresco);
   if (state.youtube.some(y => y.estado === 'pidiendo') && state.tab === 'ver') refresco = setTimeout(() => { if (!document.querySelector('.tv-hoja-fondo')) carga(); else pinta(); }, 4000);
-  const vista = { ver: vistaVer, ajustes: vistaAjustes, camaras: vistaCamaras, diagnostico: vistaDiagnostico, accesos: vistaAccesos, bitacora: vistaBitacora, laptop: vistaLaptop }[state.tab] || vistaVer;
+  const vista = { ver: vistaVer, ajustes: vistaAjustes, camaras: vistaCamaras, diagnostico: vistaDiagnostico, accesos: vistaAccesos, bitacora: vistaBitacora, laptop: vistaLaptop, marcadores: vistaMarcadores }[state.tab] || vistaVer;
   body.innerHTML = `${cabecera()}<div class="live-vista">${vista()}</div>`;
   body.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.dataset.ir));
-  ({ ver: enlazaVer, ajustes: enlazaAjustes, camaras: enlazaCamaras, diagnostico: enlazaDiagnostico, accesos: enlazaAccesos, bitacora: () => {}, laptop: enlazaLaptop }[state.tab] || enlazaVer)();
+  ({ ver: enlazaVer, ajustes: enlazaAjustes, camaras: enlazaCamaras, diagnostico: enlazaDiagnostico, accesos: enlazaAccesos, bitacora: () => {}, laptop: enlazaLaptop, marcadores: enlazaMarcadores }[state.tab] || enlazaVer)();
 }
 
 // ------------------------------------------------------------------- Ver ----
@@ -117,7 +122,7 @@ function vistaYoutube(y) {
   if (state.ytCanal >= canales.length) state.ytCanal = 0;
   const c = canales[state.ytCanal];
   return `<section class="tv-escenario"><div class="tv-yt"><iframe src="${esc(embedYoutube(c.video))}" title="${esc(c.nombre)}"
-      allow="encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></section>
+      allow="encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>${marcadorDe(y.id) ? '<div class="mc-sobre" id="mcSobre"></div>' : ''}</div></section>
     <div class="tv-info"><div><h2>${esc(y.titulo || 'En vivo por YouTube')}</h2><p class="tv-sub">${esc([c.nombre, `hasta las ${hora(y.termina)}`].join(' · '))}</p></div>
       <button type="button" class="tv-transmitir" data-abrir-tx><i></i>Transmitir</button></div>
     <div class="live-activas">${activas().map(activaHtml).join('')}</div>
@@ -157,6 +162,7 @@ function activaHtml(b) {
         ? [b.titulo ? b.camara : null, b.estado === 'pidiendo' ? 'Preparando…' : b.estado === 'error' ? 'No se pudo prender' : 'Con enlace', `hasta las ${hora(b.termina)}`]
         : [b.titulo ? b.camara : null, b.modo === 'enlace' ? 'Con enlace' : 'Sólo familias', `hasta las ${hora(b.termina)}`, `${Number(b.viendo || 0)} viendo`]).filter(Boolean).join(' · '))}</small></div>
     <div class="live-acciones">${b.enlace ? `<button type="button" class="tv-mini" data-copia="${esc(b.id)}">Compartir</button>` : ''}
+      ${b.tipo === 'youtube' ? `<button type="button" class="tv-mini" data-marcador="${esc(b.id)}">Marcador</button>` : ''}
       <button type="button" class="tv-mini rojo" data-detener="${esc(b.id)}" data-tipo="${b.tipo === 'youtube' ? 'youtube' : 'parque'}">Detener</button></div></article>`;
 }
 const reglasHtml = () => `<div class="live-reglas"><h3>Antes de ver</h3><ol>${REGLAS.map(r => `<li>${esc(r)}</li>`).join('')}</ol>
@@ -172,6 +178,8 @@ function enlazaVer() {
   });
   body.querySelector('[data-abrir-tx]')?.addEventListener('click', () => hojaTransmitir());
   body.querySelectorAll('[data-copia]').forEach(b => b.onclick = () => { const t = activas().find(x => x.id === b.dataset.copia); if (t) hojaCompartir(t); });
+  body.querySelectorAll('[data-marcador]').forEach(b => b.onclick = () => { const m = marcadorDe(b.dataset.marcador); m ? hojaMarcador(m) : hojaNuevoMarcador(b.dataset.marcador); });
+  siguePantalla();
   body.querySelectorAll('[data-detener]').forEach(b => b.onclick = () => detener(b.dataset.detener, b.dataset.tipo));
   const cont = $('liveReproductor');
   if (!cont) return;
@@ -368,6 +376,7 @@ function vistaAjustes() {
       <button type="button" class="tv-fila" data-ir="accesos"><span>Accesos de familias</span><em>›</em></button>
       <button type="button" class="tv-fila" data-ir="bitacora"><span>Bitácora</span><em>›</em></button>
     </div>
+    <div class="tv-lista"><button type="button" class="tv-fila" data-ir="marcadores"><span>Marcadores (para OBS o encima del video)</span><small>${state.marcadores.length || ''}</small><em>›</em></button></div>
     <div class="tv-lista"><button type="button" class="tv-fila" data-ir="laptop"><span>Laptop del parque (YouTube)</span><small>${laptopEnLinea() ? 'En línea' : state.agentes.length ? 'Desconectada' : 'Sin conectar'}</small><em>›</em></button></div>
     <div class="tv-lista"><button type="button" class="tv-fila ${pausado ? 'oro' : 'rojo'}" data-pausa><span>${pausado ? 'Reanudar transmisiones' : 'Pausar todas las transmisiones'}</span></button></div>
     <p class="tv-pie">${pausado ? 'Las cámaras encendidas vuelven a transmitir en su horario.' : 'Corta al instante a todos los que estén viendo. Úsalo si algo no debe verse.'}</p>`;
@@ -386,6 +395,157 @@ function vistaLaptop() {
     <div class="tv-lista"><button type="button" class="tv-fila oro" data-nueva-laptop><span>Conectar una laptop</span></button></div>
     <p class="tv-pie">La laptop del parque toma las cámaras del DVR y las manda a YouTube cuando alguien toca Transmitir. Instalación: docs/tanner-live/YOUTUBE.md.</p>`;
 }
+// ------------------------------------------------------------- Marcador ----
+// 20/12/2026. Presidencia: "un marcador como el de la Premier, fácil de
+// cambiar, con patrocinadores". Control en el celular (admin o alguien de
+// fuera con su enlace), encima del video en el enlace de Tanner LIVE y en OBS.
+const marcadorDe = ytId => state.marcadores.find(m => m.youtube_id === ytId);
+const enlaceControl = m => `${location.origin}/marcador/control/#${m.control}`;
+const enlaceObs = m => `${location.origin}/marcador/#${m.vista}`;
+const COLORES_MC = [['#0b2a33', 'Azul noche'], ['#c6ac5c', 'Oro'], ['#ffffff', 'Blanco'], ['#000000', 'Negro'], ['#ff3b30', 'Rojo'], ['#0a84ff', 'Azul'], ['#ffcc00', 'Amarillo'], ['#34a853', 'Verde'], ['#ff9500', 'Naranja'], ['#8e44ad', 'Morado']];
+let sigueEnPantalla = null;
+
+// El marcador encima del video en la pantalla del staff (como lo ve la gente).
+function siguePantalla() {
+  sigueEnPantalla?.detener(); sigueEnPantalla = null;
+  const y = state.youtube?.[0]; const m = y && marcadorDe(y.id);
+  if (!m || !document.getElementById('mcSobre')) return;
+  sigueEnPantalla = sigueMarcador({ supabase, vista: m.vista, leer: () => rpc('v2_live_marcador_ver', { vista: m.vista }),
+    alCambiar: (e, extra) => { const el = document.getElementById('mcSobre'); if (!el) return sigueEnPantalla?.detener(); const h = barraHtml(e, extra); if (el.innerHTML !== h) el.innerHTML = h; } });
+}
+
+function vistaMarcadores() {
+  return `<div class="tv-lista">${state.marcadores.map(m => `<button type="button" class="tv-fila" data-abre-marcador="${esc(m.id)}">
+      <span>${esc(m.titulo || `${m.estado?.local?.nombre || 'Local'} vs ${m.estado?.visita?.nombre || 'Visita'}`)}<br><small>${esc(`${m.estado?.local?.goles ?? 0} – ${m.estado?.visita?.goles ?? 0} · ${m.youtube_id ? 'encima del video' : 'para OBS'} · hasta las ${hora(m.termina)}`)}</small></span><em>›</em></button>`).join('')
+      || '<div class="tv-fila"><span>No hay marcadores abiertos.</span></div>'}</div>
+    <div class="tv-lista"><button type="button" class="tv-fila oro" data-nuevo-marcador><span>Nuevo marcador</span></button></div>
+    <p class="tv-pie">Para que salga encima del video, ábrelo desde la transmisión de YouTube (botón Marcador). Aquí también sirve sólo para OBS.</p>`;
+}
+function enlazaMarcadores() {
+  body.querySelector('[data-nuevo-marcador]')?.addEventListener('click', () => hojaNuevoMarcador(null));
+  body.querySelectorAll('[data-abre-marcador]').forEach(b => b.onclick = () => { const m = state.marcadores.find(x => x.id === b.dataset.abreMarcador); if (m) hojaMarcador(m); });
+}
+
+function hojaNuevoMarcador(youtubeId, error = '') {
+  const sel = { local: '#0b2a33', visita: '#ff3b30' };
+  const lado = (l, nombre) => `<div class="tv-campo"><span>${l === 'local' ? 'Local' : 'Visita'}</span>
+      <input data-mc-nombre="${l}" maxlength="24" placeholder="${esc(nombre)}">
+      <div class="mc-colores" data-mc-colores="${l}">${COLORES_MC.map(([c, t]) => `<button type="button" aria-label="${esc(t)}" aria-pressed="${c === sel[l]}" data-color="${c}" style="background:${c}"></button>`).join('')}
+        <input type="color" aria-label="Otro color" data-otro="${l}" value="${sel[l]}"></div></div>`;
+  abreHoja(`<h2>Nuevo marcador</h2>
+    ${youtubeId ? '<p>Va a salir encima del video de esta transmisión.</p>' : '<p>Para OBS: te doy una dirección para "Fuente de navegador".</p>'}
+    <label class="tv-campo"><span>Nombre del partido (opcional)</span><input data-mc-titulo maxlength="60" placeholder="Final Copa TCP"></label>
+    ${lado('local', nombreCorto(ctx) || 'Local')}${lado('visita', 'Rival')}
+    ${error ? `<p class="live-errores" role="alert">${esc(error)}</p>` : ''}
+    <button type="button" class="tv-grande" data-mc-crear>Crear marcador</button>
+    <button type="button" class="tv-texto" data-cerrar>Cancelar</button>`, h => {
+    h.querySelectorAll('[data-mc-colores]').forEach(g => {
+      const l = g.dataset.mcColores;
+      const marca = c => { sel[l] = c; g.querySelectorAll('[data-color]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.color === c))); };
+      g.querySelectorAll('[data-color]').forEach(b => b.onclick = () => { marca(b.dataset.color); g.querySelector('[data-otro]').value = b.dataset.color; });
+      g.querySelector('[data-otro]').addEventListener('input', ev => marca(ev.target.value.toLowerCase()));
+    });
+    h.querySelector('[data-mc-crear]').onclick = async ev => {
+      ev.currentTarget.disabled = true;
+      const eq = l => ({ nombre: h.querySelector(`[data-mc-nombre="${l}"]`).value.trim() || (l === 'local' ? (nombreCorto(ctx) || 'Local') : 'Rival'), color: sel[l] });
+      let r;
+      try { r = await rpc('v2_live_marcador_crear', { organization_id: ORG, datos: { titulo: h.querySelector('[data-mc-titulo]').value, youtube_id: youtubeId, local: eq('local'), visita: eq('visita') } }); }
+      catch (_) { return hojaNuevoMarcador(youtubeId, 'No se pudo crear. Intenta de nuevo.'); }
+      if (!r?.ok) return hojaNuevoMarcador(youtubeId, 'Revisa los colores de los equipos.');
+      await carga();
+      const m = state.marcadores.find(x => x.id === r.id) || { id: r.id, control: r.control, vista: r.vista, termina: r.termina, youtube_id: youtubeId, estado: r.estado };
+      hojaMarcador(m);
+    };
+  });
+}
+
+function hojaMarcador(m) {
+  const ctl = enlaceControl(m), obs = enlaceObs(m);
+  const wa = `https://wa.me/?text=${encodeURIComponent(`Control del marcador${m.titulo ? ` (${m.titulo})` : ''}: ${ctl}`)}`;
+  abreHoja(`<h2>Marcador</h2>
+    <p>Desde el control cambias goles, reloj, periodo y colores. Lo puede manejar alguien de fuera: mándale el enlace de control. Deja de servir a las ${esc(hora(m.termina))}.</p>
+    <div class="tv-botones"><a class="tv-grande" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(ctl)}" data-mc-control>Abrir control</a>
+      <a class="tv-grande claro" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(wa)}">Mandar control</a></div>
+    <div class="tv-campo"><span>Dirección para OBS</span><code class="live-hoja-enlace" data-mc-obs>${esc(obs)}</code>
+      <p>OBS › Fuentes › + › Navegador › pega la dirección, ancho 1920, alto 1080. El fondo es transparente.</p></div>
+    <button type="button" class="tv-texto" data-mc-copiar-obs>Copiar dirección para OBS</button>
+    <button type="button" class="tv-texto" data-mc-patros>Patrocinadores</button>
+    <button type="button" class="tv-texto" style="color:var(--vivo)" data-mc-cerrar>Cerrar marcador</button>
+    <button type="button" class="tv-texto" data-cerrar>Listo</button>`, h => {
+    h.querySelector('[data-mc-copiar-obs]').onclick = async ev => {
+      try { await navigator.clipboard.writeText(obs); ev.currentTarget.textContent = 'Copiada'; }
+      catch (_) { const r = document.createRange(); r.selectNodeContents(h.querySelector('[data-mc-obs]')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    };
+    h.querySelector('[data-mc-patros]').onclick = () => hojaPatrocinios(m);
+    h.querySelector('[data-mc-cerrar]').onclick = async () => {
+      if (!await window.tosConfirm({ kicker: 'MARCADOR', title: 'Cerrar marcador', message: 'Desaparece del video y de OBS, y el enlace de control deja de servir.', confirmText: 'Cerrar', danger: true })) return;
+      try { await rpc('v2_live_marcador_cerrar', { organization_id: ORG, marcador_id: m.id }); cierraHoja(); await carga(); }
+      catch (_) { aviso('No se pudo', 'No pudimos cerrarlo.'); }
+    };
+  });
+}
+
+// Patrocinadores: los de Patrocinios (con su logo) y/o PNG que se suben aquí.
+const BUCKET = 'tanneros-private';
+const subidosPorMarcador = new Map(); // id -> [{ nombre, path }]
+async function hojaPatrocinios(m, error = '') {
+  abreHoja('<h2>Patrocinadores</h2><p>Cargando…</p>');
+  let marcas = [];
+  try { const d = await rpc('v2_sponsor_admin', { organization_id: ORG }); marcas = (d?.sponsors || []).filter(x => x?.name).map(x => ({ nombre: x.name, path: x.logoPath || null })); }
+  catch (_) { marcas = []; }
+  const subidos = subidosPorMarcador.get(m.id) || [];
+  const actuales = new Set((m.estado?.patrocinios || []).map(p => p.nombre));
+  const lista = [...subidos.map(x => ({ ...x, subido: true })), ...marcas];
+  const miniaturas = await firma(lista.map(x => x.path).filter(Boolean), 600).catch(() => ({}));
+  abreHoja(`<h2>Patrocinadores</h2>
+    <p>Rotan en el marcador cada 8 segundos. Máximo 12.</p>
+    <div class="mc-patros">${lista.map((x, i) => `<label><input type="checkbox" data-mc-patro="${i}" ${actuales.has(x.nombre) || (x.subido && !actuales.size) ? 'checked' : ''}>
+      ${x.path && miniaturas[x.path] ? `<img src="${esc(miniaturas[x.path])}" alt="">` : ''}<span>${esc(x.nombre)}${x.subido ? ' · subido' : ''}${x.path ? '' : ' · sin logo'}</span></label>`).join('')
+      || '<p class="tv-pie">No hay marcas en Patrocinios. Sube un logo aquí abajo.</p>'}</div>
+    <div class="tv-campo"><span>Subir logo (PNG)</span>
+      <input data-mc-png-nombre maxlength="40" placeholder="Nombre de la marca">
+      <input type="file" data-mc-png accept="image/png,image/webp,image/jpeg"></div>
+    ${error ? `<p class="live-errores" role="alert">${esc(error)}</p>` : ''}
+    <button type="button" class="tv-grande" data-mc-guardar-patros>Guardar</button>
+    <button type="button" class="tv-texto" data-cerrar>Cancelar</button>`, h => {
+    h.querySelector('[data-mc-png]').addEventListener('change', async ev => {
+      const f = ev.target.files?.[0];
+      const nombre = h.querySelector('[data-mc-png-nombre]').value.trim();
+      if (!f) return;
+      if (!nombre) { ev.target.value = ''; return hojaPatrocinios(m, 'Escribe primero el nombre de la marca.'); }
+      if (!/^image\/(png|webp|jpeg)$/.test(f.type) || f.size > 2 * 1024 * 1024) { ev.target.value = ''; return hojaPatrocinios(m, 'Sube un PNG (o JPG/WebP) de máximo 2 MB.'); }
+      // Se sube tal cual (sin volver a codificar): sólo se elige la extensión.
+      const ext = { 'image/png': 'png', 'image/jpeg': 'jpg' }[f.type] || 'webp';
+      const path = `organizations/${ORG}/live/marcador/${crypto.randomUUID()}.${ext}`;
+      const { error: e } = await supabase.storage.from(BUCKET).upload(path, f, { contentType: f.type, upsert: false });
+      if (e) return hojaPatrocinios(m, 'No se pudo subir el logo. Revisa tu conexión.');
+      subidosPorMarcador.set(m.id, [{ nombre, path }, ...(subidosPorMarcador.get(m.id) || [])]);
+      hojaPatrocinios(m);
+    });
+    h.querySelector('[data-mc-guardar-patros]').onclick = async ev => {
+      ev.currentTarget.disabled = true;
+      const elegidos = [...h.querySelectorAll('[data-mc-patro]:checked')].map(i => lista[Number(i.dataset.mcPatro)]).slice(0, 12);
+      // Enlaces firmados que duran lo que dure el marcador (+1 h).
+      const segundos = Math.max(600, Math.ceil((Date.parse(m.termina) - Date.now()) / 1000) + 3600);
+      const firmados = await firma(elegidos.map(x => x.path).filter(Boolean), segundos).catch(() => ({}));
+      const patrocinios = elegidos.map(x => ({ nombre: x.nombre, logo: x.path ? firmados[x.path] || null : null }));
+      try {
+        const r = await rpc('v2_live_marcador_patrocinios', { organization_id: ORG, marcador_id: m.id, patrocinios });
+        if (r && r.ok === false) return hojaPatrocinios(m, 'Uno de los logos no se pudo usar. Vuelve a subirlo.');
+        await carga(); cierraHoja();
+      } catch (_) { hojaPatrocinios(m, 'No se pudo guardar. Intenta de nuevo.'); }
+    };
+  });
+}
+// Miniaturas para elegir: por el caché compartido de fotos.
+// Logos para el marcador: un enlace firmado que dure lo que el marcador (la
+// gente que lo ve no tiene cuenta), uno por logo; son pocos y chicos.
+async function firma(paths, segundos) {
+  const unicos = [...new Set(paths)];
+  if (!unicos.length) return {};
+  return segundos <= 3600 ? getSignedPhotoUrls(supabase, BUCKET, unicos) : firmaParaCompartir(supabase, BUCKET, unicos, segundos);
+}
+
 function enlazaLaptop() {
   body.querySelector('[data-nueva-laptop]')?.addEventListener('click', async () => {
     const nombre = await window.tosPrompt({ kicker: 'LAPTOP DEL PARQUE', title: 'Conectar una laptop', message: 'Ponle un nombre para reconocerla.', placeholder: 'Laptop del parque', maxlength: 40, confirmText: 'Crear código' });
@@ -697,7 +857,7 @@ const EVENTOS = {
   'live.camara_archivado': 'Archivó una cámara', 'live.grabador_archivado': 'Archivó un grabador',
   'live.youtube_iniciada': 'Transmitió por YouTube', 'live.youtube_detenida': 'Detuvo la transmisión de YouTube',
   'live.youtube_enlace_cambiado': 'Cambió el enlace de YouTube', 'live.youtube_al_aire': 'La laptop prendió YouTube',
-  'live.youtube_fallo': 'La laptop no pudo prender YouTube', 'live.laptop_conectada': 'Conectó una laptop del parque', 'live.laptop_desconectada': 'Desconectó una laptop del parque', 'live.transmision_iniciada': 'Empezó una transmisión',
+  'live.youtube_fallo': 'La laptop no pudo prender YouTube', 'live.marcador_creado': 'Creó un marcador', 'live.marcador_cerrado': 'Cerró un marcador', 'live.laptop_conectada': 'Conectó una laptop del parque', 'live.laptop_desconectada': 'Desconectó una laptop del parque', 'live.transmision_iniciada': 'Empezó una transmisión',
   'live.transmision_detenida': 'Detuvo una transmisión', 'live.enlace_cambiado': 'Cambió un enlace'
 };
 function vistaBitacora() {

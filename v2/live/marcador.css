@@ -1,0 +1,55 @@
+/* Tanner LIVE · marcador en vivo (20/12/2026). Estilo TV: barra compacta
+   arriba a la izquierda. Los colores de cada equipo vienen del marcador; aquí
+   sólo los del club. */
+.mc-barra{display:inline-grid;gap:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,system-ui,sans-serif;
+  filter:drop-shadow(0 6px 18px rgba(0,0,0,.45));line-height:1;user-select:none;-webkit-user-select:none}
+.mc-fila{display:flex;align-items:stretch;border-radius:10px 10px 0 10px;overflow:hidden;background:var(--tos-tarjeta)}
+.mc-equipo{display:grid;place-items:center;min-width:3.6em;padding:.45em .7em;font-size:1em;font-weight:800;letter-spacing:.04em}
+.mc-goles{display:flex;align-items:center;gap:.35em;padding:0 .65em;background:var(--tos-tarjeta);color:var(--tos-noche);font-size:1.25em;font-weight:900;font-variant-numeric:tabular-nums}
+.mc-goles i{font-style:normal;font-weight:700;color:var(--tos-texto-tenue)}
+.mc-patro{display:grid;place-items:center;padding:.25em .6em;background:var(--tos-tarjeta);border-left:1px solid var(--tos-linea);min-width:4.5em}
+.mc-patro img{max-height:1.6em;max-width:6em;object-fit:contain;display:block}
+.mc-patro em{font-style:normal;font-size:.75em;font-weight:700;color:var(--tos-noche);max-width:8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mc-reloj{justify-self:start;display:flex;align-items:center;gap:.45em;margin-left:calc(3.6em + 1.4em);padding:.3em .7em;border-radius:0 0 8px 8px;
+  background:var(--tos-tinta);color:var(--tos-tarjeta);font-size:.95em;font-weight:800;font-variant-numeric:tabular-nums}
+.mc-reloj small{font-size:.75em;font-weight:700;color:var(--tos-oro-claro)}
+
+/* Encima del video (enlace de Tanner LIVE y pantalla del staff). */
+.mc-sobre{position:absolute;top:10px;left:10px;z-index:2;pointer-events:none;font-size:13px}
+@media (min-width:720px){.mc-sobre{top:16px;left:16px;font-size:16px}}
+
+/* OBS: fondo transparente, tamaño con ?escala= */
+.mc-obs{margin:0;background:transparent;overflow:hidden}
+.mc-obs #mcLienzo{position:fixed;top:40px;left:48px;font-size:28px}
+
+/* Control del celular */
+.mc-control{max-width:560px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px 40px;display:grid;gap:16px}
+.mc-vista{display:grid;place-items:center;min-height:110px;border-radius:18px;padding:16px;font-size:18px;
+  background:linear-gradient(135deg,var(--tos-tinta),var(--tos-noche))}
+.mc-vista .mc-oculto{color:var(--tos-texto-tenue);font-size:14px}
+.mc-goleadores{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mc-lado{display:grid;gap:10px;justify-items:center;padding:14px 10px;border-radius:18px;background:var(--tos-texto)}
+.mc-lado header{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;max-width:100%}
+.mc-lado header i{width:14px;height:14px;border-radius:50%;flex:0 0 auto;box-shadow:0 0 0 2px rgba(255,255,255,.2)}
+.mc-lado header span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mc-lado strong{font-size:56px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.mc-mas{width:100%;min-height:64px;border:0;border-radius:14px;background:var(--tos-tarjeta);color:var(--tos-noche);font-size:22px;font-weight:900;cursor:pointer}
+.mc-menos{border:0;background:none;color:var(--tos-texto-tenue);font-size:15px;font-weight:600;cursor:pointer;min-height:40px}
+.mc-cronometro{display:grid;gap:10px;padding:16px;border-radius:18px;background:var(--tos-texto)}
+.mc-cronometro>strong{font-size:44px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums}
+.mc-botones{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mc-botones button,.mc-acciones button{min-height:48px;border:0;border-radius:12px;background:rgba(255,255,255,.1);color:var(--tos-tarjeta);font-size:15px;font-weight:700;cursor:pointer}
+.mc-botones .mc-play{grid-column:span 2;background:var(--tos-peligro)}
+.mc-botones .mc-play.pausa{background:var(--tos-texto-medio)}
+.mc-periodos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px;border-radius:14px;background:rgba(255,255,255,.07)}
+.mc-periodos button{min-height:44px;border:0;border-radius:10px;background:none;color:var(--tos-tarjeta);font-size:14px;font-weight:700;cursor:pointer}
+.mc-periodos button[aria-pressed="true"]{background:var(--tos-texto-medio);box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.mc-acciones{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mc-colores{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mc-colores button{width:34px;height:34px;border-radius:50%;border:0;cursor:pointer;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
+.mc-colores button[aria-pressed="true"]{box-shadow:0 0 0 3px var(--tos-marca-acento)}
+.mc-colores input[type=color]{width:40px;height:34px;border:0;background:none;padding:0;cursor:pointer}
+.mc-patros{display:grid;gap:8px}
+.mc-patros label{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);font-size:15px}
+.mc-patros label img{height:24px;max-width:70px;object-fit:contain;background:var(--tos-tarjeta);border-radius:4px;padding:2px}
+.mc-patros input[type=checkbox]{width:20px;height:20px;accent-color:var(--tos-marca-acento)}

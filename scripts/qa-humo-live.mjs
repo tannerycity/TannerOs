@@ -362,6 +362,90 @@ const LAP = { id: 'lap-1', nombre: 'Laptop del parque', en_linea: true, ultimo: 
   await p.close();
 }
 
+// 15. Marcador en vivo (20/12/2026): OBS, control del celular, staff y encima del video.
+const V = 'b'.repeat(32), K = 'c'.repeat(32);
+const MC = { ok: true, visible: true, periodo: '1t', ahora: new Date().toISOString(), version: 3, vista: V, titulo: 'Final Copa TCP', termina: new Date(Date.now() + 3 * 3600e3).toISOString(),
+  local: { nombre: 'Tannery City', corto: 'TAN', color: '#0b2a33', goles: 2 }, visita: { nombre: 'Real Rayos', corto: 'RAY', color: '#ffcc00', goles: 1 },
+  reloj: { base: 600, desde: null, corriendo: false }, patrocinios: [{ nombre: 'Tienda TCP', logo: null }] };
+{
+  const { p, errs } = await abre(`/v2/marcador/#${V}`, { v2_live_marcador_ver: MC }, { width: 1920, height: 1080 });
+  await p.waitForSelector('.mc-barra', { timeout: 5000 });
+  const t = await p.locator('.mc-barra').textContent();
+  revisa('OBS: la barra sale con equipos, marcador y reloj', /TAN/.test(t) && /RAY/.test(t) && /2/.test(t) && /10:00/.test(t), errs.join(' | ') + t);
+  revisa('OBS: fondo transparente', await p.evaluate(() => getComputedStyle(document.body).backgroundColor) === 'rgba(0, 0, 0, 0)');
+  revisa('OBS: sólo lee con el enlace de vista', (await rpcs(p)).every(n => n === 'v2_live_marcador_ver') && (await p.evaluate(() => window.__rpc[0]?.params?.vista)) === V);
+  revisa('OBS: el patrocinador sale en la barra', /Tienda TCP/.test(t));
+  const pos = await p.evaluate(() => { const c = getComputedStyle(document.getElementById('mcLienzo')); return { f: c.fontSize, x: c.left, y: c.top }; });
+  revisa('OBS: sin parámetros, tamaño y lugar por omisión (28 px, arriba a la izquierda con margen)', pos.f === '28px' && pos.x === '48px' && pos.y === '40px', JSON.stringify(pos));
+  await p.goto(`${BASE}/v2/marcador/?escala=2&x=100&y=60#${V}`); await p.waitForSelector('.mc-barra');
+  const pos2 = await p.evaluate(() => { const c = getComputedStyle(document.getElementById('mcLienzo')); return { f: c.fontSize, x: c.left, y: c.top }; });
+  revisa('OBS: ?escala=2&x=100&y=60 lo agranda y lo mueve', pos2.f === '56px' && pos2.x === '100px' && pos2.y === '60px', JSON.stringify(pos2));
+  await p.close();
+}
+{
+  const { p, errs } = await abre(`/v2/marcador/control/#${K}`, { v2_live_marcador_control: MC }, { width: 390, height: 844 });
+  await p.waitForSelector('[data-gol="local"]', { timeout: 5000 });
+  revisa('control: abre sin errores y enseña la vista previa', !errs.length && await p.locator('#mcVista .mc-barra').count() === 1, errs.join(' | '));
+  const ultima = () => p.evaluate(() => window.__rpc.at(-1)?.params);
+  await p.click('[data-gol="local"]'); await p.waitForTimeout(150);
+  revisa('control: +1 gol manda el lado y el enlace de control', JSON.stringify(await ultima()) === JSON.stringify({ control: K, accion: 'gol', valor: { lado: 'local', delta: 1 } }), JSON.stringify(await ultima()));
+  await p.click('[data-quita="visita"]'); await p.waitForTimeout(150);
+  revisa('control: quitar gol', (await ultima())?.valor?.delta === -1 && (await ultima())?.valor?.lado === 'visita');
+  await p.click('[data-reloj]'); await p.waitForTimeout(150);
+  revisa('control: iniciar reloj', (await ultima())?.accion === 'reloj' && (await ultima())?.valor?.cmd === 'iniciar');
+  await p.click('[data-poner="2700"]'); await p.waitForTimeout(150);
+  revisa('control: poner 45:00 para el 2.º tiempo', (await ultima())?.valor?.segundos === 2700);
+  await p.click('[data-periodo="mt"]'); await p.waitForTimeout(150);
+  revisa('control: medio tiempo', (await ultima())?.accion === 'periodo' && (await ultima())?.valor?.periodo === 'mt');
+  await p.click('[data-equipos]');
+  await p.fill('[data-nombre="visita"]', 'Deportivo Sol');
+  await p.click('[data-colores="visita"] [data-color="#ff9500"]');
+  await p.click('[data-guardar]'); await p.waitForTimeout(150);
+  const eq = await ultima();
+  revisa('control: equipos y colores', eq?.accion === 'equipos' && eq.valor.visita.nombre === 'Deportivo Sol' && eq.valor.visita.color === '#ff9500' && eq.valor.local.color === '#0b2a33', JSON.stringify(eq));
+  revisa('control a 390 px: sin scroll horizontal', await p.evaluate(() => document.documentElement.scrollWidth) <= 390);
+  await p.close();
+}
+{
+  const { p } = await abre(`/v2/marcador/control/#${K}`, { v2_live_marcador_control: { ok: false, motivo: 'terminada' } }, { width: 390, height: 844 });
+  revisa('control vencido: lo dice y no enseña botones', /terminó/.test(await p.locator('#mcBody').textContent()) && await p.locator('[data-gol]').count() === 0);
+  await p.close();
+}
+{
+  const creado = { ok: true, id: 'm-1', control: K, vista: V, termina: MC.termina, estado: MC };
+  const { p, errs } = await abre('/v2/live/', staff({ v2_live_marcador_crear: creado }), { width: 390, height: 844 });
+  await p.click('[data-ir="ajustes"]');
+  await p.click('[data-ir="marcadores"]');
+  await p.click('[data-nuevo-marcador]');
+  await p.fill('[data-mc-titulo]', 'Final Copa TCP');
+  await p.fill('[data-mc-nombre="visita"]', 'Real Rayos');
+  await p.click('[data-mc-colores="visita"] [data-color="#ffcc00"]');
+  await p.click('[data-mc-crear]');
+  await p.waitForSelector('[data-mc-obs]', { timeout: 5000 });
+  const d = await p.evaluate(() => window.__rpc.find(x => x.name === 'v2_live_marcador_crear')?.params?.datos);
+  revisa('staff: crear marcador manda título, equipos y colores', d?.titulo === 'Final Copa TCP' && d.visita.nombre === 'Real Rayos' && d.visita.color === '#ffcc00' && d.local.color === '#0b2a33' && d.youtube_id === null, JSON.stringify(d) + errs.join(' | '));
+  revisa('staff: da la dirección para OBS y el enlace de control', (await p.locator('[data-mc-obs]').textContent()).trim().endsWith(`/marcador/#${V}`) && (await p.locator('[data-mc-control]').getAttribute('href')).endsWith(`/marcador/control/#${K}`));
+  await p.close();
+}
+{
+  const yt = { id: 'y-1', titulo: 'Final Copa TCP', enlace: C, termina: MC.termina, estado: 'al_aire', canales: [{ nombre: 'Cancha 1', video: 'AAAAAAAAAA1' }] };
+  const { p } = await abre('/v2/live/', staff({ v2_live_youtube_activas: [yt], v2_live_marcadores: [{ id: 'm-1', youtube_id: 'y-1', control: K, vista: V, termina: MC.termina, estado: MC }], v2_live_marcador_ver: MC }));
+  await p.waitForSelector('.tv-yt .mc-sobre .mc-barra', { timeout: 5000 });
+  revisa('staff: el marcador sale encima del video', /TAN/.test(await p.locator('.mc-sobre').textContent()));
+  await p.click('.live-activa [data-marcador]');
+  revisa('staff: "Marcador" en la transmisión abre su control', (await p.locator('[data-mc-control]').getAttribute('href')).endsWith(`#${K}`));
+  await p.close();
+}
+{
+  const fx = { v2_live_publico: { ok: false, motivo: 'no_existe' }, v2_live_marcador_ver: MC,
+    v2_live_youtube_publico: { ok: true, motivo: 'ok', titulo: 'Final', termina: MC.termina, marcador: V, canales: [{ nombre: 'Cancha 1', video: 'AAAAAAAAAA1' }] } };
+  const { p, errs } = await abre(`/v2/ver/#${C}`, fx, { width: 390, height: 844 });
+  await p.waitForSelector('.tv-yt .mc-sobre .mc-barra', { timeout: 5000 });
+  revisa('enlace: el marcador va encima del video', /RAY/.test(await p.locator('.mc-sobre').textContent()), errs.join(' | '));
+  revisa('enlace: el marcador no tapa los controles de YouTube', await p.evaluate(() => getComputedStyle(document.querySelector('.mc-sobre')).pointerEvents) === 'none');
+  await p.close();
+}
+
 // 10. El enlace (/ver/), sin cuenta.
 {
   const fx = { v2_live_publico: { ok: true, motivo: 'ok', titulo: 'Final Copa TCP', camara: 'Cancha 1', termina: '2026-11-25T05:00:00Z' }, v2_live_publico_ticket: { ok: false, motivo: 'sin_gateway' } };

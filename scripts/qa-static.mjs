@@ -14,6 +14,8 @@ const routeContract={
   '/familias/live/':'v2/familias/live/index.html',
   '/live/':'v2/live/index.html',
   '/ver/':'v2/ver/index.html',
+  '/marcador/':'v2/marcador/index.html',
+  '/marcador/control/':'v2/marcador/control/index.html',
   '/estacionamiento/':'v2/estacionamiento/index.html',
   '/mensajes/':'v2/mensajes/index.html',
   '/jugadores/':'v2/jugadores/index.html',
@@ -145,7 +147,7 @@ const IMAGEN_DE_PREVIEW='brand/og-registro.jpg';
    carpeta, se agrega aqui; y al reves, agregarla aqui sin agregarla alla no
    sirve de nada: manda la base. 'branding' no esta porque vive en otro bucket
    con su propia politica (private.branding_storage_org_id). */
-const CARPETAS_DE_STORAGE=['players','guardians','billing','accounting','academies','attendance','programs','commerce','prospects','scouting','sponsors','equipment','admin'];
+const CARPETAS_DE_STORAGE=['players','guardians','billing','accounting','academies','attendance','programs','commerce','prospects','scouting','sponsors','equipment','admin','live']; // 'live': h136 (logos del marcador)
 const CARPETAS_DE_OTRO_BUCKET=['branding'];
 // Carpetas con su PROPIA politica, que no pasa por storage_module_code:
 // 'staff' (postulaciones y fichas del staff: t4 y f5, tanneros_staff_photo_insert).

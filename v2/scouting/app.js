@@ -1,5 +1,6 @@
 import { createClient } from '/v2/supabase-client.js';
 import { getSignedPhotoUrl, getSignedPhotoUrls } from '/v2/photo-cache.js';
+import { nombreDelClub } from '/v2/club.js';
 import { encodeVariant, THUMB_MAX_SIDE, THUMB_MAX_BYTES, FULL_MAX_SIDE, FULL_MAX_BYTES, UPLOAD_CACHE_CONTROL} from '/v2/image-encode.js';
 
 const supabase=createClient(
@@ -9,6 +10,7 @@ const supabase=createClient(
 );
 
 const $=id=>document.getElementById(id);
+let tab='atender',sigue={interes:'',paso:'',cuando:'',fecha:''},notas=[];
 let ctx=null,reports=[],current=null,canWrite=false,selectedQuality='',pendingPhoto=null,pendingPreviewUrl=null,createProspect=null,editQualities=[];
 const linkedProspect=(()=>{const q=new URLSearchParams(location.search),id=q.get('prospect');return id?{id,name:q.get('name')||'',category:q.get('category')||'',type:q.get('type')||''}:null;})();
 const DAY=86400000;
@@ -88,7 +90,7 @@ async function reparaMiniaturas(){
   }
 }
 function setPhotoPreview(file){pendingPhoto=file||null;if(pendingPreviewUrl)URL.revokeObjectURL(pendingPreviewUrl);pendingPreviewUrl=file?URL.createObjectURL(file):null;const box=$('scoutPhotoPreview');box.innerHTML=pendingPreviewUrl?`<img src="${safe(pendingPreviewUrl)}" alt="Vista previa del jugador">`:'<span class="tos-icon tos-icon-camera" aria-hidden="true"></span><strong>Agregar foto</strong><small>Cámara o galería</small>';}
-async function renderDetailPhoto(r){const box=$('detailPhoto');if(!box)return;if(!r.photo_url&&r.photo_path){try{r.photo_url=await getSignedPhotoUrl(supabase,PHOTO_BUCKET,r.photo_path);}catch{r.photo_url=null;}}box.innerHTML=r.photo_url?`<img src="${safe(r.photo_url)}" alt="Foto de ${safe(r.observed_name||'jugador')}">`:`<span>${safe(initials(r.observed_name))}</span>`;$('changeScoutPhoto').classList.toggle('hidden',!canWrite);}
+async function renderDetailPhoto(r){const box=$('detailPhoto');if(!box)return;if(!r.photo_url&&r.photo_path){try{r.photo_url=await getSignedPhotoUrl(supabase,PHOTO_BUCKET,r.photo_path);}catch{r.photo_url=null;}}box.innerHTML=r.photo_url?`<img src="${safe(r.photo_url)}" alt="Foto de ${safe(r.observed_name||'jugador')}">`:`<span>${safe(initials(r.observed_name))}</span>`;$('changeScoutPhoto').disabled=!canWrite;}
 function toast(text){const el=$('scoutToast');if(!el)return;el.textContent=text;el.classList.add('visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('visible'),3200);}
 
 async function boot(){
@@ -118,49 +120,71 @@ async function load(){
   reparaMiniaturas();
 }
 
+/* ---------- El radar (h139, 21/12/2026) ----------
+ * Presidencia: "parece sistema, no un programa de scouting deportivo". Mockup
+ * aprobado: lo que toca hoy arriba, pestañas Por atender / Prioritarios /
+ * Todos, y cada jugador con su foto, su calificación y lo que sigue. */
+const inicioHoy=()=>{const d=new Date();d.setHours(0,0,0,0);return d;};
+const finHoy=()=>new Date(inicioHoy().getTime()+DAY);
+function atender(r){return open(r)&&!signed(r)&&(!r.next_action_at||new Date(r.next_action_at)<finHoy());}
+function despues(r){return open(r)&&!signed(r)&&r.next_action_at&&new Date(r.next_action_at)>=finHoy();}
+function aPrueba(r){return open(r)&&/prueba/i.test(r.verdict||'');}
+function enFichajes(r){return /fichajes/i.test(r.verdict||'');}
+function promedio(r){const v=[r.technical_score,r.physical_score,r.tactical_score,r.mental_score].filter(x=>x!=null&&x!=='').map(Number);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null;}
+function fechaCorta(v){if(!v)return '';const f=new Date(v);return new Intl.DateTimeFormat('es-MX',{weekday:'short',day:'numeric',month:'short'}).format(f).replace(/\./g,'').replace(',','').toLowerCase();}
+function fechaChip(v){if(!v)return '';const f=new Date(v);return `${f.getDate()} ${new Intl.DateTimeFormat('es-MX',{month:'short'}).format(f).replace('.','')}`.toUpperCase();}
+function pasoDe(r){const v=String(r.verdict||'');return /prueba/i.test(v)?'prueba':/fichajes/i.test(v)?'fichajes':/no continuar|descart/i.test(v)?'descartar':/observ|ver/i.test(v)?'ver':'';}
+const PASO={ver:'Verlo otra vez',prueba:'Prueba',fichajes:'En Fichajes',descartar:'Descartado'};
+function etiqueta(r){
+  if(signed(r))return['Fichado','oro'];
+  if(!open(r))return enFichajes(r)?['En Fichajes','azul']:['Descartado','neutro'];
+  const paso=PASO[pasoDe(r)]||r.verdict||'Seguimiento';
+  if(!r.next_action_at){const d=daysSince(r.observed_at||r.created_at);return d!=null&&d>=10?[`${d} días sin verlo`,'rojo']:['Sin siguiente paso','neutro'];}
+  const n=new Date(r.next_action_at);
+  if(n<inicioHoy())return[`Atrasado · ${paso}`,'rojo'];
+  if(n<finHoy())return[`Hoy · ${paso}`,'aviso'];
+  return[`${paso} · ${fechaCorta(n)}`,aPrueba(r)?'ok':'neutro'];
+}
+function urgencia(r){if(r.next_action_at&&new Date(r.next_action_at)<inicioHoy())return 0;if(!r.next_action_at)return 1;return 2;}
 function renderKpis(){
-  const radar=reports.filter(open).length,priorities=reports.filter(priority).length,late=reports.filter(overdue).length,cold=reports.filter(cooling).length,players=reports.filter(signed).length;
-  $('kpiRadar').textContent=radar;$('kpiPriority').textContent=priorities;$('kpiOverdue').textContent=late;$('kpiCooling').textContent=cold;$('kpiSigned').textContent=players;
-  $('attentionOverdue').textContent=late;$('attentionCooling').textContent=cold;$('attentionPriority').textContent=priorities;
-  const state=$('attentionState');state.textContent=late?`${late} vencido${late===1?'':'s'}`:cold?`${cold} enfriándose`:priorities?`${priorities} prioritario${priorities===1?'':'s'}`:'Radar al día';state.dataset.state=late?'danger':cold||priorities?'attention':'ok';
+  const hoy=reports.filter(atender).length,prio=reports.filter(priority).length,prueba=reports.filter(aPrueba).length,frios=reports.filter(cooling).length;
+  $('scTabN').textContent=hoy||'';
+  $('scSemana').innerHTML=`<i aria-hidden="true"></i><i aria-hidden="true"></i><span class="sc2-chip-oro">ESTA SEMANA</span>
+    <div class="sc2-semana-num"><div><b class="oro">${hoy}</b><small>por atender hoy</small></div><div><b>${prio}</b><small>prioritarios</small></div><div><b>${prueba}</b><small>a prueba</small></div></div>
+    <div class="sc2-semana-pie">${frios?`<span><b>${frios} ${frios===1?'se está enfriando':'se están enfriando'}</b> · más de 10 días sin siguiente paso</span><button type="button" data-ir-tab="atender">Ver</button>`:'<span><b>Radar al día.</b> Nadie se está enfriando.</span>'}</div>`;
 }
-
 function filtered(){
-  const status=$('statusFilter').value,pipeline=$('pipelineFilter').value,q=$('searchScout').value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const pos=$('posFilter').value,q=$('searchScout').value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   return reports.filter(r=>{
-    if(status&&r.status!==status)return false;
-    if(!pipelineMatch(r,pipeline))return false;
+    if(pos&&!String(r.player_position||'').toLowerCase().includes(pos.toLowerCase().slice(0,5)))return false;
     if(!q)return true;
-    const hay=[r.observed_name,r.player_position,r.category,r.observed_location,r.verdict,r.interest_level,r.guardian_name,r.contact_phone,r.star_quality].filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    const hay=[r.observed_name,r.player_position,r.category,r.observed_location,r.verdict,r.guardian_name,r.star_quality,String(r.birth_date||'').slice(0,4)].filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
     return hay.includes(q);
-  }).sort((a,b)=>pipelineRank(a)-pipelineRank(b)||new Date(b.observed_at||0)-new Date(a.observed_at||0));
-}
-
-function badges(r){
-  const out=[];
-  if(signed(r))out.push('<em class="pipeline-badge signed">Fichado</em>');
-  if(overdue(r))out.push('<em class="pipeline-badge overdue">Vencido</em>');
-  else if(priority(r))out.push('<em class="pipeline-badge priority">Prioritario</em>');
-  else if(cooling(r)){const d=daysSince(r.observed_at);out.push(`<em class="pipeline-badge cooling">${d??10}d sin próxima acción</em>`);}
-  else if(unplanned(r))out.push('<em class="pipeline-badge unplanned">Sin próxima acción</em>');
-  return out.join('');
-}
-
-function renderList(){
-  const rows=filtered(),list=$('scoutList');list.innerHTML='';$('empty').classList.toggle('hidden',rows.length>0);
-  rows.forEach(r=>{
-    const avg=[r.technical_score,r.physical_score,r.tactical_score,r.mental_score].filter(v=>v!=null).map(Number);
-    const avgText=avg.length?(avg.reduce((a,b)=>a+b,0)/avg.length).toFixed(1):'—';
-    const next=r.next_action_at?`Próxima acción · ${fmtDate(r.next_action_at)}`:cooling(r)?`${daysSince(r.observed_at)} días desde la visoría · sin próxima acción`:'Sin próxima acción';
-    const card=document.createElement('button');card.type='button';card.className=`scout-row ${overdue(r)?'needs-attention':cooling(r)?'cooling':''}`;card.dataset.reportId=r.id;
-    card.innerHTML=`<span class="scout-avatar">${r.photo_thumb_url?`<img src="${safe(r.photo_thumb_url)}" alt="Foto de ${safe(r.observed_name||'jugador')}">`:safe(initials(r.observed_name))}</span><div class="scout-main"><strong>${safe(r.observed_name||'Sin nombre')}</strong><span>${safe([r.player_position,r.category,r.observed_location].filter(Boolean).join(' · ')||'Completar datos deportivos')}</span><small>${safe(next)}</small><div class="pipeline-badges">${badges(r)}</div></div><div class="scout-side"><span class="score-ring"><b>${avgText}</b><small>${avg.length?scoreWord(avgText):'Pendiente'}</small></span><span class="scout-chevron" aria-hidden="true">›</span></div>`;
-    card.addEventListener('click',()=>openReport(r.id));list.appendChild(card);
   });
+}
+const masReciente=(a,b)=>new Date(b.observed_at||b.created_at||0)-new Date(a.observed_at||a.created_at||0);
+function fila(r){
+  const avg=promedio(r),[txt,tono]=etiqueta(r),anio=String(r.birth_date||'').slice(0,4);
+  const sub=[r.player_position,r.category||anio,r.observed_location].filter(Boolean).join(' · ')||'Completar datos';
+  return `<button type="button" class="sc2-fila" data-report-id="${safe(r.id)}"><span class="scout-avatar sc2-ava">${r.photo_thumb_url?`<img src="${safe(r.photo_thumb_url)}" alt="Foto de ${safe(r.observed_name||'jugador')}">`:safe(initials(r.observed_name))}</span>
+    <span class="sc2-fila-txt"><b>${safe(r.observed_name||'Sin nombre')}</b><small>${safe(sub)}</small><em class="sc2-et ${tono}">${safe(txt)}</em></span>
+    <span class="sc2-cal${avg!=null&&avg>=7?' alta':''}">${avg==null?'—':avg.toFixed(1)}</span></button>`;
+}
+function renderList(){
+  const base=filtered(),list=$('scoutList');
+  document.querySelectorAll('#scTabs [data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===tab)));
+  const grupos=tab==='atender'?[['Por atender','Lo más urgente primero',base.filter(atender).sort((a,b)=>urgencia(a)-urgencia(b)||masReciente(a,b))],['Después','Ya tienen fecha',base.filter(despues).sort((a,b)=>new Date(a.next_action_at)-new Date(b.next_action_at))]]
+    :tab==='prioritarios'?[['Prioritarios','Interés alto',base.filter(priority).sort((a,b)=>urgencia(a)-urgencia(b)||masReciente(a,b))]]
+    :[['En el radar','Del más reciente al más antiguo',[...base].sort((a,b)=>pipelineRank(a)-pipelineRank(b)||masReciente(a,b))]];
+  const html=grupos.filter(([, ,rows])=>rows.length).map(([t,s2,rows])=>`<section class="sc2-grupo-lista"><div class="sc2-grupo-cab"><b>${rows.length} ${safe(t.toLowerCase()==='después'?'después':t.toLowerCase())}</b><span>${safe(s2)}</span></div>${rows.map(fila).join('')}</section>`).join('');
+  list.innerHTML=html;
+  const vacio=!html;$('empty').classList.toggle('hidden',!vacio);
+  $('empty').textContent=reports.length?(tab==='atender'?'Nadie por atender. Radar al día.':'No encontramos talento con esos filtros.'):'Todavía no hay jugadores observados. Toca "Observar" para agregar el primero.';
 }
 
 function openCreate(prospect=null){
   current=null;createProspect=prospect&&prospect.id?prospect:null;
-  $('drawerEyebrow').textContent='NUEVA VISORÍA';$('drawerName').textContent='Detectar talento';$('drawerMeta').textContent='Nueva observación en cancha';
+  $('drawer').classList.remove('sc2-modo-ficha');$('drawerEyebrow').textContent='NUEVO JUGADOR OBSERVADO';$('drawerName').textContent='Detectar talento';$('drawerMeta').textContent='Nueva observación en cancha';
   $('createSection').classList.remove('hidden');$('detailSection').classList.add('hidden');$('followupSection').classList.add('hidden');
   $('deleteSection')?.classList.add('hidden');
   ['observedName','observedLocation','playerPosition','category','technicalScore','physicalScore','tacticalScore','mentalScore','starQuality','createVerdict','createNotes','birthDate','residence','dominantFoot','heightCm','guardianName','contactPhone'].forEach(id=>$(id).value='');
@@ -172,35 +196,93 @@ function openCreate(prospect=null){
 
 function scoreCards(r){
   const items=[['Técnico',r.technical_score],['Físico',r.physical_score],['Táctico',r.tactical_score],['Mental',r.mental_score]];
-  $('scoreCards').innerHTML=items.map(([label,v])=>`<article><span>${label}</span><strong>${v==null?'—':Number(v).toFixed(1)}</strong><small>/ 10</small></article>`).join('');
+  const max=Math.max(...items.map(([,v])=>v==null?-1:Number(v)));
+  $('scoreCards').innerHTML=items.map(([label,v])=>{const n=v==null||v===''?null:Number(v);return `<div class="sc2-attr"><span>${label}</span><span class="sc2-attr-barra"><i class="${n!=null&&n===max&&n>=7?'oro':''}" style="width:${n==null?0:Math.max(0,Math.min(100,n*10))}%"></i></span><b>${n==null?'—':(Number.isInteger(n)?n:n.toFixed(1))}</b></div>`;}).join('');
+  const chips=String(r.star_quality||'').split(',').map(x=>x.trim()).filter(Boolean);
+  $('scChips').innerHTML=chips.map(c=>`<span>${safe(c)}</span>`).join('');
+  $('scChips').classList.toggle('hidden',!chips.length);
 }
 
 function facts(r){
   const a=age(r.birth_date);
   const rows=[
-    ['Contacto',r.contact_phone],['Tutor',r.guardian_name],['Edad',a==null?null:`${a} años`],['Fecha de nacimiento',r.birth_date?fmtBirthDate(r.birth_date):null],['Residencia',r.residence],['Pie hábil',r.dominant_foot],['Estatura',r.height_cm==null?null:`${Number(r.height_cm)} cm`],['Posición',r.player_position],['Categoría',r.category],['Lugar de visoría',r.observed_location],['Diferenciadores',r.star_quality],['Origen',r.prospect_id?'Prospecto TannerOS':(r.source||'Visoría directa')],['Próxima acción',r.next_action_at?fmtDate(r.next_action_at):'Sin programar'],['Resultado',r.player_id?'Fichado como jugador':null]
+    ['Papá, mamá o tutor',r.guardian_name],['Teléfono',r.contact_phone],['Edad',a==null?null:`${a} años`],['Fecha de nacimiento',r.birth_date?fmtBirthDate(r.birth_date):null],['Residencia',r.residence],['Pie hábil',r.dominant_foot],['Estatura',r.height_cm==null?null:`${Number(r.height_cm)} cm`],['Posición',r.player_position],['Categoría',r.category],['Dónde lo vieron',r.observed_location],['Diferenciadores',r.star_quality],['Origen',r.prospect_id?'Está en Fichajes':(r.source||'Scouting directo')],['Siguiente paso',r.next_action_at?fmtDate(r.next_action_at):'Sin fecha'],['Resultado',r.player_id?'Fichado como jugador':null]
   ].filter(([,v])=>v!=null&&String(v).trim()!=='');
   $('detailFacts').innerHTML=rows.length?rows.map(([k,v])=>`<div><span>${safe(k)}</span><strong>${safe(v)}</strong></div>`).join(''):'<p class="muted">Sin datos adicionales.</p>';
+}
+
+function carta(r){
+  const a=age(r.birth_date),avg=promedio(r);
+  $('scPosCat').textContent=[r.player_position,r.category||String(r.birth_date||'').slice(0,4)].filter(Boolean).join(' · ').toUpperCase()||'JUGADOR OBSERVADO';
+  $('scNombre').textContent=r.observed_name||'Sin nombre';
+  const pills=[a==null?null:`${a} años`,r.dominant_foot?`Pie ${String(r.dominant_foot).toLowerCase()}`:null,r.height_cm?`${(Number(r.height_cm)/100).toFixed(2)} m`:null,r.residence].filter(Boolean);
+  $('scPills').innerHTML=pills.map(x=>`<span>${safe(x)}</span>`).join('');
+  $('scNota').textContent=avg==null?'—':avg.toFixed(1);$('scNotaTxt').textContent=avg==null?'SIN EVALUAR':scoreWord(avg).toUpperCase();
+  $('scQuien').innerHTML=[r.detected_by_name?`Lo vio <b>${safe(r.detected_by_name)}</b>`:'Observado',safe(fechaCorta(r.observed_at)),safe(r.observed_location||'')].filter(Boolean).join(' · ');
+  let alerta='';
+  if(open(r)&&!signed(r)){
+    if(!r.next_action_at){const d=daysSince(r.observed_at||r.created_at);if(d!=null&&d>=10)alerta=`<b>${d} días sin verlo.</b> Decide qué sigue.`;}
+    else if(new Date(r.next_action_at)<inicioHoy())alerta=`<b>Tocaba ${safe((PASO[pasoDe(r)]||'seguimiento').toLowerCase())} el ${safe(fechaCorta(r.next_action_at))}.</b> Decide qué sigue.`;
+  }
+  $('scAlerta').innerHTML=alerta;$('scAlerta').classList.toggle('hidden',!alerta);
+  const tel=String(r.contact_phone||'').replace(/\D/g,'');
+  $('scWhats').classList.toggle('hidden',tel.length<10);
+  if(tel.length>=10){
+    const papa=String(r.guardian_name||'').trim(),nino=String(r.observed_name||'').split(/\s+/)[0]||'su hijo';
+    $('scWhatsNombre').textContent=papa?`Escribirle a ${papa}`:'Escribirle a su papá o mamá';$('scWhatsTel').textContent=r.contact_phone;
+    $('scWhats').href=`https://wa.me/${tel.length===10?`52${tel}`:tel}?text=${encodeURIComponent(`Hola${papa?` ${papa.split(/\s+/)[0]}`:''}, te saludamos de ${nombreDelClub(ctx)}. Te escribimos por ${nino}. `)}`;
+  }
+}
+
+function fechaSigue(){
+  if(sigue.cuando==='fecha')return sigue.fecha?new Date(`${sigue.fecha}T10:00`):null;
+  const n=Number(sigue.cuando);if(!n)return null;const d=new Date();d.setDate(d.getDate()+n);d.setHours(10,0,0,0);return d;
+}
+function pintaSigue(){
+  document.querySelectorAll('[data-sc-interes]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.scInteres===sigue.interes)));
+  document.querySelectorAll('[data-sc-paso]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.scPaso===sigue.paso)));
+  document.querySelectorAll('[data-sc-cuando]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.scCuando===sigue.cuando)));
+  const conFecha=sigue.paso==='ver'||sigue.paso==='prueba';
+  $('scCuandoCaja').classList.toggle('hidden',!conFecha);
+  $('scFecha').classList.toggle('hidden',sigue.cuando!=='fecha');$('scFecha').value=sigue.fecha||'';
+  const f=fechaSigue(),btn=$('saveFollowup');
+  btn.textContent=sigue.paso==='fichajes'?'Pasar a Fichajes':sigue.paso==='descartar'?'Descartar jugador':conFecha&&f?`Guardar · ${sigue.paso==='prueba'?'prueba':'verlo'} el ${fechaCorta(f)}`:'Guardar';
+  btn.classList.toggle('rojo',sigue.paso==='descartar');
+}
+function pintaBitacora(){
+  const r=current;if(!r)return;
+  const items=[...notas.map(n=>({at:n.at,body:n.body,by:n.by,kind:n.kind}))];
+  if(r.notes)items.push({at:r.observed_at||r.created_at,body:r.notes,by:r.detected_by_name,kind:'nota'});
+  $('scBitacora').innerHTML=items.length?items.map(n=>`<li class="${n.kind==='seguimiento'?'seg':''}"><b>${safe(fechaChip(n.at))}</b><span>${safe(n.body)}${n.by?` <small>· ${safe(n.by)}</small>`:''}</span></li>`).join(''):'<li class="vacio"><span>Todavía sin notas. Cada vez que alguien lo vea, que deje una.</span></li>';
+}
+async function cargaNotas(id){
+  notas=[];pintaBitacora();
+  try{notas=await rpc('v2_scouting_notes',{organization_id:ctx.organization_id,report_id:id})||[];}catch{notas=[];}
+  if(current?.id===id)pintaBitacora();
 }
 
 async function openReport(id){
   const r=reports.find(x=>x.id===id);if(!r)return;
   try{const detail=await rpc('v2_scouting_report_detail',{organization_id:ctx.organization_id,report_id:id});if(detail&&typeof detail==='object')Object.assign(r,detail);}catch(error){console.warn('No fue posible cargar el detalle completo de Scouting.',error);}
   current=r;
-  $('drawerEyebrow').textContent='VISORÍA';$('drawerName').textContent=r.observed_name||'Sin nombre';$('drawerMeta').textContent=`${fmtDate(r.observed_at)} · ${r.status==='open'?'Abierta':'Cerrada'}`;
+  $('drawer').classList.add('sc2-modo-ficha');
+  $('drawerEyebrow').textContent='SCOUTING';$('drawerName').textContent=r.observed_name||'Sin nombre';$('drawerMeta').textContent='';
   $('createSection').classList.add('hidden');$('editSection')?.classList.add('hidden');$('detailSection').classList.remove('hidden');$('followupSection').classList.remove('hidden');
   $('deleteSection')?.classList.toggle('hidden',!canWrite);$('deleteConfirm')?.classList.add('hidden');$('deleteScout')?.classList.remove('hidden');
-  scoreCards(r);facts(r);
+  scoreCards(r);facts(r);carta(r);
   await renderDetailPhoto(r);
   $('editScout')?.classList.toggle('hidden',!canWrite);
-  $('reportStatus').value=r.status||'open';$('interestLevel').value=['alto','medio','bajo'].includes(String(r.interest_level||'').toLowerCase())?String(r.interest_level).toLowerCase():'';
-  $('nextActionAt').value=r.next_action_at?localInput(r.next_action_at):'';$('updateVerdict').value=r.verdict||'';$('updateNotes').value=r.notes||'';
-  ['reportStatus','interestLevel','nextActionAt','updateVerdict','updateNotes','saveFollowup'].forEach(id=>$(id).disabled=!canWrite);
-  message('followupMessage');openDrawer();
+  const interes=String(r.interest_level||'').toLowerCase();
+  sigue={interes:['alto','medio','bajo'].includes(interes)?interes:'',paso:open(r)?pasoDe(r):'',cuando:'',fecha:''};
+  if(r.next_action_at&&open(r)){sigue.cuando='fecha';const d=new Date(r.next_action_at);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());sigue.fecha=d.toISOString().slice(0,10);}
+  document.querySelectorAll('[data-sc-interes],[data-sc-paso],[data-sc-cuando]').forEach(b=>b.disabled=!canWrite);
+  $('saveFollowup').classList.toggle('hidden',!canWrite);$('scNotaAbre').classList.toggle('hidden',!canWrite);$('scNotaCaja').classList.add('hidden');
+  pintaSigue();cargaNotas(id);
+  message('followupMessage');openDrawer();$('drawer').scrollTo?.({top:0});
 }
 
 function openDrawer(){$('backdrop').classList.remove('hidden');$('drawer').classList.remove('hidden');$('drawer').setAttribute('aria-hidden','false');}
-function closeDrawer(){current=null;$('backdrop').classList.add('hidden');$('drawer').classList.add('hidden');$('drawer').setAttribute('aria-hidden','true');$('editSection')?.classList.add('hidden');message('createMessage');message('followupMessage');message('editMessage');}
+function closeDrawer(){current=null;$('drawer').classList.remove('sc2-modo-ficha');$('backdrop').classList.add('hidden');$('drawer').classList.add('hidden');$('drawer').setAttribute('aria-hidden','true');$('editSection')?.classList.add('hidden');message('createMessage');message('followupMessage');message('editMessage');}
 
 function setEditScore(inputId,value){
   const input=$(inputId),group=document.querySelector(`[data-edit-score-group="${inputId}"]`),numeric=score(value);
@@ -220,7 +302,7 @@ function openEdit(){
   if(!current||!canWrite)return;
   const r=current;
   $('detailSection').classList.add('hidden');$('followupSection').classList.add('hidden');$('deleteSection')?.classList.add('hidden');$('editSection').classList.remove('hidden');
-  $('drawerEyebrow').textContent='EDITAR VISORÍA';$('drawerName').textContent=r.observed_name||'Sin nombre';$('drawerMeta').textContent='Actualiza la ficha completa del jugador';
+  $('drawer').classList.remove('sc2-modo-ficha');$('drawerEyebrow').textContent='EDITAR FICHA';$('drawerName').textContent=r.observed_name||'Sin nombre';$('drawerMeta').textContent='Actualiza la ficha completa del jugador';
   $('editObservedName').value=r.observed_name||'';$('editObservedAt').value=r.observed_at?localInput(r.observed_at):'';$('editObservedLocation').value=r.observed_location||'';
   $('editPlayerPosition').value=r.player_position||'';$('editCategory').value=r.category||'';$('editBirthDate').value=r.birth_date||'';$('editResidence').value=r.residence||'';$('editDominantFoot').value=r.dominant_foot||'';$('editHeightCm').value=r.height_cm??'';
   $('editGuardianName').value=r.guardian_name||'';$('editContactPhone').value=r.contact_phone||'';
@@ -233,7 +315,7 @@ function openEdit(){
 function cancelEdit(){
   if(!current)return;
   $('editSection').classList.add('hidden');$('detailSection').classList.remove('hidden');$('followupSection').classList.remove('hidden');$('deleteSection')?.classList.toggle('hidden',!canWrite);
-  $('drawerEyebrow').textContent='VISORÍA';$('drawerName').textContent=current.observed_name||'Sin nombre';$('drawerMeta').textContent=`${fmtDate(current.observed_at)} · ${current.status==='open'?'Abierta':'Cerrada'}`;
+  $('drawer').classList.add('sc2-modo-ficha');
   message('editMessage');$('drawer').scrollTo({top:0,behavior:'smooth'});
 }
 
@@ -241,7 +323,7 @@ async function saveScoutEdit(){
   if(!current||!canWrite)return;
   const name=$('editObservedName').value.trim(),observedAt=$('editObservedAt').value,birthDate=$('editBirthDate').value,scores=['editTechnicalScore','editPhysicalScore','editTacticalScore','editMentalScore'].map(id=>score($(id).value)),height=score($('editHeightCm').value);
   if(!name){message('editMessage','Escribe el nombre del jugador.');$('editObservedName').focus();return;}
-  if(!observedAt){message('editMessage','Selecciona la fecha de la visoría.');$('editObservedAt').focus();return;}
+  if(!observedAt){message('editMessage','Escoge cuándo lo viste.');$('editObservedAt').focus();return;}
   if(birthDate&&new Date(`${birthDate}T12:00:00`)>new Date()){message('editMessage','La fecha de nacimiento no puede estar en el futuro.');$('editBirthDate').focus();return;}
   if(scores.some(value=>value!=null&&(!Number.isFinite(value)||value<0||value>10))){message('editMessage','Las calificaciones deben estar entre 0 y 10.');return;}
   if(height!=null&&(!Number.isFinite(height)||height<0||height>230)){message('editMessage','La estatura debe estar entre 0 y 230 cm.');$('editHeightCm').focus();return;}
@@ -265,9 +347,9 @@ async function deleteScout(){
     const result=await rpc('v2_delete_scouting_report',{organization_id:ctx.organization_id,report_id:report.id});
     closeDrawer();await load();
     if(result?.photoPath&&result?.photoBucket===PHOTO_BUCKET)await supabase.storage.from(PHOTO_BUCKET).remove([result.photoPath]);
-    toast(`${report.observed_name||'La visoría'} se eliminó del radar.`);
-  }catch(e){message('deleteMessage',e.message||'No pudimos eliminar la visoría.');}
-  finally{button.disabled=false;button.textContent='Sí, eliminar visoría';}
+    toast(`${report.observed_name||'El reporte'} se eliminó del radar.`);
+  }catch(e){message('deleteMessage',e.message||'No pudimos eliminar el reporte.');}
+  finally{button.disabled=false;button.textContent='Sí, eliminar reporte';}
 }
 
 async function saveScout(){
@@ -286,15 +368,34 @@ async function saveScout(){
     await rpc('v2_edit_scouting_report',{organization_id:ctx.organization_id,report_id:id,observed_name:name,observed_at:toIsoOrNull($('observedAt').value),observed_location:$('observedLocation').value.trim()||null,player_position:$('playerPosition').value.trim()||null,category:$('category').value.trim()||null,technical_score:scores[0],physical_score:scores[1],tactical_score:scores[2],mental_score:scores[3],star_quality:$('starQuality').value.trim()||null,verdict:$('createVerdict').value.trim()||null,notes:$('createNotes').value.trim()||null,status,interest_level:interest,next_action_at:next,birth_date:$('birthDate').value||null,contact_phone:$('contactPhone').value.trim()||null,guardian_name:$('guardianName').value.trim()||null,dominant_foot:$('dominantFoot').value||null,height_cm:$('heightCm').value?Number($('heightCm').value):null,residence:$('residence').value.trim()||null});
     let photoWarning='';if(pendingPhoto){try{await uploadScoutPhoto(id,pendingPhoto);}catch(e){photoWarning='Talento guardado, pero la foto no pudo subirse. Puedes agregarla desde su ficha.';}}
     await load();closeDrawer();const created=reports.find(r=>r.id===id);if(created){openReport(created.id);if(photoWarning)message('followupMessage',photoWarning);}
-  }catch(e){message('createMessage',e.message||'No se pudo guardar la visoría.');}finally{btn.disabled=!canWrite;}
+  }catch(e){message('createMessage',e.message||'No se pudo guardar el reporte.');}finally{btn.disabled=!canWrite;}
 }
 
 async function saveFollowup(){
-  if(!current||!canWrite)return;const btn=$('saveFollowup');btn.disabled=true;message('followupMessage');
+  if(!current||!canWrite)return;
+  const r=current,id=r.id,paso=sigue.paso,f=fechaSigue();
+  if(!paso){message('followupMessage','Escoge el siguiente paso.');return;}
+  if((paso==='ver'||paso==='prueba')&&!f){message('followupMessage','Escoge cuándo.');return;}
+  if(f&&f<inicioHoy()){message('followupMessage','La fecha ya pasó. Escoge hoy o después.');return;}
+  const btn=$('saveFollowup');btn.disabled=true;message('followupMessage');
+  const interes=sigue.interes||(paso==='prueba'?'alto':String(r.interest_level||'').toLowerCase()||null);
   try{
-    await rpc('v2_update_scouting_report',{organization_id:ctx.organization_id,report_id:current.id,status:$('reportStatus').value,interest_level:$('interestLevel').value||null,next_action_at:toIsoOrNull($('nextActionAt').value),verdict:$('updateVerdict').value.trim()||null,notes:$('updateNotes').value.trim()||null});
-    const id=current.id;await load();current=reports.find(r=>r.id===id)||null;if(current){await openReport(id);message('followupMessage','Seguimiento guardado.','success');}else closeDrawer();
-  }catch(e){message('followupMessage',e.message||'No se pudo guardar el seguimiento.');}finally{btn.disabled=!canWrite;}
+    if(paso==='fichajes')await rpc('v2_scouting_to_fichajes',{organization_id:ctx.organization_id,report_id:id});
+    const verdict={ver:'Volver a observar',prueba:'Invitar a prueba',fichajes:'Pasó a Fichajes',descartar:'No continuar'}[paso];
+    await rpc('v2_update_scouting_report',{organization_id:ctx.organization_id,report_id:id,status:paso==='ver'||paso==='prueba'?'open':'closed',interest_level:interes,next_action_at:paso==='ver'||paso==='prueba'?f.toISOString():null,verdict,notes:r.notes||null});
+    const texto={ver:'Siguiente paso: verlo otra vez',prueba:'Siguiente paso: invitarlo a prueba',fichajes:'Pasó a Fichajes',descartar:'Se descartó'}[paso]+(f&&(paso==='ver'||paso==='prueba')?` · ${fechaCorta(f)}`:'')+(interes?` · interés ${interes}`:'');
+    try{await rpc('v2_scouting_add_note',{organization_id:ctx.organization_id,report_id:id,body:texto,kind:'seguimiento'});}catch{/* la bitácora no detiene lo guardado */}
+    await load();
+    if(reports.some(x=>x.id===id)){await openReport(id);message('followupMessage',paso==='fichajes'?'Listo: ya está en Fichajes para darle seguimiento con su familia.':'Guardado.','success');}else closeDrawer();
+    toast(paso==='fichajes'?`${r.observed_name||'El jugador'} pasó a Fichajes.`:'Siguiente paso guardado.');
+  }catch(e){message('followupMessage',e.message||'No se pudo guardar.');}finally{btn.disabled=!canWrite;}
+}
+async function guardaNota(){
+  if(!current||!canWrite)return;
+  const t=$('scNotaTexto').value.trim();if(!t){$('scNotaTexto').focus();return;}
+  const btn=$('scNotaGuarda');btn.disabled=true;
+  try{await rpc('v2_scouting_add_note',{organization_id:ctx.organization_id,report_id:current.id,body:t,kind:'nota'});$('scNotaTexto').value='';$('scNotaCaja').classList.add('hidden');await cargaNotas(current.id);toast('Nota guardada en la bitácora.');}
+  catch(e){message('followupMessage',e.message||'No se pudo guardar la nota.');}finally{btn.disabled=false;}
 }
 
 function mountPhotoUi(){
@@ -325,8 +426,8 @@ function mountPhotoUi(){
         <label>Estatura (cm)<input id="editHeightCm" type="number" min="0" max="230" step="0.1" inputmode="decimal"></label>
         <label>Nombre del tutor<input id="editGuardianName" type="text" maxlength="120"></label>
         <label>Teléfono del tutor<input id="editContactPhone" type="tel" maxlength="20" inputmode="tel"></label>
-        <label>Fecha y hora de visoría<input id="editObservedAt" type="datetime-local"></label>
-        <label>Lugar de visoría<input id="editObservedLocation" type="text" maxlength="160" placeholder="Cancha, torneo o escuela"></label>
+        <label>¿Cuándo lo viste?<input id="editObservedAt" type="datetime-local"></label>
+        <label>¿Dónde lo viste?<input id="editObservedLocation" type="text" maxlength="160" placeholder="Cancha, torneo o escuela"></label>
       </div>
       <datalist id="scoutingPositions"><option value="Portero"><option value="Lateral"><option value="Defensa central"><option value="Mediocentro"><option value="Extremo"><option value="Delantero"></datalist>
       <datalist id="scoutingCategories"><option value="Baby Tanners"><option value="T6"><option value="T10"><option value="T12"><option value="Juvenil"></datalist>
@@ -350,7 +451,7 @@ function mountPhotoUi(){
   }
   const followup=$('followupSection');
   if(followup&&!$('deleteSection')){
-    const section=document.createElement('section');section.id='deleteSection';section.className='drawer-section scouting-danger hidden';section.innerHTML=`<button id="deleteScout" class="delete-scout" type="button"><span class="tos-icon tos-icon-trash" aria-hidden="true"></span>Eliminar visoría</button><div id="deleteConfirm" class="delete-confirm hidden"><strong>¿Eliminar esta visoría?</strong><p>Se borrarán el registro y su foto. Si ya se convirtió en Tanner, su ficha de jugador no se eliminará.</p><div><button id="cancelDeleteScout" class="secondary" type="button">Cancelar</button><button id="confirmDeleteScout" class="danger-action" type="button">Sí, eliminar visoría</button></div><div id="deleteMessage" class="inline-message hidden"></div></div>`;followup.after(section);
+    const section=document.createElement('section');section.id='deleteSection';section.className='drawer-section scouting-danger hidden';section.innerHTML=`<button id="deleteScout" class="delete-scout" type="button"><span class="tos-icon tos-icon-trash" aria-hidden="true"></span>Eliminar reporte</button><div id="deleteConfirm" class="delete-confirm hidden"><strong>¿Eliminar este reporte?</strong><p>Se borrarán el registro y su foto. Si ya se convirtió en Tanner, su ficha de jugador no se eliminará.</p><div><button id="cancelDeleteScout" class="secondary" type="button">Cancelar</button><button id="confirmDeleteScout" class="danger-action" type="button">Sí, eliminar reporte</button></div><div id="deleteMessage" class="inline-message hidden"></div></div>`;followup.after(section);
   }
   if(!$('scoutToast')){const notice=document.createElement('div');notice.id='scoutToast';notice.className='scout-toast';notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');document.body.appendChild(notice);}
 }
@@ -360,10 +461,23 @@ $('deleteScout').addEventListener('click',()=>{$('deleteScout').classList.add('h
 $('cancelDeleteScout').addEventListener('click',()=>{$('deleteConfirm').classList.add('hidden');$('deleteScout').classList.remove('hidden');message('deleteMessage');});
 $('confirmDeleteScout').addEventListener('click',deleteScout);
 $('newScout').addEventListener('click',openCreate);
-$('statusFilter').addEventListener('change',renderList);
-$('pipelineFilter').addEventListener('change',renderList);
+$('posFilter').addEventListener('change',renderList);
 $('searchScout').addEventListener('input',renderList);
-document.querySelectorAll('[data-pipeline]').forEach(button=>button.addEventListener('click',()=>{$('pipelineFilter').value=button.dataset.pipeline;renderList();document.querySelector('.scout-list')?.scrollIntoView({behavior:'smooth',block:'start'});}));
+$('scTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;renderList();});
+$('scSemana').addEventListener('click',e=>{const b=e.target.closest('[data-ir-tab]');if(!b)return;tab=b.dataset.irTab;renderList();$('scTabs').scrollIntoView({behavior:'smooth',block:'start'});});
+$('scoutList').addEventListener('click',e=>{const b=e.target.closest('[data-report-id]');if(b)openReport(b.dataset.reportId);});
+$('followupSection').addEventListener('click',e=>{
+  const i=e.target.closest('[data-sc-interes]'),p=e.target.closest('[data-sc-paso]'),c=e.target.closest('[data-sc-cuando]');
+  if(i){sigue.interes=sigue.interes===i.dataset.scInteres?'':i.dataset.scInteres;}
+  else if(p){sigue.paso=p.dataset.scPaso;if((sigue.paso==='ver'||sigue.paso==='prueba')&&!sigue.cuando)sigue.cuando='7';}
+  else if(c){sigue.cuando=c.dataset.scCuando;if(sigue.cuando==='fecha'&&!sigue.fecha){const d=fechaSigue()||new Date(Date.now()+7*DAY);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());sigue.fecha=d.toISOString().slice(0,10);}}
+  else return;
+  message('followupMessage');pintaSigue();if(c&&sigue.cuando==='fecha')$('scFecha').focus();
+});
+$('scFecha').addEventListener('change',e=>{sigue.fecha=e.target.value;pintaSigue();});
+$('scNotaAbre').addEventListener('click',()=>{$('scNotaCaja').classList.toggle('hidden');if(!$('scNotaCaja').classList.contains('hidden'))$('scNotaTexto').focus();});
+$('scNotaGuarda').addEventListener('click',guardaNota);
+$('backRadar').addEventListener('click',closeDrawer);
 document.querySelectorAll('[data-score]').forEach(button=>button.addEventListener('click',()=>{const group=button.closest('[data-score-group]'),input=$(group.dataset.scoreGroup);input.value=button.dataset.score;group.querySelectorAll('[data-score]').forEach(item=>item.classList.toggle('selected',item===button));const reading=group.closest('article')?.querySelector('.score-reading');if(reading)reading.textContent=scoreWord(button.dataset.score);}));
 let selectedQualities=[];
 document.querySelectorAll('[data-quality]').forEach(button=>button.addEventListener('click',()=>{const quality=button.dataset.quality,index=selectedQualities.indexOf(quality);if(index>=0)selectedQualities.splice(index,1);else{if(selectedQualities.length>=3)return;selectedQualities.push(quality);}button.classList.toggle('selected',selectedQualities.includes(quality));$('starQuality').value=selectedQualities.join(', ');}));
@@ -374,7 +488,7 @@ $('scoutPhotoPreview').addEventListener('click',()=>$('scoutPhotoCamera').click(
 $('chooseScoutPhoto').addEventListener('click',()=>$('scoutPhotoUpload').click());
 ['scoutPhotoCamera','scoutPhotoUpload'].forEach(id=>$(id).addEventListener('change',event=>{const file=event.target.files?.[0];if(file)setPhotoPreview(file);event.target.value='';}));
 $('changeScoutPhoto').addEventListener('click',()=>$('existingScoutPhoto').click());
-$('existingScoutPhoto').addEventListener('change',async event=>{const file=event.target.files?.[0],id=current?.id;event.target.value='';if(!file||!id)return;const button=$('changeScoutPhoto');button.disabled=true;button.textContent='Subiendo…';try{await uploadScoutPhoto(id,file);await load();await openReport(id);message('followupMessage','Foto actualizada.','success');}catch(error){message('followupMessage',error.message||'No pudimos guardar la foto.');}finally{button.disabled=false;button.textContent='Cambiar foto';}});
+$('existingScoutPhoto').addEventListener('change',async event=>{const file=event.target.files?.[0],id=current?.id;event.target.value='';if(!file||!id)return;const button=$('changeScoutPhoto');button.disabled=true;button.classList.add('subiendo');try{await uploadScoutPhoto(id,file);await load();await openReport(id);toast('Foto actualizada.');}catch(error){message('followupMessage',error.message||'No pudimos guardar la foto.');}finally{button.disabled=false;button.classList.remove('subiendo');}});
 $('editScout').addEventListener('click',openEdit);
 $('cancelEditScout').addEventListener('click',cancelEdit);
 $('saveScoutEdit').addEventListener('click',saveScoutEdit);

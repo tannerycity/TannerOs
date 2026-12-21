@@ -69,6 +69,7 @@ const CLIENTE = modo => `
         canSeeContact:true,canWrite:true,canHealth:false,canAdmin:true,waitlist:[],items:MODO==='previa'?${JSON.stringify(NINOS)}:${JSON.stringify(conLlegadas())}});
       if(n==='v2_visoria_cierre')return ok({campaign:{slug:p.slug,title:'Visoría enero',open:false},canDecide:true,items:${JSON.stringify(CIERRE)}});
       if(n==='v2_visoria_historico')return ok(${JSON.stringify(HISTORICO)});
+      if(n==='v2_visoria_setup')return ok({campaign:{location:'Tannery City Park',legal:{},insurance:'none'},missing:[],approvals:[{gate:'legal',current:true,approvedAt:'2026-11-02T20:59:00Z',note:'Aprobado'}],documents:[],audit:[],eventHash:'34cb98a27ac10e86ffff',canAdmin:true});
       if(n==='v2_visoria_arrival')return ok({arrivedAt:p.value?new Date().toISOString():null});
       return ok(null);}};}`;
 
@@ -119,6 +120,19 @@ const foto = async (pg, nombre) => { if (CAPTURAS) await pg.screenshot({ path:`$
   await pg.waitForSelector('#vsHoja #vsQrBaja[href^="data:image/png"]', { timeout:5000 }).catch(() => {});
   revisa(!!(await pg.$('#vsHoja #vsQrBaja[href^="data:image/png"]')), 'el código QR no se dibuja para descargar');
   revisa((await pg.textContent('#vsHoja')).includes('visoria?c=visoria-enero-2027'), 'el QR no es de la liga de esta visoría');
+  await pg.close();
+}
+
+// 1b. Evento con todo aprobado (h138c): una tarjeta y el expediente plegado.
+{
+  const pg = await abre('previa');
+  await pg.click('[data-vista="evento"]');
+  await pg.waitForSelector('#vsEvento .vs2-listo', { timeout:5000 }).catch(() => {});
+  revisa((await pg.textContent('#vsEvento')).includes('Lista para firmar'), 'evento aprobado: no dice "Lista para firmar"');
+  revisa(!!(await pg.$('#vsEvento details.vs2-expediente:not([open])')) && !(await pg.isVisible('#vsEvento [data-retira]')), 'evento aprobado: el expediente no está plegado (se ve Retirar)');
+  await pg.click('#vsEvento .vs2-expediente summary');
+  revisa(await pg.isVisible('#vsEvento [data-retira]'), 'evento aprobado: al abrir el expediente no está todo');
+  await sinDesborde(pg, 'evento aprobado');
   await pg.close();
 }
 

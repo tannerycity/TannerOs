@@ -508,10 +508,16 @@ function pintaEvento() {
   const term = (datos.canAdmin || puedeMandar) ? `<div class="vs-bloque vs-termina"><b>${datos.campaign.open === false ? 'Esta visoría está terminada' : '¿Ya pasó la visoría?'}</b>
       <span>${datos.campaign.open === false ? 'Si la reabres, las familias vuelven a poder inscribirse.' : 'Termínala: nadie más se inscribe y no se borra nada. Después decides qué sigue con cada niño: fichar, prueba, próxima o no sigue.'}</span>
       <button type="button" class="vs-guarda${datos.campaign.open === false ? ' sec' : ' rojo'}" data-termina>${datos.campaign.open === false ? 'Reabrir visoría' : 'Terminar visoría'}</button></div>` : '';
+  /* h138c (21/12/2026). Presidencia: "todo esto de aprobaciones... siento que
+   * lo hacemos difícil". Lo legal no cambia (el servidor sigue sin abrir la
+   * firma sin las aprobaciones); sólo se ve lo que hace falta. Con todo
+   * aprobado: una tarjeta "Lista para firmar" y el expediente plegado. */
+  const listo = !evento.missing.length;
+  const huella = `<small>Huella del evento: ${esc(String(evento.eventHash).slice(0, 16))}… Si cambia algo importante (sede, organizador, seguro, evaluador, textos), las aprobaciones y las firmas anteriores dejan de valer solas.</small>`;
   box.innerHTML = `${term}
-    <div class="vs-bloque ${evento.missing.length ? 'falta' : 'ok'}"><b>${evento.missing.length ? 'La firma está cerrada' : 'La firma está abierta'}</b>
-      ${evento.missing.length ? `<ul>${evento.missing.map(m => `<li>${esc(faltante(m))}</li>`).join('')}</ul>` : '<span>Todo aprobado para esta versión del evento.</span>'}
-      <small>Huella del evento: ${esc(String(evento.eventHash).slice(0, 16))}… Si cambia algo importante (sede, organizador, seguro, evaluador, textos), las aprobaciones y las firmas anteriores dejan de valer solas.</small></div>
+    ${listo ? `<div class="vs2-listo"><span aria-hidden="true">${ico('puerta', 22)}</span><div><b>Lista para firmar</b><small>Lo legal ya está aprobado. Los papás firman con su liga.</small></div></div>`
+    : `<div class="vs-bloque falta"><b>La firma está cerrada</b><ul>${evento.missing.map(m => `<li>${esc(faltante(m))}</li>`).join('')}</ul>${huella}</div>`}
+    ${listo ? `<details class="vs2-expediente"><summary><span><b>Ver el expediente</b><small>Aprobaciones, seguro, datos legales, documentos y bitácora</small></span>${ico('abajo', 16)}</summary><div class="vs2-expediente-in">${huella}` : ''}
     <h3 class="vs-h3">Aprobaciones</h3>
     <div class="vs-aprob">${APROBACIONES.map(a => { const v = vigente(a.k); return `<div class="${v ? 'ok' : ''}"><b>${a.t}</b><small>${esc(a.ayuda)}</small>
       ${v ? `<span>Aprobada ${esc(fecha(v.approvedAt))} · ${esc(v.note)}</span>${puede ? `<button type="button" class="vs-boton sec" data-retira="${a.k}">Retirar</button>` : ''}` : (puede ? `<textarea data-nota-aprob="${a.k}" rows="2" placeholder="Quién revisó y cuándo (Ej. Lic. ..., 30/10/2026)"></textarea><button type="button" class="vs-boton" data-aprueba="${a.k}">Aprobar ${a.t.toLowerCase()}</button>` : '<span>Pendiente</span>')}</div>`; }).join('')}</div>
@@ -529,7 +535,7 @@ function pintaEvento() {
     <ul class="vs-docs">${docs.map(d => `<li><div><b>${esc(d.title)}</b><small>${esc(d.version)} · ${esc({ plantilla: 'Plantilla vigente', aprobado: 'Aprobado para esta visoría', reemplazado: 'Reemplazado', retirada: 'Retirada' }[d.status] || d.status)} · SHA-256 ${esc(String(d.hash).slice(0, 12))}…</small></div>
       <button type="button" class="vs-boton sec" data-doc="${esc(d.id)}">Ver</button>${puede && !d.campaign ? `<button type="button" class="vs-boton sec" data-nueva-version="${esc(d.kind)}">Nueva versión</button>` : ''}</li>`).join('')}</ul>
     <h3 class="vs-h3">Bitácora</h3>
-    <ol class="vs-bitacora">${(evento.audit || []).map(a => `<li class="${a.result === 'rechazado' ? 'rechazo' : ''}"><time>${esc(fecha(a.at))}</time><span>${esc(a.action.replace(/_/g, ' '))}${a.result === 'rechazado' ? ' · rechazado' : ''}${a.reason ? ` · ${esc(a.reason)}` : ''}</span><small>${esc(a.kind)}</small></li>`).join('') || '<li>Sin movimientos.</li>'}</ol>`;
+    <ol class="vs-bitacora">${(evento.audit || []).map(a => `<li class="${a.result === 'rechazado' ? 'rechazo' : ''}"><time>${esc(fecha(a.at))}</time><span>${esc(a.action.replace(/_/g, ' '))}${a.result === 'rechazado' ? ' · rechazado' : ''}${a.reason ? ` · ${esc(a.reason)}` : ''}</span><small>${esc(a.kind)}</small></li>`).join('') || '<li>Sin movimientos.</li>'}</ol>${listo ? '</div></details>' : ''}`;
 }
 
 async function accionEvento(e) {

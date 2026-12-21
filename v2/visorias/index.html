@@ -32,17 +32,16 @@
     <section id="vsCampana" class="vs-campana"></section>
     <nav class="vs-seg vs-pestanas" data-segmento role="group" aria-label="Secciones">
       <button type="button" data-vista="inscritos" aria-pressed="true">Jugadores</button>
-      <button type="button" data-vista="acceso" aria-pressed="false">Entrada</button>
+      <button type="button" data-vista="acceso" aria-pressed="false">Puerta</button>
       <button type="button" data-vista="evento" aria-pressed="false" id="vsTabEvento">Evento</button>
-      <button type="button" data-vista="incidentes" aria-pressed="false">Incidentes</button>
     </nav>
     <div class="vs-filtros">
-      <div class="vs-seg" data-segmento id="vsVer" role="group" aria-label="Ver">
-        <button type="button" data-ver="todos" aria-pressed="true">Todos</button>
-        <button type="button" data-ver="llegaron" aria-pressed="false">Llegaron</button>
-        <button type="button" data-ver="faltan" aria-pressed="false">Faltan</button>
-      </div>
-      <input id="vsBusca" type="search" placeholder="Buscar nombre, folio o escuela" aria-label="Buscar">
+      <input id="vsBusca" type="search" placeholder="Buscar niño, folio o escuela" aria-label="Buscar">
+      <label id="vsVerCaja" class="vs2-filtro"><span class="sr-only">Ver</span>
+        <select id="vsVer" aria-label="Ver">
+          <option value="todos">Todos</option><option value="llegaron">Llegaron</option><option value="faltan">Faltan</option>
+          <option value="sinfirma">Falta firma</option><option value="sinevaluar">Sin evaluar</option>
+        </select></label>
     </div>
     <div id="vsVista_inscritos">
       <section id="vsLista" class="vs-lista" aria-live="polite"></section>
@@ -52,6 +51,7 @@
     <section id="vsVista_acceso" class="hidden"><div id="vsAcceso"></div></section>
     <section id="vsVista_evento" class="hidden"><div id="vsEvento"></div></section>
     <section id="vsVista_incidentes" class="hidden"><div id="vsIncidentes"></div></section>
+    <section id="vsMas" class="vs2-mas"></section>
     <div id="vsMensaje" class="inline-message hidden"></div>
   </section>
 </main>

@@ -21,7 +21,7 @@ import { createClient } from '/v2/supabase-client.js';
 import { usaFuncion } from '/v2/analitica-uso.js';
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { nombreDelClub } from '/v2/club.js';
-import { edad, filtra, porAnio, porCanal, PIERNA, DECISIONES, ligaDe, textoParaCompartir, DECIDE, resumenDecisiones,
+import { edad, filtra, porAnio, porCanal, PIERNA, DECISIONES, ligaDe, textoParaCompartir, DECIDE, resumenDecisiones, faseDe, diasPara, fechaPoster, embudoDe, ordenaPorFase, FILTROS_HISTORICO, filtraHistorico,
   ACCESO, motivo as dicho, estadoDe, resumenAcceso, ordenaPorAcceso, PARENTESCO, VERIFICACION, CAMPOS_LEGALES, SEGURO, APROBACIONES, faltante } from '/v2/visorias/visorias.js';
 
 const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
@@ -33,69 +33,111 @@ const iniciales = x => `${(x.firstName || '?')[0]}${(x.lastName || '')[0] || ''}
 const hora = v => new Intl.DateTimeFormat('es-MX', { hour: 'numeric', minute: '2-digit' }).format(new Date(v));
 const fecha = v => v ? new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Mexico_City' }).format(new Date(v)) : '';
 
-let campanas = [], puedeMandar = false, slugActual = null, ctx = null, datos = null, fotos = {}, ver = 'todos', busca = '', evalua = null, vista = 'inscritos', evento = null, incidentes = null, verAcceso = 'todos';
+let campanas = [], puedeMandar = false, resumen = null, historico = null, filtroHist = 'todos', buscaHist = '', slugActual = null, ctx = null, datos = null, fotos = {}, ver = 'todos', busca = '', evalua = null, vista = 'inscritos', evento = null, incidentes = null, verAcceso = 'todos';
 async function rpc(n, p) { const { data, error } = await supabase.rpc(n, p); if (error) throw error; return data; }
 function muestra(id) { ['loadingView', 'deniedView', 'view'].forEach(v => $(v).classList.toggle('hidden', v !== id)); }
 function aviso(t, tipo) { const m = $('vsHoja')?.querySelector('.vs-hoja-msg') || $('vsMensaje'); m.textContent = t || ''; m.dataset.type = tipo || ''; m.classList.toggle('hidden', !t); if (t) m.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
 const chip = x => { const k = estadoDe(x), a = ACCESO[k] || ACCESO.SIN_CONSENTIMIENTO; return `<em class="acc-${a.tono}" title="${esc(dicho(x.access?.reason))}">${esc(a.t)}</em>`; };
 
+/* Rediseño aprobado (h138, 21/12/2026). Presidencia: "siento que no está
+ * chido el UX UI de la pantalla". La pantalla cambia según el momento, como
+ * un partido: arriba la visoría (y el + para crear otra), un póster con lo
+ * que importa hoy, el embudo, UNA acción principal y lo urgente. */
+const ICO = {
+  abajo: '<path d="m6 9 6 6 6-6"/>', mas: '<path d="M12 5v14M5 12h14"/>', comparte: '<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="m16 6-4-4-4 4M12 2v13"/>',
+  puerta: '<path d="M20 6 9 17l-5-5"/>', decide: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+  flecha: '<path d="m9 18 6-6-6-6"/>', wa: '<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.9-5.4A8.5 8.5 0 1 1 21 11.5Z"/>'
+};
+const ico = (n, t = 18) => `<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]}</svg>`;
+let fase = 'previa';
+
 function pintaCampana() {
   const c = datos.campaign || {}, items = datos.items || [], n = items.length, cupo = c.capacity, llegaron = items.filter(x => x.arrivedAt).length;
-  const anios = porAnio(items), canales = porCanal(items), r = resumenAcceso(items);
+  fase = faseDe(c, items);
+  const evaluados = items.filter(x => x.evaluations).length, sinFirma = items.filter(x => !x.signed).length;
+  const sinEvaluar = items.filter(x => x.arrivedAt && !x.evaluations).length, dias = diasPara(c.startsOn);
+  const r = resumen ? resumenDecisiones(resumen.filter(x => x.arrivedAt || x.tanner || x.decision)) : null;
+  const faltaronSin = resumen ? resumen.filter(x => !x.arrivedAt && !x.tanner && !x.decision).length : 0;
+  const fichados = resumen ? resumen.filter(x => x.tanner).length : 0;
+  const elige = `<label class="vs2-elige"><span><small>VISORÍA</small><b>${esc(c.title || 'Visoría')}</b></span>${campanas.length > 1 ? ico('abajo', 16) : ''}
+      ${campanas.length > 1 ? `<select id="vsElige" aria-label="Ver otra visoría">${campanas.map(k => `<option value="${esc(k.slug)}"${k.slug === c.slug ? ' selected' : ''}>${esc(k.title || k.slug)}${k.startsOn ? ` · ${esc(fechaPoster(k.startsOn))}` : ''}${k.open ? '' : ' · terminada'}</option>`).join('')}</select>` : ''}</label>`;
+  const barra = (v, de, tono) => `<div class="vs2-barra"><i class="${tono}" style="width:${de ? Math.min(100, Math.round(v / de * 100)) : 0}%"></i></div>`;
+  const P = {
+    previa: { chip: n >= (cupo || Infinity) ? ['CUPO LLENO', 'oro'] : ['INSCRIPCIONES ABIERTAS', 'oro'], grande: fechaPoster(c.startsOn) || 'PRÓXIMAMENTE',
+      izq: cupo ? `<b>${n}</b> de ${cupo} lugares` : `<b>${n}</b> inscritos`, der: cupo ? `${Math.max(0, cupo - n)} libres` : '', bar: barra(n, cupo || n || 1, 'oro'),
+      num: dias === null ? '' : dias <= 0 ? 'HOY' : String(dias), numTxt: dias === null ? '' : dias === 1 ? 'día' : dias <= 0 ? '' : 'días' },
+    dia: { chip: ['HOY · EN CURSO', 'hoy'], grande: 'HOY', izq: `<b>${llegaron}</b> de ${n} llegaron`, der: `${Math.max(0, n - llegaron)} por llegar`,
+      bar: barra(llegaron, n, 'verde'), num: String(evaluados), numTxt: 'evaluados' },
+    pasada: { chip: ['YA PASÓ · SIN CERRAR', 'gris'], grande: fechaPoster(c.startsOn), izq: `<b>${llegaron}</b> de ${n} llegaron`, der: `${evaluados} evaluados`,
+      bar: barra(llegaron, n, 'verde'), num: String(evaluados), numTxt: 'evaluados' },
+    terminada: { chip: ['TERMINADA', 'gris'], grande: fichados ? `${fichados} ${fichados === 1 ? 'NUEVO TANNER' : 'NUEVOS TANNERS'}` : (fechaPoster(c.startsOn) || 'TERMINADA'),
+      izq: r ? `<b>${r.decididos}</b> de ${r.total} decididos` : `<b>${llegaron}</b> llegaron`, der: r && r.total - r.decididos ? `${r.total - r.decididos} por decidir` : '',
+      bar: barra(r ? r.decididos : 0, r ? r.total : 1, 'oro'), num: llegaron && resumen ? `${Math.round(fichados / llegaron * 100)}%` : '', numTxt: llegaron && resumen ? 'fichados' : '' }
+  }[fase];
+  const sub = [fase === 'dia' || fase === 'terminada' ? fechaPoster(c.startsOn) : '', c.datesLabel, c.location].filter(Boolean).map(esc).join(' · ');
+  const wa = `https://wa.me/?text=${encodeURIComponent(textoParaCompartir(c))}`;
+  const sec = (attr, t) => `<button type="button" class="vs2-sec" ${attr}>${t}</button>`;
+  const A = {
+    previa: [`<a class="vs2-cta" href="${wa}" target="_blank" rel="noopener">${ico('comparte', 20)}Compartir inscripción</a>`, sec('data-copia', 'Copiar liga'), sec('data-qr', 'Código QR')],
+    dia: [`<button type="button" class="vs2-cta" data-vista-ir="acceso">${ico('puerta', 20)}Abrir la puerta</button>`, datos.canWrite ? sec('data-filtro="sinevaluar"', 'Evaluar') : '', sec('data-vista-ir="incidentes"', 'Incidente')],
+    pasada: [puedeMandar ? `<button type="button" class="vs2-cta" data-decide-abre data-terminar>${ico('decide', 20)}Terminar y decidir</button>` : `<button type="button" class="vs2-cta" data-vista-ir="acceso">${ico('puerta', 20)}Ver la puerta</button>`,
+      datos.canWrite ? sec('data-filtro="sinevaluar"', 'Evaluar pendientes') : '', sec('data-vista-ir="incidentes"', 'Incidentes')],
+    terminada: [(puedeMandar || datos.canSeeContact) && r ? `<button type="button" class="vs2-cta" data-decide-abre>${ico('decide', 20)}${r.total - r.decididos === 1 ? 'Decidir al que falta' : r.total - r.decididos ? `Decidir los ${r.total - r.decididos} que faltan` : 'Ver las decisiones'}</button>` : '',
+      puedeMandar ? sec('data-nueva-visoria', 'Nueva visoría') : '', datos.canSeeContact ? '<a class="vs2-sec" href="/v2/prospectos/?origen=visoria">Ver en Fichajes</a>' : '']
+  }[fase].filter(Boolean);
+  const alerta = (t, s2, boton) => `<div class="vs2-alerta"><div><b>${t}</b><span>${s2}</span></div>${boton || ''}</div>`;
+  let urgente = '';
+  if (fase === 'previa' && !c.signingOpen) urgente = alerta('Los papás todavía no pueden firmar', 'Por ahora sólo apartan lugar.', datos.canSeeContact ? '<button type="button" data-vista-ir="evento">Ir a Evento</button>' : '');
+  else if (fase === 'previa' && n && sinFirma) urgente = alerta(`${sinFirma} ${sinFirma === 1 ? 'papá no ha' : 'papás no han'} firmado`, 'Sin firma no pueden jugar.', '<button type="button" data-filtro="sinfirma">Ver quiénes</button>');
+  else if ((fase === 'dia' || fase === 'pasada') && sinEvaluar) urgente = alerta(`${sinEvaluar} ${sinEvaluar === 1 ? 'llegó y nadie lo ha' : 'llegaron y nadie los ha'} evaluado`, 'Evalúalos mientras juegan.', datos.canWrite ? '<button type="button" data-filtro="sinevaluar">Evaluar</button>' : '');
+  else if (fase === 'terminada' && faltaronSin) urgente = alerta(`${faltaronSin} no ${faltaronSin === 1 ? 'llegó' : 'llegaron'}`, 'Invítalos a la próxima con un toque.', puedeMandar ? '<button type="button" data-invita-faltantes>Invitar</button>' : '');
   $('vsCampana').innerHTML = `
-    <div class="vs-cab"><div><p class="vs-eyebrow">VISORÍA${c.open === false ? ' · <span class="vs-terminada">TERMINADA</span>' : ''}</p><h1>${esc(c.title || 'Visoría')}</h1><p class="vs-sub">${esc(c.datesLabel || '')}${c.location ? ` · ${esc(c.location)}` : ''}</p></div>
-      ${campanas.length > 1 ? `<label class="vs-elige"><span class="sr-only">Ver otra visoría</span><select id="vsElige" aria-label="Ver otra visoría">${campanas.map(k => `<option value="${esc(k.slug)}"${k.slug === c.slug ? ' selected' : ''}>${esc(k.title || k.slug)}${k.open ? '' : ' · terminada'}</option>`).join('')}</select></label>` : ''}</div>
-    ${c.open === false ? `<div class="vs-terminada-aviso" role="status"><b>Esta visoría ya terminó.</b> No se borró nada: aquí están todos como quedaron. Para escribirles y darles seguimiento, ve a <a href="/v2/prospectos/?origen=visoria">Prospectos › Visorías</a>.</div>`
-    : c.signingOpen ? '' : `<div class="vs-alerta" role="status"><b>Los papás todavía no pueden firmar.</b> Por ahora sólo apartan lugar. ${datos.canSeeContact ? 'Se abre cuando terminas los datos en <button type="button" class="vs-enlace" data-vista-ir="evento">Evento</button>.' : ''}</div>`}
-    <div class="vs-numeros">
-      <div class="vs-num grande"><b>${n}${cupo ? `<small> de ${cupo}</small>` : ''}</b><span>inscritos</span>${cupo ? `<div class="vs-barra"><i style="width:${Math.min(100, Math.round(n / cupo * 100))}%"></i></div>` : ''}</div>
-      <div class="vs-num"><b>${r.AUTORIZADO}</b><span>pueden jugar</span></div>
-      <div class="vs-num"><b>${llegaron}</b><span>llegaron</span></div>
+    <div class="vs2-top">${elige}${puedeMandar ? `<button type="button" class="vs2-nueva" data-nueva-visoria aria-label="Nueva visoría">${ico('mas', 20)}</button>` : ''}</div>
+    <div class="vs2-poster vs2-${fase}"><i aria-hidden="true"></i><i aria-hidden="true"></i>
+      <span class="vs2-chip ${P.chip[1]}">${P.chip[0]}</span>
+      <div><b class="vs2-grande">${esc(P.grande)}</b>${sub ? `<p>${sub}</p>` : ''}</div>
+      <div class="vs2-poster-pie"><div><div class="vs2-poster-txt"><span>${P.izq}</span><span>${P.der}</span></div>${P.bar}</div>
+        ${P.num ? `<div class="vs2-num"><b>${esc(P.num)}</b><small>${esc(P.numTxt)}</small></div>` : ''}</div>
     </div>
-    ${c.open === false ? '' : `<div class="vs-liga"><span>${esc(ligaDe(c).replace('https://', ''))}</span><button type="button" class="vs-boton sec" data-copia>Copiar liga</button><a class="vs-boton" href="https://wa.me/?text=${encodeURIComponent(textoParaCompartir(c))}" target="_blank" rel="noopener">Compartir</a></div>`}
-    ${pintaMando(c)}
-    ${n ? `<div class="vs-desglose"><div><b>Por año</b>${anios.map(a => `<span>${a.anio} · ${a.n}</span>`).join('')}</div><div><b>Llegaron por</b>${canales.map(a => `<span>${esc(a.canal)} · ${a.n}</span>`).join('')}</div></div>` : ''}`;
+    ${n ? `<div class="vs2-embudo"><small>EMBUDO</small><div>${embudoDe(fase, items, resumen).map((e, i) => `<div class="${e.n === null ? 'vacio' : ''}"><b>${e.n === null ? '—' : e.n}</b><span class="vs2-barra"><i class="${i === 3 && fase === 'terminada' ? 'oro' : ''}" style="width:${e.pct}%"></i></span><small>${e.t}</small></div>`).join('')}</div></div>` : ''}
+    ${A.length ? `<div class="vs2-acciones">${A[0]}${A.length > 1 ? `<div>${A.slice(1).join('')}</div>` : ''}</div>` : ''}
+    ${urgente}`;
 }
 
-/* La tarjeta del niño (03/11/2026). Presidencia: "que se vea una tarjeta
- * así bien chida... como las tenemos": el estilo de la credencial del club.
- * Cabecera azul noche con la foto en aro dorado, el nombre en Barlow y el
- * folio; abajo, sus datos en celdas y los botones de siempre. */
-const ICO_DOC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>';
-const ICO_BOTE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
-function tarjeta(x) {
-  const e = edad(x.birthDate), foto = fotos[x.photoThumbPath] || fotos[x.photoPath];
-  const pos = x.type === 'goalkeeper' ? 'Portero' : (x.position && x.position !== 'No sé' ? x.position : 'Jugador');
-  const anio = String(x.birthDate || '').slice(0, 4);
-  const celda = (t, v) => `<div><dt>${t}</dt><dd>${esc(v || '—')}</dd></div>`;
-  const extras = `${x.photoPath ? '' : '<em class="falta">Sin foto</em>'}${x.evaluations ? `<em class="eval">${esc(x.verdict || `${x.evaluations} evaluación`)}</em>` : ''}${x.arrivedAt ? `<em class="ok">Llegó ${esc(hora(x.arrivedAt))}</em>` : ''}`;
-  return `<article class="vs-carta${x.arrivedAt ? ' llego' : ''}" data-id="${esc(x.id)}">
-    <header class="vs-carta-cab">
-      <div class="vs-foto">${foto ? `<img src="${esc(foto)}" alt="" loading="lazy">` : `<span>${esc(iniciales(x))}</span>`}</div>
-      <div class="vs-cab-txt">
-        <small class="vs-folio">${esc(x.folio || 'VISORÍA')}</small>
-        <b class="vs-nombre">${esc(x.firstName || '')}</b>
-        <span class="vs-apellido">${esc(x.lastName || '')}</span>
-      </div>
-      <div class="vs-etiquetas vs-estado">${chip(x)}</div>
-    </header>
-    <dl class="vs-mini">${celda('Edad', e !== null ? `${e} años` : '')}${celda(x.category ? 'Categoría' : 'Año', x.category || anio)}${celda('Posición', pos)}${celda('Pierna', PIERNA[x.foot])}</dl>
-    ${x.school || extras ? `<div class="vs-pie-carta">${x.school ? `<span class="vs-escuela">${esc(x.school)}</span>` : ''}<span class="vs-etiquetas">${extras}</span></div>` : ''}
-    <div class="vs-acc">
-      ${datos.canWrite ? `<button type="button" class="vs-llego${x.arrivedAt ? ' si' : ''}" data-llego>${x.arrivedAt ? 'Llegó' : 'Marcar llegada'}</button><button type="button" class="vs-evalua" data-evalua>Evaluar</button>` : ''}
-    </div>
-    ${datos.canSeeContact || puedeEliminar(x) ? `<div class="vs-links">
-      ${datos.canSeeContact ? `<button type="button" class="vs-ver" data-ver-mas>${ICO_DOC}Ver su ficha</button>` : ''}
-      ${puedeEliminar(x) ? `<button type="button" class="vs-eliminar" data-elimina aria-label="Eliminar a ${esc(x.firstName || '')}">${ICO_BOTE}Eliminar</button>` : ''}
-    </div>` : ''}
-  </article>`;
+/* Cada niño en un renglón (h138): foto, nombre, año y lo que toca según el
+ * momento. Al tocarlo se abre su ficha (o la evaluación, para un visor). */
+function chipDecision(x) {
+  const r = (resumen || []).find(i => i.id === x.id);
+  if (r?.tanner) return '<em class="vs2-et oro">Tanner</em>';
+  const d = DECIDE[r?.decision?.k];
+  if (d) return `<em class="vs2-et ${d.tono}">${esc(r.decision.k === 'prueba' && r.decision.trialDate ? `Prueba ${fechaPoster(r.decision.trialDate).split(' ').slice(1).join(' ').toLowerCase()}` : d.t)}</em>`;
+  return x.arrivedAt ? '<em class="vs2-et azul">Sin decidir</em>' : '<em class="vs2-et neutro">No llegó</em>';
+}
+function fila(x) {
+  const foto = fotos[x.photoThumbPath] || fotos[x.photoPath], anio = String(x.birthDate || '').slice(0, 4);
+  const pos = x.type === 'goalkeeper' ? 'Portero' : (x.position && x.position !== 'No sé' ? x.position : '');
+  const extra = fase === 'previa' ? '' : x.arrivedAt ? (x.evaluations ? (x.verdict || 'Evaluado') : `llegó ${hora(x.arrivedAt)}`) : '';
+  const noJuega = (fase === 'dia' || fase === 'pasada') && estadoDe(x) !== 'AUTORIZADO';
+  let der = chip(x);
+  if ((fase === 'dia' || fase === 'pasada') && datos.canWrite) {
+    der = !x.arrivedAt ? '<button type="button" class="vs2-acc" data-llego>Llegó</button>'
+      : !x.evaluations ? '<button type="button" class="vs2-acc fuerte" data-evalua>Evaluar</button>' : '<em class="vs2-et ok">Evaluado</em>';
+  } else if (fase === 'terminada') der = chipDecision(x);
+  return `<article class="vs2-fila${x.arrivedAt ? ' llego' : ''}" data-id="${esc(x.id)}">
+    <button type="button" class="vs2-fila-abre" data-abre-nino aria-label="Abrir a ${esc(`${x.firstName || ''} ${x.lastName || ''}`)}">
+      <span class="vs2-ava">${foto ? `<img src="${esc(foto)}" alt="" loading="lazy">` : esc(iniciales(x))}</span>
+      <span class="vs2-fila-txt"><b>${esc(`${x.firstName || ''} ${x.lastName || ''}`.trim())}</b><small>${esc([anio, pos, extra].filter(Boolean).join(' · '))}${noJuega ? ` · <i class="vs2-no">${esc((ACCESO[estadoDe(x)] || {}).t || '')}</i>` : ''}</small></span>
+    </button>${der}</article>`;
 }
 
 function pintaLista() {
-  const items = filtra(datos.items || [], { ver, busca });
-  $('vsLista').innerHTML = items.map(tarjeta).join('');
+  const todos = datos.items || [], items = ordenaPorFase(fase, filtra(todos, { ver, busca }), resumen);
+  const titulo = { previa: 'inscritos', dia: 'en la visoría', pasada: 'en la visoría', terminada: 'en la visoría' }[fase];
+  const orden = { previa: 'Primero los que no han firmado', dia: 'Sin evaluar primero', pasada: 'Sin evaluar primero', terminada: 'Sin decidir primero' }[fase];
+  $('vsLista').innerHTML = items.length ? `<div class="vs2-lista-cab"><b>${items.length} ${ver === 'todos' && !busca ? titulo : 'con ese filtro'}</b><span>${orden}</span></div>${items.map(fila).join('')}` : '';
+  $('vsLista').classList.toggle('hidden', !items.length);
   const vacio = $('vsVacio'); vacio.classList.toggle('hidden', items.length > 0);
-  vacio.textContent = (datos.items || []).length ? 'Nadie con ese filtro.' : 'Todavía no se inscribe nadie. Comparte la liga.';
+  vacio.textContent = todos.length ? 'Nadie con ese filtro.' : 'Todavía no se inscribe nadie. Comparte la liga.';
   pintaEspera();
 }
 
@@ -149,10 +191,12 @@ function pintaAcceso() {
 function pinta() {
   pintaCampana();
   ['inscritos', 'acceso', 'evento', 'incidentes'].forEach(v => $(`vsVista_${v}`).classList.toggle('hidden', v !== vista));
+  pintaMas();
   document.querySelectorAll('[data-vista]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vista === vista)));
   $('vsTabEvento').classList.toggle('hidden', !datos.canSeeContact);
   document.querySelector('.vs-filtros').classList.toggle('hidden', vista === 'evento' || vista === 'incidentes');
-  $('vsVer').classList.toggle('hidden', vista !== 'inscritos');
+  $('vsVerCaja').classList.toggle('hidden', vista !== 'inscritos');
+  $('vsVer').value = ver;
   if (vista === 'inscritos') pintaLista();
   if (vista === 'acceso') pintaAcceso();
   if (vista === 'evento') pintaEvento();
@@ -170,7 +214,96 @@ async function carga() {
   /* h98: una visoría terminada se ve como quedó, sin mover nada. */
   if (datos?.campaign && datos.campaign.open === false) datos.canWrite = false;
   if (!datos?.campaign) { $('vsCampana').innerHTML = '<div class="vs-cab"><h1>Visorías</h1><p class="vs-sub">Todavía no hay una visoría abierta.</p></div>'; $('vsLista').innerHTML = ''; return; }
+  resumen = null;
+  if (datos.campaign.open === false && (puedeMandar || datos.canSeeContact)) {
+    try { resumen = (await rpc('v2_visoria_cierre', { organization_id: ctx.organization_id, slug: datos.campaign.slug }))?.items || null; } catch { resumen = null; }
+  }
   pinta(); cargaFotos();
+}
+
+/* Lo de abajo: el análisis (plegado), el histórico y los incidentes. */
+function pintaMas() {
+  const items = datos?.items || [], anios = porAnio(items), canales = porCanal(items), puedeHist = puedeMandar || datos?.canSeeContact;
+  const fila = (attr, t, s2) => `<button type="button" class="vs2-mas-fila" ${attr}><span><b>${t}</b><small>${s2}</small></span>${ico('flecha', 16)}</button>`;
+  $('vsMas').innerHTML = `
+    ${items.length ? `<details class="vs2-analisis"><summary><span><b>Análisis de la campaña</b><small>Por año y por canal</small></span>${ico('abajo', 16)}</summary>
+      <div class="vs-desglose"><div><b>Por año</b>${anios.map(a => `<span>${a.anio} · ${a.n}</span>`).join('')}</div><div><b>Llegaron por</b>${canales.map(a => `<span>${esc(a.canal)} · ${a.n}</span>`).join('')}</div></div></details>` : ''}
+    ${puedeHist ? fila('data-historico', 'Histórico de visorías', 'Los que no se quedaron, de todas las visorías') : ''}
+    ${fila('data-vista-ir="incidentes"', 'Incidentes', 'Hechos, no culpas')}`;
+}
+
+/* ---------- El histórico (h138, 21/12/2026) ----------
+ * Presidencia: "todos los jugadores que no se queden, los podamos ver en un
+ * histórico". Todos los niños de todas las visorías que no son Tanner: los que
+ * no siguieron, los de la próxima, los de prueba y los que no llegaron. Con un
+ * toque se les invita por WhatsApp a la visoría abierta. */
+async function abreHistorico() {
+  const h = abreHoja('Histórico de visorías');
+  h.innerHTML = '<p class="vs-vacio">Abriendo el histórico…</p>';
+  h.onclick = accionHistorico;
+  h.oninput = e => { if (e.target.id === 'vsHiBusca') { buscaHist = e.target.value; pintaHistorico(true); } };
+  try {
+    historico = await rpc('v2_visoria_historico', { organization_id: ctx.organization_id }) || [];
+    pintaHistorico();
+    const rutas = historico.map(x => x.photoThumbPath || x.photoPath).filter(r => r && !fotos[r]);
+    if (rutas.length) { fotos = { ...fotos, ...(await getSignedPhotoUrls(supabase, PHOTO_BUCKET, rutas)) }; pintaHistorico(true); }
+  } catch (err) { h.innerHTML = `<p class="vs-vacio">${esc(traduceError(err.message || String(err)))}</p>`; }
+}
+function pintaHistorico(soloLista) {
+  const h = $('vsHoja'); if (!h || !historico) return;
+  const items = filtraHistorico(historico, { filtro: filtroHist, busca: buscaHist });
+  const abierta = campanas.find(k => k.open), nVis = new Set(historico.map(x => x.campaignSlug)).size;
+  const cuenta = k => k === 'todos' ? historico.length : filtraHistorico(historico, { filtro: k }).length;
+  const lista = items.length ? items.map(x => {
+    const foto = fotos[x.photoThumbPath] || fotos[x.photoPath], d = DECIDE[x.decision];
+    const et = d ? `<em class="vs2-et ${d.tono}">${esc(d.t)}</em>` : x.arrived ? '<em class="vs2-et azul">Sin decidir</em>' : '<em class="vs2-et neutro">No llegó</em>';
+    const tel = String(x.phone || '').replace(/\D/g, '');
+    const msg = abierta ? `Hola${x.guardian ? ` ${x.guardian.split(' ')[0]}` : ''}, ¡te escribimos de ${nombreDelClub(ctx)}! Viene una nueva visoría (${abierta.title}${abierta.startsOn ? `, ${fechaPoster(abierta.startsOn).toLowerCase()}` : ''}) y nos encantaría volver a ver a ${x.firstName}. Aquí se inscribe: ${ligaDe(abierta)}` : '';
+    return `<article class="vs2-fila" data-hid="${esc(x.id)}"><span class="vs2-ava">${foto ? `<img src="${esc(foto)}" alt="" loading="lazy">` : esc(iniciales(x))}</span>
+      <span class="vs2-fila-txt"><b>${esc(`${x.firstName || ''} ${x.lastName || ''}`.trim())}</b><small>${esc([String(x.birthDate || '').slice(0, 4), x.campaign, x.score ? `${x.score}/5` : ''].filter(Boolean).join(' · '))}</small></span>
+      ${et}${abierta && tel ? `<a class="vs2-wa" href="https://wa.me/${tel.length === 10 ? `52${tel}` : tel}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" aria-label="Invitar a ${esc(x.firstName)} por WhatsApp">${ico('wa', 18)}</a>` : ''}</article>`;
+  }).join('') : `<p class="vs-vacio">${historico.length ? 'Nadie con ese filtro.' : 'Todavía no hay niños en el histórico.'}</p>`;
+  if (soloLista && h.querySelector('#vsHiLista')) { h.querySelector('#vsHiLista').innerHTML = lista; return; }
+  h.innerHTML = `<header class="vs-ev-cab"><div><h2>Histórico de visorías</h2><p>${historico.length} ${historico.length === 1 ? 'niño' : 'niños'} de ${nVis} ${nVis === 1 ? 'visoría' : 'visorías'} que no se quedaron</p></div><button type="button" class="vs-cierra" data-cierra aria-label="Cerrar">×</button></header>
+    <div class="vs-hoja-msg inline-message hidden"></div>
+    <div class="vs2-hi-filtros" role="group" aria-label="Filtrar">${FILTROS_HISTORICO.map(f => `<button type="button" data-hfiltro="${f.k}" aria-pressed="${f.k === filtroHist}">${f.t} <small>${cuenta(f.k)}</small></button>`).join('')}</div>
+    <input id="vsHiBusca" type="search" class="vs2-hi-busca" placeholder="Buscar niño, papá o visoría" aria-label="Buscar en el histórico" value="${esc(buscaHist)}">
+    <p class="vs-dc-ayuda">${abierta ? `El botón verde les escribe por WhatsApp con la liga de <b>${esc(abierta.title)}</b>.` : 'Cuando abras una visoría nueva, aquí aparece el botón para invitarlos por WhatsApp.'}</p>
+    <div id="vsHiLista" class="vs2-hi-lista">${lista}</div>`;
+}
+function accionHistorico(e) {
+  if (e.target.closest('[data-cierra]')) return cierraHoja();
+  const f = e.target.closest('[data-hfiltro]'); if (f) { filtroHist = f.dataset.hfiltro; pintaHistorico(); }
+}
+
+/* El código QR de la liga, para imprimirlo en la cancha o mandarlo en un flyer. */
+async function abreQr() {
+  const c = datos.campaign, liga = ligaDe(c), h = abreHoja('Código QR');
+  h.innerHTML = `<header class="vs-ev-cab"><div><h2>Código QR</h2><p>${esc(c.title)}</p></div><button type="button" class="vs-cierra" data-cierra aria-label="Cerrar">×</button></header>
+    <div class="vs2-qr"><canvas id="vsQr" width="600" height="600" aria-label="Código QR de la inscripción"></canvas><small>${esc(liga.replace('https://', ''))}</small>
+    <a class="vs2-cta" id="vsQrBaja" download="${esc(c.slug || 'visoria')}-qr.png">Descargar imagen</a></div>`;
+  h.onclick = e => { if (e.target.closest('[data-cierra]')) cierraHoja(); };
+  try {
+    const { default: qrcode } = await import('/vendor/qrcode.mjs');
+    const qr = qrcode(0, 'M'); qr.addData(liga); qr.make();
+    const cv = $('vsQr'), n = qr.getModuleCount(), m = 4, t = cv.width / (n + m * 2), g = cv.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#07191e';
+    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) g.fillRect(Math.floor((k + m) * t), Math.floor((r + m) * t), Math.ceil(t), Math.ceil(t));
+    $('vsQrBaja').href = cv.toDataURL('image/png');
+  } catch { h.querySelector('.vs2-qr').innerHTML = `<p class="vs-vacio">No se pudo dibujar el QR. Comparte la liga: ${esc(liga)}</p>`; }
+}
+
+/* Los que no llegaron: todos a "próxima visoría" de un jalón. */
+async function invitaFaltantes(btn) {
+  const ids = (resumen || []).filter(x => !x.arrivedAt && !x.tanner && !x.decision).map(x => x.id);
+  if (!ids.length) return;
+  const ok = window.tosConfirm ? await window.tosConfirm({ kicker: 'VISORÍA', title: `¿Invitar a la próxima a los ${ids.length} que no llegaron?`, message: 'Quedan en Fichajes como "para la próxima visoría" y en el Histórico.', confirmText: 'Sí, invitar', cancelText: 'Cancelar' }) : false;
+  if (!ok) return;
+  btn.disabled = true;
+  try {
+    for (const id of ids) await rpc('v2_visoria_decide', { organization_id: ctx.organization_id, prospect_id: id, decision: 'proxima', fecha_prueba: null, note: null });
+    aviso(`Listo: ${ids.length} para la próxima visoría.`, 'success'); await carga();
+  } catch (err) { btn.disabled = false; aviso(traduceError(err.message || String(err))); }
 }
 
 /* ---------- Hoja de cada niño ---------- */
@@ -229,7 +362,7 @@ function hojaTarea(x, k, st) {
 function hojaAcciones(x, k, st, a, wa) {
   if (!(datos.canWrite || datos.canSeeContact)) return '';
   const fila = (attr, t, rojo) => `<button type="button" class="vs-fila${rojo ? ' rojo' : ''}" ${attr}><span>${t}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>`;
-  const otras = [fila('data-alerta', x.alert ? 'Ya puede jugar' : 'Que hoy no juegue'),
+  const otras = [datos.canWrite ? fila('data-hoja-llegada', x.arrivedAt ? 'Quitar la llegada (se marcó por error)' : 'Marcar que llegó') : '', fila('data-alerta', x.alert ? 'Ya puede jugar' : 'Que hoy no juegue'),
     x.imageConsent ? fila('data-quita-imagen', 'Ya no subir sus fotos') : ''].join('');
   const delicadas = [k ? fila('data-anula', 'Pedir que firmen otra vez', true) : '',
     datos.canWrite && datos.canSeeContact ? fila('data-baja', 'Sacarlo de la visoría', true) : '',
@@ -258,6 +391,7 @@ function verDatos(x) {
 async function accionHoja(e, x) {
   const t = e.target, h = $('vsHoja'), k = x.access?.consentId;
   if (t.closest('[data-cierra]')) return cierraHoja();
+  const ql = t.closest('[data-hoja-llegada]'); if (ql) { cierraHoja(); return marcaLlegada(x, ql); }
   const m = t.closest('[data-metodo]');
   if (m) { h.querySelectorAll('[data-metodo]').forEach(b => b.setAttribute('aria-pressed', String(b === m))); return; }
   const corre = async (btn, fn, ok) => {
@@ -583,6 +717,7 @@ const niñoDe = el => (datos.items || []).find(i => i.id === el.closest('[data-i
 $('vsLista').addEventListener('click', e => {
   const x = niñoDe(e.target); if (!x) return;
   const ll = e.target.closest('[data-llego]'); if (ll) return marcaLlegada(x, ll);
+  if (e.target.closest('[data-abre-nino]')) return datos.canSeeContact || !datos.canWrite ? verDatos(x) : (x.arrivedAt ? abreEvaluacion(x) : verDatos(x));
   if (e.target.closest('[data-evalua]')) return abreEvaluacion(x);
   if (e.target.closest('[data-ver-mas]')) return verDatos(x);
   const el = e.target.closest('[data-elimina]'); if (el) return eliminar(x, el);
@@ -593,12 +728,17 @@ $('vsAcceso').addEventListener('click', e => {
 });
 $('vsEvento').addEventListener('click', accionEvento);
 $('vsIncidentes').addEventListener('click', accionIncidentes);
-$('vsVer').addEventListener('click', e => { const b = e.target.closest('[data-ver]'); if (!b) return; ver = b.dataset.ver; $('vsVer').querySelectorAll('[data-ver]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); pintaLista(); });
+$('vsVer').addEventListener('change', e => { ver = e.target.value; pintaLista(); });
+$('vsMas').addEventListener('click', e => { if (e.target.closest('[data-historico]')) abreHistorico(); });
 $('vsBusca').addEventListener('input', e => { busca = e.target.value; if (vista === 'acceso') pintaAcceso(); else pintaLista(); });
 document.addEventListener('click', e => { const v = e.target.closest('[data-vista],[data-vista-ir]'); if (!v) return; vista = v.dataset.vista || v.dataset.vistaIr; pinta(); });
 $('vsCampana').addEventListener('click', async e => {
   if (e.target.closest('[data-nueva-visoria]')) return nuevaVisoria();
   const dc = e.target.closest('[data-decide-abre]'); if (dc) return abreDecision(dc);
+  if (e.target.closest('[data-qr]')) return abreQr();
+  const inv = e.target.closest('[data-invita-faltantes]'); if (inv) return invitaFaltantes(inv);
+  const fl = e.target.closest('[data-filtro]');
+  if (fl) { ver = fl.dataset.filtro; vista = 'inscritos'; pinta(); return $('vsVer').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   if (!e.target.closest('[data-copia]')) return;
   const liga = ligaDe(datos?.campaign); try { await navigator.clipboard.writeText(liga); aviso('Liga copiada.', 'success'); } catch { aviso(liga); }
 });
@@ -639,15 +779,6 @@ $('vsVista_evento').addEventListener('click', e => { const b = e.target.closest(
  * cómo lo haría... y los niños que se registraron, cómo los mando a Fichajes
  * y luego a Tanners". Crear y decidir: Presidencia y Dirección deportiva.
  * Fichar sólo los pasa a Tanner; el pago va por separado (Cobranza). */
-function pintaMando(c) {
-  if (!(puedeMandar || datos.canSeeContact)) return '';
-  const nueva = puedeMandar ? '<button type="button" class="vs-boton sec" data-nueva-visoria>+ Nueva visoría</button>' : '';
-  const decide = c.open === false
-    ? '<button type="button" class="vs-boton" data-decide-abre>Qué sigue con cada niño</button>'
-    : (puedeMandar ? '<button type="button" class="vs-boton sec" data-decide-abre data-terminar>Terminar y decidir</button>' : '');
-  return nueva || decide ? `<div class="vs-mando">${decide}${nueva}</div>` : '';
-}
-
 function nuevaVisoria() {
   const prev = datos?.campaign || {}, h = abreHoja('Nueva visoría');
   h.innerHTML = `<header class="vs-ev-cab"><div><h2>Nueva visoría</h2><p>Tiene su propia liga para inscribirse. Los niños de las anteriores no se mueven.</p></div><button type="button" class="vs-cierra" data-cierra aria-label="Cerrar">×</button></header>

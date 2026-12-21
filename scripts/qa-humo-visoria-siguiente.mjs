@@ -80,13 +80,11 @@ const sinDesborde = async (pg, m) => revisa(await pg.evaluate(() => document.doc
 // 1-4. Presidencia con la visoría abierta.
 {
   const pg = await abre('abierta');
-  await pg.waitForSelector('#vsCampana .vs-mando');
+  await pg.waitForSelector('#vsCampana .vs2-poster');
   const cab = await pg.textContent('#vsCampana');
-  revisa(cab.includes('+ Nueva visoría'), 'Presidencia no ve "+ Nueva visoría"');
-  revisa(cab.includes('Terminar y decidir'), 'con la visoría abierta no aparece "Terminar y decidir"');
-  revisa(cab.includes('visoria?c=visoria-noviembre-2026'), 'la liga no es la de esta visoría (?c=slug)');
-  const wa = await pg.getAttribute('#vsCampana a[href*="wa.me"]', 'href');
-  revisa(decodeURIComponent(wa).includes('visoria?c=visoria-noviembre-2026'), 'el texto para WhatsApp no trae la liga de esta visoría');
+  revisa(!!(await pg.$('#vsCampana [data-nueva-visoria]')), 'Presidencia no ve el + de "Nueva visoría"');
+  revisa(cab.includes('Terminar y decidir'), 'con la visoría abierta (ya pasó) no aparece "Terminar y decidir"');
+  /* La liga con ?c=slug se revisa en qa-humo-visorias-rediseno (fase previa). */
   await sinDesborde(pg, 'cabecera');
 
   await pg.click('[data-nueva-visoria]');
@@ -97,7 +95,7 @@ const sinDesborde = async (pg, m) => revisa(await pg.evaluate(() => document.doc
   revisa(!(await rpcs(pg)).some(r => r.n === 'v2_visoria_create'), 'creó la visoría sin día');
   await pg.fill('#vsNvDia', '2027-01-10');
   await pg.click('[data-nv-guarda]');
-  await pg.waitForFunction(() => document.querySelector('#vsCampana h1')?.textContent.includes('enero'));
+  await pg.waitForFunction(() => document.querySelector('#vsCampana .vs2-elige b')?.textContent.includes('enero'));
   const c = (await rpcs(pg)).find(r => r.n === 'v2_visoria_create');
   revisa(c?.p.starts_on === '2027-01-10' && c?.p.capacity === 30, 'no mandó el día y el cupo');
   revisa((await pg.textContent('#vsMensaje')).includes('visoria?c=visoria-2027-01-10'), 'al crear no dice la liga nueva');
@@ -164,7 +162,7 @@ const sinDesborde = async (pg, m) => revisa(await pg.evaluate(() => document.doc
 // 1. Un visor no decide ni crea.
 {
   const pg = await abre('visor');
-  await pg.waitForSelector('#vsCampana h1');
+  await pg.waitForSelector('#vsCampana .vs2-poster');
   revisa(!(await pg.$('[data-nueva-visoria]')) && !(await pg.$('[data-decide-abre]')), 'un visor ve botones para crear o decidir');
   await pg.close();
 }

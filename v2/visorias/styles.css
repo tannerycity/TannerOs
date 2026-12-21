@@ -359,3 +359,16 @@
 .vs2-hi-visoria{display:grid;gap:4px;margin-bottom:10px}
 .vs2-hi-visoria span{font-size:12px;font-weight:800;color:var(--tos-texto-suave)}
 .vs2-hi-visoria select{min-height:44px;padding:0 12px;border:1px solid var(--tos-linea);border-radius:12px;background:var(--tos-tarjeta);color:var(--tos-noche);font:inherit;font-size:16px;font-weight:700}
+.vs2-listo{display:flex;align-items:center;gap:12px;padding:16px;border-radius:16px;background:var(--tos-ok-suave);color:var(--tos-ok);margin-bottom:12px}
+.vs2-listo>span{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--tos-ok);color:var(--tos-tarjeta)}
+.vs2-listo div{display:grid;gap:2px}
+.vs2-listo b{font-size:17px}
+.vs2-listo small{font-size:13px;color:var(--tos-texto-medio)}
+.vs2-expediente{margin-top:4px}
+.vs2-expediente summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px;border:1px solid var(--tos-linea);border-radius:14px;background:var(--tos-tarjeta);color:var(--tos-noche);cursor:pointer;list-style:none}
+.vs2-expediente summary::-webkit-details-marker{display:none}
+.vs2-expediente summary span{display:grid;gap:2px}
+.vs2-expediente summary small{font-size:12px;color:var(--tos-texto-suave)}
+.vs2-expediente[open] summary svg{transform:rotate(180deg)}
+.vs2-expediente-in{padding-top:12px}
+.vs2-expediente-in>small{display:block;color:var(--tos-texto-suave);margin-bottom:8px}

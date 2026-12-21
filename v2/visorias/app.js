@@ -21,7 +21,7 @@ import { createClient } from '/v2/supabase-client.js';
 import { usaFuncion } from '/v2/analitica-uso.js';
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { nombreDelClub } from '/v2/club.js';
-import { edad, filtra, porAnio, porCanal, PIERNA, DECISIONES, ligaDe, textoParaCompartir, DECIDE, resumenDecisiones, faseDe, diasPara, fechaPoster, embudoDe, ordenaPorFase, FILTROS_HISTORICO, filtraHistorico,
+import { edad, filtra, porAnio, porCanal, PIERNA, DECISIONES, ligaDe, textoParaCompartir, DECIDE, resumenDecisiones, faseDe, diasPara, fechaPoster, embudoDe, ordenaPorFase, FILTROS_HISTORICO, filtraHistorico, mensajeHistorico,
   ACCESO, motivo as dicho, estadoDe, resumenAcceso, ordenaPorAcceso, PARENTESCO, VERIFICACION, CAMPOS_LEGALES, SEGURO, APROBACIONES, faltante } from '/v2/visorias/visorias.js';
 
 const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
@@ -33,7 +33,7 @@ const iniciales = x => `${(x.firstName || '?')[0]}${(x.lastName || '')[0] || ''}
 const hora = v => new Intl.DateTimeFormat('es-MX', { hour: 'numeric', minute: '2-digit' }).format(new Date(v));
 const fecha = v => v ? new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Mexico_City' }).format(new Date(v)) : '';
 
-let campanas = [], puedeMandar = false, resumen = null, historico = null, filtroHist = 'todos', buscaHist = '', slugActual = null, ctx = null, datos = null, fotos = {}, ver = 'todos', busca = '', evalua = null, vista = 'inscritos', evento = null, incidentes = null, verAcceso = 'todos';
+let campanas = [], puedeMandar = false, resumen = null, historico = null, filtroHist = 'todos', buscaHist = '', visoriaHist = '', slugActual = null, ctx = null, datos = null, fotos = {}, ver = 'todos', busca = '', evalua = null, vista = 'inscritos', evento = null, incidentes = null, verAcceso = 'todos';
 async function rpc(n, p) { const { data, error } = await supabase.rpc(n, p); if (error) throw error; return data; }
 function muestra(id) { ['loadingView', 'deniedView', 'view'].forEach(v => $(v).classList.toggle('hidden', v !== id)); }
 function aviso(t, tipo) { const m = $('vsHoja')?.querySelector('.vs-hoja-msg') || $('vsMensaje'); m.textContent = t || ''; m.dataset.type = tipo || ''; m.classList.toggle('hidden', !t); if (t) m.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
@@ -228,7 +228,7 @@ function pintaMas() {
   $('vsMas').innerHTML = `
     ${items.length ? `<details class="vs2-analisis"><summary><span><b>Análisis de la campaña</b><small>Por año y por canal</small></span>${ico('abajo', 16)}</summary>
       <div class="vs-desglose"><div><b>Por año</b>${anios.map(a => `<span>${a.anio} · ${a.n}</span>`).join('')}</div><div><b>Llegaron por</b>${canales.map(a => `<span>${esc(a.canal)} · ${a.n}</span>`).join('')}</div></div></details>` : ''}
-    ${puedeHist ? fila('data-historico', 'Histórico de visorías', 'Los que no se quedaron, de todas las visorías') : ''}
+    ${puedeHist ? fila('data-historico', 'Histórico de visorías', 'Los que no se quedaron, a qué visoría fueron y el WhatsApp de sus papás') : ''}
     ${fila('data-vista-ir="incidentes"', 'Incidentes', 'Hechos, no culpas')}`;
 }
 
@@ -242,6 +242,8 @@ async function abreHistorico() {
   h.innerHTML = '<p class="vs-vacio">Abriendo el histórico…</p>';
   h.onclick = accionHistorico;
   h.oninput = e => { if (e.target.id === 'vsHiBusca') { buscaHist = e.target.value; pintaHistorico(true); } };
+  h.onchange = e => { if (e.target.id === 'vsHiVisoria') { visoriaHist = e.target.value; pintaHistorico(); } };
+  visoriaHist = '';
   try {
     historico = await rpc('v2_visoria_historico', { organization_id: ctx.organization_id }) || [];
     pintaHistorico();
@@ -251,24 +253,33 @@ async function abreHistorico() {
 }
 function pintaHistorico(soloLista) {
   const h = $('vsHoja'); if (!h || !historico) return;
-  const items = filtraHistorico(historico, { filtro: filtroHist, busca: buscaHist });
-  const abierta = campanas.find(k => k.open), nVis = new Set(historico.map(x => x.campaignSlug)).size;
-  const cuenta = k => k === 'todos' ? historico.length : filtraHistorico(historico, { filtro: k }).length;
+  /* h138b: un histórico de todas las visorías; cada niño dice a cuál fue y
+   * arriba se escoge una sola si se quiere. */
+  const visorias = [...new Map(historico.map(x => [x.campaignSlug, x])).values()];
+  if (visoriaHist && !visorias.some(v => v.campaignSlug === visoriaHist)) visoriaHist = '';
+  const base = filtraHistorico(historico, { visoria: visoriaHist });
+  const items = filtraHistorico(base, { filtro: filtroHist, busca: buscaHist });
+  const abierta = campanas.find(k => k.open), club = nombreDelClub(ctx);
+  const cuenta = k => k === 'todos' ? base.length : filtraHistorico(base, { filtro: k }).length;
+  const nombreVis = visoriaHist ? (visorias.find(v => v.campaignSlug === visoriaHist)?.campaign || 'esa visoría') : 'todas las visorías';
   const lista = items.length ? items.map(x => {
     const foto = fotos[x.photoThumbPath] || fotos[x.photoPath], d = DECIDE[x.decision];
     const et = d ? `<em class="vs2-et ${d.tono}">${esc(d.t)}</em>` : x.arrived ? '<em class="vs2-et azul">Sin decidir</em>' : '<em class="vs2-et neutro">No llegó</em>';
     const tel = String(x.phone || '').replace(/\D/g, '');
-    const msg = abierta ? `Hola${x.guardian ? ` ${x.guardian.split(' ')[0]}` : ''}, ¡te escribimos de ${nombreDelClub(ctx)}! Viene una nueva visoría (${abierta.title}${abierta.startsOn ? `, ${fechaPoster(abierta.startsOn).toLowerCase()}` : ''}) y nos encantaría volver a ver a ${x.firstName}. Aquí se inscribe: ${ligaDe(abierta)}` : '';
     return `<article class="vs2-fila" data-hid="${esc(x.id)}"><span class="vs2-ava">${foto ? `<img src="${esc(foto)}" alt="" loading="lazy">` : esc(iniciales(x))}</span>
       <span class="vs2-fila-txt"><b>${esc(`${x.firstName || ''} ${x.lastName || ''}`.trim())}</b><small>${esc([String(x.birthDate || '').slice(0, 4), x.campaign, x.score ? `${x.score}/5` : ''].filter(Boolean).join(' · '))}</small></span>
-      ${et}${abierta && tel ? `<a class="vs2-wa" href="https://wa.me/${tel.length === 10 ? `52${tel}` : tel}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" aria-label="Invitar a ${esc(x.firstName)} por WhatsApp">${ico('wa', 18)}</a>` : ''}</article>`;
-  }).join('') : `<p class="vs-vacio">${historico.length ? 'Nadie con ese filtro.' : 'Todavía no hay niños en el histórico.'}</p>`;
+      ${et}${tel ? `<a class="vs2-wa" href="https://wa.me/${tel.length === 10 ? `52${tel}` : tel}?text=${encodeURIComponent(mensajeHistorico(x, club, abierta))}" target="_blank" rel="noopener" aria-label="Escribirle al papá de ${esc(x.firstName)} por WhatsApp">${ico('wa', 18)}</a>` : ''}</article>`;
+  }).join('') : `<p class="vs-vacio">${base.length ? 'Nadie con ese filtro.' : 'Todavía no hay niños en el histórico.'}</p>`;
   if (soloLista && h.querySelector('#vsHiLista')) { h.querySelector('#vsHiLista').innerHTML = lista; return; }
-  h.innerHTML = `<header class="vs-ev-cab"><div><h2>Histórico de visorías</h2><p>${historico.length} ${historico.length === 1 ? 'niño' : 'niños'} de ${nVis} ${nVis === 1 ? 'visoría' : 'visorías'} que no se quedaron</p></div><button type="button" class="vs-cierra" data-cierra aria-label="Cerrar">×</button></header>
+  h.innerHTML = `<header class="vs-ev-cab"><div><h2>Histórico</h2><p>${base.length} ${base.length === 1 ? 'niño' : 'niños'} de ${esc(nombreVis)} que no se quedaron</p></div><button type="button" class="vs-cierra" data-cierra aria-label="Cerrar">×</button></header>
     <div class="vs-hoja-msg inline-message hidden"></div>
+    <label class="vs2-hi-visoria"><span>Visoría</span><select id="vsHiVisoria" aria-label="Escoger la visoría">
+      <option value=""${visoriaHist ? '' : ' selected'}>Todas las visorías</option>
+      ${visorias.map(v => `<option value="${esc(v.campaignSlug)}"${v.campaignSlug === visoriaHist ? ' selected' : ''}>${esc(v.campaign)}${v.campaignDate ? ` · ${esc(fechaPoster(v.campaignDate))}` : ''}</option>`).join('')}
+</select></label>
     <div class="vs2-hi-filtros" role="group" aria-label="Filtrar">${FILTROS_HISTORICO.map(f => `<button type="button" data-hfiltro="${f.k}" aria-pressed="${f.k === filtroHist}">${f.t} <small>${cuenta(f.k)}</small></button>`).join('')}</div>
-    <input id="vsHiBusca" type="search" class="vs2-hi-busca" placeholder="Buscar niño, papá o visoría" aria-label="Buscar en el histórico" value="${esc(buscaHist)}">
-    <p class="vs-dc-ayuda">${abierta ? `El botón verde les escribe por WhatsApp con la liga de <b>${esc(abierta.title)}</b>.` : 'Cuando abras una visoría nueva, aquí aparece el botón para invitarlos por WhatsApp.'}</p>
+    <input id="vsHiBusca" type="search" class="vs2-hi-busca" placeholder="Buscar niño o papá" aria-label="Buscar en el histórico" value="${esc(buscaHist)}">
+    <p class="vs-dc-ayuda">El botón verde le escribe al papá por WhatsApp${abierta ? ` con la liga de <b>${esc(abierta.title)}</b>` : ''}. Tú terminas el mensaje antes de enviarlo.</p>
     <div id="vsHiLista" class="vs2-hi-lista">${lista}</div>`;
 }
 function accionHistorico(e) {

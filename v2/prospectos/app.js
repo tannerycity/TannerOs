@@ -959,14 +959,18 @@ function fxPintaHistorico(){
 }
 function renderFx(){
   if(!ctx||!$('fx'))return;
+  if(fxModo==='reporte')fxPintaReporte();
   $('fxClub').textContent=(nombreDelClub(ctx)||'').toUpperCase();
   fxTanners();fxPintaEspera();fxPintaHistorico();
 }
 function fxPonModo(modo,scroll=true){
   fxModo=modo;
   const view=$('prospectsView');
-  view.classList.toggle('fx-on',modo!=='reporte');view.classList.toggle('fx-reporte',modo==='reporte');
-  $('fx').classList.toggle('hidden',modo!=='inicio');$('fxHist').classList.toggle('hidden',modo!=='historico');$('fxRepCab').classList.toggle('hidden',modo!=='reporte');
+  view.classList.toggle('fx-on',modo!=='todos');view.classList.toggle('fx-reporte',modo==='todos');
+  $('fx').classList.toggle('hidden',modo!=='inicio');$('fxHist').classList.toggle('hidden',modo!=='historico');
+  $('fxRepCab').classList.toggle('hidden',modo!=='reporte'&&modo!=='todos');$('fxRep').classList.toggle('hidden',modo!=='reporte');
+  $('fxRepTitulo').textContent=modo==='todos'?'Todos los registros':'¿De dónde vienen?';
+  if(modo==='reporte')fxPintaReporte();
   const hash=modo==='inicio'?'':`#${modo}`;if(location.hash!==hash)history.replaceState(null,'',location.pathname+location.search+hash);
   if(scroll)window.scrollTo(0,0);
 }
@@ -984,7 +988,7 @@ function fxClick(e){
   const fichar=e.target.closest('[data-fx-fichar]');
   if(fichar){const p=prospects.find(x=>x.id===fichar.dataset.fxFichar);if(p)openProspect(p).then(()=>$('conversionSection')?.scrollIntoView({behavior:'smooth',block:'start'}));return;}
   const abre=e.target.closest('[data-fx-abre]');if(abre){const p=prospects.find(x=>x.id===abre.dataset.fxAbre);if(p)openProspect(p);return;}
-  if(e.target.closest('[data-fx-ver-fichados]')){fxPonModo('reporte');setActiveView('converted');applyFilters();document.querySelector('.campaign-panel')?.scrollIntoView({block:'start'});}
+  if(e.target.closest('[data-fx-ver-fichados]')){fxVengoDeReporte=false;fxPonModo('todos');setActiveView('converted');applyFilters();document.querySelector('.campaign-panel')?.scrollIntoView({block:'start'});}
 }
 $('fx').addEventListener('click',fxClick);$('fxHist').addEventListener('click',fxClick);
 document.querySelectorAll('#fxTabs [data-fx]').forEach(b=>b.addEventListener('click',()=>{fxTab=b.dataset.fx;fxPintaEspera();}));
@@ -992,7 +996,91 @@ document.querySelectorAll('#fxHistTabs [data-fxh]').forEach(b=>b.addEventListene
 $('fxBusca').addEventListener('input',fxPintaEspera);$('fxHistBusca').addEventListener('input',fxPintaHistorico);
 $('fxIrHistorico').addEventListener('click',()=>fxPonModo('historico'));
 $('fxIrReporte').addEventListener('click',()=>{fxPonModo('reporte');setActiveView('pipeline');applyFilters();});
-document.querySelectorAll('[data-fx-volver]').forEach(b=>b.addEventListener('click',()=>fxPonModo('inicio')));
-fxPonModo(/^#(reporte|todos)$/.test(location.hash)?'reporte':location.hash==='#historico'?'historico':'inicio',false);
+document.querySelectorAll('[data-fx-volver]').forEach(b=>b.addEventListener('click',()=>fxPonModo(fxModo==='todos'&&fxVengoDeReporte?'reporte':'inicio')));
+$('fxIrTodos').addEventListener('click',()=>{fxVengoDeReporte=true;fxPonModo('todos');setActiveView('all');applyFilters();});
+$('fxRep').addEventListener('click',fxRepClick);
+document.querySelectorAll('#fxRepAlcance [data-alc]').forEach(b=>b.addEventListener('click',()=>{fxAlcance=b.dataset.alc;fxMes=null;fxMedio=null;fxPersona=null;fxPintaReporte();}));
+fxPonModo(location.hash==='#reporte'?'reporte':location.hash==='#todos'?'todos':location.hash==='#historico'?'historico':'inicio',false);
+
+/* h140b · "¿De dónde vienen?" como tablero de club (21/12/2026).
+   Presidencia: "me encantaría que fuera más visual, como gráficas interactivas...
+   somos un club de fútbol". Todo sale de los registros ya cargados; cada
+   gráfica se toca: el embudo abre la lista de esa etapa, los meses dicen sus
+   números, la dona resalta un medio y el podio abre a quién recomendó cada uno. */
+let fxVengoDeReporte=false,fxAlcance='todo',fxMes=null,fxMedio=null,fxPersona=null;
+const FX_COLORES=['var(--tos-oro)','var(--tos-marca-primario)','var(--tos-ok)','var(--tos-aviso)','var(--tos-noche)','var(--tos-texto-suave)'];
+function fxBase(){return prospects.filter(p=>fxAlcance==='todo'||(fxAlcance==='visoria'?esVisoria(p):!esVisoria(p)));}
+const fxPct=(a,b)=>b?Math.round(a*100/b):0;
+function fxEmbudo(base){
+  const reg=base.length,contact=base.filter(p=>p.status!=='new').length,prueba=base.filter(p=>['trial_scheduled','trial_completed','converted'].includes(p.status)).length,fich=base.filter(p=>p.status==='converted').length;
+  const pct=fxPct(fich,reg),r=42,c=2*Math.PI*r;
+  const pasos=[['Se registraron',reg,'all',''],['Los contactamos',contact,'contacted',''],['Llegaron a prueba',prueba,'trial',''],['Fichados',fich,'converted','oro']];
+  $('fxEmbudo').innerHTML=`<div class="fx-embudo-cab"><div class="fx-anillo" role="img" aria-label="${pct}% de los registrados fichó"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${r}" class="fondo"/><circle cx="50" cy="50" r="${r}" class="valor" style="stroke-dasharray:${(c*pct/100).toFixed(1)} ${c.toFixed(1)}"/></svg><b>${pct}<small>%</small></b></div><div><span class="fx-eti">LA TEMPORADA</span><p>De cada 10 niños que se registran, <b>${Math.round(pct/10)}</b> terminan siendo Tanners.</p></div></div>`
+    +`<div class="fx-pasos">${pasos.map(([t,n,v,cls])=>`<button type="button" class="fx-paso ${cls}" data-fx-etapa="${v}"><span class="fx-paso-bar"><i style="width:${Math.max(4,fxPct(n,reg))}%"></i></span><span class="fx-paso-txt"><b>${n}</b>${t}</span><small>${reg?fxPct(n,reg)+'%':''}</small></button>`).join('')}</div>`;
+}
+function fxMesesGraf(base){
+  const hoy=new Date(),meses=[];
+  for(let k=5;k>=0;k--){const d=new Date(hoy.getFullYear(),hoy.getMonth()-k,1);meses.push({k:`${d.getFullYear()}-${d.getMonth()}`,t:FX_MES[d.getMonth()],largo:new Intl.DateTimeFormat('es-MX',{month:'long',year:'numeric'}).format(d),reg:0,fich:0});}
+  const idx=new Map(meses.map((m,i)=>[m.k,i])),key=v=>{const d=new Date(v);return `${d.getFullYear()}-${d.getMonth()}`;};
+  for(const p of base){const i=idx.get(key(p.created_at));if(i!=null)meses[i].reg++;const f=fichajesFecha.get(p.id)?.at;if(p.status==='converted'&&f){const j=idx.get(key(f));if(j!=null)meses[j].fich++;}}
+  const max=Math.max(1,...meses.map(m=>Math.max(m.reg,m.fich)));
+  if(fxMes==null)fxMes=5;
+  $('fxMeses').innerHTML=meses.map((m,i)=>`<button type="button" class="fx-mes-col${i===fxMes?' on':''}" data-fx-mes="${i}" aria-label="${m.largo}: ${m.reg} registros, ${m.fich} fichados"><span class="fx-barras"><i class="reg" style="height:${Math.max(m.reg?6:2,Math.round(m.reg/max*100))}%"></i><i class="fich" style="height:${Math.max(m.fich?6:2,Math.round(m.fich/max*100))}%"></i></span><small>${m.t}</small></button>`).join('');
+  const m=meses[fxMes];
+  $('fxMesDato').innerHTML=`<b>${m.largo[0].toUpperCase()+m.largo.slice(1)}</b> · <span class="reg">${m.reg} ${m.reg===1?'registro':'registros'}</span> · <span class="fich">${m.fich} ${m.fich===1?'fichado':'fichados'}</span>`;
+}
+function fxRecomienda(base){
+  const g=porRecomendador(base).filter(x=>!x.sinNombre);
+  $('fxRecTotal').textContent=`${g.reduce((n,x)=>n+x.total,0)} recomendados`;
+  if(!g.length){$('fxPodio').innerHTML='<p class="fx-vacio">Todavía nadie aparece como recomendador.</p>';$('fxRanking').innerHTML='';return;}
+  const ini=n=>n.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
+  const lugar=(x,pos)=>x?`<button type="button" class="fx-podio-lugar p${pos}${fxPersona===x.clave?' on':''}" data-fx-persona="${fxEsc(x.clave)}"><span class="fx-ava ${pos===1?'oro':''}">${fxEsc(ini(x.nombre))}</span><b>${fxEsc(x.nombre.split(/\s+/).slice(0,2).join(' '))}</b><small>${x.total} ${x.total===1?'niño':'niños'}${x.fichados?` · <em>${x.fichados} ${x.fichados===1?'fichado':'fichados'}</em>`:''}</small><span class="fx-escalon">${pos}</span></button>`:'<span></span>';
+  $('fxPodio').innerHTML=lugar(g[1],2)+lugar(g[0],1)+lugar(g[2],3);
+  const max=g[0].total;
+  const resto=g.slice(3,10);
+  $('fxRanking').innerHTML=resto.map((x,i)=>`<button type="button" class="fx-rank${fxPersona===x.clave?' on':''}" data-fx-persona="${fxEsc(x.clave)}"><span class="fx-rank-n">${i+4}</span><span class="fx-rank-nom">${fxEsc(x.nombre)}</span><span class="fx-rank-bar"><i style="width:${Math.max(6,fxPct(x.total,max))}%"></i></span><span class="fx-rank-v">${x.total}${x.fichados?`<em>${x.fichados}★</em>`:''}</span></button>`).join('')
+    +(g.length>10?`<p class="fx-nota centro">Y ${g.length-10} más</p>`:'');
+  const sel=g.find(x=>x.clave===fxPersona);
+  if(sel){const ninos=base.filter(p=>recomendoA(p,sel));
+    const caja=`<div class="fx-recomendados"><b>Recomendados por ${fxEsc(sel.nombre)}</b><div>${ninos.map(p=>`<button type="button" class="fx-nino${p.status==='converted'?' tanner':''}" data-fx-abre="${p.id}">${fxEsc(nameOf(p).split(/\s+/).slice(0,2).join(' '))}${p.status==='converted'?' ★':''}</button>`).join('')}</div></div>`;
+    $('fxRanking').insertAdjacentHTML(g.indexOf(sel)<3?'afterbegin':'beforeend',caja);}
+}
+function fxDona(base){
+  const todos=porMedio(base),top=todos.slice(0,5),otros=todos.slice(5);
+  const grupos=otros.length?[...top,{clave:'__otros',nombre:'Otros',total:otros.reduce((n,x)=>n+x.total,0),fichados:otros.reduce((n,x)=>n+x.fichados,0)}]:top;
+  const total=grupos.reduce((n,x)=>n+x.total,0)||1,r=38,c=2*Math.PI*r;let acum=0;
+  const sel=grupos.find(x=>x.clave===fxMedio);
+  const arcos=grupos.map((x,i)=>{const largo=c*x.total/total,arco=`<circle cx="50" cy="50" r="${r}" class="fx-arco${sel&&sel!==x?' apagado':''}" data-fx-medio="${fxEsc(x.clave)}" style="stroke:${FX_COLORES[i%FX_COLORES.length]};stroke-dasharray:${Math.max(0,largo-1.5).toFixed(2)} ${c.toFixed(2)};stroke-dashoffset:${(-acum).toFixed(2)}"/>`;acum+=largo;return arco;}).join('');
+  const centro=sel?`<b>${fxPct(sel.total,total)}%</b><small>${fxEsc(sel.nombre)}</small><small>${fxPct(sel.fichados,sel.total)}% fichan</small>`:`<b>${base.length}</b><small>registros</small>`;
+  $('fxDona').innerHTML=`<svg viewBox="0 0 100 100" role="img" aria-label="Registros por medio">${arcos}</svg><div class="fx-dona-centro">${centro}</div>`;
+  $('fxDonaLeyenda').innerHTML=grupos.map((x,i)=>`<button type="button" class="fx-ley${sel===x?' on':''}${sel&&sel!==x?' apagado':''}" data-fx-medio="${fxEsc(x.clave)}"><i style="background:${FX_COLORES[i%FX_COLORES.length]}"></i><span>${fxEsc(x.nombre)}</span><b>${x.total}</b></button>`).join('');
+}
+function fxBarrasLista(caja,filas,conFich){
+  const max=Math.max(1,...filas.map(f=>f.total));
+  $(caja).innerHTML=filas.map(f=>`<div class="fx-cat"><span class="fx-cat-nom">${fxEsc(f.nombre)}</span><span class="fx-cat-bar"><i style="width:${Math.max(4,fxPct(f.total,max))}%"></i>${conFich&&f.fichados?`<i class="fich" style="width:${Math.max(4,fxPct(f.fichados,max))}%"></i>`:''}</span><span class="fx-cat-v">${f.total}${conFich&&f.fichados?`<em>${f.fichados}★</em>`:''}</span></div>`).join('');
+}
+function fxPintaReporte(){
+  if(!$('fxRep'))return;
+  document.querySelectorAll('#fxRepAlcance [data-alc]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.alc===fxAlcance)));
+  const base=fxBase();
+  fxEmbudo(base);fxMesesGraf(base);fxRecomienda(base);fxDona(base);
+  const cats=new Map();for(const p of base){const k=p.category_interest||'Sin categoría',g=cats.get(k)||{nombre:k,total:0,fichados:0};g.total++;if(p.status==='converted')g.fichados++;cats.set(k,g);}
+  fxBarrasLista('fxCategorias',[...cats.values()].sort((a,b)=>b.total-a.total).slice(0,8),true);
+  const mot=new Map();for(const p of base.filter(x=>x.status==='not_continuing')){const k=p.loss_reason||'Sin motivo';mot.set(k,(mot.get(k)||0)+1);}
+  $('fxMotivosCaja').classList.toggle('hidden',!mot.size);
+  fxBarrasLista('fxMotivos',[...mot.entries()].map(([nombre,total])=>({nombre,total})).sort((a,b)=>b.total-a.total),false);
+}
+function fxRepClick(e){
+  const et=e.target.closest('[data-fx-etapa]');
+  if(et){const v=et.dataset.fxEtapa;fxVengoDeReporte=true;fxPonModo('todos');
+    if(fxAlcance!=='todo'&&fxAlcance!==origenTab)setOrigenTab(fxAlcance);
+    $('statusFilter').value='';$('urgencyFilter').value='';
+    if(v==='converted')setActiveView('converted');else{setActiveView('all');if(v!=='all')$('statusFilter').value=v;}
+    applyFilters();return;}
+  const mes=e.target.closest('[data-fx-mes]');if(mes){fxMes=Number(mes.dataset.fxMes);fxMesesGraf(fxBase());return;}
+  const med=e.target.closest('[data-fx-medio]');if(med){fxMedio=fxMedio===med.dataset.fxMedio?null:med.dataset.fxMedio;fxDona(fxBase());return;}
+  const per=e.target.closest('[data-fx-persona]');if(per){fxPersona=fxPersona===per.dataset.fxPersona?null:per.dataset.fxPersona;fxRecomienda(fxBase());return;}
+  const abre=e.target.closest('[data-fx-abre]');if(abre){const p=prospects.find(x=>x.id===abre.dataset.fxAbre);if(p)openProspect(p);}
+}
 
 boot().catch(e=>{$('deniedText').textContent=friendly(e)||'No pudimos abrir Fichajes.';show('deniedView');});

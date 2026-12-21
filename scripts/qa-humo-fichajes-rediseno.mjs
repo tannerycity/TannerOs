@@ -120,10 +120,34 @@ const foto = async (p, nombre) => { if (CAPTURAS) await p.screenshot({ path: `${
 
   // "¿De dónde vienen?" muestra lo de antes y regresa.
   await p.click('#fxIrReporte');
-  revisa(await p.isVisible('.campaign-kpis') && await p.isVisible('#origenCard') && await p.isVisible('.campaign-panel') && await p.isHidden('#fx'), 'reporte: no muestra el resumen, el origen y la lista completa');
+  revisa(await p.isVisible('#fxEmbudo') && await p.isHidden('.campaign-kpis') && await p.isHidden('#origenCard') && await p.isHidden('#fx'), 'reporte: no abre el tablero visual');
   revisa(await p.evaluate(() => location.hash) === '#reporte', 'reporte: la liga no queda en #reporte');
+  const emb = await texto(p, '#fxEmbudo');
+  revisa(/22%/.test(emb) && /9\s*Se registraron/.test(emb) && /2\s*Fichados/.test(emb) && /4\s*Llegaron a prueba/.test(emb), `reporte: el embudo no cuadra (${emb})`);
+  revisa(await p.$$eval('#fxMeses .fx-mes-col', x => x.length) === 6 && /fichado/.test(await texto(p, '#fxMesDato')), 'reporte: faltan los 6 meses');
+  await p.click('#fxMeses [data-fx-mes="0"]');
+  revisa(await p.$eval('#fxMeses [data-fx-mes="0"]', e => e.classList.contains('on')), 'reporte: tocar un mes no lo selecciona');
+  const podio = await texto(p, '#fxPodio');
+  revisa(/Brandon/.test(podio) && /2 niños/.test(podio), `reporte: el podio no trae a Brandon (${podio})`);
+  await p.click('#fxPodio .fx-podio-lugar.p1');
+  const rec = await texto(p, '#fxRanking');
+  revisa(/Recomendados por Brandon/.test(rec) && /Jorge Torres/.test(rec) && /Santiago López ★/.test(rec), `reporte: tocar al recomendador no muestra a sus niños (${rec})`);
+  revisa(await p.$$eval('#fxDona .fx-arco', x => x.length) >= 2, 'reporte: la dona no tiene arcos');
+  await p.click('#fxDonaLeyenda .fx-ley:first-child');
+  revisa(/% fichan/.test(await texto(p, '#fxDona')) && await p.$$eval('#fxDona .fx-arco.apagado', x => x.length) >= 1, 'reporte: tocar un medio no lo resalta');
+  revisa(/Horarios no le acomodan/.test(await texto(p, '#fxMotivos')) && /T12/.test(await texto(p, '#fxCategorias')), 'reporte: faltan categorías o motivos');
+  await sinDesborde(p, 'reporte');
+  await foto(p, '3-reporte');
+  await p.click('#fxRepAlcance [data-alc="visoria"]');
+  revisa(/2\s*Se registraron/.test(await texto(p, '#fxEmbudo')), 'reporte: Visorías no filtra');
+  await p.click('#fxRepAlcance [data-alc="todo"]');
+  await p.click('#fxIrTodos');
+  revisa(await p.isVisible('.campaign-kpis') && await p.isVisible('.campaign-panel') && await p.isHidden('#fxRep') && (await texto(p, '#fxRepTitulo')) === 'Todos los registros', 'Todos los registros: no muestra la lista completa');
+  await p.click('#fxRepCab [data-fx-volver]');
+  revisa(await p.isVisible('#fxRep'), 'volver desde Todos: no regresa al tablero');
   await p.click('#fxRepCab [data-fx-volver]');
   revisa(await p.isVisible('#fx') && await p.isHidden('.campaign-kpis'), 'volver: no regresa a la portada');
+  await p.click('#fxRepAlcance [data-alc="todo"]').catch(() => {});
   await p.click('[data-fx-ver-fichados]');
   revisa(await p.isVisible('.campaign-panel') && /Santiago López/.test(await texto(p, '#prospectList')) && !/Leonardo/.test(await texto(p, '#prospectList')), '"Ver los 2": no lleva a la lista de fichados');
   await p.close();

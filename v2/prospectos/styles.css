@@ -241,3 +241,103 @@ select.pill-source{display:none}
 .fx-nota{margin:0;font-size:14px;line-height:1.45;color:var(--tos-texto-medio)}
 .fx-nota.centro{font-size:12px;text-align:center;color:var(--tos-texto-suave)}
 .fx-vacio{margin:0;padding:18px;border-radius:16px;background:var(--tos-tarjeta);box-shadow:0 0 0 1px var(--tos-linea);font-size:14px;color:var(--tos-texto-suave);text-align:center}
+
+/* h140b · Lista de espera más grande (la foto del niño manda) y el tablero
+   visual de "¿De dónde vienen?". */
+#fxLista .fx-ava,#fxHistLista .fx-ava{width:64px;height:64px;flex-basis:64px;font-size:22px}
+#fxLista .fx-abre,#fxHistLista .fx-abre{gap:14px;padding:14px 0 14px 14px}
+#fxLista .fx-txt b,#fxHistLista .fx-txt b{font-size:17px}
+#fxLista .fx-txt small,#fxHistLista .fx-txt small{font-size:13px}
+#fxLista .fx-chip,#fxHistLista .fx-chip{font-size:13px;padding:5px 10px}
+#fxLista .fx-wa{width:44px;height:44px;flex-basis:44px}
+.fx.hidden{display:none}
+.fx-eti2{font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--tos-texto-suave)}
+.fx-graf{padding:16px;display:grid;gap:14px}
+.fx-graf-cab{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.fx-graf-cab small{font-size:12px;color:var(--tos-texto-suave)}
+/* Embudo */
+.fx-embudo{position:relative;overflow:hidden;border-radius:20px;background:var(--tos-noche);color:var(--tos-tarjeta);padding:18px;display:grid;gap:16px}
+.fx-embudo::after{content:"";position:absolute;right:-70px;top:-70px;width:220px;height:220px;border-radius:50%;border:2px solid rgba(255,255,255,.07);pointer-events:none}
+.fx-embudo-cab{display:flex;align-items:center;gap:16px}
+.fx-embudo-cab>div:last-child{display:grid;gap:8px}
+.fx-embudo-cab p{margin:0;font-size:14px;line-height:1.4;color:rgba(255,255,255,.8)}
+.fx-embudo-cab p b{color:var(--tos-oro-claro);font-size:17px}
+.fx-anillo{position:relative;width:108px;height:108px;flex:0 0 108px}
+.fx-anillo svg{width:100%;height:100%;transform:rotate(-90deg)}
+.fx-anillo circle{fill:none;stroke-width:10}
+.fx-anillo .fondo{stroke:rgba(255,255,255,.1)}
+.fx-anillo .valor{stroke:var(--tos-oro);stroke-linecap:round;transition:stroke-dasharray .6s ease}
+.fx-anillo>b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--tos-font-titulo);font-size:38px;font-weight:800;color:var(--tos-oro-claro)}
+.fx-anillo>b small{font-size:18px}
+.fx-pasos{display:grid;gap:8px}
+.fx-paso{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.fx-paso-bar{grid-column:1/-1;height:10px;border-radius:10px;background:rgba(255,255,255,.08);overflow:hidden}
+.fx-paso-bar i{display:block;height:100%;border-radius:10px;background:rgba(255,255,255,.45);transition:width .6s ease}
+.fx-paso.oro .fx-paso-bar i{background:var(--tos-oro)}
+.fx-paso-txt{font-size:14px;color:rgba(255,255,255,.8)}
+.fx-paso-txt b{font-family:var(--tos-font-titulo);font-size:22px;color:var(--tos-tarjeta);margin-right:6px}
+.fx-paso.oro .fx-paso-txt b{color:var(--tos-oro-claro)}
+.fx-paso small{align-self:center;font-size:13px;font-weight:700;color:rgba(255,255,255,.6)}
+/* Mes a mes */
+.fx-meses{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;height:150px}
+.fx-mes-col{display:grid;grid-template-rows:1fr auto;gap:6px;padding:6px 4px 4px;border:0;border-radius:12px;background:transparent;font:inherit;cursor:pointer}
+.fx-mes-col.on{background:var(--tos-fondo-2)}
+.fx-barras{display:flex;align-items:flex-end;justify-content:center;gap:3px;height:100%}
+.fx-barras i{width:12px;border-radius:6px 6px 3px 3px;transition:height .5s ease}
+.fx-barras .reg{background:var(--tos-marca-primario)}
+.fx-barras .fich{background:var(--tos-oro)}
+.fx-mes-col small{font-size:12px;font-weight:700;color:var(--tos-texto-suave);text-transform:capitalize}
+.fx-mes-col.on small{color:var(--tos-noche)}
+.fx-dato{margin:0;font-size:14px;color:var(--tos-texto-medio)}
+.fx-dato .reg{color:var(--tos-marca-primario);font-weight:700}
+.fx-dato .fich{color:var(--tos-aviso);font-weight:700}
+/* Podio */
+.fx-podio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:8px}
+.fx-podio-lugar{display:grid;justify-items:center;gap:4px;padding:0;border:0;background:transparent;font:inherit;text-align:center;cursor:pointer;min-width:0}
+.fx-podio-lugar b{font-size:14px;color:var(--tos-noche);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx-podio-lugar small{font-size:12px;color:var(--tos-texto-suave)}
+.fx-podio-lugar em{font-style:normal;font-weight:700;color:var(--tos-ok)}
+.fx-escalon{width:100%;display:grid;place-items:center;margin-top:6px;border-radius:12px 12px 0 0;background:var(--tos-fondo-2);font-family:var(--tos-font-titulo);font-size:26px;font-weight:800;color:var(--tos-texto-medio)}
+.fx-podio-lugar.p1 .fx-escalon{height:78px;background:var(--tos-noche);color:var(--tos-oro-claro)}
+.fx-podio-lugar.p2 .fx-escalon{height:56px}
+.fx-podio-lugar.p3 .fx-escalon{height:40px}
+.fx-podio-lugar.on .fx-ava{box-shadow:0 0 0 3px var(--tos-oro)}
+.fx-ranking{display:grid;gap:4px}
+.fx-rank{display:grid;grid-template-columns:24px minmax(0,1.2fr) minmax(0,1fr) auto;align-items:center;gap:10px;min-height:40px;padding:4px 6px;border:0;border-radius:10px;background:transparent;font:inherit;text-align:left;cursor:pointer}
+.fx-rank.on{background:var(--tos-fondo-2)}
+.fx-rank-n{font-family:var(--tos-font-titulo);font-weight:800;font-size:16px;color:var(--tos-texto-suave);text-align:center}
+.fx-rank-nom{font-size:14px;font-weight:600;color:var(--tos-noche);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx-rank-bar,.fx-cat-bar{position:relative;height:8px;border-radius:8px;background:var(--tos-fondo-2);overflow:hidden}
+.fx-rank-bar i,.fx-cat-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:var(--tos-marca-primario)}
+.fx-cat-bar i.fich{background:var(--tos-oro)}
+.fx-rank-v,.fx-cat-v{font-size:14px;font-weight:800;color:var(--tos-noche);display:flex;gap:6px;align-items:baseline}
+.fx-rank-v em,.fx-cat-v em{font-style:normal;font-size:12px;color:var(--tos-aviso)}
+.fx-recomendados{display:grid;gap:8px;padding:12px;border-radius:14px;background:var(--tos-fondo-2);margin:4px 0}
+.fx-recomendados>b{font-size:13px;color:var(--tos-noche)}
+.fx-recomendados>div{display:flex;flex-wrap:wrap;gap:6px}
+.fx-nino{min-height:32px;padding:0 10px;border:1px solid var(--tos-linea);border-radius:999px;background:var(--tos-tarjeta);font:inherit;font-size:13px;font-weight:600;color:var(--tos-noche);cursor:pointer}
+.fx-nino.tanner{background:var(--tos-noche);border-color:var(--tos-noche);color:var(--tos-oro-claro)}
+/* Dona */
+.fx-dona-caja{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;gap:14px}
+.fx-dona{position:relative;width:150px;height:150px}
+.fx-dona svg{width:100%;height:100%;transform:rotate(-90deg)}
+.fx-arco{fill:none;stroke-width:16;cursor:pointer;transition:opacity .2s,stroke-width .2s}
+.fx-arco.apagado{opacity:.18}
+.fx-dona-centro{position:absolute;inset:28px;display:grid;place-content:center;justify-items:center;text-align:center;pointer-events:none}
+.fx-dona-centro b{font-family:var(--tos-font-titulo);font-size:30px;line-height:1;color:var(--tos-noche)}
+.fx-dona-centro small{font-size:11px;font-weight:700;color:var(--tos-texto-suave);max-width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx-leyenda{display:grid;gap:2px;min-width:0}
+.fx-ley{display:grid;grid-template-columns:12px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:34px;padding:0 6px;border:0;border-radius:8px;background:transparent;font:inherit;text-align:left;cursor:pointer}
+.fx-ley i{width:12px;height:12px;border-radius:4px}
+.fx-ley span{font-size:13px;font-weight:600;color:var(--tos-noche);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx-ley b{font-size:13px;color:var(--tos-texto-medio)}
+.fx-ley.on{background:var(--tos-fondo-2)}
+.fx-ley.apagado{opacity:.45}
+/* Categorías y motivos */
+.fx-cats{display:grid;gap:10px}
+.fx-cat{display:grid;grid-template-columns:minmax(0,96px) minmax(0,1fr) auto;align-items:center;gap:10px}
+.fx-cat-nom{font-size:13px;font-weight:600;color:var(--tos-noche);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fxMotivos .fx-cat{grid-template-columns:minmax(0,140px) minmax(0,1fr) auto}
+#fxMotivos .fx-cat-bar i{background:var(--tos-peligro)}
+#fxMotivosCaja.hidden{display:none}
+@media (prefers-reduced-motion:reduce){.fx-anillo .valor,.fx-paso-bar i,.fx-barras i,.fx-arco{transition:none}}

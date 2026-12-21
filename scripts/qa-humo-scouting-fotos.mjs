@@ -44,9 +44,9 @@ async function abre({ escribe = true } = {}) {
       v2_my_navigation: () => ['scouting', 'inicio'].map(c => ({ module_code: c, enabled: true, can_read: true, can_write: escribe })),
       v2_my_modules: () => [{ module_code: 'scouting', enabled: true, can_read: true, can_write: escribe }],
       v2_scouting_reports: () => [
-        { id: 'r-nuevo', observed_name: 'Joshua Hidrogo', status: 'observado', created_at: '2026-09-10T10:00:00Z' },
-        { id: 'r-viejo', observed_name: 'Iker Sandoval', status: 'observado', created_at: '2026-08-27T10:00:00Z' },
-        { id: 'r-sin', observed_name: 'Walter Olivares', status: 'observado', created_at: '2026-08-06T10:00:00Z' }],
+        { id: 'r-nuevo', observed_name: 'Joshua Hidrogo', status: 'open', created_at: '2026-09-10T10:00:00Z' },
+        { id: 'r-viejo', observed_name: 'Iker Sandoval', status: 'open', created_at: '2026-08-27T10:00:00Z' },
+        { id: 'r-sin', observed_name: 'Walter Olivares', status: 'open', created_at: '2026-08-06T10:00:00Z' }],
       v2_scouting_photos: () => fotos,
       v2_set_scouting_photo: prm => { const f = fotos.find(x => x.report_id === prm.report_id); f.photo_thumb_path = prm.photo_thumb_path; return {}; }
     };

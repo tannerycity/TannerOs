@@ -183,15 +183,16 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
   revisa('[hoja] al elegir transferencia el botón lo dice', /en transferencia/.test(await texto(p, '#cobroEnviar')));
   await p.click('[data-metodo="cash"]');
 
-  // Inscripción: Liam tiene 12 años, le toca Tanners ($800 en Costos).
+  // Inscripción: Liam tiene 12 años, le toca Tanners. Tarifario 2027: $1,000
+  // de inscripción individual, igual en Tanners y Baby Tanners.
   await agrega(p, 'reg:p1');
-  revisa('[inscripción] propone $800 de Tanners por su edad', await p.inputValue('[data-total="reg:p1"]') === '800' && await p.inputValue('[data-monto="reg:p1"]') === '800');
+  revisa('[inscripción] propone $1,000 de Tanners por su edad (tarifario 2027)', await p.inputValue('[data-total="reg:p1"]') === '1000' && await p.inputValue('[data-monto="reg:p1"]') === '1000');
   await p.click('[data-cat="baby"]');
-  revisa('[inscripción] cambiar a Baby Tanners pone $500', await p.inputValue('[data-total="reg:p1"]') === '500');
+  revisa('[inscripción] cambiar a Baby Tanners también es $1,000', await p.inputValue('[data-total="reg:p1"]') === '1000');
   await p.click('[data-cat="tanner"]');
   await p.fill('[data-monto="reg:p1"]', '500');
   await agrega(p, 'arb');
-  revisa('[inscripción] abonar dice cuánto queda a deber', /Queda a deber \$300\.00/.test(await texto(p, '[data-linea="reg:p1"]')));
+  revisa('[inscripción] abonar dice cuánto queda a deber', /Queda a deber \$500\.00/.test(await texto(p, '[data-linea="reg:p1"]')));
 
   await p.click('#cobroEnviar');
   revisa('[validación] arbitraje sin monto no se manda', (await llamadas(p, 'v2_collect_ticket')).length === 0 && /arbitraje/i.test(await texto(p, '.pres-error')));
@@ -250,7 +251,7 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
   revisa('[red] el reintento usa la misma llave', c.length === 2 && c[0].params.idempotency_key === prm.idempotency_key && String(prm.idempotency_key).length >= 8);
   const esperado = [
     { kind:'charge', player_id:'p1', charge_id:'c-ago', amount:500 }, { kind:'charge', player_id:'p1', charge_id:'c-oct', amount:500 },
-    { kind:'charge', player_id:'p1', charge_id:'c-rec', amount:100 }, { kind:'registration', player_id:'p1', total:800, amount:500 },
+    { kind:'charge', player_id:'p1', charge_id:'c-rec', amount:100 }, { kind:'registration', player_id:'p1', total:1000, amount:500 },
     { kind:'income', player_id:'p1', category:'Arbitraje', concept:'Arbitraje', amount:150 }, { kind:'charge', player_id:'p2', charge_id:'h-oct', amount:400 }];
   revisa('[envío] cada concepto con su Tanner y su monto', JSON.stringify(prm.items) === JSON.stringify(esperado), JSON.stringify(prm.items));
   revisa('[envío] dos métodos que cuadran con el total', JSON.stringify(prm.methods) === JSON.stringify([{ method:'cash', amount:1000, reference:null }, { method:'transfer', amount:1150, reference:'SPEI 4455' }]), JSON.stringify(prm.methods));
@@ -313,7 +314,8 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
 
 /* ---------- Entra hoy (28/10/2026) ----------
    "Entra hoy y ya se acaba octubre: le cobro $200 de octubre, $800 de
-   inscripción y ya paga noviembre." Tres toques y un folio. */
+   inscripción y ya paga noviembre." Tres toques y un folio. Con el tarifario
+   2027 la inscripción es de $1,000. */
 {
   const p = await abre(true, '/v2/tanner/?id=p1', 390, undefined, COBRO_NUEVO);
   await p.waitForSelector('.tan-balance [data-cobrar], .tan-balance', { timeout:8000 });
@@ -324,7 +326,7 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
   await agrega(p, 'reg:p1');
   await agrega(p, 'm:p1:2026-11');
   revisa('[nuevo] noviembre entra completo, por adelantado', await p.inputValue('[data-monto="m:p1:2026-11"]') === '800');
-  revisa('[nuevo] total $1,800.00 (200 + 800 + 800)', /\$1,800\.00/.test(await texto(p, '#cobroTotal')), await texto(p, '#cobroTotal'));
+  revisa('[nuevo] total $2,000.00 (200 + 1,000 + 800)', /\$2,000\.00/.test(await texto(p, '#cobroTotal')), await texto(p, '#cobroTotal'));
   await foto(p, 'cobro-nuevo');
   const cabe = await p.evaluate(() => document.getElementById('cobroSheet').scrollWidth <= document.getElementById('cobroSheet').clientWidth + 1);
   revisa('[nuevo] nada se sale a lo ancho', cabe);
@@ -333,7 +335,7 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
   const it = (await llamadas(p, 'v2_collect_ticket')).at(-1).params.items;
   revisa('[nuevo] se manda octubre y noviembre como mensualidades nuevas, más la inscripción', JSON.stringify(it) === JSON.stringify([
     { kind:'month', player_id:'p1', period:'2026-10-01', total:200, amount:200 },
-    { kind:'registration', player_id:'p1', total:800, amount:800 },
+    { kind:'registration', player_id:'p1', total:1000, amount:1000 },
     { kind:'month', player_id:'p1', period:'2026-11-01', total:800, amount:800 }]), JSON.stringify(it));
   await p.close();
 }

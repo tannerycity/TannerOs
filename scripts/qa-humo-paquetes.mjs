@@ -152,6 +152,10 @@ const texto = (p, s) => p.textContent(s).then(t => t.replace(/\s+/g, ' '));
   revisa('[hermanos] guarda la lista completa con el precio nuevo y los demás igual', st.familias?.length === 2 && st.familias[0].fee === 1450 && st.familias[0].members.join() === 'baby_3,tanner_4' && st.familias[1].fee === 1900, JSON.stringify(st));
   // Inscripción
   await p.click('[data-inscripcion]'); await p.waitForSelector('#pqiInd');
+  // En un teléfono lento se toca el segundo campo antes de que la hoja termine
+  // de abrir: el foco de arranque no debe robárselo (en CI escribía 11001700).
+  await p.focus('#pqiHer'); await p.waitForTimeout(150);
+  revisa('[inscripción] abrir la hoja no le roba el foco al campo que ya tocaste', await p.evaluate(() => document.activeElement?.id) === 'pqiHer');
   await p.fill('#pqiInd', ''); await p.click('#pqtForm .pres-primary');
   revisa('[inscripción] sin individual no se manda', (await llamadas(p, 'v2_save_tariff')).length === 1 && await p.isVisible('#presBody .pres-error'));
   await p.fill('#pqiInd', '1100'); await p.fill('#pqiHer', '1700'); await p.click('#pqtForm .pres-primary');

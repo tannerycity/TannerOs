@@ -208,10 +208,10 @@ document.addEventListener('click',e=>{
   const b=e.target.closest?.('[data-precio]');if(!b||!catalogo?.canEdit)return;
   asegurarHoja();hoja={code:b.dataset.precio,enviando:false,error:''};pintaHoja();
   $('presSheet').classList.remove('hidden');$('presBackdrop').classList.remove('hidden');document.body.style.overflow='hidden';
-  setTimeout(()=>$('pqPrecio')?.focus(),60);
+  setTimeout(()=>{if(!$('presBody').contains(document.activeElement))$('pqPrecio')?.focus();},60);
 });
 /* ---------- Hojas del tarifario: hermanos e inscripción ---------- */
-function abreHoja(h){asegurarHoja();hoja=h;pintaHojaTarifa();$('presSheet').classList.remove('hidden');$('presBackdrop').classList.remove('hidden');document.body.style.overflow='hidden';setTimeout(()=>$('presBody').querySelector('input')?.focus(),60);}
+function abreHoja(h){asegurarHoja();hoja=h;pintaHojaTarifa();$('presSheet').classList.remove('hidden');$('presBackdrop').classList.remove('hidden');document.body.style.overflow='hidden';setTimeout(()=>{const body=$('presBody');if(!body.contains(document.activeElement))body.querySelector('input')?.focus();},60);}
 function pintaHojaTarifa(){
   const t=catalogo.tariff||{},f=hoja.tipo==='familia'?(t.families||[]).find(x=>x.code===hoja.code):null,ins=t.enrollment||{};
   const titulo=f?f.name:'Inscripción',sub=f?llevaFamilia(f):'Lo que paga una familia al inscribir';

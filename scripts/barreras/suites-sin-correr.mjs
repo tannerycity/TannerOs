@@ -238,7 +238,11 @@ export default function comprobar() {
   // del club llegan a --ink, --tos-ink y --tc-navy; necesita Chromium.
   // Sube a 89 por qa-humo-caseta.mjs (16/12/2026): la Caseta en vivo sin cuenta
   // (/caseta/), placa → verde, amarillo o rojo, en Chromium. La corre navegador-qa.
-  const MAX_EXCLUIDAS = 89;
+  // Sube a 93 por Fichajes y Visorias (21/12/2026): qa-humo-fichajes-rediseno,
+  // qa-humo-scouting-rediseno, qa-humo-visoria-siguiente y qa-humo-visorias-
+  // rediseno abren Chromium; entraron sin anotarse y static-qa quedó en rojo
+  // en main. Las corre navegador-qa.
+  const MAX_EXCLUIDAS = 93;
   if (excluidas.length > MAX_EXCLUIDAS)
     errors.push(`Suites: hay ${excluidas.length} excluidas y el tope son ${MAX_EXCLUIDAS}. `
       + 'Excluir una suite es ocultarla: arregla lo que falla o sube el tope a proposito.');

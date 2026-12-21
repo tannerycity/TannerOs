@@ -30,7 +30,9 @@ import { RIESGOS, PREGUNTAS_SALUD, PARENTESCOS, mensajeDeError, rellenaFirmante,
 const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
   { auth: { persistSession: false, autoRefreshToken: false } });
 const CLUB_KEY = llaveDeLiga();
-const SLUG = new URLSearchParams(location.search).get('c') || 'visoria-noviembre-2026';
+/* h137: cada visoría tiene su liga (?c=<slug>). Sin ?c, el servidor abre la
+ * visoría abierta más reciente y de ahí sale el slug para inscribir. */
+let SLUG = new URLSearchParams(location.search).get('c') || '';
 const PHOTO_BUCKET = 'tanneros-prospect-photos';
 const WHATSAPP_CLUB = '524792651338';
 const UI_VERSION = 'visoria-h54';
@@ -661,17 +663,18 @@ document.addEventListener('click', async e => {
     await recarga(); if (!info.open && !enEspera()) return portada(); pasos = info.signingOpen && !enEspera() ? ['nino', 'familia', 'salud', 'autoriza', 'firma'] : ['nino', 'familia']; return pasoNino();
   }
   if (t.closest('[data-comparte]')) {
-    const url = `${location.origin}/visoria`, txt = `${info.title || 'Visoría'} de Tannery City · ${info.datesLabel || ''}. Sin costo, cupo limitado.`;
+    const url = `${location.origin}/visoria?c=${encodeURIComponent(SLUG)}`, txt = `${info.title || 'Visoría'} de Tannery City · ${info.datesLabel || ''}. Sin costo, cupo limitado.`;
     try { if (navigator.share) { await navigator.share({ title: info.title, text: txt, url }); return; } } catch { return; }
     window.open(`https://wa.me/?text=${encodeURIComponent(`${txt} ${url}`)}`, '_blank', 'noopener');
   }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('viHoja')) cierraDocumento(); });
 
-async function recarga() { info = await rpc('v2_public_visoria', { club_key: CLUB_KEY, slug: SLUG }); }
+async function recarga() { info = await rpc('v2_public_visoria', { club_key: CLUB_KEY, slug: SLUG }); if (info?.slug) SLUG = info.slug; }
 async function arranca() {
   try {
     [info, ctx] = await Promise.all([rpc('v2_public_visoria', { club_key: CLUB_KEY, slug: SLUG }), rpc('v2_public_context', { club_key: CLUB_KEY }).catch(() => ({}))]);
+    if (info?.slug) SLUG = info.slug;
     document.title = `${info.title || 'Visoría'} · Tannery City`;
     liga = (location.hash.match(/firmar=([0-9a-f]{48})/) || [])[1] || '';
     if (!liga) return portada();

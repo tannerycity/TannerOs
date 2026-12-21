@@ -336,7 +336,7 @@ await pg.waitForSelector('#productForm:not(.hidden)',{timeout:4000});
 revisa('las calcetas llegan con la casilla apagada', !(await pg.isChecked('#pPers')));
 await pg.click('.switch-fila[for="pPers"]');
 // Prueba social (21/12/2026, h137): "Lo más pedido" y lo vendido fuera de la tienda.
-revisa('[social] sin ventas, el pie dice desde cuándo sale', /a partir de 10/.test(await pg.textContent('#pSocialPie')), await pg.textContent('#pSocialPie'));
+revisa('[social] sin ventas, el pie dice desde cuándo sale', /a partir de 50/.test(await pg.textContent('#pSocialPie')), await pg.textContent('#pSocialPie'));
 await pg.click('.switch-fila[for="pMasPedido"]');
 await pg.fill('#pFuera','120');
 revisa('[social] el pie dice lo que va a decir la tienda', /Ya lo usan \+100 Tanners/.test(await pg.textContent('#pSocialPie')), await pg.textContent('#pSocialPie'));

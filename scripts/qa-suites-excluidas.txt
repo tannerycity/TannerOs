@@ -114,3 +114,8 @@ qa-humo-credencial-verifica.mjs
 qa-humo-caseta.mjs
 qa-humo-uniformes-admin.mjs
 qa-humo-marca-unica.mjs
+qa-humo-fichajes-rediseno.mjs
+qa-humo-scouting-rediseno.mjs
+qa-humo-visoria-siguiente.mjs
+qa-humo-visorias-rediseno.mjs
+qa-humo-fichaje-paquete.mjs

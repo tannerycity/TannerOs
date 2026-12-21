@@ -95,8 +95,13 @@ try{await cargaIndicaciones();}catch(_){}
 // Sólo Presidencia ve y edita los costos (h24); la base también lo exige.
 // Los demás ni ven la sección: la calculadora pública /costos sigue para todos.
 if(ctx.role!=='Presidencia'){$('costos')?.remove();}
-else{try{const {montaCostos}=await import('/v2/admin/club/costos.js');await montaCostos({rpc,org,canWrite,$})();}
-catch(_){const el=$('costosMessage');el.textContent='No se pudieron cargar los costos. Recarga la página.';el.classList.remove('hidden');}}
+else{
+  // h142: con tarifario, los precios viven en Paquetes (una sola fuente) y aquí sólo se avisa.
+  const tarifario=await rpc('v2_club_packages',{organization_id:org}).then(r=>r?.tariff).catch(()=>null);
+  if(tarifario){$('costos').innerHTML=`<div class="tos-panel-head"><div><h2>Precios</h2><p class="org-muted">Los precios del club salen de un solo lugar: el <b>${String(tarifario.name||'Tarifario').replace(/[&<>"']/g,'')}</b>. Ahí cambias mensualidades, precio con beca, paquetes de hermanos e inscripción, y así salen en <a href="/costos/" target="_blank" rel="noopener">/costos</a>.</p></div></div><a class="primary org-ir-tarifario" id="irTarifario" href="/paquetes/?ver=precios">Abrir el tarifario</a>`;}
+  else{try{const {montaCostos}=await import('/v2/admin/club/costos.js');await montaCostos({rpc,org,canWrite,$})();}
+  catch(_){const el=$('costosMessage');el.textContent='No se pudieron cargar los costos. Recarga la página.';el.classList.remove('hidden');}}
+}
 // h141 · Una parte a la vez (21/12/2026). Antes eran cinco formularios
 // apilados con cinco botones de Guardar. Ahora las pestañas de arriba enseñan
 // sólo la parte que se eligió; la liga (#cobro, #costos…) abre directo ahí.

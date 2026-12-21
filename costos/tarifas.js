@@ -13,41 +13,45 @@
  * Lo de este archivo es lo que sale si el club no ha guardado nada.
  */
 export const TARIFAS = {
-  version: '2026-10-21',
+  version: '2027-01-01',
   moneda: 'MXN',
   whatsapp: { numero: '524792651338', visible: '479 265 1338' },
+  /* Tarifario 2027 oficial (Presidencia, 21/12/2026). La fuente de verdad es
+     Paquetes (v2_public_costos lo arma de ahí); esto es sólo lo que sale si la
+     base no contesta, y debe ser idéntico al tarifario. */
+  nombre: 'Tarifario 2027',
+  vigenteDesde: '2027-01-01',
 
   categorias: [
-    // Costos oficiales del cartel del club (Presidencia, 21/10/2026). Tanners
-    // primero, como en el cartel: así se leen los paquetes ("1 Tanner + 1 Baby").
-    // T10 y T12 entrenan martes, miércoles y jueves (horarios del club, 12/10/2026).
-    { clave: 'tanner', nombre: 'Tanners', edades: 'De 6 a 12 años', inscripcion: 800,
-      opciones: [{ clave: 'tanner-3', dias: 3, mensualidad: 800 }] },
-    { clave: 'baby', nombre: 'Baby Tanners', edades: 'De 3 a 6 años', inscripcion: 500,
-      opciones: [{ clave: 'baby-1', dias: 1, mensualidad: 400 }, { clave: 'baby-2', dias: 2, mensualidad: 550 }] }
+    { clave: 'tanner', nombre: 'Tanners', edades: 'De 6 a 12 años', lema: 'Desarrollo técnico, táctico y competitivo', inscripcion: 1000,
+      opciones: [{ clave: 'tanner_2', dias: 2, mensualidad: 850 }, { clave: 'tanner_4', dias: 4, mensualidad: 1100 }] },
+    { clave: 'baby', nombre: 'Baby Tanners', edades: 'De 3 a 6 años', lema: 'Formación y motricidad', inscripcion: 1000,
+      opciones: [{ clave: 'baby_2', dias: 2, mensualidad: 550 }, { clave: 'baby_3', dias: 3, mensualidad: 700 }] }
   ],
   // Qué incluye la inscripción: vacío hasta que Presidencia lo confirme (no se enseña).
   incluyeInscripcion: '',
+  // Inscripción por familia: individual, o dos hermanos juntos.
+  inscripcion: { individual: 1000, hermanos: 1600 },
 
-  /* Paquetes familiares, del cartel oficial (21/10/2026): Tanners 2 = $1,500
-     y 3 = $2,000; "Paquete mixto: tarifa de Tanners + $400 por cada Baby
-     Tanner" (1+1 = $1,200, 2+1 = $1,900, 2 Baby = $800). Las combinaciones de
-     hasta 3 hijos que la regla cubre y el cartel no lista salen de la misma
-     regla (1 Tanner + 2 Baby = $1,600; 3 Baby = $1,200).
-     Si `confirmado` fuera false, la calculadora los enseñaría "por confirmar"
-     sin cobrarlos. Un paquete nunca cobra más que la suma sin paquete. */
+  /* Paquetes familiares del tarifario: cada uno dice qué hermanos lleva y
+     cuántos días va cada uno ("completo" = Baby 3 días, Tanner 4 días). Con
+     `porDias`, una combinación que no está en la lista paga tarifa
+     individual (regla del tarifario), no "solicitar cotización". */
   paquetes: {
     confirmado: true,
+    porDias: true,
     lista: [
-      { clave: 'p-t2', nombre: '2 Tanners', cantidades: { tanner: 2 }, mensualidad: 1500 },
-      { clave: 'p-t3', nombre: '3 Tanners', cantidades: { tanner: 3 }, mensualidad: 2000 },
-      { clave: 'p-t1b1', nombre: '1 Tanner + 1 Baby Tanner', cantidades: { tanner: 1, baby: 1 }, mensualidad: 1200 },
-      { clave: 'p-t2b1', nombre: '2 Tanners + 1 Baby Tanner', cantidades: { tanner: 2, baby: 1 }, mensualidad: 1900 },
-      { clave: 'p-t1b2', nombre: '1 Tanner + 2 Baby Tanners', cantidades: { tanner: 1, baby: 2 }, mensualidad: 1600 },
-      { clave: 'p-b2', nombre: '2 Baby Tanners', cantidades: { baby: 2 }, mensualidad: 800 },
-      { clave: 'p-b3', nombre: '3 Baby Tanners', cantidades: { baby: 3 }, mensualidad: 1200 }
+      { clave: 'hermanos_baby', nombre: 'Hermanos Baby Tanner', cantidades: { baby: 2 }, miembros: [{ categoria: 'baby', dias: 3 }, { categoria: 'baby', dias: 3 }], mensualidad: 1200 },
+      { clave: 'tanner_baby', nombre: 'Tanner + Baby Tanner', cantidades: { tanner: 1, baby: 1 }, miembros: [{ categoria: 'tanner', dias: 4 }, { categoria: 'baby', dias: 3 }], mensualidad: 1500 },
+      { clave: 'hermanos_tanner_2', nombre: 'Hermanos Tanner 2 días', cantidades: { tanner: 2 }, miembros: [{ categoria: 'tanner', dias: 2 }, { categoria: 'tanner', dias: 2 }], mensualidad: 1600 },
+      { clave: 'hermanos_tanner_4', nombre: 'Hermanos Tanner 4 días', cantidades: { tanner: 2 }, miembros: [{ categoria: 'tanner', dias: 4 }, { categoria: 'tanner', dias: 4 }], mensualidad: 1900 }
     ]
   },
+  // Reglas que ven las familias (las de becas son de uso interno).
+  reglas: [
+    'Los paquetes familiares aplican para hermanos del mismo núcleo familiar.',
+    'Si un hermano va 2 días y otro 4 días, se cobra tarifa individual, salvo autorización especial.'
+  ],
 
   /* Recargo por pago tardío: la política de cobro del club (billing_policies:
      vence el día 5, $100). TannerOS lo carga por cada mensualidad vencida, o
@@ -106,10 +110,19 @@ export function aplicaPrecios(base, p) {
         return dias && mensualidad != null ? { clave: claveDe(o.clave, j, `op${i + 1}`), dias, mensualidad } : null;
       }).filter(Boolean);
       if (!nombre || inscripcion == null || !opciones.length) return null;
-      return { clave: claveDe(c.clave, i, 'cat'), nombre, edades: texto(c.edades) || '', inscripcion, opciones };
+      return { clave: claveDe(c.clave, i, 'cat'), nombre, edades: texto(c.edades) || '', lema: p.fuente === 'tarifario' ? texto(c.lema, 80) || '' : '', inscripcion, opciones };
     }).filter(Boolean);
     if (cats.length) t.categorias = cats;
   }
+  // Lo propio del tarifario (inscripción por familia, días por paquete,
+  // reglas) sólo vale si viene guardado: un club sin tarifario no lo hereda.
+  const conTarifario = p.fuente === 'tarifario';
+  t.nombre = conTarifario ? texto(p.nombre) || '' : '';
+  t.vigenteDesde = conTarifario && /^\d{4}-\d{2}-\d{2}$/.test(String(p.vigenteDesde || '')) ? p.vigenteDesde : '';
+  const ins = conTarifario && p.inscripcion && typeof p.inscripcion === 'object' ? { individual: peso(p.inscripcion.individual), hermanos: peso(p.inscripcion.hermanos) } : null;
+  t.inscripcion = ins && ins.individual != null ? ins : null;
+  t.reglas = conTarifario && Array.isArray(p.reglas) ? p.reglas.map(r => texto(r, 200)).filter(Boolean).slice(0, 8) : [];
+  t.paquetes.porDias = conTarifario && p.paquetes?.porDias === true;
   if (p.paquetes && typeof p.paquetes === 'object') {
     if (typeof p.paquetes.confirmado === 'boolean') t.paquetes.confirmado = p.paquetes.confirmado;
     if (Array.isArray(p.paquetes.lista)) {
@@ -118,7 +131,16 @@ export function aplicaPrecios(base, p) {
         const nombre = texto(x?.nombre), mensualidad = peso(x?.mensualidad);
         const cantidades = {};
         for (const [k, n] of Object.entries(x?.cantidades || {})) if (claves.has(k) && Number.isInteger(n) && n > 0 && n <= 5) cantidades[k] = n;
-        return nombre && mensualidad != null && Object.keys(cantidades).length ? { clave: claveDe(x.clave, i, 'paq'), nombre, cantidades, mensualidad } : null;
+        if (!nombre || mensualidad == null || !Object.keys(cantidades).length) return null;
+        const paq = { clave: claveDe(x.clave, i, 'paq'), nombre, cantidades, mensualidad };
+        // Con días por paquete, cada hermano tiene que ser una opción que existe.
+        if (t.paquetes.porDias) {
+          const miembros = (Array.isArray(x.miembros) ? x.miembros : []).map(m => ({ categoria: m?.categoria, dias: m?.dias }))
+            .filter(m => t.categorias.some(c => c.clave === m.categoria && c.opciones.some(o => o.dias === m.dias)));
+          if (miembros.length < 2 || miembros.length !== (Array.isArray(x.miembros) ? x.miembros.length : 0)) return null;
+          paq.miembros = miembros;
+        }
+        return paq;
       }).filter(Boolean);
     }
   }

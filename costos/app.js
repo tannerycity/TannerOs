@@ -26,17 +26,27 @@ const catDe = clave => CAT.find(c => c.clave === clave);
 // Cada opción: días por semana, mensualidad y el precio por clase (calculado).
 function tarjetaCategoria(c) {
   const filas = c.opciones.map(o => `<tr><th scope="row">${esc(nombreOpcion(o))}<small>${dinero(porClase(o))} por clase</small></th><td>${dinero(o.mensualidad)}<small>al mes</small></td></tr>`).join('');
-  return `<article class="co-plan" data-plan="${esc(c.clave)}"><header><h3 class="cond">${esc(c.nombre)}</h3><small>${esc(c.edades)}</small></header>
+  return `<article class="co-plan" data-plan="${esc(c.clave)}"><header><h3 class="cond">${esc(c.nombre)}</h3><small>${esc([c.edades, c.lema].filter(Boolean).join(' · '))}</small></header>
     <table><tbody>${filas}<tr class="co-insc"><th scope="row">Inscripción</th><td>${dinero(c.inscripcion)}</td></tr></tbody></table>
     ${T.incluyeInscripcion ? `<p class="co-incluye">La inscripción incluye ${esc(T.incluyeInscripcion.toLowerCase())}.</p>` : ''}</article>`;
+}
+// "1 Tanner de 4 días + 1 Baby Tanner de 3 días": lo que lleva un paquete del tarifario.
+function lleva(x) {
+  if (!Array.isArray(x.miembros)) return '';
+  const cuenta = new Map();
+  x.miembros.forEach(m => { const k = `${m.categoria}:${m.dias}`; cuenta.set(k, (cuenta.get(k) || 0) + 1); });
+  return [...cuenta].map(([k, n]) => { const [cl, d] = k.split(':'); const c = catDe(cl);
+    return `${n} ${esc(c ? c.nombre.replace(/s$/, n === 1 ? '' : 's') : cl)} de ${d} días`; }).join(' + ');
 }
 function tablaPaquetes() {
   const p = T.paquetes;
   return `<section class="co-sec" aria-labelledby="coPaquetesT"><p class="co-eyebrow">Hermanos</p><h2 id="coPaquetesT" class="co-h2 cond">Paquetes familiares</h2>
     ${p.confirmado ? '' : '<p class="co-aviso" id="coPaqAviso"><b>Por confirmar.</b> Son tarifas que el club ha manejado; la administración las valida al inscribir. Si tu combinación no aparece, solicita una cotización.</p>'}
     <table class="co-tabla"><thead><tr><th scope="col">Combinación</th><th scope="col">Mensualidad</th></tr></thead><tbody>
-    ${p.lista.map(x => `<tr><th scope="row">${esc(x.nombre)}</th><td>${dinero(x.mensualidad)}${p.confirmado ? '' : ' <span class="co-pill">Por confirmar</span>'}</td></tr>`).join('')}
-    </tbody></table></section>`;
+    ${p.lista.map(x => `<tr><th scope="row">${esc(x.nombre)}${lleva(x) ? `<small>${lleva(x)}</small>` : ''}</th><td>${dinero(x.mensualidad)}${p.confirmado ? '' : ' <span class="co-pill">Por confirmar</span>'}</td></tr>`).join('')}
+    ${T.inscripcion?.hermanos != null ? `<tr class="co-insc"><th scope="row">Inscripción de dos hermanos<small>Individual: ${dinero(T.inscripcion.individual)}</small></th><td>${dinero(T.inscripcion.hermanos)}</td></tr>` : ''}
+    </tbody></table>
+    ${T.reglas?.length ? `<ul class="co-reglas" id="coReglas">${T.reglas.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}</section>`;
 }
 
 /* ---------- Calculadora ---------- */
@@ -61,7 +71,7 @@ function calculadora() {
       <fieldset class="co-paso"><legend><i>1</i>¿Cuántos hijos quieres inscribir?</legend><div class="co-ops tres">${nums.map(n => opcion('coN', n, n === 1 ? '1 hijo' : `${n} hijos`, '', estado.n === n)).join('')}</div></fieldset>
       <fieldset class="co-paso" id="coPaso2"><legend><i>2</i>Elige la categoría</legend><div id="coHijos"><p class="co-pista">Primero dinos cuántos hijos.</p></div></fieldset>
       <fieldset class="co-paso"><legend><i>3</i>¿Es de nuevo ingreso?</legend><div class="co-ops dos">
-        ${opcion('coNueva', 'si', 'Sí, nuevo ingreso', `Primer mes proporcional + inscripción${new Set(CAT.map(c => c.inscripcion)).size === 1 ? ` de ${dinero(CAT[0].inscripcion)}` : ''} por alumno`, estado.nueva === true)}
+        ${opcion('coNueva', 'si', 'Sí, nuevo ingreso', T.inscripcion ? `Primer mes proporcional + inscripción de ${dinero(T.inscripcion.individual)}${T.inscripcion.hermanos != null ? ` (${dinero(T.inscripcion.hermanos)} dos hermanos)` : ''}` : `Primer mes proporcional + inscripción${new Set(CAT.map(c => c.inscripcion)).size === 1 ? ` de ${dinero(CAT[0].inscripcion)}` : ''} por alumno`, estado.nueva === true)}
         ${opcion('coNueva', 'no', 'No, ya está inscrito', 'Mensualidad completa', estado.nueva === false)}
       </div></fieldset>
       <div class="co-paso${estado.nueva === true ? '' : ' hidden'}" id="coPasoFecha"><label class="co-fecha" for="coFecha"><span class="co-leyenda"><i>4</i>Fecha de ingreso</span><input id="coFecha" type="date" value="${estado.fecha}" required></label><p class="co-pista" id="coFechaTxt"></p></div>
@@ -84,12 +94,14 @@ function pintaResultado() {
   const filas = [];
   filas.push(c.fecha ? [`Mensualidad de ${mesDe(c.fecha)}`, c.completo ? 'Mes completo' : `Proporcional: ${c.semanas} de ${c.base} semanas`, dinero(c.proporcionalIndividual)]
     : ['Mensualidad', 'Completa, la que acordaste al inscribirte', dinero(c.proporcionalIndividual)]);
-  if (c.nuevaInscripcion) filas.push([`Inscripción`, `${c.detalle.length === 1 ? '1 alumno' : `${c.detalle.length} alumnos`}${T.incluyeInscripcion ? ` · incluye ${T.incluyeInscripcion.toLowerCase()}` : ''}`, dinero(c.inscripcion)]);
+  if (c.nuevaInscripcion) filas.push([`Inscripción`, `${c.detalle.length === 1 ? '1 alumno' : T.inscripcion?.hermanos != null ? `${c.detalle.length} hermanos` : `${c.detalle.length} alumnos`}${T.incluyeInscripcion ? ` · incluye ${T.incluyeInscripcion.toLowerCase()}` : ''}`, dinero(c.inscripcion)]);
   if (c.paquete.estado === 'aplica') filas.push(['Ajuste familiar', c.paquete.paquete.nombre, dinero(c.ajusteFamiliar)]);
   const paq = c.paquete.estado === 'referencia'
     ? `<p class="co-nota-paq" data-paquete="referencia"><b>Paquete familiar ${esc(c.paquete.paquete.nombre)}: ${dinero(c.paquete.paquete.mensualidad)} al mes, por confirmar.</b> No está sumado: la administración te confirma si aplica.</p>`
     : c.paquete.estado === 'sin_tarifa'
-      ? `<p class="co-nota-paq" data-paquete="sin_tarifa"><b>Paquete familiar: solicitar cotización.</b> Esta combinación no tiene paquete publicado; abajo está el precio sin paquete.</p>` : '';
+      ? `<p class="co-nota-paq" data-paquete="sin_tarifa"><b>Paquete familiar: solicitar cotización.</b> Esta combinación no tiene paquete publicado; abajo está el precio sin paquete.</p>`
+      : c.paquete.motivo === 'tarifa_individual'
+        ? `<p class="co-nota-paq" data-paquete="individual"><b>Sin paquete familiar.</b> Esta combinación de días paga tarifa individual.</p>` : '';
   box.innerHTML = `<article class="co-cotiza"><header><p class="co-eyebrow">Tu cotización Tannery City</p><p class="co-fecha-r">${c.fecha ? `Nuevo ingreso · fecha de ingreso: <b>${fechaCorta(c.fecha)}</b>` : '<b>Alumno ya inscrito</b>'}</p></header>
     <ul class="co-hijos-r">${c.detalle.map(d => `<li><span>${estado.n > 1 ? `Hijo ${d.n}: ` : ''}${esc(d.categoria)}, ${esc(d.modalidad)}</span><b>${dinero(d.mensualidad)}/mes</b></li>`).join('')}</ul>
     ${paq}
@@ -138,6 +150,7 @@ function pinta() {
       <img class="co-escudo" src="/brand/crest-gold.png" alt="" width="84" height="84">
       <p class="co-club">TANNERY CITY F.C.</p><h1 class="co-titulo cond">Costos <em>de la Academia</em></h1>
       <p class="co-bajada">${STAFF ? 'Cotiza para una familia y mándaselo por WhatsApp con el link de registro.' : 'Consulta las mensualidades y calcula cuánto pagarás por tu inscripción.'}</p>
+      ${T.nombre ? `<p class="co-vigencia" id="coVigencia">${esc(T.nombre)}${T.vigenteDesde ? ` · desde ${esc(mesDe(leeFecha(T.vigenteDesde)))}` : ''}</p>` : ''}
       <a class="co-cta cond" href="#calculadora">Calcular mi pago</a></header>
     <main class="co-main">
       <section class="co-sec" aria-labelledby="coPreciosT"><p class="co-eyebrow">Mensualidades</p><h2 id="coPreciosT" class="co-h2 cond">Precios</h2>

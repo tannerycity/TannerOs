@@ -99,3 +99,4 @@
 .org-avanzado>summary small{color:var(--tos-texto-suave);font-weight:600}
 .org-avanzado-campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 0 14px}
 @media(max-width:640px){.org-avanzado-campos{grid-template-columns:1fr}}
+.org-ir-tarifario{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;text-decoration:none}

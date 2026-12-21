@@ -21,9 +21,9 @@ const VESTIDORES=[
     {name:'Escudo y colores',detail:'Escudo, colores y nombre de la app.',href:'/admin/branding/',icon:'shield',check:'escudo'},
     {name:'Datos del club',detail:'Nombre, WhatsApp y liga de la tienda.',href:'/admin/club/#club',icon:'settings'}]},
   {clave:'taquilla',titulo:'Taquilla',sub:'Así se cobra',filas:[
-    {name:'Cuotas por categoría',detail:'La mensualidad que se le cobra a cada categoría.',href:'/taquilla/?ver=montos',icon:'wallet',check:'cuotas',modulo:'taquilla'},
+    {name:'Tarifario',detail:'Precios, becas, hermanos e inscripción: lo que cobra el club y lo que ven las familias.',href:'/paquetes/?ver=precios',icon:'ledger',modulo:'taquilla'},
     {name:'Datos para que te paguen',detail:'Banco, CLABE y formas de pago.',href:'/admin/club/#cobro',icon:'cashier',check:'cobro'},
-    {name:'Precios para las familias',detail:'Lo que ven los papás en la calculadora de costos.',href:'/admin/club/#costos',icon:'ledger',soloPresidencia:true}]},
+    {name:'Cuotas por categoría',detail:'La mensualidad que se le cobra a cada categoría.',href:'/taquilla/?ver=montos',icon:'wallet',check:'cuotas',modulo:'taquilla'}]},
   {clave:'vestidor',titulo:'Vestidor',sub:'Quién entra y a qué',filas:[
     {name:'Staff y permisos',detail:'Llaves para profes, taquilla y dirección.',href:'/usuarios/',icon:'userCog',check:'equipo',modulo:'usuarios'},
     {name:'Familias en el portal',detail:'Los papás ven a su Tanner, sus pagos y avisos.',href:'/invitaciones/',icon:'users',modulo:'usuarios'}]},

@@ -18,7 +18,23 @@ import { cotiza, dinero, semanasACobrar, proporcional, paqueteDe, leeFecha, text
 
 let fallos = 0, corridas = 0;
 const revisa = (nombre, ok, detalle) => { corridas++; if (!ok) { fallos++; console.error(` - ${nombre}${detalle !== undefined ? `\n   ${JSON.stringify(detalle)}` : ''}`); } };
-const T = TARIFAS;
+/* T: un club SIN tarifario (precios capturados a mano, paquetes por
+   cantidades). Son los costos del cartel de 2026 y prueban las reglas de
+   siempre. T27: el Tarifario 2027 de Tannery (lo que sale si la base no
+   contesta; idéntico a Paquetes). */
+const T27 = TARIFAS;
+const T = { ...TARIFAS, nombre: '', vigenteDesde: '', inscripcion: null, reglas: [],
+  categorias: [
+    { clave: 'tanner', nombre: 'Tanners', edades: 'De 6 a 12 años', inscripcion: 800, opciones: [{ clave: 'tanner-3', dias: 3, mensualidad: 800 }] },
+    { clave: 'baby', nombre: 'Baby Tanners', edades: 'De 3 a 6 años', inscripcion: 500, opciones: [{ clave: 'baby-1', dias: 1, mensualidad: 400 }, { clave: 'baby-2', dias: 2, mensualidad: 550 }] }],
+  paquetes: { confirmado: true, porDias: false, lista: [
+    { clave: 'p-t2', nombre: '2 Tanners', cantidades: { tanner: 2 }, mensualidad: 1500 },
+    { clave: 'p-t3', nombre: '3 Tanners', cantidades: { tanner: 3 }, mensualidad: 2000 },
+    { clave: 'p-t1b1', nombre: '1 Tanner + 1 Baby Tanner', cantidades: { tanner: 1, baby: 1 }, mensualidad: 1200 },
+    { clave: 'p-t2b1', nombre: '2 Tanners + 1 Baby Tanner', cantidades: { tanner: 2, baby: 1 }, mensualidad: 1900 },
+    { clave: 'p-t1b2', nombre: '1 Tanner + 2 Baby Tanners', cantidades: { tanner: 1, baby: 2 }, mensualidad: 1600 },
+    { clave: 'p-b2', nombre: '2 Baby Tanners', cantidades: { baby: 2 }, mensualidad: 800 },
+    { clave: 'p-b3', nombre: '3 Baby Tanners', cantidades: { baby: 3 }, mensualidad: 1200 }] } };
 // Los paquetes oficiales ya vienen confirmados; esta variante prueba el modo "por confirmar".
 const sinConfirmar = { ...T, paquetes: { ...T.paquetes, confirmado: false } };
 const TAN = { categoria: 'tanner' }, B1 = { categoria: 'baby', opcion: 'baby-1' }, B2 = { categoria: 'baby', opcion: 'baby-2' };
@@ -94,6 +110,41 @@ revisa('se redondea al peso (550 x 3/4 = 412.5 → 413)', proporcional(550, 10, 
   revisa('un paquete más caro que sin paquete no se ofrece (2 Baby de 1 día: $800 < $1,000)', paqueteDe([B1, B1], caro, 800).estado === 'no_aplica' && q([B1, B1], '2026-10-01', false, caro).mensualidadRegular === 800);
 }
 
+/* Tarifario 2027 (h142, imagen oficial de Presidencia) */
+{
+  const T2 = { categoria: 'tanner', opcion: 'tanner_2' }, T4 = { categoria: 'tanner', opcion: 'tanner_4' };
+  const BB2 = { categoria: 'baby', opcion: 'baby_2' }, BB3 = { categoria: 'baby', opcion: 'baby_3' };
+  const z = (hijos, fecha = '2027-01-04', nueva = true) => cotiza({ hijos, fechaIngreso: fecha, nuevaInscripcion: nueva }, T27);
+  revisa('Tanner 2 días $850 · 4 días $1,100', z([T2], '', false).mensualidadRegular === 850 && z([T4], '', false).mensualidadRegular === 1100);
+  revisa('Baby 2 días $550 · 3 días $700', z([BB2], '', false).mensualidadRegular === 550 && z([BB3], '', false).mensualidadRegular === 700);
+  revisa('inscripción individual $1,000 (Tanner o Baby)', z([T2]).inscripcion === 1000 && z([BB3]).inscripcion === 1000 && z([T4]).primerPago === 2100);
+  revisa('inscripción de dos hermanos $1,600', z([T2, BB2]).inscripcion === 1600 && z([T4, T4]).inscripcion === 1600);
+  revisa('tres hermanos: $1,600 + $1,000', z([T2, T2, BB2]).inscripcion === 2600);
+  revisa('Hermanos Baby (2 completos, 3 días) $1,200', z([BB3, BB3], '', false).mensualidadRegular === 1200 && z([BB3, BB3], '', false).paquete.paquete.clave === 'hermanos_baby');
+  revisa('Tanner completo + Baby completo $1,500 (en cualquier orden)', z([T4, BB3], '', false).mensualidadRegular === 1500 && z([BB3, T4], '', false).mensualidadRegular === 1500);
+  revisa('Hermanos Tanner 2 días c/u $1,600', z([T2, T2], '', false).mensualidadRegular === 1600);
+  revisa('Hermanos Tanner 4 días c/u $1,900', z([T4, T4], '', false).mensualidadRegular === 1900);
+  const mixto = z([T2, T4], '', false);
+  revisa('uno a 2 días y otro a 4: tarifa individual ($850 + $1,100), sin "cotización"', mixto.mensualidadRegular === 1950 && mixto.paquete.estado === 'no_aplica' && mixto.paquete.motivo === 'tarifa_individual' && !mixto.estimacion, mixto.paquete);
+  revisa('Tanner 2 días + Baby: no es "completo", tarifa individual', z([T2, BB3], '', false).mensualidadRegular === 1550 && z([T4, BB2], '', false).mensualidadRegular === 1650);
+  revisa('dos Baby de 2 días: tarifa individual ($1,100)', z([BB2, BB2], '', false).mensualidadRegular === 1100);
+  revisa('tres hermanos: sin paquete, tarifa individual', z([T4, T4, BB3], '', false).mensualidadRegular === 2900 && !z([T4, T4, BB3], '', false).estimacion);
+  const p19 = z([T4, T4], '2027-01-19');
+  revisa('Hermanos Tanner 4 días, ingreso el 19: $950 + $1,600', p19.proporcionalIndividual + p19.ajusteFamiliar === 950 && p19.primerPago === 2550, p19);
+  const txt = textoCotizacion(z([T2, T4], '2027-01-04'), T27);
+  revisa('el texto dice "2 hermanos" y que es tarifa individual', /Inscripción \(2 hermanos\): \$1,600/.test(txt) && /tarifa individual/.test(txt), txt);
+  revisa('las reglas públicas no traen precios con beca', T27.reglas.length === 2 && !T27.reglas.some(r => /beca/i.test(r)));
+  // Lo que manda la base (v2_public_costos, fuente "tarifario") se respeta pieza por pieza.
+  const base = { fuente: 'tarifario', nombre: 'Tarifario 2027', vigenteDesde: '2027-01-01', inscripcion: { individual: 1000, hermanos: 1600 }, reglas: ['Una regla'],
+    categorias: T27.categorias, paquetes: { confirmado: true, porDias: true, lista: [...T27.paquetes.lista,
+      { clave: 'roto', nombre: 'Con días que no existen', cantidades: { tanner: 2 }, miembros: [{ categoria: 'tanner', dias: 3 }, { categoria: 'tanner', dias: 3 }], mensualidad: 1 }] } };
+  const a = aplicaPrecios(T, base);
+  revisa('de la base: nombre, vigencia, inscripción, reglas y paquetes por días', a.nombre === 'Tarifario 2027' && a.vigenteDesde === '2027-01-01' && a.inscripcion.hermanos === 1600 && a.reglas.join() === 'Una regla' && a.paquetes.porDias && a.categorias[0].lema);
+  revisa('un paquete con días que no existen se descarta', a.paquetes.lista.length === 4 && !a.paquetes.lista.some(x => x.clave === 'roto'));
+  const legado = aplicaPrecios(T27, { categorias: T.categorias, paquetes: T.paquetes });
+  revisa('un club sin tarifario no hereda inscripción de hermanos ni paquetes por días', legado.inscripcion === null && legado.paquetes.porDias === false && legado.reglas.length === 0 && legado.nombre === '');
+}
+
 /* Recargo por pago tardío (cartel: después del día 5, $100) */
 {
   revisa('1 hijo: $800 + $100 = $900 si paga después del día 5', q([TAN], '2026-10-01', false).recargo === 100 && q([TAN], '2026-10-01', false).mensualidadConRecargo === 900);
@@ -134,7 +185,7 @@ for (const f of ['costos/app.js', 'costos/calculo.js']) {
   const sueltos = [...src.matchAll(/(?<![\w.])(400|550|800|1000|1200|1500|2000)(?![\w.])/g)].map(m => m[1]);
   revisa(`${f} no escribe precios a mano`, sueltos.length === 0, sueltos);
 }
-revisa('cada categoría y paquete sale de la configuración', T.categorias.map(c => c.clave).join() === 'tanner,baby' && T.paquetes.lista.length === 7 && T.paquetes.confirmado === true && T.incluyeInscripcion === '');
+revisa('cada categoría y paquete sale de la configuración', T27.categorias.map(c => c.clave).join() === 'tanner,baby' && T27.paquetes.lista.length === 4 && T27.paquetes.confirmado === true && T27.paquetes.porDias === true && T27.incluyeInscripcion === '');
 revisa('precio por clase: mensualidad ÷ 4 semanas ÷ días', porClase({ dias: 1, mensualidad: 400 }) === 100 && porClase({ dias: 2, mensualidad: 550 }) === 69 && porClase({ dias: 3, mensualidad: 800 }) === 67);
 revisa('el nombre de la opción', nombreOpcion({ dias: 1 }) === '1 día por semana' && nombreOpcion({ dias: 3 }) === '3 días por semana');
 

@@ -83,7 +83,20 @@ const PASOS = { percent: 17, ready: 1, total: 6, checks: [
   const fondo = await p.$eval('.onboarding-hero', e => getComputedStyle(e).backgroundImage + ' ' + getComputedStyle(e).backgroundColor);
   revisa('[encabezado] tiene fondo oscuro (el texto es blanco)', /gradient/.test(fondo), fondo);
   revisa('[sin desborde] los pasos caben a 390px', !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
+  revisa('[encabezado] dice cuántos pasos son de verdad (no "Seis")', /^6 pasos/.test(await p.textContent('#heroPasos')), await p.textContent('#heroPasos'));
   if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA, fullPage: true });
+  await p.close();
+}
+
+{ // h141: un paso sin liga, o con liga a esta misma pantalla, no es botón
+  const sinLiga = { ...PASOS, total: 7, checks: [...PASOS.checks,
+    { code: 'cutover', label: 'Despedir el sistema anterior', status: 'warning', detail: 'Lo cerramos contigo.', href: null, cta: null },
+    { code: 'viejo', label: 'Liga a sí mismo', status: 'warning', detail: 'Antes era un ciclo.', href: '/admin/onboarding/', cta: 'Revisar' }] };
+  const p = await abre('/v2/admin/onboarding/', { pasos: sinLiga });
+  await p.waitForSelector('#checkList .onboarding-check', { timeout: 5000 });
+  const ult = await p.$$eval('#checkList .onboarding-check', as => as.slice(-2).map(a => ({ tag: a.tagName, href: a.getAttribute('href'), cta: a.querySelector('.check-cta').textContent })));
+  revisa('[pasos] sin liga o hacia aquí mismo: no es liga ni tiene botón', ult.every(x => x.tag === 'DIV' && !x.href && !x.cta), JSON.stringify(ult));
+  revisa('[pasos] los demás siguen siendo ligas', (await p.$$eval('#checkList a.onboarding-check', as => as.length)) === 6);
   await p.close();
 }
 
@@ -104,6 +117,13 @@ const PASOS = { percent: 17, ready: 1, total: 6, checks: [
   revisa('[cobro] una buena se guarda con banco, titular y métodos', g.length === 1 && g[0].prm.info.clabe === '167210000079567650' && g[0].prm.info.bank === 'Banregio'
     && g[0].prm.info.holder === 'Halcones AC' && JSON.stringify(g[0].prm.info.methods) === '["Transferencia","Efectivo"]', JSON.stringify(g));
   revisa('[cobro] y lo vuelve a mostrar', (await p.inputValue('#payClabe')) === '167210000079567650');
+  // h141: una parte a la vez. #cobro abre sólo Cobro; la pestaña Registro cambia.
+  const vis = await p.evaluate(() => [...document.querySelectorAll('[data-seccion]')].filter(e => !e.hidden).map(e => e.id || e.dataset.seccion));
+  revisa('[partes] #cobro enseña sólo la parte de cobro', JSON.stringify(vis) === '["cobro"]', JSON.stringify(vis));
+  revisa('[partes] la pestaña Cobro queda marcada', (await p.textContent('#orgTabs [aria-current="page"]')) === 'Cobro');
+  await p.click('#orgTabs [data-tab="indicaciones"]');
+  await p.waitForFunction(() => !document.getElementById('indicaciones').hidden && document.getElementById('cobro').hidden, null, { timeout: 3000 }).catch(() => {});
+  revisa('[partes] tocar Registro cambia a las indicaciones', await p.isVisible('#notesInput') && !(await p.isVisible('#payForm')));
   revisa('[indicaciones] carga las del club, una por renglón', (await p.inputValue('#notesInput')) === 'Uniforme: playera negra, short negro y medias blancas.\nCalzado: multitacos, no tachones.');
   await p.fill('#notesInput', '1\n2\n3\n4\n5\n6\n7'); await p.click('#saveNotes');
   revisa('[indicaciones] más de 6 no llegan al servidor', /hasta 6/.test(await p.textContent('#notesMessage')) && (await llamadas(p, 'v2_update_registration_notes')).length === 0);

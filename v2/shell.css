@@ -289,6 +289,9 @@ body.tos-body,body:has(>.tos-layout){margin:0}
 .tos-nav-item.tos-nav-sub.active:before{display:none}
 .tos-seccion{display:flex;gap:4px;width:max-content;max-width:min(100%,calc(100vw - 32px));min-width:0;margin:0 0 14px;padding:4px;border-radius:14px;background:var(--tos-fondo-2);overflow-x:auto;scrollbar-width:none}
 .tos-seccion::-webkit-scrollbar{display:none}
+.tos-seccion[data-mas="derecha"]{-webkit-mask-image:linear-gradient(90deg,black calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,black calc(100% - 40px),transparent)}
+.tos-seccion[data-mas="izquierda"]{-webkit-mask-image:linear-gradient(90deg,transparent,black 40px);mask-image:linear-gradient(90deg,transparent,black 40px)}
+.tos-seccion[data-mas="ambos"]{-webkit-mask-image:linear-gradient(90deg,transparent,black 40px,black calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,transparent,black 40px,black calc(100% - 40px),transparent)}
 .tos-seccion a{flex:0 0 auto;display:inline-flex;align-items:center;min-height:36px;padding:0 15px;border-radius:10px;font-size:14px;font-weight:700;color:var(--tos-texto-medio);text-decoration:none;white-space:nowrap}
 .tos-seccion a:hover{color:var(--tos-noche)}
 .tos-seccion a[aria-current="page"]{background:#fff;color:var(--tos-noche);box-shadow:0 1px 3px rgba(7,25,30,.12)}

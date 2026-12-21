@@ -130,9 +130,9 @@ export const navItems=[
   {code:'invitaciones',label:'Familias en el portal',href:'/invitaciones/',group:'admin',icon:'users',lee:['usuarios'],dentroDe:'admin'},
   {code:'admin',label:'Administración',href:'/admin/',group:'admin',icon:'settings'},
   // Cambios (22/10/2026): la bitácora de correcciones que revisa Presidencia.
-  {code:'cambios',label:'Cambios',href:'/cambios/',group:'admin',icon:'list',lee:['admin'],dentroDe:'admin',soloDueno:true},
+  {code:'cambios',label:'Cambios',href:'/cambios/',group:'admin',icon:'list',lee:['admin'],dentroDe:'admin',soloDueno:true,cuarto:true},
   // QA y Cambios (11/11/2026): herramientas internas, sólo Presidencia.
-  {code:'qa',label:'QA',href:'/qa/',group:'admin',icon:'bug',dentroDe:'admin',soloDueno:true}
+  {code:'qa',label:'QA',href:'/qa/',group:'admin',icon:'bug',dentroDe:'admin',soloDueno:true,cuarto:true}
 ];
 const groupLabels={main:'',club:'Club',finance:'Finanzas',marketing:'Marketing',ops:'Operación',admin:'Administración'};
 
@@ -473,12 +473,20 @@ function renderNavigation(nav,navigation,active,role){
 // La Tienda trae las suyas (con Nuevo pedido), así que ahí no se ponen.
 function pintaPestanasSeccion(navigation,active){
   document.getElementById('tosSeccion')?.remove();
-  const miembros=seccionVisible(navigation,active);
-  if(!miembros.length||document.querySelector('.tienda-tabs'))return;
+  // h141: Cambios y QA viven en el Cuarto de máquinas de la Oficina, no en las
+  // pestañas de Administración (salen sólo cuando estás en ellas).
+  const miembros=seccionVisible(navigation,active).filter(it=>!it.cuarto||itemActive(it,active));
+  if(miembros.length<2||document.querySelector('.tienda-tabs'))return;
   const destino=document.querySelector('.tos-main>.tos-content')||document.querySelector('main.tos-content')||document.querySelector('main .app-wrap');if(!destino)return;
   const nav=document.createElement('nav');nav.id='tosSeccion';nav.className='tos-seccion';nav.setAttribute('aria-label',miembros[0].label);
   nav.innerHTML=miembros.map(it=>`<a href="${destinoAcademias(navigation,it)}"${itemActive(it,active)?' aria-current="page"':''}>${it.code==='inicio'?'Resumen':escBell(it.label)}</a>`).join('');
   destino.prepend(nav);
+  // h141: en celular las pestañas se cortaban ("Familias en el por…") sin
+  // pista de que había más. Desvanecido del lado que sigue y la activa a la vista.
+  const orilla=()=>{const resto=nav.scrollWidth-nav.clientWidth-nav.scrollLeft;nav.dataset.mas=resto>2?(nav.scrollLeft>2?'ambos':'derecha'):(nav.scrollLeft>2?'izquierda':'');};
+  nav.addEventListener('scroll',orilla,{passive:true});window.addEventListener('resize',orilla,{passive:true});
+  const actual=nav.querySelector('[aria-current="page"]');if(actual&&nav.scrollWidth>nav.clientWidth)nav.scrollLeft=Math.max(0,actual.offsetLeft-nav.clientWidth/2+actual.offsetWidth/2);
+  orilla();
 }
 function wireMobileNav(){if(document.documentElement.dataset.tosMobileNavWired==='1')return;document.documentElement.dataset.tosMobileNavWired='1';$('shellMenuToggle')?.addEventListener('click',()=>document.body.classList.toggle('tos-nav-open'));$('shellNavBackdrop')?.addEventListener('click',()=>document.body.classList.remove('tos-nav-open'));}
 function wireRouteMemory(){if(document.documentElement.dataset.tosRouteMemoryWired==='1')return;document.documentElement.dataset.tosRouteMemoryWired='1';document.addEventListener('click',event=>{const link=event.target.closest?.('a[href]');if(!link||event.defaultPrevented||link.target==='_blank')return;try{const target=new URL(link.href,location.origin),here=new URL(location.href);if(target.origin!==location.origin||target.pathname===here.pathname&&target.search===here.search)return;sessionStorage.setItem(`tos:return:${target.pathname}`,here.pathname+here.search+here.hash);}catch{}},{capture:true});}
@@ -730,7 +738,9 @@ const ACCIONES_POR_ROL={
   Scouting:['registrar','scouting','captacion','cotizar']
 };
 // Estacionamiento ya tiene botón (19/10/2026): Nuevo gafete y Pendientes.
-const RUTAS_SIN_BOTON=['/taquilla','/captura','/v2/captura','/v2/taquilla'];
+// Administración (h141, 21/12/2026): ahí no hay nada que crear rápido y el
+// botón tapaba las flechas de los ajustes y el "Ver" de Primeros pasos.
+const RUTAS_SIN_BOTON=['/taquilla','/captura','/v2/captura','/v2/taquilla','/admin','/v2/admin'];
 export function accionesRapidas(ctx,navigation){
   const rol=ctx?.is_owner?'Presidencia':ctx?.role;
   // El registro es página pública: su liga lleva el club de quien la abre.

@@ -7,8 +7,9 @@
    Tres pestañas:
      · Porteros: todos (por posición, por paquete o inscritos con Alexis),
        con su paquete y su saldo. Los que no están en la academia, aparte.
-     · Precios: los 6 paquetes con su precio de hoy y el que viene. Un precio
-       de enero se captura hoy y el cobro de enero lo toma solo.
+     · Precios: el tarifario del club (h142, una sola fuente): los paquetes
+       con su precio de hoy, el que viene y el mínimo con beca; los paquetes
+       de hermanos, la inscripción y las reglas. /costos sale de aquí.
      · Asignar (Presidencia): ponerle paquete a todos de una vez. Los que
        quedan igual van juntos; los que cambiarían de monto se eligen uno por
        uno. Nada se aplica sin tocar "Aplicar". */
@@ -62,18 +63,38 @@ function vistaPorteros(){
     ${grupo(`Porteros sin academia · ${sin.length}`,sin.map(filSin),sin.length?'Son porteros por posición, pero no entrenan con Alexis. Ofréceles <b>Porteros 4 días</b>: mismo precio que el club.':'')}`;
 }
 
-/* ---------- Precios ---------- */
+/* ---------- Precios: el tarifario del club (h142) ----------
+   Una sola fuente: lo que se edita aquí es lo que cobra el club y lo que ven
+   las familias en /costos (sin los precios con beca). */
+const nombreDe=code=>(catalogo?.packages||[]).find(k=>k.code===code)?.name||code;
+const llevaFamilia=f=>{const c=new Map();(f.members||[]).forEach(m=>c.set(m,(c.get(m)||0)+1));return [...c].map(([m,n])=>`${n>1?`${n} × `:''}${nombreDe(m)}`).join(' + ');};
+function vistaTarifario(t){
+  if(!t)return '';
+  const ins=t.enrollment||{},fam=t.families||[],reglas=t.rules||[],ed=!!catalogo.canEdit;
+  const cab=`<div class="pq-tarifario"><div><b>${esc(t.name||'Tarifario')}</b><span>Desde ${esc(MES(t.month))} · es lo que cobra el club y lo que ven las familias</span></div><a href="/costos/" target="_blank" rel="noopener">Ver como familia</a></div>`;
+  const familias=grupo(`Paquetes de hermanos · ${fam.length}`,fam.map(f=>fila({ico:'users',tono:'morado',titulo:f.name,
+    sub:[llevaFamilia(f),f.individual!=null?`Sin paquete: ${pesos(f.individual)}`:''].filter(Boolean).join(' · '),
+    valor:`${esc(pesos(f.fee))}/mes`,attrs:ed?`data-familia="${esc(f.code)}"`:'',accion:ed})),'Aplican para hermanos del mismo núcleo familiar. Otra combinación paga tarifa individual.');
+  const inscripcion=grupo('Inscripción',[
+    fila({ico:'userPlus',tono:'verde',titulo:'Individual',valor:ins.individual!=null?esc(pesos(ins.individual)):'<span class="pq-sin">Sin precio</span>',attrs:ed?'data-inscripcion="1"':'',accion:ed}),
+    fila({ico:'users',tono:'verde',titulo:'Dos hermanos',valor:ins.hermanos!=null?esc(pesos(ins.hermanos)):'<span class="pq-sin">Sin precio</span>',attrs:ed?'data-inscripcion="1"':'',accion:ed})]);
+  const rg=grupo('Reglas',reglas.map(r=>fila({ico:r.publica?'book':'shield',tono:r.publica?'gris':'azul',titulo:r.texto,sub:r.publica?'La ven las familias':'Uso interno',accion:false})));
+  return {cab,familias,inscripcion,rg};
+}
 function vistaPrecios(){
   if(!catalogo)return '<div class="tos-empty">Cargando precios…</div>';
   const ks=catalogo.packages||[];
   if(!ks.length)return '<div class="tos-empty">Este club todavía no tiene paquetes.</div>';
+  const tf=vistaTarifario(catalogo.tariff);
   const out=['tanner','baby','porteros'].map(a=>grupo(AUD[a],ks.filter(k=>k.audience===a).map(k=>{
     const prox=(k.upcoming||[])[0];
-    const sub=[detalle(k),`${k.players} Tanner${k.players===1?'':'s'}`,prox?`Desde ${MES(prox.from)}: ${pesos(prox.fee)}`:''].filter(Boolean).join(' · ');
+    const beca=k.tariffScholarshipMin??k.scholarshipMin;
+    const sub=[detalle(k),`${k.players} Tanner${k.players===1?'':'s'}`,prox?`Desde ${MES(prox.from)}: ${pesos(prox.fee)}`:'',beca!=null?`Con beca, mínimo ${pesos(beca)}`:'',k.public===false?'No sale en /costos':''].filter(Boolean).join(' · ');
     return fila({ico:a==='porteros'?'shield':a==='baby'?'star':'users',tono:a==='porteros'?'azul':a==='baby'?'naranja':'verde',titulo:k.name,sub,
       valor:k.price==null?'<span class="pq-sin">Sin precio</span>':`${esc(pesos(k.price))}/mes`,attrs:catalogo.canEdit?`data-precio="${esc(k.code)}"`:'',accion:!!catalogo.canEdit});
   }))).join('');
-  return out+`<p class="tan-grupo-pie pq-nota">${catalogo.canEdit?'Toca un paquete para ponerle precio nuevo desde el mes que tú digas. ':''}El precio nuevo cuenta desde el cobro de ese mes; lo ya cobrado no cambia. Las becas se descuentan solas del precio.</p>`;
+  return (tf?tf.cab:'')+out+`<p class="tan-grupo-pie pq-nota">${catalogo.canEdit?'Toca un paquete para ponerle precio nuevo desde el mes que tú digas. ':''}El precio nuevo cuenta desde el cobro de ese mes; lo ya cobrado no cambia. Las becas se descuentan solas del precio y nunca salen en /costos.</p>`
+    +(tf?tf.familias+tf.inscripcion+tf.rg:'');
 }
 
 /* ---------- Asignar ---------- */
@@ -162,7 +183,8 @@ function pintaHoja(){
       <div class="pres-cuota"><span>Hoy cuesta</span><b>${k.price==null?'Sin precio':esc(pesos(k.price))}</b></div>
       <div class="pres-row"><label>Precio nuevo<input id="pqPrecio" type="number" inputmode="decimal" min="0" step="1" value="${esc(hoja.precio??'')}" placeholder="$ al mes"></label>
       <label>Desde<select id="pqDesde">${ms.map(m=>`<option value="${m}"${m===hoja.desde?' selected':''}>${esc(MES(m))}</option>`).join('')}</select></label></div>
-      <p class="pres-nota">Lo toman solos los ${k.players} Tanner${k.players===1?'':'s'} de este paquete desde el cobro de ese mes, menos sus becas. Lo ya cobrado no cambia.</p>
+      <label>Precio con beca (mínimo)<input id="pqBeca" type="number" inputmode="decimal" min="0" step="1" value="${esc(hoja.beca??(k.tariffScholarshipMin??k.scholarshipMin??''))}" placeholder="$ lo mínimo con beca"></label>
+      <p class="pres-nota">Lo toman solos los ${k.players} Tanner${k.players===1?'':'s'} de este paquete desde el cobro de ese mes, menos sus becas. Lo ya cobrado no cambia. El precio con beca es de uso interno: no sale en /costos.</p>
       <label>Nota (opcional)<input id="pqNota" type="text" maxlength="200" placeholder="Ej. Precios 2027" value="${esc(hoja.nota||'')}"></label>
       ${hoja.error?`<div class="pres-error" role="alert">${esc(hoja.error)}</div>`:''}
       <button type="submit" class="pres-primary"${hoja.enviando?' disabled':''}>${hoja.enviando?'Un momento…':'Guardar precio'}</button></form>`;
@@ -171,12 +193,13 @@ function pintaHoja(){
 }
 async function guardaPrecio(ev){
   ev.preventDefault();if(!hoja||hoja.enviando)return;
-  hoja.precio=$('pqPrecio').value;hoja.desde=$('pqDesde').value;hoja.nota=$('pqNota').value;hoja.error='';
-  const v=Number(hoja.precio);
+  hoja.precio=$('pqPrecio').value;hoja.desde=$('pqDesde').value;hoja.nota=$('pqNota').value;hoja.beca=$('pqBeca').value;hoja.error='';
+  const v=Number(hoja.precio),b=String(hoja.beca).trim()===''?null:Number(hoja.beca);
   if(String(hoja.precio).trim()===''||!(v>=0)){hoja.error='Escribe el precio (puede ser 0).';pintaHoja();return;}
+  if(b!=null&&!(b>=0&&b<=v)){hoja.error='El precio con beca va de $0 al precio público.';pintaHoja();return;}
   hoja.enviando=true;pintaHoja();
   try{
-    catalogo=await rpc('v2_set_package_price',{organization_id:org,package_code:hoja.code,monthly_fee:v,effective_from:hoja.desde,note:hoja.nota||null});
+    catalogo=await rpc('v2_set_package_price',{organization_id:org,package_code:hoja.code,monthly_fee:v,effective_from:hoja.desde,note:hoja.nota||null,scholarship_min_fee:b});
     const t=`${(catalogo.packages||[]).find(x=>x.code===hoja.code)?.name||'Paquete'}: ${pesos(v)} desde ${MES(hoja.desde)}.`;
     cerrar();propuesta=null;pinta();avisar(t);
   }catch(x){hoja.enviando=false;hoja.error=String(x?.message||'No se pudo guardar.').replace(/^.*?:\s*/,'');pintaHoja();}
@@ -185,7 +208,50 @@ document.addEventListener('click',e=>{
   const b=e.target.closest?.('[data-precio]');if(!b||!catalogo?.canEdit)return;
   asegurarHoja();hoja={code:b.dataset.precio,enviando:false,error:''};pintaHoja();
   $('presSheet').classList.remove('hidden');$('presBackdrop').classList.remove('hidden');document.body.style.overflow='hidden';
-  setTimeout(()=>$('pqPrecio')?.focus(),60);
+  setTimeout(()=>{if(!$('presBody').contains(document.activeElement))$('pqPrecio')?.focus();},60);
+});
+/* ---------- Hojas del tarifario: hermanos e inscripción ---------- */
+function abreHoja(h){asegurarHoja();hoja=h;pintaHojaTarifa();$('presSheet').classList.remove('hidden');$('presBackdrop').classList.remove('hidden');document.body.style.overflow='hidden';setTimeout(()=>{const body=$('presBody');if(!body.contains(document.activeElement))body.querySelector('input')?.focus();},60);}
+function pintaHojaTarifa(){
+  const t=catalogo.tariff||{},f=hoja.tipo==='familia'?(t.families||[]).find(x=>x.code===hoja.code):null,ins=t.enrollment||{};
+  const titulo=f?f.name:'Inscripción',sub=f?llevaFamilia(f):'Lo que paga una familia al inscribir';
+  const campos=f?`<div class="pres-cuota"><span>Sin paquete pagarían</span><b>${f.individual!=null?esc(pesos(f.individual)):'—'}</b></div>
+      <label>Nombre<input id="pqfNombre" type="text" maxlength="80" value="${esc(hoja.nombre??f.name)}"></label>
+      <label>Precio del paquete al mes<input id="pqfPrecio" type="number" inputmode="decimal" min="0" step="1" value="${esc(hoja.precio??f.fee)}"></label>`
+    :`<div class="pres-row"><label>Individual<input id="pqiInd" type="number" inputmode="decimal" min="0" step="1" value="${esc(hoja.ind??ins.individual??'')}"></label>
+      <label>Dos hermanos<input id="pqiHer" type="number" inputmode="decimal" min="0" step="1" value="${esc(hoja.her??ins.hermanos??'')}"></label></div>`;
+  $('presBody').innerHTML=`<header class="pres-head"><div><h2 id="presTitle">${esc(titulo)}</h2><p>${esc(sub)}</p></div><button type="button" class="pres-close" data-cerrar aria-label="Cerrar">×</button></header>
+    <form id="pqtForm" class="pres-form">${campos}
+      <p class="pres-nota">Sale así en /costos desde que guardas. No cambia ningún cobro ya hecho.</p>
+      ${hoja.error?`<div class="pres-error" role="alert">${esc(hoja.error)}</div>`:''}
+      <button type="submit" class="pres-primary"${hoja.enviando?' disabled':''}>${hoja.enviando?'Un momento…':'Guardar'}</button></form>`;
+  $('presBody').querySelector('[data-cerrar]').addEventListener('click',()=>{if(!hoja?.enviando)cerrar();});
+  $('pqtForm').addEventListener('submit',guardaTarifa);
+}
+async function guardaTarifa(ev){
+  ev.preventDefault();if(!hoja||hoja.enviando)return;hoja.error='';
+  const t=catalogo.tariff||{},num=v=>String(v??'').trim()===''?null:Number(v);let cambio,aviso;
+  if(hoja.tipo==='familia'){
+    hoja.nombre=$('pqfNombre').value;hoja.precio=$('pqfPrecio').value;const v=num(hoja.precio);
+    if(!String(hoja.nombre).trim()){hoja.error='Ponle nombre al paquete.';pintaHojaTarifa();return;}
+    if(v==null||!(v>=0)||!Number.isInteger(v)){hoja.error='El precio va en pesos enteros.';pintaHojaTarifa();return;}
+    cambio={familias:(t.families||[]).map(f=>({code:f.code,name:f.code===hoja.code?hoja.nombre.trim():f.name,members:f.members,fee:f.code===hoja.code?v:Number(f.fee)}))};
+    aviso=`${hoja.nombre.trim()}: ${pesos(v)} al mes.`;
+  }else{
+    hoja.ind=$('pqiInd').value;hoja.her=$('pqiHer').value;const i=num(hoja.ind),h=num(hoja.her);
+    if(i==null||!(i>=0)||!Number.isInteger(i)){hoja.error='Escribe la inscripción individual en pesos enteros.';pintaHojaTarifa();return;}
+    if(h!=null&&(!(h>=0)||!Number.isInteger(h))){hoja.error='La de dos hermanos va en pesos enteros.';pintaHojaTarifa();return;}
+    cambio={inscripcion:{individual:i,hermanos:h}};aviso=`Inscripción: ${pesos(i)}${h!=null?` · dos hermanos ${pesos(h)}`:''}.`;
+  }
+  hoja.enviando=true;pintaHojaTarifa();
+  try{catalogo=await rpc('v2_save_tariff',{organization_id:org,tariff:cambio});cerrar();pinta();avisar(aviso);}
+  catch(x){hoja.enviando=false;hoja.error=String(x?.message||'No se pudo guardar.').replace(/^.*?:\s*/,'');pintaHojaTarifa();}
+}
+document.addEventListener('click',e=>{
+  if(!catalogo?.canEdit)return;
+  const f=e.target.closest?.('[data-familia]'),i=e.target.closest?.('[data-inscripcion]');
+  if(f)abreHoja({tipo:'familia',code:f.dataset.familia,enviando:false,error:''});
+  else if(i)abreHoja({tipo:'inscripcion',enviando:false,error:''});
 });
 function avisar(t){
   let el=$('presToast');

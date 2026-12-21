@@ -28,3 +28,9 @@ body[data-hub="paquetes"] .tos-content{padding-bottom:calc(env(safe-area-inset-b
 .pq-inscribe{flex:0 0 auto;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:#2c3f86;color:#fff;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
 .pq-inscribe:disabled{opacity:.6}
 .pq-academia{margin:4px 0 10px;font-size:13px;font-weight:700;color:#2c3f86}
+
+/* Tarifario del club (h142): la fuente única de precios */
+.pq-tarifario{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 4px;padding:14px 16px;border-radius:16px;background:var(--tos-noche);color:white}
+.pq-tarifario b{display:block;font-size:17px;letter-spacing:-.01em}
+.pq-tarifario span{display:block;margin-top:2px;font-size:12.5px;color:var(--tos-oro-claro)}
+.pq-tarifario a{flex:0 0 auto;min-height:40px;display:inline-flex;align-items:center;padding:0 14px;border-radius:12px;background:var(--tos-oro);color:var(--tos-noche);font-size:13px;font-weight:800;text-decoration:none}

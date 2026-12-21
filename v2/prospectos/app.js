@@ -657,7 +657,7 @@ function currentLossReasonValue(){
   if(sel.value==='custom')return custom.value.trim()||null;
   return sel.value||null;
 }
-function prepareConversion(p){const section=$('conversionSection');const allowed=ctx.canPlayersWrite&&ctx.canProspectsWrite&&p.status!=='converted';section.classList.toggle('hidden',!allowed);msg('convertMessage');if(!allowed)return;renderConvertCategories();const match=categories.find(c=>String(c.name||'').toLocaleLowerCase('es-MX')===String(p.category_interest||'').toLocaleLowerCase('es-MX'));$('convertCategory').value=match?.id||'';$('convertFee').value='';$('convertDate').value=todayLocal();$('convertJersey').value='';numAuto='';$('convertPosition').value=p.registration_type==='goalkeeper'?'Portero':'';pintaSugeridosNumero();}
+function prepareConversion(p){const section=$('conversionSection');const allowed=ctx.canPlayersWrite&&ctx.canProspectsWrite&&p.status!=='converted';section.classList.toggle('hidden',!allowed);msg('convertMessage');if(!allowed)return;renderConvertCategories();const match=categories.find(c=>String(c.name||'').toLocaleLowerCase('es-MX')===String(p.category_interest||'').toLocaleLowerCase('es-MX'));$('convertCategory').value=match?.id||'';$('convertFee').value='';$('convertDate').value=todayLocal();$('convertJersey').value='';numAuto='';$('convertPosition').value=p.registration_type==='goalkeeper'?'Portero':'';pintaSugeridosNumero();paqElegido=p.registration_type==='goalkeeper'?'porteros':'';$('convertBeca').checked=false;$('convertBecaFee').value='';$('convertBecaReason').value='';preparaPaquetes();}
 /* Número al fichar (08/10/2026): debajo del campo salen los libres de la
    categoría elegida, a un toque; "Elegir" abre la cancha completa. Antes era
    un campo de texto y había que ir a Jugadores a ver cuáles estaban libres. */
@@ -784,7 +784,65 @@ async function saveFollowup(){
   const btn=$('saveFollowup');btn.disabled=true;
   try{const id=current.id;await rpc('v2_update_prospect_followup',{organization_id:ctx.organization_id,prospect_id:id,status,next_action_at:$('nextAction').value?new Date($('nextAction').value).toISOString():null,notes:$('prospectNotes').value.trim()||null,loss_reason:status==='not_continuing'?lossReason:null});msg('followupMessage','Seguimiento guardado.','success');await loadProspects();current=prospects.find(p=>p.id===id)||current;if(current){renderDrawerActions(current);renderProspectDetails(current);}}catch(e){msg('followupMessage',friendly(e));}finally{btn.disabled=!ctx.canProspectsWrite;}
 }
-async function convertProspect(){if(!current||!ctx.canPlayersWrite||!ctx.canProspectsWrite)return;msg('convertMessage');const btn=$('convertProspect');const feeRaw=$('convertFee').value;const fee=feeRaw===''?null:Number(feeRaw);if(fee!==null&&(!Number.isFinite(fee)||fee<0)){msg('convertMessage','La cuota debe ser 0 o mayor.');return;}if(!(await window.tosConfirm({kicker:'FICHAJES',title:'Fichar como Tanner',message:`Vas a convertir a ${nameOf(current)} en Tanner. Se conservan su foto, tutor, campaña y consentimientos.`,confirmText:'Sí, convertir',cancelText:'Cancelar'})))return;btn.disabled=true;btn.textContent='Convirtiendo…';try{const id=await rpc('v2_convert_prospect_to_player',{organization_id:ctx.organization_id,prospect_id:current.id,category_id:$('convertCategory').value||null,monthly_fee:fee,joined_at:$('convertDate').value||todayLocal(),jersey_number:$('convertJersey').value.trim()||null,player_position:$('convertPosition').value.trim()||null});msg('convertMessage',`Tanner creado correctamente · ${String(id).slice(0,8)}…`,'success');await loadProspects();const updated=prospects.find(p=>p.id===current.id);if(updated){current=updated;$('prospectStatus').value=updated.status;prepareConversion(updated);renderDrawerActions(updated);}}catch(e){msg('convertMessage',friendly(e));}finally{btn.disabled=false;btn.textContent='Fichar como Tanner';}}
+/* Fichaje con paquete (h143, 21/12/2026). Presidencia: "fichaje con paquete".
+   Con el Tarifario 2027 como fuente única, un Tanner nace con su paquete
+   (categoría + días) y la cuota sale del tarifario: ya no se escribe a mano
+   ni queda "por configurar". La beca la autoriza Presidencia y nunca baja del
+   mínimo del tarifario. Clubes sin paquetes siguen con la cuota escrita. */
+let fichaje=null,paqElegido='';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pesosMx=v=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',maximumFractionDigits:0}).format(Number(v)||0);
+async function preparaPaquetes(){
+  if(fichaje===null){try{fichaje=await rpc('v2_fichaje_paquetes',{organization_id:ctx.organization_id,joined_at:$('convertDate').value||todayLocal()});}catch(_){fichaje={packages:[]};}}
+  pintaPaquetes();
+}
+function paquetesDeCategoria(){
+  const cat=(fichaje?.categories||[]).find(c=>c.id===$('convertCategory').value);
+  if(!cat)return [];
+  return (fichaje.packages||[]).filter(k=>k.audience===cat.group||k.audience==='porteros');
+}
+function pintaPaquetes(){
+  const con=!!fichaje?.packages?.length;
+  $('convertPaqBox').classList.toggle('hidden',!con);$('convertFeeLabel').classList.toggle('hidden',con);
+  $('convertHint').textContent=con?'Conserva foto, tutor, campaña y consentimientos. Su cuota sale del tarifario según el paquete que elijas.':'Conserva foto, tutor, campaña y consentimientos. Si dejas la cuota vacía, el Tanner quedará marcado para configuración antes de cobrar.';
+  if(!con)return;
+  const ops=paquetesDeCategoria();
+  // "porteros" = viene de registro de portero: se elige el primer paquete de porteros.
+  if(paqElegido==='porteros')paqElegido=ops.find(k=>k.audience==='porteros')?.code||'';
+  if(!ops.some(k=>k.code===paqElegido))paqElegido='';
+  $('convertPaqs').innerHTML=ops.length?ops.map(k=>`<button type="button" role="radio" class="conv-paq-op" aria-checked="${k.code===paqElegido}" data-paq="${esc(k.code)}"><b>${esc(k.name)}</b><span>${k.price==null?'Sin precio':`${pesosMx(k.price)} al mes`}</span></button>`).join('')
+    :'<p class="muted tiny">Elige primero la categoría.</p>';
+  const k=ops.find(x=>x.code===paqElegido);
+  $('convertPaqTxt').textContent=k?`Cuota: ${pesosMx(k.price)} al mes${k.scholarshipMin!=null?` · con beca, mínimo ${pesosMx(k.scholarshipMin)}`:''}. El primer mes se cobra proporcional.`:'';
+  $('convertBecaSwitch').classList.toggle('hidden',!(fichaje.canScholarship&&k));
+  $('convertBecaBox').classList.toggle('hidden',!(fichaje.canScholarship&&k&&$('convertBeca').checked));
+  if(k)$('convertBecaFee').placeholder=k.scholarshipMin!=null?`Mínimo ${k.scholarshipMin}`:'Cuota con beca';
+}
+async function convertProspect(){
+  if(fichaje?.packages?.length)return convertConPaquete();if(!current||!ctx.canPlayersWrite||!ctx.canProspectsWrite)return;msg('convertMessage');const btn=$('convertProspect');const feeRaw=$('convertFee').value;const fee=feeRaw===''?null:Number(feeRaw);if(fee!==null&&(!Number.isFinite(fee)||fee<0)){msg('convertMessage','La cuota debe ser 0 o mayor.');return;}if(!(await window.tosConfirm({kicker:'FICHAJES',title:'Fichar como Tanner',message:`Vas a convertir a ${nameOf(current)} en Tanner. Se conservan su foto, tutor, campaña y consentimientos.`,confirmText:'Sí, convertir',cancelText:'Cancelar'})))return;btn.disabled=true;btn.textContent='Convirtiendo…';try{const id=await rpc('v2_convert_prospect_to_player',{organization_id:ctx.organization_id,prospect_id:current.id,category_id:$('convertCategory').value||null,monthly_fee:fee,joined_at:$('convertDate').value||todayLocal(),jersey_number:$('convertJersey').value.trim()||null,player_position:$('convertPosition').value.trim()||null});msg('convertMessage',`Tanner creado correctamente · ${String(id).slice(0,8)}…`,'success');await loadProspects();const updated=prospects.find(p=>p.id===current.id);if(updated){current=updated;$('prospectStatus').value=updated.status;prepareConversion(updated);renderDrawerActions(updated);}}catch(e){msg('convertMessage',friendly(e));}finally{btn.disabled=false;btn.textContent='Fichar como Tanner';}}
+async function convertConPaquete(){
+  if(!current||!ctx.canPlayersWrite||!ctx.canProspectsWrite)return;msg('convertMessage');
+  const k=paquetesDeCategoria().find(x=>x.code===paqElegido);
+  if(!$('convertCategory').value){msg('convertMessage','Elige la categoría: de ella depende su paquete.');return;}
+  if(!k){msg('convertMessage','Elige su paquete: de ahí sale su cuota.');return;}
+  if(k.price==null){msg('convertMessage',`${k.name} todavía no tiene precio. Ponle precio en Paquetes.`);return;}
+  let beca=null,motivo=null;
+  if(fichaje.canScholarship&&$('convertBeca').checked){
+    beca=$('convertBecaFee').value===''?NaN:Number($('convertBecaFee').value);motivo=$('convertBecaReason').value.trim();
+    if(!Number.isFinite(beca)||beca<0){msg('convertMessage','Escribe la cuota con beca.');return;}
+    if(k.scholarshipMin!=null&&beca<Number(k.scholarshipMin)){msg('convertMessage',`Con beca, lo mínimo del tarifario es ${pesosMx(k.scholarshipMin)}.`);return;}
+    if(beca>Number(k.price)){msg('convertMessage',`Con beca no puede pagar más que ${pesosMx(k.price)}.`);return;}
+    if(motivo.length<5){msg('convertMessage','Escribe por qué tiene beca.');return;}
+  }
+  const cuota=beca??k.price;
+  if(!(await window.tosConfirm({kicker:'FICHAJES',title:'Fichar como Tanner',message:`${nameOf(current)} entra con ${k.name}: ${pesosMx(cuota)} al mes${beca!=null?' con beca':''}. Se conservan su foto, tutor, campaña y consentimientos.`,confirmText:'Sí, fichar',cancelText:'Cancelar'})))return;
+  const btn=$('convertProspect');btn.disabled=true;btn.textContent='Fichando…';
+  try{const id=await rpc('v2_convert_prospect_with_package',{organization_id:ctx.organization_id,prospect_id:current.id,category_id:$('convertCategory').value,package_code:k.code,joined_at:$('convertDate').value||todayLocal(),jersey_number:$('convertJersey').value.trim()||null,player_position:$('convertPosition').value.trim()||null,scholarship_fee:beca,scholarship_reason:motivo});
+    await loadProspects();const updated=prospects.find(p=>p.id===current.id);if(updated){current=updated;$('prospectStatus').value=updated.status;prepareConversion(updated);renderDrawerActions(updated);}
+    // Después de repintar: si no, prepareConversion borra el aviso.
+    msg('convertMessage',`Tanner creado con ${k.name} · ${pesosMx(cuota)} al mes · ${String(id).slice(0,8)}…`,'success');}
+  catch(e){msg('convertMessage',friendly(e));}finally{btn.disabled=false;btn.textContent='Fichar como Tanner';}
+}
 async function loadScoutingHistory(p=current){const box=$('scoutingHistory');box.innerHTML='';if(!ctx.canScoutingRead){box.innerHTML='<div class="empty">Sin acceso a Scouting.</div>';return;}if(!p)return;box.innerHTML='<div class="empty">Cargando evaluaciones…</div>';let rows;try{rows=await rpc('v2_scouting_reports',{organization_id:ctx.organization_id,prospect_id:p.id});}catch(_){if(current===p)box.innerHTML='<div class="empty">No se pudieron cargar las evaluaciones. Cierra y vuelve a abrir la ficha.</div>';return;}if(current!==p)return;box.innerHTML='';if(!rows?.length){box.innerHTML='<div class="empty">Aún no tiene evaluaciones deportivas.</div>';return;}for(const r of rows){const values=[r.technical_score,r.physical_score,r.tactical_score,r.mental_score].filter(v=>v!=null).map(Number);const avg=values.length?values.reduce((a,b)=>a+b,0)/values.length:0;const card=document.createElement('article');card.className='scout-card';const left=document.createElement('div'),right=document.createElement('div');const when=document.createElement('strong');when.textContent=fmtDateTime(r.observed_at);const where=document.createElement('span');where.textContent=`${r.observed_location||'Sin lugar'} · ${r.player_position||'Sin posición'}`;left.append(when,where);const score=document.createElement('b');score.textContent=avg?avg.toFixed(1):'—';const verdict=document.createElement('span');verdict.textContent=r.verdict||'Sin veredicto';right.append(score,verdict);card.append(left,right);box.appendChild(card);}}
 
 function mountCaptureUx(){
@@ -862,7 +920,7 @@ document.querySelectorAll('.kpi-card').forEach(btn=>btn.addEventListener('click'
 }));
 $('refreshProspects').addEventListener('click',loadProspects);
 $('closeProspect').addEventListener('click',closeProspect);$('prospectBackdrop').addEventListener('click',closeProspect);
-$('convertPickJersey')?.addEventListener('click',eligeNumeroFichaje);$('convertJersey')?.addEventListener('input',()=>{numAuto='';});$('convertCategory')?.addEventListener('change',pintaSugeridosNumero);$('saveFollowup').addEventListener('click',saveFollowup);$('convertProspect').addEventListener('click',convertProspect);
+$('convertPickJersey')?.addEventListener('click',eligeNumeroFichaje);$('convertJersey')?.addEventListener('input',()=>{numAuto='';});$('convertCategory')?.addEventListener('change',()=>{pintaSugeridosNumero();pintaPaquetes();});$('convertPaqs')?.addEventListener('click',e=>{const b=e.target.closest('[data-paq]');if(!b)return;paqElegido=b.dataset.paq;pintaPaquetes();});$('convertBeca')?.addEventListener('change',pintaPaquetes);$('convertDate')?.addEventListener('change',async()=>{if(!fichaje?.packages?.length)return;fichaje=null;await preparaPaquetes();});$('saveFollowup').addEventListener('click',saveFollowup);$('convertProspect').addEventListener('click',convertProspect);
 $('openReport').addEventListener('click',openReport);$('closeReport').addEventListener('click',closeReport);$('reportBackdrop').addEventListener('click',closeReport);
 $('prospectStatus').addEventListener('change',toggleLossReasonField);
 $('lossReasonSelect')?.addEventListener('change',()=>{$('lossReasonCustom').classList.toggle('hidden',$('lossReasonSelect').value!=='custom');});

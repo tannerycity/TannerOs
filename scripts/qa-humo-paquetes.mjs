@@ -12,6 +12,7 @@
  *   3. Asignar: los que quedan igual van solos; los que cambiarían de monto
  *      sólo si se marcan; los bloqueados no se mandan; pide motivo.
  *   4. Quien no es Presidencia no ve "Asignar" ni puede tocar precios.
+ *   5. (h142) El tarifario: mínimo con beca, hermanos, inscripción y reglas.
  */
 import { chromium } from 'playwright-core';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
@@ -32,12 +33,18 @@ const revisa = (n, ok, d = '') => revisiones.push({ nombre:n, ok, detalle:d });
 const nav = await chromium.launch({ executablePath:process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args:['--no-sandbox'] });
 
 const PAQ = (canEdit) => ({ canEdit, packages:[
-  { code:'tanner_4', name:'Tanner 4 días', audience:'tanner', days:4, goalkeeperDays:0, trainsWithCategory:true, price:800, nextPrice:800, upcoming:[{ fee:900, from:'2027-01-01' }], players:30 },
+  { code:'tanner_4', name:'Tanner 4 días', audience:'tanner', days:4, goalkeeperDays:0, trainsWithCategory:true, price:800, nextPrice:800, upcoming:[{ fee:900, from:'2027-01-01' }], players:30, tariffScholarshipMin:800 },
   { code:'tanner_2', name:'Tanner 2 días', audience:'tanner', days:2, goalkeeperDays:0, trainsWithCategory:true, price:null, nextPrice:null, upcoming:[], players:0 },
   { code:'baby_3', name:'Baby 3 días', audience:'baby', days:3, goalkeeperDays:0, trainsWithCategory:true, price:550, nextPrice:550, upcoming:[], players:20 },
   { code:'baby_2', name:'Baby 2 días', audience:'baby', days:2, goalkeeperDays:0, trainsWithCategory:true, price:null, nextPrice:null, upcoming:[], players:0 },
   { code:'porteros_4', name:'Porteros 4 días', audience:'porteros', days:4, goalkeeperDays:2, trainsWithCategory:true, price:800, nextPrice:800, upcoming:[], players:2 },
-  { code:'porteros_2', name:'Porteros 2 días', audience:'porteros', days:2, goalkeeperDays:2, trainsWithCategory:false, price:500, nextPrice:500, upcoming:[], players:1 } ] });
+  { code:'porteros_2', name:'Porteros 2 días', audience:'porteros', days:2, goalkeeperDays:2, trainsWithCategory:false, price:500, nextPrice:500, upcoming:[], players:1, public:false } ],
+  // h142: el tarifario del club, la fuente única de precios.
+  tariff:{ name:'Tarifario 2027', month:'2027-01-01', enrollment:{ individual:1000, hermanos:1600 },
+    families:[{ code:'tanner_baby', name:'Tanner + Baby Tanner', members:['baby_3','tanner_4'], fee:1500, individual:1800 },
+              { code:'hermanos_tanner_4', name:'Hermanos Tanner 4 días', members:['tanner_4','tanner_4'], fee:1900, individual:2200 }],
+    rules:[{ texto:'Los precios con beca son apoyos especiales autorizados por Presidencia.', publica:false },
+           { texto:'Los paquetes familiares aplican para hermanos del mismo núcleo familiar.', publica:true }] } });
 const PORTEROS = [
   { id:'g1', name:'Iker Morales', category:'T12', package:'porteros_4', packageName:'Porteros 4 días', fee:800, inAcademy:true, academyFee:0, balance:0 },
   { id:'g2', name:'Maxi Aguirre', category:'T10', package:'porteros_2', packageName:'Porteros 2 días', fee:500, inAcademy:true, academyFee:0, balance:500 },
@@ -58,7 +65,7 @@ async function abre(ruta, { pres = true, academia = false } = {}) {
     const m = ['cobranza','contabilidad','taquilla','jugadores'].map(c => ({ module_code:c, enabled:true, can_read:true, can_write:true }));
     const R = { v2_my_context:[{ user_id:'u1', display_name:'Mich', organization_id:'o1', organization_name:'Tannery City FC', role:pres ? 'Presidencia' : 'Contabilidad', is_owner:pres }],
                 v2_my_navigation:m, v2_goalkeepers:porteros, v2_club_packages:paq, v2_package_proposal:propuesta,
-                v2_apply_package_proposal:{ applied:3 }, v2_set_package_price:paq,
+                v2_apply_package_proposal:{ applied:3 }, v2_set_package_price:paq, v2_save_tariff:paq,
                 v2_academies: academia ? [{ id:'a-gk', name:'Academia de porteros', academy_type:'goalkeeper', status:'active', schedule:{ days:'Martes', time:'5:00 a 6:00 pm' } }] : [],
                 v2_enroll_academy:'e-nuevo' };
     window.__fakeSupabase = {
@@ -110,11 +117,16 @@ const texto = (p, s) => p.textContent(s).then(t => t.replace(/\s+/g, ' '));
   const p = await abre('/v2/paquetes/?ver=precios');
   if (process.env.SHOTS) await p.screenshot({ path:`${process.env.SHOTS}/paquetes-precios.png`, fullPage:true });
   const grupos = await p.$$eval('.tan-grupo-tit', h => h.map(x => x.textContent));
-  revisa('[precios] por grupo: Tanners, Baby Tanner y T6, Porteros', grupos.join('|') === 'Tanners|Baby Tanner y T6|Porteros', grupos.join('|'));
+  revisa('[precios] por grupo: Tanners, Baby, Porteros, hermanos, inscripción y reglas', grupos.join('|') === 'Tanners|Baby Tanner y T6|Porteros|Paquetes de hermanos · 2|Inscripción|Reglas', grupos.join('|'));
+  revisa('[tarifario] arriba dice cuál es, desde cuándo y lleva a /costos', /Tarifario 2027/.test(await texto(p, '.pq-tarifario')) && /enero de 2027/.test(await texto(p, '.pq-tarifario')) && await p.getAttribute('.pq-tarifario a', 'href') === '/costos/');
   const t = await texto(p, '.pq-cuerpo');
   revisa('[precios] precio de hoy, el de enero y cuántos Tanners', /Tanner 4 días/.test(t) && /\$800\.00\/mes/.test(t) && /Desde enero de 2027: \$900\.00/.test(t) && /30 Tanners/.test(t), t.slice(0, 300));
   revisa('[precios] los de 2 días dicen "Sin precio"', (t.match(/Sin precio/g) || []).length === 2);
   revisa('[precios] porteros 2 días: no entrena con su categoría', /2 días con Alexis \(no entrena con su categoría\)/.test(t));
+  revisa('[tarifario] el mínimo con beca se ve aquí (uso interno)', /Con beca, mínimo \$800\.00/.test(t) && /No sale en \/costos/.test(t));
+  revisa('[tarifario] hermanos: qué llevan, cuánto sin paquete y su precio', /Tanner \+ Baby Tanner/.test(t) && /Baby 3 días \+ Tanner 4 días/.test(t) && /Sin paquete: \$1,800\.00/.test(t) && /\$1,500\.00\/mes/.test(t) && /2 × Tanner 4 días/.test(t), t);
+  revisa('[tarifario] inscripción individual y de dos hermanos', /Individual\s*\$1,000\.00/.test(t) && /Dos hermanos\s*\$1,600\.00/.test(t));
+  revisa('[tarifario] reglas: las internas lo dicen', /Uso interno/.test(t) && /La ven las familias/.test(t));
   await p.click('[data-precio="tanner_4"]');
   await p.waitForSelector('#presSheet:not(.hidden)');
   revisa('[precio] propone enero', /enero/.test(await p.$eval('#pqDesde', s => s.selectedOptions[0].textContent)));
@@ -124,8 +136,32 @@ const texto = (p, s) => p.textContent(s).then(t => t.replace(/\s+/g, ' '));
   await p.click('#pqForm .pres-primary');
   await p.waitForSelector('#presSheet.hidden', { state:'attached', timeout:4000 });
   const sp = (await llamadas(p, 'v2_set_package_price'))[0]?.params || {};
-  revisa('[precio] manda paquete, precio y mes', sp.package_code === 'tanner_4' && sp.monthly_fee === 900 && /^\d{4}-01-01$/.test(sp.effective_from), JSON.stringify(sp));
+  revisa('[precio] manda paquete, precio, mes y el mínimo con beca', sp.package_code === 'tanner_4' && sp.monthly_fee === 900 && /^\d{4}-01-01$/.test(sp.effective_from) && sp.scholarship_min_fee === 800, JSON.stringify(sp));
   revisa('[precio] avisa', /Tanner 4 días: \$900\.00 desde enero/.test(await p.textContent('#presToast')));
+  // Beca más cara que el precio: no se manda.
+  await p.click('[data-precio="tanner_4"]'); await p.waitForSelector('#presSheet:not(.hidden)');
+  await p.fill('#pqPrecio', '700'); await p.fill('#pqBeca', '800'); await p.click('#pqForm .pres-primary');
+  revisa('[precio] la beca no puede pasar del precio público', (await llamadas(p, 'v2_set_package_price')).length === 1 && /precio con beca/i.test(await p.textContent('.pres-error')));
+  await p.click('#presBody [data-cerrar]');
+  // Paquete de hermanos
+  await p.click('[data-familia="tanner_baby"]'); await p.waitForSelector('#pqfPrecio');
+  revisa('[hermanos] la hoja dice cuánto pagarían sin paquete', /\$1,800\.00/.test(await p.textContent('#presBody')));
+  await p.fill('#pqfPrecio', '1450'); await p.click('#pqtForm .pres-primary');
+  await p.waitForSelector('#presSheet.hidden', { state:'attached', timeout:4000 });
+  const st = (await llamadas(p, 'v2_save_tariff'))[0]?.params?.tariff || {};
+  revisa('[hermanos] guarda la lista completa con el precio nuevo y los demás igual', st.familias?.length === 2 && st.familias[0].fee === 1450 && st.familias[0].members.join() === 'baby_3,tanner_4' && st.familias[1].fee === 1900, JSON.stringify(st));
+  // Inscripción
+  await p.click('[data-inscripcion]'); await p.waitForSelector('#pqiInd');
+  // En un teléfono lento se toca el segundo campo antes de que la hoja termine
+  // de abrir: el foco de arranque no debe robárselo (en CI escribía 11001700).
+  await p.focus('#pqiHer'); await p.waitForTimeout(150);
+  revisa('[inscripción] abrir la hoja no le roba el foco al campo que ya tocaste', await p.evaluate(() => document.activeElement?.id) === 'pqiHer');
+  await p.fill('#pqiInd', ''); await p.click('#pqtForm .pres-primary');
+  revisa('[inscripción] sin individual no se manda', (await llamadas(p, 'v2_save_tariff')).length === 1 && await p.isVisible('#presBody .pres-error'));
+  await p.fill('#pqiInd', '1100'); await p.fill('#pqiHer', '1700'); await p.click('#pqtForm .pres-primary');
+  await p.waitForSelector('#presSheet.hidden', { state:'attached', timeout:4000 });
+  const si = (await llamadas(p, 'v2_save_tariff'))[1]?.params?.tariff || {};
+  revisa('[inscripción] manda individual y dos hermanos', si.inscripcion?.individual === 1100 && si.inscripcion?.hermanos === 1700 && !si.familias, JSON.stringify(si));
   await p.close();
 }
 /* 3. Asignar */
@@ -156,7 +192,7 @@ const texto = (p, s) => p.textContent(s).then(t => t.replace(/\s+/g, ' '));
   const tabs = await p.$$eval('[data-vista]', b => b.map(x => x.dataset.vista));
   revisa('[no pres] sin pestaña "Asignar"', tabs.join() === 'porteros,precios', tabs.join());
   await p.click('[data-vista="precios"]');
-  revisa('[no pres] los precios no se pueden tocar', !(await p.$('[data-precio]')));
+  revisa('[no pres] los precios no se pueden tocar', !(await p.$('[data-precio]')) && !(await p.$('[data-familia]')) && !(await p.$('[data-inscripcion]')));
   revisa('[no pres] nunca pide la propuesta', (await llamadas(p, 'v2_package_proposal')).length === 0);
   await p.close();
 }

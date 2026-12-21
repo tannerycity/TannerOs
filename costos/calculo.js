@@ -5,7 +5,10 @@
  *   · paquete familiar SÓLO si existe para esa combinación y está confirmado
  *     (si no, se enseña como referencia o "Solicitar cotización", sin cobrarlo);
  *   · primer mes proporcional con la regla de TannerOS (semanas en base 4);
- *   · inscripción por cada hijo nuevo.
+ *   · inscripción por cada hijo nuevo, o la de hermanos si el tarifario la tiene;
+ *   · con el Tarifario 2027 (paquetes.porDias) el paquete se elige por
+ *     categoría Y días de cada hermano; si la combinación no está (p. ej. uno
+ *     a 2 días y otro a 4), se cobra tarifa individual.
  * Nunca se suma un descuento que no esté autorizado en la configuración.
  * Pruebas: scripts/qa-costos-calculadora.mjs.
  */
@@ -55,6 +58,16 @@ export function modalidadDe(hijo, tarifas) {
      sin_tarifa  no existe para esta combinación: "Solicitar cotización". */
 export function paqueteDe(hijos, tarifas, sumaIndividual = Infinity) {
   if (hijos.length < 2) return { estado: 'no_aplica', paquete: null };
+  if (tarifas.paquetes.porDias) {
+    // Cada hermano es "categoría:días"; el paquete tiene que llevar exactamente esos.
+    const llave = l => l.map(x => `${x.categoria}:${x.dias}`).sort().join('|');
+    const mios = hijos.map(h => { const m = modalidadDe(h, tarifas); return m ? { categoria: m.categoria.clave, dias: m.opcion.dias } : null; });
+    if (mios.some(m => !m)) return { estado: 'no_aplica', paquete: null };
+    const paquete = tarifas.paquetes.lista.find(p => Array.isArray(p.miembros) && llave(p.miembros) === llave(mios)) || null;
+    if (!paquete || paquete.mensualidad >= sumaIndividual) return { estado: 'no_aplica', paquete: null, motivo: paquete ? 'no_conviene' : 'tarifa_individual' };
+    if (!tarifas.paquetes.confirmado) return { estado: 'referencia', paquete, motivo: 'por_confirmar' };
+    return { estado: 'aplica', paquete };
+  }
   const cuenta = {};
   hijos.forEach(h => { cuenta[h.categoria] = (cuenta[h.categoria] || 0) + 1; });
   const igual = p => { const k = new Set([...Object.keys(p.cantidades), ...Object.keys(cuenta)]);
@@ -64,6 +77,16 @@ export function paqueteDe(hijos, tarifas, sumaIndividual = Infinity) {
   if (paquete.mensualidad >= sumaIndividual) return { estado: 'no_aplica', paquete: null, motivo: 'no_conviene' };
   if (!tarifas.paquetes.confirmado) return { estado: 'referencia', paquete, motivo: 'por_confirmar' };
   return { estado: 'aplica', paquete };
+}
+
+/* Inscripción de los hijos nuevos. Con tarifario: individual para uno, la de
+   hermanos para dos y, de ahí, una individual más por cada hijo extra. Sin
+   tarifario, la de cada categoría. */
+export function inscripcionDe(detalle, tarifas) {
+  const ins = tarifas.inscripcion;
+  if (!ins || ins.individual == null) return detalle.reduce((s, d) => s + d.inscripcion, 0);
+  if (detalle.length < 2) return detalle.length * ins.individual;
+  return (ins.hermanos ?? 2 * ins.individual) + (detalle.length - 2) * ins.individual;
 }
 
 /* La cotización completa. Devuelve {error} si falta algo; nunca un número
@@ -92,7 +115,7 @@ export function cotiza({ hijos = [], fechaIngreso, nuevaInscripcion } = {}, tari
   const parte = m => Math.round(m * semanas / pr.base);
   const proporcionalIndividual = parte(sumaIndividual);
   const ajusteFamiliar = paq.estado === 'aplica' ? parte(paq.paquete.mensualidad) - proporcionalIndividual : 0;
-  const inscripcion = nuevaInscripcion ? detalle.reduce((s, d) => s + d.inscripcion, 0) : 0;
+  const inscripcion = nuevaInscripcion ? inscripcionDe(detalle, tarifas) : 0;
   const primerPago = proporcionalIndividual + ajusteFamiliar + inscripcion;
   const rec = tarifas.recargo;
   const recargo = rec ? rec.monto * (rec.porAlumno ? hijos.length : 1) : 0;
@@ -118,10 +141,11 @@ export function textoCotizacion(c, tarifas) {
   l.push('');
   l.push(c.fecha ? `Mensualidad de ${mesDe(c.fecha)}${c.completo ? '' : ` (${c.semanas} de ${c.base} semanas)`}: ${dinero(c.proporcionalIndividual)}`
     : `Mensualidad completa: ${dinero(c.proporcionalIndividual)}`);
-  if (c.nuevaInscripcion) l.push(`Inscripción (${c.detalle.length === 1 ? '1 alumno' : `${c.detalle.length} alumnos`}): ${dinero(c.inscripcion)}`);
+  if (c.nuevaInscripcion) l.push(`Inscripción (${c.detalle.length === 1 ? '1 alumno' : tarifas.inscripcion?.hermanos != null ? `${c.detalle.length} hermanos` : `${c.detalle.length} alumnos`}): ${dinero(c.inscripcion)}`);
   if (c.paquete.estado === 'aplica') l.push(`Ajuste familiar (${c.paquete.paquete.nombre}): ${dinero(c.ajusteFamiliar)}`);
   if (c.paquete.estado === 'referencia') l.push(`Paquete familiar ${c.paquete.paquete.nombre}: ${dinero(c.paquete.paquete.mensualidad)} al mes, por confirmar`);
   if (c.paquete.estado === 'sin_tarifa') l.push('Paquete familiar: solicitar cotización');
+  if (c.paquete.motivo === 'tarifa_individual') l.push('Paquete familiar: no aplica a esta combinación, se cobra tarifa individual');
   if (c.fecha) {
     l.push(`Total del primer pago: ${dinero(c.primerPago)} ${tarifas.moneda}`);
     l.push(`Mensualidad regular desde ${mesSiguiente(c.fecha)}: ${dinero(c.mensualidadRegular)} ${tarifas.moneda}`);

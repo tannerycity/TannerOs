@@ -32,12 +32,23 @@ const revisa = (n, ok, d = '') => revisiones.push({ nombre: n, ok, detalle: type
 const nav = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
 const ORG = 'o-tannery';
 
-async function abre({ escribe = true, rol = 'Presidencia' } = {}) {
+// Los costos del cartel 2026: un club que captura sus precios a mano.
+const LEGADO = { categorias: [
+    { clave: 'tanner', nombre: 'Tanners', edades: 'De 6 a 12 años', inscripcion: 800, opciones: [{ clave: 'tanner-3', dias: 3, mensualidad: 800 }] },
+    { clave: 'baby', nombre: 'Baby Tanners', edades: 'De 3 a 6 años', inscripcion: 500, opciones: [{ clave: 'baby-1', dias: 1, mensualidad: 400 }, { clave: 'baby-2', dias: 2, mensualidad: 550 }] }],
+  paquetes: { confirmado: true, lista: [
+    { clave: 'p-t2', nombre: '2 Tanners', cantidades: { tanner: 2 }, mensualidad: 1500 },
+    { clave: 'p-t3', nombre: '3 Tanners', cantidades: { tanner: 3 }, mensualidad: 2000 },
+    { clave: 'p-t1b1', nombre: '1 Tanner + 1 Baby Tanner', cantidades: { tanner: 1, baby: 1 }, mensualidad: 1200 },
+    { clave: 'p-b2', nombre: '2 Baby Tanners', cantidades: { baby: 2 }, mensualidad: 800 }] }, incluyeInscripcion: '' };
+async function abre({ escribe = true, rol = 'Presidencia', tarifario = false } = {}) {
   const p = await nav.newPage({ viewport: { width: 390, height: 844 } });
   p.on('pageerror', e => errores.push(`pageerror: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errores.push(`console: ${m.text()}`); });
-  await p.addInitScript(({ escribe, ORG, rol }) => {
+  await p.addInitScript(({ escribe, ORG, rol, LEGADO, tarifario }) => {
     window.__llamadas = [];
+    // Este editor es para clubes SIN tarifario: arranca con sus costos capturados a mano.
+    window.__guardado = LEGADO;
     const R = {
       v2_my_context: () => [{ user_id:'u1', display_name:'Mich', organization_id:ORG, organization_name:'Tannery City FC', role:rol, is_owner:rol === 'Presidencia' }],
       v2_my_navigation: () => ['inicio', 'admin'].map(c => ({ module_code:c, enabled:true, can_read:true, can_write:escribe })),
@@ -46,7 +57,9 @@ async function abre({ escribe = true, rol = 'Presidencia' } = {}) {
       v2_registration_notes: () => [],
       // Como la base: lo que se guarda es lo que se vuelve a leer.
       v2_public_prices: () => window.__guardado || null,
-      v2_update_public_prices: prm => (window.__guardado = prm.prices)
+      v2_update_public_prices: prm => (window.__guardado = prm.prices),
+      // h142: con tarifario, los precios viven en Paquetes.
+      v2_club_packages: () => tarifario ? { canEdit:true, packages:[], tariff:{ name:'Tarifario 2027' } } : { canEdit:true, packages:[], tariff:null }
     };
     window.__fakeSupabase = {
       auth: { getSession: async () => ({ data: { session: { user: { id:'u1' } } } }), getUser: async () => ({ data: { user: { id:'u1' } } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) },
@@ -55,11 +68,11 @@ async function abre({ escribe = true, rol = 'Presidencia' } = {}) {
       storage: { from: () => ({ createSignedUrls: async ps => ({ data: ps.map(x => ({ path: x, signedUrl: null, error: null })), error: null }) }) },
       channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {}
     };
-  }, { escribe, ORG, rol });
+  }, { escribe, ORG, rol, LEGADO, tarifario });
   await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await p.route('**/v2/supabase-client.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export function createClient(){ return window.__fakeSupabase; }' }));
   await p.goto(BASE + '/v2/admin/club/#costos', { waitUntil: 'domcontentloaded' });
-  await p.waitForSelector(rol === 'Presidencia' ? '#costosCats [data-abre-cat]' : '#orgForm', { timeout: 8000 }).catch(() => {});
+  await p.waitForSelector(rol !== 'Presidencia' ? '#orgForm' : tarifario ? '#irTarifario' : '#costosCats [data-abre-cat]', { timeout: 8000 }).catch(() => {});
   return p;
 }
 const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n === n).map(x => x.prm), n);
@@ -136,6 +149,14 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n ===
   revisa('9. nada se sale a 390px', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   await p.click('[data-abre-cat="0"]');
   if (process.env.SHOTS) { await p.waitForTimeout(400); await p.screenshot({ path: `${process.env.SHOTS}/costos-hoja.png` }); await p.keyboard.press('Escape'); await (await p.$('#costos')).screenshot({ path: `${process.env.SHOTS}/costos-editor.png` }); }
+  await p.close();
+}
+
+{ // 8. Con tarifario (h142): una sola fuente, aquí sólo se lleva a Paquetes
+  const p = await abre({ tarifario: true });
+  revisa('8. con tarifario no hay segundo editor de precios', !(await p.$('#costosCats')) && !(await p.$('#saveCostos')));
+  revisa('8. dice de dónde salen y lleva al tarifario', (await p.getAttribute('#irTarifario', 'href')) === '/paquetes/?ver=precios' && /Tarifario 2027/.test(await p.textContent('#costos')));
+  revisa('8. ni pide los costos capturados a mano', (await llamadas(p, 'v2_public_prices')).length === 0);
   await p.close();
 }
 

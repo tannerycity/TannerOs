@@ -69,6 +69,8 @@ async function boot(){const {data:{session}}=await supabase.auth.getSession();if
   show('view');
   // ?ver=evaluacion (acción rápida "Evaluar Tanners"): abre en los que faltan.
   if(new URLSearchParams(location.search).get('ver')==='evaluacion'){facet='evaluacion';fStat='porevaluar';renderFiltros();}
+  // ?ver=cobro (Primeros pasos, h141): abre directo en "Cobro por revisar".
+  if(new URLSearchParams(location.search).get('ver')==='cobro'){facet='expediente';fStat='review';renderFiltros();renderList();}
   const requested=new URLSearchParams(location.search).get('player');if(requested&&players.some(p=>p.id===requested))await openProfile(requested);}
 function renderCategories(){const s=$('categoryId');s.innerHTML='<option value="">Sin categoría</option>';categories.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name;s.appendChild(o);});}
 async function loadPlayers(){players=await rpc('v2_players',{organization_id:ctx.organization_id,status_filter:null})||[];renderFiltros();renderList();sinNum?.refresca();uniformes?.refresca();signPlayerPhotos(players).then(()=>renderList());}

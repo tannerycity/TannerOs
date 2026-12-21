@@ -1,9 +1,15 @@
 import {bootstrapProtectedShell,rpc,$,moduleAccess,setShellHealth} from '/v2/shell.js';
 import {indicacionesDeTexto,problemaConIndicaciones} from '/v2/indicaciones.js';
-const boot=await bootstrapProtectedShell({active:'admin',title:'Configuración del club'});if(!boot)throw new Error('No access');
+const boot=await bootstrapProtectedShell({active:'admin',title:'Datos del club'});if(!boot)throw new Error('No access');
 const {ctx,navigation}=boot,org=ctx.organization_id,canWrite=moduleAccess(navigation,'admin',true);let current=null;
+if(ctx.role!=='Presidencia')document.getElementById('costos')?.remove();
+muestraSeccion();
 function msg(text='',type='error'){const el=$('orgMessage');el.textContent=text;el.dataset.type=type;el.classList.toggle('hidden',!text);}
-function populate(data){current=data;$('orgNameInput').value=data.name||'';$('legalNameInput').value=data.legalName||'';$('timezoneInput').value=data.timezone||'America/Mexico_City';$('localeInput').value=data.locale||'es-MX';$('currencyInput').value=data.currency||'MXN';$('orgSlug').textContent=data.slug||'—';$('planName').textContent=data.plan?.name||'Sin plan';$('planMeta').textContent=[data.plan?.code,data.plan?.provider].filter(Boolean).join(' · ')||'Sin proveedor';$('planStatus').textContent=data.plan?.status||'sin suscripción';$('saveOrg').disabled=!canWrite;if(!canWrite){$('saveOrg').textContent='Solo lectura';[...$('orgForm').elements].forEach(el=>{if(el.id!=='saveOrg')el.disabled=true;});}setShellHealth({state:data.plan?.status==='active'?'ok':'attention',label:data.plan?.status==='active'?'Plan activo':'Revisar suscripción'});}
+// h141: el plan salía con sus claves técnicas ("internal", "active").
+const ESTADO_PLAN={active:'Activo',trialing:'En prueba',past_due:'Pago atrasado',canceled:'Cancelado',cancelled:'Cancelado',paused:'En pausa',incomplete:'Por completar'};
+const esInterno=plan=>plan?.provider==='internal'||/^internal/.test(String(plan?.code||''));
+function planDetalle(plan){return esInterno(plan)?'Sin cobro mensual.':'';}
+function populate(data){current=data;$('orgNameInput').value=data.name||'';$('legalNameInput').value=data.legalName||'';$('timezoneInput').value=data.timezone||'America/Mexico_City';$('localeInput').value=data.locale||'es-MX';$('currencyInput').value=data.currency||'MXN';$('regionResumen').textContent=`${String(data.timezone||'America/Mexico_City').split('/').pop().replace(/_/g,' ')} · ${data.currency||'MXN'}`;$('orgSlug').textContent=data.slug||'—';$('planName').textContent=esInterno(data.plan)?'Plan interno del club':(data.plan?.name||'Sin plan');$('planMeta').textContent=planDetalle(data.plan);$('planMeta').classList.toggle('hidden',!planDetalle(data.plan));$('planStatus').textContent=ESTADO_PLAN[data.plan?.status]||(data.plan?.status?'Por revisar':'Sin plan activo');$('saveOrg').disabled=!canWrite;if(!canWrite){$('saveOrg').textContent='Solo lectura';[...$('orgForm').elements].forEach(el=>{if(el.id!=='saveOrg')el.disabled=true;});}setShellHealth({state:data.plan?.status==='active'?'ok':'attention',label:data.plan?.status==='active'?'Plan activo':'Revisar suscripción'});}
 async function load(){populate(await rpc('v2_organization_settings',{organization_id:org}));}
 $('orgForm').addEventListener('submit',async e=>{e.preventDefault();if(!canWrite)return;const btn=$('saveOrg');btn.disabled=true;msg();try{const currency=$('currencyInput').value.trim().toUpperCase();const locale=$('localeInput').value.trim(),timezone=$('timezoneInput').value.trim(),name=$('orgNameInput').value.trim();if(name.length<2)throw new Error('Captura el nombre del club.');if(!/^[A-Z]{3}$/.test(currency))throw new Error('Escribe la moneda con tres letras, por ejemplo MXN.');if(!/^[a-z]{2}(-[A-Z]{2})?$/.test(locale))throw new Error('Usa un formato regional como es-MX.');if(!timezone)throw new Error('Captura una zona horaria válida.');await rpc('v2_update_organization_settings',{organization_id:org,name,legal_name:$('legalNameInput').value.trim()||null,timezone,locale,currency});await load();msg('Configuración guardada con trazabilidad.','success');}catch(err){msg(err.message||'No se pudo guardar.');}finally{btn.disabled=!canWrite;}});await load();
 // Contacto y llaves. Va por v2_club_config y no por v2_organization_settings
@@ -89,9 +95,24 @@ try{await cargaIndicaciones();}catch(_){}
 // Sólo Presidencia ve y edita los costos (h24); la base también lo exige.
 // Los demás ni ven la sección: la calculadora pública /costos sigue para todos.
 if(ctx.role!=='Presidencia'){$('costos')?.remove();}
-else{try{const {montaCostos}=await import('/v2/admin/club/costos.js');await montaCostos({rpc,org,canWrite,$})();}
-catch(_){const el=$('costosMessage');el.textContent='No se pudieron cargar los costos. Recarga la página.';el.classList.remove('hidden');}}
-if(location.hash==='#costos')$('costos')?.scrollIntoView({block:'start'});
-if(location.hash==='#cobro')$('cobro')?.scrollIntoView({block:'start'});
-if(location.hash==='#indicaciones')$('indicaciones')?.scrollIntoView({block:'start'});
+else{
+  // h142: con tarifario, los precios viven en Paquetes (una sola fuente) y aquí sólo se avisa.
+  const tarifario=await rpc('v2_club_packages',{organization_id:org}).then(r=>r?.tariff).catch(()=>null);
+  if(tarifario){$('costos').innerHTML=`<div class="tos-panel-head"><div><h2>Precios</h2><p class="org-muted">Los precios del club salen de un solo lugar: el <b>${String(tarifario.name||'Tarifario').replace(/[&<>"']/g,'')}</b>. Ahí cambias mensualidades, precio con beca, paquetes de hermanos e inscripción, y así salen en <a href="/costos/" target="_blank" rel="noopener">/costos</a>.</p></div></div><a class="primary org-ir-tarifario" id="irTarifario" href="/paquetes/?ver=precios">Abrir el tarifario</a>`;}
+  else{try{const {montaCostos}=await import('/v2/admin/club/costos.js');await montaCostos({rpc,org,canWrite,$})();}
+  catch(_){const el=$('costosMessage');el.textContent='No se pudieron cargar los costos. Recarga la página.';el.classList.remove('hidden');}}
+}
+// h141 · Una parte a la vez (21/12/2026). Antes eran cinco formularios
+// apilados con cinco botones de Guardar. Ahora las pestañas de arriba enseñan
+// sólo la parte que se eligió; la liga (#cobro, #costos…) abre directo ahí.
+function muestraSeccion(){
+  const tabs=[...document.querySelectorAll('#orgTabs [data-tab]')].filter(t=>document.getElementById(t.dataset.tab));
+  document.querySelectorAll('#orgTabs [data-tab]').forEach(t=>{if(!document.getElementById(t.dataset.tab))t.remove();});
+  const pedida=location.hash.slice(1),actual=tabs.some(t=>t.dataset.tab===pedida)?pedida:'club';
+  document.querySelectorAll('[data-seccion]').forEach(el=>{el.hidden=el.dataset.seccion!==actual;});
+  tabs.forEach(t=>{if(t.dataset.tab===actual)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current');});
+  document.querySelector('.org-grid')?.setAttribute('data-actual',actual);
+}
+window.addEventListener('hashchange',()=>{muestraSeccion();window.scrollTo({top:0});});
+muestraSeccion();
 

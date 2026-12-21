@@ -109,8 +109,12 @@ const foto = async (p, nombre, completa = true) => { if (CAPTURAS) await p.scree
   const wa = decodeURIComponent(await p.getAttribute('#scWhats', 'href') || '');
   revisa(wa.startsWith('https://wa.me/524771234567') && wa.includes('Rosa') && wa.includes('Walter'), `carta: el WhatsApp no lleva el número y los nombres (${wa})`);
   revisa(/Rápido al espacio/.test(await p.textContent('#scBitacora')) && /verlo otra vez/.test(await p.textContent('#scBitacora')), 'bitácora: no junta la nota vieja y la de seguimiento');
+  const ficha = (await p.textContent('.sc2-ficha-datos')).replace(/\s+/g, ' ');
+  revisa((await p.$$('.sc2-dato')).length === 6 && /Delantero/.test(ficha) && /Liga municipal|Detectado en scouting/.test(ficha), `ficha: no salen los datos como carta (${ficha.slice(0, 160)})`);
+  revisa(!/Siguiente paso Sin fecha|Papá, mamá o tutor Walter|Dónde lo vieron/.test(ficha) && !(await p.$('details.sc2-datos')), 'ficha: sigue la lista de sistema');
+  revisa(await p.isHidden('#scFamilia') && await p.isVisible('.sc2-ficha-datos #scWhats'), 'ficha: con teléfono, el papá debe salir una sola vez, en el WhatsApp');
   await sinVisoria(p, 'carta'); await sinDesborde(p, 'carta');
-  await p.waitForTimeout(600); await foto(p, '2-carta', false); await p.evaluate(() => document.querySelector('#followupSection').scrollIntoView()); await p.waitForTimeout(300); await foto(p, '3-sigue', false);
+  await p.waitForTimeout(600); await foto(p, '2-carta', false); await p.evaluate(() => document.querySelector('#followupSection').scrollIntoView()); await p.waitForTimeout(300); await foto(p, '3-sigue', false); await p.evaluate(() => document.querySelector('.sc2-ficha-datos').scrollIntoView({block:'end'})); await p.waitForTimeout(300); await foto(p, '4-ficha', false);
 
   // 4. ¿Qué sigue?: verlo otra vez en 1 semana.
   await p.click('[data-sc-paso="ver"]');

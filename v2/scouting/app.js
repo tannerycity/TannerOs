@@ -204,11 +204,14 @@ function scoreCards(r){
 }
 
 function facts(r){
-  const a=age(r.birth_date);
-  const rows=[
-    ['Papá, mamá o tutor',r.guardian_name],['Teléfono',r.contact_phone],['Edad',a==null?null:`${a} años`],['Fecha de nacimiento',r.birth_date?fmtBirthDate(r.birth_date):null],['Residencia',r.residence],['Pie hábil',r.dominant_foot],['Estatura',r.height_cm==null?null:`${Number(r.height_cm)} cm`],['Posición',r.player_position],['Categoría',r.category],['Dónde lo vieron',r.observed_location],['Diferenciadores',r.star_quality],['Origen',r.prospect_id?'Está en Fichajes':(r.source||'Scouting directo')],['Siguiente paso',r.next_action_at?fmtDate(r.next_action_at):'Sin fecha'],['Resultado',r.player_id?'Fichado como jugador':null]
-  ].filter(([,v])=>v!=null&&String(v).trim()!=='');
-  $('detailFacts').innerHTML=rows.length?rows.map(([k,v])=>`<div><span>${safe(k)}</span><strong>${safe(v)}</strong></div>`).join(''):'<p class="muted">Sin datos adicionales.</p>';
+  const nac=r.birth_date?(()=>{const [y,m,d]=String(r.birth_date).slice(0,10).split('-').map(Number);return y&&m&&d?`${d} ${['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][m-1]} ${y}`:fmtBirthDate(r.birth_date);})():null;
+  const tiles=[['Nació',nac],['Categoría',r.category],['Posición',r.player_position],['Pie hábil',r.dominant_foot],['Estatura',r.height_cm==null?null:`${(Number(r.height_cm)/100).toFixed(2)} m`],['Vive en',r.residence]];
+  $('detailFacts').innerHTML=tiles.map(([k,v])=>{const vacio=v==null||String(v).trim()===''||/^por definir$/i.test(String(v).trim());return `<div class="sc2-dato${vacio?' vacio':''}"><b>${safe(vacio?'Por definir':v)}</b><span>${safe(k)}</span></div>`;}).join('');
+  const papa=String(r.guardian_name||'').trim(),tel=String(r.contact_phone||'').replace(/\D/g,'');
+  $('scFamilia').classList.toggle('hidden',!papa||tel.length>=10);
+  if(papa){$('scFamNombre').textContent=papa;$('scFamIni').textContent=papa.split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();$('scFamRol').textContent=r.contact_phone?`Papá, mamá o tutor · ${r.contact_phone}`:'Papá, mamá o tutor · sin teléfono';}
+  const origen=r.player_id?['tanner','Ya es jugador del club']:r.prospect_id?['fichajes','Está en Fichajes']:['scout',r.source&&!/^scouting$/i.test(r.source)?`Llegó por ${String(r.source).toLowerCase()}`:'Detectado en scouting'];
+  $('scOrigen').innerHTML=`<span class="${origen[0]}">${safe(origen[1])}</span>`;
 }
 
 function carta(r){

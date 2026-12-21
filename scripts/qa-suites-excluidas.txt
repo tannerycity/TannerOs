@@ -114,3 +114,10 @@ qa-humo-credencial-verifica.mjs
 qa-humo-caseta.mjs
 qa-humo-uniformes-admin.mjs
 qa-humo-marca-unica.mjs
+# Fichajes y Visorias (h140, 21/12/2026): abren Chromium con playwright-core;
+# entraron a main sin anotarse aquí y static-qa quedó en rojo. Las corre
+# navegador-qa, como a todas las de navegador.
+qa-humo-fichajes-rediseno.mjs
+qa-humo-scouting-rediseno.mjs
+qa-humo-visoria-siguiente.mjs
+qa-humo-visorias-rediseno.mjs

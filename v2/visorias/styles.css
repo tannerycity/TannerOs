@@ -259,3 +259,100 @@
 .vs-dc-extra p{margin:0;font-size:13.5px;line-height:1.4}
 .vs-dc-extra .vs-form{padding:0;box-shadow:none}
 @media(max-width:620px){.vs-hoja.vs-hoja-ancha{width:auto}.vs-dc-cab{grid-template-columns:40px minmax(0,1fr)}.vs-dc-cab em{grid-column:2;justify-self:start}.vs-dc-foto{width:40px;height:40px}}
+
+/* ---------- Rediseño por momentos (h138, 21/12/2026) ----------
+ * Presidencia: "siento que no está chido el UX UI de la pantalla". Una
+ * pantalla, un trabajo: la visoría arriba, el póster del día, el embudo, UNA
+ * acción principal (azul noche) y lo urgente. Filas compactas. */
+.vs{padding-bottom:96px}
+.vs2-top{display:flex;gap:10px;align-items:stretch}
+.vs2-elige{position:relative;flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 14px;border:1px solid var(--tos-linea);border-radius:14px;background:var(--tos-tarjeta);color:var(--tos-noche)}
+.vs2-elige span{display:grid;min-width:0}
+.vs2-elige small{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--tos-texto-suave)}
+.vs2-elige b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vs2-elige select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.vs2-nueva{flex:none;width:52px;border:0;border-radius:14px;background:var(--tos-oro);color:var(--tos-noche);display:grid;place-items:center;cursor:pointer}
+.vs2-poster{position:relative;overflow:hidden;display:grid;gap:14px;padding:18px;border-radius:20px;background:var(--tos-noche);color:var(--tos-tarjeta)}
+.vs2-poster>i{position:absolute;border:2px solid rgba(255,255,255,.06);border-radius:50%;pointer-events:none}
+.vs2-poster>i:nth-child(1){width:220px;height:220px;right:-70px;top:-70px}
+.vs2-poster>i:nth-child(2){width:120px;height:120px;right:-20px;top:-20px}
+.vs2-poster>*{position:relative}
+.vs2-chip{justify-self:start;display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.1em}
+.vs2-chip.oro{background:var(--tos-oro);color:var(--tos-noche)}
+.vs2-chip.hoy{background:var(--tos-ok-suave);color:var(--tos-ok)}
+.vs2-chip.gris{background:rgba(255,255,255,.12);color:var(--tos-tarjeta)}
+.vs2-grande{display:block;font-family:var(--tos-font-titulo);font-weight:800;font-size:44px;line-height:.95;text-transform:uppercase;letter-spacing:.01em;color:var(--tos-oro-claro)}
+.vs2-poster p{margin:6px 0 0;font-size:14px;color:rgba(255,255,255,.75)}
+.vs2-poster-pie{display:flex;gap:16px;align-items:flex-end}
+.vs2-poster-pie>div:first-child{flex:1;min-width:0}
+.vs2-poster-txt{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:rgba(255,255,255,.75);margin-bottom:6px}
+.vs2-poster-txt b{color:var(--tos-tarjeta);font-size:15px}
+.vs2-num{text-align:right;line-height:1}
+.vs2-num b{display:block;font-family:var(--tos-font-titulo);font-weight:800;font-size:34px;color:var(--tos-tarjeta)}
+.vs2-num small{font-size:11px;font-weight:700;color:rgba(255,255,255,.65)}
+.vs2-barra{display:block;height:6px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
+.vs2-barra i{display:block;height:100%;border-radius:inherit;background:var(--tos-marca-primario)}
+.vs2-barra i.oro{background:var(--tos-oro)}
+.vs2-barra i.verde{background:var(--tos-ok)}
+.vs2-embudo{padding:14px;border:1px solid var(--tos-linea);border-radius:16px;background:var(--tos-tarjeta)}
+.vs2-embudo>small{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--tos-texto-suave)}
+.vs2-embudo>div{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px}
+.vs2-embudo>div>div{display:grid;gap:5px}
+.vs2-embudo b{font-family:var(--tos-font-titulo);font-weight:800;font-size:26px;line-height:1;color:var(--tos-noche)}
+.vs2-embudo .vacio b{color:var(--tos-texto-suave)}
+.vs2-embudo .vs2-barra{background:var(--tos-fondo-2)}
+.vs2-embudo small{font-size:12px;color:var(--tos-texto-medio)}
+.vs2-acciones{display:grid;gap:8px}
+.vs2-acciones>div{display:flex;gap:8px}
+.vs2-cta{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 18px;border:0;border-radius:14px;background:var(--tos-noche);color:var(--tos-tarjeta);font:inherit;font-size:16px;font-weight:800;text-decoration:none;cursor:pointer}
+.vs2-sec{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 10px;border:1px solid var(--tos-linea-fuerte);border-radius:12px;background:var(--tos-tarjeta);color:var(--tos-noche);font:inherit;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer;text-align:center}
+.vs2-alerta{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:14px;background:var(--tos-aviso-suave);color:var(--tos-aviso)}
+.vs2-alerta div{display:grid;gap:2px;min-width:0}
+.vs2-alerta b{font-size:14px}
+.vs2-alerta span{font-size:13px}
+.vs2-alerta button{flex:none;min-height:38px;padding:0 14px;border:0;border-radius:10px;background:var(--tos-aviso);color:var(--tos-tarjeta);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.vs .vs-filtros{flex-wrap:nowrap}
+.vs .vs-filtros #vsBusca{flex:1;min-width:0}
+.vs2-filtro{flex:none}
+.vs2-filtro select{min-height:44px;padding:0 12px;border:1px solid var(--tos-linea);border-radius:12px;background:var(--tos-tarjeta);color:var(--tos-noche);font:inherit;font-size:15px;font-weight:700}
+.vs-lista:has(.vs2-fila){display:block;border:1px solid var(--tos-linea);border-radius:16px;background:var(--tos-tarjeta);overflow:hidden}
+.vs2-lista-cab{display:flex;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid var(--tos-linea-tenue);font-size:13px}
+.vs2-lista-cab span{color:var(--tos-texto-suave)}
+.vs2-fila{display:flex;align-items:center;gap:10px;padding:8px 12px 8px 8px;border-bottom:1px solid var(--tos-linea-tenue);background:var(--tos-tarjeta)}
+.vs2-fila:last-child{border-bottom:0}
+.vs2-fila-abre{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:4px;border:0;background:transparent;font:inherit;text-align:left;color:inherit;cursor:pointer}
+.vs2-ava{flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--tos-marca-primario);color:var(--tos-oro-claro);font-family:var(--tos-font-titulo);font-weight:800;font-size:17px}
+.vs2-ava img{width:100%;height:100%;object-fit:cover}
+.vs2-fila-txt{display:grid;min-width:0}
+.vs2-fila-txt b{font-size:15px;color:var(--tos-noche);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vs2-fila-txt small{font-size:12px;color:var(--tos-texto-suave);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vs2-fila>em,.vs2-et{flex:none;font-style:normal;font-size:12px;font-weight:800;padding:5px 9px;border-radius:999px;white-space:nowrap}
+.vs2-et.ok{background:var(--tos-ok-suave);color:var(--tos-ok)}
+.vs2-et.aviso{background:var(--tos-aviso-suave);color:var(--tos-aviso)}
+.vs2-et.falta{background:var(--tos-peligro-suave);color:var(--tos-peligro)}
+.vs2-et.neutro{background:var(--tos-fondo-2);color:var(--tos-texto-medio)}
+.vs2-et.azul{background:var(--tos-fondo-2);color:var(--tos-marca-primario)}
+.vs2-et.oro{background:var(--tos-oro);color:var(--tos-noche)}
+.vs2-acc{flex:none;min-height:36px;padding:0 14px;border:1px solid var(--tos-linea-fuerte);border-radius:10px;background:var(--tos-tarjeta);color:var(--tos-noche);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.vs2-acc.fuerte{border-color:var(--tos-noche);background:var(--tos-noche);color:var(--tos-tarjeta)}
+.vs2-mas{display:grid;gap:8px;margin-top:16px}
+.vs2-mas-fila,.vs2-analisis summary{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:14px;border:1px solid var(--tos-linea);border-radius:14px;background:var(--tos-tarjeta);color:var(--tos-noche);font:inherit;text-align:left;cursor:pointer;list-style:none}
+.vs2-analisis summary::-webkit-details-marker{display:none}
+.vs2-mas-fila span,.vs2-analisis summary span{display:grid;gap:2px}
+.vs2-mas-fila small,.vs2-analisis summary small{font-size:12px;color:var(--tos-texto-suave)}
+.vs2-analisis[open] summary svg{transform:rotate(180deg)}
+.vs2-analisis .vs-desglose{margin-top:8px}
+.vs2-hi-filtros{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px}
+.vs2-hi-filtros button{flex:none;min-height:36px;padding:0 12px;border:1px solid var(--tos-linea);border-radius:999px;background:var(--tos-tarjeta);color:var(--tos-texto-medio);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.vs2-hi-filtros button[aria-pressed="true"]{border-color:var(--tos-noche);background:var(--tos-noche);color:var(--tos-tarjeta)}
+.vs2-hi-filtros small{opacity:.7}
+.vs2-hi-busca{width:100%;min-height:44px;margin-bottom:8px;padding:0 12px;border:1px solid var(--tos-linea);border-radius:12px;font:inherit;font-size:16px;box-sizing:border-box}
+.vs2-hi-lista{border:1px solid var(--tos-linea);border-radius:14px;overflow:hidden}
+.vs2-hi-lista .vs2-fila{padding-left:12px}
+.vs2-wa{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--tos-ok-suave);color:var(--tos-ok)}
+.vs2-qr{display:grid;gap:12px;justify-items:center;text-align:center}
+.vs2-qr canvas{width:min(280px,100%);height:auto;border:1px solid var(--tos-linea);border-radius:12px}
+.vs2-qr small{color:var(--tos-texto-suave);word-break:break-all}
+.vs2-qr .vs2-cta{width:100%;box-sizing:border-box}
+@media (max-width:380px){.vs2-grande{font-size:38px}.vs2-embudo b{font-size:22px}}
+.vs2-no{font-style:normal;font-weight:800;color:var(--tos-peligro)}

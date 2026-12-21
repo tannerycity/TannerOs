@@ -17,7 +17,9 @@ const normaliza = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').
 /* Todos, los que llegaron o los que faltan; y lo que se escribe en el buscador. */
 export function filtra(items = [], { ver = 'todos', busca = '' } = {}) {
   const q = normaliza(busca).trim();
-  return items.filter(x => (ver === 'llegaron' ? !!x.arrivedAt : ver === 'faltan' ? !x.arrivedAt : true)
+  const pasa = x => ver === 'llegaron' ? !!x.arrivedAt : ver === 'faltan' ? !x.arrivedAt
+    : ver === 'sinfirma' ? !x.signed : ver === 'sinevaluar' ? (!!x.arrivedAt && !x.evaluations) : true;
+  return items.filter(x => pasa(x)
     && (!q || normaliza([x.firstName, x.lastName, x.folio, x.school, x.category].join(' ')).includes(q)));
 }
 
@@ -156,4 +158,70 @@ export function faltante(codigo = '') {
   if (tipo === 'seguro') return 'Falta: verificar el estado real del seguro';
   if (tipo === 'aprobacion') return `Falta la aprobación ${({ legal: 'legal', operativa: 'operativa', seguridad: 'de seguridad' })[k] || k}`;
   return codigo;
+}
+
+/* ---------- El momento de la visoría (h138, 21/12/2026) ----------
+ * Presidencia aprobó el rediseño: la pantalla cambia según el momento, como
+ * un partido. Previa (inscripciones), día de visoría, ya pasó sin cerrar, y
+ * terminada (qué sigue con cada niño). Todo en hora de la Ciudad de México. */
+export const hoyMx = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(d);
+
+export function faseDe(c = {}, items = [], hoy = hoyMx()) {
+  if (c.open === false) return 'terminada';
+  const d = String(c.startsOn || '').slice(0, 10);
+  if (d && d === hoy) return 'dia';
+  if (d && d < hoy) return 'pasada';
+  if (items.some(x => x.arrivedAt)) return 'dia';
+  return 'previa';
+}
+
+export function diasPara(fecha, hoy = hoyMx()) {
+  const d = String(fecha || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return null;
+  return Math.round((Date.parse(`${d}T12:00:00Z`) - Date.parse(`${hoy}T12:00:00Z`)) / 864e5);
+}
+
+/* "SÁB 10 ENE" para el póster. */
+export function fechaPoster(fecha) {
+  const d = String(fecha || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return '';
+  const f = new Date(`${d}T12:00:00Z`), o = { timeZone: 'UTC' };
+  const dia = new Intl.DateTimeFormat('es-MX', { ...o, weekday: 'short' }).format(f).replace('.', '').slice(0, 3);
+  const mes = new Intl.DateTimeFormat('es-MX', { ...o, month: 'short' }).format(f).replace('.', '').slice(0, 3);
+  return `${dia} ${f.getUTCDate()} ${mes}`.toUpperCase();
+}
+
+/* El embudo: de inscritos a fichados. resumen = la lista de v2_visoria_cierre. */
+export function embudoDe(fase, items = [], resumen = null) {
+  const n = items.length, firmaron = items.filter(x => x.signed).length, llegaron = items.filter(x => x.arrivedAt).length;
+  const evaluados = items.filter(x => x.evaluations).length;
+  const pct = v => (n && typeof v === 'number' ? Math.round(v / n * 100) : 0);
+  const paso = (t, v) => ({ t, n: v, pct: pct(v) });
+  if (fase === 'previa') return [paso('Inscritos', n), paso('Firmaron', firmaron), { t: 'Llegaron', n: null, pct: 0 }, { t: 'Evaluados', n: null, pct: 0 }];
+  if (fase === 'terminada') {
+    const fichados = resumen ? resumen.filter(x => x.tanner).length : null;
+    return [paso('Inscritos', n), paso('Llegaron', llegaron), paso('Evaluados', evaluados), fichados === null ? { t: 'Fichados', n: null, pct: 0 } : paso('Fichados', fichados)];
+  }
+  return [paso('Inscritos', n), paso('Firmaron', firmaron), paso('Llegaron', llegaron), paso('Evaluados', evaluados)];
+}
+
+/* En qué orden se ve la lista: lo que hay que atender primero. */
+export function ordenaPorFase(fase, items = [], resumen = null) {
+  const dec = new Map((resumen || []).map(x => [x.id, x]));
+  const peso = x => {
+    if (fase === 'previa') return x.signed ? 1 : 0;
+    if (fase === 'terminada') { const r = dec.get(x.id); return r?.tanner || r?.decision ? 2 : x.arrivedAt ? 0 : 1; }
+    return x.arrivedAt ? (x.evaluations ? 2 : 0) : 1;
+  };
+  return [...items].sort((a, b) => peso(a) - peso(b) || String(a.firstName || '').localeCompare(String(b.firstName || ''), 'es'));
+}
+
+/* El histórico: los que no se quedaron, de todas las visorías. */
+export const FILTROS_HISTORICO = [
+  { k: 'todos', t: 'Todos' }, { k: 'no_continua', t: 'No siguen' }, { k: 'proxima', t: 'Próxima' },
+  { k: 'prueba', t: 'Prueba' }, { k: 'sin', t: 'Sin decidir' }];
+export function filtraHistorico(items = [], { filtro = 'todos', busca = '' } = {}) {
+  const q = normaliza(busca).trim();
+  return items.filter(x => (filtro === 'todos' ? true : filtro === 'sin' ? !x.decision : x.decision === filtro)
+    && (!q || normaliza([x.firstName, x.lastName, x.campaign, x.guardian].join(' ')).includes(q)));
 }

@@ -127,7 +127,7 @@ const CLIENTE = (modo) => `
       if(n==='v2_my_context')return ok([{user_id:'u1',display_name:'Zulema García',organization_id:'o1',organization_name:'Tannery City FC',role:'Operaciones',is_owner:false}]);
       if(n==='v2_visoria_board'){const todo=MODO!=='visor';
         const terminada=MODO==='staff-terminada'||p.slug==='visoria-mayo-2026';
-        return ok({campaign:{ id:'c1', slug:p.slug||'visoria-noviembre-2026', title:p.slug==='visoria-mayo-2026'?'Visoría mayo':'Visoría Tannery City', datesLabel:'Viernes 13 y sábado 14 de noviembre', location:null, startsOn:'2026-11-13', capacity:30, open:!terminada, signingOpen:false },
+        return ok({campaign:{ id:'c1', slug:p.slug||'visoria-noviembre-2026', title:p.slug==='visoria-mayo-2026'?'Visoría mayo':'Visoría Tannery City', datesLabel:'Viernes 13 y sábado 14 de noviembre', location:null, startsOn: MODO==='visor' ? new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City'}).format(new Date()) : '2099-11-13', capacity:30, open:!terminada, signingOpen:false },
           canSeeContact:todo,canWrite:true,canHealth:false,canAdmin:todo,waitlist:todo?${JSON.stringify(WL)}:[],items:ninos.map(x=>{const y={...x};if(!todo){${JSON.stringify(SIN_CONTACTO)}.forEach(k=>delete y[k]);y.access={status:y.access.status==='AUTORIZADO'?'AUTORIZADO':'NO_AUTORIZADO'};}return y;})});}
       if(n==='v2_visoria_setup')return ok(${JSON.stringify(SETUP)});
       if(n==='v2_visoria_verify')return ok({status:'signed'});
@@ -385,13 +385,13 @@ async function ninoYFamilia(pg) {
 // Staff.
 {
   const { pg, errs } = await abre('/v2/visorias/');
-  await pg.waitForSelector('.vs-carta', { timeout:8000 });
+  await pg.waitForSelector('.vs2-fila', { timeout:8000 });
   const cab = await texto(pg, '#vsCampana');
   if (process.env.SHOTS) await pg.screenshot({ path:`${process.env.SHOTS}/visorias-staff.png`, fullPage:true });
-  revisa('12. cuántos van, autorizados y la liga', /2 de 30/.test(cab) && /pueden jugar/.test(cab) && /app\.tannerycity\.com\/visoria/.test(cab), cab);
+  revisa('12. cuántos van y compartir la liga (h138: botón, no texto)', /2 de 30 lugares/.test(cab) && /visoria\?c=visoria-noviembre-2026/.test(decodeURIComponent(await pg.getAttribute('#vsCampana .vs2-cta', 'href') || '')), cab);
   revisa('12. avisa que la firma está cerrada y lleva a Evento', /todavía no pueden firmar/.test(cab) && !!(await pg.$('[data-vista-ir="evento"]')));
-  revisa('12. cada niño con su estado de acceso', /Le falta un paso/.test(await texto(pg, '.vs-carta[data-id="v1"]')) && /Falta firma de papás/.test(await texto(pg, '.vs-carta[data-id="v2"]')));
-  await pg.click('.vs-carta[data-id="v1"] [data-ver-mas]');
+  revisa('12. cada niño con su estado de acceso', /Le falta un paso/.test(await texto(pg, '.vs2-fila[data-id="v1"]')) && /Falta firma de papás/.test(await texto(pg, '.vs2-fila[data-id="v2"]')));
+  await pg.click('.vs2-fila[data-id="v1"] [data-abre-nino]');
   await pg.waitForSelector('#vsHoja .vs-datos', { timeout:3000 });
   const det = await texto(pg, '#vsHoja');
   revisa('12. staff ve tutor, emergencia, quién firmó y qué falta; nada de salud', /Ana Ávila/.test(det) && /Luis Ávila/.test(det) && /confirmar que firmó su papá o su mamá/.test(det) && !/consentimiento|operativa|facultades/i.test(det)
@@ -403,14 +403,13 @@ async function ninoYFamilia(pg) {
   await pg.waitForTimeout(250);
   const v = (await llamadas(pg, 'v2_visoria_verify'))[0] || {};
   revisa('12. verificar identidad con método y referencia', v.consent_id === 'k1' && v.method === 'whatsapp_club' && /WhatsApp/.test(v.reference), JSON.stringify(v));
-  await pg.click('.vs-carta[data-id="v2"] [data-ver-mas]');
+  await pg.click('.vs2-fila[data-id="v2"] [data-abre-nino]');
   await pg.waitForSelector('#vsHoja [data-manda-liga]', { timeout:3000 });
   await pg.click('[data-manda-liga]');
   await pg.waitForTimeout(250);
   const liga = (await pg.evaluate(() => window.__abiertas)).find(u => /wa\.me\/524779876543/.test(u)) || '';
   revisa('12. manda la liga personal para firmar por WhatsApp a la familia', /firmar=b{48}/.test(decodeURIComponent(liga)), liga);
-  await pg.click('#vsHoja [data-cierra]');
-  await pg.click('.vs-carta[data-id="v2"] [data-llego]');
+  await pg.click('#vsHoja [data-hoja-llegada]');
   await pg.waitForTimeout(250);
   revisa('12. marcar llegada de alguien sin consentimiento avisa que NO entra', /todavía NO puede jugar/.test(await pg.textContent('#vsMensaje')));
   await pg.click('[data-vista="acceso"]');
@@ -435,21 +434,28 @@ async function ninoYFamilia(pg) {
   const s1 = (await llamadas(pg, 'v2_visoria_waitlist_add'))[0] || {};
   const wa1 = (await pg.evaluate(() => window.__abiertas)).find(u => /wa\.me\/524775550001/.test(u)) || '';
   revisa('15. Sumar lo inscribe y abre WhatsApp con su liga para firmar', s1.prospect_id === 'w1' && /Se liberó un lugar/.test(decodeURIComponent(wa1)) && /firmar=c{48}/.test(decodeURIComponent(wa1)), `${JSON.stringify(s1)} ${wa1}`);
-  await pg.click('.vs-carta[data-id="v1"] [data-ver-mas]');
+  await pg.click('.vs2-fila[data-id="v1"] [data-abre-nino]');
   await pg.waitForSelector('#vsHoja [data-baja]', { timeout:3000 });
   await pg.click('#vsHoja [data-baja]');
   await pg.waitForTimeout(300);
   const b1 = (await llamadas(pg, 'v2_visoria_drop'))[0] || {};
   revisa('15. Dar de baja pide motivo y libera el lugar', b1.prospect_id === 'v1' && b1.reason === 'Referencia de prueba QA' && /quedó de baja/.test(await pg.textContent('#vsMensaje')), JSON.stringify(b1));
   // h61: eliminar en un toque desde la tarjeta, sólo sin firma; motivo ya escrito.
-  revisa('16. la tarjeta sin firma trae Eliminar; la firmada no', !!(await pg.$('.vs-carta[data-id="v2"] [data-elimina]')) && !(await pg.$('.vs-carta[data-id="v1"] [data-elimina]')));
+  /* h138: Borrar vive en la ficha (el renglón compacto no lo carga). */
+  await pg.click('.vs2-fila[data-id="v1"] [data-abre-nino]');
+  await pg.waitForSelector('#vsHoja .vs-datos', { timeout:3000 });
+  const sinBorrar = !(await pg.$('#vsHoja [data-elimina]'));
+  await pg.click('#vsHoja [data-cierra]');
+  await pg.click('.vs2-fila[data-id="v2"] [data-abre-nino]');
+  await pg.waitForSelector('#vsHoja .vs-datos', { timeout:3000 });
+  revisa('16. la ficha sin firma trae Borrar; la firmada no', !!(await pg.$('#vsHoja [data-elimina]')) && sinBorrar);
   await pg.evaluate(() => { window.__prompts = []; window.tosPrompt = async o => { window.__prompts.push({ m: `${o.title} ${o.message || ''}`, d: o.value }); return o.value; }; });
-  await pg.click('.vs-carta[data-id="v2"] [data-elimina]');
+  await pg.click('#vsHoja [data-elimina]');
   await pg.waitForTimeout(300);
   const e1 = (await llamadas(pg, 'v2_visoria_delete'))[0] || {};
   const pr = await pg.evaluate(() => window.__prompts[0] || {});
   revisa('16. un solo aviso con el motivo ya escrito y elimina', pr.d === 'Registro de prueba' && /No se puede deshacer/.test(pr.m) && e1.prospect_id === 'v2' && e1.reason === 'Registro de prueba', JSON.stringify({ pr, e1 }));
-  revisa('16. desaparece de la lista y avisa', !(await pg.$('.vs-carta[data-id="v2"]')) && /se eliminó/.test(await pg.textContent('#vsMensaje')));
+  revisa('16. desaparece de la lista y avisa', !(await pg.$('.vs2-fila[data-id="v2"]')) && /se eliminó/.test(await pg.textContent('#vsMensaje')));
   revisa('sin errores de página (staff)', !errs.length, errs.join(' | '));
   await pg.close();
 }
@@ -477,9 +483,9 @@ async function ninoYFamilia(pg) {
 // h98: el staff ve la visoría terminada sin poder mover nada, y la reabre.
 {
   const { pg, errs } = await abre('/v2/visorias/', 'staff-terminada');
-  await pg.waitForSelector('.vs-carta', { timeout:8000 });
+  await pg.waitForSelector('.vs2-fila', { timeout:8000 });
   const cab = await texto(pg, '#vsCampana');
-  revisa('18. dice que terminó y manda a Prospectos', /TERMINADA/.test(cab) && /ya terminó/.test(cab) && !!(await pg.$('#vsCampana a[href*="prospectos/?origen=visoria"]')) && !(await pg.$('[data-copia]')), cab);
+  revisa('18. dice que terminó y manda a Fichajes', /TERMINADA/.test(cab) && !!(await pg.$('#vsCampana a[href*="prospectos/?origen=visoria"]')) && !(await pg.$('[data-copia]')), cab);
   revisa('18. terminada = sólo lectura (sin Marcar llegada ni Evaluar)', !(await pg.$('[data-llego]')) && !(await pg.$('[data-evalua]')));
   revisa('18. selector de visorías con la pasada', await pg.$$eval('#vsElige option', o => o.map(x => x.textContent).join('|')).then(t => /Visoría mayo · terminada/.test(t)).catch(() => false));
   await pg.click('[data-vista="evento"]');
@@ -495,7 +501,7 @@ async function ninoYFamilia(pg) {
 }
 {
   const { pg, errs } = await abre('/v2/visorias/', '');
-  await pg.waitForSelector('.vs-carta', { timeout:8000 });
+  await pg.waitForSelector('.vs2-fila', { timeout:8000 });
   await pg.click('[data-vista="evento"]');
   await pg.waitForSelector('[data-termina]', { timeout:5000 });
   revisa('19. abierta: Presidencia ve Terminar visoría', /Terminar visoría/.test(await pg.textContent('[data-termina]')));
@@ -518,10 +524,12 @@ async function ninoYFamilia(pg) {
 // Visor.
 {
   const { pg, errs } = await abre('/v2/visorias/', 'visor');
-  await pg.waitForSelector('.vs-carta', { timeout:8000 });
-  revisa('13. el visor no ve "Ver datos", teléfonos ni la pestaña Evento', !(await pg.$('[data-ver-mas]')) && !/\+52/.test(await pg.textContent('#vsLista')) && await pg.evaluate(() => document.getElementById('vsTabEvento').classList.contains('hidden')));
+  await pg.waitForSelector('.vs2-fila', { timeout:8000 });
+  revisa('13. el visor no ve teléfonos, el histórico ni la pestaña Evento', !(await pg.$('#vsMas [data-historico]')) && !/\+52/.test(await pg.textContent('#vsLista')) && await pg.evaluate(() => document.getElementById('vsTabEvento').classList.contains('hidden')));
   revisa('13. sólo ve Puede jugar o No puede jugar', /No puede jugar/.test(await texto(pg, '#vsLista')) && !/Falta firma|Le falta un paso|Checar su salud/.test(await texto(pg, '#vsLista')));
-  revisa('13. pero sí marca llegada y evalúa', !!(await pg.$('[data-llego]')) && !!(await pg.$('[data-evalua]')));
+  const llego = !!(await pg.$('[data-llego]'));
+  if (llego) { await pg.click('.vs2-fila [data-llego]'); await pg.waitForSelector('.vs2-fila [data-evalua]', { timeout:3000 }).catch(() => {}); }
+  revisa('13. pero sí marca llegada y, ya que llegó, lo evalúa', llego && !!(await pg.$('[data-evalua]')));
   revisa('sin errores de página (visor)', !errs.length, errs.join(' | '));
   await pg.close();
 }

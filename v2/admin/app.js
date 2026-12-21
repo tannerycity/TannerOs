@@ -10,7 +10,9 @@ const $=id=>document.getElementById(id);
 
 const settings=[
   {module:'admin',name:'Datos del club',detail:'Nombre, región, moneda y plan.',href:'/admin/club/',symbol:'TC'},
-  {module:'admin',name:'Mi plan',detail:'Plan de Mi Club FC, complementos, pagos, facturas y descarga de tus datos.',href:'/admin/suscripcion/',symbol:'MP'},
+  // Sólo para clubes con plan de venta (h141): Tannery tiene plan interno y
+  // veía "Plan de Mi Club FC".
+  {module:'admin',name:'Mi plan',detail:'Tu plan, complementos, pagos, facturas y descarga de tus datos.',href:'/admin/suscripcion/',symbol:'MP',soloConPlan:true},
   {module:'admin',name:'Puertas disponibles',detail:'Revisa qué áreas están activas en TannerOS.',href:'/modulos/',symbol:'MO'},
   {module:'admin',name:'Huella de movimientos',detail:'Consulta quién hizo cada cambio y cuándo.',href:'/admin/auditoria/',symbol:'HI'},
   {module:'admin',name:'Miniaturas de fotos',detail:'Genera las miniaturas que faltan para que las listas muestren cada rostro.',href:'/admin/fotos/',symbol:'FT'},
@@ -30,9 +32,9 @@ function show(id){['loadingView','deniedView','view'].forEach(view=>$(view)?.cla
 function safe(value){return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
 async function rpc(name,params={}){const {data,error}=await supabase.rpc(name,params);if(error)throw error;return data;}
 
-function renderSettings(allowed,conPlataforma=false){
+function renderSettings(allowed,conPlataforma=false,conPlan=false){
   const list=$('settingsList');list.innerHTML='';
-  const filas=settings.filter(item=>item.module==='admin'||allowed.has(item.module));
+  const filas=settings.filter(item=>(item.module==='admin'||allowed.has(item.module))&&(!item.soloConPlan||conPlan));
   if(conPlataforma)filas.push(plataforma);
   filas.forEach(item=>{
     const link=document.createElement('a');link.href=item.href;link.className='settings-row';
@@ -44,7 +46,7 @@ function renderSettings(allowed,conPlataforma=false){
 function renderReadiness(data){
   const percent=Math.max(0,Math.min(100,Number(data?.percent||0))),checks=Array.isArray(data?.checks)?data.checks:[];
   $('readinessPercent').textContent=`${percent}%`;
-  $('setupProgress').textContent=`${Number(data?.ready||0)} de ${Number(data?.total||0)} puntos del club listos.`;
+  $('setupProgress').textContent=`${Number(data?.ready||0)} de ${Number(data?.total||0)} pasos listos.`;
   const order={blocker:0,warning:1,ready:2};
   const pending=[...checks].sort((a,b)=>(order[a.status]??3)-(order[b.status]??3)).find(check=>check.status!=='ready');
   const panel=$('nextPanel'),action=$('nextAction');
@@ -56,7 +58,7 @@ function renderReadiness(data){
   panel.dataset.state=pending.status==='blocker'?'needed':'attention';
   $('nextTitle').textContent=pending.label||'Hay algo por preparar';
   $('nextDetail').textContent=pending.detail||'Completa este punto para dejar el club listo.';
-  action.href=pending.href||'/admin/onboarding/';action.textContent=pending.status==='blocker'?'Completar ahora':'Revisar ahora';action.classList.remove('hidden');
+  action.href=pending.href||'/admin/onboarding/';action.textContent=pending.cta||(pending.status==='blocker'?'Completar ahora':'Revisar ahora');action.classList.remove('hidden');
 }
 
 function renderReadinessFallback(){
@@ -92,9 +94,10 @@ async function boot(){
   if(!admin?.enabled||!admin?.can_read){$('deniedText').textContent='Tu llave no abre el Club House.';show('deniedView');return;}
   $('orgName').textContent=ctx.organization_name||'';$('roleBadge').textContent=ctx.is_owner?'Presidencia':(ctx.role||'Integrante');
   const allowed=new Set(modules.filter(module=>module.enabled&&module.can_read).map(module=>module.module_code));
-  renderSettings(allowed,await soyDePlataforma());$('usersDoor').classList.toggle('hidden',!allowed.has('usuarios'));
+  let plan=null;try{plan=await rpc('v2_my_plan',{organization_id:ctx.organization_id});}catch(_){}
+  renderSettings(allowed,await soyDePlataforma(),Boolean(plan?.forSale));$('usersDoor').classList.toggle('hidden',!allowed.has('usuarios'));
   try{renderReadiness(await rpc('v2_onboarding_readiness',{organization_id:ctx.organization_id}));}catch{renderReadinessFallback();}
-  try{renderPlan(await rpc('v2_my_plan',{organization_id:ctx.organization_id}));}catch(_){}
+  try{renderPlan(plan);}catch(_){}
   try{renderCobro(await rpc('v2_my_club_invoice',{organization_id:ctx.organization_id}));}catch(_){}
   show('view');
 }

@@ -11,11 +11,16 @@ function render(data){
   $('readinessPercent').textContent=`${pct}%`;$('readinessBar').style.width=`${Math.max(0,Math.min(100,pct))}%`;
   $('readinessText').textContent=`${data?.ready||0} de ${data?.total||0} pasos listos`;
   const siguiente=checks.findIndex(c=>c.status!=='ready');
-  $('checkList').innerHTML=checks.map((c,i)=>`<a href="${esc(c.href||'#')}" class="onboarding-check ${esc(c.status||'warning')}${i===siguiente?' siguiente':''}" data-code="${esc(c.code)}">
+  // Un paso sin liga (o con liga a esta misma pantalla) no es un botón: antes
+  // "Corte de sistema anterior" te mandaba aquí mismo (h141).
+  const aquiMismo=h=>!h||h==='#'||new URL(h,location.href).pathname.replace(/^\/v2/,'')===location.pathname.replace(/^\/v2/,'');
+  $('checkList').innerHTML=checks.map((c,i)=>{const liga=!aquiMismo(c.href),tag=liga?'a':'div';
+    return `<${tag}${liga?` href="${esc(c.href)}"`:''} class="onboarding-check ${esc(c.status||'warning')}${i===siguiente?' siguiente':''}${liga?'':' sin-liga'}" data-code="${esc(c.code)}">
     <span class="check-icon"><span class="check-num">${i+1}</span><i class="tos-icon ${icon(c.status)}" aria-hidden="true"></i></span>
     <div><strong>${esc(c.label)}</strong><p>${esc(c.detail||'')}</p></div>
     <span class="check-status">${i===siguiente?'Siguiente':label(c.status)}</span>
-    <span class="check-cta">${c.status==='ready'?'Ver':esc(c.cta||'Abrir')}</span></a>`).join('');
+    ${liga?`<span class="check-cta">${c.status==='ready'?'Ver':esc(c.cta||'Abrir')}</span>`:'<span class="check-cta" aria-hidden="true"></span>'}</${tag}>`;}).join('');
+  $('heroPasos').textContent=pct>=100?'Tu club está listo: familias, cobros y entrenamientos funcionando.':`${checks.length} pasos y tu club queda operando: familias, cobros y entrenamientos.`;
   setShellHealth({state:pct>=100?'ok':'attention',label:pct>=100?'Club listo':`${data?.ready||0}/${data?.total||0} pasos`});
 }
 render(await rpc('v2_onboarding_readiness',{organization_id:org}));

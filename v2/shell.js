@@ -479,6 +479,12 @@ function pintaPestanasSeccion(navigation,active){
   const nav=document.createElement('nav');nav.id='tosSeccion';nav.className='tos-seccion';nav.setAttribute('aria-label',miembros[0].label);
   nav.innerHTML=miembros.map(it=>`<a href="${destinoAcademias(navigation,it)}"${itemActive(it,active)?' aria-current="page"':''}>${it.code==='inicio'?'Resumen':escBell(it.label)}</a>`).join('');
   destino.prepend(nav);
+  // h141: en celular las pestañas se cortaban ("Familias en el por…") sin
+  // pista de que había más. Desvanecido del lado que sigue y la activa a la vista.
+  const orilla=()=>{const resto=nav.scrollWidth-nav.clientWidth-nav.scrollLeft;nav.dataset.mas=resto>2?(nav.scrollLeft>2?'ambos':'derecha'):(nav.scrollLeft>2?'izquierda':'');};
+  nav.addEventListener('scroll',orilla,{passive:true});window.addEventListener('resize',orilla,{passive:true});
+  const actual=nav.querySelector('[aria-current="page"]');if(actual&&nav.scrollWidth>nav.clientWidth)nav.scrollLeft=Math.max(0,actual.offsetLeft-nav.clientWidth/2+actual.offsetWidth/2);
+  orilla();
 }
 function wireMobileNav(){if(document.documentElement.dataset.tosMobileNavWired==='1')return;document.documentElement.dataset.tosMobileNavWired='1';$('shellMenuToggle')?.addEventListener('click',()=>document.body.classList.toggle('tos-nav-open'));$('shellNavBackdrop')?.addEventListener('click',()=>document.body.classList.remove('tos-nav-open'));}
 function wireRouteMemory(){if(document.documentElement.dataset.tosRouteMemoryWired==='1')return;document.documentElement.dataset.tosRouteMemoryWired='1';document.addEventListener('click',event=>{const link=event.target.closest?.('a[href]');if(!link||event.defaultPrevented||link.target==='_blank')return;try{const target=new URL(link.href,location.origin),here=new URL(location.href);if(target.origin!==location.origin||target.pathname===here.pathname&&target.search===here.search)return;sessionStorage.setItem(`tos:return:${target.pathname}`,here.pathname+here.search+here.hash);}catch{}},{capture:true});}
@@ -730,7 +736,9 @@ const ACCIONES_POR_ROL={
   Scouting:['registrar','scouting','captacion','cotizar']
 };
 // Estacionamiento ya tiene botón (19/10/2026): Nuevo gafete y Pendientes.
-const RUTAS_SIN_BOTON=['/taquilla','/captura','/v2/captura','/v2/taquilla'];
+// Administración (h141, 21/12/2026): ahí no hay nada que crear rápido y el
+// botón tapaba las flechas de los ajustes y el "Ver" de Primeros pasos.
+const RUTAS_SIN_BOTON=['/taquilla','/captura','/v2/captura','/v2/taquilla','/admin','/v2/admin'];
 export function accionesRapidas(ctx,navigation){
   const rol=ctx?.is_owner?'Presidencia':ctx?.role;
   // El registro es página pública: su liga lleva el club de quien la abre.

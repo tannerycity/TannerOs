@@ -73,7 +73,7 @@ const revisa = (n, ok, d) => { corridas++; if (!ok) { fallos++; console.error(` 
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
 const errores = [];
 
-async function abre(rol, ctx, jug = JUGADORES) {
+async function abre(rol, ctx, jug = JUGADORES, ruta = '/v2/jugadores/') {
   const p = await ctx.newPage();
   p.on('pageerror', e => errores.push(`[${rol}] ${e.message}`));
   await p.addInitScript(({ rol, m, JUG }) => {
@@ -98,7 +98,7 @@ async function abre(rol, ctx, jug = JUGADORES) {
   await p.route('**/v2/supabase-client.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export function createClient(){ return window.__fakeSupabase; }' }));
   await p.route('**/v2/photo-cache.js', r => r.fulfill({ status: 200, contentType: 'text/javascript',
     body: 'export async function getSignedPhotoUrls(){return {};}export async function getSignedPhotoUrl(){return null;}export async function getRawSignedPhotoUrl(){return null;}export async function clearPhotoCache(){}export function forgetPhoto(){}' }));
-  await p.goto(`${BASE}/v2/jugadores/`, { waitUntil: 'domcontentloaded' });
+  await p.goto(`${BASE}${ruta}`, { waitUntil: 'domcontentloaded' });
   await p.waitForSelector('#playerList .jcard', { timeout: 8000 });
   await p.waitForTimeout(300);
   return p;
@@ -227,6 +227,20 @@ const abierto = (p, id) => p.$eval(`.jrow[data-player-id="${id}"]`, b => b.paren
   await p.click('#numPicker [data-close-num]');
   await p.click('[data-catmas="T12"]'); await p.keyboard.press('Escape');
   revisa('[Credencial] Escape cierra la hoja de la categoría', await p.isHidden('#catHoja'));
+  await ctx.close();
+}
+
+/* h141 (21/12/2026): Primeros pasos manda a /jugadores/?ver=cobro cuando hay
+   Tanners con el cobro sin configurar (fichajes sin cuota). Debe abrir directo
+   en Expediente › "Cobro por revisar", sólo con ellos. */
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const p = await abre('Presidencia', ctx, JUGADORES, '/v2/jugadores/?ver=cobro');
+  await p.waitForTimeout(300);
+  const ids = await p.$$eval('#playerList [data-player-id]', bs => bs.map(b => b.dataset.playerId));
+  const chip = await p.$eval('[data-filtro="stat:review"]', b => b.classList.contains('on')).catch(() => false);
+  revisa('[h141] ?ver=cobro abre en "Cobro por revisar" y sólo con quien lo tiene', chip && ids.length === 1 && ids[0] === 'p3', { chip, ids });
+  revisa('[h141] la faceta activa es Expediente', await p.$eval('.facet-tab.on', b => b.dataset.facet).catch(() => '') === 'expediente');
   await ctx.close();
 }
 

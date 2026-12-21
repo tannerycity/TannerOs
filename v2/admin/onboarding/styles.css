@@ -13,3 +13,5 @@
 .onboarding-liga code{font-size:12px;word-break:break-all;color:var(--tos-boton)}
 .liga-botones{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:650px){.onboarding-check{grid-template-columns:40px 1fr}.check-status{grid-column:2}.check-cta{grid-column:2;justify-self:start}}
+/* h141: un paso sin liga no se ve como botón. */
+.onboarding-check.sin-liga{cursor:default}.onboarding-check.sin-liga:hover{transform:none;box-shadow:none}

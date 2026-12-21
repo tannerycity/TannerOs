@@ -83,7 +83,20 @@ const PASOS = { percent: 17, ready: 1, total: 6, checks: [
   const fondo = await p.$eval('.onboarding-hero', e => getComputedStyle(e).backgroundImage + ' ' + getComputedStyle(e).backgroundColor);
   revisa('[encabezado] tiene fondo oscuro (el texto es blanco)', /gradient/.test(fondo), fondo);
   revisa('[sin desborde] los pasos caben a 390px', !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
+  revisa('[encabezado] dice cuántos pasos son de verdad (no "Seis")', /^6 pasos/.test(await p.textContent('#heroPasos')), await p.textContent('#heroPasos'));
   if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA, fullPage: true });
+  await p.close();
+}
+
+{ // h141: un paso sin liga, o con liga a esta misma pantalla, no es botón
+  const sinLiga = { ...PASOS, total: 7, checks: [...PASOS.checks,
+    { code: 'cutover', label: 'Despedir el sistema anterior', status: 'warning', detail: 'Lo cerramos contigo.', href: null, cta: null },
+    { code: 'viejo', label: 'Liga a sí mismo', status: 'warning', detail: 'Antes era un ciclo.', href: '/admin/onboarding/', cta: 'Revisar' }] };
+  const p = await abre('/v2/admin/onboarding/', { pasos: sinLiga });
+  await p.waitForSelector('#checkList .onboarding-check', { timeout: 5000 });
+  const ult = await p.$$eval('#checkList .onboarding-check', as => as.slice(-2).map(a => ({ tag: a.tagName, href: a.getAttribute('href'), cta: a.querySelector('.check-cta').textContent })));
+  revisa('[pasos] sin liga o hacia aquí mismo: no es liga ni tiene botón', ult.every(x => x.tag === 'DIV' && !x.href && !x.cta), JSON.stringify(ult));
+  revisa('[pasos] los demás siguen siendo ligas', (await p.$$eval('#checkList a.onboarding-check', as => as.length)) === 6);
   await p.close();
 }
 

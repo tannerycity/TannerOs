@@ -877,14 +877,20 @@ $('signOut').addEventListener('click',async()=>{await supabase.auth.signOut();lo
        v2_stale_prospects) y los que no siguieron; Reactivar los regresa.
      · ¿De dónde vienen?: el resumen, el origen y la lista completa con sus
        filtros, tal como estaban (#reporte o #todos en la liga). */
-const FX_DIAS_HISTORICO=60;
-let fichajesFecha=new Map(),fxTab='llamar',fxHistTab='inactivos',fxModo='inicio';
+const FX_DIAS_HISTORICO=30;
+let fichajesFecha=new Map(),fxHistTab='inactivos',fxModo='inicio';
 const fxEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const FX_MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const FX_DIA=['dom','lun','mar','mié','jue','vie','sáb'];
 function fxFecha(v,conDia=false){if(!v)return '';const d=new Date(v);return `${conDia?FX_DIA[d.getDay()]+' ':''}${d.getDate()} ${FX_MES[d.getMonth()]}`;}
 function fxDias(v){return v?Math.floor((Date.now()-new Date(v).getTime())/864e5):null;}
 function fxHace(v){const d=fxDias(v);if(d==null)return '';if(d<=0)return 'hoy';if(d===1)return 'ayer';if(d<7)return `hace ${d} días`;if(d<14)return 'hace 1 semana';if(d<60)return `hace ${Math.floor(d/7)} semanas`;return `hace ${Math.floor(d/30)} meses`;}
+// h140c · Nombres capturados en MAYÚSCULAS o minúsculas se muestran bien.
+const FX_MINUS=new Set(['de','del','la','las','los','y']);
+function fxNombre(p){return (nameOf(p)||'Sin nombre').split(/\s+/).map((w,i)=>{const lo=w.toLocaleLowerCase('es-MX');if(i&&FX_MINUS.has(lo))return lo;return (w===w.toLocaleUpperCase('es-MX')||w===lo)?lo.charAt(0).toLocaleUpperCase('es-MX')+lo.slice(1):w;}).join(' ');}
+// Días sin movimiento: el servidor los da desde el día 7; antes, desde que se registró.
+// Si no viene del servidor y ya pasó la semana, se movió hace poco (reactivado).
+function fxDiasSin(p){if(olvidados.has(p.id))return olvidados.get(p.id);const d=fxDias(p.created_at);return d!=null&&d<7?d:null;}
 function fxInactivo(p){return active(p)&&(olvidados.get(p.id)||0)>=FX_DIAS_HISTORICO;}
 function fxEspera(p){return active(p)&&!fxInactivo(p);}
 function fxPrueba(p){return p.status==='trial_scheduled'||p.status==='trial_completed';}
@@ -900,21 +906,24 @@ function fxAnio(p){return p.birth_date?String(p.birth_date).slice(0,4):'';}
 function fxSub(p,extra){const a=ageOf(p);return [p.category_interest||fxAnio(p),a!=null?`${a} años`:'',fxOrigen(p),extra].filter(Boolean).join(' · ');}
 function fxAva(p,cls=''){return `<span class="fx-ava ${cls}">${p.photo_url?`<img src="${fxEsc(p.photo_url)}" alt="">`:fxEsc(initials(p))}</span>`;}
 function fxEstado(p){
-  const n=sent(p),d=fxDias(p.created_at);
+  if(fxConFecha(p))return [fxPrueba(p)?'ok':'neutro',`${p.status==='trial_scheduled'?'Prueba':'Agendado'} · ${fxFecha(p.next_action_at,true)}`];
   if(p.status==='trial_completed')return ['ok','Ya hizo la prueba'];
-  if(fxConFecha(p))return [fxPrueba(p)?'ok':'neutro',`${p.status==='trial_scheduled'?'Prueba':'Llamar'} · ${fxFecha(p.next_action_at,true)}`];
-  if(overdue(p))return ['malo',`Tocaba el ${fxFecha(p.next_action_at)}`];
-  if(n>=3)return ['malo','3 mensajes sin respuesta'];
-  if(n)return [forgotten(p)?'malo':'aviso',`${n===1?'1 mensaje':`${n} mensajes`} sin respuesta`];
-  if(p.status==='new'){if(d<=0)return ['aviso','Se registró hoy'];return [d>=7?'malo':'aviso',`${d===1?'Ayer':`Hace ${d} días`} · sin llamar`];}
-  if(forgotten(p))return ['malo',`${olvidados.get(p.id)} días sin seguimiento`];
-  return ['neutro',statusLabel[p.status]||'En seguimiento'];
+  const d=fxDiasSin(p);
+  if(d==null)return ['ok','Reactivado esta semana'];
+  if(d<=2)return ['ok',d<=0?'Nuevo · hoy':d===1?'Nuevo · ayer':'Nuevo · hace 2 días'];
+  if(d<15)return ['aviso',`Hace ${d} días`];
+  return ['malo',`Se enfría · ${d} días`];
+}
+function fxMensaje(p){
+  const tutor=nombrePropio(p.guardian_name),nino=nombrePropio(p.first_name)||'tu hijo';
+  return `Hola${tutor?` ${tutor}`:''}, ¿cómo estás? Te saludamos de ${nombreDelClub(ctx)}. Recibimos el registro de ${nino} y nos encantaría que viniera a conocernos. ¿Te comparto los horarios y cómo funciona?`;
 }
 function fxFila(p){
   const [tono,txt]=fxEstado(p),wa=waUrl(p.phone);
   const fichar=ctx.canPlayersWrite&&ctx.canProspectsWrite&&p.status==='trial_completed';
-  const accion=fichar?`<button type="button" class="fx-fichar" data-fx-fichar="${p.id}">Fichar</button>`:wa?`<a class="fx-wa" href="${fxEsc(wa)}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp de ${fxEsc(nameOf(p))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.9-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg></a>`:'';
-  return `<div class="fx-fila" data-fx-id="${p.id}"><button type="button" class="fx-abre" data-fx-abre="${p.id}">${fxAva(p)}<span class="fx-txt"><b>${fxEsc(nameOf(p)||'Sin nombre')}</b><small>${fxEsc(fxSub(p))}</small><span class="fx-chip ${tono}">${fxEsc(txt)}</span></span></button>${accion}</div>`;
+  const accion=fichar?`<button type="button" class="fx-fichar" data-fx-fichar="${p.id}">Fichar</button>`
+    :wa?`<a class="fx-wa-btn" href="${fxEsc(`${wa}${wa.includes('?')?'&':'?'}text=${encodeURIComponent(fxMensaje(p))}`)}" target="_blank" rel="noopener noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.9-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg>Contactar por WhatsApp</a>`:'';
+  return `<div class="fx-fila con-accion" data-fx-id="${p.id}"><button type="button" class="fx-abre" data-fx-abre="${p.id}">${fxAva(p)}<span class="fx-txt"><b>${fxEsc(fxNombre(p))}</b><small>${fxEsc(fxSub(p))}</small><span class="fx-chip ${tono}">${fxEsc(txt)}</span></span></button>${accion}</div>`;
 }
 function fxBusca(lista,q){q=q.trim().toLocaleLowerCase('es-MX');if(!q)return lista;return lista.filter(p=>[nameOf(p),p.guardian_name,p.phone,p.category_interest,fxAnio(p),p.referral_name].join(' ').toLocaleLowerCase('es-MX').includes(q));}
 function fxTarjeta(titulo,nota,filas){return filas.length?`<div class="fx-card"><div class="fx-card-cab"><b>${titulo}</b><span>${nota}</span></div>${filas.map(fxFila).join('')}</div>`:'';}
@@ -927,21 +936,18 @@ function fxTanners(){
   const esteMes=fichados.filter(p=>fecha(p)&&new Date(fecha(p))>=mes).length;
   const total=prospects.length,pct=total?Math.round(fichados.length*100/total):0;
   const tarjetas=fichados.slice(0,10).map(p=>{const f=fichajesFecha.get(p.id)||{},cat=[f.position,f.category||p.category_interest||fxAnio(p)].filter(Boolean).join(' · '),o=fxOrigen(p);
-    return `<button type="button" class="fx-tanner" data-fx-abre="${p.id}">${fxAva(p,'oro')}<b>${fxEsc(nameOf(p))}</b><small>${fxEsc(cat)}</small>${o?`<span class="fx-chip ${/^Visor/.test(o)?'oro':'claro'}">${fxEsc(o)}</span>`:''}<i>${fxEsc(fxHace(fecha(p))||'')}</i></button>`;}).join('');
+    return `<button type="button" class="fx-tanner" data-fx-abre="${p.id}">${fxAva(p,'oro')}<b>${fxEsc(fxNombre(p))}</b><small>${fxEsc(cat)}</small>${o?`<span class="fx-chip ${/^Visor/.test(o)?'oro':'claro'}">${fxEsc(o)}</span>`:''}<i>${fxEsc(fxHace(fecha(p))||'')}</i></button>`;}).join('');
   $('fxTanners').innerHTML=`<div class="fx-tanners-cab"><div><span class="fx-eti">NUEVOS TANNERS</span><b class="fx-num">${fichados.length} <span>fichados</span></b></div><small>${esteMes} este mes<br>${pct}% de los registrados</small></div>`
     +(tarjetas?`<div class="fx-carrusel">${tarjetas}</div>`:'<p class="fx-vacio-oscuro">Todavía no hay fichados. El primero va a salir aquí.</p>')
     +(fichados.length?`<button type="button" class="fx-ver" data-fx-ver-fichados>Ver los ${fichados.length}</button>`:'');
 }
 function fxPintaEspera(){
-  const espera=prospects.filter(fxEspera),llamar=espera.filter(p=>!fxPrueba(p)),prueba=espera.filter(fxPrueba);
-  $('fxNLlamar').textContent=llamar.filter(p=>!fxConFecha(p)).length||'';$('fxNPrueba').textContent=prueba.length;$('fxNTodos').textContent=espera.length;
+  const espera=prospects.filter(fxEspera);
   $('fxEsperaN').textContent=`${espera.length} ${espera.length===1?'niño':'niños'}`;
-  document.querySelectorAll('#fxTabs [data-fx]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.fx===fxTab)));
-  const base=fxBusca(fxTab==='llamar'?llamar:fxTab==='prueba'?prueba:espera,$('fxBusca').value);
-  const atender=base.filter(p=>!fxConFecha(p)).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
-  const despues=base.filter(fxConFecha).sort((a,b)=>new Date(a.next_action_at)-new Date(b.next_action_at));
-  const html=fxTarjeta(fxTab==='prueba'?'Por decidir':'Por atender','Lo más nuevo primero',atender)+fxTarjeta('Ya tienen fecha',fxTab==='prueba'?'Prueba agendada':'Prueba o llamada',despues);
-  $('fxLista').innerHTML=html||`<p class="fx-vacio">${$('fxBusca').value.trim()?'Nadie coincide con tu búsqueda.':fxTab==='prueba'?'Nadie tiene prueba agendada.':'No hay nadie esperando.'}</p>`;
+  const atender=espera.filter(p=>!fxConFecha(p)).sort((a,b)=>(fxDiasSin(a)??3)-(fxDiasSin(b)??3)||new Date(b.created_at)-new Date(a.created_at));
+  const despues=espera.filter(fxConFecha).sort((a,b)=>new Date(a.next_action_at)-new Date(b.next_action_at));
+  const html=(atender.length?`<div class="fx-card">${atender.map(fxFila).join('')}</div>`:'')+fxTarjeta('Ya tienen fecha','',despues);
+  $('fxLista').innerHTML=html||'<p class="fx-vacio">No hay nadie esperando.</p>';
 }
 function fxPintaHistorico(){
   const inactivos=prospects.filter(fxInactivo),noSiguieron=prospects.filter(p=>p.status==='not_continuing');
@@ -954,13 +960,12 @@ function fxPintaHistorico(){
   for(const p of lista){const d=new Date(p.created_at),k=`${d.getFullYear()}-${d.getMonth()}`;if(!meses.has(k))meses.set(k,{t:new Intl.DateTimeFormat('es-MX',{month:'long',year:'numeric'}).format(d).toUpperCase(),l:[]});meses.get(k).l.push(p);}
   const puede=ctx.canProspectsWrite;
   $('fxHistLista').innerHTML=`<div class="fx-card">${[...meses.values()].map(m=>`<div class="fx-mes">${fxEsc(m.t)}</div>${m.l.map(p=>{
-    const n=sent(p),chip=p.status==='not_continuing'?`No continuó${p.loss_reason?` · ${p.loss_reason}`:''}`:n>=3?'3 mensajes sin respuesta':`${olvidados.get(p.id)} días sin movimiento`;
-    return `<div class="fx-fila gris"><button type="button" class="fx-abre" data-fx-abre="${p.id}">${fxAva(p,'gris')}<span class="fx-txt"><b>${fxEsc(nameOf(p)||'Sin nombre')}</b><small>${fxEsc([p.category_interest||fxAnio(p),fxOrigen(p)].filter(Boolean).join(' · '))}</small><span class="fx-chip neutro">${fxEsc(chip)}</span></span></button>${puede?`<button type="button" class="fx-reactivar" data-fx-reactivar="${p.id}">Reactivar</button>`:''}</div>`;}).join('')}`).join('')}</div>`;
+    const chip=p.status==='not_continuing'?`No continuó${p.loss_reason?` · ${p.loss_reason}`:''}`:`${olvidados.get(p.id)} días sin movimiento`;
+    return `<div class="fx-fila gris"><button type="button" class="fx-abre" data-fx-abre="${p.id}">${fxAva(p,'gris')}<span class="fx-txt"><b>${fxEsc(fxNombre(p))}</b><small>${fxEsc([p.category_interest||fxAnio(p),fxOrigen(p)].filter(Boolean).join(' · '))}</small><span class="fx-chip neutro">${fxEsc(chip)}</span></span></button>${puede?`<button type="button" class="fx-reactivar" data-fx-reactivar="${p.id}">Reactivar</button>`:''}</div>`;}).join('')}`).join('')}</div>`;
 }
 function renderFx(){
   if(!ctx||!$('fx'))return;
   if(fxModo==='reporte')fxPintaReporte();
-  $('fxClub').textContent=(nombreDelClub(ctx)||'').toUpperCase();
   fxTanners();fxPintaEspera();fxPintaHistorico();
 }
 function fxPonModo(modo,scroll=true){
@@ -991,15 +996,14 @@ function fxClick(e){
   if(e.target.closest('[data-fx-ver-fichados]')){fxVengoDeReporte=false;fxPonModo('todos');setActiveView('converted');applyFilters();document.querySelector('.campaign-panel')?.scrollIntoView({block:'start'});}
 }
 $('fx').addEventListener('click',fxClick);$('fxHist').addEventListener('click',fxClick);
-document.querySelectorAll('#fxTabs [data-fx]').forEach(b=>b.addEventListener('click',()=>{fxTab=b.dataset.fx;fxPintaEspera();}));
 document.querySelectorAll('#fxHistTabs [data-fxh]').forEach(b=>b.addEventListener('click',()=>{fxHistTab=b.dataset.fxh;fxPintaHistorico();}));
-$('fxBusca').addEventListener('input',fxPintaEspera);$('fxHistBusca').addEventListener('input',fxPintaHistorico);
+$('fxHistBusca').addEventListener('input',fxPintaHistorico);
 $('fxIrHistorico').addEventListener('click',()=>fxPonModo('historico'));
 $('fxIrReporte').addEventListener('click',()=>{fxPonModo('reporte');setActiveView('pipeline');applyFilters();});
 document.querySelectorAll('[data-fx-volver]').forEach(b=>b.addEventListener('click',()=>fxPonModo(fxModo==='todos'&&fxVengoDeReporte?'reporte':'inicio')));
 $('fxIrTodos').addEventListener('click',()=>{fxVengoDeReporte=true;fxPonModo('todos');setActiveView('all');applyFilters();});
 $('fxRep').addEventListener('click',fxRepClick);
-document.querySelectorAll('#fxRepAlcance [data-alc]').forEach(b=>b.addEventListener('click',()=>{fxAlcance=b.dataset.alc;fxMes=null;fxMedio=null;fxPersona=null;fxPintaReporte();}));
+
 fxPonModo(location.hash==='#reporte'?'reporte':location.hash==='#todos'?'todos':location.hash==='#historico'?'historico':'inicio',false);
 
 /* h140b · "¿De dónde vienen?" como tablero de club (21/12/2026).
@@ -1007,14 +1011,14 @@ fxPonModo(location.hash==='#reporte'?'reporte':location.hash==='#todos'?'todos':
    somos un club de fútbol". Todo sale de los registros ya cargados; cada
    gráfica se toca: el embudo abre la lista de esa etapa, los meses dicen sus
    números, la dona resalta un medio y el podio abre a quién recomendó cada uno. */
-let fxVengoDeReporte=false,fxAlcance='todo',fxMes=null,fxMedio=null,fxPersona=null;
+let fxVengoDeReporte=false,fxMes=null,fxMedio=null,fxPersona=null;
 const FX_COLORES=['var(--tos-oro)','var(--tos-marca-primario)','var(--tos-ok)','var(--tos-aviso)','var(--tos-noche)','var(--tos-texto-suave)'];
-function fxBase(){return prospects.filter(p=>fxAlcance==='todo'||(fxAlcance==='visoria'?esVisoria(p):!esVisoria(p)));}
+function fxBase(){return prospects;}
 const fxPct=(a,b)=>b?Math.round(a*100/b):0;
 function fxEmbudo(base){
-  const reg=base.length,contact=base.filter(p=>p.status!=='new').length,prueba=base.filter(p=>['trial_scheduled','trial_completed','converted'].includes(p.status)).length,fich=base.filter(p=>p.status==='converted').length;
+  const reg=base.length,espera=base.filter(fxEspera).length,hist=base.filter(p=>fxInactivo(p)||p.status==='not_continuing').length,fich=base.filter(p=>p.status==='converted').length;
   const pct=fxPct(fich,reg),r=42,c=2*Math.PI*r;
-  const pasos=[['Se registraron',reg,'all',''],['Los contactamos',contact,'contacted',''],['Llegaron a prueba',prueba,'trial',''],['Fichados',fich,'converted','oro']];
+  const pasos=[['Se registraron',reg,'all',''],['En lista de espera',espera,'espera',''],['Al histórico',hist,'historico',''],['Fichados',fich,'converted','oro']];
   $('fxEmbudo').innerHTML=`<div class="fx-embudo-cab"><div class="fx-anillo" role="img" aria-label="${pct}% de los registrados fichó"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${r}" class="fondo"/><circle cx="50" cy="50" r="${r}" class="valor" style="stroke-dasharray:${(c*pct/100).toFixed(1)} ${c.toFixed(1)}"/></svg><b>${pct}<small>%</small></b></div><div><span class="fx-eti">LA TEMPORADA</span><p>De cada 10 niños que se registran, <b>${Math.round(pct/10)}</b> terminan siendo Tanners.</p></div></div>`
     +`<div class="fx-pasos">${pasos.map(([t,n,v,cls])=>`<button type="button" class="fx-paso ${cls}" data-fx-etapa="${v}"><span class="fx-paso-bar"><i style="width:${Math.max(4,fxPct(n,reg))}%"></i></span><span class="fx-paso-txt"><b>${n}</b>${t}</span><small>${reg?fxPct(n,reg)+'%':''}</small></button>`).join('')}</div>`;
 }
@@ -1042,11 +1046,21 @@ function fxRecomienda(base){
     +(g.length>10?`<p class="fx-nota centro">Y ${g.length-10} más</p>`:'');
   const sel=g.find(x=>x.clave===fxPersona);
   if(sel){const ninos=base.filter(p=>recomendoA(p,sel));
-    const caja=`<div class="fx-recomendados"><b>Recomendados por ${fxEsc(sel.nombre)}</b><div>${ninos.map(p=>`<button type="button" class="fx-nino${p.status==='converted'?' tanner':''}" data-fx-abre="${p.id}">${fxEsc(nameOf(p).split(/\s+/).slice(0,2).join(' '))}${p.status==='converted'?' ★':''}</button>`).join('')}</div></div>`;
+    const caja=`<div class="fx-recomendados"><b>Recomendados por ${fxEsc(sel.nombre)}</b><div>${ninos.map(p=>`<button type="button" class="fx-nino${p.status==='converted'?' tanner':''}" data-fx-abre="${p.id}">${fxEsc(fxNombre(p).split(/\s+/).slice(0,2).join(' '))}${p.status==='converted'?' ★':''}</button>`).join('')}</div></div>`;
     $('fxRanking').insertAdjacentHTML(g.indexOf(sel)<3?'afterbegin':'beforeend',caja);}
 }
+const FX_MEDIOS=[['recomendacion','Recomendación',/recomend/],['redes','Redes sociales',/facebook|instagram|redes|tiktok|youtube/],['club','En el club',/cancha|club|torneo|pase/],['escuela','Escuela',/escuela|colegio/],['whatsapp','WhatsApp',/whats/],['visoria','Visorías',/visor/]];
+function fxMedios(base){
+  const m=new Map();
+  for(const p of base){
+    const t=String(p.referral_name?'recomendacion':(p.source_channel||p.source||'')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    const g=(esVisoria(p)&&!p.referral_name)?FX_MEDIOS[5]:(FX_MEDIOS.find(([,,re])=>re.test(t))||['otro','Otro']);
+    const x=m.get(g[0])||{clave:g[0],nombre:g[1],total:0,fichados:0};x.total++;if(p.status==='converted')x.fichados++;m.set(g[0],x);
+  }
+  return [...m.values()].sort((a,b)=>(a.clave==='otro')-(b.clave==='otro')||b.total-a.total);
+}
 function fxDona(base){
-  const todos=porMedio(base),top=todos.slice(0,5),otros=todos.slice(5);
+  const todos=fxMedios(base),top=todos.slice(0,6),otros=todos.slice(6);
   const grupos=otros.length?[...top,{clave:'__otros',nombre:'Otros',total:otros.reduce((n,x)=>n+x.total,0),fichados:otros.reduce((n,x)=>n+x.fichados,0)}]:top;
   const total=grupos.reduce((n,x)=>n+x.total,0)||1,r=38,c=2*Math.PI*r;let acum=0;
   const sel=grupos.find(x=>x.clave===fxMedio);
@@ -1061,19 +1075,19 @@ function fxBarrasLista(caja,filas,conFich){
 }
 function fxPintaReporte(){
   if(!$('fxRep'))return;
-  document.querySelectorAll('#fxRepAlcance [data-alc]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.alc===fxAlcance)));
   const base=fxBase();
-  fxEmbudo(base);fxMesesGraf(base);fxRecomienda(base);fxDona(base);
-  const cats=new Map();for(const p of base){const k=p.category_interest||'Sin categoría',g=cats.get(k)||{nombre:k,total:0,fichados:0};g.total++;if(p.status==='converted')g.fichados++;cats.set(k,g);}
-  fxBarrasLista('fxCategorias',[...cats.values()].sort((a,b)=>b.total-a.total).slice(0,8),true);
+  fxEmbudo(base);fxRecomienda(base);fxDona(base);fxMesesGraf(base);
   const mot=new Map();for(const p of base.filter(x=>x.status==='not_continuing')){const k=p.loss_reason||'Sin motivo';mot.set(k,(mot.get(k)||0)+1);}
-  $('fxMotivosCaja').classList.toggle('hidden',!mot.size);
+  const nMot=[...mot.values()].reduce((a,b)=>a+b,0);
+  $('fxMotivosCaja').classList.toggle('hidden',nMot<5);
   fxBarrasLista('fxMotivos',[...mot.entries()].map(([nombre,total])=>({nombre,total})).sort((a,b)=>b.total-a.total),false);
 }
 function fxRepClick(e){
   const et=e.target.closest('[data-fx-etapa]');
-  if(et){const v=et.dataset.fxEtapa;fxVengoDeReporte=true;fxPonModo('todos');
-    if(fxAlcance!=='todo'&&fxAlcance!==origenTab)setOrigenTab(fxAlcance);
+  if(et){const v=et.dataset.fxEtapa;
+    if(v==='espera'){fxPonModo('inicio');$('fxLista').scrollIntoView({block:'start'});return;}
+    if(v==='historico'){fxPonModo('historico');return;}
+    fxVengoDeReporte=true;fxPonModo('todos');
     $('statusFilter').value='';$('urgencyFilter').value='';
     if(v==='converted')setActiveView('converted');else{setActiveView('all');if(v!=='all')$('statusFilter').value=v;}
     applyFilters();return;}

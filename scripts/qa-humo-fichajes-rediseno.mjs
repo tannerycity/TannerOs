@@ -47,6 +47,8 @@ async function abre({ escribe = true, hash = '' } = {}) {
       P('p4', 'Rodrigo Medina', { status: 'trial_scheduled', created_at: hace(9), next_action_at: en(3), category_interest: 'T12' }),
       P('p5', 'Santi Prueba', { status: 'trial_completed', created_at: hace(15), category_interest: 'T12' }),
       P('p6', 'Jorge Torres', { status: 'new', created_at: hace(71), category_interest: 'T10', referral_name: 'Brandon' }),
+      P('p8', 'AUGUSTO HERNANDEZ silva', { status: 'new', created_at: hace(5), category_interest: 'T6', source_channel: 'Facebook' }),
+      P('p9', 'Bruno Reyes', { status: 'new', created_at: hace(35), category_interest: 'T8', source_channel: 'Redes sociales' }),
       P('p7', 'Alan Muñoz', { status: 'not_continuing', created_at: hace(80), loss_reason: 'Horarios no le acomodan', category_interest: 'T11' }),
       P('t1', 'Mateo Ruiz', { status: 'converted', created_at: hace(60), purpose: 'Visoría', source_campaign: 'visoria-noviembre-2026' }),
       P('t2', 'Santiago López', { status: 'converted', created_at: hace(90), referral_name: 'Brandon' })
@@ -56,7 +58,7 @@ async function abre({ escribe = true, hash = '' } = {}) {
       v2_my_navigation: () => ['prospectos', 'inicio'].map(c => ({ module_code: c, enabled: true, can_read: true, can_write: escribe })),
       v2_my_modules: () => ['prospects', 'players', 'scouting'].map(c => ({ module_code: c, enabled: true, can_read: true, can_write: escribe })),
       v2_prospects: () => pros.map(x => ({ ...x })),
-      v2_stale_prospects: () => [{ id: 'p6', days: 71 }, { id: 'p3', days: 12 }],
+      v2_stale_prospects: () => [{ id: 'p6', days: 71 }, { id: 'p9', days: 35 }, { id: 'p3', days: 20 }],
       v2_prospect_messages: () => [{ id: 'p3', sent: 2 }],
       v2_visoria_followup: () => ({}), v2_player_categories: () => [], v2_scouting_reports: () => [],
       v2_prospect_signings: () => [{ id: 't1', at: hace(3), category: 'T11', position: 'Medio' }, { id: 't2', at: hace(40), category: 'T10', position: null }],
@@ -92,25 +94,27 @@ const foto = async (p, nombre) => { if (CAPTURAS) await p.screenshot({ path: `${
   revisa(/Por Brandon/.test(tarjetas[1] || ''), 'tanners: no dice quién lo recomendó');
   for (const s of ['.campaign-kpis', '#origenCard', '.campaign-panel', '#pipelineTabs', '#origenModoTabs'])
     revisa(await p.isHidden(s), `portada: todavía se ve ${s}`);
+  revisa(!(await p.$('#fxTabs')) && !(await p.$('#fxBusca')) && !(await p.$('#fxRegistrar')), 'portada: siguen las pestañas, el buscador o el Registrar repetidos');
   const filas = await p.$$eval('#fxLista .fx-fila', x => x.map(e => e.textContent.replace(/\s+/g, ' ')));
-  revisa(filas.length === 3 && /Leonardo/.test(filas[0]) && /Se registró hoy/.test(filas[0]) && /Por Michel/.test(filas[0]), `espera: el de hoy no va primero (${filas[0]})`);
-  revisa(/Emilio/.test(filas[1]) && /Hace 2 días · sin llamar/.test(filas[1]) && /Visoría nov/.test(filas[1]), `espera: Emilio sin su estado (${filas[1]})`);
-  revisa(/Daniel/.test(filas[2]) && /2 mensajes sin respuesta/.test(filas[2]), `espera: Daniel sin sus mensajes (${filas[2]})`);
-  revisa(!(await texto(p, '#fxLista')).includes('Jorge'), 'espera: el de 71 días debería estar en el Histórico');
-  revisa(await p.$$eval('#fxLista .fx-wa', x => x.length) === 3, 'espera: falta el WhatsApp');
-  revisa((await texto(p, '#fxEsperaN')) === '5 niños' && (await texto(p, '#fxNLlamar')) === '3', 'espera: los conteos no cuadran');
+  revisa(filas.length === 6, `espera: deberían ser 6 (${filas.length})`);
+  revisa(/Leonardo/.test(filas[0]) && /Nuevo · hoy/.test(filas[0]) && /Por Michel/.test(filas[0]), `espera: el de hoy no va primero (${filas[0]})`);
+  revisa(/Emilio/.test(filas[1]) && /Nuevo · hace 2 días/.test(filas[1]) && /Visoría nov/.test(filas[1]), `espera: Emilio sin su estado (${filas[1]})`);
+  revisa(filas.some(f => /Augusto Hernandez Silva/.test(f) && /Hace 5 días/.test(f)), 'espera: el nombre en MAYÚSCULAS no se arregla o le falta "Hace 5 días"');
+  revisa(/Daniel/.test(filas[4]) && /Se enfría · 20 días/.test(filas[4]), `espera: Daniel no sale en rojo (${filas[4]})`);
+  revisa(/Rodrigo/.test(filas[5]) && /Prueba · /.test(filas[5]), 'espera: el de prueba agendada no va en "Ya tienen fecha"');
+  const tonos = await p.$$eval('#fxLista .fx-chip', x => x.map(e => e.className.replace('fx-chip', '').trim()));
+  revisa(tonos[0] === 'ok' && tonos.includes('aviso') && tonos.includes('malo'), `espera: el semáforo no tiene 3 colores (${tonos})`);
+  const txt = await texto(p, '#fxLista');
+  revisa(!/Jorge/.test(txt) && !/Bruno/.test(txt), 'espera: los de 30+ días deberían estar en el Histórico');
+  revisa(!/mensajes? sin respuesta|sin llamar/.test(txt), 'espera: siguen los textos de mensajes o "sin llamar"');
+  const wa = await p.$$eval('#fxLista .fx-wa-btn', x => x.map(e => ({ t: e.textContent.trim(), h: decodeURIComponent(e.href) })));
+  revisa(wa.length === 5 && wa.every(w => w.t === 'Contactar por WhatsApp'), `espera: falta "Contactar por WhatsApp" (${wa.length})`);
+  revisa(/Hola Mamá, ¿cómo estás\? Te saludamos de Tannery City FC\. Recibimos el registro de Leonardo/.test(wa[0]?.h || ''), `WhatsApp: el saludo no va armado (${wa[0]?.h})`);
+  const [caja, fab] = await p.evaluate(() => [document.querySelector('#fxLista .fx-wa-btn').getBoundingClientRect().right, document.getElementById('tosFab')?.getBoundingClientRect().left ?? 390 - 76]);
+  revisa(caja < fab, `WhatsApp: el botón queda bajo el "+" flotante (termina en ${Math.round(caja)}px, el "+" empieza en ${Math.round(fab)}px)`);
+  revisa(await p.$$eval('#fxLista .fx-fichar', x => x.length) === 1, 'falta "Fichar" para el que ya hizo la prueba');
   await sinDesborde(p, 'portada');
   await foto(p, '1-fichajes');
-
-  await p.click('#fxTabs [data-fx="prueba"]');
-  const prueba = await texto(p, '#fxLista');
-  revisa(/Santi Prueba/.test(prueba) && /Ya hizo la prueba/.test(prueba) && /Rodrigo Medina/.test(prueba) && /Prueba · /.test(prueba) && !/Leonardo/.test(prueba), `En prueba: no salen los de prueba (${prueba})`);
-  revisa(await p.$$eval('#fxLista .fx-fichar', x => x.length) === 1, 'En prueba: falta "Fichar" para el que ya hizo la prueba');
-  await p.click('#fxTabs [data-fx="todos"]');
-  revisa(await p.$$eval('#fxLista .fx-fila', x => x.length) === 5, 'Todos: no son los 5 de la lista de espera');
-  await p.fill('#fxBusca', 'rodrigo');
-  revisa(await p.$$eval('#fxLista .fx-fila', x => x.length) === 1, 'buscar: no filtra');
-  await p.fill('#fxBusca', '');
 
   // 5. Abrir la ficha.
   await p.click('.fx-fila[data-fx-id="p1"] .fx-abre');
@@ -123,7 +127,10 @@ const foto = async (p, nombre) => { if (CAPTURAS) await p.screenshot({ path: `${
   revisa(await p.isVisible('#fxEmbudo') && await p.isHidden('.campaign-kpis') && await p.isHidden('#origenCard') && await p.isHidden('#fx'), 'reporte: no abre el tablero visual');
   revisa(await p.evaluate(() => location.hash) === '#reporte', 'reporte: la liga no queda en #reporte');
   const emb = await texto(p, '#fxEmbudo');
-  revisa(/22%/.test(emb) && /9\s*Se registraron/.test(emb) && /2\s*Fichados/.test(emb) && /4\s*Llegaron a prueba/.test(emb), `reporte: el embudo no cuadra (${emb})`);
+  revisa(/18%/.test(emb) && /11\s*Se registraron/.test(emb) && /6\s*En lista de espera/.test(emb) && /3\s*Al histórico/.test(emb) && /2\s*Fichados/.test(emb), `reporte: el embudo no cuadra (${emb})`);
+  revisa(!(await p.$('#fxRepAlcance')) && !(await p.$('#fxCategorias')) && await p.isHidden('#fxMotivosCaja'), 'reporte: sobra el selector, las categorías o los motivos con 1 caso');
+  const orden = await p.$$eval('#fxRep .fx-eti2', x => x.map(e => e.textContent));
+  revisa(orden.join('|') === 'QUIÉN RECOMIENDA|POR MEDIO|MES A MES|POR QUÉ NO SIGUEN', `reporte: el orden no es el acordado (${orden})`);
   revisa(await p.$$eval('#fxMeses .fx-mes-col', x => x.length) === 6 && /fichado/.test(await texto(p, '#fxMesDato')), 'reporte: faltan los 6 meses');
   await p.click('#fxMeses [data-fx-mes="0"]');
   revisa(await p.$eval('#fxMeses [data-fx-mes="0"]', e => e.classList.contains('on')), 'reporte: tocar un mes no lo selecciona');
@@ -135,19 +142,16 @@ const foto = async (p, nombre) => { if (CAPTURAS) await p.screenshot({ path: `${
   revisa(await p.$$eval('#fxDona .fx-arco', x => x.length) >= 2, 'reporte: la dona no tiene arcos');
   await p.click('#fxDonaLeyenda .fx-ley:first-child');
   revisa(/% fichan/.test(await texto(p, '#fxDona')) && await p.$$eval('#fxDona .fx-arco.apagado', x => x.length) >= 1, 'reporte: tocar un medio no lo resalta');
-  revisa(/Horarios no le acomodan/.test(await texto(p, '#fxMotivos')) && /T12/.test(await texto(p, '#fxCategorias')), 'reporte: faltan categorías o motivos');
+  const ley = await p.$$eval('#fxDonaLeyenda .fx-ley span', x => x.map(e => e.textContent));
+  revisa(ley.includes('Redes sociales') && !ley.includes('Facebook') && !ley.includes('Instagram') && ley[ley.length - 1] === 'Otro', `reporte: los medios no se agrupan (${ley})`);
   await sinDesborde(p, 'reporte');
   await foto(p, '3-reporte');
-  await p.click('#fxRepAlcance [data-alc="visoria"]');
-  revisa(/2\s*Se registraron/.test(await texto(p, '#fxEmbudo')), 'reporte: Visorías no filtra');
-  await p.click('#fxRepAlcance [data-alc="todo"]');
   await p.click('#fxIrTodos');
   revisa(await p.isVisible('.campaign-kpis') && await p.isVisible('.campaign-panel') && await p.isHidden('#fxRep') && (await texto(p, '#fxRepTitulo')) === 'Todos los registros', 'Todos los registros: no muestra la lista completa');
   await p.click('#fxRepCab [data-fx-volver]');
   revisa(await p.isVisible('#fxRep'), 'volver desde Todos: no regresa al tablero');
   await p.click('#fxRepCab [data-fx-volver]');
   revisa(await p.isVisible('#fx') && await p.isHidden('.campaign-kpis'), 'volver: no regresa a la portada');
-  await p.click('#fxRepAlcance [data-alc="todo"]').catch(() => {});
   await p.click('[data-fx-ver-fichados]');
   revisa(await p.isVisible('.campaign-panel') && /Santiago López/.test(await texto(p, '#prospectList')) && !/Leonardo/.test(await texto(p, '#prospectList')), '"Ver los 2": no lleva a la lista de fichados');
   await p.close();
@@ -156,10 +160,10 @@ const foto = async (p, nombre) => { if (CAPTURAS) await p.screenshot({ path: `${
 // 4. Histórico.
 {
   const p = await abre();
-  revisa(/1 sin movimiento en 60 días · 1 no siguieron/.test(await texto(p, '#fxHistResumen')), 'histórico: el resumen del enlace no cuadra');
+  revisa(/2 sin movimiento en 30 días · 1 no siguieron/.test(await texto(p, '#fxHistResumen')), 'histórico: el resumen del enlace no cuadra');
   await p.click('#fxIrHistorico');
   const h = await texto(p, '#fxHistLista');
-  revisa(/Jorge Torres/.test(h) && /71 días sin movimiento/.test(h) && /Por Brandon/.test(h) && !/Alan/.test(h) && !/Daniel/.test(h), `histórico: inactivos mal (${h})`);
+  revisa(/Jorge Torres/.test(h) && /Bruno Reyes/.test(h) && /35 días sin movimiento/.test(h) && /71 días sin movimiento/.test(h) && /Por Brandon/.test(h) && !/Alan/.test(h) && !/Daniel/.test(h), `histórico: inactivos mal (${h})`);
   revisa(/^[A-ZÁÉÍÓÚ]+ (DE )?\d{4}/.test(await texto(p, '#fxHistLista .fx-mes')), 'histórico: no agrupa por mes');
   await sinDesborde(p, 'histórico');
   await foto(p, '2-historico');
@@ -171,7 +175,7 @@ const foto = async (p, nombre) => { if (CAPTURAS) await p.screenshot({ path: `${
   revisa(up.status === 'new' && up.loss_reason === null && up.next_action_at === null, `Reactivar: no lo regresó como Nuevo (${JSON.stringify(up)})`);
   await p.waitForFunction(() => !document.querySelector('#fxHistLista').textContent.includes('Alan'));
   await p.click('#fxHist [data-fx-volver]');
-  revisa(/Alan Muñoz/.test(await texto(p, '#fxLista')), 'Reactivar: no regresó a la lista de espera');
+  revisa(/Alan Muñoz/.test(await texto(p, '#fxLista')) && /Reactivado esta semana/.test(await texto(p, '#fxLista')), 'Reactivar: no regresó a la lista de espera como reactivado');
   await p.close();
 }
 
@@ -185,4 +189,4 @@ const foto = async (p, nombre) => { if (CAPTURAS) await p.screenshot({ path: `${
 
 await nav.close(); srv.close();
 if (errores.length) { console.error(`Fichajes rediseño FALLÓ (${errores.length} de ${n}):\n- ${errores.join('\n- ')}`); process.exit(1); }
-console.log(`Fichajes rediseño OK · ${n} revisiones: nuevos Tanners primero, lista de espera, histórico con Reactivar y "¿De dónde vienen?" aparte`);
+console.log(`Fichajes rediseño OK · ${n} revisiones: nuevos Tanners primero, lista de espera con semáforo y un botón de WhatsApp, histórico a los 30 días y "¿De dónde vienen?" simplificado`);

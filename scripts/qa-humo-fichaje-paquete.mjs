@@ -104,6 +104,7 @@ const ops = p => p.$$eval('#convertPaqs [data-paq]', b => b.map(x => x.dataset.p
   await p.fill('#convertBecaFee', '600'); await p.fill('#convertBecaReason', 'no'); await p.click('#convertProspect');
   revisa(/por qué tiene beca/.test(await texto(p, '#convertMessage')), 'deja beca sin motivo');
   await p.fill('#convertBecaReason', 'Apoyo familiar autorizado');
+  if (CAPTURAS) { await p.evaluate(() => document.getElementById('convertPaqBox').scrollIntoView({ block: 'center' })); await p.waitForTimeout(200); await p.screenshot({ path: `${CAPTURAS}/fichaje-paquete.png` }); }
   await p.click('#convertProspect');
   await p.waitForSelector('.tosdlg-backdrop', { timeout: 3000 }).catch(() => {});
   revisa(/Tanner 2 días: \$600 al mes con beca/.test(await texto(p, '.tosdlg-backdrop')), 'la confirmación no dice paquete y cuota');
@@ -112,7 +113,6 @@ const ops = p => p.$$eval('#convertPaqs [data-paq]', b => b.map(x => x.dataset.p
   revisa(c && c.package_code === 'tanner_2' && c.category_id === 'c12' && c.scholarship_fee === 600 && c.scholarship_reason === 'Apoyo familiar autorizado' && c.prospect_id === 'p5', `manda mal el fichaje: ${JSON.stringify(c)}`);
   revisa((await llamadas(p, 'v2_convert_prospect_to_player')).length === 0, 'usa el fichaje viejo (cuota escrita)');
   revisa(/Tanner creado con Tanner 2 días · \$600 al mes/.test(await texto(p, '#convertMessage')), 'no avisa con qué paquete quedó');
-  if (CAPTURAS) await p.screenshot({ path: `${CAPTURAS}/fichaje-paquete.png`, fullPage: false });
   await p.close();
 }
 /* 2. Cambiar de categoría cambia los paquetes */

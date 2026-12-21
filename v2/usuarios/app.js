@@ -1,5 +1,6 @@
 import {createClient} from '/v2/supabase-client.js';
 import { nombreDelClub } from '/v2/club.js';
+import { revisaCumple, hoyLocal, CUMPLE_MIN } from '/v2/usuarios/cumple.js';
 
 const supabase=createClient(
   'https://pacnegivzgxpanphrnwp.supabase.co',
@@ -585,7 +586,7 @@ function renderPersonDrawer(){
   if(guardian){
     $('guardianPlayers').textContent=(data.players||[]).join(' · ')||'Sin Tanner ligado';$('guardianContact').textContent=data.email||data.phone||'Sin correo';
   }else{
-    $('memberBirth').value=data.birthDate||'';$('memberBirth').max=new Date().toISOString().slice(0,10);$('memberBirth').disabled=!canWrite;
+    $('memberBirth').value=data.birthDate||'';$('memberBirth').min=CUMPLE_MIN;$('memberBirth').max=hoyLocal();$('memberBirth').disabled=!canWrite;
     $('memberRole').innerHTML=roleOptions(data.roleCode);$('memberRole').disabled=data.isOwner||!canWrite;$('saveMemberProfile').disabled=data.isOwner||!canWrite;
     $('resetAllModules').disabled=data.isOwner||!canWrite||!customCount(data);renderModuleAccess();
     // Con ajustes especiales la sección se abre sola y dice cuáles: cerrada,
@@ -672,14 +673,24 @@ async function saveMemberProfile(){
 }
 // El cumpleaños se guarda solo al elegir la fecha: no depende del rol, y al
 // dueño (cuyo rol está protegido) también se le puede capturar.
-async function saveMemberBirthday(){
+// Se revisa antes de mandar: mientras el año va a medias (0001, 0019, 0199)
+// no se guarda ni se regaña, y una respuesta vieja no pisa a la nueva.
+let cumpleTurno=0;
+async function saveMemberBirthday(ev){
   if(currentPerson?.kind!=='staff')return;
-  const member=currentPerson.data,value=$('memberBirth').value||null;
+  const member=currentPerson.data,campo=$('memberBirth'),r=revisaCumple(campo.value,hoyLocal());
+  if(r.estado==='escribiendo'){
+    if(ev?.type==='blur')message('profileMessage','Termina de escribir el año con sus 4 cifras.');else message('profileMessage');
+    return;
+  }
+  if(!('fecha' in r)){message('profileMessage',r.mensaje);return;}
+  const value=r.fecha;
   if((member.birthDate||null)===value)return;
-  message('profileMessage');
-  try{await rpc('v2_set_member_birthday',{organization_id:ctx.organization_id,user_id:member.userId,birth_date:value});member.birthDate=value;
+  const turno=++cumpleTurno;message('profileMessage');
+  try{await rpc('v2_set_member_birthday',{organization_id:ctx.organization_id,user_id:member.userId,birth_date:value});
+    member.birthDate=value;if(turno!==cumpleTurno)return;
     message('profileMessage',value?'Cumpleaños guardado. Saldrá en Inicio cuando se acerque.':'Cumpleaños borrado.','success');}
-  catch(error){message('profileMessage',friendly(error));$('memberBirth').value=member.birthDate||'';}
+  catch(error){if(turno!==cumpleTurno)return;message('profileMessage',friendly(error));}
 }
 async function resetAllModules(){
   if(currentPerson?.kind!=='staff'||currentPerson.data.isOwner)return;
@@ -776,7 +787,7 @@ $('accessUsername').addEventListener('input',()=>{wizard.usuarioTocado=true;resu
 $('accessEmail').addEventListener('input',resuelveLlave);
 $('accessForm').addEventListener('submit',createAccess);
 $('userSearch').addEventListener('input',renderPeople);document.querySelectorAll('.filter-chip').forEach(button=>button.addEventListener('click',()=>setFilter(button.dataset.filter)));$('refresh').addEventListener('click',()=>load());
-$('closeMember').addEventListener('click',closePerson);$('memberBackdrop').addEventListener('click',closePerson);$('saveMemberProfile').addEventListener('click',saveMemberProfile);$('memberBirth').addEventListener('change',saveMemberBirthday);$('resetAllModules').addEventListener('click',resetAllModules);$('saveCategories').addEventListener('click',saveCategories);$('toggleMember').addEventListener('click',togglePersonAccess);$('resetMemberPassword').addEventListener('click',resetPersonPassword);$('renameMemberUser')?.addEventListener('click',renamePersonUser);
+$('closeMember').addEventListener('click',closePerson);$('memberBackdrop').addEventListener('click',closePerson);$('saveMemberProfile').addEventListener('click',saveMemberProfile);$('memberBirth').addEventListener('change',saveMemberBirthday);$('memberBirth').addEventListener('blur',saveMemberBirthday);$('resetAllModules').addEventListener('click',resetAllModules);$('saveCategories').addEventListener('click',saveCategories);$('toggleMember').addEventListener('click',togglePersonAccess);$('resetMemberPassword').addEventListener('click',resetPersonPassword);$('renameMemberUser')?.addEventListener('click',renamePersonUser);
 document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(!$('memberDrawer').classList.contains('hidden'))closePerson();else if(!$('wizardModal').classList.contains('hidden'))closeWizard();}});
 
 boot().catch(error=>{$('deniedText').textContent=friendly(error);show('deniedView');});

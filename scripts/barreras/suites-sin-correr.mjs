@@ -243,7 +243,9 @@ export default function comprobar() {
   // -visoria-siguiente y -visorias-rediseno. Las corre navegador-qa.
   // Sube a 94 por qa-humo-fichaje-paquete.mjs (21/12/2026): fichar eligiendo
   // paquete del tarifario y la beca con mínimo, en Chromium. La corre navegador-qa.
-  const MAX_EXCLUIDAS = 94;
+  // Sube a 95 por qa-humo-cumple-staff.mjs (21/12/2026): el cumpleaños del
+  // staff tecleado tecla por tecla y sus fronteras, en Chromium. La corre navegador-qa.
+  const MAX_EXCLUIDAS = 95;
   if (excluidas.length > MAX_EXCLUIDAS)
     errors.push(`Suites: hay ${excluidas.length} excluidas y el tope son ${MAX_EXCLUIDAS}. `
       + 'Excluir una suite es ocultarla: arregla lo que falla o sube el tope a proposito.');

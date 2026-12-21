@@ -335,10 +335,17 @@ await pg.click('#productList .catalog-card:has-text("Par de calcetas")');
 await pg.waitForSelector('#productForm:not(.hidden)',{timeout:4000});
 revisa('las calcetas llegan con la casilla apagada', !(await pg.isChecked('#pPers')));
 await pg.click('.switch-fila[for="pPers"]');
+// Prueba social (21/12/2026, h137): "Lo más pedido" y lo vendido fuera de la tienda.
+revisa('[social] sin ventas, el pie dice desde cuándo sale', /a partir de 10/.test(await pg.textContent('#pSocialPie')), await pg.textContent('#pSocialPie'));
+await pg.click('.switch-fila[for="pMasPedido"]');
+await pg.fill('#pFuera','120');
+revisa('[social] el pie dice lo que va a decir la tienda', /Ya lo usan \+100 Tanners/.test(await pg.textContent('#pSocialPie')), await pg.textContent('#pSocialPie'));
 await pg.click('#pSave');
 await pg.waitForTimeout(400);
 const pers=await pg.evaluate(()=>window.__rpc.filter(x=>x.n==='v2_set_product_personalizable').map(x=>x.p).pop());
 revisa('prenderla guarda la decisión en el producto', pers?.product_id==='p4'&&pers?.value===true, JSON.stringify(pers));
+const social=await pg.evaluate(()=>window.__rpc.filter(x=>x.n==='v2_set_product_social').map(x=>x.p).pop());
+revisa('[social] se guardan la etiqueta y lo de fuera', social?.product_id==='p4'&&social?.best_seller===true&&social?.sold_outside===120, JSON.stringify(social));
 if(await pg.isVisible('#drawer'))await pg.click('#closeDrawer');
 // Ligar a kits desde la pieza.
 await pg.click('.cat-seg [data-ver="productos"]');

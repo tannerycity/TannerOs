@@ -307,6 +307,17 @@
       </label>
     </div>
 
+    <!-- Prueba social (21/12/2026, h137): "Lo más pedido" y "Ya lo usan +100 Tanners". -->
+    <p class="ios-tit">En la tienda</p>
+    <div class="ios-grupo">
+      <label class="switch-fila ios-fila" for="pMasPedido">
+        <span><b>Lo más pedido</b><small>Le sale una etiqueta dorada en la tienda.</small></span>
+        <input id="pMasPedido" type="checkbox" role="switch">
+      </label>
+      <label class="ios-campo"><span>Vendidos fuera de la tienda</span><input id="pFuera" type="number" min="0" max="100000" step="1" inputmode="numeric" placeholder="0"></label>
+    </div>
+    <p class="ios-pie" id="pSocialPie">Lo que vendiste antes o en el club. Se suma a lo de la tienda en línea.</p>
+
     <!-- En qué kits va (13/10/2026). -->
     <div class="campo-toques ios-bloque" id="pKitsCampo">
       <span class="campo-titulo ios-tit">Va en estos kits</span>

@@ -50,6 +50,7 @@ import { vacios, hayFiltros, opcionesDeFiltros, aplicaFiltros, chipsDe, quitaFil
 import { rutaDeLiga, ligaDe } from '/pedido/ligas.js';
 import { iniciaMedicion, mide, hayIds, cambiaConsentimiento, aqui as medibleAqui } from '/v2/medicion.js';
 import { serializaCarrito, restauraCarrito, cambiaCantidadEnCarrito, cambiaCantidad, alternaGuardado, guardadosVivos } from '/pedido/carrito.js';
+import { textoLoUsan } from '/v2/prueba-social.js';
 import { normalizaCodigo, codigoValido, descuentoDeCodigo, textoAplicado, ligaDeCompra } from '/v2/codigos.js';
 import { seccionesDeTienda, fotosPorFirmar, fotosDeKit, precioDeTarjeta, gruposDeTallas, etiquetaDe, categoriaDe, sugerenciasAntesDePagar, relacionadosDe }
   from '/pedido/catalogo.js';
@@ -617,6 +618,16 @@ function trasCambioDeCarrito() {
 const itemDeLinea = l => ({ id: l.kind === 'bundle' ? `k:${l.bundleId}` : `p:${l.productId}`, nombre: l.nombreProducto, precio: Number(l.precioUnitario || 0), cantidad: Number(l.cantidad || 1) });
 const itemsDelCarrito = () => Object.values(carrito).map(itemDeLinea);
 
+/* Prueba social (21/12/2026, h137): "Lo más pedido" lo pone Catálogo a mano y
+   "Ya lo usan +100 Tanners" llega ya redondeado de la base (nada debajo de 10). */
+const FLAMITA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3.5-1.6 5.2-1.6 8 0 1.3.8 2.3 2 2.3 1.5 0 2.2-1.4 1.9-3.3 2.6 1.7 4.2 4.4 4.2 7.2A6.5 6.5 0 0 1 12 22.5 6.5 6.5 0 0 1 5.5 16c0-4.8 5-7.6 6.5-14Z"/></svg>';
+const tagMasPedido = item => item?.masPedido ? '<span class="st-mas-pedido">Lo más pedido</span>' : '';
+function pruebaSocial(p) {
+  const usan = textoLoUsan(Number(p?.loUsan) || 0);
+  if (!p?.masPedido && !usan) return '';
+  return `<p class="st-social">${tagMasPedido(p)}${usan ? `<span class="st-lo-usan">${FLAMITA}${esc(usan)}</span>` : ''}</p>`;
+}
+
 /* ---------- La tienda (PLP) ---------- */
 function tarjeta({ tipo, item }) {
   if (tipo === 'kit') {
@@ -627,7 +638,7 @@ function tarjeta({ tipo, item }) {
       <span class="st-sub">${n} ${n === 1 ? 'pieza' : 'piezas'}</span></div></a>`;
   }
   return `<a class="st-card" href="#/p/${esc(item.id)}" data-prod="${esc(item.id)}">${corazon(`p:${item.id}`, item.name)}${medioProducto(item)}
-    <div class="st-card-txt">${aceptaPersonalizacion(item) ? '<span class="st-tag">Personalizable</span>' : ''}
+    <div class="st-card-txt">${item.masPedido ? tagMasPedido(item) : aceptaPersonalizacion(item) ? '<span class="st-tag">Personalizable</span>' : ''}
     <strong>${esc(item.name)}</strong><span class="st-precio">${item.precioAntes ? `<s>${money.format(item.precioAntes)}</s> ` : ''}${(et => `${et.desde ? '<small>Desde</small> ' : ''}${money.format(et.monto)}`)(precioDeEtiqueta(item))}</span>${item.ofertaHasta ? `<span class="st-oferta">${esc(textoHasta(item.ofertaHasta))}</span>` : ''}</div></a>`;
 }
 /* Plazo para recoger (22/10/2026). Presidencia: "tienen un mes para pasar
@@ -989,6 +1000,7 @@ function renderProducto(id) {
         <p class="st-eyebrow">${esc(etiquetaDe(cat))}</p>
         <div class="st-pdp-tit"><h1>${esc(p.name)}</h1>${compartir(`p:${p.id}`, p.name)}${corazon(`p:${p.id}`, p.name)}</div>
         <p class="st-pdp-precio">${p.precioAntes ? `<s>${money.format(p.precioAntes)}</s> ` : ''}${(et => `${et.desde ? '<small>Desde</small> ' : ''}${money.format(et.monto)}`)(precioDeEtiqueta(p, e.talla || unica))}</p>
+        ${pruebaSocial(p)}
         <p class="st-extras" id="stExtrasPieza"${notaExtrasPieza(p, e) ? '' : ' hidden'}>${notaExtrasPieza(p, e)}</p>
         ${precioNinoDe(p) && !(e.talla || unica) ? `<p class="st-precios-nino">Niño (6 a 16) ${money.format(precioDeProducto(p, '10'))} · Adulto ${money.format(Number(p.price || 0))}</p>` : ''}
         ${p.ofertaHasta ? `<p class="st-oferta grande">${esc(p.ofertaNombre || 'Oferta')} · ${esc(textoHasta(p.ofertaHasta))}</p>` : ''}

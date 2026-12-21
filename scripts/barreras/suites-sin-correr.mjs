@@ -238,9 +238,10 @@ export default function comprobar() {
   // del club llegan a --ink, --tos-ink y --tc-navy; necesita Chromium.
   // Sube a 89 por qa-humo-caseta.mjs (16/12/2026): la Caseta en vivo sin cuenta
   // (/caseta/), placa → verde, amarillo o rojo, en Chromium. La corre navegador-qa.
-  // Sube a 93 (21/12/2026) por cuatro suites de Chromium que ya estaban en main
-  // sin anotar y tiraban static-qa: qa-humo-fichajes-rediseno, -scouting-rediseno,
-  // -visoria-siguiente y -visorias-rediseno. Las corre navegador-qa.
+  // Sube a 93 por Fichajes y Visorias (21/12/2026): qa-humo-fichajes-rediseno,
+  // qa-humo-scouting-rediseno, qa-humo-visoria-siguiente y qa-humo-visorias-
+  // rediseno abren Chromium; entraron sin anotarse y static-qa quedó en rojo
+  // en main. Las corre navegador-qa.
   // Sube a 94 por qa-humo-fichaje-paquete.mjs (21/12/2026): fichar eligiendo
   // paquete del tarifario y la beca con mínimo, en Chromium. La corre navegador-qa.
   // Sube a 95 por qa-humo-cumple-staff.mjs (21/12/2026): el cumpleaños del

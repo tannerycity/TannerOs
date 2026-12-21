@@ -235,3 +235,27 @@
 .ic-reto-txt b{font-size:15px}
 .ic-reto-txt small{font-size:13px;color:var(--tos-texto-medio)}
 .ic-reto-ciclo{font-size:12px;font-weight:700;color:var(--tos-texto-medio);white-space:nowrap}
+
+/* Publicar el mes (21/12/2026): barra dorada fija abajo, a la izquierda del
+   botón + del club; siempre a la vista para quien planea. */
+.publica-bar{position:fixed;left:max(14px,env(safe-area-inset-left));right:calc(max(22px,env(safe-area-inset-right)) + 72px);bottom:max(22px,calc(env(safe-area-inset-bottom) + 14px));z-index:49;min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px 8px 18px;border:0;border-radius:999px;background:var(--tos-oro);color:var(--tos-boton);font:inherit;text-align:left;cursor:pointer;box-shadow:0 10px 26px rgba(3,47,59,.28)}
+.publica-bar.hidden{display:none}
+.publica-bar .pb-txt{display:grid;gap:1px;min-width:0}
+.publica-bar b{font-size:17px;font-weight:800;letter-spacing:-.01em}
+.publica-bar small{font-size:12.5px;font-weight:600;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.publica-bar .pb-ir{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--tos-boton);color:var(--tos-papel);font-size:24px;line-height:1}
+.publica-bar[data-estado="urgente"],.publica-bar[data-estado="vencido"]{animation:pb-pulso 1.8s ease-in-out 3}
+@keyframes pb-pulso{50%{transform:scale(1.03)}}
+@media (max-width:820px){.publica-bar{right:88px;bottom:calc(env(safe-area-inset-bottom) + 18px)}}
+body.con-publica main.shell{padding-bottom:110px}
+.pb-card{display:grid;gap:12px}
+.pb-card h2{margin:0}
+.pb-sub{margin:0;color:var(--tos-texto-suave);font-size:14px}
+.pb-resumen{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.pb-resumen li{padding:6px 12px;border-radius:999px;background:rgba(11,61,92,.08);font-size:14px}
+.pb-choque{padding:12px 14px;border-radius:14px;background:var(--tos-aviso-suave);color:var(--tos-aviso);font-size:14px}
+.pb-choque ul{margin:6px 0 0;padding-left:18px}
+.pb-ojo{margin:0;font-size:13.5px;color:var(--tos-aviso)}
+.pb-botones{display:grid;gap:8px}
+.pb-botones .primary,.pb-botones .secondary{min-height:50px;font-size:16px;font-weight:800}
+.pb-link{border:0;background:none;color:var(--tos-boton);font:inherit;font-weight:700;min-height:40px;cursor:pointer;text-decoration:underline}

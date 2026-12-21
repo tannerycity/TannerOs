@@ -37,10 +37,10 @@ const nav = await chromium.launch({ executablePath: process.env.CHROME_PATH || '
 const revisiones = [], errores = [];
 const revisa = (n, ok, d = '') => revisiones.push({ n, ok, d });
 
-async function abre(escribe = true) {
+async function abre(escribe = true, planMes = null) {
   const pg = await nav.newPage({ viewport: { width: 390, height: 844 } });
   pg.on('pageerror', e => errores.push('pageerror: ' + e.message));
-  await pg.addInitScript(({ ITEMS, PLAYERS, escribe }) => {
+  await pg.addInitScript(({ ITEMS, PLAYERS, escribe, planMes }) => {
     window.__rpc = [];
     const R = { v2_my_context: [escribe ? { organization_id:'o1', organization_name:'Tannery City FC', role:'Presidencia', is_owner:true } : { organization_id:'o1', organization_name:'Tannery City FC', role:'Formadores', is_owner:false }],
       v2_my_modules: [{ module_code:'calendar', enabled:true, can_read:true, can_write:escribe }],
@@ -51,8 +51,13 @@ async function abre(escribe = true) {
         { weekStart:'2026-12-07', categoryId:'cb', category:'Baby', code:'movimiento', name:'Movimiento', baby:true, behavior:'', ciclo:1, semana:3 },
         { weekStart:'2026-12-14', categoryId:'c6', category:'T6', code:'jugar_juntos', name:'Jugar juntos', baby:false, behavior:'', ciclo:1, semana:4 }] };
     window.__fake = { auth: { getSession: async () => ({ data:{ session:{ user:{ id:'u1' } } } }), onAuthStateChange(){ return { data:{ subscription:{ unsubscribe(){} } } }; } },
-      rpc: async (n, p) => { window.__rpc.push({ n, p }); return { data: R[n] ?? null, error: null }; } };
-  }, { ITEMS, PLAYERS, escribe });
+      rpc: async (n, p) => {
+        window.__rpc.push({ n, p });
+        if (planMes && n === 'v2_month_plan') return { data: { ...planMes, month: p.month, status: window.__publicado ? 'published' : 'draft' }, error: null };
+        if (planMes && n === 'v2_publish_month_plan') { window.__publicado = true; return { data: {}, error: null }; }
+        return { data: R[n] ?? null, error: null };
+      } };
+  }, { ITEMS, PLAYERS, escribe, planMes });
   await pg.route('**/v2/supabase-client.js', r => r.fulfill({ status:200, contentType:'text/javascript', body:'export function createClient(){ return window.__fake; }' }));
   await pg.route('**/v2/photo-cache.js', r => r.fulfill({ status:200, contentType:'text/javascript', body:'export async function getSignedPhotoUrls(_s,_b,paths){ const m={}; for(const p of paths) m[p]="/icon-512.png"; return m; }' }));
   await pg.route('**/v2/branding-auto.js', r => r.fulfill({ status:200, contentType:'text/javascript', body:'' }));
@@ -169,6 +174,43 @@ async function abre(escribe = true) {
   revisa('[retos] el filtro deja sólo la categoría elegida', (await pg.$$('.ic-reto-fila')).length === 1 && /Movimiento/.test(await pg.textContent('#retosMes')));
   if (process.env.QA_FOTO) { await pg.click('[data-reto-cat=""]'); await pg.screenshot({ path: process.env.QA_FOTO + '-cal-retos.png' }); }
   await pg.close();
+}
+
+// Publicar el mes (21/12/2026): "no hay un botón de publicar... que sea bien
+// fácil de encontrar". Barra dorada fija abajo para quien planea; si hay
+// partido y entrenamiento el mismo día, los quita en el mismo toque.
+{
+  const mm = `${Y}-${pad(M + 1)}`;
+  const planMes = { canPlan: true, deadline: `${Y}-${pad(M + 1)}-28`, categories: [{ id: 'c10', name: 'T10' }],
+    sessions: [{ categoryId: 'c10', date: `${mm}-12`, start: '17:00', end: '18:30', slotId: 'sl1', origin: 'horario' },
+               { categoryId: 'c10', date: `${mm}-14`, start: '17:00', end: '18:30', slotId: 'sl1', origin: 'horario' }],
+    exceptions: [], matches: [{ date: `${mm}-12`, category: 'T10', opponent: 'Leones' }], events: [] };
+  const pg = await abre(true, planMes);
+  await pg.waitForSelector('#publicaBar:not(.hidden)', { timeout: 4000 }).catch(() => {});
+  const txt = ((await pg.textContent('#publicaBar').catch(() => '')) || '').replace(/\s+/g, ' ');
+  const mesNom = new Date(Y, M, 1).toLocaleDateString('es-MX', { month: 'long' });
+  revisa('[publicar] quien planea ve la barra "Publicar <mes>" sin buscarla', await pg.isVisible('#publicaBar') && new RegExp(`Publicar ${mesNom}`, 'i').test(txt) && /Borrador/.test(txt), txt);
+  await pg.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await pg.waitForTimeout(150);
+  const caja = await pg.evaluate(() => { const r = document.querySelector('#publicaBar').getBoundingClientRect(); return { abajo: r.bottom <= innerHeight && r.top > innerHeight / 2, ancho: r.width }; });
+  revisa('[publicar] sigue a la vista aunque bajes hasta el final', caja.abajo && caja.ancho > 200, JSON.stringify(caja));
+  revisa('[publicar] nada se sale a 390px', await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  if (process.env.QA_FOTO) await pg.screenshot({ path: process.env.QA_FOTO + '-cal-publicar-barra.png' });
+  await pg.click('#publicaBar');
+  await pg.waitForSelector('#publicaHoja', { timeout: 3000 }).catch(() => {});
+  const hoja = ((await pg.textContent('#publicaHoja').catch(() => '')) || '').replace(/\s+/g, ' ');
+  revisa('[publicar] la hoja dice qué se publica y avisa del día con partido y entrenamiento', /2 entrenamientos/.test(hoja) && /1 partido/.test(hoja) && /partido y entrenamiento/.test(hoja) && /12 · T10 17:00/.test(hoja) && /Quitar ese entrenamiento y publicar/.test(hoja) && /Publicar así/.test(hoja), hoja);
+  if (process.env.QA_FOTO) await pg.screenshot({ path: process.env.QA_FOTO + '-cal-publicar-hoja.png' });
+  await pg.click('[data-pub="quitar"]');
+  await pg.waitForFunction(() => window.__rpc.some(x => x.n === 'v2_publish_month_plan'), null, { timeout: 3000 }).catch(() => {});
+  const llamadas = await pg.evaluate(() => window.__rpc.filter(x => /v2_add_schedule_exception|v2_publish_month_plan/.test(x.n)).map(x => x.n === 'v2_publish_month_plan' ? `publica:${x.p.month}` : `quita:${x.p.exception.date}:${x.p.exception.categoryId}:${x.p.exception.slotId}:${x.p.exception.kind}`).join(','));
+  revisa('[publicar] un toque: quita el entrenamiento del día del partido y publica el mes', llamadas === `quita:${mm}-12:c10:sl1:cancelacion,publica:${mm}-01`, llamadas);
+  await pg.waitForSelector('#publicaBar.hidden', { timeout: 3000 }).catch(() => {});
+  revisa('[publicar] ya publicado: la barra se va y avisa', await pg.isHidden('#publicaBar') && /publicado/.test(await pg.textContent('#toast')) && !(await pg.$('#publicaHoja')));
+  await pg.close();
+  const f = await abre(false, planMes);
+  await f.waitForTimeout(300);
+  revisa('[publicar] un formador no ve la barra ni pide el plan', await f.isHidden('#publicaBar') && !(await f.evaluate(() => window.__rpc.some(x => x.n === 'v2_month_plan'))));
+  await f.close();
 }
 
 await nav.close(); srv.close();

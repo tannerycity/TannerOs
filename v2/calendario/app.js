@@ -5,7 +5,7 @@ import { brandingAssetUrl } from '/v2/branding.js';
 import { posterData, drawPoster, posterBlob, posterPdf } from '/v2/calendario/poster.js';
 import { montaPlan } from '/v2/calendario/plan.js';
 import { montaAgregar } from '/v2/calendario/agregar.js';
-import { plazo, nombreMes, mesesParaPlanear, festivosMX } from '/v2/calendario/plan-logica.js';
+import { plazo, nombreMes, mesesParaPlanear, festivosMX, revisionAntesDePublicar } from '/v2/calendario/plan-logica.js';
 import {colorDeMundo,tintaSobre} from '/v2/formacion/motor.js?v=20261209d';
 const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id);let ctx=null,canWrite=false,puedePlanear=false,abrirPlan=null,abrirAgregar=null,alGuardarEvento=null,calendarItems=[],players=[],playersById={},items=[],selectedDay='',estadoEntrenos={},vista='cal';
@@ -101,6 +101,7 @@ async function load(){
   if(puedePlanear){try{const st=await rpc('v2_calendar_training_status',{organization_id:ctx.organization_id,from_at:from.toISOString(),to_at:to.toISOString()});(st||[]).forEach(x=>{estadoEntrenos[x.sessionId]=x;});}catch(e){}}
   try{const {from:f0,to:t0}=monthBounds(),fin=new Date(t0);fin.setDate(fin.getDate()-1);retosMes=await rpc('v2_calendar_retos',{organization_id:ctx.organization_id,from_date:ymdLocal(f0),to_date:ymdLocal(fin)})||[];}catch(e){retosMes=[];}
   render();
+  if(abrirPlan)pintaAvisoPlan();
 }
 
 /* Tipos de evento por familia (29/11/2026, fase 1 del Tanner Calendar). La
@@ -217,22 +218,75 @@ async function montaPlanDelMes(){
   abrirPlan=montaPlan({rpc,ctx,abrirEvento:(dia,cb)=>{alGuardarEvento=cb;openEventModal(dia);},alCambiar:()=>{load().catch(()=>{});pintaAvisoPlan();}});
   $('planButton').classList.remove('hidden');
   $('planButton').addEventListener('click',()=>abrirPlan());
+  $('publicaBar')?.addEventListener('click',abrePublicar);
   pintaAvisoPlan();
 }
+/* Publicar el mes (21/12/2026). Presidencia: "Brandon hizo toda la planeación
+   de enero y no hay un botón de publicar... que sea bien fácil de encontrar".
+   El botón vivía dentro de "Plan del mes", al final de la página. Ahora, a
+   quien planea, una barra dorada fija abajo (siempre a la vista, aunque bajes)
+   dice "Publicar enero". Sale para el mes que estás viendo si no está
+   publicado; si no, para el siguiente desde el día 15 (o el actual en sus
+   primeros 7 días). Al tocarla, una hoja con el resumen y, si hay días con
+   partido y entrenamiento de la misma categoría, quitarlos en el mismo toque. */
+let planBarra=null;
+const mesCorto=m=>{const t=nombreMes(m).split(' ')[0];return t.charAt(0).toUpperCase()+t.slice(1);};
 async function pintaAvisoPlan(){
-  const box=$('planBanner');if(!box||!puedePlanear)return;
+  const bar=$('publicaBar');if(!bar||!puedePlanear)return;
+  $('planBanner')?.classList.add('hidden');
   try{
-    const hoy=hoyLocal(),[actual,sig]=mesesParaPlanear(hoy);
-    const [pa,ps]=await Promise.all([rpc('v2_month_plan',{organization_id:ctx.organization_id,month:actual}),rpc('v2_month_plan',{organization_id:ctx.organization_id,month:sig})]);
-    let html='',mes='';
-    const diaHoy=Number(hoy.slice(8,10));
-    // El mes en curso solo se reclama en sus primeros 7 días; después ya no
-    // tiene caso, y lo que importa es el siguiente (desde el día 15).
-    if(pa?.status!=='published'&&diaHoy<=7){mes=actual;html=`<b>${esc(nombreMes(actual))} no está publicado.</b><span>La agenda pública dice "en preparación".</span>`;}
-    else if(ps?.status!=='published'&&diaHoy>=15){const pl=plazo(ps,hoy);mes=sig;html=`<b>Plan de ${esc(nombreMes(sig))}</b><span>${esc(pl.texto)}</span>`;box.dataset.estado=pl.estado;}
-    box.classList.toggle('hidden',!html);
-    if(html){box.innerHTML=`<div>${html}</div><button type="button" class="ic-add">Planear</button>`;box.querySelector('button').onclick=()=>abrirPlan(mes);}
-  }catch(e){box.classList.add('hidden');}
+    const hoy=hoyLocal(),[actual,sig]=mesesParaPlanear(hoy),visto=`${$('month').value}-01`,diaHoy=Number(hoy.slice(8,10));
+    const pide=m=>rpc('v2_month_plan',{organization_id:ctx.organization_id,month:m});
+    let mes='',plan=null;
+    if(visto>=actual){const pv=await pide(visto);if(pv&&pv.status!=='published'&&pv.canPlan!==false){mes=visto;plan=pv;}}
+    if(!mes&&diaHoy>=15&&visto!==sig){const ps=await pide(sig);if(ps&&ps.status!=='published'){mes=sig;plan=ps;}}
+    if(!mes&&diaHoy<=7&&visto!==actual){const pa=await pide(actual);if(pa&&pa.status!=='published'){mes=actual;plan=pa;}}
+    planBarra=mes?{mes,plan}:null;
+    document.body.classList.toggle('con-publica',!!mes);
+    bar.classList.toggle('hidden',!mes);
+    if(!mes)return;
+    const pl=plazo(plan,hoy);bar.dataset.estado=pl.estado;
+    bar.innerHTML=`<span class="pb-txt"><b>Publicar ${esc(mesCorto(mes))}</b><small>Borrador · ${esc(String(pl.texto).split(' · ')[0])}</small></span><span class="pb-ir" aria-hidden="true">›</span>`;
+    bar.setAttribute('aria-label',`Publicar ${nombreMes(mes)}. En borrador. ${pl.texto}`);
+  }catch(e){bar.classList.add('hidden');document.body.classList.remove('con-publica');}
+}
+function abrePublicar(){
+  if(!planBarra)return;
+  const {mes,plan}=planBarra,rev=revisionAntesDePublicar(plan),nombre=mesCorto(mes);
+  const fechaC=d=>new Date(`${d}T12:00:00`).toLocaleDateString('es-MX',{weekday:'short',day:'numeric'}).replace('.','');
+  const choques=rev.choques||[];
+  const lista=[[rev.entrenamientos,'entrenamiento','entrenamientos'],[rev.partidos,'partido','partidos'],[rev.eventos,'evento','eventos'],[rev.quitados,'quitado','quitados']].filter(([n])=>n).map(([n,a,b])=>`<li><b>${n}</b> ${n===1?a:b}</li>`).join('');
+  const fest=rev.festivosConEntreno.length?`<p class="pb-ojo">Festivo con entrenamiento: ${rev.festivosConEntreno.map(f=>`${esc(f.name)} (${f.sesiones})`).join(', ')}. Si no se entrena, quítalo en "Revisar el mes".</p>`:'';
+  const cho=choques.length?`<div class="pb-choque"><b>${choques.length===1?'Un día tiene':`${choques.length} entrenamientos caen en día de`} partido y entrenamiento</b><ul>${choques.map(c=>`<li>${esc(fechaC(c.date))} · ${esc(c.categoria)} ${esc(c.start||'')}</li>`).join('')}</ul></div>`:'';
+  const box=document.createElement('div');box.className='modal-backdrop pb-hoja';box.id='publicaHoja';
+  box.innerHTML=`<div class="modal-card pb-card" role="dialog" aria-modal="true" aria-labelledby="pbTit">
+    <div class="eyebrow">PLAN DEL MES</div><h2 id="pbTit">Publicar ${esc(nombreMes(mes))}</h2>
+    <p class="pb-sub">Al publicar se crean los entrenamientos del mes y todos lo ven: profes, familias y la agenda pública.</p>
+    <ul class="pb-resumen">${lista||'<li>Sin entrenamientos ni partidos todavía</li>'}</ul>
+    ${cho}${fest}
+    <div class="pb-botones">
+      ${choques.length?`<button type="button" class="primary" data-pub="quitar">Quitar ${choques.length===1?'ese entrenamiento':`esos ${choques.length}`} y publicar</button><button type="button" class="secondary" data-pub="asi">Publicar así</button>`:`<button type="button" class="primary" data-pub="asi">Publicar ${esc(nombre)}</button>`}
+      <button type="button" class="pb-link" data-pub="revisar">Revisar el mes antes</button>
+      <button type="button" class="pb-link" data-pub="cerrar">Cancelar</button>
+    </div>
+    <p id="pbMsg" class="inline-message hidden"></p>
+  </div>`;
+  document.body.appendChild(box);
+  const cierra=()=>box.remove();
+  box.addEventListener('click',async e=>{
+    if(e.target===box){cierra();return;}
+    const b=e.target.closest('[data-pub]');if(!b)return;
+    const k=b.dataset.pub;
+    if(k==='cerrar'){cierra();return;}
+    if(k==='revisar'){cierra();abrirPlan&&abrirPlan(mes);return;}
+    box.querySelectorAll('button').forEach(x=>x.disabled=true);b.textContent='Publicando…';
+    try{
+      if(k==='quitar')for(const c of choques)await rpc('v2_add_schedule_exception',{organization_id:ctx.organization_id,exception:{date:c.date,kind:'cancelacion',categoryId:c.categoryId,slotId:c.slotId,reason:'Hay partido ese día'}});
+      await rpc('v2_publish_month_plan',{organization_id:ctx.organization_id,month:mes});
+      cierra();toast(`${nombre} publicado. Ya lo ven profes y familias.`);
+      await pintaAvisoPlan();load().catch(()=>{});
+    }catch(err){const m=box.querySelector('#pbMsg');m.textContent=/Not authorized/.test(err?.message||'')?'Solo Dirección deportiva o Presidencia pueden publicar.':/Past month/.test(err?.message||'')?'Ese mes ya pasó.':'No se pudo publicar. Intenta de nuevo.';m.dataset.type='error';m.classList.remove('hidden');box.querySelectorAll('button').forEach(x=>x.disabled=false);b.textContent='Intentar de nuevo';}
+  });
 }
 
 function closeEventModal(){$('eventModal').classList.add('hidden');$('eventForm').reset();msg('eventMessage');toggleAudienceFields();}

@@ -220,8 +220,17 @@ export function ordenaPorFase(fase, items = [], resumen = null) {
 export const FILTROS_HISTORICO = [
   { k: 'todos', t: 'Todos' }, { k: 'no_continua', t: 'No siguen' }, { k: 'proxima', t: 'Próxima' },
   { k: 'prueba', t: 'Prueba' }, { k: 'sin', t: 'Sin decidir' }];
-export function filtraHistorico(items = [], { filtro = 'todos', busca = '' } = {}) {
+export function filtraHistorico(items = [], { filtro = 'todos', busca = '', visoria = '' } = {}) {
   const q = normaliza(busca).trim();
-  return items.filter(x => (filtro === 'todos' ? true : filtro === 'sin' ? !x.decision : x.decision === filtro)
+  return items.filter(x => (!visoria || x.campaignSlug === visoria) && (filtro === 'todos' ? true : filtro === 'sin' ? !x.decision : x.decision === filtro)
     && (!q || normaliza([x.firstName, x.lastName, x.campaign, x.guardian].join(' ')).includes(q)));
+}
+
+/* El mensaje al papá desde el histórico (h138b). Presidencia: "que le pudiera
+ * mandar un mensajito al papá, aunque no estuviera activa la visoría". Si hay
+ * una abierta, lleva su liga; si no, sólo el saludo y él termina el mensaje. */
+export function mensajeHistorico(x = {}, club = '', abierta = null) {
+  const hola = `Hola${x.guardian ? ` ${String(x.guardian).split(' ')[0]}` : ''}, te saludamos de ${club}.`;
+  if (abierta) return `${hola} Viene una nueva visoría (${abierta.title}) y nos encantaría volver a ver a ${x.firstName}. Aquí se inscribe: ${ligaDe(abierta)}`;
+  return `${hola} Te escribimos por ${x.firstName}, que vino a nuestra ${x.campaign || 'visoría'}. `;
 }

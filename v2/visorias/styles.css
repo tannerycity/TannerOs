@@ -356,3 +356,6 @@
 .vs2-qr .vs2-cta{width:100%;box-sizing:border-box}
 @media (max-width:380px){.vs2-grande{font-size:38px}.vs2-embudo b{font-size:22px}}
 .vs2-no{font-style:normal;font-weight:800;color:var(--tos-peligro)}
+.vs2-hi-visoria{display:grid;gap:4px;margin-bottom:10px}
+.vs2-hi-visoria span{font-size:12px;font-weight:800;color:var(--tos-texto-suave)}
+.vs2-hi-visoria select{min-height:44px;padding:0 12px;border:1px solid var(--tos-linea);border-radius:12px;background:var(--tos-tarjeta);color:var(--tos-noche);font:inherit;font-size:16px;font-weight:700}

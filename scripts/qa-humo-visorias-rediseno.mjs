@@ -163,14 +163,20 @@ const foto = async (pg, nombre) => { if (CAPTURAS) await pg.screenshot({ path:`$
   await pg.click('#vsMas [data-historico]');
   await pg.waitForSelector('#vsHoja #vsHiLista .vs2-fila');
   const h = await pg.textContent('#vsHoja');
-  revisa(h.includes('3 niños de 2 visorías'), 'histórico: no dice cuántos y de cuántas visorías');
+  revisa(h.includes('3 niños de todas las visorías'), 'histórico: no abre con todas las visorías');
   revisa((await pg.$$('#vsHiLista .vs2-fila')).length === 3, 'histórico: no salen los tres');
-  revisa(h.includes('Cuando abras una visoría nueva'), 'histórico sin visoría abierta: no explica cómo invitar');
+  /* h138b: el WhatsApp al papá sale aunque no haya visoría abierta, sin liga. */
+  const waSin = await pg.$$eval('#vsHiLista .vs2-wa', a => a.map(x => decodeURIComponent(x.href)));
+  revisa(waSin.length === 2 && waSin[0].includes('Bruno') && waSin[0].includes('Visoría noviembre') && !waSin[0].includes('visoria?c='), `histórico sin visoría abierta: no deja escribirle al papá (${waSin.length})`);
+  revisa((await pg.$$eval('#vsHiLista .vs2-fila', f => f.map(x => x.textContent).join('|'))).includes('Visoría agosto'), 'histórico: cada niño no dice a qué visoría fue');
+  await pg.selectOption('#vsHiVisoria', 'visoria-agosto-2026');
+  revisa((await pg.$$('#vsHiLista .vs2-fila')).length === 1 && (await pg.textContent('#vsHoja')).includes('1 niño de Visoría agosto'), 'histórico: escoger una visoría no filtra');
+  await pg.selectOption('#vsHiVisoria', '');
   await pg.click('[data-hfiltro="no_continua"]');
   revisa((await pg.$$('#vsHiLista .vs2-fila')).length === 1 && (await pg.textContent('#vsHiLista')).includes('Bruno'), 'histórico: el filtro "No siguen" no filtra');
   await pg.click('[data-hfiltro="todos"]');
-  await pg.fill('#vsHiBusca', 'agosto');
-  revisa((await pg.$$('#vsHiLista .vs2-fila')).length === 1 && (await pg.textContent('#vsHiLista')).includes('Emilio'), 'histórico: el buscador no busca por visoría');
+  await pg.fill('#vsHiBusca', 'emilio');
+  revisa((await pg.$$('#vsHiLista .vs2-fila')).length === 1 && (await pg.textContent('#vsHiLista')).includes('Emilio'), 'histórico: el buscador no busca por nombre');
   await sinDesborde(pg, 'histórico');
   await pg.close();
 }

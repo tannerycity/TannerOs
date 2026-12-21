@@ -41,8 +41,29 @@ export const DECISIONES = [
   { k: 'follow', t: 'Volver a observar', verdict: 'Volver a observar', interest: 'medio' },
   { k: 'reject', t: 'No por ahora', verdict: 'No continuar', interest: 'bajo' }];
 
+/* Cada visoría con su liga (h137, 21/12/2026): /visoria?c=<slug>. La corta
+ * /visoria abre la más reciente que esté abierta. */
+export const ligaDe = (c = {}) => (c.slug ? `${LIGA_PUBLICA}?c=${encodeURIComponent(c.slug)}` : LIGA_PUBLICA);
+
 export function textoParaCompartir(c = {}) {
-  return `${c.title || 'Visoría'}${c.datesLabel ? ` · ${c.datesLabel}` : ''}. Sin costo y con cupo limitado. Inscribe a tu hijo aquí: ${LIGA_PUBLICA}`;
+  return `${c.title || 'Visoría'}${c.datesLabel ? ` · ${c.datesLabel}` : ''}. Sin costo y con cupo limitado. Inscribe a tu hijo aquí: ${ligaDe(c)}`;
+}
+
+/* Al terminar la visoría, qué sigue con cada niño (h137). */
+export const DECIDE = {
+  fichar: { t: 'Fichar', largo: 'Ya es Tanner', tono: 'ok' },
+  prueba: { t: 'Prueba', largo: 'Invitado a prueba', tono: 'aviso' },
+  proxima: { t: 'Próxima', largo: 'Para la próxima visoría', tono: 'neutro' },
+  no_continua: { t: 'No sigue', largo: 'No continúa', tono: 'falta' }
+};
+export function resumenDecisiones(items = []) {
+  const r = { total: items.length, decididos: 0, fichar: 0, prueba: 0, proxima: 0, no_continua: 0, sinDecidirLlegaron: 0, sinDecidirFaltaron: 0 };
+  items.forEach(x => {
+    const k = x.tanner ? 'fichar' : x.decision?.k;
+    if (k && r[k] !== undefined) { r[k]++; r.decididos++; }
+    else if (x.arrivedAt) r.sinDecidirLlegaron++; else r.sinDecidirFaltaron++;
+  });
+  return r;
 }
 
 /* ---------- Control de acceso (h54) ----------

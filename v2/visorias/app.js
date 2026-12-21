@@ -21,7 +21,7 @@ import { createClient } from '/v2/supabase-client.js';
 import { usaFuncion } from '/v2/analitica-uso.js';
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { nombreDelClub } from '/v2/club.js';
-import { edad, filtra, porAnio, porCanal, PIERNA, DECISIONES, LIGA_PUBLICA, textoParaCompartir,
+import { edad, filtra, porAnio, porCanal, PIERNA, DECISIONES, ligaDe, textoParaCompartir, DECIDE, resumenDecisiones,
   ACCESO, motivo as dicho, estadoDe, resumenAcceso, ordenaPorAcceso, PARENTESCO, VERIFICACION, CAMPOS_LEGALES, SEGURO, APROBACIONES, faltante } from '/v2/visorias/visorias.js';
 
 const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
@@ -33,10 +33,10 @@ const iniciales = x => `${(x.firstName || '?')[0]}${(x.lastName || '')[0] || ''}
 const hora = v => new Intl.DateTimeFormat('es-MX', { hour: 'numeric', minute: '2-digit' }).format(new Date(v));
 const fecha = v => v ? new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Mexico_City' }).format(new Date(v)) : '';
 
-let campanas = [], slugActual = null, ctx = null, datos = null, fotos = {}, ver = 'todos', busca = '', evalua = null, vista = 'inscritos', evento = null, incidentes = null, verAcceso = 'todos';
+let campanas = [], puedeMandar = false, slugActual = null, ctx = null, datos = null, fotos = {}, ver = 'todos', busca = '', evalua = null, vista = 'inscritos', evento = null, incidentes = null, verAcceso = 'todos';
 async function rpc(n, p) { const { data, error } = await supabase.rpc(n, p); if (error) throw error; return data; }
 function muestra(id) { ['loadingView', 'deniedView', 'view'].forEach(v => $(v).classList.toggle('hidden', v !== id)); }
-function aviso(t, tipo) { const m = $('vsMensaje'); m.textContent = t || ''; m.dataset.type = tipo || ''; m.classList.toggle('hidden', !t); if (t) m.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+function aviso(t, tipo) { const m = $('vsHoja')?.querySelector('.vs-hoja-msg') || $('vsMensaje'); m.textContent = t || ''; m.dataset.type = tipo || ''; m.classList.toggle('hidden', !t); if (t) m.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
 const chip = x => { const k = estadoDe(x), a = ACCESO[k] || ACCESO.SIN_CONSENTIMIENTO; return `<em class="acc-${a.tono}" title="${esc(dicho(x.access?.reason))}">${esc(a.t)}</em>`; };
 
 function pintaCampana() {
@@ -52,7 +52,8 @@ function pintaCampana() {
       <div class="vs-num"><b>${r.AUTORIZADO}</b><span>pueden jugar</span></div>
       <div class="vs-num"><b>${llegaron}</b><span>llegaron</span></div>
     </div>
-    ${c.open === false ? '' : `<div class="vs-liga"><span>${esc(LIGA_PUBLICA.replace('https://', ''))}</span><button type="button" class="vs-boton sec" data-copia>Copiar liga</button><a class="vs-boton" href="https://wa.me/?text=${encodeURIComponent(textoParaCompartir(c))}" target="_blank" rel="noopener">Compartir</a></div>`}
+    ${c.open === false ? '' : `<div class="vs-liga"><span>${esc(ligaDe(c).replace('https://', ''))}</span><button type="button" class="vs-boton sec" data-copia>Copiar liga</button><a class="vs-boton" href="https://wa.me/?text=${encodeURIComponent(textoParaCompartir(c))}" target="_blank" rel="noopener">Compartir</a></div>`}
+    ${pintaMando(c)}
     ${n ? `<div class="vs-desglose"><div><b>Por año</b>${anios.map(a => `<span>${a.anio} · ${a.n}</span>`).join('')}</div><div><b>Llegaron por</b>${canales.map(a => `<span>${esc(a.canal)} · ${a.n}</span>`).join('')}</div></div>` : ''}`;
 }
 
@@ -123,7 +124,7 @@ $('vsEspera')?.addEventListener('click', async e => {
   b.disabled = true;
   try {
     const r = await rpc('v2_visoria_waitlist_add', { organization_id: ctx.organization_id, prospect_id: x.id });
-    const url = `${LIGA_PUBLICA}/#firmar=${r.token}`, wa = String(r.phone || '').replace(/\D/g, '').replace(/^(\d{10})$/, '52$1');
+    const url = `${ligaDe(datos.campaign)}#firmar=${r.token}`, wa = String(r.phone || '').replace(/\D/g, '').replace(/^(\d{10})$/, '52$1');
     const txt = `Hola ${r.guardian || ''}. ¡Se liberó un lugar! ${r.firstName} ya está inscrito a la visoría de ${nombreDelClub(ctx)}: ${datos.campaign?.datesLabel || ''}. Falta firmar el consentimiento con tu liga personal (no la compartas): ${url}`;
     if (wa) window.open(`https://wa.me/${wa}?text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
     aviso(`${x.firstName} ya está inscrito.${wa ? ' Se abrió WhatsApp con su liga.' : ' No tiene WhatsApp: mándale la liga desde su ficha.'}`, 'success');
@@ -305,7 +306,7 @@ async function accionHoja(e, x) {
     ml.disabled = true;
     try {
       const r = await rpc('v2_visoria_sign_link', { organization_id: ctx.organization_id, prospect_id: x.id });
-      const url = `${LIGA_PUBLICA}/#firmar=${r.token}`, wa = String(r.phone || '').replace(/\D/g, '').replace(/^(\d{10})$/, '52$1');
+      const url = `${ligaDe(datos.campaign)}#firmar=${r.token}`, wa = String(r.phone || '').replace(/\D/g, '').replace(/^(\d{10})$/, '52$1');
       const txt = `Hola ${r.guardian || ''}. Para que ${r.firstName} entre a la visoría de ${nombreDelClub(ctx)} falta tu firma. Es tu liga personal (no la compartas): ${url}`;
       window.open(`https://wa.me/${wa}?text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
     } catch (err) { aviso(err.message || 'No se pudo crear la liga.'); }
@@ -359,8 +360,8 @@ function pintaEvento() {
   const c = evento.campaign, puede = evento.canAdmin, l = c.legal || {};
   const vigente = g => (evento.approvals || []).find(a => a.gate === g && a.current);
   const docs = evento.documents || [];
-  const term = datos.canAdmin ? `<div class="vs-bloque vs-termina"><b>${datos.campaign.open === false ? 'Esta visoría está terminada' : '¿Ya pasó la visoría?'}</b>
-      <span>${datos.campaign.open === false ? 'Si la reabres, las familias vuelven a poder inscribirse.' : 'Termínala: nadie más se inscribe y no se borra nada. Todos quedan en Prospectos › Visorías para escribirles.'}</span>
+  const term = (datos.canAdmin || puedeMandar) ? `<div class="vs-bloque vs-termina"><b>${datos.campaign.open === false ? 'Esta visoría está terminada' : '¿Ya pasó la visoría?'}</b>
+      <span>${datos.campaign.open === false ? 'Si la reabres, las familias vuelven a poder inscribirse.' : 'Termínala: nadie más se inscribe y no se borra nada. Después decides qué sigue con cada niño: fichar, prueba, próxima o no sigue.'}</span>
       <button type="button" class="vs-guarda${datos.campaign.open === false ? ' sec' : ' rojo'}" data-termina>${datos.campaign.open === false ? 'Reabrir visoría' : 'Terminar visoría'}</button></div>` : '';
   box.innerHTML = `${term}
     <div class="vs-bloque ${evento.missing.length ? 'falta' : 'ok'}"><b>${evento.missing.length ? 'La firma está cerrada' : 'La firma está abierta'}</b>
@@ -449,6 +450,14 @@ function traduceError(m = '') {
   if (/Unresolved/.test(m)) return `Quedan campos sin llenar en los documentos: ${m.replace(/^.*: /, '')}`;
   if (/Approval note required/.test(m)) return 'Escribe quién revisó y cuándo.';
   if (/Not authorized/.test(m)) return 'Tu perfil no puede hacer esto.';
+  if (/Possible duplicate player/.test(m)) return 'Ya hay un Tanner con el mismo nombre y fecha de nacimiento. Revísalo en Jugadores.';
+  if (/Guardian contact required/.test(m)) return 'Para ficharlo falta el nombre o el teléfono del papá, mamá o tutor.';
+  if (/Prospect name incomplete/.test(m)) return 'Para ficharlo falta su nombre completo (nombre y apellidos).';
+  if (/Prospect birth date required/.test(m)) return 'Para ficharlo falta su fecha de nacimiento.';
+  if (/Already a Tanner/.test(m)) return 'Ya es Tanner.';
+  if (/Title required/.test(m)) return 'Ponle nombre a la visoría.';
+  if (/Date required/.test(m)) return 'Elige el día de la visoría.';
+  if (/Invalid capacity/.test(m)) return 'El cupo tiene que ser mayor a cero.';
   return m || 'No se pudo.';
 }
 
@@ -588,12 +597,17 @@ $('vsVer').addEventListener('click', e => { const b = e.target.closest('[data-ve
 $('vsBusca').addEventListener('input', e => { busca = e.target.value; if (vista === 'acceso') pintaAcceso(); else pintaLista(); });
 document.addEventListener('click', e => { const v = e.target.closest('[data-vista],[data-vista-ir]'); if (!v) return; vista = v.dataset.vista || v.dataset.vistaIr; pinta(); });
 $('vsCampana').addEventListener('click', async e => {
+  if (e.target.closest('[data-nueva-visoria]')) return nuevaVisoria();
+  const dc = e.target.closest('[data-decide-abre]'); if (dc) return abreDecision(dc);
   if (!e.target.closest('[data-copia]')) return;
-  try { await navigator.clipboard.writeText(LIGA_PUBLICA); aviso('Liga copiada.', 'success'); } catch { aviso(LIGA_PUBLICA); }
+  const liga = ligaDe(datos?.campaign); try { await navigator.clipboard.writeText(liga); aviso('Liga copiada.', 'success'); } catch { aviso(liga); }
 });
 
 async function cargaCampanas() {
   try { campanas = await rpc('v2_visoria_campaigns', { organization_id: ctx.organization_id }) || []; } catch { campanas = []; }
+}
+async function cargaMando() {
+  try { puedeMandar = !!(await rpc('v2_visoria_can_manage', { organization_id: ctx.organization_id })); } catch { puedeMandar = false; }
 }
 $('vsCampana').addEventListener('change', async e => {
   if (e.target.id !== 'vsElige') return;
@@ -613,10 +627,147 @@ async function terminaVisoria(btn) {
   try {
     await rpc('v2_visoria_close', { organization_id: ctx.organization_id, campaign_id: c.id, open: abrir });
     slugActual = c.slug; evento = null; await cargaCampanas(); await carga();
-    aviso(abrir ? 'Visoría reabierta.' : 'Visoría terminada. Todos siguen en Prospectos › Visorías.', 'success');
-  } catch (err) { btn.disabled = false; aviso(err.message || 'No se pudo.'); }
+    aviso(abrir ? 'Visoría reabierta.' : 'Visoría terminada. Ahora decide qué sigue con cada niño.', 'success');
+    return true;
+  } catch (err) { btn.disabled = false; aviso(traduceError(err.message)); return false; }
 }
 $('vsVista_evento').addEventListener('click', e => { const b = e.target.closest('[data-termina]'); if (b) terminaVisoria(b); });
+
+
+/* ---------- Nueva visoría y "qué sigue" con cada niño (h137, 21/12/2026) ----------
+ * Presidencia: "aquí en visorías sólo puedo hacer una... si pienso hacer otra,
+ * cómo lo haría... y los niños que se registraron, cómo los mando a Fichajes
+ * y luego a Tanners". Crear y decidir: Presidencia y Dirección deportiva.
+ * Fichar sólo los pasa a Tanner; el pago va por separado (Cobranza). */
+function pintaMando(c) {
+  if (!(puedeMandar || datos.canSeeContact)) return '';
+  const nueva = puedeMandar ? '<button type="button" class="vs-boton sec" data-nueva-visoria>+ Nueva visoría</button>' : '';
+  const decide = c.open === false
+    ? '<button type="button" class="vs-boton" data-decide-abre>Qué sigue con cada niño</button>'
+    : (puedeMandar ? '<button type="button" class="vs-boton sec" data-decide-abre data-terminar>Terminar y decidir</button>' : '');
+  return nueva || decide ? `<div class="vs-mando">${decide}${nueva}</div>` : '';
+}
+
+function nuevaVisoria() {
+  const prev = datos?.campaign || {}, h = abreHoja('Nueva visoría');
+  h.innerHTML = `<header class="vs-ev-cab"><div><h2>Nueva visoría</h2><p>Tiene su propia liga para inscribirse. Los niños de las anteriores no se mueven.</p></div><button type="button" class="vs-cierra" data-cierra aria-label="Cerrar">×</button></header>
+    <div class="vs-hoja-msg inline-message hidden"></div>
+    <div class="vs-form">
+      <label><span>Nombre</span><input id="vsNvTitulo" maxlength="160" value="${esc(prev.title || `Visoría ${nombreDelClub(ctx)}`)}"></label>
+      <label><span>Día</span><input id="vsNvDia" type="date"></label>
+      <label><span>Cómo se lo dices a los papás <em>opcional</em></span><input id="vsNvTexto" maxlength="200" placeholder="Ej. Sábado 10 de enero · de 9:00 a 11:00 a.m."></label>
+      <label><span>Lugar</span><input id="vsNvLugar" maxlength="300" value="${esc(prev.location || '')}"></label>
+      <label><span>Cupo <em>opcional</em></span><input id="vsNvCupo" type="number" min="1" inputmode="numeric" value="${esc(prev.capacity || 30)}"></label>
+      <small>Los datos legales se copian de la visoría anterior. Como es otro evento, Presidencia revisa el seguro y aprueba en <b>Evento</b> para que los papás puedan firmar. Mientras, ya pueden apartar lugar.</small>
+    </div>
+    <button type="button" class="vs-guarda" data-nv-guarda>Crear visoría</button>`;
+  h.onclick = async ev => {
+    if (ev.target.closest('[data-cierra]')) return cierraHoja();
+    const b = ev.target.closest('[data-nv-guarda]'); if (!b) return;
+    const dia = $('vsNvDia').value, cupo = $('vsNvCupo').value.trim();
+    if (!dia) return aviso('Elige el día de la visoría.');
+    b.disabled = true;
+    try {
+      const r = await rpc('v2_visoria_create', { organization_id: ctx.organization_id, title: $('vsNvTitulo').value, dates_label: $('vsNvTexto').value,
+        location: $('vsNvLugar').value, starts_on: dia, capacity: cupo ? Number(cupo) : null });
+      cierraHoja(); slugActual = r.slug; evento = null; incidentes = null; fotos = {}; vista = 'inscritos';
+      await cargaCampanas(); await carga();
+      aviso(`Visoría creada. Su liga: ${ligaDe(r).replace('https://', '')}`, 'success');
+    } catch (err) { b.disabled = false; aviso(traduceError(err.message)); }
+  };
+}
+
+let cierre = null;
+async function abreDecision(btn) {
+  if (btn?.dataset.terminar !== undefined && datos.campaign.open !== false) { if (!(await terminaVisoria(btn))) return; }
+  const h = abreHoja('Qué sigue con cada niño');
+  h.classList.add('vs-hoja-ancha');
+  h.innerHTML = '<p class="vs-vacio">Cargando…</p>';
+  h.onclick = accionDecision;
+  try { cierre = await rpc('v2_visoria_cierre', { organization_id: ctx.organization_id, slug: datos.campaign.slug }); pintaDecision(); cargaFotosCierre(); }
+  catch (err) { h.innerHTML = `<p class="vs-vacio">${esc(traduceError(err.message))}</p>`; }
+}
+async function cargaFotosCierre() {
+  const rutas = (cierre?.items || []).map(x => x.photoThumbPath || x.photoPath).filter(r => r && !fotos[r]);
+  if (!rutas.length) return;
+  try { fotos = { ...fotos, ...(await getSignedPhotoUrls(supabase, PHOTO_BUCKET, rutas)) }; pintaDecision(); } catch { /* iniciales */ }
+}
+function filaDecision(x) {
+  const k = x.tanner ? 'fichar' : x.decision?.k, d = DECIDE[k], puede = cierre.canDecide && !x.tanner;
+  const foto = fotos[x.photoThumbPath || x.photoPath];
+  const anio = x.birthDate ? String(x.birthDate).slice(0, 4) : '';
+  const eval_ = x.evaluations ? `${x.score != null ? `${x.score}/10 · ` : ''}${esc(x.verdict || `${x.evaluations} evaluación${x.evaluations > 1 ? 'es' : ''}`)}` : 'Sin evaluar';
+  const botones = puede ? `<div class="vs-dc-botones" role="group" aria-label="Decisión">${Object.entries(DECIDE).map(([kk, v]) =>
+      `<button type="button" class="vs-dc-${v.tono}" data-decide="${kk}" aria-pressed="${k === kk}">${v.t}</button>`).join('')}</div>` : '';
+  const prueba = k === 'prueba' && x.decision?.trialDate ? ` · ${esc(new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${x.decision.trialDate}T12:00:00Z`)))}` : '';
+  return `<article class="vs-dc" data-id="${esc(x.id)}">
+    <div class="vs-dc-cab"><span class="vs-dc-foto">${foto ? `<img src="${esc(foto)}" alt="">` : esc(iniciales(x))}</span>
+      <div><b>${esc(`${x.firstName || ''} ${x.lastName || ''}`.trim())}</b><small>${esc([anio, x.position].filter(Boolean).join(' · '))}${anio || x.position ? ' · ' : ''}${eval_}</small></div>
+      ${d ? `<em class="acc-${d.tono === 'neutro' ? 'aviso' : d.tono}">${esc(d.largo)}${prueba}</em>` : ''}</div>
+    ${botones}
+    <div class="vs-dc-extra hidden"></div></article>`;
+}
+function pintaDecision() {
+  const h = $('vsHoja'); if (!h || !cierre) return;
+  const items = cierre.items || [], r = resumenDecisiones(items);
+  const llegaron = items.filter(x => x.arrivedAt), faltaron = items.filter(x => !x.arrivedAt);
+  const sinDecidirFaltaron = faltaron.filter(x => !x.tanner && !x.decision);
+  h.innerHTML = `<header class="vs-ev-cab"><div><h2>Qué sigue con cada niño</h2><p>${esc(cierre.campaign.title)} · ${r.decididos} de ${r.total} decididos</p></div><button type="button" class="vs-cierra" data-cierra aria-label="Cerrar">×</button></header>
+    <div class="vs-hoja-msg inline-message hidden"></div>
+    <div class="vs-dc-resumen"><span><b>${r.fichar}</b> Tanners</span><span><b>${r.prueba}</b> a prueba</span><span><b>${r.proxima}</b> próxima</span><span><b>${r.no_continua}</b> no siguen</span></div>
+    ${cierre.canDecide ? '<p class="vs-dc-ayuda"><b>Fichar</b> lo da de alta como Tanner; la cuota queda pendiente para Cobranza. <b>Prueba</b> y <b>Próxima</b> lo dejan en Fichajes para darle seguimiento.</p>' : '<p class="vs-dc-ayuda">Deciden Presidencia y Dirección deportiva.</p>'}
+    <h3 class="vs-h3">Llegaron (${llegaron.length})</h3>
+    ${llegaron.map(filaDecision).join('') || '<p class="vs-vacio">Nadie marcado como llegó.</p>'}
+    ${faltaron.length ? `<h3 class="vs-h3">No llegaron (${faltaron.length})</h3>
+      ${cierre.canDecide && sinDecidirFaltaron.length ? `<button type="button" class="vs-boton sec" data-todos-proxima>Invitar a la próxima a los ${sinDecidirFaltaron.length} que faltan</button>` : ''}
+      ${faltaron.map(filaDecision).join('')}` : ''}
+    <a class="vs-boton sec" href="/v2/prospectos/?origen=visoria">Ver en Fichajes</a>`;
+}
+async function decide(id, decision, extra = {}) {
+  await rpc('v2_visoria_decide', { organization_id: ctx.organization_id, prospect_id: id, decision, fecha_prueba: extra.fecha || null, note: extra.nota || null });
+  const x = cierre.items.find(i => i.id === id);
+  if (x) {
+    if (decision === 'fichar') x.tanner = true;
+    x.decision = decision === 'pendiente' ? null : { k: decision, trialDate: extra.fecha || null };
+  }
+}
+async function accionDecision(ev) {
+  const t = ev.target;
+  if (t.closest('[data-cierra]')) { cierraHoja(); cierre = null; return carga(); }
+  if (t.closest('[data-todos-proxima]')) {
+    const ids = cierre.items.filter(x => !x.arrivedAt && !x.tanner && !x.decision).map(x => x.id);
+    const b = t.closest('[data-todos-proxima]'); b.disabled = true;
+    try { for (const id of ids) await decide(id, 'proxima'); aviso(`${ids.length} quedaron para la próxima visoría.`, 'success'); }
+    catch (err) { aviso(traduceError(err.message)); }
+    return pintaDecision();
+  }
+  const card = t.closest('.vs-dc'); if (!card) return;
+  const id = card.dataset.id, x = cierre.items.find(i => i.id === id), extra = card.querySelector('.vs-dc-extra');
+  const ok = t.closest('[data-dc-ok]');
+  if (ok) {
+    const k = ok.dataset.dcOk; ok.disabled = true;
+    try { await decide(id, k, { fecha: card.querySelector('[data-dc-fecha]')?.value || null, nota: card.querySelector('[data-dc-nota]')?.value.trim() || null }); pintaDecision(); }
+    catch (err) { ok.disabled = false; aviso(traduceError(err.message)); }
+    return;
+  }
+  if (t.closest('[data-dc-cancela]')) return pintaDecision();
+  const b = t.closest('[data-decide]'); if (!b) return;
+  const k = b.dataset.decide, actual = x.decision?.k;
+  if (k === actual) {
+    b.disabled = true;
+    try { await decide(id, 'pendiente'); pintaDecision(); } catch (err) { b.disabled = false; aviso(traduceError(err.message)); }
+    return;
+  }
+  const nombre = esc(x.firstName || 'el niño');
+  const confirma = {
+    fichar: `<p><b>¿Fichar a ${nombre}?</b> Se da de alta como Tanner con sus datos y su foto. La cuota queda pendiente para que Cobranza la configure. Esto no se deshace desde aquí.</p><div class="vs-dos"><button type="button" class="vs-guarda" data-dc-ok="fichar">Sí, fichar</button><button type="button" class="vs-guarda sec" data-dc-cancela>Cancelar</button></div>`,
+    prueba: `<label class="vs-form"><span>¿Qué día es su prueba? <em>opcional</em></span><input type="date" data-dc-fecha></label><div class="vs-dos"><button type="button" class="vs-guarda" data-dc-ok="prueba">Invitar a prueba</button><button type="button" class="vs-guarda sec" data-dc-cancela>Cancelar</button></div>`,
+    no_continua: `<label class="vs-form"><span>¿Por qué? <em>opcional, sólo lo ve el club</em></span><input data-dc-nota maxlength="300" placeholder="Ej. le falta nivel por ahora"></label><div class="vs-dos"><button type="button" class="vs-guarda rojo" data-dc-ok="no_continua">No sigue</button><button type="button" class="vs-guarda sec" data-dc-cancela>Cancelar</button></div>`
+  }[k];
+  if (confirma) { extra.innerHTML = confirma; extra.classList.remove('hidden'); return; }
+  b.disabled = true;
+  try { await decide(id, k); pintaDecision(); } catch (err) { b.disabled = false; aviso(traduceError(err.message)); }
+}
 
 async function arranca() {
   const { data: { session } } = await supabase.auth.getSession();
@@ -624,7 +775,7 @@ async function arranca() {
   const rows = await rpc('v2_my_context'); ctx = rows?.[0];
   if (!ctx) { muestra('deniedView'); return; }
   $('orgName').textContent = ctx.organization_name || '';
-  try { await cargaCampanas(); await carga(); muestra('view'); }
+  try { await Promise.all([cargaCampanas(), cargaMando()]); await carga(); muestra('view'); }
   catch (e) { $('deniedText').textContent = /Not authorized/i.test(e?.message || '') ? 'Las visorías las ven Fichajes y Scouting.' : (e.message || 'No se pudo abrir.'); muestra('deniedView'); }
 }
 arranca();

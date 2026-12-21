@@ -1,5 +1,7 @@
 import {createClient} from '/v2/supabase-client.js';
 import {textoDelPlan,textoDelCobro} from '/v2/admin/plan.js';
+import {shellIcon} from '/v2/shell.js';
+import {brandingAssetUrl} from '/v2/branding.js';
 
 const supabase=createClient(
   'https://pacnegivzgxpanphrnwp.supabase.co',
@@ -8,22 +10,40 @@ const supabase=createClient(
 );
 const $=id=>document.getElementById(id);
 
-const settings=[
-  {module:'admin',name:'Datos del club',detail:'Nombre, región, moneda y plan.',href:'/admin/club/',symbol:'TC'},
-  // Sólo para clubes con plan de venta (h141): Tannery tiene plan interno y
-  // veía "Plan de Mi Club FC".
-  {module:'admin',name:'Mi plan',detail:'Tu plan, complementos, pagos, facturas y descarga de tus datos.',href:'/admin/suscripcion/',symbol:'MP',soloConPlan:true},
-  {module:'admin',name:'Puertas disponibles',detail:'Revisa qué áreas están activas en TannerOS.',href:'/modulos/',symbol:'MO'},
-  {module:'admin',name:'Huella de movimientos',detail:'Consulta quién hizo cada cambio y cuándo.',href:'/admin/auditoria/',symbol:'HI'},
-  {module:'admin',name:'Miniaturas de fotos',detail:'Genera las miniaturas que faltan para que las listas muestren cada rostro.',href:'/admin/fotos/',symbol:'FT'},
-  {module:'qa',name:'Estado de TannerOS',detail:'Pruebas y salud técnica del club.',href:'/qa/',symbol:'OK'}
+/* h141 · Oficina del club (fase 2, 21/12/2026). Presidencia: "parece un
+   programa; quiero que parezca la administración de un club". Lo que antes
+   eran un checklist permanente, tres tarjetas y siete renglones con siglas
+   ahora son cuatro vestidores con lenguaje de club y lo técnico se guarda en
+   el Cuarto de máquinas. Cada renglón con un paso de Primeros pasos (check)
+   enseña su estado vivo a la derecha. */
+const VESTIDORES=[
+  {clave:'identidad',titulo:'Identidad',sub:'Así se ve el club',filas:[
+    {name:'Escudo y colores',detail:'Escudo, colores y nombre de la app.',href:'/admin/branding/',icon:'shield',check:'escudo'},
+    {name:'Datos del club',detail:'Nombre, WhatsApp y liga de la tienda.',href:'/admin/club/#club',icon:'settings'}]},
+  {clave:'taquilla',titulo:'Taquilla',sub:'Así se cobra',filas:[
+    {name:'Cuotas por categoría',detail:'La mensualidad que se le cobra a cada categoría.',href:'/taquilla/?ver=montos',icon:'wallet',check:'cuotas',modulo:'taquilla'},
+    {name:'Datos para que te paguen',detail:'Banco, CLABE y formas de pago.',href:'/admin/club/#cobro',icon:'cashier',check:'cobro'},
+    {name:'Precios para las familias',detail:'Lo que ven los papás en la calculadora de costos.',href:'/admin/club/#costos',icon:'ledger',soloPresidencia:true}]},
+  {clave:'vestidor',titulo:'Vestidor',sub:'Quién entra y a qué',filas:[
+    {name:'Staff y permisos',detail:'Llaves para profes, taquilla y dirección.',href:'/usuarios/',icon:'userCog',check:'equipo',modulo:'usuarios'},
+    {name:'Familias en el portal',detail:'Los papás ven a su Tanner, sus pagos y avisos.',href:'/invitaciones/',icon:'users',modulo:'usuarios'}]},
+  {clave:'reglamento',titulo:'Reglamento',sub:'Las reglas del club',filas:[
+    {name:'Aviso de privacidad y documentos',detail:'Lo que aceptan las familias al registrarse.',href:'/admin/centro-tanner/',icon:'book',check:'aviso'},
+    {name:'Indicaciones al registrarse',detail:'Uniforme, calzado y cómo llegar al primer entrenamiento.',href:'/admin/club/#indicaciones',icon:'list'}]}
+];
+const CUARTO=[
+  {name:'Puertas disponibles',detail:'Qué áreas están activas en TannerOS.',href:'/modulos/',icon:'box'},
+  {name:'Huella de movimientos',detail:'Quién hizo cada cambio y cuándo.',href:'/admin/auditoria/',icon:'list'},
+  {name:'Miniaturas de fotos',detail:'Genera las que faltan para que las listas muestren cada rostro.',href:'/admin/fotos/',icon:'user'},
+  {name:'Cambios de TannerOS',detail:'Qué se ha mejorado y cuándo.',href:'/cambios/',icon:'spark',soloDueno:true},
+  {name:'Estado de TannerOS',detail:'Pruebas y salud técnica del club.',href:'/qa/',icon:'bug',modulo:'qa',soloDueno:true}
 ];
 
 // Dar de alta clubes esta por encima de cualquier club, asi que este renglon
 // solo aparece para quien administra la plataforma. Mientras la migracion de
 // supabase/propuestas/F1_alta_de_un_club.sql no este aplicada, la RPC no
 // existe y el renglon simplemente no sale.
-const plataforma={module:'admin',name:'Portal de la plataforma',detail:'Da de alta clubes, revisa sus planes y cambia el nombre del producto.',href:'/admin/clubes/',symbol:'PF'};
+const plataforma={name:'Portal de la plataforma',detail:'Da de alta clubes, revisa sus planes y cambia el nombre del producto.',href:'/admin/clubes/',icon:'briefcase'};
 async function soyDePlataforma(){
   try{return Boolean(await rpc('v2_am_i_platform_admin'));}catch(_){return false;}
 }
@@ -32,40 +52,70 @@ function show(id){['loadingView','deniedView','view'].forEach(view=>$(view)?.cla
 function safe(value){return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
 async function rpc(name,params={}){const {data,error}=await supabase.rpc(name,params);if(error)throw error;return data;}
 
-function renderSettings(allowed,conPlataforma=false,conPlan=false){
-  const list=$('settingsList');list.innerHTML='';
-  const filas=settings.filter(item=>(item.module==='admin'||allowed.has(item.module))&&(!item.soloConPlan||conPlan));
-  if(conPlataforma)filas.push(plataforma);
-  filas.forEach(item=>{
-    const link=document.createElement('a');link.href=item.href;link.className='settings-row';
-    link.innerHTML=`<span class="settings-symbol" aria-hidden="true">${safe(item.symbol)}</span><span class="settings-copy"><strong>${safe(item.name)}</strong><small>${safe(item.detail)}</small></span><span class="settings-arrow" aria-hidden="true"></span>`;
-    list.appendChild(link);
-  });
+// El estado vivo de un renglón: "Listo" o lo que falta, sacado del paso.
+function estadoDe(check){
+  if(!check)return '<span aria-hidden="true"></span>';
+  if(check.status==='ready')return '<span class="oficina-estado ok">Listo</span>';
+  return `<span class="oficina-estado ${check.status==='blocker'?'falta':'pendiente'}">${check.status==='blocker'?'Falta':'Pendiente'}</span>`;
+}
+function fila(item,check){
+  const detalle=check&&check.detail?check.detail:item.detail;
+  return `<a class="oficina-fila" href="${safe(item.href)}"><span class="oficina-ico" aria-hidden="true">${shellIcon(item.icon)}</span>`
+    +`<span class="oficina-txt"><strong>${safe(item.name)}</strong><small>${safe(detalle)}</small></span>${estadoDe(check)}<span class="settings-arrow" aria-hidden="true"></span></a>`;
 }
 
-function renderReadiness(data){
-  const percent=Math.max(0,Math.min(100,Number(data?.percent||0))),checks=Array.isArray(data?.checks)?data.checks:[];
-  $('readinessPercent').textContent=`${percent}%`;
-  $('setupProgress').textContent=`${Number(data?.ready||0)} de ${Number(data?.total||0)} pasos listos.`;
-  const order={blocker:0,warning:1,ready:2};
-  const pending=[...checks].sort((a,b)=>(order[a.status]??3)-(order[b.status]??3)).find(check=>check.status!=='ready');
-  const panel=$('nextPanel'),action=$('nextAction');
-  if(!pending){
-    panel.dataset.state='ready';$('nextTitle').textContent='El club está listo para jugar';
-    $('nextDetail').textContent='No hay configuraciones urgentes. Puedes entrar al vestidor con tranquilidad.';
-    action.classList.add('hidden');return;
+function renderVestidores({puede,checks,conPlan}){
+  const porCodigo=new Map((checks||[]).map(c=>[c.code,c]));
+  const grupos=VESTIDORES.map(g=>{
+    const filas=g.filas.filter(puede);
+    if(g.clave==='identidad'&&conPlan)filas.push({name:'Tu plan con TannerOS',detail:'Plan, complementos, pagos, facturas y descarga de tus datos.',href:'/admin/suscripcion/',icon:'ledger'});
+    if(!filas.length)return '';
+    return `<section class="oficina-grupo" aria-labelledby="g-${g.clave}"><div class="oficina-grupo-cab"><h2 id="g-${g.clave}">${safe(g.titulo)}</h2><span>${safe(g.sub)}</span></div>`
+      +`<div class="oficina-lista">${filas.map(f=>fila(f,f.check?porCodigo.get(f.check):null)).join('')}</div></section>`;
+  }).join('');
+  $('vestidores').innerHTML=grupos;
+}
+
+function renderCuarto({puede,conPlataforma}){
+  const filas=CUARTO.filter(puede);if(conPlataforma)filas.push(plataforma);
+  $('cuartoLista').innerHTML=filas.map(f=>fila(f)).join('');
+  $('cuarto').querySelector('[data-icono]').innerHTML=shellIcon('bug');
+  $('cuarto').classList.toggle('hidden',!filas.length);
+}
+
+// Encabezado: escudo, nombre y cuántos son. Si falta preparar algo, un
+// indicador discreto que lleva a Primeros pasos.
+function renderCabecera(ctx,branding,data){
+  $('clubTitulo').textContent=ctx.organization_name||'Tu club';
+  const escudo=brandingAssetUrl(branding?.assets?.mark)||brandingAssetUrl(branding?.assets?.logo);
+  const box=$('clubEscudo');
+  if(escudo){box.innerHTML='';const img=document.createElement('img');img.src=escudo;img.alt='';box.appendChild(img);box.classList.add('con-imagen');}
+  else box.textContent=(ctx.organization_name||'T').trim().charAt(0).toUpperCase();
+  const s=data?.summary||{},n=v=>Number(v||0);
+  const sustantivo=branding?.playerNoun?.plural||'jugadores';
+  const datos=[];
+  if(data?.summary)datos.push(`${n(s.players)} ${n(s.players)===1?(branding?.playerNoun?.singular||'jugador'):sustantivo}`,`${n(s.members)} en el staff`);
+  datos.push(ctx.is_owner?'Presidencia':(ctx.role||'Integrante'));
+  $('clubDatos').textContent=datos.join(' · ');
+  const listo=$('clubListo');
+  if(data&&Number(data.total)>0){
+    const completo=Number(data.ready)>=Number(data.total);
+    listo.textContent=completo?'Club listo':`${Number(data.ready)} de ${Number(data.total)} listos`;
+    listo.dataset.estado=completo?'ok':'pendiente';listo.classList.remove('hidden');
   }
-  panel.dataset.state=pending.status==='blocker'?'needed':'attention';
-  $('nextTitle').textContent=pending.label||'Hay algo por preparar';
-  $('nextDetail').textContent=pending.detail||'Completa este punto para dejar el club listo.';
-  action.href=pending.href||'/admin/onboarding/';action.textContent=pending.cta||(pending.status==='blocker'?'Completar ahora':'Revisar ahora');action.classList.remove('hidden');
 }
 
-function renderReadinessFallback(){
-  $('readinessPercent').textContent='—';$('setupProgress').textContent='Entra a Primeros pasos para revisar el avance.';
-  $('nextPanel').dataset.state='attention';$('nextTitle').textContent='Revisa la preparación del club';
-  $('nextDetail').textContent='Tu checklist conserva todos los puntos necesarios para operar.';
-  $('nextAction').href='/admin/onboarding/';$('nextAction').textContent='Ver preparación';$('nextAction').classList.remove('hidden');
+// Lo que falta, en orden: primero lo obligatorio. Máximo tres; el resto vive
+// en Primeros pasos. Con todo listo, la sección desaparece.
+function renderPendientes(data){
+  const checks=Array.isArray(data?.checks)?data.checks:[],orden={blocker:0,warning:1};
+  const faltan=checks.filter(c=>c.status!=='ready').sort((a,b)=>(orden[a.status]??2)-(orden[b.status]??2));
+  $('pendientes').classList.toggle('hidden',!faltan.length);if(!faltan.length)return;
+  $('pendTodos').textContent=faltan.length>3?`Ver los ${faltan.length}`:'Ver los pasos';
+  $('pendLista').innerHTML=faltan.slice(0,3).map(c=>{
+    const liga=c.href?`<a class="oficina-pend-cta" href="${safe(c.href)}">${safe(c.cta||'Resolver')}</a>`:'';
+    return `<div class="oficina-pend" data-estado="${safe(c.status)}"><span class="oficina-pend-punto" aria-hidden="true"></span><span class="oficina-txt"><strong>${safe(c.label)}</strong><small>${safe(c.detail||'')}</small></span>${liga}</div>`;
+  }).join('');
 }
 
 // Tu plan: sólo para clubes con plan de venta (Tannery tiene uno interno).
@@ -91,15 +141,23 @@ async function boot(){
   const contexts=await rpc('v2_my_context');
   if(!contexts?.length){$('deniedText').textContent='Tu llave todavía no pertenece a un club.';show('deniedView');return;}
   const ctx=contexts[0],modules=await rpc('v2_my_navigation',{organization_id:ctx.organization_id}),admin=modules.find(module=>module.module_code==='admin');
-  if(!admin?.enabled||!admin?.can_read){$('deniedText').textContent='Tu llave no abre el Club House.';show('deniedView');return;}
+  if(!admin?.enabled||!admin?.can_read){$('deniedText').textContent='Tu llave no abre la Oficina del club.';show('deniedView');return;}
   $('orgName').textContent=ctx.organization_name||'';$('roleBadge').textContent=ctx.is_owner?'Presidencia':(ctx.role||'Integrante');
   const allowed=new Set(modules.filter(module=>module.enabled&&module.can_read).map(module=>module.module_code));
-  let plan=null;try{plan=await rpc('v2_my_plan',{organization_id:ctx.organization_id});}catch(_){}
-  renderSettings(allowed,await soyDePlataforma(),Boolean(plan?.forSale));$('usersDoor').classList.toggle('hidden',!allowed.has('usuarios'));
-  try{renderReadiness(await rpc('v2_onboarding_readiness',{organization_id:ctx.organization_id}));}catch{renderReadinessFallback();}
+  const esPresidencia=ctx.role==='Presidencia';
+  const puede=f=>(!f.modulo||allowed.has(f.modulo))&&(!f.soloPresidencia||esPresidencia)&&(!f.soloDueno||ctx.is_owner);
+  const [readiness,plan,branding,conPlataforma]=await Promise.all([
+    rpc('v2_onboarding_readiness',{organization_id:ctx.organization_id}).catch(()=>null),
+    rpc('v2_my_plan',{organization_id:ctx.organization_id}).catch(()=>null),
+    rpc('v2_branding',{organization_id:ctx.organization_id}).catch(()=>null),
+    soyDePlataforma()]);
+  renderCabecera(ctx,branding,readiness);
+  renderPendientes(readiness);
+  renderVestidores({puede,checks:readiness?.checks,conPlan:Boolean(plan?.forSale)});
+  renderCuarto({puede,conPlataforma});
   try{renderPlan(plan);}catch(_){}
   try{renderCobro(await rpc('v2_my_club_invoice',{organization_id:ctx.organization_id}));}catch(_){}
   show('view');
 }
 
-boot().catch(error=>{$('deniedText').textContent=error.message||'No pudimos abrir el Club House.';show('deniedView');});
+boot().catch(error=>{$('deniedText').textContent=error.message||'No pudimos abrir la Oficina del club.';show('deniedView');});

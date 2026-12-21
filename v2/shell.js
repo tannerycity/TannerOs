@@ -130,9 +130,9 @@ export const navItems=[
   {code:'invitaciones',label:'Familias en el portal',href:'/invitaciones/',group:'admin',icon:'users',lee:['usuarios'],dentroDe:'admin'},
   {code:'admin',label:'Administración',href:'/admin/',group:'admin',icon:'settings'},
   // Cambios (22/10/2026): la bitácora de correcciones que revisa Presidencia.
-  {code:'cambios',label:'Cambios',href:'/cambios/',group:'admin',icon:'list',lee:['admin'],dentroDe:'admin',soloDueno:true},
+  {code:'cambios',label:'Cambios',href:'/cambios/',group:'admin',icon:'list',lee:['admin'],dentroDe:'admin',soloDueno:true,cuarto:true},
   // QA y Cambios (11/11/2026): herramientas internas, sólo Presidencia.
-  {code:'qa',label:'QA',href:'/qa/',group:'admin',icon:'bug',dentroDe:'admin',soloDueno:true}
+  {code:'qa',label:'QA',href:'/qa/',group:'admin',icon:'bug',dentroDe:'admin',soloDueno:true,cuarto:true}
 ];
 const groupLabels={main:'',club:'Club',finance:'Finanzas',marketing:'Marketing',ops:'Operación',admin:'Administración'};
 
@@ -473,8 +473,10 @@ function renderNavigation(nav,navigation,active,role){
 // La Tienda trae las suyas (con Nuevo pedido), así que ahí no se ponen.
 function pintaPestanasSeccion(navigation,active){
   document.getElementById('tosSeccion')?.remove();
-  const miembros=seccionVisible(navigation,active);
-  if(!miembros.length||document.querySelector('.tienda-tabs'))return;
+  // h141: Cambios y QA viven en el Cuarto de máquinas de la Oficina, no en las
+  // pestañas de Administración (salen sólo cuando estás en ellas).
+  const miembros=seccionVisible(navigation,active).filter(it=>!it.cuarto||itemActive(it,active));
+  if(miembros.length<2||document.querySelector('.tienda-tabs'))return;
   const destino=document.querySelector('.tos-main>.tos-content')||document.querySelector('main.tos-content')||document.querySelector('main .app-wrap');if(!destino)return;
   const nav=document.createElement('nav');nav.id='tosSeccion';nav.className='tos-seccion';nav.setAttribute('aria-label',miembros[0].label);
   nav.innerHTML=miembros.map(it=>`<a href="${destinoAcademias(navigation,it)}"${itemActive(it,active)?' aria-current="page"':''}>${it.code==='inicio'?'Resumen':escBell(it.label)}</a>`).join('');

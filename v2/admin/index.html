@@ -18,8 +18,8 @@
 <main class="shell">
   <section id="loadingView" class="center-card">
     <div class="brand-mark small">T</div>
-    <h2>Club House</h2>
-    <p class="muted">Revisando que el club esté listo…</p>
+    <h2>Oficina del club</h2>
+    <p class="muted">Abriendo la oficina…</p>
   </section>
 
   <section id="deniedView" class="center-card hidden">
@@ -41,50 +41,21 @@
       </div>
     </header>
 
-    <section class="admin-hero">
-      <div class="admin-hero-copy">
-        <div class="eyebrow">CLUB HOUSE</div>
-        <h1>Pon el club a punto.</h1>
-        <p>Escudo, cobros, jugadores y equipo: lo que tu club necesita para operar.</p>
+    <!-- h141 · Oficina del club: la portada del club, no de un programa. -->
+    <section class="oficina-cab" aria-labelledby="clubTitulo">
+      <div id="clubEscudo" class="oficina-escudo" aria-hidden="true">T</div>
+      <div class="oficina-cab-txt">
+        <div class="eyebrow">OFICINA DEL CLUB</div>
+        <h1 id="clubTitulo">Tu club</h1>
+        <p id="clubDatos" class="oficina-datos"></p>
       </div>
-      <div class="readiness-ring" aria-label="Avance de configuración">
-        <strong id="readinessPercent">—</strong>
-        <small>LISTO</small>
-      </div>
+      <a id="clubListo" class="oficina-listo hidden" href="/admin/onboarding/"></a>
     </section>
 
-    <section id="nextPanel" class="next-panel" aria-labelledby="nextTitle">
-      <div class="next-status"><span id="nextMark" aria-hidden="true"></span></div>
-      <div class="next-copy">
-        <div class="eyebrow">LO QUE SIGUE</div>
-        <h2 id="nextTitle">Revisando el vestidor…</h2>
-        <p id="nextDetail">Estamos buscando el siguiente movimiento del club.</p>
-      </div>
-      <a id="nextAction" class="next-action hidden" href="/admin/onboarding/">Resolver ahora</a>
-    </section>
-
-    <section class="setup-section" aria-labelledby="setupTitle">
-      <div class="section-heading">
-        <div><div class="eyebrow">PREPARACIÓN</div><h2 id="setupTitle">Deja listo tu club</h2></div>
-        <p id="setupProgress">Tu configuración, sin vueltas.</p>
-      </div>
-      <div class="setup-grid">
-        <a class="setup-card" href="/admin/onboarding/">
-          <span class="setup-number">01</span>
-          <div><strong>Primeros pasos</strong><p>Escudo, aviso, cuotas, datos de pago, jugadores y equipo.</p></div>
-          <span class="setup-arrow" aria-hidden="true"></span>
-        </a>
-        <a class="setup-card" href="/admin/branding/">
-          <span class="setup-number">02</span>
-          <div><strong>Vestir TannerOS</strong><p>Escudo, colores, nombre e identidad del club.</p></div>
-          <span class="setup-arrow" aria-hidden="true"></span>
-        </a>
-        <a id="usersDoor" class="setup-card" href="/usuarios/">
-          <span class="setup-number">03</span>
-          <div><strong>Armar el vestidor</strong><p>Entrega llaves al equipo y a las familias Tanner.</p></div>
-          <span class="setup-arrow" aria-hidden="true"></span>
-        </a>
-      </div>
+    <!-- Pendientes: sólo mientras falte algo. Con el club listo, no estorba. -->
+    <section id="pendientes" class="oficina-pendientes hidden" aria-labelledby="pendTitulo">
+      <div class="oficina-pend-cab"><h2 id="pendTitulo">Para dejar listo el club</h2><a id="pendTodos" href="/admin/onboarding/">Ver los pasos</a></div>
+      <div id="pendLista"></div>
     </section>
 
     <!-- Tu plan: cuántos jugadores incluye, cuántos tienes y qué falta del aviso. -->
@@ -94,22 +65,14 @@
       <p id="planUso" class="plan-uso"></p>
       <a id="planDocs" class="plan-docs hidden" href="/admin/centro-tanner/"></a>
       <div id="planCobro" class="plan-cobro hidden" role="status"><strong id="planCobroTitulo"></strong><p id="planCobroDetalle"></p><p id="planCobroPagar" class="plan-cobro-pagar hidden"></p></div>
+      <a class="plan-ver" href="/admin/suscripcion/">Plan, pagos y facturas</a>
     </section>
 
-    <section class="settings-section" aria-labelledby="settingsTitle">
-      <div class="section-heading compact-heading">
-        <div><div class="eyebrow">AJUSTES DEL CLUB</div><h2 id="settingsTitle">Todo en su lugar</h2></div>
-      </div>
-      <div id="settingsList" class="settings-list"></div>
-    </section>
+    <div id="vestidores" class="oficina-vestidores"></div>
 
-    <details class="care-card">
-      <summary><div><strong>Cómo cuidamos al club</strong><span>Permisos, separación e historial.</span></div><i aria-hidden="true"></i></summary>
-      <div class="care-grid">
-        <article><strong>Mismas reglas</strong><p>Los permisos se aplican igual para cada integrante.</p></article>
-        <article><strong>Cada club en casa</strong><p>Una organización nunca ve la información de otra.</p></article>
-        <article><strong>La historia permanece</strong><p>Pagos, bajas y movimientos conservan trazabilidad.</p></article>
-      </div>
+    <details id="cuarto" class="oficina-cuarto hidden">
+      <summary><span class="oficina-ico" aria-hidden="true" data-icono="bug"></span><span><strong>Cuarto de máquinas</strong><small>Historial, fotos, pruebas y plataforma.</small></span><i aria-hidden="true"></i></summary>
+      <div id="cuartoLista" class="oficina-lista"></div>
     </details>
   </section>
 </main>

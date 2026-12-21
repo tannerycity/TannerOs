@@ -117,6 +117,13 @@ const PASOS = { percent: 17, ready: 1, total: 6, checks: [
   revisa('[cobro] una buena se guarda con banco, titular y métodos', g.length === 1 && g[0].prm.info.clabe === '167210000079567650' && g[0].prm.info.bank === 'Banregio'
     && g[0].prm.info.holder === 'Halcones AC' && JSON.stringify(g[0].prm.info.methods) === '["Transferencia","Efectivo"]', JSON.stringify(g));
   revisa('[cobro] y lo vuelve a mostrar', (await p.inputValue('#payClabe')) === '167210000079567650');
+  // h141: una parte a la vez. #cobro abre sólo Cobro; la pestaña Registro cambia.
+  const vis = await p.evaluate(() => [...document.querySelectorAll('[data-seccion]')].filter(e => !e.hidden).map(e => e.id || e.dataset.seccion));
+  revisa('[partes] #cobro enseña sólo la parte de cobro', JSON.stringify(vis) === '["cobro"]', JSON.stringify(vis));
+  revisa('[partes] la pestaña Cobro queda marcada', (await p.textContent('#orgTabs [aria-current="page"]')) === 'Cobro');
+  await p.click('#orgTabs [data-tab="indicaciones"]');
+  await p.waitForFunction(() => !document.getElementById('indicaciones').hidden && document.getElementById('cobro').hidden, null, { timeout: 3000 }).catch(() => {});
+  revisa('[partes] tocar Registro cambia a las indicaciones', await p.isVisible('#notesInput') && !(await p.isVisible('#payForm')));
   revisa('[indicaciones] carga las del club, una por renglón', (await p.inputValue('#notesInput')) === 'Uniforme: playera negra, short negro y medias blancas.\nCalzado: multitacos, no tachones.');
   await p.fill('#notesInput', '1\n2\n3\n4\n5\n6\n7'); await p.click('#saveNotes');
   revisa('[indicaciones] más de 6 no llegan al servidor', /hasta 6/.test(await p.textContent('#notesMessage')) && (await llamadas(p, 'v2_update_registration_notes')).length === 0);

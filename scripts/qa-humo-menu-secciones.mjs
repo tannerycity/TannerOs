@@ -119,7 +119,10 @@ async function menu(rol, active, opts = '', { masRecordado = null } = {}) {
   const st = await menu('Presidencia', 'candidatos');
   revisa('Staff trae Candidatos', JSON.stringify(st.tabs) === '["Staff","Candidatos"]', JSON.stringify(st.tabs));
   const ad = await menu('Presidencia', 'usuarios');
-  revisa('Administración trae Usuarios, Familias en el portal, Cambios y QA', JSON.stringify(ad.tabs) === '["Administración","Usuarios","Familias en el portal","Cambios","QA"]', JSON.stringify(ad.tabs));
+  // h141: Cambios y QA se fueron al Cuarto de máquinas de la Oficina del club.
+  revisa('Administración trae Usuarios y Familias en el portal (sin Cambios ni QA)', JSON.stringify(ad.tabs) === '["Administración","Usuarios","Familias en el portal"]', JSON.stringify(ad.tabs));
+  const qa = await menu('Presidencia', 'qa');
+  revisa('estando en QA, su pestaña sí sale y queda marcada', qa.tabs.includes('QA') && qa.actual === 'QA' && !qa.tabs.includes('Cambios'), JSON.stringify(qa));
 }
 {
   const m = await menu('Formadores', 'asistencia');

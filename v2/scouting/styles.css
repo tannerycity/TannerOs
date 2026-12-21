@@ -130,3 +130,18 @@
 .sc2-filtros .sc2-select{flex:0 0 auto;width:auto;max-width:42%}
 .sc2-filtros{max-width:100%;overflow:hidden}
 .sc2-opciones.cuatro button{font-size:13px;padding:0 2px;white-space:nowrap}
+
+/* h139b · Ficha: datos del jugador como carta, no como formulario. */
+.sc2-ficha-datos{display:grid;gap:12px}
+.sc2-familia{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:var(--tos-fondo-2)}
+.sc2-fam-ini{flex:0 0 40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--tos-noche);color:var(--tos-oro);font-family:var(--tos-font-titulo);font-weight:800;font-size:16px}
+.sc2-fam-txt{display:grid;min-width:0}.sc2-fam-txt b{font-size:16px;color:var(--tos-noche)}.sc2-fam-txt small{font-size:13px;color:var(--tos-texto-suave)}
+.sc2-wa-ficha{margin:0;border:0;background:var(--tos-fondo-2);padding:12px;border-radius:14px}
+.sc2-datos-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sc2-dato{display:grid;gap:2px;padding:10px 8px;border-radius:12px;background:var(--tos-fondo-2);text-align:center;min-width:0}
+.sc2-dato b{font-family:var(--tos-font-titulo);font-weight:800;font-size:18px;line-height:1.1;color:var(--tos-noche);overflow-wrap:anywhere}
+.sc2-dato span{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tos-texto-suave)}
+.sc2-dato.vacio b{font-family:inherit;font-weight:600;font-size:13px;color:var(--tos-texto-suave)}
+.sc2-origen span{display:inline-flex;align-items:center;min-height:28px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:700;background:var(--tos-fondo-2);color:var(--tos-texto-medio)}
+.sc2-origen .fichajes{background:var(--tos-ok-suave);color:var(--tos-ok)}
+.sc2-origen .tanner{background:var(--tos-noche);color:var(--tos-oro)}

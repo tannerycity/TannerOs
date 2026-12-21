@@ -341,3 +341,10 @@ select.pill-source{display:none}
 #fxMotivos .fx-cat-bar i{background:var(--tos-peligro)}
 #fxMotivosCaja.hidden{display:none}
 @media (prefers-reduced-motion:reduce){.fx-anillo .valor,.fx-paso-bar i,.fx-barras i,.fx-arco{transition:none}}
+
+/* h140c · Un solo botón de WhatsApp, a la izquierda (el "+" flotante ya no lo tapa). */
+.fx-fila.con-accion{flex-wrap:wrap;padding-right:14px}
+.fx-fila.con-accion .fx-abre{flex:1 1 100%;padding-bottom:8px}
+.fx-wa-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:0 0 14px 92px;padding:0 12px;white-space:nowrap;border-radius:999px;background:var(--tos-ok-suave);color:var(--tos-ok);font-size:13px;font-weight:700;text-decoration:none}
+.fx-fila.con-accion .fx-fichar{margin:0 0 14px 92px}
+.fx-sec+.fx-nota{margin-top:-8px;font-size:13px;color:var(--tos-texto-suave)}

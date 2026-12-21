@@ -6,6 +6,7 @@ import { getSignedPhotoUrl, getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { ESCALA_NINOS, ESCALA_ADULTOS, ESCALA_CLUB, TALLA_UNICA, CATEGORIAS, categoriaCanonica, ordenaTallas, textoHasta, aceptaPersonalizacion } from '/v2/tienda.js';
 import { margenesDe, mezclaDeVentas, margenPonderado } from '/v2/catalogo/costos.js';
 import { abreKit } from '/v2/catalogo/kit-cupon.js';
+import { pieDeCatalogo } from '/v2/prueba-social.js';
 import { normalizaCodigo, revisaCodigo, ESTADOS as ESTADOS_CODIGO, ligaDeCompra, ligaDelEmbajador, mensajeEmbajador } from '/v2/codigos.js';
 import { textoDestino } from '/pedido/banners.js';
 import { CATEGORIAS_TIENDA, categoriaDe } from '/pedido/catalogo.js';
@@ -724,7 +725,7 @@ function openProductDrawer(p){
   tallasAuto=!tallasElegidas.length;
   pintaCategoria();pintaTallas();
   $('pActive').checked=p?p.active:true;
-  persTocado=false;pintaPers(p);
+  persTocado=false;pintaPers(p);pintaSocial(p);
   $('pArchiveToggle').classList.toggle('hidden',!p);
   $('pArchiveToggle').textContent=p?.archived?'Restaurar producto':'Archivar producto';
   $('pDelete')?.classList.toggle('hidden',!p?.archived);
@@ -744,6 +745,20 @@ function pintaPers(p){
   $('pPers').dataset.fijo=fijo==null?'':String(fijo);
 }
 $('pPers')?.addEventListener('change',()=>{persTocado=true;});
+/* Prueba social (21/12/2026, h137): "Lo más pedido" y lo vendido fuera de la
+   tienda, que se suma a lo vendido en línea para "Ya lo usan +100 Tanners". */
+let socialTocado=false;
+function pintaSocial(p){
+  socialTocado=false;
+  if(!$('pMasPedido'))return;
+  $('pMasPedido').checked=!!p?.bestSeller;
+  $('pFuera').value=Number(p?.soldOutside||0)||'';
+  $('pFuera').dataset.enLinea=String(Number(p?.soldOnline||0));
+  pieSocial();
+}
+function pieSocial(){if($('pSocialPie'))$('pSocialPie').textContent=pieDeCatalogo($('pFuera').value,$('pFuera').dataset.enLinea);}
+$('pMasPedido')?.addEventListener('change',()=>{socialTocado=true;});
+$('pFuera')?.addEventListener('input',()=>{socialTocado=true;pieSocial();});
 $('pName')?.addEventListener('input',()=>{if(!persTocado&&$('pPers').dataset.fijo==='')$('pPers').checked=persAuto();});
 /* El margen en "—" es un renglon que ocupa lugar para decir que no sabe. Se
    muestra cuando puede decir un numero, y si no, no esta. */
@@ -836,6 +851,12 @@ async function saveProduct(){
       await load();
       const prodP=draft.id?products.find(x=>x.id===draft.id):products.find(x=>x.name===name);
       if(prodP)await rpc('v2_set_product_personalizable',{organization_id:ctx.organization_id,product_id:prodP.id,value:$('pPers').checked});
+    }
+    if(socialTocado){
+      await load();
+      const prodS=draft.id?products.find(x=>x.id===draft.id):products.find(x=>x.name===name);
+      const fuera=Math.max(0,Math.min(100000,Math.floor(Number($('pFuera').value)||0)));
+      if(prodS)await rpc('v2_set_product_social',{organization_id:ctx.organization_id,product_id:prodS.id,best_seller:$('pMasPedido').checked,sold_outside:fuera});
     }
     if(fotosTocadas){
       await load();

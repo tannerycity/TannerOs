@@ -165,3 +165,79 @@ select.pill-source{display:none}
 .visoria-filtros button[aria-pressed="true"] i{color:#c9d4d6}
 .lead-badge.tanner{background:var(--tos-boton);color:#fff}
 .lead-badge.verdict-si{background:var(--tos-acento-suave);color:#375d9a}
+
+/* h140 · Fichajes como app deportiva: nuevos Tanners, lista de espera, histórico.
+   Lo de antes (resumen, origen, lista con filtros y kanban) sólo se ve en
+   "¿De dónde vienen?" (#prospectsView.fx-reporte). */
+#prospectsView.fx-on>:is(.hero,.campaign-kpis,#origenModoTabs,#visoriaFiltros,#pipelineTabs,.view-switch-row,.campaign-overview,#origenCard,.campaign-panel){display:none!important}
+#prospectsView.fx-reporte>.hero{display:none!important}
+.fx{display:grid;gap:14px;padding-bottom:96px}
+.fx.hidden,.fx-rep-cab.hidden{display:none}
+.fx-rep-cab{margin-bottom:14px}
+.fx-cab{display:flex;align-items:center;gap:10px}
+.fx-tit{flex:1;display:grid;min-width:0}
+.fx-tit small{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--tos-texto-suave)}
+.fx-tit h1{margin:0;font-family:var(--tos-font-titulo);font-size:28px;line-height:1;text-transform:uppercase;color:var(--tos-noche)}
+.fx-oro{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:14px;background:var(--tos-oro);color:var(--tos-noche);font-weight:800;font-size:14px;text-decoration:none}
+.fx-atras{width:44px;height:44px;flex:0 0 44px;border:0;border-radius:14px;background:var(--tos-tarjeta);box-shadow:0 0 0 1px var(--tos-linea);display:grid;place-items:center;color:var(--tos-noche);cursor:pointer}
+.fx-tanners{position:relative;overflow:hidden;border-radius:20px;background:var(--tos-noche);color:var(--tos-tarjeta);padding:18px 0 16px;display:grid;gap:14px}
+.fx-tanners::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;border:2px solid rgba(255,255,255,.07);pointer-events:none}
+.fx-tanners-cab{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:0 18px}
+.fx-tanners-cab>div{display:grid;gap:6px}
+.fx-tanners-cab small{font-size:13px;line-height:1.35;color:rgba(255,255,255,.72);text-align:right}
+.fx-eti{justify-self:start;padding:4px 8px;border-radius:999px;background:var(--tos-oro);color:var(--tos-noche);font-size:12px;font-weight:800;letter-spacing:.08em}
+.fx-num{font-family:var(--tos-font-titulo);font-size:44px;line-height:.9;color:var(--tos-oro-claro)}
+.fx-num span{font-size:20px;color:var(--tos-tarjeta)}
+.fx-carrusel{display:flex;gap:10px;overflow-x:auto;padding:0 18px 4px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.fx-carrusel::-webkit-scrollbar{display:none}
+.fx-tanner{flex:0 0 132px;scroll-snap-align:start;display:grid;justify-items:center;align-content:start;gap:6px;padding:14px 10px;border:0;border-radius:16px;background:rgba(255,255,255,.06);color:var(--tos-tarjeta);font:inherit;text-align:center;cursor:pointer}
+.fx-tanner b{font-size:14px;line-height:1.2}
+.fx-tanner small{font-size:12px;color:rgba(255,255,255,.72)}
+.fx-tanner i{font-style:normal;font-size:11px;color:rgba(255,255,255,.6)}
+.fx-ver{justify-self:start;margin:0 18px;min-height:36px;padding:0 14px;border:1px solid rgba(255,255,255,.18);border-radius:10px;background:transparent;color:var(--tos-tarjeta);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.fx-vacio-oscuro{margin:0 18px;font-size:14px;color:rgba(255,255,255,.72)}
+.fx-ava{width:48px;height:48px;flex:0 0 48px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--tos-marca-primario);color:var(--tos-oro-claro);font-family:var(--tos-font-titulo);font-weight:800;font-size:18px}
+.fx-ava img{width:100%;height:100%;object-fit:cover}
+.fx-ava.oro{width:60px;height:60px;flex-basis:60px;font-size:22px;box-shadow:0 0 0 2px var(--tos-oro)}
+.fx-ava.gris{width:44px;height:44px;flex-basis:44px;background:var(--tos-fondo-2);color:var(--tos-texto-medio)}
+.fx-sec{display:flex;align-items:baseline;justify-content:space-between;margin-top:4px}
+.fx-sec h2{margin:0;font-family:var(--tos-font-titulo);font-size:24px;text-transform:uppercase;color:var(--tos-noche)}
+.fx-sec span{font-size:13px;color:var(--tos-texto-suave)}
+.fx-tabs{display:flex;gap:4px;padding:4px;border-radius:13px;background:var(--tos-fondo-2)}
+.fx-tabs button{flex:1;min-height:40px;border:0;border-radius:10px;background:transparent;font:inherit;font-size:14px;font-weight:700;color:var(--tos-texto-medio);cursor:pointer;white-space:nowrap}
+.fx-tabs button[aria-selected="true"]{background:var(--tos-tarjeta);color:var(--tos-noche);box-shadow:0 1px 3px rgba(7,25,30,.12)}
+.fx-tabs b{font-size:12px;color:var(--tos-peligro)}
+.fx-tabs span{font-size:12px;color:var(--tos-texto-suave)}
+.fx-busca{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 12px;border:1px solid var(--tos-linea);border-radius:12px;background:var(--tos-tarjeta);color:var(--tos-texto-suave)}
+.fx-busca input{flex:1;min-width:0;width:100%;border:0;outline:0;padding:0;margin:0;min-height:0;box-shadow:none;background:transparent;font:inherit;font-size:16px;color:var(--tos-noche)}
+.fx-lista{display:grid;gap:12px}
+.fx-card{background:var(--tos-tarjeta);border-radius:18px;box-shadow:0 0 0 1px var(--tos-linea);overflow:hidden}
+.fx-card-cab{display:flex;justify-content:space-between;gap:8px;padding:12px 14px;font-size:13px}
+.fx-card-cab span{color:var(--tos-texto-suave)}
+.fx-mes{padding:12px 14px;font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--tos-texto-suave);border-top:1px solid var(--tos-linea-tenue)}
+.fx-mes:first-child{border-top:0}
+.fx-fila{display:flex;align-items:center;gap:8px;padding:0 14px 0 0;border-top:1px solid var(--tos-linea-tenue)}
+.fx-abre{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:12px 0 12px 14px;border:0;background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.fx-txt{flex:1;min-width:0;display:grid;gap:3px}
+.fx-txt b{font-size:15px;color:var(--tos-noche);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx-txt small{font-size:12px;color:var(--tos-texto-suave);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx-chip{justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;white-space:nowrap;background:var(--tos-fondo-2);color:var(--tos-texto-medio)}
+.fx-chip.aviso{background:var(--tos-aviso-suave);color:var(--tos-aviso)}
+.fx-chip.malo{background:var(--tos-peligro-suave);color:var(--tos-peligro)}
+.fx-chip.ok{background:var(--tos-ok-suave);color:var(--tos-ok)}
+.fx-chip.oro{background:rgba(198,172,92,.2);color:var(--tos-oro-claro)}
+.fx-chip.claro{background:rgba(255,255,255,.12);color:var(--tos-tarjeta)}
+.fx-wa{width:40px;height:40px;flex:0 0 40px;border-radius:50%;display:grid;place-items:center;background:var(--tos-ok-suave);color:var(--tos-ok)}
+.fx-fichar{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:var(--tos-noche);color:var(--tos-oro-claro);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.fx-reactivar{min-height:36px;padding:0 12px;border:1px solid var(--tos-linea-fuerte);border-radius:10px;background:var(--tos-tarjeta);color:var(--tos-noche);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.fx-reactivar:disabled{opacity:.6}
+.fx-lnk{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border:0;border-radius:16px;background:var(--tos-tarjeta);box-shadow:0 0 0 1px var(--tos-linea);font:inherit;color:var(--tos-texto-suave);text-align:left;cursor:pointer}
+.fx-lnk i{width:40px;height:40px;flex:0 0 40px;border-radius:12px;display:grid;place-items:center}
+.fx-lnk i.gris{background:var(--tos-fondo-2);color:var(--tos-texto-medio)}
+.fx-lnk i.oro{background:var(--tos-aviso-suave);color:var(--tos-aviso)}
+.fx-lnk>span{flex:1;min-width:0;display:grid;gap:2px}
+.fx-lnk b{font-size:15px;color:var(--tos-noche)}
+.fx-lnk small{font-size:13px;color:var(--tos-texto-suave)}
+.fx-nota{margin:0;font-size:14px;line-height:1.45;color:var(--tos-texto-medio)}
+.fx-nota.centro{font-size:12px;text-align:center;color:var(--tos-texto-suave)}
+.fx-vacio{margin:0;padding:18px;border-radius:16px;background:var(--tos-tarjeta);box-shadow:0 0 0 1px var(--tos-linea);font-size:14px;color:var(--tos-texto-suave);text-align:center}

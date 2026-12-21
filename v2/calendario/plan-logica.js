@@ -93,7 +93,17 @@ export function revisionAntesDePublicar(plan) {
     partidos: dias.reduce((s, d) => s + d.partidos.length, 0),
     eventos: dias.reduce((s, d) => s + d.eventos.length, 0),
     festivosConEntreno,
+    choques: choquesPartido(plan),
   };
+}
+
+/* Partido y entrenamiento el mismo día y de la misma categoría (21/12/2026).
+   Pasa cuando el partido se carga desde Partidos y no desde el plan: el
+   entrenamiento se queda. Al publicar se ofrece quitarlo en el mismo toque. */
+export function choquesPartido(plan) {
+  return diasDelPlan(plan).flatMap((d) => d.sesiones
+    .filter((s) => s.slotId && d.partidos.some((p) => p.category && p.category === s.categoria))
+    .map((s) => ({ date: d.date, dia: d.dia, categoryId: s.categoryId, slotId: s.slotId, categoria: s.categoria, start: s.start })));
 }
 
 // "Vence el 24 dic · faltan 3 días" / "Venció hace 2 días" / "Publicado".

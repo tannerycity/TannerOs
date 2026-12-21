@@ -12,7 +12,8 @@
  *   · si v2_stale_prospects falla, Fichajes carga igual;
  *   · Operaciones tiene "Registrar jugador" en el botón flotante.
  *
- * Mensajes de seguimiento (07/10/2026), cadencia de 3 por WhatsApp:
+ * Mensajes de seguimiento (07/10/2026), cadencia de 3 por WhatsApp (desde el
+ * 21/12/2026 la ficha trae un solo botón "Contactar por WhatsApp"):
  *   · el botón "Enviar mensaje 1 de 3" abre WhatsApp con el texto armado:
  *     tutor, niño, clase muestra sin costo, pregunta abierta y firma de quien
  *     lo envía;
@@ -106,49 +107,15 @@ const filas = p => p.$$eval('#prospectList .prospect-row', r => r.map(x => x.inn
   const g = await filas(p);
   revisa('[filtro] tocar la tarjeta deja sólo a los olvidados', g.length === 1 && /LIONEL andrés Olvidado/.test(g[0]), JSON.stringify(g));
 
-  // Mensaje 1 al olvidado
+  // Desde el 21/12/2026 (h140d) la ficha ya no trae la cadencia "mensaje 1 de 3":
+  // un solo botón "Contactar por WhatsApp" con el saludo del club.
   await p.click('#prospectList .prospect-row >> text=Ver ficha');
-  await p.waitForSelector('#drawerQuickActions [data-seguimiento]', { timeout:4000 });
-  revisa('[mensaje 1] el botón dice "Enviar mensaje 1 de 3"', (await p.innerText('#drawerQuickActions [data-seguimiento]')).trim() === 'Enviar mensaje 1 de 3');
-  await p.click('#drawerQuickActions [data-seguimiento]');
-  await p.waitForSelector('.tosdlg', { timeout:3000 });
-  const url = (await p.evaluate(() => window.__abiertos))[0] || '';
-  const texto = decodeURIComponent(url.split('?text=')[1] || '');
-  revisa('[mensaje 1] abre el WhatsApp de la familia', url.startsWith('https://wa.me/524771112233?text='), url.slice(0, 60));
-  revisa('[mensaje 1] saluda al tutor y firma quien lo envía', texto.startsWith('Hola Laura, soy Zul de Tannery City FC.'), texto.slice(0, 80));
-  revisa('[mensaje 1] habla del niño, su clase muestra sin costo y la familia Tanner', /registraste a Lionel para su clase muestra en T8/.test(texto) && /sin costo/.test(texto) && /familia Tanner/.test(texto), texto);
-  revisa('[mensaje 1] cierra con la pregunta abierta', /¿Qué día de esta semana te queda mejor para traerlo\?$/.test(texto), texto.slice(-80));
-  await p.click('.tosdlg-ok');
-  await p.waitForTimeout(300);
-  const logs = await p.evaluate(() => window.__logs);
-  revisa('[mensaje 1] "Sí, lo envié" registra el paso 1', logs.length === 1 && logs[0].prospect_id === 'p1' && logs[0].step === 1, JSON.stringify(logs));
-  await p.click('#closeProspect');
-
-  // Mensaje 2 a quien ya lleva 1; y el de 3 ya no tiene botón
-  await p.evaluate(() => document.getElementById('clearFilters').click());
-  await p.click('#prospectList .prospect-row:has-text("Mateo Reciente") >> text=Ver ficha');
-  await p.waitForSelector('#drawerQuickActions [data-seguimiento]', { timeout:4000 });
-  revisa('[mensaje 2] el botón dice "Enviar mensaje 2 de 3"', (await p.innerText('#drawerQuickActions [data-seguimiento]')).trim() === 'Enviar mensaje 2 de 3');
-  await p.click('#drawerQuickActions [data-seguimiento]');
-  await p.waitForSelector('.tosdlg', { timeout:3000 });
-  const t2 = decodeURIComponent(((await p.evaluate(() => window.__abiertos))[1] || '').split('?text=')[1] || '');
-  revisa('[mensaje 2] es el recordatorio corto', /por si se te pasó mi mensaje/.test(t2) && /Mateo/.test(t2), t2);
-  await p.click('.tosdlg-cancel');
-  revisa('[mensaje 2] "Todavía no" no registra nada', (await p.evaluate(() => window.__logs.length)) === 1);
-  await p.click('#closeProspect');
-  await p.click('#prospectList .prospect-row:has-text("Tres Mensajes") >> text=Ver ficha');
-  await p.waitForTimeout(300);
-  revisa('[mensaje 3] con 3 enviados ya no hay botón y sugiere "No continúa"', !(await p.$('#drawerQuickActions [data-seguimiento]')) && /No continúa/.test(await p.innerText('#drawerQuickActions')));
-  await p.click('#closeProspect');
-
-  // Inscripción y niña
-  await p.click('#prospectList .prospect-row:has-text("Sofía Inscripción") >> text=Ver ficha');
-  await p.waitForSelector('#drawerQuickActions [data-seguimiento]', { timeout:4000 });
-  await p.click('#drawerQuickActions [data-seguimiento]');
-  await p.waitForSelector('.tosdlg', { timeout:3000 });
-  const t5 = decodeURIComponent(((await p.evaluate(() => window.__abiertos))[2] || '').split('?text=')[1] || '');
-  revisa('[inscripción] habla de inscribirla y usa "traerla"', /quieres inscribir a Sofía en Baby Tanner/.test(t5) && /traerla\?$/.test(t5), t5);
-  await p.click('.tosdlg-cancel');
+  await p.waitForSelector('#drawerQuickActions .drawer-contactar', { timeout:4000 });
+  revisa('[contactar] la ficha trae un solo botón "Contactar por WhatsApp"', (await p.innerText('#drawerQuickActions .drawer-contactar')).trim() === 'Contactar por WhatsApp' && !(await p.$('#drawerQuickActions [data-seguimiento]')));
+  const url = decodeURIComponent(await p.getAttribute('#drawerQuickActions .drawer-contactar', 'href'));
+  revisa('[contactar] abre el WhatsApp de la familia con el saludo del club', url.startsWith('https://wa.me/524771112233?text=Hola Laura, ¿cómo estás? Te saludamos de Tannery City FC. Recibimos el registro de Lionel'), url.slice(0, 140));
+  const acc = await p.innerText('#drawerQuickActions');
+  revisa('[contactar] sin "General" ni avisos de etapa', !/General|Olvidado|Sin contactar|vencido/.test(acc), acc);
   await p.click('#closeProspect');
   await p.click('#tosFab');
   const acciones = await p.$$eval('#tosFabMenu .tos-fab-item strong', s => s.map(x => x.textContent));
@@ -181,4 +148,4 @@ let mal = 0;
 for (const r of revisiones) if (!r.ok) { mal++; console.error(` - ${r.nombre}${r.detalle ? ' :: ' + r.detalle : ''}`); }
 if (errores.length) { console.error('ERRORES DEL NAVEGADOR:'); errores.forEach(e => console.error('   ' + e)); }
 if (mal || errores.length) { console.error(`Fichajes olvidados humo FAILED · ${mal} de ${revisiones.length}, ${errores.length} errores`); process.exit(1); }
-console.log(`Fichajes olvidados humo OK · ${revisiones.length} revisiones: resumen, etiqueta, orden, filtro, mensajes de seguimiento 1-2-3, falla del servidor y botón de Operaciones`);
+console.log(`Fichajes olvidados humo OK · ${revisiones.length} revisiones: resumen, etiqueta, orden, filtro, botón "Contactar por WhatsApp" en la ficha, falla del servidor y botón de Operaciones`);

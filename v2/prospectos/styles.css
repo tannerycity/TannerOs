@@ -348,3 +348,16 @@ select.pill-source{display:none}
 .fx-wa-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:0 0 14px 92px;padding:0 12px;white-space:nowrap;border-radius:999px;background:var(--tos-ok-suave);color:var(--tos-ok);font-size:13px;font-weight:700;text-decoration:none}
 .fx-fila.con-accion .fx-fichar{margin:0 0 14px 92px}
 .fx-sec+.fx-nota{margin-top:-8px;font-size:13px;color:var(--tos-texto-suave)}
+
+/* Fichaje con paquete (h143): se elige el paquete y la cuota sale del tarifario. */
+.conv-paq{display:grid;gap:8px}
+.conv-paq-t{font-size:12px;font-weight:800;color:var(--tos-texto-medio)}
+.conv-paq-ops{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.conv-paq-op{display:grid;gap:2px;min-height:56px;padding:10px 12px;border:1px solid var(--tos-linea-fuerte);border-radius:12px;background:white;text-align:left;font:inherit;cursor:pointer}
+.conv-paq-op b{font-size:14px;color:var(--tos-tinta)}
+.conv-paq-op span{font-size:12.5px;color:var(--tos-texto-suave);font-variant-numeric:tabular-nums}
+.conv-paq-op[aria-checked="true"]{border-color:var(--tos-acento);box-shadow:0 0 0 3px rgba(5,108,127,.14);background:var(--tos-fondo-frio)}
+.conv-beca-sw{display:flex!important;align-items:center;gap:8px;font-size:13px}
+.conv-beca-sw input{width:20px;height:20px;margin:0}
+.conv-beca{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+@media(max-width:600px){.conv-beca{grid-template-columns:1fr}}

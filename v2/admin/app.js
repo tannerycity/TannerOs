@@ -21,9 +21,9 @@ const VESTIDORES=[
     {name:'Escudo y colores',detail:'Escudo, colores y nombre de la app.',href:'/admin/branding/',icon:'shield',check:'escudo'},
     {name:'Datos del club',detail:'Nombre, WhatsApp y liga de la tienda.',href:'/admin/club/#club',icon:'settings'}]},
   {clave:'taquilla',titulo:'Taquilla',sub:'Así se cobra',filas:[
-    {name:'Tarifario',detail:'Precios, becas, hermanos e inscripción: lo que cobra el club y lo que ven las familias.',href:'/paquetes/?ver=precios',icon:'ledger',modulo:'taquilla'},
+    {name:'Tarifario',detail:'Precios, becas, hermanos e inscripción: lo que cobra el club y lo que ven las familias.',href:'/paquetes/?ver=precios',icon:'ledger',modulo:'taquilla',tarifario:'si'},
     {name:'Datos para que te paguen',detail:'Banco, CLABE y formas de pago.',href:'/admin/club/#cobro',icon:'cashier',check:'cobro'},
-    {name:'Cuotas por categoría',detail:'La mensualidad que se le cobra a cada categoría.',href:'/taquilla/?ver=montos',icon:'wallet',check:'cuotas',modulo:'taquilla'}]},
+    {name:'Cuotas por categoría',detail:'La mensualidad que se le cobra a cada categoría.',href:'/taquilla/?ver=montos',icon:'wallet',check:'cuotas',modulo:'taquilla',tarifario:'no'}]},
   {clave:'vestidor',titulo:'Vestidor',sub:'Quién entra y a qué',filas:[
     {name:'Staff y permisos',detail:'Llaves para profes, taquilla y dirección.',href:'/usuarios/',icon:'userCog',check:'equipo',modulo:'usuarios'},
     {name:'Familias en el portal',detail:'Los papás ven a su Tanner, sus pagos y avisos.',href:'/invitaciones/',icon:'users',modulo:'usuarios'}]},
@@ -66,8 +66,13 @@ function fila(item,check){
 
 function renderVestidores({puede,checks,conPlan}){
   const porCodigo=new Map((checks||[]).map(c=>[c.code,c]));
+  /* h143: con tarifario (paquetes), la cuota sale de ahí: "Cuotas por
+     categoría" ya no es otra fuente de precios y el estado va en Tarifario.
+     Sin paquetes, Tarifario abre los precios para familias de Datos del club. */
+  const conTarifario=porCodigo.get('cuotas')?.mode==='tarifario';
   const grupos=VESTIDORES.map(g=>{
-    const filas=g.filas.filter(puede);
+    const filas=g.filas.filter(puede).filter(f=>f.tarifario!=='no'||!conTarifario)
+      .map(f=>f.tarifario!=='si'?f:conTarifario?{...f,check:'cuotas'}:{...f,href:'/admin/club/#costos',detail:'Lo que ven los papás en la calculadora de costos.',soloPresidencia:true}).filter(puede);
     if(g.clave==='identidad'&&conPlan)filas.push({name:'Tu plan con TannerOS',detail:'Plan, complementos, pagos, facturas y descarga de tus datos.',href:'/admin/suscripcion/',icon:'ledger'});
     if(!filas.length)return '';
     return `<section class="oficina-grupo" aria-labelledby="g-${g.clave}"><div class="oficina-grupo-cab"><h2 id="g-${g.clave}">${safe(g.titulo)}</h2><span>${safe(g.sub)}</span></div>`

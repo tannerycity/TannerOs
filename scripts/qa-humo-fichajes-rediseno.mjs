@@ -1,0 +1,164 @@
+/* Fichajes como app deportiva (21/12/2026, h140).
+ *
+ * Presidencia: "deberían de venir primero los fichajes... aquí en fichajes
+ * solamente deberíamos ver toda la lista de espera... los niños que ya llevan
+ * mucho tiempo, ya los pasamos como un histórico" (mockup aprobado). En el
+ * navegador, a 390px:
+ *   1. Abre con NUEVOS TANNERS: cuántos, este mes, y las tarjetas del más
+ *      reciente al más viejo (fecha de v2_prospect_signings).
+ *   2. La lista de espera: Por llamar / En prueba / Todos, con lo que sigue en
+ *      cada niño; los de 60+ días sin movimiento NO están (van al Histórico).
+ *   3. El resumen, el origen y la lista vieja no se ven en la portada; sí en
+ *      "¿De dónde vienen?", con un botón para volver.
+ *   4. Histórico: inactivos (60+ días) y "No siguieron"; Reactivar llama a
+ *      v2_update_prospect_followup (No continúa → Nuevo, sin motivo).
+ *   5. Tocar a un niño abre su ficha; sólo-ver no tiene Reactivar.
+ *   Hermética: nada sale de 127.0.0.1.
+ */
+import { chromium } from 'playwright-core';
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+
+const RAIZ = path.resolve(new URL('..', import.meta.url).pathname);
+const T = { '.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.png':'image/png' };
+const srv = http.createServer((q, r) => {
+  let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
+  const f = path.join(RAIZ, p);
+  if (!f.startsWith(RAIZ) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end('no'); return; }
+  r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f));
+});
+await new Promise(r => srv.listen(0, '127.0.0.1', r));
+const BASE = `http://127.0.0.1:${srv.address().port}`;
+const errores = []; let n = 0;
+const revisa = (c, m) => { n++; if (!c) errores.push(m); };
+const nav = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
+const CAPTURAS = process.env.CAPTURAS || '';
+
+async function abre({ escribe = true, hash = '' } = {}) {
+  const p = await nav.newPage({ viewport: { width: 390, height: 844 } });
+  p.on('pageerror', e => errores.push(`pageerror: ${e.message}`));
+  await p.addInitScript(({ escribe }) => {
+    window.__rpc = [];
+    const dia = 864e5, hace = d => new Date(Date.now() - d * dia).toISOString(), en = d => new Date(Date.now() + d * dia).toISOString();
+    const P = (id, nombre, x) => { const [first_name, ...r] = nombre.split(' '); return { id, first_name, last_name: r.join(' '), registration_type: 'player', guardian_name: 'Mamá ' + first_name, phone: '4770000' + id.replace(/\D/g, '').padStart(3, '0'), ...x }; };
+    let pros = [
+      P('p1', 'Leonardo García', { status: 'new', created_at: hace(0), birth_date: '2017-02-01', category_interest: 'T9', referral_name: 'Michel Enríquez' }),
+      P('p2', 'Emilio Vargas', { status: 'new', created_at: hace(2), category_interest: 'T11', purpose: 'Visoría', source_campaign: 'visoria-noviembre-2026' }),
+      P('p3', 'Daniel Pérez', { status: 'contacted', created_at: hace(12), category_interest: 'T10', source_channel: 'Instagram' }),
+      P('p4', 'Rodrigo Medina', { status: 'trial_scheduled', created_at: hace(9), next_action_at: en(3), category_interest: 'T12' }),
+      P('p5', 'Santi Prueba', { status: 'trial_completed', created_at: hace(15), category_interest: 'T12' }),
+      P('p6', 'Jorge Torres', { status: 'new', created_at: hace(71), category_interest: 'T10', referral_name: 'Brandon' }),
+      P('p7', 'Alan Muñoz', { status: 'not_continuing', created_at: hace(80), loss_reason: 'Horarios no le acomodan', category_interest: 'T11' }),
+      P('t1', 'Mateo Ruiz', { status: 'converted', created_at: hace(60), purpose: 'Visoría', source_campaign: 'visoria-noviembre-2026' }),
+      P('t2', 'Santiago López', { status: 'converted', created_at: hace(90), referral_name: 'Brandon' })
+    ];
+    const R = {
+      v2_my_context: () => [{ user_id: 'u1', display_name: 'Mich', organization_id: 'o1', organization_name: 'Tannery City FC', role: 'Presidencia', is_owner: true }],
+      v2_my_navigation: () => ['prospectos', 'inicio'].map(c => ({ module_code: c, enabled: true, can_read: true, can_write: escribe })),
+      v2_my_modules: () => ['prospects', 'players', 'scouting'].map(c => ({ module_code: c, enabled: true, can_read: true, can_write: escribe })),
+      v2_prospects: () => pros.map(x => ({ ...x })),
+      v2_stale_prospects: () => [{ id: 'p6', days: 71 }, { id: 'p3', days: 12 }],
+      v2_prospect_messages: () => [{ id: 'p3', sent: 2 }],
+      v2_visoria_followup: () => ({}), v2_player_categories: () => [], v2_scouting_reports: () => [],
+      v2_prospect_signings: () => [{ id: 't1', at: hace(3), category: 'T11', position: 'Medio' }, { id: 't2', at: hace(40), category: 'T10', position: null }],
+      v2_update_prospect_followup: prm => { const x = pros.find(y => y.id === prm.prospect_id); Object.assign(x, { status: prm.status, loss_reason: prm.loss_reason }); return null; }
+    };
+    window.__fakeSupabase = {
+      auth: { getSession: async () => ({ data: { session: { user: { id: 'u1' } } } }), getUser: async () => ({ data: { user: { id: 'u1' } } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), signOut: async () => ({}) },
+      rpc: async (nm, prm) => { window.__rpc.push({ n: nm, p: JSON.parse(JSON.stringify(prm || {})) }); return { data: R[nm] ? R[nm](prm) : null, error: null }; },
+      from: () => ({ select() { return this; }, eq() { return this; }, then(r) { return Promise.resolve({ data: [], error: null }).then(r); } }),
+      storage: { from: () => ({ createSignedUrls: async () => ({ data: [], error: null }), createSignedUrl: async () => ({ data: null, error: null }) }) },
+      channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {}
+    };
+  }, { escribe });
+  await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
+  await p.route('**/v2/supabase-client.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export function createClient(){ return window.__fakeSupabase; }' }));
+  await p.route('**/v2/photo-cache.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export async function getSignedPhotoUrls(){return {};}export async function getSignedPhotoUrl(){return null;}export async function getRawSignedPhotoUrl(){return null;}export async function clearPhotoCache(){}export function forgetPhoto(){}' }));
+  await p.goto(BASE + '/v2/prospectos/' + hash);
+  await p.waitForSelector(hash === '#historico' ? '#fxHistLista .fx-fila' : '#fxTanners .fx-tanner', { timeout: 8000 });
+  return p;
+}
+const rpcs = p => p.evaluate(() => window.__rpc);
+const texto = (p, s) => p.$eval(s, e => e.textContent.replace(/\s+/g, ' ').trim());
+const sinDesborde = async (p, m) => { const r = await p.evaluate(() => { const w = innerWidth; const malos = [...document.querySelectorAll('body *')].filter(e => { const b = e.getBoundingClientRect(); return b.width && b.right > w + 1 && getComputedStyle(e).position !== 'fixed' && !e.closest('.fx-carrusel'); }).slice(0, 4).map(e => (e.id || e.className || e.tagName) + ':' + Math.round(e.getBoundingClientRect().right)); return { ok: document.documentElement.scrollWidth <= w + 1, malos }; }); revisa(r.ok, `${m}: se sale de la pantalla a 390px (${r.malos.join(', ')})`); };
+const foto = async (p, nombre) => { if (CAPTURAS) await p.screenshot({ path: `${CAPTURAS}/${nombre}.png`, fullPage: true }); };
+
+// 1-3. La portada.
+{
+  const p = await abre();
+  const t = await texto(p, '#fxTanners');
+  revisa(/NUEVOS TANNERS/.test(t) && /2 fichados/.test(t) && /1 este mes/.test(t), `tanners: no dice cuántos (${t})`);
+  const tarjetas = await p.$$eval('.fx-tanner', x => x.map(e => e.textContent.replace(/\s+/g, ' ')));
+  revisa(tarjetas.length === 2 && /Mateo Ruiz/.test(tarjetas[0]) && /Medio · T11/.test(tarjetas[0]) && /Visoría nov/.test(tarjetas[0]) && /hace 3 días/.test(tarjetas[0]), `tanners: el más reciente no va primero con su origen (${tarjetas[0]})`);
+  revisa(/Por Brandon/.test(tarjetas[1] || ''), 'tanners: no dice quién lo recomendó');
+  for (const s of ['.campaign-kpis', '#origenCard', '.campaign-panel', '#pipelineTabs', '#origenModoTabs'])
+    revisa(await p.isHidden(s), `portada: todavía se ve ${s}`);
+  const filas = await p.$$eval('#fxLista .fx-fila', x => x.map(e => e.textContent.replace(/\s+/g, ' ')));
+  revisa(filas.length === 3 && /Leonardo/.test(filas[0]) && /Se registró hoy/.test(filas[0]) && /Por Michel/.test(filas[0]), `espera: el de hoy no va primero (${filas[0]})`);
+  revisa(/Emilio/.test(filas[1]) && /Hace 2 días · sin llamar/.test(filas[1]) && /Visoría nov/.test(filas[1]), `espera: Emilio sin su estado (${filas[1]})`);
+  revisa(/Daniel/.test(filas[2]) && /2 mensajes sin respuesta/.test(filas[2]), `espera: Daniel sin sus mensajes (${filas[2]})`);
+  revisa(!(await texto(p, '#fxLista')).includes('Jorge'), 'espera: el de 71 días debería estar en el Histórico');
+  revisa(await p.$$eval('#fxLista .fx-wa', x => x.length) === 3, 'espera: falta el WhatsApp');
+  revisa((await texto(p, '#fxEsperaN')) === '5 niños' && (await texto(p, '#fxNLlamar')) === '3', 'espera: los conteos no cuadran');
+  await sinDesborde(p, 'portada');
+  await foto(p, '1-fichajes');
+
+  await p.click('#fxTabs [data-fx="prueba"]');
+  const prueba = await texto(p, '#fxLista');
+  revisa(/Santi Prueba/.test(prueba) && /Ya hizo la prueba/.test(prueba) && /Rodrigo Medina/.test(prueba) && /Prueba · /.test(prueba) && !/Leonardo/.test(prueba), `En prueba: no salen los de prueba (${prueba})`);
+  revisa(await p.$$eval('#fxLista .fx-fichar', x => x.length) === 1, 'En prueba: falta "Fichar" para el que ya hizo la prueba');
+  await p.click('#fxTabs [data-fx="todos"]');
+  revisa(await p.$$eval('#fxLista .fx-fila', x => x.length) === 5, 'Todos: no son los 5 de la lista de espera');
+  await p.fill('#fxBusca', 'rodrigo');
+  revisa(await p.$$eval('#fxLista .fx-fila', x => x.length) === 1, 'buscar: no filtra');
+  await p.fill('#fxBusca', '');
+
+  // 5. Abrir la ficha.
+  await p.click('.fx-fila[data-fx-id="p1"] .fx-abre');
+  await p.waitForSelector('#prospectDrawer:not(.hidden)');
+  revisa((await texto(p, '#prospectName')).includes('Leonardo'), 'tocar al niño no abre su ficha');
+  await p.click('#closeProspect');
+
+  // "¿De dónde vienen?" muestra lo de antes y regresa.
+  await p.click('#fxIrReporte');
+  revisa(await p.isVisible('.campaign-kpis') && await p.isVisible('#origenCard') && await p.isVisible('.campaign-panel') && await p.isHidden('#fx'), 'reporte: no muestra el resumen, el origen y la lista completa');
+  revisa(await p.evaluate(() => location.hash) === '#reporte', 'reporte: la liga no queda en #reporte');
+  await p.click('#fxRepCab [data-fx-volver]');
+  revisa(await p.isVisible('#fx') && await p.isHidden('.campaign-kpis'), 'volver: no regresa a la portada');
+  await p.click('[data-fx-ver-fichados]');
+  revisa(await p.isVisible('.campaign-panel') && /Santiago López/.test(await texto(p, '#prospectList')) && !/Leonardo/.test(await texto(p, '#prospectList')), '"Ver los 2": no lleva a la lista de fichados');
+  await p.close();
+}
+
+// 4. Histórico.
+{
+  const p = await abre();
+  revisa(/1 sin movimiento en 60 días · 1 no siguieron/.test(await texto(p, '#fxHistResumen')), 'histórico: el resumen del enlace no cuadra');
+  await p.click('#fxIrHistorico');
+  const h = await texto(p, '#fxHistLista');
+  revisa(/Jorge Torres/.test(h) && /71 días sin movimiento/.test(h) && /Por Brandon/.test(h) && !/Alan/.test(h) && !/Daniel/.test(h), `histórico: inactivos mal (${h})`);
+  revisa(/^[A-ZÁÉÍÓÚ]+ (DE )?\d{4}/.test(await texto(p, '#fxHistLista .fx-mes')), 'histórico: no agrupa por mes');
+  await sinDesborde(p, 'histórico');
+  await foto(p, '2-historico');
+  await p.click('#fxHistTabs [data-fxh="nosiguieron"]');
+  revisa(/Alan Muñoz/.test(await texto(p, '#fxHistLista')) && /No continuó · Horarios/.test(await texto(p, '#fxHistLista')), 'No siguieron: falta el motivo');
+  await p.click('[data-fx-reactivar="p7"]');
+  await p.waitForFunction(() => window.__rpc.some(r => r.n === 'v2_update_prospect_followup'));
+  const up = (await rpcs(p)).find(x => x.n === 'v2_update_prospect_followup').p;
+  revisa(up.status === 'new' && up.loss_reason === null && up.next_action_at === null, `Reactivar: no lo regresó como Nuevo (${JSON.stringify(up)})`);
+  await p.waitForFunction(() => !document.querySelector('#fxHistLista').textContent.includes('Alan'));
+  await p.click('#fxHist [data-fx-volver]');
+  revisa(/Alan Muñoz/.test(await texto(p, '#fxLista')), 'Reactivar: no regresó a la lista de espera');
+  await p.close();
+}
+
+// Sólo ver y la liga #historico.
+{
+  const p = await abre({ escribe: false, hash: '#historico' });
+  revisa(await p.isVisible('#fxHist') && await p.isHidden('#fx'), '#historico: no abre directo el histórico');
+  revisa(!(await p.$('[data-fx-reactivar]')), 'sólo ver: aparece Reactivar');
+  await p.close();
+}
+
+await nav.close(); srv.close();
+if (errores.length) { console.error(`Fichajes rediseño FALLÓ (${errores.length} de ${n}):\n- ${errores.join('\n- ')}`); process.exit(1); }
+console.log(`Fichajes rediseño OK · ${n} revisiones: nuevos Tanners primero, lista de espera, histórico con Reactivar y "¿De dónde vienen?" aparte`);

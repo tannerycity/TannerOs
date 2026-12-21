@@ -78,7 +78,7 @@ async function abre({ falla=false, lenta=false } = {}) {
     body:'const MINI="data:image/gif;base64,R0lGODlhAQABAAAAACw=";export async function getSignedPhotoUrls(){return {};}export async function getSignedPhotoUrl(s,b,p){return /mini/.test(p)?MINI:new Promise(()=>{});}export async function getRawSignedPhotoUrl(){return null;}export async function clearPhotoCache(){}export function forgetPhoto(){}' }));
   else await p.route('**/v2/photo-cache.js', r => r.fulfill({ status:200, contentType:'text/javascript',
     body:'export async function getSignedPhotoUrls(){return {};}export async function getSignedPhotoUrl(){return null;}export async function getRawSignedPhotoUrl(){return null;}export async function clearPhotoCache(){}export function forgetPhoto(){}' }));
-  await p.goto('http://127.0.0.1:4796/v2/prospectos/', { waitUntil:'domcontentloaded' });
+  await p.goto('http://127.0.0.1:4796/v2/prospectos/#todos', { waitUntil:'domcontentloaded' });
   await p.waitForSelector('#prospectList .prospect-row', { timeout:8000 });
   await p.waitForTimeout(300);
   return p;

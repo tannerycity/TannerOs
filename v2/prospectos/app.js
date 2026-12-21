@@ -190,7 +190,8 @@ async function loadProspects(){
     rpc('v2_prospects',{organization_id:ctx.organization_id,status_filter:null}),
     rpc('v2_stale_prospects',{organization_id:ctx.organization_id}).catch(()=>[]),
     rpc('v2_prospect_messages',{organization_id:ctx.organization_id}).catch(()=>[]),
-    rpc('v2_visoria_followup',{organization_id:ctx.organization_id}).then(r=>{seguimiento=r&&typeof r==='object'?r:{};}).catch(()=>{seguimiento={};})
+    rpc('v2_visoria_followup',{organization_id:ctx.organization_id}).then(r=>{seguimiento=r&&typeof r==='object'?r:{};}).catch(()=>{seguimiento={};}),
+    rpc('v2_prospect_signings',{organization_id:ctx.organization_id}).then(r=>{fichajesFecha=new Map((Array.isArray(r)?r:[]).map(o=>[o.id,o]));}).catch(()=>{fichajesFecha=new Map();})
   ]);
   prospects=Array.isArray(lista)?lista:[];
   olvidados=new Map((Array.isArray(viejos)?viejos:[]).map(o=>[o.id,o.days]));
@@ -558,6 +559,7 @@ function applyFilters(){pintaFiltrosVisoria();
   }
   if(viewMode==='kanban')renderKanban();
   updateFilterButton();
+  renderFx();
 }
 
 function updateFilterButton(){
@@ -864,5 +866,133 @@ $('openReport').addEventListener('click',openReport);$('closeReport').addEventLi
 $('prospectStatus').addEventListener('change',toggleLossReasonField);
 $('lossReasonSelect')?.addEventListener('change',()=>{$('lossReasonCustom').classList.toggle('hidden',$('lossReasonSelect').value!=='custom');});
 $('signOut').addEventListener('click',async()=>{await supabase.auth.signOut();location.href='/';});
+
+/* h140 · Fichajes como app deportiva (21/12/2026).
+   Presidencia: "deberían de venir primero los fichajes... aquí en fichajes
+   solamente deberíamos ver toda la lista de espera... y los niños que ya llevan
+   mucho tiempo, ya los pasamos como un histórico". Tres pantallas:
+     · Fichajes: los nuevos Tanners arriba y la lista de espera (Por llamar,
+       En prueba, Todos).
+     · Histórico: los activos con 60+ días sin movimiento (lo dice el servidor,
+       v2_stale_prospects) y los que no siguieron; Reactivar los regresa.
+     · ¿De dónde vienen?: el resumen, el origen y la lista completa con sus
+       filtros, tal como estaban (#reporte o #todos en la liga). */
+const FX_DIAS_HISTORICO=60;
+let fichajesFecha=new Map(),fxTab='llamar',fxHistTab='inactivos',fxModo='inicio';
+const fxEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FX_MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const FX_DIA=['dom','lun','mar','mié','jue','vie','sáb'];
+function fxFecha(v,conDia=false){if(!v)return '';const d=new Date(v);return `${conDia?FX_DIA[d.getDay()]+' ':''}${d.getDate()} ${FX_MES[d.getMonth()]}`;}
+function fxDias(v){return v?Math.floor((Date.now()-new Date(v).getTime())/864e5):null;}
+function fxHace(v){const d=fxDias(v);if(d==null)return '';if(d<=0)return 'hoy';if(d===1)return 'ayer';if(d<7)return `hace ${d} días`;if(d<14)return 'hace 1 semana';if(d<60)return `hace ${Math.floor(d/7)} semanas`;return `hace ${Math.floor(d/30)} meses`;}
+function fxInactivo(p){return active(p)&&(olvidados.get(p.id)||0)>=FX_DIAS_HISTORICO;}
+function fxEspera(p){return active(p)&&!fxInactivo(p);}
+function fxPrueba(p){return p.status==='trial_scheduled'||p.status==='trial_completed';}
+function fxConFecha(p){return p.next_action_at&&new Date(p.next_action_at)>=new Date(new Date().setHours(0,0,0,0));}
+function fxOrigen(p){
+  const quien=String(p.referral_name||'').trim();
+  if(quien)return `Por ${quien.split(/\s+/)[0]}`;
+  if(esVisoria(p)){const m=String(p.source_campaign||'').match(/^visoria-([a-zñ]+)/i);return m?`Visoría ${m[1].slice(0,3).toLowerCase()}`:'Visoría';}
+  if(p.source_campaign&&/scouting/i.test(p.source||''))return 'Scouting';
+  return sourceName(p.source_channel||p.source)==='Sin origen'?'':sourceName(p.source_channel||p.source);
+}
+function fxAnio(p){return p.birth_date?String(p.birth_date).slice(0,4):'';}
+function fxSub(p,extra){const a=ageOf(p);return [p.category_interest||fxAnio(p),a!=null?`${a} años`:'',fxOrigen(p),extra].filter(Boolean).join(' · ');}
+function fxAva(p,cls=''){return `<span class="fx-ava ${cls}">${p.photo_url?`<img src="${fxEsc(p.photo_url)}" alt="">`:fxEsc(initials(p))}</span>`;}
+function fxEstado(p){
+  const n=sent(p),d=fxDias(p.created_at);
+  if(p.status==='trial_completed')return ['ok','Ya hizo la prueba'];
+  if(fxConFecha(p))return [fxPrueba(p)?'ok':'neutro',`${p.status==='trial_scheduled'?'Prueba':'Llamar'} · ${fxFecha(p.next_action_at,true)}`];
+  if(overdue(p))return ['malo',`Tocaba el ${fxFecha(p.next_action_at)}`];
+  if(n>=3)return ['malo','3 mensajes sin respuesta'];
+  if(n)return [forgotten(p)?'malo':'aviso',`${n===1?'1 mensaje':`${n} mensajes`} sin respuesta`];
+  if(p.status==='new'){if(d<=0)return ['aviso','Se registró hoy'];return [d>=7?'malo':'aviso',`${d===1?'Ayer':`Hace ${d} días`} · sin llamar`];}
+  if(forgotten(p))return ['malo',`${olvidados.get(p.id)} días sin seguimiento`];
+  return ['neutro',statusLabel[p.status]||'En seguimiento'];
+}
+function fxFila(p){
+  const [tono,txt]=fxEstado(p),wa=waUrl(p.phone);
+  const fichar=ctx.canPlayersWrite&&ctx.canProspectsWrite&&p.status==='trial_completed';
+  const accion=fichar?`<button type="button" class="fx-fichar" data-fx-fichar="${p.id}">Fichar</button>`:wa?`<a class="fx-wa" href="${fxEsc(wa)}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp de ${fxEsc(nameOf(p))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.9-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg></a>`:'';
+  return `<div class="fx-fila" data-fx-id="${p.id}"><button type="button" class="fx-abre" data-fx-abre="${p.id}">${fxAva(p)}<span class="fx-txt"><b>${fxEsc(nameOf(p)||'Sin nombre')}</b><small>${fxEsc(fxSub(p))}</small><span class="fx-chip ${tono}">${fxEsc(txt)}</span></span></button>${accion}</div>`;
+}
+function fxBusca(lista,q){q=q.trim().toLocaleLowerCase('es-MX');if(!q)return lista;return lista.filter(p=>[nameOf(p),p.guardian_name,p.phone,p.category_interest,fxAnio(p),p.referral_name].join(' ').toLocaleLowerCase('es-MX').includes(q));}
+function fxTarjeta(titulo,nota,filas){return filas.length?`<div class="fx-card"><div class="fx-card-cab"><b>${titulo}</b><span>${nota}</span></div>${filas.map(fxFila).join('')}</div>`:'';}
+
+function fxTanners(){
+  const fichados=prospects.filter(p=>p.status==='converted');
+  const fecha=p=>fichajesFecha.get(p.id)?.at||null;
+  fichados.sort((a,b)=>new Date(fecha(b)||0)-new Date(fecha(a)||0));
+  const mes=new Date();mes.setDate(1);mes.setHours(0,0,0,0);
+  const esteMes=fichados.filter(p=>fecha(p)&&new Date(fecha(p))>=mes).length;
+  const total=prospects.length,pct=total?Math.round(fichados.length*100/total):0;
+  const tarjetas=fichados.slice(0,10).map(p=>{const f=fichajesFecha.get(p.id)||{},cat=[f.position,f.category||p.category_interest||fxAnio(p)].filter(Boolean).join(' · '),o=fxOrigen(p);
+    return `<button type="button" class="fx-tanner" data-fx-abre="${p.id}">${fxAva(p,'oro')}<b>${fxEsc(nameOf(p))}</b><small>${fxEsc(cat)}</small>${o?`<span class="fx-chip ${/^Visor/.test(o)?'oro':'claro'}">${fxEsc(o)}</span>`:''}<i>${fxEsc(fxHace(fecha(p))||'')}</i></button>`;}).join('');
+  $('fxTanners').innerHTML=`<div class="fx-tanners-cab"><div><span class="fx-eti">NUEVOS TANNERS</span><b class="fx-num">${fichados.length} <span>fichados</span></b></div><small>${esteMes} este mes<br>${pct}% de los registrados</small></div>`
+    +(tarjetas?`<div class="fx-carrusel">${tarjetas}</div>`:'<p class="fx-vacio-oscuro">Todavía no hay fichados. El primero va a salir aquí.</p>')
+    +(fichados.length?`<button type="button" class="fx-ver" data-fx-ver-fichados>Ver los ${fichados.length}</button>`:'');
+}
+function fxPintaEspera(){
+  const espera=prospects.filter(fxEspera),llamar=espera.filter(p=>!fxPrueba(p)),prueba=espera.filter(fxPrueba);
+  $('fxNLlamar').textContent=llamar.filter(p=>!fxConFecha(p)).length||'';$('fxNPrueba').textContent=prueba.length;$('fxNTodos').textContent=espera.length;
+  $('fxEsperaN').textContent=`${espera.length} ${espera.length===1?'niño':'niños'}`;
+  document.querySelectorAll('#fxTabs [data-fx]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.fx===fxTab)));
+  const base=fxBusca(fxTab==='llamar'?llamar:fxTab==='prueba'?prueba:espera,$('fxBusca').value);
+  const atender=base.filter(p=>!fxConFecha(p)).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  const despues=base.filter(fxConFecha).sort((a,b)=>new Date(a.next_action_at)-new Date(b.next_action_at));
+  const html=fxTarjeta(fxTab==='prueba'?'Por decidir':'Por atender','Lo más nuevo primero',atender)+fxTarjeta('Ya tienen fecha',fxTab==='prueba'?'Prueba agendada':'Prueba o llamada',despues);
+  $('fxLista').innerHTML=html||`<p class="fx-vacio">${$('fxBusca').value.trim()?'Nadie coincide con tu búsqueda.':fxTab==='prueba'?'Nadie tiene prueba agendada.':'No hay nadie esperando.'}</p>`;
+}
+function fxPintaHistorico(){
+  const inactivos=prospects.filter(fxInactivo),noSiguieron=prospects.filter(p=>p.status==='not_continuing');
+  $('fxNInactivos').textContent=inactivos.length;$('fxNNoSiguieron').textContent=noSiguieron.length;
+  $('fxHistResumen').textContent=[inactivos.length?`${inactivos.length} sin movimiento en ${FX_DIAS_HISTORICO} días`:'',noSiguieron.length?`${noSiguieron.length} no siguieron`:''].filter(Boolean).join(' · ')||'Nadie por ahora';
+  document.querySelectorAll('#fxHistTabs [data-fxh]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.fxh===fxHistTab)));
+  const lista=fxBusca(fxHistTab==='inactivos'?inactivos:noSiguieron,$('fxHistBusca').value).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  if(!lista.length){$('fxHistLista').innerHTML=`<p class="fx-vacio">${$('fxHistBusca').value.trim()?'Nadie coincide con tu búsqueda.':fxHistTab==='inactivos'?`Nadie lleva más de ${FX_DIAS_HISTORICO} días sin movimiento.`:'Nadie ha quedado como "No continúa".'}</p>`;return;}
+  const meses=new Map();
+  for(const p of lista){const d=new Date(p.created_at),k=`${d.getFullYear()}-${d.getMonth()}`;if(!meses.has(k))meses.set(k,{t:new Intl.DateTimeFormat('es-MX',{month:'long',year:'numeric'}).format(d).toUpperCase(),l:[]});meses.get(k).l.push(p);}
+  const puede=ctx.canProspectsWrite;
+  $('fxHistLista').innerHTML=`<div class="fx-card">${[...meses.values()].map(m=>`<div class="fx-mes">${fxEsc(m.t)}</div>${m.l.map(p=>{
+    const n=sent(p),chip=p.status==='not_continuing'?`No continuó${p.loss_reason?` · ${p.loss_reason}`:''}`:n>=3?'3 mensajes sin respuesta':`${olvidados.get(p.id)} días sin movimiento`;
+    return `<div class="fx-fila gris"><button type="button" class="fx-abre" data-fx-abre="${p.id}">${fxAva(p,'gris')}<span class="fx-txt"><b>${fxEsc(nameOf(p)||'Sin nombre')}</b><small>${fxEsc([p.category_interest||fxAnio(p),fxOrigen(p)].filter(Boolean).join(' · '))}</small><span class="fx-chip neutro">${fxEsc(chip)}</span></span></button>${puede?`<button type="button" class="fx-reactivar" data-fx-reactivar="${p.id}">Reactivar</button>`:''}</div>`;}).join('')}`).join('')}</div>`;
+}
+function renderFx(){
+  if(!ctx||!$('fx'))return;
+  $('fxClub').textContent=(nombreDelClub(ctx)||'').toUpperCase();
+  fxTanners();fxPintaEspera();fxPintaHistorico();
+}
+function fxPonModo(modo,scroll=true){
+  fxModo=modo;
+  const view=$('prospectsView');
+  view.classList.toggle('fx-on',modo!=='reporte');view.classList.toggle('fx-reporte',modo==='reporte');
+  $('fx').classList.toggle('hidden',modo!=='inicio');$('fxHist').classList.toggle('hidden',modo!=='historico');$('fxRepCab').classList.toggle('hidden',modo!=='reporte');
+  const hash=modo==='inicio'?'':`#${modo}`;if(location.hash!==hash)history.replaceState(null,'',location.pathname+location.search+hash);
+  if(scroll)window.scrollTo(0,0);
+}
+async function fxReactivar(id,btn){
+  const p=prospects.find(x=>x.id===id);if(!p||!ctx.canProspectsWrite)return;
+  btn.disabled=true;btn.textContent='…';
+  try{
+    await rpc('v2_update_prospect_followup',{organization_id:ctx.organization_id,prospect_id:p.id,status:p.status==='not_continuing'?'new':p.status,next_action_at:null,notes:p.notes||null,loss_reason:null});
+    toast(`${nameOf(p).split(/\s+/)[0]||'Listo'} regresó a la lista de espera`);
+    await loadProspects();
+  }catch(e){btn.disabled=false;btn.textContent='Reactivar';toast(friendly(e));}
+}
+function fxClick(e){
+  const reac=e.target.closest('[data-fx-reactivar]');if(reac){fxReactivar(reac.dataset.fxReactivar,reac);return;}
+  const fichar=e.target.closest('[data-fx-fichar]');
+  if(fichar){const p=prospects.find(x=>x.id===fichar.dataset.fxFichar);if(p)openProspect(p).then(()=>$('conversionSection')?.scrollIntoView({behavior:'smooth',block:'start'}));return;}
+  const abre=e.target.closest('[data-fx-abre]');if(abre){const p=prospects.find(x=>x.id===abre.dataset.fxAbre);if(p)openProspect(p);return;}
+  if(e.target.closest('[data-fx-ver-fichados]')){fxPonModo('reporte');setActiveView('converted');applyFilters();document.querySelector('.campaign-panel')?.scrollIntoView({block:'start'});}
+}
+$('fx').addEventListener('click',fxClick);$('fxHist').addEventListener('click',fxClick);
+document.querySelectorAll('#fxTabs [data-fx]').forEach(b=>b.addEventListener('click',()=>{fxTab=b.dataset.fx;fxPintaEspera();}));
+document.querySelectorAll('#fxHistTabs [data-fxh]').forEach(b=>b.addEventListener('click',()=>{fxHistTab=b.dataset.fxh;fxPintaHistorico();}));
+$('fxBusca').addEventListener('input',fxPintaEspera);$('fxHistBusca').addEventListener('input',fxPintaHistorico);
+$('fxIrHistorico').addEventListener('click',()=>fxPonModo('historico'));
+$('fxIrReporte').addEventListener('click',()=>{fxPonModo('reporte');setActiveView('pipeline');applyFilters();});
+document.querySelectorAll('[data-fx-volver]').forEach(b=>b.addEventListener('click',()=>fxPonModo('inicio')));
+fxPonModo(/^#(reporte|todos)$/.test(location.hash)?'reporte':location.hash==='#historico'?'historico':'inicio',false);
 
 boot().catch(e=>{$('deniedText').textContent=friendly(e)||'No pudimos abrir Fichajes.';show('deniedView');});

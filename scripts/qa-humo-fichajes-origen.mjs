@@ -73,7 +73,7 @@ async function abre({ falla=false } = {}) {
   await p.route('**/v2/supabase-client.js', r => r.fulfill({ status:200, contentType:'text/javascript', body:'export function createClient(){ return window.__fakeSupabase; }' }));
   await p.route('**/v2/photo-cache.js', r => r.fulfill({ status:200, contentType:'text/javascript',
     body:'export async function getSignedPhotoUrls(){return {};}export async function getSignedPhotoUrl(){return null;}export async function getRawSignedPhotoUrl(){return null;}export async function clearPhotoCache(){}export function forgetPhoto(){}' }));
-  await p.goto('http://127.0.0.1:4798/v2/prospectos/', { waitUntil:'domcontentloaded' });
+  await p.goto('http://127.0.0.1:4798/v2/prospectos/#todos', { waitUntil:'domcontentloaded' });
   await p.waitForSelector('#prospectList .prospect-row', { timeout:8000 });
   await p.waitForTimeout(300);
   return p;

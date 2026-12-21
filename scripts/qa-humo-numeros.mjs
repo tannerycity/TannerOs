@@ -135,7 +135,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n ===
 
 /* ---------- Fichar ---------- */
 {
-  const p = await abre('/v2/prospectos/');
+  const p = await abre('/v2/prospectos/#todos');
   await p.waitForSelector('#prospectList .prospect-row', { timeout:8000 });
   await p.click('#prospectList .prospect-row >> text=Ver ficha');
   await p.waitForSelector('#conversionSection:not(.hidden)', { timeout:4000 });
@@ -194,7 +194,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n ===
 
 /* ---------- B. Fichar: el primer libre ya va puesto ---------- */
 {
-  const p = await abre('/v2/prospectos/', { __tableros:{ T10:TABLERO, T12:{ category:'T12', taken:[{ number:'1', name:'X' },{ number:'2', name:'Y' },{ number:'3', name:'Z' }] } } });
+  const p = await abre('/v2/prospectos/#todos', { __tableros:{ T10:TABLERO, T12:{ category:'T12', taken:[{ number:'1', name:'X' },{ number:'2', name:'Y' },{ number:'3', name:'Z' }] } } });
   await p.waitForSelector('#prospectList .prospect-row', { timeout:8000 });
   await p.click('#prospectList .prospect-row >> text=Ver ficha');
   await p.waitForSelector('#conversionSection:not(.hidden)', { timeout:4000 });

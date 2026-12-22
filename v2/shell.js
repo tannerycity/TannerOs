@@ -15,7 +15,33 @@ export const supabase=createClient(
 // lo pidió.
 // Al salir: el caché del buscador, lo que se abrió desde él y las búsquedas
 // recientes de cada pantalla (05/11/2026).
-try{supabase.auth.onAuthStateChange(evento=>{if(evento==='SIGNED_OUT'){borraCacheDelBuscador();try{borraCacheDelBuscador(localStorage);}catch(_){}borraRecientes();}});}catch(_){/* cliente sin eventos */}
+try{supabase.auth.onAuthStateChange(evento=>{if(evento==='SIGNED_OUT'){borraCacheDelBuscador();try{borraCacheDelBuscador(localStorage);}catch(_){}borraRecientes();avisaSesionCerrada();}});}catch(_){/* cliente sin eventos */}
+/* Sesión vencida (22/12/2026). Presidencia: "ponen la palabra Alonso y no se
+   encuentra ningún niño". Había 4 Alonsos: la sesión de esa Mac ya se había
+   cerrado (el servidor contestó "permission denied" como si no hubiera nadie),
+   la página siguió abierta y cada pedido fallaba callado. Ahora: si el
+   servidor rechaza por sesión, se renueva y se reintenta una vez; si ya no se
+   puede, se dice "Tu sesión se cerró" con un botón para volver a entrar. */
+export function esErrorDeSesion(error){
+  const code=String(error?.code||''),msg=String(error?.message||'');
+  return Number(error?.status)===401||/^PGRST30[123]$/.test(code)||/JWT expired|invalid jwt/i.test(msg)
+    ||(code==='42501'&&/function/i.test(msg));
+}
+let renovando=null;
+async function renuevaSesion(){
+  if(!renovando)renovando=supabase.auth.refreshSession().then(({data})=>Boolean(data?.session)).catch(()=>false).finally(()=>{setTimeout(()=>{renovando=null;},0);});
+  return renovando;
+}
+export function avisaSesionCerrada(){
+  try{
+    if(typeof document==='undefined'||location.pathname==='/'||document.getElementById('tosSesionCerrada'))return;
+    if(!document.body?.classList.contains('tos-body'))return;
+    const a=document.createElement('div');
+    a.id='tosSesionCerrada';a.className='tos-sesion-cerrada';a.setAttribute('role','alert');
+    a.innerHTML='<div><strong>Tu sesión se cerró</strong><small>Por eso no aparecen datos ni resultados. Vuelve a entrar para seguir.</small></div><a href="/">Entrar de nuevo</a>';
+    document.body.appendChild(a);
+  }catch(_){/* sin pantalla */}
+}
 export const money=new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',maximumFractionDigits:2});
 export const $=id=>document.getElementById(id);
 
@@ -136,7 +162,13 @@ export const navItems=[
 ];
 const groupLabels={main:'',club:'Club',finance:'Finanzas',marketing:'Marketing',ops:'Operación',admin:'Administración'};
 
-export async function rpc(name,params={}){const {data,error}=await supabase.rpc(name,params);if(error)throw error;return data;}
+export async function rpc(name,params={}){
+  const {data,error}=await supabase.rpc(name,params);
+  if(!error)return data;
+  if(!esErrorDeSesion(error))throw error;
+  if(await renuevaSesion()){const otra=await supabase.rpc(name,params);if(!otra.error)return otra.data;if(!esErrorDeSesion(otra.error))throw otra.error;}
+  avisaSesionCerrada();throw error;
+}
 export function navigationMap(rows=[]){return new Map((rows||[]).map(r=>[r.module_code,r]));}
 export function moduleAccess(rows,code,write=false){const row=navigationMap(rows).get(code);return Boolean(row?.enabled&&(write?row.can_write:row.can_read));}
 // Una pantalla que no es módulo (Candidatos, Becas…) se abre con los módulos
@@ -561,6 +593,14 @@ function wireSearch(navigation,ctx){
     if(resaltado>=filas.length)resaltado=filas.length-1;
 
     if(!filas.length){
+      // Si no se pudo traer una parte (los Tanners, por ejemplo), no es "nada":
+      // se dice y se ofrece reintentar. Antes decía "Nada con Alonso" con 4 Alonsos.
+      if(!cargando&&fuentesDelBuscadorCaidas().length){
+        results.innerHTML=`<div class="tos-sin-resultados tos-buscador-roto"><strong>No pude buscar en todo el club</strong><span>Una parte del buscador no respondió, así que puede que “${escBell(q)}” sí exista.</span><button type="button" class="tos-reintenta" data-reintenta>Reintentar</button></div>`;
+        results.querySelector('[data-reintenta]')?.addEventListener('click',e=>{e.preventDefault();promesa=null;indice=null;fuentesCaidas=[];ensureIndex();input.focus();});
+        anuncia('No se pudo buscar en todo el club');
+        return;
+      }
       results.innerHTML=cargando
         ?'<div class="tos-buscando">Buscando en todo el club…</div>'
         :`<div class="tos-sin-resultados"><strong>Nada con “${escBell(q)}”</strong><span>Prueba con el nombre de un Tanner o de un papá, un teléfono, una categoría (T10) o lo que quieres hacer (cobrar, gafete).</span></div>`;
@@ -694,7 +734,8 @@ async function cargaIndiceUniversal(ctx,navigation){
   }));
   fuentesCaidas=caidas;
   const filas=partes.flat();
-  try{sessionStorage.setItem(llave,JSON.stringify(empaquetaCache(filas,Date.now(),caidas,ctx.user_id)));}catch(e){/* sin cache, funciona igual */}
+  // Un índice al que le faltó una fuente no se guarda: la siguiente búsqueda lo vuelve a pedir.
+  if(!caidas.length){try{sessionStorage.setItem(llave,JSON.stringify(empaquetaCache(filas,Date.now(),caidas,ctx.user_id)));}catch(e){/* sin cache, funciona igual */}}
   return filas;
 }
 

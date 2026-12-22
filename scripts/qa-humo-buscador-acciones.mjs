@@ -42,13 +42,15 @@ const revisiones = []; const errores = [];
 const revisa = (nombre, ok, detalle = '') => revisiones.push({ nombre, ok, detalle });
 const navegador = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
 
-async function abre(rol, ruta = '/', ancho = 1280) {
+async function abre(rol, ruta = '/', ancho = 1280, sesion = 'bien') {
   const cfg = ROLES[rol];
   const pg = await navegador.newPage({ viewport: { width: ancho, height: 900 } });
   pg.on('pageerror', e => errores.push(`[${rol} ${ruta}] pageerror: ${e.message}`));
-  pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errores.push(`[${rol} ${ruta}] console: ${m.text()}`); });
-  await pg.addInitScript(({ rol, cfg, INDICE }) => {
+  pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text()) && !(sesion === 'perdida' && /no respondió/.test(m.text()))) errores.push(`[${rol} ${ruta}] console: ${m.text()}`); });
+  await pg.addInitScript(({ rol, cfg, INDICE, sesion }) => {
     window.__llamadas = [];
+    // 22/12/2026: sesión vencida. 'renueva': el servidor rechaza y refreshSession la recupera; 'perdida': ya no se puede.
+    let vencida = sesion !== 'bien';
     const R = {
       v2_my_context: [{ user_id: cfg.yo, display_name: rol, organization_id:'o1', organization_name:'Tannery City FC', role: rol, is_owner: rol === 'Presidencia' }],
       v2_my_navigation: cfg.nav,
@@ -66,13 +68,16 @@ async function abre(rol, ruta = '/', ancho = 1280) {
       auth: {
         getSession: async () => ({ data: { session: { user: { id: cfg.yo } } } }),
         getUser: async () => ({ data: { user: { id: cfg.yo, app_metadata: {} } } }),
-        onAuthStateChange: () => ({ data: { subscription: { unsubscribe(){} } } })
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe(){} } } }),
+        refreshSession: async () => { window.__renovaciones = (window.__renovaciones || 0) + 1; if (sesion === 'renueva') { vencida = false; return { data: { session: { user: { id: cfg.yo } } }, error: null }; } return { data: { session: null }, error: { message: 'Invalid Refresh Token' } }; }
       },
-      rpc: async (name, params) => { window.__llamadas.push({ name, params }); return { data: R[name] ?? null, error: null }; },
+      rpc: async (name, params) => { window.__llamadas.push({ name, params });
+        if (vencida && name === 'v2_search_index') return { data: null, error: { code: '42501', message: 'permission denied for function v2_search_index' } };
+        return { data: R[name] ?? null, error: null }; },
       from: () => ({ select(){ return this; }, eq(){ return this; }, order(){ return this; }, limit(){ return this; }, then(r){ return Promise.resolve({ data: [], error: null }).then(r); } }),
       channel: () => ({ on(){ return this; }, subscribe(){ return this; } }), removeChannel(){}
     };
-  }, { rol, cfg, INDICE });
+  }, { rol, cfg, INDICE, sesion });
   await pg.route('**/v2/supabase-client.js', r => r.fulfill({ status:200, contentType:'text/javascript', body:'export function createClient(){ return window.__fakeSupabase; }' }));
   await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await pg.goto('http://127.0.0.1:4761' + ruta, { waitUntil: 'domcontentloaded' });
@@ -220,6 +225,26 @@ for (const ruta of ['/?vestidor', '/v2/estacionamiento/', '/v2/asistencia/']) {
     }
   }
   revisa('se revisaron todos los botones del catálogo', revisados >= 9, String(revisados));
+}
+
+/* ===== SESIÓN VENCIDA (22/12/2026: "ponen Alonso y no sale ningún niño") ===== */
+{
+  const pg = await abre('Presidencia', '/v2/estacionamiento/', 1280, 'renueva');
+  const r = await busca(pg, 'rodrigo'); await pg.waitForTimeout(400);
+  const r2 = await textos(pg);
+  revisa('[Sesión] si la sesión venció, se renueva sola y sí encuentra al Tanner', r2.some(t => /Rodrigo Torres Anda/.test(t)) && await pg.evaluate(() => window.__renovaciones === 1), JSON.stringify(r2));
+  revisa('[Sesión] y no sale el aviso de sesión cerrada', !(await pg.$('#tosSesionCerrada')));
+  await pg.close();
+}
+{
+  const pg = await abre('Presidencia', '/v2/estacionamiento/', 1280, 'perdida');
+  await busca(pg, 'rodrigo'); await pg.waitForTimeout(400);
+  const txt = (await pg.textContent('#shellSearchResults')) || '';
+  revisa('[Sesión] sin sesión no dice "Nada con": dice que no pudo buscar', /No pude buscar en todo el club/.test(txt) && !/Nada con/.test(txt), txt.slice(0, 160));
+  revisa('[Sesión] y avisa que la sesión se cerró, con botón para entrar', await pg.isVisible('#tosSesionCerrada') && await pg.getAttribute('#tosSesionCerrada a', 'href') === '/');
+  revisa('[Sesión] el índice incompleto no se guarda en caché', await pg.evaluate(() => !Object.keys(sessionStorage).some(k => k.startsWith('tos:buscador:v'))));
+  revisa('[Sesión] hay botón para reintentar', await pg.isVisible('#shellSearchResults [data-reintenta]'));
+  await pg.close();
 }
 
 await navegador.close(); srv.close();

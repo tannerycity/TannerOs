@@ -595,6 +595,10 @@ const BECA_PROGRAMAS=[
   {slug:'curtibrother',titulo:'Curtibrother',pista:'Conoces una empresa o persona que podría ayudar'}
 ];
 const BECA_NOMINACION=new Set(['deportiva','tanner']);
+// Convocatorias de becas, fase 3 (22/12/2026): estas 4 modalidades sólo son
+// "ordinarias" mientras haya una convocatoria abierta; Apoyo de Ingreso y las
+// nominaciones quedan siempre disponibles (así lo pidió el encargo original).
+const BECA_DE_VENTANA=new Set(['apoyo_familiar','academica','lealtad','curtibrother']);
 const BECA_ABIERTOS=new Set(['borrador','pendiente_pago','pago_recibido','enviada','en_revision_administrativa','info_pendiente','en_evaluacion','comite','presidencia']);
 const BECA_ESTADO_TXT={pendiente_pago:'Pendiente de pago',pago_recibido:'Pago recibido',enviada:'Enviada, en espera',
   en_revision_administrativa:'En revisión',info_pendiente:'El club te pidió más información',en_evaluacion:'En evaluación',
@@ -679,15 +683,17 @@ function benefitBlock(pw,apps,p){
         ?`<p class="fam-muted" style="margin:0 0 10px;font-size:12.5px">Tu solicitud anterior no procedió${a.decisionNote?`: ${esc(a.decisionNote)}`:'.'}</p>`:'';
       const cuotaAviso=['apoyo_familiar','academica','lealtad'].includes(m.slug)
         ?'<p class="fam-muted" style="margin:0 0 10px;font-size:12.5px">Esta modalidad tiene una cuota de evaluación de $200.</p>':'';
+      const extraordinaria=BECA_DE_VENTANA.has(m.slug)&&state.scholarshipCampaign?.status!=='abierta'
+        ?'<p class="fam-muted" style="margin:0 0 10px;font-size:12.5px">Hoy no hay convocatoria de becas abierta — tu solicitud se procesará como <b>extraordinaria</b>.</p>':'';
       const nominacion=BECA_NOMINACION.has(m.slug)
         ?`<label class="fam-sr" for="benefitNom-${m.slug}">Quién te nominó</label>
           <textarea id="benefitNom-${m.slug}" class="fam-textarea" rows="2" maxlength="500" placeholder="¿Quién del área deportiva se acercó contigo para nominarte, y cuándo?"></textarea>`:'';
-      cuerpo=`${previa}${cuotaAviso}
+      cuerpo=`${previa}${cuotaAviso}${extraordinaria}
         <label class="fam-sr" for="benefitReason-${m.slug}">Por qué solicitas ${esc(m.titulo)}</label>
         <textarea id="benefitReason-${m.slug}" class="fam-textarea" rows="4" maxlength="2000" placeholder="Cuéntanos por qué la necesitas. Entre más claro, mejor puede ayudarte el club."></textarea>
         ${nominacion}
         <div id="benefitMessage-${m.slug}" class="fam-message hidden"></div>
-        <button class="fam-btn benefit-send" type="button" data-programa="${esc(m.slug)}">Enviar solicitud</button>`;
+        <button class="fam-btn benefit-send" type="button" data-programa="${esc(m.slug)}">${extraordinaria?'Enviar solicitud extraordinaria':'Enviar solicitud'}</button>`;
     }
     return `<details class="fam-doc">
       <summary><span><strong>${esc(m.titulo)}</strong><span>${esc(sub)}</span></span>

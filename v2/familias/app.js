@@ -73,7 +73,7 @@ const VUELTA_PAGO=(()=>{const q=new URLSearchParams(location.search),e=q.get('es
 const VUELTA_INTENTO=new URLSearchParams(location.search).get('i')||'';
 const IR_A=(()=>{const v=new URLSearchParams(location.search).get('ir');return ['pagar','firmar','fotos','docs','avisos'].includes(v)?v:'';})();
 const TAB_INICIAL=IR_A?'inicio':VUELTA_PAGO?'cuenta':['inicio','cuenta','progreso','tienda','club'].includes(TAB_PEDIDA)?TAB_PEDIDA:['calendario','gafete','guia','adn'].includes(TAB_PEDIDA)?'club':'inicio';
-const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:['gafete','guia','adn'].includes(TAB_PEDIDA)?TAB_PEDIDA:'calendario',expediente:{},cuentaSub:'pagos',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},enLinea:{},familia:undefined,semanas:{},progress:{},paperwork:{},scholarships:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},uniformes:{},uniOp:{},recompra:null};
+const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:['gafete','guia','adn'].includes(TAB_PEDIDA)?TAB_PEDIDA:'calendario',expediente:{},cuentaSub:'pagos',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},enLinea:{},familia:undefined,semanas:{},progress:{},paperwork:{},scholarships:{},tannerPorTanner:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},uniformes:{},uniOp:{},recompra:null};
 
 function show(id){['loginView','passwordView','inviteView','appView'].forEach(v=>$(v)?.classList.toggle('hidden',v!==id));}
 function msg(id,text='',type='error'){
@@ -705,6 +705,11 @@ async function renderCuenta(){
   if(!(p.id in state.expediente)){
     try{state.expediente[p.id]=await rpc('v2_portal_expediente',{player_id:p.id})||null;}catch(_){state.expediente[p.id]=null;}
   }
+  // Tanner por Tanner (22/12/2026): sólo tiene sentido pedirlo si ya hay beca activa.
+  if(state.expediente[p.id]?.beca && !(p.id in state.tannerPorTanner)){
+    try{state.tannerPorTanner[p.id]=await rpc('v2_portal_scholarship_tanner_status',{player_id:p.id});}
+    catch(_){state.tannerPorTanner[p.id]=null;}
+  }
   await cargaFamilia();
   const fam=familiaConSaldo();
   const st=state.statements[p.id],pw=state.paperwork[p.id],linea=state.enLinea[p.id];
@@ -730,7 +735,7 @@ async function renderCuenta(){
   $('famBody').querySelector('[data-jugar-tanner]')?.addEventListener('click',()=>abreMisiones(misionesDe([p],{[p.id]:st},{[p.id]:pw})));
   $('famBody').querySelectorAll('[data-cuenta]').forEach(b=>b.addEventListener('click',()=>{state.cuentaSub=b.dataset.cuenta;paint();}));
   $('famBody').querySelector('[data-ir-pagar]')?.addEventListener('click',e=>{e.preventDefault();document.getElementById('famComoPagar')?.scrollIntoView({behavior:'smooth',block:'start'});});
-  cableaTramites(p);cableaAcceso();cableaComoPagar(p);cableaAcuerdo(p);
+  cableaTramites(p);cableaAcceso();cableaComoPagar(p);cableaAcuerdo(p);cableaTannerPorTanner(p);
 }
 
 /* El acuerdo de pago que pactó el club. La familia lo ve con sus fechas y
@@ -1952,6 +1957,50 @@ function tiempoBlock(p){
   return `<section class="fam-tiempo"><div class="fam-tiempo-cifra"><b>${t.meses}</b><span>${t.meses===1?'mes':'meses'}<br>en el club</span></div>
     <p>${esc(t.texto)} siendo Tanner · desde ${esc(fmtDate(p.joined_at||state.expediente[p.id]?.joined_at))}</p></section>`;
 }
+// 22/12/2026, Mich: "todo lo que tienen que cumplir por tener su beca...
+// Tanner por Tanner". Obligatorio para Apoyo de Ingreso, Apoyo Familiar y
+// Curtibrother; voluntario (pero cuenta a tu favor) para las otras 4 — TC-141.
+const TPT_OBLIGATORIO=new Set(['ingreso','apoyo_familiar','curtibrother']);
+function tptBarra(etiqueta,hecho,meta){
+  const pct=meta>0?Math.min(100,Math.round(100*hecho/meta)):0;
+  return `<div class="fam-tpt-barra"><div class="fam-tpt-barra-head"><span>${esc(etiqueta)}</span><b>${hecho}/${meta}</b></div>
+    <div class="fam-tpt-progreso"><i style="width:${pct}%"></i></div></div>`;
+}
+function tptBlock(p,modality){
+  const t=state.tannerPorTanner[p.id];
+  if(!t)return '';
+  const obligatorio=TPT_OBLIGATORIO.has(modality);
+  return `<div class="fam-tpt" id="famTpt">
+    <div class="fam-tpt-head"><strong>Tanner por Tanner</strong><span class="fam-tpt-tag" data-tag="${obligatorio?'ob':'vo'}">${obligatorio?'Obligatorio':'Voluntario'}</span></div>
+    <p class="fam-tpt-texto">${obligatorio?'Para conservar tu beca, cada trimestre necesitas:':'No es obligatorio para tu beca, pero suma a tu favor en tu próxima revisión:'}</p>
+    <div class="fam-tpt-barras">${tptBarra('Niños referidos',t.referrals,t.referralsTarget)}${tptBarra('Contactos comerciales',t.commercialContacts,t.commercialContactsTarget)}</div>
+    <div class="fam-tpt-botones">
+      <button type="button" class="fam-btn fam-btn-claro" data-tpt="referral">+ Referí a un niño o niña</button>
+      <button type="button" class="fam-btn fam-btn-claro" data-tpt="commercial_contact">+ Registré un contacto</button>
+    </div>
+    <form class="fam-tpt-form hidden" id="famTptForm-referral" data-kind="referral">
+      <label class="fam-sr" for="tptChildName">Nombre del niño o niña</label>
+      <input id="tptChildName" placeholder="Nombre del niño o niña que presentaste" maxlength="120" required>
+      <label class="fam-sr" for="tptChildNotes">Notas</label>
+      <textarea id="tptChildNotes" rows="2" maxlength="500" placeholder="¿Cuándo vino, a qué clase, con quién habló?"></textarea>
+      <button type="submit" class="fam-btn">Guardar</button>
+    </form>
+    <form class="fam-tpt-form hidden" id="famTptForm-commercial_contact" data-kind="commercial_contact">
+      <label class="fam-sr" for="tptContactName">Nombre del contacto</label>
+      <input id="tptContactName" placeholder="Nombre del contacto" maxlength="120" required>
+      <label class="fam-sr" for="tptContactPhone">Teléfono</label>
+      <input id="tptContactPhone" type="tel" placeholder="Teléfono (opcional)" maxlength="20">
+      <label class="fam-sr" for="tptContactCompany">Empresa</label>
+      <input id="tptContactCompany" placeholder="Empresa (si aplica)" maxlength="120">
+      <label class="fam-sr" for="tptContactRelationship">Relación</label>
+      <input id="tptContactRelationship" placeholder="¿Quién es para ti? (patrón, conocido, familiar…)" maxlength="120">
+      <label class="fam-sr" for="tptContactNotes">Notas</label>
+      <textarea id="tptContactNotes" rows="2" maxlength="500" placeholder="Autorización o cómo lo contactamos"></textarea>
+      <button type="submit" class="fam-btn">Guardar</button>
+    </form>
+    <div id="famTptMsg" class="fam-message hidden"></div>
+  </div>`;
+}
 function becaBlock(p){
   const e=state.expediente[p.id];
   if(!e)return '';
@@ -1967,7 +2016,44 @@ function becaBlock(p){
     <p class="fam-beca-de">${esc(nombreDeBeca(b))}${b.until?` · hasta ${esc(fmtDate(b.until))}`:''}</p>
     <div class="fam-beca-semaforo" data-n="${avisos.length}"><span class="fam-beca-puntos" aria-hidden="true">${puntos}</span>
       <span><strong>${avisos.length?`${avisos.length} de ${max} avisos`:'Sin avisos'}</strong><small>${avisos.length?`Con ${max} se revisa.`:'Asistencia y conducta la cuidan.'}</small></span></div>
-    ${lista}${leerEnCentro('becas')}</section>`;
+    ${lista}${tptBlock(p,b.modality)}${leerEnCentro('becas')}</section>`;
+}
+function cableaTannerPorTanner(p){
+  const box=$('famTpt');
+  if(!box)return;
+  box.querySelectorAll('[data-tpt]').forEach(btn=>btn.addEventListener('click',()=>{
+    const kind=btn.dataset.tpt;
+    const destino=box.querySelector(`.fam-tpt-form[data-kind="${kind}"]`);
+    const yaAbierto=destino&&!destino.classList.contains('hidden');
+    box.querySelectorAll('.fam-tpt-form').forEach(f=>f.classList.add('hidden'));
+    if(!yaAbierto)destino?.classList.remove('hidden');
+  }));
+  box.querySelectorAll('.fam-tpt-form').forEach(form=>form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const kind=form.dataset.kind;
+    const boton=form.querySelector('button[type="submit"]');
+    let details={};
+    if(kind==='referral'){
+      const childName=$('tptChildName').value.trim();
+      if(childName.length<2){msg('famTptMsg','Escribe el nombre del niño o niña.');return;}
+      details={childName,notes:$('tptChildNotes').value.trim()};
+    }else{
+      const contactName=$('tptContactName').value.trim();
+      if(contactName.length<2){msg('famTptMsg','Escribe el nombre del contacto.');return;}
+      details={contactName,contactPhone:$('tptContactPhone').value.trim(),contactCompany:$('tptContactCompany').value.trim(),
+        contactRelationship:$('tptContactRelationship').value.trim(),notes:$('tptContactNotes').value.trim()};
+    }
+    boton.disabled=true;boton.textContent='Guardando…';
+    try{
+      await rpc('v2_portal_scholarship_log_tanner',{player_id:p.id,kind,details});
+      delete state.tannerPorTanner[p.id];
+      await renderCuenta();
+      avisoBreve('Listo: quedó registrado');
+    }catch(error){
+      msg('famTptMsg',friendly(error));
+      boton.disabled=false;boton.textContent='Guardar';
+    }
+  }));
 }
 
 let mision=null;

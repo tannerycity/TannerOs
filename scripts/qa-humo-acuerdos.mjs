@@ -100,9 +100,10 @@ const filas = p => p.$$eval('.cb-fila', els => els.map(e => `${e.querySelector('
 /* ---------- Pactar un acuerdo ---------- */
 {
   const p = await abre(COBRO(), ACUERDO('active'));
-  revisa('[pactar] Presidencia ve "Acuerdo de pago"', await p.isVisible('.tan-balance [data-acuerdo="nuevo"]'));
+  if (await p.$('[data-ajustes]')) await p.click('[data-ajustes]');
+  revisa('[pactar] Presidencia ve "Pagar en partes"', /Pagar en partes/.test(await p.textContent('[data-acuerdo="nuevo"]')) && await p.isVisible('[data-acuerdo="nuevo"]'));
   revisa('[pactar] sin acuerdo no hay tarjeta de acuerdo', !(await p.$('.tan-acuerdo')));
-  await p.click('.tan-balance [data-acuerdo="nuevo"]');
+  await p.click('[data-acuerdo="nuevo"]');
   await p.waitForSelector('#cbSheet:not(.hidden) .cb-form');
   revisa('[hoja] propone el saldo en 3 pagos cada 15 días, el primero en una semana',
     JSON.stringify(await filas(p)) === JSON.stringify(['2026-10-28=366.66','2026-11-12=366.66','2026-11-27=366.68']), JSON.stringify(await filas(p)));
@@ -150,7 +151,9 @@ const filas = p => p.$$eval('.cb-fila', els => els.map(e => `${e.querySelector('
   revisa('[activo] avance y próximo pago', /\$600\.00 de \$1,600\.00/.test(t) && /Próximo pago: \$1,000\.00 el 10 nov/.test(t) && /Sin recargo mientras cumpla/.test(t), t.slice(0, 200));
   revisa('[activo] cada pago con su estado', JSON.stringify(await p.$$eval('.tan-pagos li', els => els.map(e => e.dataset.state))) === JSON.stringify(['paid','pending']));
   revisa('[activo] quién lo pactó y la nota', /Pactado por Mich/.test(t) && /Paga en quincenas/.test(t));
-  revisa('[activo] ya no ofrece "Acuerdo de pago" (hay uno vigente)', !(await p.$('.tan-balance [data-acuerdo="nuevo"]')));
+  if (await p.$('[data-ajustes]')) await p.click('[data-ajustes]');
+  revisa('[activo] ya no ofrece "Pagar en partes" (hay uno vigente)', !(await p.$('[data-acuerdo="nuevo"]')));
+  if (await p.isVisible('#presSheet')) await p.keyboard.press('Escape');
   revisa('[seguimiento] enseña la llamada con quién', /Llamé a la mamá, paga el viernes/.test(await texto(p, '.tan-seguimiento')) && /Zul/.test(await texto(p, '.tan-seguimiento')));
 
   await p.click('.tan-acuerdo [data-acuerdo="rehacer"]');

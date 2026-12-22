@@ -127,9 +127,12 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
 /* ---------- Presidencia ---------- */
 {
   const p = await abre(true);
-  revisa('[pres] ve "Cambiar lo que debe"', /Cambiar lo que debe/.test(await p.textContent('.tan-balance [data-pres="ajustar"]')));
-  revisa('[pres] ve "Agregar cargo"', await p.isVisible('.tan-balance [data-pres="cargo"]'));
-  revisa('[pres] ve "Aplicar $200.00 a favor"', /Aplicar \$200\.00 a favor/.test(await p.textContent('.tan-balance [data-pres="favor"]')));
+  revisa('[pres] lo que mueve la cuenta va en un solo botón', !(await p.$('.tan-balance [data-pres]')) && await p.isVisible('.tan-balance [data-ajustes]'));
+  await p.click('[data-ajustes]');
+  revisa('[pres] ve "Cambiar un cargo"', /Cambiar un cargo/.test(await p.textContent('.tan-ajustes [data-pres="ajustar"]')));
+  revisa('[pres] ve "Agregar un cargo"', await p.isVisible('.tan-ajustes [data-pres="cargo"]'));
+  revisa('[pres] ve "Usar $200.00 a favor"', /Usar \$200\.00 a favor/.test(await p.textContent('.tan-ajustes [data-pres="favor"]')));
+  await p.keyboard.press('Escape');
   revisa('[pestañas] los movimientos no estorban al abrir: viven en su pestaña', !(await p.isVisible('.tan-ledger')));
   await p.click('[data-tan-tab="movimientos"]');
   const enRenglones = await p.$$eval('.tan-ledger [data-pres]', els => els.map(e => e.dataset.pres + ':' + (e.dataset.charge || e.dataset.payment)));
@@ -161,7 +164,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
   revisa('[ajuste] avisa lo que hizo', /se quitaron \$200\.00/.test(await p.textContent('#presToast')));
 
   // Agregar cargo
-  await p.click('.tan-balance [data-pres="cargo"]');
+  await p.click('[data-ajustes]'); await p.click('.tan-ajustes [data-pres="cargo"]');
   await p.fill('#presConcepto', 'Torneo de Navidad');
   await p.fill('#presMonto', '350');
   await p.fill('#presFecha', '2026-12-10');
@@ -235,7 +238,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
   revisa('[corregir] revierte el pago con su motivo', cp.payment_id === 'pay-1' && cp.reason === 'Se capturó dos veces', JSON.stringify(cp));
 
   // Aplicar a favor
-  await p.click('.tan-balance [data-pres="favor"]');
+  await p.click('[data-ajustes]'); await p.click('.tan-ajustes [data-pres="favor"]');
   await p.click('#presForm .pres-primary');
   await p.waitForSelector('#presSheet.hidden', { state:'attached', timeout:4000 });
   revisa('[a favor] aplica el saldo a favor', (await llamadas(p, 'v2_apply_player_credit')).length === 1);
@@ -302,8 +305,8 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
   if (process.env.SHOTS) await p.screenshot({ path:`${process.env.SHOTS}/tanner-apple.png`, fullPage:true });
   const grandes = await p.$$eval('.tan-balance .tan-actions .tan-btn', b => b.map(x => x.matches('[data-cobrar],[data-corte],[data-wa-menu]')));
   revisa('[cuenta] arriba sólo Cobrar, Hacer corte y WhatsApp (botones grandes)', grandes.every(Boolean), JSON.stringify(grandes));
-  revisa('[cuenta] lo demás son botones con ícono, todos a la vista (ajustar, cargo, favor, enviar, ficha)',
-    (await p.$$eval('.tan-balance .tan-acciones .tan-accion strong', s => s.map(x => x.textContent))).join('|') === 'Cambiar lo que debe|Agregar cargo|Aplicar $200.00 a favor|Enviar estado de cuenta|Ver ficha completa');
+  revisa('[cuenta] lo demás son botones con ícono, sólo tres (ajustar, enviar, ficha)',
+    (await p.$$eval('.tan-balance .tan-acciones .tan-accion strong', s => s.map(x => x.textContent))).join('|') === 'Ajustar cuenta|Enviar estado de cuenta|Ver ficha completa');
   const grupos = await p.$$eval('.tan-grupo-tit', h => h.map(x => x.textContent));
   revisa('[pestañas] Planes en Paquete; Salud y Familia juntas', grupos.slice(0, 3).join() === 'Planes,Salud,Familia', grupos.join());
   const planes = await p.textContent('.tan-grupo:has(.tan-fila[data-cuota])');
@@ -387,7 +390,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
 /* ---------- Escape cierra; iPad centrado ---------- */
 {
   const p = await abre(true, 1024);
-  await p.click('.tan-balance [data-pres="cargo"]');
+  await p.click('[data-ajustes]'); await p.click('.tan-ajustes [data-pres="cargo"]');
   const centro = await p.evaluate(() => { const r = document.getElementById('presSheet').getBoundingClientRect(); return Math.abs((r.left + r.right) / 2 - innerWidth / 2) < 4 && r.width < 500; });
   revisa('[iPad] la hoja va centrada', centro);
   await p.keyboard.press('Escape');

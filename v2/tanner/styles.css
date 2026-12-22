@@ -34,9 +34,9 @@
 .tan-balance .tan-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
 .tan-balance .tan-actions [data-cobrar]{grid-column:1/-1;min-height:56px;font-size:17px}
 .tan-balance .tan-actions :is(.tan-btn:only-child,[data-cobrar]+.tan-btn:last-child){grid-column:1/-1}
-.tan-acciones{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:center;padding:24px 28px;background:var(--tos-fondo)}
+.tan-ajustes{display:grid;gap:10px;padding-bottom:8px}
+.tan-acciones{display:grid;grid-template-columns:1fr;gap:10px;align-content:center;padding:24px 28px;background:var(--tos-fondo)}
 .tan-accion{box-sizing:border-box;display:flex;align-items:center;gap:12px;min-height:72px;padding:10px 14px;border:1px solid var(--tos-linea);border-radius:16px;background:#fff;color:var(--tos-tinta);font:inherit;text-align:left;text-decoration:none;cursor:pointer;transition:border-color var(--tos-rapido) ease,box-shadow var(--tos-rapido) ease}
-.tan-accion:last-child:nth-child(odd){grid-column:1/-1}
 .tan-accion:hover{border-color:var(--tos-acento);box-shadow:var(--tos-sombra-2)}
 .tan-accion:active{background:var(--tos-fondo-2)}
 .tan-accion:disabled{opacity:.55}
@@ -325,11 +325,13 @@ button.tan-fila:disabled{opacity:.55}
   .tan-balance-top{padding:20px 18px}
   .tan-balance-top>strong{font-size:48px}
   .tan-balance .tan-btn{padding:0 10px}
-  .tan-acciones{padding:14px;gap:8px}
+  .tan-acciones{padding:14px;gap:8px;grid-template-columns:1fr 1fr}
+  .tan-acciones .tan-accion:first-child:nth-last-child(odd){grid-column:1/-1}
   .tan-accion{min-height:60px;gap:10px;padding:8px 10px}
   .tan-accion-ico{flex-basis:34px;width:34px;height:34px;border-radius:10px}
   .tan-accion-txt strong{font-size:14px}
   .tan-accion-txt small{display:none}
+  .tan-ajustes small,.tan-acciones .tan-accion:first-child:nth-last-child(odd) small{display:block}
   .tan-tabs button{font-size:15px;letter-spacing:.01em;padding:4px;flex-wrap:wrap;gap:2px 5px}
   .tan-tabs b{font-size:12px;padding:1px 6px}
   .tan-section{padding:18px 16px}

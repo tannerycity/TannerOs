@@ -211,6 +211,24 @@ async function corteReglas() {
   revisa('[permiso] sin adeudo tampoco sale', !(await s.$('[data-corte]')) && /Sin adeudo/.test(await texto(s, '.tan-balance'))); await s.close();
 }
 
+async function ajustar() {
+  const p = await abre();
+  revisa('[ajustar] abajo quedan tres botones', (await p.$$eval('.tan-acciones strong', e => e.map(x => x.textContent).join('|'))) === 'Ajustar cuenta|Enviar estado de cuenta|Ver ficha completa');
+  await p.click('[data-ajustes]');
+  revisa('[ajustar] sin saldo a favor no ofrece usarlo', (await p.$$eval('.tan-ajustes strong', e => e.map(x => x.textContent).join('|'))) === 'Cambiar un cargo|Agregar un cargo|Pagar en partes');
+  await p.waitForFunction(() => document.activeElement?.matches('.tan-ajustes .tan-accion'), null, { timeout:2000 });
+  await p.keyboard.press('Escape');
+  revisa('[ajustar] Escape cierra y el foco regresa al botón', await p.isHidden('#presSheet') && await p.evaluate(() => document.activeElement.matches('[data-ajustes]')));
+  await p.click('[data-ajustes]'); await p.click('.tan-ajustes [data-pres="ajustar"]');
+  revisa('[ajustar] "Cambiar un cargo" abre su formulario en la misma hoja', await p.isVisible('#presSheet #presCargo'));
+  await p.keyboard.press('Escape'); await p.click('[data-ajustes]'); await p.click('.tan-ajustes [data-acuerdo]');
+  await p.waitForSelector('#cbSheet:not(.hidden)', { timeout:4000 });
+  revisa('[ajustar] "Pagar en partes" abre el acuerdo, una sola hoja y la página sigue fija', await p.isHidden('#presSheet') && await p.evaluate(() => document.body.style.overflow) === 'hidden');
+  await p.close();
+  const n = await abre({ canAdjust:false });
+  revisa('[ajustar] quien no ajusta no ve el botón', !(await n.$('[data-ajustes]')) && !(await n.$('[data-pres]'))); await n.close();
+}
+
 async function corteContable() {
   // Como en la base: el pago de julio dejó $500 a favor que el club cerró.
   const pago = { id:'p-jul', date:'2026-07-05', kind:'payment', amount:-500, status:'posted', running_balance:-500 };
@@ -244,7 +262,7 @@ async function metricas() {
   revisa('[métricas] con la respuesta vieja de la base no truena', /\$30,688/.test(await arma(base))); await p.close();
 }
 
-await Promise.all([corteContable(), metricas(), pestanas(), diseno(), corteFeliz(), corteFallas(), corteReglas()]);
+await Promise.all([ajustar(), corteContable(), metricas(), pestanas(), diseno(), corteFeliz(), corteFallas(), corteReglas()]);
 await nav.close(); srv.close();
 const mal = revisiones.filter(r => !r.ok);
 mal.forEach(r => console.error(` - ${r.n}${r.d ? ' :: ' + r.d : ''}`)); errores.forEach(e => console.error('   pageerror: ' + e));

@@ -93,13 +93,12 @@ function balanceBlock(data){
   if(puedeCobrar())principales.push(`<button type="button" class="tan-btn" data-kind="pay" data-cobrar="${saldo>0?'todo':''}">${shellIcon('cashier')}<span>${saldo>0?`Cobrar ${money.format(saldo)}`:'Cobrar'}</span></button>`);
   if(data.canAdjust&&saldo>0)principales.push(`<button type="button" class="tan-btn" data-kind="corte" data-corte>${shellIcon('list')}<span>Hacer corte</span></button>`);
   if(op.whatsapp)principales.push(`<button type="button" class="tan-btn" data-kind="wa" data-wa-menu>${shellIcon('chat')}<span>WhatsApp</span></button>`);
-  const filas=[];
-  if(op.acuerdo)filas.push(accion({icono:'calendar',titulo:'Acuerdo de pago',sub:'En partes, con fechas',attrs:'data-acuerdo="nuevo"'}));
-  if(data.canAdjust){
-    filas.push(accion({icono:'settings',titulo:'Cambiar lo que debe',sub:'Subir o bajar un cargo',attrs:'data-pres="ajustar"'}));
-    filas.push(accion({icono:'plus',titulo:'Agregar cargo',sub:'Torneo, uniforme, viaje…',attrs:'data-pres="cargo"'}));
-    if(saldo>0&&aFavor>0)filas.push(accion({icono:'wallet',titulo:`Aplicar ${money.format(aFavor)} a favor`,sub:'Del cargo más antiguo',attrs:'data-pres="favor"'}));
-  }
+  // Todo lo que le mueve a la cuenta va en un solo botón (22/12/2026,
+  // Presidencia: "siento que todos esos botones es lo mismo"). Con una sola
+  // opción no hay menú: el botón es la opción.
+  const filas=[],ajustes=opcionesDeAjuste(data);
+  if(ajustes.length>1)filas.push(accion({icono:'settings',titulo:'Ajustar cuenta',sub:`Cargos, ${ajustes.some(a=>a.attrs.includes('favor'))?'saldo a favor':'montos'} y pagos en partes`,attrs:'data-ajustes aria-haspopup="dialog"'}));
+  else filas.push(...ajustes.map(accion));
   filas.push(accion({icono:'ledger',titulo:'Enviar estado de cuenta',sub:'PDF para la familia',attrs:'data-enviar-edo'}));
   if(can('jugadores'))filas.push(accion({icono:'users',titulo:'Ver ficha completa',sub:'Datos, fotos y documentos',href:`/jugadores/?player=${encodeURIComponent(p.id)}`}));
 
@@ -387,7 +386,18 @@ function fila({icono,tono='gris',titulo,sub='',valor='',attrs='',href='',accion=
   if(accion&&!extra)return `<button type="button" class="tan-fila" ${attrs}>${cuerpo}</button>`;
   return `<div class="tan-fila" ${attrs}>${cuerpo}</div>`;
 }
-// Cada acción de la cuenta es un botón con su ícono: todas a la vista, sin menús.
+// Las formas de moverle a la cuenta, según lo que la persona puede hacer.
+function opcionesDeAjuste(data){
+  const s=data.summary||{},favor=Number(s.credit_available||0),out=[];
+  if(data.canAdjust){
+    out.push({icono:'settings',titulo:'Cambiar un cargo',sub:'El monto está mal o hay que bajarlo',attrs:'data-pres="ajustar"'});
+    out.push({icono:'plus',titulo:'Agregar un cargo',sub:'Torneo, uniforme, viaje…',attrs:'data-pres="cargo"'});
+    if(Number(s.balance||0)>0&&favor>0)out.push({icono:'wallet',titulo:`Usar ${money.format(favor)} a favor`,sub:'Paga su cargo más antiguo',attrs:'data-pres="favor"'});
+  }
+  if(cobranza.opciones().acuerdo)out.push({icono:'calendar',titulo:'Pagar en partes',sub:'Acuerdo de pago con fechas',attrs:'data-acuerdo="nuevo"'});
+  return out;
+}
+// Cada acción de la cuenta es un botón con su ícono.
 function accion({icono,titulo,sub='',attrs='',href=''}){
   const cuerpo=`<span class="tan-accion-ico">${shellIcon(icono)}</span><span class="tan-accion-txt"><strong>${esc(titulo)}</strong><small>${esc(sub)}</small></span>`;
   return href?`<a class="tan-accion" href="${esc(href)}" ${attrs}>${cuerpo}</a>`:`<button type="button" class="tan-accion" ${attrs}>${cuerpo}</button>`;
@@ -654,13 +664,13 @@ function asegurarHoja(){
   $('presBackdrop').addEventListener('click',()=>{if(!hoja?.enviando)cerrarHoja();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&hoja&&!hoja.enviando)cerrarHoja();});
 }
-function cerrarHoja(){hoja=null;$('presSheet')?.classList.add('hidden');$('presBackdrop')?.classList.add('hidden');document.body.style.overflow='';}
+function cerrarHoja(){const menu=hoja?.tipo==='ajustes';hoja=null;if(menu)document.querySelector('[data-ajustes]')?.focus();$('presSheet')?.classList.add('hidden');$('presBackdrop')?.classList.add('hidden');document.body.style.overflow='';}
 function abrirHoja(tipo,datos={}){
   asegurarHoja();
   hoja={tipo,llave:llave(),enviando:false,error:'',...datos};
   pintarHoja();
   $('presSheet').classList.remove('hidden');$('presBackdrop').classList.remove('hidden');document.body.style.overflow='hidden';
-  setTimeout(()=>$('presSheet').querySelector('select,input,textarea')?.focus(),60);
+  setTimeout(()=>$('presSheet').querySelector('select,input,textarea,.tan-accion')?.focus(),60);
 }
 function pintarHoja(){
   const b=$('presBody');if(!b||!hoja)return;
@@ -739,6 +749,8 @@ function pintarHoja(){
       <p class="pres-nota">Cuenta desde la próxima mensualidad. Lo que ya se cargó no cambia: para eso usa <b>Cambiar lo que debe</b>. Queda como su cuota personal, ya no la de su categoría.</p>
       <label>¿Por qué paga esto?<textarea id="presMotivo" rows="2" maxlength="300" placeholder="Ej. Hermanos: 10% de descuento acordado con Presidencia">${esc(hoja.motivo||'')}</textarea></label>
       ${err}${boton('Guardar mensualidad')}</form>`;
+  }else if(hoja.tipo==='ajustes'){
+    html=cab('Ajustar cuenta',`${nombre} · ¿qué necesitas hacer?`)+`<div class="tan-ajustes">${opcionesDeAjuste(ultimo).map(accion).join('')}</div>`;
   }else if(hoja.tipo==='favor'){
     const favor=Number(ultimo?.summary?.credit_available||0);
     html=cab('Aplicar saldo a favor',nombre)+`<form id="presForm" class="pres-form">
@@ -847,6 +859,14 @@ function avisar(t){
   if(!el){document.body.insertAdjacentHTML('beforeend','<div id="presToast" class="pres-toast" role="status"></div>');el=$('presToast');}
   el.textContent=t;el.classList.add('visible');clearTimeout(avisar.t);avisar.t=setTimeout(()=>el.classList.remove('visible'),3800);
 }
+document.addEventListener('click',e=>{
+  if(e.target.closest?.('[data-ajustes]')&&ultimo)abrirHoja('ajustes');
+});
+// El acuerdo abre su propia hoja: antes se cierra ésta (en captura, para que
+// cerrar no le quite a la otra el bloqueo de la página).
+document.addEventListener('click',e=>{
+  if(hoja?.tipo==='ajustes'&&e.target.closest?.('#presSheet [data-acuerdo]'))cerrarHoja();
+},true);
 document.addEventListener('click',e=>{
   const b=e.target.closest?.('[data-pres]');if(!b||!ultimo?.canAdjust)return;
   const t=b.dataset.pres;

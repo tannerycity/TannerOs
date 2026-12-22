@@ -936,6 +936,26 @@ a.fam-btn{display:flex;align-items:center;justify-content:center;text-decoration
 .fam-beca-avisos small{color:var(--tos-texto-medio)}
 .fam-btn-claro{background:var(--tc-cream);color:var(--tc-night)}
 
+/* Tanner por Tanner (22/12/2026): progreso del trimestre dentro de la beca. */
+.fam-tpt{margin-top:14px;padding-top:14px;border-top:1px solid var(--tos-linea)}
+.fam-tpt-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fam-tpt-head strong{font-size:14.5px;color:var(--tc-night)}
+.fam-tpt-tag{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:999px}
+.fam-tpt-tag[data-tag="ob"]{background:var(--tc-cream);color:var(--tc-gold-ink)}
+.fam-tpt-tag[data-tag="vo"]{background:var(--tos-fondo-frio);color:var(--tos-texto-medio)}
+.fam-tpt-texto{margin:6px 0 10px;font-size:12.5px;color:var(--tos-texto-medio);line-height:1.5}
+.fam-tpt-barras{display:grid;gap:10px}
+.fam-tpt-barra-head{display:flex;justify-content:space-between;font-size:12.5px;color:var(--tc-night);margin-bottom:4px}
+.fam-tpt-barra-head b{font-variant-numeric:tabular-nums}
+.fam-tpt-progreso{height:8px;border-radius:999px;background:var(--tos-fondo-frio);overflow:hidden}
+.fam-tpt-progreso i{display:block;height:100%;border-radius:999px;background:var(--tc-gold)}
+.fam-tpt-botones{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.fam-tpt-botones .fam-btn{min-height:40px;padding:0 14px;font-size:13px;flex:0 0 auto}
+.fam-tpt-form{display:grid;gap:8px;margin-top:10px}
+.fam-tpt-form input,.fam-tpt-form textarea{border:1px solid var(--fam-line);border-radius:12px;padding:11px 12px;font:inherit;font-size:14.5px;color:var(--fam-ink);background:#fff}
+.fam-tpt-form textarea{resize:vertical}
+.fam-tpt-form .fam-btn{width:100%}
+
 /* Leer con el niño (08/12/2026): la versión corta, grande y para voz alta. */
 .fam-mision-nino{margin:0;padding:14px 16px;border-radius:16px;background:var(--tc-paper);color:var(--tc-night);
   font-size:16px;line-height:1.55;font-weight:600;border-left:5px solid var(--tc-gold)}

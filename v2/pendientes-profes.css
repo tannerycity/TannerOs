@@ -98,3 +98,10 @@ body.pp-abierta{overflow:hidden}
 .pp-quien-vacio{margin:0 0 10px;font-size:13px;color:var(--tos-texto-suave)}
 .pp-was{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .pp-wa{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:999px;background:rgba(11,61,92,.08);color:var(--tos-boton);font-weight:700;font-size:14px;text-decoration:none}
+
+/* El foquito (h144, 22/12/2026): señales para platicar, no para regañar. */
+.pp-foco{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--tos-aviso-suave);color:var(--tos-aviso);font-size:13.5px}
+.pp-foco b{display:flex;align-items:center;gap:6px;font-weight:800}
+.pp-foco svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pp-foco ul{margin:4px 0 0;padding-left:22px}
+.pp-chips span.foco{background:var(--tos-oro);color:var(--tos-boton)}

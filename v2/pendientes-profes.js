@@ -40,6 +40,7 @@ function deEquipo(e) {
   const kinds = ['lista', 'funciono', 'valoraciones'];
   return {
     equipo: true, categoryId: e.categoryId, name: e.name, staff, sesiones,
+    senales: Array.isArray(e.senales) ? e.senales : [],
     userId: staff.length ? `equipo:${e.categoryId}` : null,
     categories: staff.map(x => x.name),
     listas: Number(e.listas || 0), funciono: Number(e.funciono || 0),
@@ -120,6 +121,19 @@ function quienPaso(p) {
     return `<li class="${x.lista ? 'ok' : 'mal'}"><i aria-hidden="true">${x.lista ? PALOMITA : ''}</i><span>${esc(dia(x.date))}</span><b>${x.lista ? `La pasó ${esc(x.by || 'alguien del club')}` : 'Sin pasar'}</b>${fun}</li>`;
   }).join('')}</ol>`;
 }
+/* El foquito (h144, 22/12/2026): "si lo están haciendo a lo güey, o sí le
+   pensaron". No regaña: dice qué se vio para platicarlo en la junta. */
+const SENAL = {
+  tarde: x => `${pl(x.n, 'lista pasada', 'listas pasadas')} más de un día después`,
+  lote: x => `${x.n} listas de días distintos pasadas de un jalón`,
+  siempre_si: x => `Siempre «¡Lo logramos!» (${x.n} de ${x.n})`
+};
+const SVG_FOCO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/></svg>';
+function foquito(p) {
+  const l = (p.senales || []).filter(x => SENAL[x.code]);
+  if (!l.length) return '';
+  return `<div class="pp-foco"><b>${SVG_FOCO}Para platicar</b><ul>${l.map(x => `<li>${esc(SENAL[x.code](x))}${x.by ? ` · ${esc(primerNombre(x.by))}` : ''}</li>`).join('')}</ul></div>`;
+}
 function tarjetaEquipo(p, i) {
   const f = faltantes(p);
   const yaTodo = f.length && f.every(k => p.recordado?.[k]);
@@ -135,6 +149,7 @@ function tarjetaEquipo(p, i) {
   return `<article class="pp-profe pp-equipo${f.length ? '' : ' al-dia'}" data-i="${i}">
     <header><span class="pp-avatar" aria-hidden="true">${esc(siglas(p.name))}</span><div><strong>${esc(p.name)}</strong><small>${esc(quien)}</small></div>${p.racha >= 2 ? `<em class="pp-racha">${SVG_RACHA}${p.racha} sem</em>` : ''}</header>
     ${quienPaso(p)}
+    ${foquito(p)}
     ${semaforo(p)}
     <footer>${accion}<small class="pp-nota" data-nota="${i}">${yaTodo ? 'Ya les llegó el aviso a su campana hoy.' : (f.length && p.staff.length ? `Le llega a la campana de ${esc(quien)}.` : '')}</small></footer>
   </article>`;
@@ -268,6 +283,8 @@ export function tarjetaProfes(data) {
   const chips = [];
   if (suma('listas')) chips.push(`<span class="rojo">${pl(suma('listas'), 'lista sin pasar', 'listas sin pasar')}</span>`);
   if (suma('funciono')) chips.push(`<span>${suma('funciono')} sin «¿les funcionó?»</span>`);
+  const focos = todos.reduce((t, p) => t + (p.senales || []).length, 0);
+  if (focos) chips.push(`<span class="foco">${pl(focos, 'cosa', 'cosas')} para platicar</span>`);
   if (todos.some(p => faltantes(p).includes('valoraciones'))) chips.push(`<span>${pl(suma('valoraciones'), 'valoración', 'valoraciones')} · cierre ${esc(data.valoraciones?.fin || '')}</span>`);
   const caras = todos.slice(0, 8).map(p => {
     const ini = p.equipo ? siglas(p.name) : String(p.name || '?').split(/\s+/).slice(0, 2).map(x => x[0] || '').join('').toUpperCase();

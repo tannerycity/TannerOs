@@ -504,6 +504,7 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   const eq = { today: '2026-12-18', semana: null, hoy: [], profes: [],
     equipos: [
       { categoryId: 'c-t12', name: 'T12', listas: 1, funciono: 0, valoraciones: 10, tanners: 10, racha: 0,
+        senales: [{ code: 'lote', n: 3, by: 'Checo Martínez' }, { code: 'siempre_si', n: 5, by: 'Luis Felipe Becerra' }],
         staff: [{ userId: 'u-checo', name: 'Checo Martínez', phone: '4775550001', recordado: {} }, { userId: 'u-luis', name: 'Luis Felipe Becerra', phone: '4775550002', recordado: {} }],
         sesiones: [{ date: '2026-12-15', lista: true, by: 'Luis Felipe Becerra', reto: true, closure: 'si', closureBy: 'Luis Felipe Becerra' },
                    { date: '2026-12-16', lista: true, by: 'Brandon Ruiz', reto: false, closure: null },
@@ -523,6 +524,8 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   const t12 = ((await p.textContent('.pp-equipo[data-i="0"]').catch(() => '')) || '').replace(/\s+/g, ' ');
   revisa('[equipo] la hoja dice quién pasó cada lista, aunque sea el auxiliar o Brandon', /T12/.test(t12) && /Checo y Luis/.test(t12) && /mar 15\s*La pasó Luis Felipe Becerra/.test(t12) && /mié 16\s*La pasó Brandon Ruiz/.test(t12) && /jue 17\s*Sin pasar/.test(t12), t12);
   revisa('[equipo] y quién contestó "¿les funcionó?"', /¿Les funcionó\? ¡Lo logramos! · Luis/.test(t12), t12);
+  revisa('[foquito] dice qué se vio para platicarlo, con quién', /Para platicar/.test(t12) && /3 listas de días distintos pasadas de un jalón · Checo/.test(t12) && /Siempre «¡Lo logramos!» \(5 de 5\) · Luis/.test(t12), t12);
+  revisa('[foquito] arriba lo cuenta y la categoría sin señales no lo trae', /2 cosas para platicar/.test(hero) && !(await p.$('.pp-equipo[data-i="1"] .pp-foco')), hero);
   revisa('[equipo] la lista no se cuenta dos veces (una fila por entrenamiento, sin "Lista" repetida)', await p.$$eval('.pp-equipo[data-i="0"] .pp-quien li', x => x.length) === 3 && !/Lista \d sin pasar/.test(t12));
   revisa('[equipo] un botón para el equipo y un WhatsApp para cada profe', /Recordar al equipo/.test(t12) && /WhatsApp a Checo/.test(t12) && /WhatsApp a Luis/.test(t12));
   const wa = await p.getAttribute('.pp-equipo[data-i="0"] .pp-wa', 'href');

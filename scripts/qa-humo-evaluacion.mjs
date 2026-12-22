@@ -66,7 +66,7 @@ await pagina.route('**/v2/supabase-client.js', route => route.fulfill({
     ];
     // T10 tiene responsable y uno al día. T8 no tiene responsable y nadie
     // evaluado: es el renglón que el club necesita ver.
-    const COBERTURA = { months:3, cutoff:'2026-05-23', categories:[
+    const COBERTURA = { months:3, cutoff:'2027-01-04', window:{ nombre:'Evaluación inicial', season:'Clausura 2027', momento:'inicial', desde:'2027-01-25', hasta:'2027-02-07', cuentaDesde:'2027-01-04', abierta:true, atrasada:false }, categories:[
       { categoryId:'c10', categoryName:'T10', sortKey:'00030', responsables:['Maximiliano Ponce'],
         players:3, upToDate:1, overdue:2, neverEvaluated:2, lastEvaluation:'2026-09-21',
         pending:[{playerId:'p1',name:'Dario Montalvo',lastEvaluatedOn:null,daysSince:null},
@@ -160,8 +160,8 @@ revisa('T8 dice que no tiene responsable, no una raya',
   /T80 de 1sin responsable/.test(cuerpo), cuerpo.slice(0, 260));
 revisa('avisa cuántas categorías están sin responsable',
   /1 categoría sin responsable/.test(cuerpo), cuerpo.slice(0, 400));
-revisa('explica qué significa "al día", con la fecha de corte',
-  /últimos 3 meses/.test(cuerpo) && /2026-05-23/.test(cuerpo), cuerpo.slice(-220));
+revisa('dice qué evaluación de la temporada está abierta, sus fechas y desde cuándo cuenta (h146)',
+  /Evaluación inicial · Clausura 2027/.test(cuerpo) && /del 25 ene al 7 feb/.test(cuerpo) && /desde el 4 ene/.test(cuerpo) && !/últimos 3 meses/.test(cuerpo), cuerpo.slice(-240));
 revisa('el chip de "Por evaluar" suma los de todas las categorías',
   /Por evaluar3/.test(cuerpo), cuerpo.slice(0, 160));
 

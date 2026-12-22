@@ -71,8 +71,8 @@ export async function montaTemporada(v, d) {
     if (!c) return '';
     const ev = c.evaluaciones || {}, hoy = data.today;
     const evTxt = hoy < ev.inicial?.desde ? `Inicial: ${corto(ev.inicial.desde)} – ${corto(ev.inicial.hasta)}`
-      : hoy <= ev.inicial?.hasta ? `Inicial en curso · ${ev.hechas || 0} de ${ev.tanners || 0}`
-      : hoy < ev.final?.desde ? `Final: ${corto(ev.final.desde)} – ${corto(ev.final.hasta)}` : `Final en curso · ${ev.hechas || 0}`;
+      : hoy <= ev.inicial?.hasta ? `Hasta el ${corto(ev.inicial.hasta)}`
+      : hoy < ev.final?.desde ? `Atrasada · la final: ${corto(ev.final.desde)}` : `Hasta el ${corto(ev.final.hasta)}`;
     const t = (eti, val, sub, nivel) => `<div class="tp-kpi ${nivel || ''}"><small>${esc(eti)}</small><b>${val}</b>${sub ? `<em>${esc(sub)}</em>` : ''}</div>`;
     const se = c.semanas || {}, re = c.retos || {}, ss = c.sesiones || {};
     return `<section class="tp-control" aria-label="Centro de Control Deportivo">
@@ -81,7 +81,8 @@ export async function montaTemporada(v, d) {
         ${t('Semanas con Reto', `${se.hechas || 0}/${se.total || 0}`, se.total ? `${pct(se.hechas, se.total)}% de la temporada` : 'Sin horarios todavía', se.total && se.hechas >= se.total ? 'ok' : '')}
         ${t('Retos entrenados', `${re.vistos || 0}/${re.total || 9}`, `Mundos Baby ${re.mundosVistos || 0}/${re.mundosTotal || 4}`, re.vistos >= (re.total || 9) ? 'ok' : '')}
         ${t('Sesiones con lista', ss.total ? `${ss.conLista}/${ss.total}` : '—', ss.total ? `${pct(ss.conLista, ss.total)}% con asistencia` : 'Aún no hay entrenamientos', ss.total && ss.conLista < ss.total ? 'ojo' : ss.total ? 'ok' : '')}
-        ${t('Evaluaciones', ev.hechas ? String(ev.hechas) : '—', evTxt)}
+        ${(() => { const fin = hoy >= ev.final?.desde, n = Number(fin ? ev.hechasFinal : ev.hechas) || 0, tot = Number(ev.tanners) || 0;
+          return t(fin ? 'Evaluación final' : 'Evaluación inicial', n || hoy >= ev.inicial?.desde ? `${n}/${tot}` : '—', evTxt, tot && n >= tot ? 'ok' : hoy > ev.inicial?.hasta && !fin && n < tot ? 'ojo' : ''); })()}
       </div></section>`;
   }
 

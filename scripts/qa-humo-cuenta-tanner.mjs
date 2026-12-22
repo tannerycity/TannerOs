@@ -225,6 +225,16 @@ async function ajustar() {
   revisa('[ajustar] Escape cierra y el foco regresa al botón', await p.isHidden('#presSheet') && await p.evaluate(() => document.activeElement.matches('[data-ajustes]')));
   await p.click('[data-ajustes]'); await p.click('.tan-ajustes [data-pres="ajustar"]');
   revisa('[ajustar] "Cambiar un cargo" abre su formulario en la misma hoja', await p.isVisible('#presSheet #presCargo'));
+  // Lo que cachó GitHub (22/12/2026): el enfoque automático llegaba tarde y se
+  // llevaba el cursor a otro campo mientras ya se escribía.
+  const cursor = (abrir, campo) => p.evaluate(async ([abrir, campo]) => {
+    abrir.forEach(s => document.querySelector(s).click()); document.querySelector(campo).focus();
+    await new Promise(r => setTimeout(r, 200)); return document.activeElement === document.querySelector(campo);
+  }, [abrir, campo]);
+  await p.keyboard.press('Escape');
+  revisa('[cursor] al abrir no le quita el campo a quien ya escribe', await cursor(['[data-ajustes]', '.tan-ajustes [data-pres="cargo"]'], '#presMotivo'));
+  await p.keyboard.press('Escape');
+  revisa('[cursor] tampoco en el acuerdo de pago', await cursor(['[data-ajustes]', '.tan-ajustes [data-acuerdo]'], '#cbBody [data-campo="nota"]'));
   await p.keyboard.press('Escape'); await p.click('[data-ajustes]'); await p.click('.tan-ajustes [data-acuerdo]');
   await p.waitForSelector('#cbSheet:not(.hidden)', { timeout:4000 });
   revisa('[ajustar] "Pagar en partes" abre el acuerdo, una sola hoja y la página sigue fija', await p.isHidden('#presSheet') && await p.evaluate(() => document.body.style.overflow) === 'hidden');

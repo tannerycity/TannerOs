@@ -657,7 +657,9 @@ function abrirHoja(tipo,datos={}){
   hoja={tipo,llave:llave(),enviando:false,error:'',regreso:hoja?.regreso,...datos};
   pintarHoja();
   $('presSheet').classList.remove('hidden');$('presBackdrop').classList.remove('hidden');document.body.style.overflow='hidden';
-  setTimeout(()=>($('presSheet').querySelector('select,input,textarea,.tan-accion')||$('presSheet').querySelector('.pres-close'))?.focus(),60);
+  // Si ya está escribiendo en la hoja, no se le quita el cursor: en un equipo
+  // lento lo tecleado caía en otro campo.
+  setTimeout(()=>{const s=$('presSheet');if(!s.contains(document.activeElement))(s.querySelector('select,input,textarea,.tan-accion')||s.querySelector('.pres-close'))?.focus();},60);
 }
 function pintarHoja(){
   const b=$('presBody');if(!b||!hoja)return;

@@ -150,7 +150,8 @@ export function montaCobranza(api) {
     document.getElementById('cbSheet').classList.remove('hidden');
     document.getElementById('cbBackdrop').classList.remove('hidden');
     document.body.style.overflow = 'hidden';
-    setTimeout(() => document.querySelector('#cbBody input, #cbBody .cb-mensaje')?.focus(), 60);
+    // Si ya está escribiendo en la hoja, no se le quita el cursor.
+    setTimeout(() => { if (!document.activeElement?.closest('#cbSheet')) document.querySelector('#cbBody input, #cbBody .cb-mensaje')?.focus(); }, 60);
   }
   function cierra() {
     h = null;

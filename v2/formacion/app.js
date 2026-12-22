@@ -16,6 +16,7 @@ import { montaConvivencia, montaBono } from '/v2/convivencia/convivencia.js?v=20
 import { recomienda, recomiendaConPorque, verMas, semanaEnDias, bloquesDeSesion, faltaParaLista, resumenSemana, pasosDeSemana, colorDeMundo, estiloMundo, NIVEL_NUM, filtraAlbum, planDelMes, propuestaDeCategoria, armaSemana, cuentaRegresiva, cicloDe, revisaReto, sugiereReto, CICLO } from '/v2/formacion/motor.js?v=20261209d';
 
 import { guiaDeReto, ejerciciosDelBanco, ICONOS_RETO, LEMA_RETOS, conductaDe } from '/v2/formacion/guia-retos.js?v=20261209a';
+import { montaTemporada } from '/v2/formacion/temporada.js?v=20261222a';
 
 const boot = await bootstrapProtectedShell({ active: 'formacion', title: 'Formación' });
 if (!boot) throw new Error('No access');
@@ -26,14 +27,14 @@ const esPresidencia = ctx.role === 'Presidencia' || !!ctx.is_owner;
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const URLQ = new URLSearchParams(location.search);
-const TAB_URL = ['convivencia', 'banco', ...(esPresidencia ? ['bono'] : [])].includes(URLQ.get('tab')) ? URLQ.get('tab') : null;
+const TAB_URL = ['convivencia', 'banco', 'temporada', ...(esPresidencia ? ['bono'] : [])].includes(URLQ.get('tab')) ? URLQ.get('tab') : null;
 let catalogo = { concepts: [], tasks: [] }, semana = null, tab = TAB_URL || (esDireccion ? 'semana' : 'sesiones'), tz = 'America/Mexico_City';
 let dataDir = null, dataMia = null, dataHoy = null, borrador = {};
 // h117: el Plan del mes vive en Planear (Semana | Mes) y el Formador cambia jugadas antes de confirmar.
 let modoMes = false, mes = null, elecciones = {};
 /* h118 · Ciclo de 12 semanas: historia de Retos por categoría (v2_reto_cycle).
    Sin ella (servidor viejo), todo funciona como antes y el servidor decide. */
-let ciclo = {};
+let ciclo = {}, temporadaCiclo = null;
 const codesDe = c => catalogo.concepts.filter(x => x.kind === (c.usesChallenges ? 'reto' : 'mundo_baby')).map(x => x.code);
 const semanasCiclo = (c, extra = []) => { const m = new Map((ciclo[c.categoryId]?.weeks || []).map(w => [w.weekStart, w])); extra.forEach(w => m.set(w.weekStart, w)); return [...m.values()]; };
 const motivoReto = (c, weekStart, code, extra) => ciclo[c.categoryId] ? revisaReto(codesDe(c), semanasCiclo(c, extra), weekStart, code) : '';
@@ -93,6 +94,9 @@ const errorDe = e => String(e?.message || e || 'Algo falló').replace(/^.*?:\s*/
    "Menos botones es mejor": tres lugares y nada más. Planear (o Mi semana),
    Jugadas y Más. Convivencia, Bono, Parches y la Práctica viven en Más. */
 const EN_MAS = ['mas', 'convivencia', 'bono'];
+/* Temporada (h145): Dirección la ve en Planear (Semana · Mes · Temporada);
+   los Formadores, desde Más. */
+const tabActiva = k => tab === k || (k === 'mas' && (EN_MAS.includes(tab) || (tab === 'temporada' && !esDireccion))) || (k === 'semana' && tab === 'temporada' && esDireccion);
 const TAB_ICO = {
   semana: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
   sesiones: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z"/><path d="m8 12.5 2.7 2.7L16 9.8"/></svg>',
@@ -103,10 +107,10 @@ function pintaTabs() {
   const tabs = esDireccion
     ? [['semana', 'Planear'], ['sesiones', 'Sesiones'], ['banco', 'Jugadas'], ['mas', 'Más']]
     : [['sesiones', 'Mi semana'], ['banco', 'Jugadas'], ['mas', 'Más']];
-  const activa = k => tab === k || (k === 'mas' && EN_MAS.includes(tab));
+  const activa = tabActiva;
   // Barra de pestañas estilo iPhone: ícono arriba, palabra corta abajo.
   $('fmTabs').innerHTML = tabs.map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${activa(k)}"${activa(k) ? ' class="activa"' : ''}>${TAB_ICO[k] || ''}<span>${l}</span></button>`).join('');
-  document.querySelector('.fm-semana-nav').classList.toggle('hidden', ['banco', ...EN_MAS].includes(tab) || (tab === 'semana' && modoMes));
+  document.querySelector('.fm-semana-nav').classList.toggle('hidden', ['banco', 'temporada', ...EN_MAS].includes(tab) || (tab === 'semana' && modoMes));
 }
 $('fmTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab; pinta(); });
 // Otra semana: lo que no se publicó de ésta no viaja a la otra.
@@ -189,7 +193,7 @@ function pintaSemana() {
       ${w?.primary ? `<span class="fm-cat3-reto">${iconoMundo(w.primary)}<span><small>${baby ? 'MUNDO' : 'RETO'}</small><strong>${esc(nombreDe(w.primary, baby))}${w.secondary ? `<i> + ${esc(nombreReto(w.secondary))}</i>` : ''}</strong>
           <em>${String(w.behavior || '').trim() ? `Queremos ver: ${esc(w.behavior)}` : 'Toca para decir qué quieres ver'}</em></span><span class="fm-cat3-ir">${ICO.flecha}</span></span>`
         : `<span class="fm-cat3-vacia">+ Elegir ${baby ? 'mundo' : 'Reto'}</span>`}
-      <small class="fm-cat3-pie">${textoCiclo(c, d.weekStart) ? `<b class="fm-ciclo">${esc(textoCiclo(c, d.weekStart))}</b> · ` : ''}${borrador[c.categoryId]?.repite ? 'Se repite: la semana pasada salió «Todavía no» · ' : ''}${esc(plan)}${c.week?.lastBy ? ` · Último cambio: ${esc(c.week.lastBy)}, ${esc(haceCuanto(c.week.updatedAt))}` : ''}</small>
+      <small class="fm-cat3-pie">${textoCiclo(c, d.weekStart) ? `<b class="fm-ciclo">${esc(textoCiclo(c, d.weekStart))}</b> · ` : ''}${borrador[c.categoryId]?.repite ? 'Se repite: la semana pasada salió «Todavía no» · ' : ''}${borrador[c.categoryId]?.base && temporadaCiclo ? `De la base de ${esc(temporadaCiclo.name)} · ` : ''}${esc(plan)}${c.week?.lastBy ? ` · Último cambio: ${esc(c.week.lastBy)}, ${esc(haceCuanto(c.week.updatedAt))}` : ''}</small>
     </button>`;
   }).join('');
   const segs = cats.filter(c => !quitada(c)).map(c => estadoCat(c)[2]);
@@ -206,7 +210,8 @@ function pintaSemana() {
     </section>
     ${cats.length ? `<div class="fm-cats3">${tarjetas}</div>` : '<p class="fm-vacio">Ninguna categoría tiene horario esa semana.</p>'}`;
 }
-const segPlan = () => `<div class="fm-seg fm-seg-plan" role="group" aria-label="Planear"><button type="button" data-modo-plan="semana" class="${modoMes ? '' : 'activa'}" aria-pressed="${!modoMes}">Semana</button><button type="button" data-modo-plan="mes" class="${modoMes ? 'activa' : ''}" aria-pressed="${modoMes}">Mes</button></div>`;
+const segPlan = () => { const m = tab === 'temporada' ? 'temporada' : modoMes ? 'mes' : 'semana';
+  return `<div class="fm-seg fm-seg-plan" role="group" aria-label="Planear">${[['semana', 'Semana'], ['mes', 'Mes'], ['temporada', 'Temporada']].map(([k, l]) => `<button type="button" data-modo-plan="${k}" class="${m === k ? 'activa' : ''}" aria-pressed="${m === k}">${l}</button>`).join('')}</div>`; };
 
 /* Plan del mes (h90 → h117): ya no es una hoja aparte. Mismo lugar, otra
    vista: 4 semanas por categoría, lo vacío propuesto con el Reto que sigue. */
@@ -497,6 +502,7 @@ window.addEventListener('tos:seccion', () => { if (tab === 'mas') pinta(); });
 function pintaMas() {
   const t = (attrs, ico, titulo, sub) => `<button type="button" class="fm-tile" ${attrs}><span class="fm-tile-ico">${ico}</span><span><b>${titulo}</b><small>${sub}</small></span>${ICO.flecha}</button>`;
   return `<section class="fm-mas-grid">
+    ${t('data-tab="temporada"', ICO.copa, 'Temporada', 'Apertura y Clausura: el plan del semestre')}
     ${t('data-tab="convivencia"', ICO.escudo, 'Convivencia', 'Código, reportes y casos')}
     ${esPresidencia ? t('data-tab="bono"', ICO.estrella, 'Bono TannerOS', 'Quién planeó a tiempo este mes') : ''}
     ${esDireccion ? t('data-parches', ICO.parche, 'Registrar parches', 'Campeón o Iniciación, por categoría') : ''}
@@ -947,7 +953,7 @@ function asistente(pasos, final) {
     if (k >= n) { final(() => { k = n - 1; muestra(); }); return; }
     const p = pasos[k]();
     abreHoja('Modo guiado', `<div class="fm-guia-top"><span>PASO ${k + 1} DE ${n}</span>${barraXP(pasos.map((_, j) => j < k ? 'ok' : j === k ? 'lista' : 'gris'))}</div>
-      <p class="fm-guia-eti">${esc(p.eti)}</p><h3 class="fm-guia-preg">${esc(p.pregunta)}</h3>
+      ${p.cat ? `<div class="fm-guia-cab"><span class="fm-guia-sigla">${esc(p.sigla || p.cat)}</span><span><b>${esc(p.cat)}</b><small>${esc(p.sub || '')}</small></span></div>` : `<p class="fm-guia-eti">${esc(p.eti)}</p>`}<h3 class="fm-guia-preg">${esc(p.pregunta)}</h3>
       <div class="fm-guia-ops">${p.opciones.map((o, j) => `<button type="button" class="fm-guia-op${o.actual ? ' activa' : ''}" data-op="${j}"${o.estilo ? ` style="${o.estilo}"` : ''}>${o.ico || ''}<span><b>${esc(o.nombre)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span>${o.reco ? `<i class="fm-guia-reco">★ ${esc(o.reco)}</i>` : ''}</button>`).join('')}</div>`,
       k ? '<button type="button" class="secondary" data-atras>‹ Atrás</button>' : '');
     $('fmHoja').onclick = e => {
@@ -995,6 +1001,7 @@ function guiaFormador() {
   asistente(pasos, atras => finGuia({ titulo: '¡Nivel completado!', sub: `Escogiste ${pasos.length} ${pasos.length === 1 ? 'jugada' : 'jugadas'}. Un toque más y tu semana queda lista.`, boton: 'Confirmar mi semana',
     accion: () => { const b = $('fmConfirmarTodo'); if (b) confirmarSemana(b); }, atras }));
 }
+const siglaCat = n => /baby/i.test(n) ? 'BT' : (String(n).match(/T\s*\d+/i)?.[0] || String(n).slice(0, 2)).replace(/\s/g, '').toUpperCase();
 function guiaDireccion() {
   const cats = dataDir?.categories || [];
   if (!cats.length) { finGuia({ titulo: 'Sin categorías esa semana', sub: 'Ninguna categoría tiene horario esa semana.' }); return; }
@@ -1003,6 +1010,7 @@ function guiaDireccion() {
     const ops = catalogo.concepts.filter(x => x.kind === kind && (x.code === actual || !motivoReto(c, dataDir.weekStart, x.code))).sort((x, y) => (y.code === actual) - (x.code === actual));
     return {
       eti: `${c.category} · ${rangoSemana(dataDir.weekStart)}`,
+      cat: c.category, sigla: siglaCat(c.category), sub: `Semana del ${rangoSemana(dataDir.weekStart)} · Categoría ${cats.indexOf(c) + 1} de ${cats.length}`,
       pregunta: `¿Qué ${baby ? 'mundo' : 'Reto'} entrenamos esta semana?`,
       opciones: ops.map(o => ({ nombre: o.name, sub: `Queremos ver: ${conductaDe(o)}`, estilo: estiloMundo(o.code, baby ? 'baby' : 'tanner'), ico: iconoMundo(o.code), actual: o.code === actual, reco: o.code === actual ? 'Sugerido' : '',
         elige: () => { if (o.code !== actual) borrador[c.categoryId] = { primary: o.code, secondary: '', behavior: conductaDe(o) }; } }))
@@ -1044,11 +1052,17 @@ function pinta({ reportar = false } = {}) {
   v.onclick = null;
   if (tab === 'convivencia') { montaConvivencia(v, { rpc, org, abrirReporte: reportar }); return; }
   if (tab === 'bono') { montaBono(v, { rpc, org }); return; }
+  if (tab === 'temporada') {
+    montaTemporada(v, { rpc, org, esc, concepto, nombreDe, estiloMundo, iconoMundo, abreHoja, cierraHoja, aviso, errorDe, conductaDe,
+      catalogo: () => catalogo, alCambiar: () => { ciclo = {}; borrador = {}; },
+      top: `<div class="fm-game-top"><span>TEMPORADA</span>${esDireccion ? segPlan() : ''}</div>` });
+    return;
+  }
   v.innerHTML = tab === 'semana' ? pintaSemana() : tab === 'banco' ? pintaBanco() : tab === 'mas' ? pintaMas() : pintaSesiones();
 }
 $('fmVista').addEventListener('click', e => {
   const tb = e.target.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; pinta(); return; }
-  const mp = e.target.closest('[data-modo-plan]'); if (mp) { modoMes = mp.dataset.modoPlan === 'mes'; pinta(); return; }
+  const mp = e.target.closest('[data-modo-plan]'); if (mp) { const k = mp.dataset.modoPlan; if (k === 'temporada') tab = 'temporada'; else { tab = 'semana'; modoMes = k === 'mes'; } pinta(); return; }
   const pt = e.target.closest('#fmPublicarTodo'); if (pt) { publica(pt); return; }
   const pm = e.target.closest('#fmPublicarMes'); if (pm) { publicaMes(pm); return; }
   const ct = e.target.closest('#fmConfirmarTodo'); if (ct) { confirmarSemana(ct); return; }
@@ -1091,6 +1105,15 @@ function proponeSemana(previa) {
     const antes = (previa?.categories || []).find(x => x.categoryId === c.categoryId)?.week?.primary || null;
     let p = propuestaDeCategoria({ codes, previo: antes, conducta: code => conductaDe(concepto(kind, code)) });
     const cy = ciclo[c.categoryId];
+    const tb = temporadaCiclo?.base?.[kind];
+    if (cy && tb) {
+      // h145: dentro de la temporada, la sugerencia es la base (el lugar que le toca en el semestre).
+      const pos = cicloDe(semanasCiclo(c), dataDir.weekStart).pos, b = tb[pos];
+      if (b && codes.includes(b) && !revisaReto(codes, semanasCiclo(c), dataDir.weekStart, b)) {
+        borrador[c.categoryId] = { primary: b, secondary: '', behavior: conductaDe(concepto(kind, b)), propuesta: true, base: true };
+        continue;
+      }
+    }
     if (cy) {
       const prim = sugiereReto(codes, semanasCiclo(c), dataDir.weekStart, { repetir: cy.repetir });
       const ult = cicloDe(semanasCiclo(c), dataDir.weekStart);
@@ -1111,6 +1134,7 @@ async function carga() {
     // El ciclo de 12 semanas, para la semana que Dirección está viendo.
     const cy = dir ? await rpc('v2_reto_cycle', { organization_id: org, week_start: dir.weekStart }).catch(() => null) : null;
     ciclo = Object.fromEntries((cy?.categories || []).map(x => [x.categoryId, x]));
+    temporadaCiclo = cy?.season || null;
     dataMia = mia; dataDir = dir; dataHoy = hoy; tz = mia?.settings?.tz || tz; semana = mia?.weekStart || semana;
     if (dir && (dir.categories || []).some(c => !c.week)) {
       const previa = await rpc('v2_direction_week', { organization_id: org, week_start: masDias(dir.weekStart, -7) }).catch(() => null);

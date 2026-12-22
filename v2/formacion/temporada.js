@@ -1,0 +1,235 @@
+/* TEMPORADA (h145, 22/12/2026) · Apertura y Clausura.
+ *
+ * Presidencia: "vamos a planificar temporadas, apertura y clausura... que
+ * todos lo puedan ver... publicar el año entero... esta base es la que yo
+ * sugiero, pero tú eres libre de escoger... ¿por qué cambias?".
+ *
+ *   · Centro de Control: semanas con Reto, Retos vistos, sesiones con lista
+ *     y evaluaciones de la temporada (datos reales, no ilustrativos).
+ *   · El tablero: cada categoría, sus 26 semanas con el color de su Reto.
+ *     Vuelta 1 "Enamorar" · Vuelta 2 "Competir" · Copa / Festival Baby.
+ *   · Dirección: "Publicar la base" (un toque, todo el semestre), cambiar el
+ *     Reto de una semana con motivo, pausar una semana (lo que sigue se
+ *     recorre) y las fechas de la temporada.
+ *   · Formadores y todo el staff de Formación: lo ven igual, sin editar.
+ */
+const COPA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v4a4 4 0 0 1-8 0V4ZM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 12v4M9 20h6M10 16h4v4h-4z"/></svg>';
+const FIESTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8-4.3-4.1 5.9-.9L12 3Z"/></svg>';
+const MOTIVOS = ['Nos metieron muchos goles', 'Ya lo dominan', 'No les salió la semana pasada', 'Viene un partido difícil'];
+const VUELTAS = [{ n: 'Vuelta 1', lema: 'Enamorar', lemaBaby: 'Descubrir' }, { n: 'Vuelta 2', lema: 'Competir', lemaBaby: 'Jugar con otros' }];
+
+const ymd = d => d.toISOString().slice(0, 10);
+const masDias = (s, n) => ymd(new Date(Date.parse(s + 'T12:00:00Z') + n * 864e5));
+const lunes = s => { const d = new Date(s + 'T12:00:00Z'); return ymd(new Date(d - ((d.getUTCDay() + 6) % 7) * 864e5)); };
+const corto = (s, op = { day: 'numeric', month: 'short' }) => new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', ...op }).format(new Date(s + 'T12:00:00Z')).replace('.', '');
+const pct = (a, b) => b ? Math.round(a * 100 / b) : 0;
+
+// Las semanas de la temporada con su lugar: entreno (con su número de base), pausa o cierre.
+export function semanasDeTemporada(season) {
+  if (!season) return [];
+  const pausas = new Set(season.pausas || []), fin = masDias(season.endsOn, -13);
+  const out = [];
+  for (let w = season.startsOn, k = 0; w <= season.endsOn; w = masDias(w, 7)) {
+    const tipo = w >= fin ? 'cierre' : pausas.has(w) ? 'pausa' : 'entreno';
+    out.push({ weekStart: w, tipo, k: tipo === 'entreno' ? k++ : null });
+  }
+  return out;
+}
+
+// La fila de una categoría: lo publicado y, donde no hay nada, lo que la base propone.
+export function filaDeCategoria(cat, season) {
+  const kind = cat.usesChallenges ? 'reto' : 'mundo_baby';
+  const base = season?.base?.[kind] || [];
+  const por = new Map((cat.weeks || []).map(w => [w.weekStart, w]));
+  let slot = 0;
+  return semanasDeTemporada(season).map(s => {
+    const w = por.get(s.weekStart);
+    if (s.tipo !== 'entreno') return { ...s, estado: s.tipo };
+    if (w?.removed) return { ...s, estado: 'quitada', reason: w.removedReason, base: w.base };
+    if (w?.primary) { slot++; return { ...s, estado: w.status === 'published' ? 'publicada' : 'borrador', primary: w.primary, base: w.base,
+      cambio: !!w.base && w.base !== w.primary, reason: w.reason }; }
+    const b = base[slot++] || null;
+    return { ...s, estado: b ? 'base' : 'vacia', primary: b, base: b };
+  });
+}
+
+export function vueltaDe(k) { return k == null ? null : k < 12 ? 0 : k < 24 ? 1 : null; }
+
+export async function montaTemporada(v, d) {
+  const { rpc, org, esc, top = '', concepto, nombreDe, estiloMundo, iconoMundo, abreHoja, cierraHoja, aviso, errorDe, conductaDe, alCambiar } = d;
+  let data = null, seasonId = null, ocupado = false;
+
+  const carga = async id => {
+    v.innerHTML = `<section class="fm-game">${top}<h1>Cargando la temporada…</h1></section>`;
+    try { data = await rpc('v2_season_board', { organization_id: org, season_id: id || null }); seasonId = data?.season?.id || null; }
+    catch (e) { data = { error: errorDe(e) }; }
+    pinta();
+  };
+
+  function control(c, s) {
+    if (!c) return '';
+    const ev = c.evaluaciones || {}, hoy = data.today;
+    const evTxt = hoy < ev.inicial?.desde ? `Inicial: ${corto(ev.inicial.desde)} – ${corto(ev.inicial.hasta)}`
+      : hoy <= ev.inicial?.hasta ? `Inicial en curso · ${ev.hechas || 0} de ${ev.tanners || 0}`
+      : hoy < ev.final?.desde ? `Final: ${corto(ev.final.desde)} – ${corto(ev.final.hasta)}` : `Final en curso · ${ev.hechas || 0}`;
+    const t = (eti, val, sub, nivel) => `<div class="tp-kpi ${nivel || ''}"><small>${esc(eti)}</small><b>${val}</b>${sub ? `<em>${esc(sub)}</em>` : ''}</div>`;
+    const se = c.semanas || {}, re = c.retos || {}, ss = c.sesiones || {};
+    return `<section class="tp-control" aria-label="Centro de Control Deportivo">
+      <h2>Centro de Control</h2>
+      <div class="tp-kpis">
+        ${t('Semanas con Reto', `${se.hechas || 0}/${se.total || 0}`, se.total ? `${pct(se.hechas, se.total)}% de la temporada` : 'Sin horarios todavía', se.total && se.hechas >= se.total ? 'ok' : '')}
+        ${t('Retos entrenados', `${re.vistos || 0}/${re.total || 9}`, `Mundos Baby ${re.mundosVistos || 0}/${re.mundosTotal || 4}`, re.vistos >= (re.total || 9) ? 'ok' : '')}
+        ${t('Sesiones con lista', ss.total ? `${ss.conLista}/${ss.total}` : '—', ss.total ? `${pct(ss.conLista, ss.total)}% con asistencia` : 'Aún no hay entrenamientos', ss.total && ss.conLista < ss.total ? 'ojo' : ss.total ? 'ok' : '')}
+        ${t('Evaluaciones', ev.hechas ? String(ev.hechas) : '—', evTxt)}
+      </div></section>`;
+  }
+
+  function tablero(s) {
+    const semanas = semanasDeTemporada(s), hoy = lunes(data.today);
+    const cab = semanas.map(w => {
+      const v1 = w.k === 0 || w.k === 12, mes = w.weekStart.slice(8) <= '07';
+      return `<span class="tp-h${w.weekStart === hoy ? ' hoy' : ''}" title="${esc(corto(w.weekStart))}">${mes ? esc(corto(w.weekStart, { month: 'short' })) : ''}${v1 ? `<i>${w.k === 0 ? 'V1' : 'V2'}</i>` : ''}${w.tipo === 'cierre' && w.weekStart === semanas.find(x => x.tipo === 'cierre')?.weekStart ? '<i>Copa</i>' : ''}</span>`;
+    }).join('');
+    const filas = (data.categories || []).map(cat => {
+      const baby = !cat.usesChallenges, f = filaDeCategoria(cat, s);
+      const cambios = f.filter(x => x.cambio).length;
+      return `<div class="tp-fila"><div class="tp-cat"><b>${esc(cat.name)}</b><small>${baby ? 'Mundos' : 'Retos'}${cambios ? ` · ${cambios} ${cambios === 1 ? 'cambio' : 'cambios'}` : ''}</small></div>
+        <div class="tp-celdas">${f.map(x => {
+          const lbl = x.estado === 'cierre' ? (baby ? 'Festival Baby' : 'Copa') : x.estado === 'pausa' ? 'Pausa' : x.estado === 'quitada' ? 'Quitada' : x.primary ? nombreDe(x.primary, baby) : 'Vacía';
+          const est = x.primary && !['cierre', 'pausa', 'quitada'].includes(x.estado) ? ` style="${estiloMundo(x.primary, baby ? 'baby' : 'tanner')}"` : '';
+          return `<button type="button" class="tp-c ${x.estado}${x.cambio ? ' cambio' : ''}${x.weekStart === hoy ? ' hoy' : ''}" data-tp-cat="${esc(cat.categoryId)}" data-tp-w="${esc(x.weekStart)}"${est}
+            aria-label="${esc(`${cat.name}, semana del ${corto(x.weekStart)}: ${lbl}${x.estado === 'base' ? ' (base sin publicar)' : ''}${x.cambio ? ', cambió la base' : ''}`)}">${x.estado === 'cierre' ? (baby ? FIESTA : COPA) : x.estado === 'pausa' ? '–' : x.estado === 'quitada' ? '×' : x.primary ? esc(nombreDe(x.primary, baby).slice(0, 3)) : ''}</button>`;
+        }).join('')}</div></div>`;
+    }).join('');
+    return `<section class="tp-tablero"><div class="tp-scroll"><div class="tp-grid" style="--n:${semanas.length}">
+        <div class="tp-fila tp-cabeza"><div class="tp-cat"></div><div class="tp-celdas">${cab}</div></div>${filas}</div></div>
+      <p class="tp-leyenda"><span><i class="tp-c publicada"></i>Publicada</span><span><i class="tp-c base"></i>Base sin publicar</span><span><i class="tp-c publicada cambio"></i>Cambió la base</span><span><i class="tp-c pausa"></i>Pausa</span><span><i class="tp-c cierre">${COPA}</i>Copa</span><span><i class="tp-c cierre">${FIESTA}</i>Festival Baby</span></p>
+    </section>`;
+  }
+
+  function pinta() {
+    if (data?.error) { v.innerHTML = `<section class="fm-game">${top}<h1>No se pudo cargar la temporada</h1><p>${esc(data.error)}</p></section>`; return; }
+    const s = data?.season;
+    if (!s) { v.innerHTML = `<section class="fm-game">${top}<h1>Sin temporada</h1><p>Todavía no hay Apertura ni Clausura dadas de alta.</p></section>`; return; }
+    const semanas = semanasDeTemporada(s), hoy = data.today, lun = lunes(hoy);
+    const actual = semanas.find(w => w.weekStart === lun);
+    const estado = hoy < s.startsOn ? `Arranca el ${corto(s.startsOn, { weekday: 'long', day: 'numeric', month: 'long' })}`
+      : actual?.tipo === 'cierre' ? 'Semanas de Copa y Festival Baby' : actual?.tipo === 'pausa' ? 'Semana de pausa'
+      : actual?.k != null ? `${VUELTAS[vueltaDe(actual.k)]?.n || 'Vuelta'} · semana ${(actual.k % 12) + 1} de 12` : 'Temporada terminada';
+    const c = data.control, faltan = c ? Math.max(0, (c.semanas?.total || 0) - (c.semanas?.hechas || 0)) : 0;
+    const cabe = (s.entreno || 0) >= 24;
+    const copas = (data.copas || []).map(x => `${x.name} · ${corto(x.startsOn)}`).join(' · ');
+    v.innerHTML = `<section class="fm-game tp-hero${faltan ? '' : ' ganada'}">${top}
+        <div class="tp-tempos" role="group" aria-label="Temporada">${(data.seasons || []).map(x => `<button type="button" data-tp-season="${esc(x.id)}" class="${x.id === s.id ? 'activa' : ''}" aria-pressed="${x.id === s.id}">${esc(x.name)}</button>`).join('')}</div>
+        <h1>${esc(s.name)}</h1>
+        <p>${esc(corto(s.startsOn))} – ${esc(corto(s.endsOn, { day: 'numeric', month: 'short', year: 'numeric' }))} · ${esc(estado)}</p>
+        <p class="tp-ruta">Vuelta 1 · Enamorar → Vuelta 2 · Competir → ${copas ? esc(copas) : 'Copa y Festival Baby'}</p>
+        ${!cabe ? `<p class="tp-alerta">Con las pausas quedan ${s.entreno} semanas de entreno y la base pide 24. Recorre el fin de la temporada.</p>` : ''}
+        ${data.canPlan && faltan ? `<button type="button" class="fm-play" data-tp-publicar><span>Publicar la base de ${esc(s.name)} (${faltan} ${faltan === 1 ? 'semana' : 'semanas'})</span></button>
+          <small class="tp-nota">Todos ven el plan del semestre. Cada semana se puede cambiar con su motivo.</small>` : ''}
+        ${data.canPlan ? `<button type="button" class="tp-link" data-tp-fechas>Fechas y pausas</button>` : ''}
+      </section>
+      ${control(c, s)}
+      ${tablero(s)}`;
+    const h = v.querySelector('.tp-h.hoy'); if (h) h.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
+
+  async function publicaBase(b) {
+    if (ocupado) return; ocupado = true; b.disabled = true;
+    try {
+      const r = await rpc('v2_publish_season_base', { organization_id: org, season_id: seasonId });
+      aviso(`Base publicada: ${r?.weeks || 0} semanas en ${r?.categories || 0} categorías. Ya la ven todos.`);
+      alCambiar?.(); await carga(seasonId);
+    } catch (e) { aviso(errorDe(e), 'error'); b.disabled = false; }
+    ocupado = false;
+  }
+
+  function hojaSemana(catId, weekStart) {
+    const cat = data.categories.find(x => x.categoryId === catId), s = data.season;
+    const baby = !cat.usesChallenges, kind = baby ? 'mundo_baby' : 'reto';
+    const x = filaDeCategoria(cat, s).find(w => w.weekStart === weekStart);
+    const futura = weekStart > lunes(data.today), puede = data.canPlan && futura;
+    const vuelta = x.k != null ? `${VUELTAS[vueltaDe(x.k)]?.n} · semana ${(x.k % 12) + 1} de 12` : x.estado === 'cierre' ? (baby ? 'Festival Baby' : 'Copa') : 'Pausa';
+    const opciones = d.catalogo().concepts.filter(o => o.kind === kind);
+    const est = { publicada: 'Publicada', borrador: 'Sin publicar', base: 'Base (sin publicar)', quitada: 'Quitada', pausa: 'Pausa: no se entrena', cierre: baby ? 'Festival Baby: todos juegan, medalla para todos' : 'Copa: se integra lo aprendido', vacia: 'Sin Reto' }[x.estado];
+    const cuerpo = `<div class="tp-hoja-cab"${x.primary && x.estado !== 'quitada' ? ` style="${estiloMundo(x.primary, baby ? 'baby' : 'tanner')}"` : ''}>
+        ${x.primary && x.estado !== 'quitada' ? iconoMundo(x.primary) : ''}<span><small>${esc(cat.name)} · ${esc(vuelta)}</small>
+        <b>${x.primary && !['quitada', 'pausa', 'cierre'].includes(x.estado) ? esc(nombreDe(x.primary, baby)) : esc(est)}</b>
+        <em>Semana del ${esc(corto(weekStart))} · ${esc(est)}</em></span></div>
+      ${x.cambio ? `<p class="tp-cambio">La base decía <b>${esc(nombreDe(x.base, baby))}</b>.${x.reason ? ` Motivo: ${esc(x.reason)}.` : ''}</p>` : ''}
+      ${x.primary && !['quitada', 'pausa', 'cierre'].includes(x.estado) ? `<p class="tp-conducta">Queremos ver: ${esc(conductaDe(concepto(kind, x.primary)))}</p>` : ''}
+      ${puede && x.k != null && !['quitada'].includes(x.estado) ? `<p class="fm-paso-eti">CAMBIAR ${baby ? 'EL MUNDO' : 'EL RETO'}</p>
+        <div class="tp-ops">${opciones.map(o => `<button type="button" data-tp-reto="${esc(o.code)}" class="${o.code === x.primary ? 'activa' : ''}" style="${estiloMundo(o.code, baby ? 'baby' : 'tanner')}">${iconoMundo(o.code)}<span>${esc(o.name)}</span></button>`).join('')}</div>
+        <div class="tp-motivo" hidden><p class="fm-paso-eti">¿POR QUÉ CAMBIAS?</p>${MOTIVOS.map(m => `<button type="button" data-tp-motivo="${esc(m)}">${esc(m)}</button>`).join('')}
+          <label><span>Otro motivo</span><input maxlength="160" placeholder="Escribe el motivo"><button type="button" data-tp-motivo-otro>Guardar</button></label></div>` : ''}
+      ${!futura && data.canPlan ? '<p class="fm-ayuda">Esta semana ya empezó o ya pasó: no se cambia.</p>' : ''}
+      ${!data.canPlan ? '<p class="fm-ayuda">Lo decide Dirección Deportiva. Si crees que tu categoría necesita otro Reto, platícalo con Brandon.</p>' : ''}`;
+    const pie = puede && x.tipo !== 'cierre' ? `<button type="button" class="secondary" data-tp-pausa>${x.estado === 'pausa' ? 'Quitar la pausa (sí se entrena)' : 'Esta semana no se entrena (todas las categorías)'}</button>` : '';
+    abreHoja(`${cat.name} · ${corto(weekStart)}`, cuerpo, pie);
+    let elegido = null;
+    document.getElementById('fmHoja').onclick = async e => {
+      if (e.target.id === 'fmHoja' || e.target.closest('[data-cerrar]')) { cierraHoja(); return; }
+      const r = e.target.closest('[data-tp-reto]');
+      if (r) {
+        elegido = r.dataset.tpReto;
+        if (elegido === x.primary) return;
+        document.querySelectorAll('[data-tp-reto]').forEach(b => b.classList.toggle('activa', b === r));
+        if (x.base && elegido === x.base) { await guarda(cat, weekStart, elegido, null, kind); return; }
+        const m = document.querySelector('.tp-motivo'); m.hidden = false; m.scrollIntoView({ block: 'nearest' }); return;
+      }
+      const mo = e.target.closest('[data-tp-motivo]'); if (mo && elegido) { await guarda(cat, weekStart, elegido, mo.dataset.tpMotivo, kind); return; }
+      if (e.target.closest('[data-tp-motivo-otro]') && elegido) {
+        const inp = document.querySelector('.tp-motivo input'), t = inp.value.trim();
+        if (!t) { inp.focus(); return; }
+        await guarda(cat, weekStart, elegido, t, kind); return;
+      }
+      if (e.target.closest('[data-tp-pausa]')) { await pausa(weekStart, x.estado !== 'pausa'); }
+    };
+  }
+
+  async function guarda(cat, weekStart, code, motivo, kind) {
+    try {
+      await rpc('v2_save_training_weeks', { organization_id: org, publish: true,
+        weeks: [{ categoryId: cat.categoryId, weekStart, primary: code, secondary: '', behavior: conductaDe(concepto(kind, code)) }] });
+      await rpc('v2_week_change_reason', { organization_id: org, category_id: cat.categoryId, week_start: weekStart, reason: motivo });
+      cierraHoja(); aviso(motivo ? `Cambiado: ${nombreDe(code, kind === 'mundo_baby')} · ${motivo}` : 'Regresó a la base.');
+      alCambiar?.(); await carga(seasonId);
+    } catch (e) { aviso(errorDe(e), 'error'); }
+  }
+
+  async function pausa(weekStart, on) {
+    const s = data.season, p = new Set(s.pausas || []);
+    if (on) p.add(weekStart); else p.delete(weekStart);
+    try {
+      await rpc('v2_save_season', { organization_id: org, season_id: s.id, pausas: [...p].sort() });
+      await rpc('v2_publish_season_base', { organization_id: org, season_id: s.id });
+      cierraHoja(); aviso(on ? 'Semana en pausa. Lo que sigue se recorrió una semana.' : 'Pausa quitada. La base se volvió a acomodar.');
+      alCambiar?.(); await carga(s.id);
+    } catch (e) { aviso(errorDe(e), 'error'); }
+  }
+
+  function hojaFechas() {
+    const s = data.season;
+    abreHoja(`Fechas de ${s.name}`, `<p class="fm-ayuda">La temporada arranca en lunes y termina en domingo. Las 2 últimas semanas son la Copa y el Festival Baby.</p>
+      <label class="fm-campo"><span>Arranca (lunes)</span><input type="date" id="tpDesde" value="${esc(s.startsOn)}"></label>
+      <label class="fm-campo"><span>Termina (domingo)</span><input type="date" id="tpHasta" value="${esc(s.endsOn)}"></label>
+      <p class="fm-ayuda">Pausas: ${(s.pausas || []).length ? esc(s.pausas.map(p => corto(p)).join(', ')) : 'ninguna'}. Para pausar una semana, tócala en el tablero.</p>`,
+      '<button type="button" data-tp-fechas-ok>Guardar fechas</button>');
+    document.getElementById('fmHoja').onclick = async e => {
+      if (e.target.id === 'fmHoja' || e.target.closest('[data-cerrar]')) { cierraHoja(); return; }
+      if (!e.target.closest('[data-tp-fechas-ok]')) return;
+      try {
+        await rpc('v2_save_season', { organization_id: org, season_id: s.id, starts_on: document.getElementById('tpDesde').value, ends_on: document.getElementById('tpHasta').value });
+        cierraHoja(); aviso('Fechas guardadas.'); await carga(s.id);
+      } catch (er) { aviso(errorDe(er), 'error'); }
+    };
+  }
+
+  v.onclick = e => {
+    const sb = e.target.closest('[data-tp-season]'); if (sb) { carga(sb.dataset.tpSeason); return; }
+    const pb = e.target.closest('[data-tp-publicar]'); if (pb) { publicaBase(pb); return; }
+    if (e.target.closest('[data-tp-fechas]')) { hojaFechas(); return; }
+    const c = e.target.closest('[data-tp-cat]'); if (c) { hojaSemana(c.dataset.tpCat, c.dataset.tpW); return; }
+  };
+  await carga(null);
+}

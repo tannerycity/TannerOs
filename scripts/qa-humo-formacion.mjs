@@ -63,13 +63,13 @@ const revisiones = [], errores = [];
 const revisa = (n, ok, d = '') => revisiones.push({ nombre: n, ok, detalle: d });
 const nav = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
 
-async function abre({ direccion, vacio = false, pasada = false, presidencia = false, url = '', ciclo = null, seccion = false }) {
+async function abre({ direccion, vacio = false, pasada = false, presidencia = false, url = '', ciclo = null, seccion = false, board = null }) {
   const p = await nav.newPage({ viewport: { width: +process.env.QA_ANCHO || 390, height: +process.env.QA_ALTO || 844 } });
   // Reloj fijo: las sesiones de prueba tienen fechas fijas (s2 el 09/12 a las 5 pm).
   await p.clock.setFixedTime(new Date('2026-12-09T18:00:00Z'));
   p.on('pageerror', e => errores.push(`pageerror: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errores.push(`console: ${m.text()}`); });
-  await p.addInitScript(({ direccion, vacio, pasada, presidencia, CATALOGO, MIA, DIR, HOY, ciclo, seccion }) => {
+  await p.addInitScript(({ direccion, vacio, pasada, presidencia, CATALOGO, MIA, DIR, HOY, ciclo, seccion, board }) => {
     window.__llamadas = [];
     const mia = JSON.parse(JSON.stringify(MIA)), hoy = JSON.parse(JSON.stringify(HOY));
     if (vacio) { mia.sessions = []; mia.settings = { ...mia.settings, inicio: '2026-12-14' }; hoy.sessions = []; }
@@ -119,6 +119,10 @@ async function abre({ direccion, vacio = false, pasada = false, presidencia = fa
         { at: '2026-12-01T18:00:00Z', action: 'editada', by: 'Mich', before: { primary: 'gol', behavior: 'hola' }, after: { primary: 'gol', behavior: 'Que tiren a portería' } },
         { at: '2026-11-30T18:00:00Z', action: 'publicada', by: 'Brandon', before: null, after: { primary: 'gol', behavior: 'hola' } }],
       v2_my_today: () => hoy,
+      // Temporada (h145).
+      ...(board ? { v2_season_board: () => window.__basePub ? { ...board, canPlan: direccion, control: { ...board.control, semanas: { hechas: 48, total: 48 } } } : { ...board, canPlan: direccion },
+        v2_publish_season_base: () => { window.__basePub = true; return { weeks: 46, categories: 2 }; },
+        v2_week_change_reason: () => ({ id: 'w' }), v2_save_season: () => ({ id: 'sa' }) } : {}),
       v2_close_session: prm => { const s = hoy.sessions.find(x => x.sessionId === prm.session_id); s.closure = prm.closure; s.closureNote = prm.note; s.status = 'completed'; return { closure: prm.closure }; },
       v2_save_session_plan: prm => { const s = mia.sessions.find(x => x.sessionId === prm.session_id); s.plan = { status: prm.plan.ready ? 'ready' : 'draft', challenge: prm.plan.challenge, items: prm.plan.items }; return { status: s.plan.status }; }
     };
@@ -128,7 +132,7 @@ async function abre({ direccion, vacio = false, pasada = false, presidencia = fa
       from: () => ({ select() { return this; }, eq() { return this; }, then(r) { return Promise.resolve({ data: [], error: null }).then(r); } }),
       channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {}
     };
-  }, { direccion, vacio, pasada, presidencia, CATALOGO, MIA, DIR, HOY, ciclo, seccion });
+  }, { direccion, vacio, pasada, presidencia, CATALOGO, MIA, DIR, HOY, ciclo, seccion, board });
   await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await p.route('**/v2/supabase-client.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export function createClient(){ return window.__fakeSupabase; }' }));
   await p.route('**/v2/photo-cache.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export async function getSignedPhotoUrls(){return {};}export async function getSignedPhotoUrl(){return null;}export function clearPhotoCache(){}' }));
@@ -515,7 +519,7 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-direccion.png', fullPage: true });
   await p.click('.fm-game [data-guiado]');
   await p.waitForSelector('.fm-guia-ops');
-  revisa('[guiado dirección] paso 1 de 4: Baby, con su mundo sugerido primero', (await p.textContent('.fm-guia-top span')) === 'PASO 1 DE 4' && /Baby/.test(await p.textContent('.fm-guia-eti')) && /Movimiento/.test(await p.textContent('.fm-guia-op >> nth=0')) && /Sugerido/.test(await p.textContent('.fm-guia-op >> nth=0')));
+  revisa('[guiado dirección] paso 1 de 4: Baby, con su mundo sugerido primero', (await p.textContent('.fm-guia-top span')) === 'PASO 1 DE 4' && /Baby/.test(await p.textContent('.fm-guia-cab')) && /Movimiento/.test(await p.textContent('.fm-guia-op >> nth=0')) && /Sugerido/.test(await p.textContent('.fm-guia-op >> nth=0')));
   for (let k = 0; k < 4; k++) { await p.click('.fm-guia-op >> nth=0'); }
   await p.waitForSelector('.fm-guia-fin');
   revisa('[guiado dirección] termina en Publicar semana (3) sin haber guardado nada', /Publicar semana \(3\)/.test(await p.textContent('.fm-guia-fin [data-fin]')) && (await p.textContent('#fmPublicarTodo')).trim() === 'Publicar semana (3)');
@@ -754,10 +758,79 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   await p.waitForSelector('.fm-guia-ops');
   const ops = await p.$$eval('.fm-guia-op b', b => b.map(x => x.textContent));
   revisa('[ciclo] el Modo guiado sólo ofrece Retos que el ciclo permite', !ops.includes('1V1') && ops[0] === 'Jugar juntos', JSON.stringify(ops));
+  const cab = ((await p.textContent('.fm-guia-cab').catch(() => '')) || '').replace(/\s+/g, ' ');
+  revisa('[guiado] la categoría sale grande arriba, con su semana y cuántas van', /T6/.test(cab) && /Semana del/.test(cab) && /Categoría 2 de 4/.test(cab)
+    && await p.$eval('.fm-guia-cab b', b => parseFloat(getComputedStyle(b).fontSize) >= 20).catch(() => false), cab);
+  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-guiado-cab.png' });
   await p.close();
 }
 
 revisa('sin errores de consola', errores.length === 0, errores.join('\n   '));
+// Temporada (h145): Apertura y Clausura, la base, el tablero y el Centro de Control.
+{
+  const BOARD = { today: '2026-12-09',
+    seasons: [{ id: 'sa', name: 'Apertura 2027', tipo: 'apertura', startsOn: '2027-01-04', endsOn: '2027-07-04' }, { id: 'sc', name: 'Clausura 2027', tipo: 'clausura', startsOn: '2027-07-05', endsOn: '2028-01-02' }],
+    season: { id: 'sa', name: 'Apertura 2027', tipo: 'apertura', startsOn: '2027-01-04', endsOn: '2027-07-04', pausas: [], entreno: 24,
+      base: { reto: ['gol','balon','1v1','jugar_juntos','gol','cancha','avanzar','1v1','defender','ventaja','reaccionar','gol','defender','reaccionar','jugar_juntos','avanzar','defender','cancha','balon','ventaja','1v1','gol','reaccionar','gol'],
+              mundo_baby: ['movimiento','balon','juego','convivencia','movimiento','balon','convivencia','juego','movimiento','balon','convivencia','juego','juego','convivencia','balon','movimiento','convivencia','juego','balon','movimiento','convivencia','movimiento','balon','juego'] } },
+    copas: [{ name: 'Copa Verano', startsOn: '2027-06-26' }],
+    categories: [
+      { categoryId: 'cb', name: 'Baby Tanner', stage: 'baby_3_4', usesChallenges: false, weeks: [] },
+      { categoryId: 'c10', name: 'T10', stage: 't10', usesChallenges: true, weeks: [
+        { weekStart: '2027-01-04', primary: 'gol', status: 'published', base: 'gol' },
+        { weekStart: '2027-01-11', primary: '1v1', status: 'published', base: 'balon', reason: 'Ya lo dominan' }] }],
+    control: { semanas: { hechas: 2, total: 48 }, retos: { vistos: 0, total: 9, mundosVistos: 0, mundosTotal: 4 }, sesiones: { conLista: 0, total: 0 },
+      evaluaciones: { inicial: { desde: '2027-01-25', hasta: '2027-02-07' }, final: { desde: '2027-06-21', hasta: '2027-07-04' }, hechas: 0, tanners: 67 } } };
+  const p = await abre({ direccion: true, url: '?tab=temporada', board: BOARD });
+  await p.waitForSelector('.tp-tablero', { timeout: 6000 }).catch(() => {});
+  const hero = ((await p.textContent('.tp-hero').catch(() => '')) || '').replace(/\s+/g, ' ');
+  revisa('[temporada] Dirección ve Apertura 2027, sus fechas y la ruta Enamorar → Competir → Copa', /Apertura 2027/.test(hero) && /4 ene/.test(hero) && /Arranca el lunes/.test(hero) && /Enamorar/.test(hero) && /Copa Verano/.test(hero), hero);
+  revisa('[temporada] Planear tiene Semana · Mes · Temporada', (await p.$$eval('[data-modo-plan]', b => b.map(x => x.textContent))).join('|') === 'Semana|Mes|Temporada'
+    && await p.$eval('[data-modo-plan="temporada"]', b => b.classList.contains('activa')).catch(() => false));
+  const kpis = await p.$$eval('.tp-kpi', k => k.map(x => x.textContent.replace(/\s+/g, ' ')));
+  revisa('[temporada] Centro de Control con 4 tarjetas', kpis.length === 4 && /2\/48/.test(kpis[0]) && /0\/9/.test(kpis[1]) && /Inicial: 25 ene/.test(kpis[3]), JSON.stringify(kpis));
+  const filas = await p.$$eval('.tp-fila:not(.tp-cabeza)', f => f.map(x => x.querySelectorAll('.tp-c').length));
+  revisa('[temporada] el tablero trae cada categoría con sus 26 semanas', filas.length === 2 && filas.every(n => n === 26), JSON.stringify(filas));
+  const c11 = await p.$eval('[data-tp-cat="c10"][data-tp-w="2027-01-11"]', b => ({ c: b.className, a: b.getAttribute('aria-label') }));
+  revisa('[temporada] la semana que cambió la base se marca', /cambio/.test(c11.c) && /cambió la base/.test(c11.a), JSON.stringify(c11));
+  const proy = await p.$eval('[data-tp-cat="c10"][data-tp-w="2027-01-18"]', b => ({ c: b.className, a: b.getAttribute('aria-label') }));
+  revisa('[temporada] lo que falta sale como base sin publicar, en su lugar (semana 3: 1V1)', /base/.test(proy.c) && /1V1/.test(proy.a), JSON.stringify(proy));
+  const cierre = await p.$$eval('[data-tp-cat="cb"].cierre', b => b.map(x => x.getAttribute('aria-label')));
+  revisa('[temporada] Baby cierra con Festival Baby (2 semanas)', cierre.length === 2 && cierre.every(a => /Festival Baby/.test(a)), JSON.stringify(cierre));
+  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-temporada.png', fullPage: true });
+  revisa('[temporada] nada se sale a 390px', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await p.click('[data-tp-publicar]');
+  await p.waitForFunction(() => window.__llamadas.some(x => x.n === 'v2_publish_season_base'));
+  const pb = (await llamadas(p, 'v2_publish_season_base'))[0].prm;
+  await p.waitForFunction(() => !document.querySelector('[data-tp-publicar]'), null, { timeout: 4000 }).catch(() => {});
+  revisa('[temporada] un toque publica la base de toda la temporada', pb.season_id === 'sa' && !(await p.$('[data-tp-publicar]')), JSON.stringify(pb));
+  await p.click('[data-tp-cat="c10"][data-tp-w="2027-02-01"]');
+  await p.waitForSelector('.tp-ops');
+  await p.click('[data-tp-reto="defender"]');
+  await p.waitForSelector('.tp-motivo:not([hidden])');
+  const mot = (await p.textContent('.tp-motivo')).replace(/\s+/g, ' ');
+  revisa('[temporada] cambiar el Reto de la base pregunta ¿por qué cambias?', /POR QUÉ CAMBIAS/i.test(mot) && /Nos metieron muchos goles/.test(mot), mot);
+  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-temporada-motivo.png' });
+  await p.click('[data-tp-motivo="Nos metieron muchos goles"]');
+  await p.waitForFunction(() => window.__llamadas.some(x => x.n === 'v2_week_change_reason'));
+  const sv = (await llamadas(p, 'v2_save_training_weeks')).at(-1).prm, rz = (await llamadas(p, 'v2_week_change_reason'))[0].prm;
+  revisa('[temporada] guarda el Reto nuevo publicado y su motivo', sv.publish === true && sv.weeks[0].primary === 'defender' && sv.weeks[0].weekStart === '2027-02-01' && sv.weeks[0].categoryId === 'c10'
+    && rz.reason === 'Nos metieron muchos goles' && rz.week_start === '2027-02-01', JSON.stringify({ sv, rz }));
+  await p.close();
+  // Formador: lo ve igual, sin editar.
+  const f = await abre({ direccion: false, url: '?tab=temporada', board: BOARD });
+  await f.waitForSelector('.tp-tablero', { timeout: 6000 }).catch(() => {});
+  revisa('[temporada] el Formador ve la temporada, sin publicar ni fechas', !!(await f.$('.tp-tablero')) && !(await f.$('[data-tp-publicar]')) && !(await f.$('[data-tp-fechas]')) && !(await f.$('[data-modo-plan]')));
+  await f.click('[data-tp-cat="c10"][data-tp-w="2027-01-11"]');
+  await f.waitForSelector('.tp-hoja-cab');
+  const fh = ((await f.textContent('#fmHojaCuerpo')) || '').replace(/\s+/g, ' ');
+  revisa('[temporada] el Formador ve qué se entrena, por qué cambió y que lo decide Dirección', /1V1/.test(fh) && /La base decía Balón/.test(fh) && /Ya lo dominan/.test(fh) && /Lo decide Dirección/.test(fh) && !(await f.$('.tp-ops')), fh);
+  await f.click('#fmHoja [data-cerrar]');
+  await f.click('[data-tab="mas"]');
+  await f.waitForSelector('.fm-mas-grid');
+  revisa('[temporada] el Formador la encuentra en Más', /Temporada/.test(await f.textContent('.fm-mas-grid')));
+  await f.close();
+}
 // Sin la barra de sección arriba (22/12/2026): Formación ya trae su menú
 // abajo. Centro Tanner y Academias salen en "Más".
 {

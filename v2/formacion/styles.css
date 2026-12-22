@@ -660,13 +660,18 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
 .fm-guia-cab small{display:block;margin-top:3px;font-size:15px;font-weight:600;color:var(--tos-oro-claro)}
 
 /* Temporada (h145): Apertura y Clausura. */
-.tp-tempos{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.tp-barra{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.tp-tempos{display:flex;gap:6px;flex-wrap:wrap}
+.tp-iconos{display:flex;gap:8px}
+.tp-ico{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:var(--tos-papel);font:inherit;font-size:19px;font-weight:900;cursor:pointer}
+.tp-ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tp-ayuda{margin:0 0 14px;padding:0;list-style:none;display:grid;gap:10px}
+.tp-ayuda li{display:grid;gap:2px;padding:12px 14px;border-radius:14px;background:var(--tos-fondo)}
+.tp-ayuda b{font-size:16px;color:var(--tos-noche)}
+.tp-ayuda span{font-size:14px;color:var(--tos-texto-medio)}
 .tp-tempos button{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:transparent;color:var(--tos-papel);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
 .tp-tempos button.activa{background:var(--tos-papel);color:var(--tos-noche);border-color:transparent}
-.tp-ruta{margin-top:8px!important;font-size:13px!important;font-weight:700;color:var(--tos-oro-claro)!important}
 .tp-alerta{margin-top:10px!important;padding:8px 12px;border-radius:12px;background:var(--tos-aviso-suave);color:var(--tos-aviso)!important;font-weight:700}
-.tp-nota{display:block;margin-top:8px;font-size:13px;color:rgba(255,255,255,.8)}
-.tp-link{margin-top:10px;border:0;background:none;color:var(--tos-papel);font:inherit;font-size:14px;font-weight:800;text-decoration:underline;cursor:pointer;padding:6px 0}
 .tp-control{margin:0 0 14px}
 .tp-control h2{margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--tos-texto-suave)}
 .tp-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}

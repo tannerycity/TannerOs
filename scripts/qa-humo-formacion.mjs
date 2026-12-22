@@ -769,8 +769,8 @@ revisa('sin errores de consola', errores.length === 0, errores.join('\n   '));
 // Temporada (h145): Apertura y Clausura, la base, el tablero y el Centro de Control.
 {
   const BOARD = { today: '2026-12-09',
-    seasons: [{ id: 'sa', name: 'Apertura 2027', tipo: 'apertura', startsOn: '2027-01-04', endsOn: '2027-07-04' }, { id: 'sc', name: 'Clausura 2027', tipo: 'clausura', startsOn: '2027-07-05', endsOn: '2028-01-02' }],
-    season: { id: 'sa', name: 'Apertura 2027', tipo: 'apertura', startsOn: '2027-01-04', endsOn: '2027-07-04', pausas: [], entreno: 24,
+    seasons: [{ id: 'sa', name: 'Clausura 2027', tipo: 'clausura', startsOn: '2027-01-04', endsOn: '2027-07-04' }, { id: 'sc', name: 'Apertura 2027', tipo: 'apertura', startsOn: '2027-07-05', endsOn: '2028-01-02' }],
+    season: { id: 'sa', name: 'Clausura 2027', tipo: 'clausura', startsOn: '2027-01-04', endsOn: '2027-07-04', pausas: [], entreno: 24,
       base: { reto: ['gol','balon','1v1','jugar_juntos','gol','cancha','avanzar','1v1','defender','ventaja','reaccionar','gol','defender','reaccionar','jugar_juntos','avanzar','defender','cancha','balon','ventaja','1v1','gol','reaccionar','gol'],
               mundo_baby: ['movimiento','balon','juego','convivencia','movimiento','balon','convivencia','juego','movimiento','balon','convivencia','juego','juego','convivencia','balon','movimiento','convivencia','juego','balon','movimiento','convivencia','movimiento','balon','juego'] } },
     copas: [{ name: 'Copa Verano', startsOn: '2027-06-26' }],
@@ -784,7 +784,14 @@ revisa('sin errores de consola', errores.length === 0, errores.join('\n   '));
   const p = await abre({ direccion: true, url: '?tab=temporada', board: BOARD });
   await p.waitForSelector('.tp-tablero', { timeout: 6000 }).catch(() => {});
   const hero = ((await p.textContent('.tp-hero').catch(() => '')) || '').replace(/\s+/g, ' ');
-  revisa('[temporada] Dirección ve Apertura 2027, sus fechas y la ruta Enamorar → Competir → Copa', /Apertura 2027/.test(hero) && /4 ene/.test(hero) && /Arranca el lunes/.test(hero) && /Enamorar/.test(hero) && /Copa Verano/.test(hero), hero);
+  revisa('[temporada] enero–junio es el Clausura 2027: nombre, fechas y cuándo arranca, sin texto de más', /Clausura 2027/.test(hero) && /4 ene/.test(hero) && /Arranca el lunes/.test(hero) && !/Enamorar|Fechas y pausas/.test(hero), hero);
+  await p.click('[data-tp-ayuda]');
+  await p.waitForSelector('.tp-ayuda');
+  const ay = (await p.textContent('#fmHojaCuerpo')).replace(/\s+/g, ' ');
+  revisa('[temporada] el botón ? explica las vueltas, la copa, la base, las pausas y los colores', /Vuelta 1 · Enamorar/.test(ay) && /Vuelta 2 · Competir/.test(ay) && /Copa Verano/.test(ay) && /siempre con su motivo/.test(ay) && /se recorre/.test(ay) && /Cambió la base/.test(ay), ay);
+  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-temporada-ayuda.png' });
+  await p.click('#fmHoja [data-cerrar]');
+  revisa('[temporada] fechas y pausas es un botón de ícono', !!(await p.$('button.tp-ico[data-tp-fechas][aria-label="Fechas y pausas"]')));
   revisa('[temporada] Planear tiene Semana · Mes · Temporada', (await p.$$eval('[data-modo-plan]', b => b.map(x => x.textContent))).join('|') === 'Semana|Mes|Temporada'
     && await p.$eval('[data-modo-plan="temporada"]', b => b.classList.contains('activa')).catch(() => false));
   const kpis = await p.$$eval('.tp-kpi', k => k.map(x => x.textContent.replace(/\s+/g, ' ')));
@@ -820,7 +827,7 @@ revisa('sin errores de consola', errores.length === 0, errores.join('\n   '));
   // Formador: lo ve igual, sin editar.
   const f = await abre({ direccion: false, url: '?tab=temporada', board: BOARD });
   await f.waitForSelector('.tp-tablero', { timeout: 6000 }).catch(() => {});
-  revisa('[temporada] el Formador ve la temporada, sin publicar ni fechas', !!(await f.$('.tp-tablero')) && !(await f.$('[data-tp-publicar]')) && !(await f.$('[data-tp-fechas]')) && !(await f.$('[data-modo-plan]')));
+  revisa('[temporada] el Formador ve la temporada, sin publicar ni fechas, con su botón ?', !!(await f.$('.tp-tablero')) && !(await f.$('[data-tp-publicar]')) && !(await f.$('[data-tp-fechas]')) && !(await f.$('[data-modo-plan]')) && !!(await f.$('[data-tp-ayuda]')));
   await f.click('[data-tp-cat="c10"][data-tp-w="2027-01-11"]');
   await f.waitForSelector('.tp-hoja-cab');
   const fh = ((await f.textContent('#fmHojaCuerpo')) || '').replace(/\s+/g, ' ');

@@ -4,6 +4,8 @@
 -- temporada es de 6 meses... jugamos una liga y la idea es jugar dos copas
 -- al año, junio y diciembre". Misión Fútbol Curtido, §4–§8 y §10.
 --
+--   · Como en el fútbol mexicano: enero–junio es el CLAUSURA y julio–
+--     diciembre el APERTURA (Presidencia, 22/12/2026).
 --   · app.seasons (ya existía, vacía) guarda Apertura y Clausura con fechas
 --     reales. metadata: tipo, base (24 Retos y 24 mundos: vuelta 1 + vuelta
 --     2) y pausas (lunes sin entreno). Las 2 últimas semanas son la Copa
@@ -34,7 +36,7 @@ as $$
    order by s.starts_on desc limit 1 $$;
 revoke all on function private.season_at(uuid, date) from public, anon, authenticated;
 
--- Apertura y Clausura 2027 para cada club. Bases de la misión (§5 y §7);
+-- Clausura 2027 (ene–jun) y Apertura 2027 (jul–dic) para cada club. Bases de la misión (§5 y §7);
 -- las cuatro cumplen la regla del ciclo.
 insert into app.seasons(organization_id, code, name, starts_on, ends_on, status, is_default, metadata)
 select o.organization_id, x.code, x.name, x.desde, x.hasta, 'planned', false, jsonb_build_object(
@@ -45,8 +47,8 @@ select o.organization_id, x.code, x.name, x.desde, x.hasta, 'planned', false, js
     'mundo_baby', jsonb_build_array('movimiento','balon','juego','convivencia','movimiento','balon','convivencia','juego','movimiento','balon','convivencia','juego',
                                     'juego','convivencia','balon','movimiento','convivencia','juego','balon','movimiento','convivencia','movimiento','balon','juego')))
 from (select distinct c.organization_id from app.categories c) o
-cross join (values ('apertura-2027', 'Apertura 2027', 'apertura', date '2027-01-04', date '2027-07-04'),
-                   ('clausura-2027', 'Clausura 2027', 'clausura', date '2027-07-05', date '2028-01-02')) x(code, name, tipo, desde, hasta)
+cross join (values ('clausura-2027', 'Clausura 2027', 'clausura', date '2027-01-04', date '2027-07-04'),
+                   ('apertura-2027', 'Apertura 2027', 'apertura', date '2027-07-05', date '2028-01-02')) x(code, name, tipo, desde, hasta)
 on conflict (organization_id, code) do nothing;
 
 -- El ciclo (h118) ahora cuenta dentro de la temporada de la semana.

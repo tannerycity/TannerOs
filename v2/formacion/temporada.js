@@ -18,6 +18,7 @@ const FIESTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.6 5
 const MOTIVOS = ['Nos metieron muchos goles', 'Ya lo dominan', 'No les salió la semana pasada', 'Viene un partido difícil'];
 const VUELTAS = [{ n: 'Vuelta 1', lema: 'Enamorar', lemaBaby: 'Descubrir' }, { n: 'Vuelta 2', lema: 'Competir', lemaBaby: 'Jugar con otros' }];
 
+const CAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
 const ymd = d => d.toISOString().slice(0, 10);
 const masDias = (s, n) => ymd(new Date(Date.parse(s + 'T12:00:00Z') + n * 864e5));
 const lunes = s => { const d = new Date(s + 'T12:00:00Z'); return ymd(new Date(d - ((d.getUTCDay() + 6) % 7) * 864e5)); };
@@ -103,7 +104,6 @@ export async function montaTemporada(v, d) {
     }).join('');
     return `<section class="tp-tablero"><div class="tp-scroll"><div class="tp-grid" style="--n:${semanas.length}">
         <div class="tp-fila tp-cabeza"><div class="tp-cat"></div><div class="tp-celdas">${cab}</div></div>${filas}</div></div>
-      <p class="tp-leyenda"><span><i class="tp-c publicada"></i>Publicada</span><span><i class="tp-c base"></i>Base sin publicar</span><span><i class="tp-c publicada cambio"></i>Cambió la base</span><span><i class="tp-c pausa"></i>Pausa</span><span><i class="tp-c cierre">${COPA}</i>Copa</span><span><i class="tp-c cierre">${FIESTA}</i>Festival Baby</span></p>
     </section>`;
   }
 
@@ -118,16 +118,14 @@ export async function montaTemporada(v, d) {
       : actual?.k != null ? `${VUELTAS[vueltaDe(actual.k)]?.n || 'Vuelta'} · semana ${(actual.k % 12) + 1} de 12` : 'Temporada terminada';
     const c = data.control, faltan = c ? Math.max(0, (c.semanas?.total || 0) - (c.semanas?.hechas || 0)) : 0;
     const cabe = (s.entreno || 0) >= 24;
-    const copas = (data.copas || []).map(x => `${x.name} · ${corto(x.startsOn)}`).join(' · ');
+    // Limpio, estilo Apple (22/12/2026): nombre, fechas y lo que toca hoy. Lo demás vive en "?".
     v.innerHTML = `<section class="fm-game tp-hero${faltan ? '' : ' ganada'}">${top}
-        <div class="tp-tempos" role="group" aria-label="Temporada">${(data.seasons || []).map(x => `<button type="button" data-tp-season="${esc(x.id)}" class="${x.id === s.id ? 'activa' : ''}" aria-pressed="${x.id === s.id}">${esc(x.name)}</button>`).join('')}</div>
+        <div class="tp-barra"><div class="tp-tempos" role="group" aria-label="Temporada">${(data.seasons || []).map(x => `<button type="button" data-tp-season="${esc(x.id)}" class="${x.id === s.id ? 'activa' : ''}" aria-pressed="${x.id === s.id}">${esc(x.name.replace(/\s\d{4}$/, ''))}</button>`).join('')}</div>
+          <span class="tp-iconos">${data.canPlan ? `<button type="button" class="tp-ico" data-tp-fechas aria-label="Fechas y pausas">${CAL}</button>` : ''}<button type="button" class="tp-ico" data-tp-ayuda aria-label="¿Cómo funciona la temporada?">?</button></span></div>
         <h1>${esc(s.name)}</h1>
         <p>${esc(corto(s.startsOn))} – ${esc(corto(s.endsOn, { day: 'numeric', month: 'short', year: 'numeric' }))} · ${esc(estado)}</p>
-        <p class="tp-ruta">Vuelta 1 · Enamorar → Vuelta 2 · Competir → ${copas ? esc(copas) : 'Copa y Festival Baby'}</p>
-        ${!cabe ? `<p class="tp-alerta">Con las pausas quedan ${s.entreno} semanas de entreno y la base pide 24. Recorre el fin de la temporada.</p>` : ''}
-        ${data.canPlan && faltan ? `<button type="button" class="fm-play" data-tp-publicar><span>Publicar la base de ${esc(s.name)} (${faltan} ${faltan === 1 ? 'semana' : 'semanas'})</span></button>
-          <small class="tp-nota">Todos ven el plan del semestre. Cada semana se puede cambiar con su motivo.</small>` : ''}
-        ${data.canPlan ? `<button type="button" class="tp-link" data-tp-fechas>Fechas y pausas</button>` : ''}
+        ${!cabe ? `<p class="tp-alerta">Faltan semanas: recorre el fin de la temporada.</p>` : ''}
+        ${data.canPlan && faltan ? `<button type="button" class="fm-play" data-tp-publicar><span>Publicar la base (${faltan} ${faltan === 1 ? 'semana' : 'semanas'})</span></button>` : ''}
       </section>
       ${control(c, s)}
       ${tablero(s)}`;
@@ -208,6 +206,20 @@ export async function montaTemporada(v, d) {
     } catch (e) { aviso(errorDe(e), 'error'); }
   }
 
+  function hojaAyuda() {
+    const s = data.season, copas = (data.copas || []).map(x => `${x.name} · ${corto(x.startsOn)}`).join(', ');
+    abreHoja('¿Cómo funciona la temporada?', `<ol class="tp-ayuda">
+        <li><b>Vuelta 1 · Enamorar</b><span>12 semanas. Lo que más les gusta a los niños primero (Baby: Descubrir).</span></li>
+        <li><b>Vuelta 2 · Competir</b><span>12 semanas. Lo que más ayuda a ganar partidos (Baby: Jugar con otros).</span></li>
+        <li><b>Copa y Festival Baby</b><span>Las 2 últimas semanas${copas ? `: ${esc(copas)}` : ''}. En Baby todos juegan y hay medalla para todos.</span></li>
+        <li><b>La base</b><span>Dirección la publica para todo el semestre. Se puede cambiar una semana, pero siempre con su motivo.</span></li>
+        <li><b>Pausas</b><span>Si una semana no se entrena, lo que sigue se recorre una semana.</span></li></ol>
+      <p class="fm-paso-eti">LOS COLORES</p>
+      <p class="tp-leyenda"><span><i class="tp-c publicada"></i>Publicada</span><span><i class="tp-c base"></i>Base sin publicar</span><span><i class="tp-c publicada cambio"></i>Cambió la base</span><span><i class="tp-c pausa"></i>Pausa</span><span><i class="tp-c cierre">${COPA}</i>Copa</span><span><i class="tp-c cierre">${FIESTA}</i>Festival Baby</span></p>
+      <p class="fm-ayuda">${esc(s.name)}: ${esc(corto(s.startsOn))} – ${esc(corto(s.endsOn, { day: 'numeric', month: 'short', year: 'numeric' }))}.</p>`);
+    document.getElementById('fmHoja').onclick = e => { if (e.target.id === 'fmHoja' || e.target.closest('[data-cerrar]')) cierraHoja(); };
+  }
+
   function hojaFechas() {
     const s = data.season;
     abreHoja(`Fechas de ${s.name}`, `<p class="fm-ayuda">La temporada arranca en lunes y termina en domingo. Las 2 últimas semanas son la Copa y el Festival Baby.</p>
@@ -229,6 +241,7 @@ export async function montaTemporada(v, d) {
     const sb = e.target.closest('[data-tp-season]'); if (sb) { carga(sb.dataset.tpSeason); return; }
     const pb = e.target.closest('[data-tp-publicar]'); if (pb) { publicaBase(pb); return; }
     if (e.target.closest('[data-tp-fechas]')) { hojaFechas(); return; }
+    if (e.target.closest('[data-tp-ayuda]')) { hojaAyuda(); return; }
     const c = e.target.closest('[data-tp-cat]'); if (c) { hojaSemana(c.dataset.tpCat, c.dataset.tpW); return; }
   };
   await carga(null);

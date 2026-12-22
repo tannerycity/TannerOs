@@ -947,7 +947,7 @@ function marcaDePublicidad(p){
   const e=estadoDeImagen(p);
   // Sello de tarjeta de jugador, no botón de sistema (13/10/2026): cámara y
   // palabras sobre cristal oscuro; el color sólo en el filo.
-  return `<span class="jcard-pub img-${esc(e.clave)}" title="${esc(e.etiqueta)}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13" r="3.2"/>${e.clave==='autoriza'?'':'<path d="M3 3l18 18"/>'}</svg>${esc(e.corto)}</span>`;
+  return `<span class="jcard-pub img-${esc(e.clave)}" title="${esc(e.etiqueta)}" role="img" aria-label="${esc(e.etiqueta)}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13" r="3.2"/>${e.clave==='autoriza'?'':'<path d="M3 3l18 18"/>'}</svg>${esc(e.corto)}</span>`;
 }
 
 /* La lista que se le entrega a quien maneja redes.

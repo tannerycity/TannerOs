@@ -603,16 +603,52 @@ const BECA_ESTADO_TXT={pendiente_pago:'Pendiente de pago',pago_recibido:'Pago re
 // La beca: o se ve la que ya tiene activa, o se eligen las modalidades. Solo
 // puede haber UNA solicitud abierta a la vez (lo exige la base de datos):
 // mientras una esté en curso, las otras 6 se ven bloqueadas, no ocultas.
+// Convocatorias de becas, fase 2 (22/12/2026): el estado de la convocatoria
+// vigente, puramente informativo — todavía no bloquea ninguna solicitud
+// (eso espera a que Administración pueda publicar una convocatoria real).
+const CAMPANA_TITULO={proxima:'Próxima convocatoria de becas',abierta:'Convocatoria de becas abierta',en_revision:'Convocatoria cerrada',cerrada:'Convocatoria cerrada'};
+function campanaBlock(){
+  const c=state.scholarshipCampaign;
+  if(!c)return '';
+  const nombre=`${c.season==='clausura'?'Clausura':'Apertura'} ${c.year}`;
+  const abre=fmtDate(c.applicationOpenAt),cierra=fmtDate(c.applicationCloseAt);
+  let texto;
+  if(c.status==='proxima')texto=`Del ${abre} al ${cierra}. Prepara tu solicitud y revisa qué apoyos podrían aplicar para tu Tanner.`;
+  else if(c.status==='abierta'){
+    const dias=Math.max(0,Math.ceil((new Date(c.applicationCloseAt+'T23:59:59')-new Date())/86400000));
+    texto=`Puedes enviar tu solicitud hasta el ${cierra}.`+(dias>0?` ${dias} día${dias===1?'':'s'} restante${dias===1?'':'s'}.`:'');
+  }else texto='Las solicitudes de esta temporada se encuentran en revisión.';
+  return `<div class="fam-campana" data-estado="${esc(c.status)}">
+    ${c.status==='abierta'?'<span class="fam-campana-badge">BECAS ABIERTAS</span>':''}
+    <strong>${esc(CAMPANA_TITULO[c.status]||'Convocatoria de becas')}</strong><span class="fam-campana-temporada">${esc(nombre)}</span>
+    <p>${esc(texto)}</p>
+  </div>`;
+}
+function historialBecasBlock(apps){
+  const terminadas=(apps||[]).filter(a=>a.status==='aprobada'||a.status==='no_aprobada'||a.status==='retirada');
+  if(!terminadas.length)return '';
+  const filas=terminadas.map(a=>{
+    const nombre=BECA_PROGRAMAS.find(m=>m.slug===a.modality)?.titulo||a.modality;
+    const estado=a.status==='aprobada'?'Aprobada':a.status==='no_aprobada'?'No aprobada':'Retirada';
+    const vigencia=a.status==='aprobada'
+      ?(a.decidedEndsOn?`${fmtDate(a.decidedStartsOn)} – ${fmtDate(a.decidedEndsOn)}`:a.decidedStartsOn?`Desde ${fmtDate(a.decidedStartsOn)}`:'')
+      :'';
+    const porcentaje=a.decidedPercentage!=null?`${Number(a.decidedPercentage)}%`:'';
+    return `<div class="fam-historial-fila"><div><strong>${esc(nombre)}</strong><small>${esc(fmtDate(a.createdAt))}</small></div>
+      <div class="fam-historial-datos">${porcentaje?`<span>${esc(porcentaje)}</span>`:''}${vigencia?`<span>${esc(vigencia)}</span>`:''}<span class="fam-historial-estado" data-ok="${a.status==='aprobada'?'1':'0'}">${esc(estado)}</span></div></div>`;
+  }).join('');
+  return `<details class="fam-doc fam-historial"><summary><span><strong>Mis becas y apoyos</strong><span>Historial</span></span><i class="fam-doc-mark" aria-hidden="true"></i></summary>${filas}</details>`;
+}
 function benefitBlock(pw,apps,p){
   const completa=p?becaBlock(p):'';
-  if(completa)return completa;
+  if(completa)return campanaBlock()+completa;
   const b=pw?.benefit;
   if(b?.has){
     const cuanto=b.percentage?`${Number(b.percentage)}% de descuento`
       :b.amount?`${money.format(Number(b.amount))} de apoyo`:'Apoyo activo';
-    return `<section class="fam-card" id="famBecas"><div class="fam-card-head"><h2>Tu beca</h2><span>activa</span></div>
+    return `${campanaBlock()}<section class="fam-card" id="famBecas"><div class="fam-card-head"><h2>Tu beca</h2><span>activa</span></div>
       <div class="fam-mov"><span><strong>${esc(cuanto)}</strong><span>${
-        b.since?`Desde ${fmtDate(b.since)}`:''}${b.until?` · hasta ${fmtDate(b.until)}`:''}</span></span></div></section>`;
+        b.since?`Desde ${fmtDate(b.since)}`:''}${b.until?` · hasta ${fmtDate(b.until)}`:''}</span></span></div>${historialBecasBlock(apps)}</section>`;
   }
   const lista=apps||[];
   const porModalidad=new Map();
@@ -660,9 +696,9 @@ function benefitBlock(pw,apps,p){
     </details>`;
   }).join('');
   const pasos=PASOS_BECA.map((x,i)=>`<li><b>${i+1}</b><span><strong>${esc(x.titulo)}</strong>${esc(x.texto)}</span></li>`).join('');
-  return `<section class="fam-card" id="famBecas"><div class="fam-card-head"><h2>Pide tu beca</h2><span>7 modalidades</span></div>
+  return `${campanaBlock()}<section class="fam-card" id="famBecas"><div class="fam-card-head"><h2>Pide tu beca</h2><span>7 modalidades</span></div>
     <details class="fam-pago-mas fam-beca-como"><summary>Cómo funciona</summary><ol class="fam-guia-pasos">${pasos}</ol>${leerEnCentro('becas')}</details>
-    <p class="fam-beca-elige">Elige la modalidad y manda tu solicitud:</p>${filas}</section>`;
+    <p class="fam-beca-elige">Elige la modalidad y manda tu solicitud:</p>${filas}${historialBecasBlock(lista)}</section>`;
 }
 
 async function renderCuenta(){
@@ -701,6 +737,10 @@ async function renderCuenta(){
       const todas=await rpc('v2_portal_scholarship_my_applications')||[];
       state.scholarships[p.id]=todas.filter(a=>a.playerId===p.id);
     }catch(error){console.warn('becas',error);state.scholarships[p.id]=[];}
+  }
+  if(state.scholarshipCampaign===undefined){
+    try{state.scholarshipCampaign=(await rpc('v2_portal_scholarship_campaign'))?.campaign||null;}
+    catch(error){console.warn('convocatoria',error);state.scholarshipCampaign=null;}
   }
   if(!(p.id in state.expediente)){
     try{state.expediente[p.id]=await rpc('v2_portal_expediente',{player_id:p.id})||null;}catch(_){state.expediente[p.id]=null;}

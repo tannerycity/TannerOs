@@ -379,3 +379,12 @@ body.tos-body,body:has(>.tos-layout){margin:0}
    el "● Todo en orden / ● 1 por entregar" de arriba a la derecha no se enseña
    en ninguna pantalla. Lo pendiente se dice dentro de la pantalla, en palabras. */
 .tos-health{display:none!important}
+/* Sesión vencida y buscador que no pudo buscar (22/12/2026). */
+.tos-buscador-roto.tos-sin-resultados{text-align:center;padding:16px}
+.tos-buscador-roto.tos-sin-resultados span{color:inherit;font-weight:600}
+.tos-reintenta{margin-top:10px;padding:8px 16px;border:0;border-radius:999px;background:#0b2a33;color:#fffaf0;font:inherit;font-weight:800;cursor:pointer}
+.tos-sesion-cerrada{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9999;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;background:#0b2a33;color:#fffaf0;box-shadow:0 10px 24px rgba(7,25,30,.08)}
+.tos-sesion-cerrada div{flex:1;min-width:0}
+.tos-sesion-cerrada strong{display:block;font-size:15px}
+.tos-sesion-cerrada small{display:block;font-size:12px;opacity:.82;line-height:1.4}
+.tos-sesion-cerrada a{flex:none;padding:10px 14px;border-radius:999px;background:#c6ac5c;color:#0b2a33;font-weight:800;text-decoration:none}

@@ -26,7 +26,7 @@
  *   · Paquetes (h62): el renglón dice el paquete y cuánto paga; cada beca
  *     con su motivo y cuándo vence; "Renovar" cuando faltan 30 días o menos;
  *     la hoja deja elegir paquete, enseña cuánto pagaría y pide motivo.
- *     Movimientos van plegados y se abren con un toque.
+ *     Movimientos viven en su pestaña (22/12/2026).
  */
 import { chromium } from 'playwright-core';
 /* La beca del ejemplo vence en 16 días, siempre relativo a hoy (antes era una
@@ -130,8 +130,8 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
   revisa('[pres] ve "Cambiar lo que debe"', /Cambiar lo que debe/.test(await p.textContent('.tan-balance [data-pres="ajustar"]')));
   revisa('[pres] ve "Agregar cargo"', await p.isVisible('.tan-balance [data-pres="cargo"]'));
   revisa('[pres] ve "Aplicar $200.00 a favor"', /Aplicar \$200\.00 a favor/.test(await p.textContent('.tan-balance [data-pres="favor"]')));
-  revisa('[apple] movimientos plegados al abrir', !(await p.isVisible('.tan-ledger')));
-  await p.click('#detMovs > summary');
+  revisa('[pestañas] los movimientos no estorban al abrir: viven en su pestaña', !(await p.isVisible('.tan-ledger')));
+  await p.click('[data-tan-tab="movimientos"]');
   const enRenglones = await p.$$eval('.tan-ledger [data-pres]', els => els.map(e => e.dataset.pres + ':' + (e.dataset.charge || e.dataset.payment)));
   revisa('[pres] "Cambiar monto" en cada cargo y "Editar" en el pago', JSON.stringify(enRenglones) === JSON.stringify(['ajustar:c-oct','ajustar:c-tor','editar:pay-1','ajustar:c-sep']), JSON.stringify(enRenglones));
 
@@ -247,8 +247,8 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
 /* ---------- Historial de cambios y PDF para la familia ---------- */
 {
   const p = await abre(true);
-  await p.waitForSelector('#detMovs', { timeout:5000 });
-  await p.click('#detMovs > summary');
+  await p.waitForSelector('[data-tan-tab="movimientos"]', { timeout:5000 });
+  await p.click('[data-tan-tab="movimientos"]');
   await p.waitForSelector('.tan-cambios', { timeout:5000 });
   const c = (await p.textContent('.tan-cambios')).replace(/\s+/g,' ');
   revisa('[cambios] dice qué, quién y el motivo', /Condonación · Mensualidad/.test(c) && /Mich/.test(c) && /MOTIVO-SECRETO beca/.test(c), c.slice(0,240));
@@ -300,12 +300,12 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
 {
   const p = await abre(true);
   if (process.env.SHOTS) await p.screenshot({ path:`${process.env.SHOTS}/tanner-apple.png`, fullPage:true });
-  const grandes = await p.$$eval('.tan-balance .tan-actions .tan-btn', b => b.map(x => x.matches('[data-cobrar],[data-wa-menu]')));
-  revisa('[apple] arriba sólo Cobrar y WhatsApp (botones grandes)', grandes.every(Boolean), JSON.stringify(grandes));
-  revisa('[apple] lo demás son renglones (ajustar, cargo, favor, enviar, ficha)',
-    (await p.$$eval('.tan-balance .tan-lista .tan-fila strong', s => s.map(x => x.textContent))).join('|') === 'Cambiar lo que debe|Agregar cargo|Aplicar $200.00 a favor|Enviar estado de cuenta|Ver ficha completa');
+  const grandes = await p.$$eval('.tan-balance .tan-actions .tan-btn', b => b.map(x => x.matches('[data-cobrar],[data-corte],[data-wa-menu]')));
+  revisa('[cuenta] arriba sólo Cobrar, Hacer corte y WhatsApp (botones grandes)', grandes.every(Boolean), JSON.stringify(grandes));
+  revisa('[cuenta] lo demás son botones con ícono, todos a la vista (ajustar, cargo, favor, enviar, ficha)',
+    (await p.$$eval('.tan-balance .tan-acciones .tan-accion strong', s => s.map(x => x.textContent))).join('|') === 'Cambiar lo que debe|Agregar cargo|Aplicar $200.00 a favor|Enviar estado de cuenta|Ver ficha completa');
   const grupos = await p.$$eval('.tan-grupo-tit', h => h.map(x => x.textContent));
-  revisa('[apple] Planes, Salud y Familia antes de los meses', grupos.slice(0, 3).join() === 'Planes,Salud,Familia', grupos.join());
+  revisa('[pestañas] Planes en Paquete; Salud y Familia juntas', grupos.slice(0, 3).join() === 'Planes,Salud,Familia', grupos.join());
   const planes = await p.textContent('.tan-grupo:has(.tan-fila[data-cuota])');
   revisa('[planes] mensualidad, academia y beca', /Mensualidad/.test(planes) && /\$800\.00\/mes/.test(planes) && /día 5/.test(planes) && /Academia/.test(planes) && /\$400\.00\/mes/.test(planes) && /Beca deportiva/.test(planes) && /−25%/.test(planes), planes);
   const salud = await p.evaluate(() => [...document.querySelectorAll('.tan-grupo')].find(g => g.querySelector('.tan-grupo-tit').textContent === 'Salud')?.textContent || '');
@@ -316,6 +316,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
   revisa('[apple] sin scroll horizontal', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
   // Ajustar la mensualidad ahí mismo
+  await p.click('[data-tan-tab="paquete"]');
   await p.click('.tan-fila[data-cuota]');
   await p.waitForSelector('#presSheet:not(.hidden)');
   revisa('[cuota] la hoja dice cuánto paga hoy', /\$800\.00/.test(await p.textContent('.pres-cuota')) && await p.inputValue('#presMonto') === '800');
@@ -341,8 +342,10 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
   revisa('[paquete] el encabezado dice el paquete', /Tanner 4 días/.test(await p.textContent('.tan-head')));
   revisa('[becas] "Renovar" sólo en la que vence pronto', (await p.$$eval('[data-renovar]', b => b.map(x => x.dataset.renovar))).join() === 'b1');
   revisa('[paquete] sin "Planes" (lo reemplaza Paquete)', !(await p.$('[data-cuota]')));
+  await p.click('[data-tan-tab="paquete"]');
   revisa('[paquete] botones de renglón de 44 px', await p.$eval('[data-renovar]', b => b.getBoundingClientRect().height >= 44));
 
+  await p.click('[data-tan-tab="paquete"]');
   await p.click('.tan-fila[data-paquete]');
   await p.waitForSelector('#presSheet:not(.hidden)');
   revisa('[hoja] marca el paquete actual', await p.getAttribute('[data-pq="tanner_4"]', 'aria-checked') === 'true');
@@ -369,14 +372,14 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
 }
 {
   const p = await abre(true, 390, '/v2/tanner/?id=p1', 'Contabilidad', true);
-  revisa('[paquete] quien no es Presidencia ve el paquete pero no lo cambia', /Tanner 4 días/.test(await p.textContent('.tan-grid')) && !(await p.$('.tan-fila[data-paquete]')) && !(await p.$('[data-renovar]')));
+  revisa('[paquete] quien no es Presidencia ve el paquete pero no lo cambia', /Tanner 4 días/.test(await p.textContent('#tanPanel-paquete')) && !(await p.$('.tan-fila[data-paquete]')) && !(await p.$('[data-renovar]')));
   await p.close();
 }
 
 /* ---------- Quien no es Presidencia ve la cuota, no la cambia ---------- */
 {
   const p = await abre(true, 390, '/v2/tanner/?id=p1', 'Contabilidad');
-  revisa('[no pres] ve la mensualidad', /\$800\.00\/mes/.test(await p.textContent('.tan-grid')));
+  revisa('[no pres] ve la mensualidad', /\$800\.00\/mes/.test(await p.textContent('#tanPanel-paquete')));
   revisa('[no pres] no puede abrir el ajuste de mensualidad', !(await p.$('[data-cuota]')));
   await p.close();
 }

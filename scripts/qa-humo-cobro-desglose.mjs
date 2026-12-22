@@ -597,6 +597,7 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
 
 { // Parches en el perfil del Tanner (09/11/2026).
   const p = await abre(true);
+  await p.click('[data-tan-tab="perfil"]');
   await p.waitForSelector('#tanParches .par-item', { timeout:8000 });
   const items = await p.$$eval('#tanParches .par-item', l => l.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
   revisa('[parches] el perfil enseña sus parches con fecha y de qué fue', items.length === 3 && /Iniciación/.test(items[0]) && /Tanner · 7 nov 2026/.test(items[0]) && /Campeón/.test(items[1]) && /Copa León 2026/.test(items[1]), JSON.stringify(items));

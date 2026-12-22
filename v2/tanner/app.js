@@ -3,13 +3,14 @@ import { nombreDelClub } from '/v2/club.js';
 import {getSignedPhotoUrl} from '/v2/photo-cache.js';
 import {abrirCobro,folioTexto,esCuentaCompartida} from '/v2/cobro/hoja.js';
 import {montaCobranza} from '/v2/tanner/cobranza.js';
+import {montaCorte} from '/v2/tanner/corte.js';
 import {seccionParches} from '/v2/parches/parches.js';
 import {relacion,telefonoBonito,telefonoWa} from '/v2/contacto.js';
 
 // El shell valida el módulo activo, pero un estado de cuenta lo abre tanto
 // Cobranza como Contabilidad. Se entra con 'inicio' (que el shell exceptúa) y
 // el permiso real lo impone el RPC, que exige billing o accounting (desde n2).
-const boot=await bootstrapProtectedShell({active:'inicio',title:'Estado de cuenta'});
+const boot=await bootstrapProtectedShell({active:'inicio',title:'Estado de cuenta',marca:['jugadores','dinero','taquilla']});
 if(!boot)throw new Error('No access');
 const {ctx,navigation}=boot;
 const can=(code,write=false)=>moduleAccess(navigation,code,write);
@@ -22,10 +23,15 @@ const puedeCobrar=()=>!!cobro?.canCollect;
 const cobranza=montaCobranza({rpc,org:ctx.organization_id,playerId,money,esc,shellIcon,
   datos:()=>({estado:ultimo,cobro}),recarga:()=>render(),avisar:t=>avisar(t),club:()=>nombreDelClub(ctx)});
 
+const corte=montaCorte({rpc,org:ctx.organization_id,playerId,money,esc,
+  datos:()=>({estado:ultimo,cobro}),cargos:()=>cargosAbiertos().filter(c=>c.saldo>0),recarga:()=>render(),avisar:t=>avisar(t),amable:e=>amable(e),club:()=>nombreDelClub(ctx)});
+
 const CHARGE_LABEL={monthly_fee:'Mensualidad',late_fee:'Recargo',academy_fee:'Academia',registration:'Inscripción',uniform:'Uniforme',parking_pass:'Gafete',other:'Otro cargo'};
 const DOC_LABEL={birth_certificate:'Acta de nacimiento',curp:'CURP',studies:'Constancia de estudios',photo:'Fotografía',id:'Identificación'};
 const STATUS_LABEL={active:'Activo',withdrawn:'Baja',paused:'En pausa',archived:'Archivado'};
 const chargeLabel=t=>CHARGE_LABEL[t]||'Cargo';
+// Un cargo suelto se llama por su concepto ("Torneo"), no "Otro cargo".
+const tituloCargo=m=>`${m.subtype==='other'&&m.concept?m.concept:chargeLabel(m.subtype)}${m.period?` · ${fmtDate(m.period).replace(/^\d+ /,'')}`:''}`;
 const METODO_PAGO={cash:'Efectivo',transfer:'Transferencia',card:'Tarjeta',deposit:'Depósito',other:'Otro'};
 const docLabel=t=>DOC_LABEL[t]||String(t||'').replace(/_/g,' ');
 
@@ -60,7 +66,8 @@ function headBlock(p,photoUrl){
   // la migración, no el día en que entraron.
   const desde=p.joined_at||p.enrolled_on;
   if(desde)chips.push(`<span class="tan-chip">En el club desde ${esc(fmtDate(desde))}</span>`);
-  return `<section class="tan-head"><div class="tan-face">${face}</div><div class="tan-id"><h1>${esc(name)}</h1><div class="tan-meta">${chips.join('')}</div></div></section>`;
+  const dorsal=p.jersey_number?`<span class="tan-dorsal" aria-hidden="true">${esc(p.jersey_number)}</span>`:'';
+  return `<section class="tan-head">${dorsal}<div class="tan-face">${face}</div><div class="tan-id"><h1>${esc(name)}</h1><div class="tan-meta">${chips.join('')}</div></div></section>`;
 }
 
 function balanceBlock(data){
@@ -83,17 +90,18 @@ function balanceBlock(data){
   // familia. Lo demás va en renglones, como Ajustes del iPhone (04/11/2026).
   const op=cobranza.opciones();
   const principales=[];
-  if(puedeCobrar())principales.push(`<button type="button" class="tan-btn" data-kind="pay" data-cobrar="${saldo>0?'todo':''}">${saldo>0?`Cobrar ${money.format(saldo)}`:'Cobrar'}</button>`);
-  if(op.whatsapp)principales.push('<button type="button" class="tan-btn" data-kind="wa" data-wa-menu>WhatsApp</button>');
+  if(puedeCobrar())principales.push(`<button type="button" class="tan-btn" data-kind="pay" data-cobrar="${saldo>0?'todo':''}">${shellIcon('cashier')}<span>${saldo>0?`Cobrar ${money.format(saldo)}`:'Cobrar'}</span></button>`);
+  if(data.canAdjust&&saldo>0)principales.push(`<button type="button" class="tan-btn" data-kind="corte" data-corte>${shellIcon('list')}<span>Hacer corte</span></button>`);
+  if(op.whatsapp)principales.push(`<button type="button" class="tan-btn" data-kind="wa" data-wa-menu>${shellIcon('chat')}<span>WhatsApp</span></button>`);
   const filas=[];
-  if(op.acuerdo)filas.push(fila({icono:'calendar',tono:'azul',titulo:'Acuerdo de pago',sub:'Pagos en partes con fechas',attrs:'data-acuerdo="nuevo"'}));
+  if(op.acuerdo)filas.push(accion({icono:'calendar',titulo:'Acuerdo de pago',sub:'En partes, con fechas',attrs:'data-acuerdo="nuevo"'}));
   if(data.canAdjust){
-    filas.push(fila({icono:'settings',tono:'naranja',titulo:'Cambiar lo que debe',sub:'Subir, bajar o condonar un cargo',attrs:'data-pres="ajustar"'}));
-    filas.push(fila({icono:'plus',tono:'morado',titulo:'Agregar cargo',sub:'Torneo, uniforme, viaje…',attrs:'data-pres="cargo"'}));
-    if(saldo>0&&aFavor>0)filas.push(fila({icono:'wallet',tono:'verde',titulo:`Aplicar ${money.format(aFavor)} a favor`,sub:'A sus cargos, del más antiguo',attrs:'data-pres="favor"'}));
+    filas.push(accion({icono:'settings',titulo:'Cambiar lo que debe',sub:'Subir o bajar un cargo',attrs:'data-pres="ajustar"'}));
+    filas.push(accion({icono:'plus',titulo:'Agregar cargo',sub:'Torneo, uniforme, viaje…',attrs:'data-pres="cargo"'}));
+    if(saldo>0&&aFavor>0)filas.push(accion({icono:'wallet',titulo:`Aplicar ${money.format(aFavor)} a favor`,sub:'Del cargo más antiguo',attrs:'data-pres="favor"'}));
   }
-  filas.push(fila({icono:'book',tono:'gris',titulo:'Enviar estado de cuenta',sub:'PDF para la familia',attrs:'data-enviar-edo'}));
-  if(can('jugadores'))filas.push(fila({icono:'users',tono:'gris',titulo:'Ver ficha completa',sub:'Datos, fotos y documentos',href:`/jugadores/?player=${encodeURIComponent(p.id)}`}));
+  filas.push(accion({icono:'ledger',titulo:'Enviar estado de cuenta',sub:'PDF para la familia',attrs:'data-enviar-edo'}));
+  if(can('jugadores'))filas.push(accion({icono:'users',titulo:'Ver ficha completa',sub:'Datos, fotos y documentos',href:`/jugadores/?player=${encodeURIComponent(p.id)}`}));
 
   // Explica de dónde sale un saldo que parece no cuadrar tras un cobro.
   const notas=[];
@@ -101,7 +109,7 @@ function balanceBlock(data){
   if(retenido>0)notas.push({t:`${money.format(retenido)} de crédito retenido`,d:'Pago migrado que requiere conciliación manual antes de aplicarse.'});
   const notasHtml=notas.map(n=>`<div class="tan-note"><span class="tan-dot" style="background:#d9e9ec;color:#0c5163">${shellIcon('wallet')}</span><span><strong>${esc(n.t)}</strong><span>${esc(n.d)}</span></span></div>`).join('');
 
-  return `<section class="tan-balance" data-state="${state}"><div class="tan-balance-top"><span>${titulo}</span><strong>${cifra}</strong><small>${esc(sub)}</small>${partes?`<div class="tan-split">${partes}</div>`:''}${principales.length?`<div class="tan-actions">${principales.join('')}</div>`:''}${notasHtml}</div>${filas.length?`<div class="tan-lista">${filas.join('')}</div>`:''}</section>`;
+  return `<section class="tan-balance" data-state="${state}"><div class="tan-balance-top"><span>${titulo}</span><strong>${cifra}</strong><small>${esc(sub)}</small>${partes?`<div class="tan-split">${partes}</div>`:''}${principales.length?`<div class="tan-actions">${principales.join('')}</div>`:''}${notasHtml}</div><div class="tan-acciones" aria-label="Más acciones">${filas.join('')}</div></section>`;
 }
 
 // Un saldo corriente negativo es dinero a favor del Tanner, no un número roto.
@@ -169,7 +177,7 @@ function ledgerBlock(data){
   if(!rows.length)return '';
   const html=rows.map(m=>{
     const monto=Number(m.amount||0),cargo=m.kind==='charge';
-    const titulo=cargo?`${chargeLabel(m.subtype)}${m.period?` · ${fmtDate(m.period).replace(/^\d+ /,'')}`:''}`:'Pago recibido';
+    const titulo=cargo?tituloCargo(m):'Pago recibido';
     const detalle=cargo
       ? `${fmtDate(m.date)}${m.charge_balance>0?` · quedan ${money.format(Number(m.charge_balance))}`:' · liquidado'}${proporcional(m,data.player)}`
       : `${fmtDate(m.date)}${m.method?` · ${esc(METODO_PAGO[m.method]||m.method)}`:''}${m.reference&&m.reference!==METODO_PAGO[m.method]?` · ${esc(m.reference)}`:''}${folioDe(m)}`;
@@ -185,7 +193,7 @@ function ledgerBlock(data){
     const pres=!data.canAdjust||!id?''
       :cargo?`<button type="button" class="tan-audit tan-pres" data-pres="ajustar" data-charge="${esc(id)}">Cambiar monto</button>`
       :`<button type="button" class="tan-audit tan-pres" data-pres="editar" data-payment="${esc(id)}">Editar</button>`;
-    return `<div class="tan-mov" data-kind="${cargo?'charge':'payment'}"><span class="tan-dot">${shellIcon(cargo?'ledger':'check')}</span><span class="tan-mov-body"><strong>${esc(titulo)}</strong><span>${detalle}</span>${audit}${pres}</span><span class="tan-mov-nums"><b>${cargo?'+':'−'}${money.format(Math.abs(monto))}</b><span>${saldoTexto(Number(m.running_balance||0))}</span></span></div>`;
+    return `<div class="tan-mov" data-kind="${cargo?'charge':'payment'}"><span class="tan-dot">${shellIcon(cargo?'ledger':'check')}</span><span class="tan-mov-body"><strong>${esc(titulo)}</strong><span>${detalle}</span>${audit||pres?`<span class="tan-mov-acciones">${audit}${pres}</span>`:''}</span><span class="tan-mov-nums"><b>${cargo?'+':'−'}${money.format(Math.abs(monto))}</b><span>${saldoTexto(Number(m.running_balance||0))}</span></span></div>`;
   }).join('');
   return `<section class="tan-section"><div class="tan-section-head"><h2>Movimientos</h2><span>${rows.length} en total</span></div><div class="tan-ledger">${html}</div></section>`;
 }
@@ -239,9 +247,9 @@ function cambiosBlock(){
   }).join('');
   return `<section class="tan-section tan-cambios"><div class="tan-section-head"><h2>Cambios al saldo</h2><span>Sólo interno · no sale en el PDF</span></div><div class="tan-ledger">${filas}</div></section>`;
 }
-async function cargaCambios(paint){
+async function cargaCambios(){
   try{cambios=await rpc('v2_player_change_history',{organization_id:ctx.organization_id,player_id:playerId});}catch(e){cambios=null;return;}
-  if(Array.isArray(cambios)&&cambios.length)paint(fotoActual);
+  const caja=$('tanCambios');if(caja)caja.innerHTML=cambiosBlock();
 }
 
 /* ===== Estado de cuenta para la familia: PDF y WhatsApp =====
@@ -322,7 +330,7 @@ function textoWhatsapp(data){
 }
 document.addEventListener('click',async e=>{
   const b=e.target.closest?.('[data-enviar-edo]');if(!b||!ultimo)return;
-  const antes=b.textContent;b.disabled=true;b.textContent='Preparando…';
+  const rotulo=b.querySelector('strong')||b,antes=rotulo.textContent;b.disabled=true;rotulo.textContent='Preparando…';
   try{
     const {doc,archivo}=await generaPdf(ultimo);
     const texto=textoWhatsapp(ultimo);
@@ -339,7 +347,7 @@ document.addEventListener('click',async e=>{
       avisar(num?'PDF descargado. Adjúntalo en el chat de WhatsApp que se abrió.':'PDF descargado. Esta familia no tiene teléfono registrado.');
     }
   }catch(err){console.warn('estado de cuenta pdf',err);avisar('No se pudo generar el PDF. Revisa tu conexión e intenta de nuevo.');}
-  finally{b.disabled=false;b.textContent=antes;}
+  finally{b.disabled=false;rotulo.textContent=antes;}
 });
 
 function docsBlock(data){
@@ -364,6 +372,11 @@ function fila({icono,tono='gris',titulo,sub='',valor='',attrs='',href='',accion=
   if(href)return `<a class="tan-fila" href="${esc(href)}" ${attrs}>${cuerpo}</a>`;
   if(accion&&!extra)return `<button type="button" class="tan-fila" ${attrs}>${cuerpo}</button>`;
   return `<div class="tan-fila" ${attrs}>${cuerpo}</div>`;
+}
+// Cada acción de la cuenta es un botón con su ícono: todas a la vista, sin menús.
+function accion({icono,titulo,sub='',attrs='',href=''}){
+  const cuerpo=`<span class="tan-accion-ico">${shellIcon(icono)}</span><span class="tan-accion-txt"><strong>${esc(titulo)}</strong><small>${esc(sub)}</small></span>`;
+  return href?`<a class="tan-accion" href="${esc(href)}" ${attrs}>${cuerpo}</a>`:`<button type="button" class="tan-accion" ${attrs}>${cuerpo}</button>`;
 }
 function grupo(titulo,filas,{pie='',clase=''}={}){
   if(!filas.length)return '';
@@ -514,6 +527,34 @@ function familiaBlock(data){
   return grupo('Familia',filas);
 }
 
+/* ===== Pestañas del Tanner (22/12/2026) =====
+   Son de este jugador: tocarlas nunca saca de la pantalla. La que estás viendo
+   va en la liga (#movimientos), así que recargar o compartirla regresa ahí. */
+const PESTANAS=[['cuenta','Cuenta'],['movimientos','Movimientos'],['paquete','Paquete y becas'],['perfil','Salud y familia']];
+const deLaLiga=()=>{const h=location.hash.slice(1);return PESTANAS.some(([k])=>k===h)?h:'cuenta';};
+let pestana=deLaLiga();
+function pintaPestanas(paneles,arriba){
+  const tabs=PESTANAS.map(([k,t])=>`<button type="button" role="tab" id="tanTab-${k}" aria-controls="tanPanel-${k}" data-tan-tab="${k}">${t}${paneles[k].n?`<b>${paneles[k].n}</b>`:''}</button>`).join('');
+  $('tannerBody').innerHTML=`${arriba}<div class="tan-tabs" role="tablist" aria-label="Secciones del Tanner">${tabs}</div>${PESTANAS.map(([k])=>`<div class="tan-panel" role="tabpanel" id="tanPanel-${k}" aria-labelledby="tanTab-${k}">${paneles[k].html}</div>`).join('')}`;
+  ponPestana(pestana);
+}
+function ponPestana(k){
+  pestana=k;
+  document.querySelectorAll('[data-tan-tab]').forEach(b=>{const si=b.dataset.tanTab===k;b.setAttribute('aria-selected',String(si));b.tabIndex=si?0:-1;});
+  PESTANAS.forEach(([x])=>{const p=$(`tanPanel-${x}`);if(p)p.hidden=x!==k;});
+  // Los parches viven fuera del cuerpo (se recargan solos) y van con el perfil.
+  const par=$('tanParches');if(par)par.hidden=k!=='perfil';
+}
+function eligePestana(k){ponPestana(k);history.replaceState(history.state,'',`${location.pathname}${location.search}${k==='cuenta'?'':`#${k}`}`);}
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-tan-tab]');if(b)eligePestana(b.dataset.tanTab);});
+document.addEventListener('keydown',e=>{
+  const b=e.target.closest?.('[data-tan-tab]');if(!b)return;
+  const i=PESTANAS.findIndex(([k])=>k===b.dataset.tanTab),n=PESTANAS.length;
+  const j=e.key==='ArrowRight'?(i+1)%n:e.key==='ArrowLeft'?(i+n-1)%n:e.key==='Home'?0:e.key==='End'?n-1:-1;
+  if(j<0)return;e.preventDefault();eligePestana(PESTANAS[j][0]);$(`tanTab-${PESTANAS[j][0]}`)?.focus();
+});
+window.addEventListener('hashchange',()=>ponPestana(deLaLiga()));
+
 async function render(){
   if(!playerId){$('tannerBody').innerHTML='<div class="tos-empty">Falta indicar el Tanner.</div>';return;}
   let data;
@@ -541,24 +582,23 @@ async function render(){
   document.title=`${nombre} · Estado de cuenta`;
   const titulo=$('shellTitle');if(titulo)titulo.textContent=nombre;
 
-  // Se pinta sin foto y la foto entra después: la URL firmada no debe retrasar
-  // el dato, que es a lo que la persona vino.
-  const paint=url=>{
-    // Orden (04/11/2026): cuenta, lo que tiene contratado, salud y familia;
-    // después el detalle (meses, seguimiento, movimientos, documentos).
-    const movs=ledgerBlock(data)+cambiosBlock();
-    const nMovs=(data.ledger||[]).filter(m=>m.kind!=='payment'||m.status==='posted').length;
-    const plegado=movs?`<details class="tan-plegable" id="detMovs"${movsAbierto?' open':''}><summary><span class="tan-fila-ico" data-tono="gris">${shellIcon('ledger')}</span><span class="tan-fila-txt"><strong>Movimientos</strong><small>${nMovs} cargo${nMovs===1?'':'s'} y pago${nMovs===1?'':'s'}${Array.isArray(cambios)&&cambios.length?' · cambios al saldo':''}</small></span>${flecha}</summary>${movs}</details>`:'';
-    $('tannerBody').innerHTML=`${headBlock(p,url)}${balanceBlock(data)}${cobranza.acuerdoBlock()}${monthsBlock(data)}<div class="tan-grid">${paqueteBlock(data)}${saludBlock()}${familiaBlock(data)}</div>${cobranza.seguimientoBlock()}${plegado}${docsBlock(data)}`;
-  };
-  paint('');
-  cargaCambios(paint,p);
+  // Se pinta una sola vez. La foto y los cambios al saldo llegan después y sólo
+  // tocan su pedazo: antes se repintaba todo y un clic a la mitad se perdía.
+  const nMovs=(data.ledger||[]).filter(m=>m.kind!=='payment'||m.status==='posted').length;
+  const vacio=t=>`<section class="tan-section"><p class="tan-nota-vacia">${t}</p></section>`;
+  pintaPestanas({
+    cuenta:{html:`${cobranza.acuerdoBlock()}${monthsBlock(data)}${cobranza.seguimientoBlock()}`||vacio('Todavía no tiene cargos.')},
+    movimientos:{n:nMovs,html:`<div id="tanMovs">${ledgerBlock(data)||vacio('Todavía no tiene movimientos.')}</div><div id="tanCambios">${cambiosBlock()}</div>`},
+    paquete:{html:paqueteBlock(data)||vacio('Sin paquete ni mensualidad registrados.')},
+    perfil:{html:`<div class="tan-grid">${saludBlock()}${familiaBlock(data)}</div>${docsBlock(data)}`}
+  },`${headBlock(p,fotoActual)}${balanceBlock(data)}`);
+  cargaCambios();
   const saldo=Number(data.summary?.balance||0);
   setShellHealth(saldo>0?{state:'attention',label:`Debe ${money.format(saldo)}`}:{state:'ok',label:'Al corriente'});
   // Parches (09/11/2026): la historia del Tanner en el club. Sólo lo ve
   // quien trabaja con Formación o los otorga; a los demás no se les enseña.
   seccionParches($('tanParches'),{rpc,org:ctx.organization_id,playerId,nombre:[p.first_name,p.last_name].filter(Boolean).join(' ')});
-  if(p.photo_thumb_path||p.photo_path){const url=await signPhoto(p);if(url){fotoActual=url;paint(url);}}
+  if(p.photo_thumb_path||p.photo_path){const url=await signPhoto(p);if(url&&url!==fotoActual){fotoActual=url;const cara=document.querySelector('.tan-face');if(cara)cara.innerHTML=`<img src="${esc(url)}" alt="">`;}}
 }
 
 /* ===== Presidencia ajusta el saldo aquí mismo =====
@@ -575,9 +615,7 @@ async function render(){
      · Aplicar saldo a favor (v2_apply_player_credit).
    La llave de idempotencia se crea al abrir la hoja y se reusa si se reintenta:
    un doble toque o una red lenta no duplican nada. */
-let ultimo=null,hoja=null,movsAbierto=false;
-// El plegado de movimientos se queda como lo dejaste aunque la pantalla se repinte.
-document.addEventListener('toggle',e=>{if(e.target?.id==='detMovs')movsAbierto=e.target.open;},true);
+let ultimo=null,hoja=null;
 document.addEventListener('click',e=>{
   const b=e.target.closest?.('[data-cobrar]');if(!b||!ultimo)return;
   const p=ultimo.player||{};
@@ -592,7 +630,7 @@ const TIPOS_AJUSTE=[['discount','Descuento'],['waiver','Condonación'],['correct
 function cargosAbiertos(){
   const todos=(ultimo?.ledger||[]).filter(m=>m.kind==='charge'&&m.id&&m.status!=='cancelled')
     .map(m=>{const saldo=Number(m.charge_balance||0),pagado=Number(m.allocated||0);
-      return {id:m.id,saldo,pagado,neto:Math.round((saldo+pagado)*100)/100,texto:`${chargeLabel(m.subtype)}${m.period?` · ${fmtDate(m.period).replace(/^\d+ /,'')}`:''}${m.concept&&m.subtype==='other'?` · ${m.concept}`:''}`};});
+      return {id:m.id,saldo,pagado,neto:Math.round((saldo+pagado)*100)/100,texto:tituloCargo(m)};});
   return [...todos.filter(c=>c.saldo>0),...todos.filter(c=>c.saldo<=0).slice(0,6)];
 }
 const METODOS_EDITAR=[['cash','Efectivo'],['transfer','Transferencia'],['card','Tarjeta']];

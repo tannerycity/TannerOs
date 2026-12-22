@@ -1,0 +1,208 @@
+/* CUENTA DEL TANNER: PESTAÑAS, DISEÑO Y "HACER CORTE" (22/12/2026).
+ *
+ * Presidencia: "le pico en Resumen y me saca". Arriba del jugador salían las
+ * pestañas de Inicio. Y pidió hacer cortes con los papás: "sí debes esto",
+ * perdonar o corregir lo que no se registró bien.
+ *
+ * Diseño de casos (ISTQB):
+ *   · transición de estados: pestañas, liga con #, recargar y teclado;
+ *   · tabla de decisión: debe / mal registrado / perdonar, con y sin permiso;
+ *   · valores límite: motivo de 4 y 5 letras, centavos, abono parcial;
+ *   · predicción de errores: red caída a la mitad, respuesta perdida, doble clic;
+ *   · no funcionales: tamaño de dedo, contraste AA y sin scroll horizontal.
+ */
+import { chromium } from 'playwright-core';
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+
+const RAIZ = path.resolve(new URL('..', import.meta.url).pathname);
+const T = { '.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml' };
+const srv = http.createServer((q, r) => {
+  let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
+  const f = path.join(RAIZ, p);
+  if (!f.startsWith(RAIZ) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end('no'); return; }
+  r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f));
+});
+await new Promise(r => srv.listen(4796, r));
+
+const revisiones = [], errores = [];
+const revisa = (n, ok, d = '') => revisiones.push({ n, ok: !!ok, d: typeof d === 'string' ? d : JSON.stringify(d) });
+const nav = await chromium.launch({ executablePath:process.env.CHROME_PATH||'/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args:['--no-sandbox'] });
+
+const TODO = ['cobranza','contabilidad','taquilla','jugadores','finanzas','dinero','direccion','club'];
+const cargo = (id, subtype, concept, period, saldo, allocated = 0) => ({ id, date:period, kind:'charge', subtype, concept, amount:saldo + allocated, charge_balance:saldo, allocated, period, running_balance:saldo });
+const LEDGER = [cargo('c-nov','monthly_fee','Mensualidad','2026-11-01',500.10,299.90), cargo('c-tor','other','Torneo','2026-10-01',350.25), cargo('c-oct','monthly_fee','Mensualidad','2026-10-01',800), cargo('c-sep','monthly_fee','Mensualidad','2026-09-01',0,800)];
+
+async function abre({ ancho = 390, canAdjust = true, mods = TODO, ruta = '/v2/tanner/?id=p1', ledger = LEDGER, foto = 0 } = {}) {
+  const p = await nav.newPage({ viewport:{ width:ancho, height:844 } });
+  p.on('pageerror', e => errores.push(e.message));
+  await p.addInitScript(({ canAdjust, mods, ledger, foto }) => {
+    const saldo = Math.round(ledger.reduce((t, c) => t + c.charge_balance, 0) * 100) / 100;
+    window.__llamadas = []; window.__falla = {}; window.__foto = foto;
+    window.open = u => { window.__abierto = u; return null; };
+    const R = {
+      v2_my_context:[{ user_id:'u1', display_name:'Mich', organization_id:'o1', organization_name:'Tannery City FC', role:'Presidencia', is_owner:false }],
+      v2_my_navigation:mods.map(c => ({ module_code:c, enabled:true, can_read:true, can_write:true })),
+      v2_player_account_statement:{ canAdjust, player:{ id:'p1', first_name:'Iñaki', last_name:'Carpio', status:'active', category:'T12', jersey_number:5, base_monthly_fee:800, photo_path:foto ? 'a.jpg' : null, guardians:[{ name:'Laura', phone:'4771234567', primary:true }] },
+        summary:{ balance:saldo, credit_available:0, by_type:[] }, ledger, documents:[{ type:'curp', received:false }], orders:[], academies:[] },
+      v2_player_collection:{ canCollect:true, canAgree:canAdjust, canNote:true, today:'2026-12-22', charges:[], orders:[], notes:[] }
+    };
+    window.__fakeSupabase = {
+      auth:{ getSession:async()=>({data:{session:{user:{id:'u1'}}}}), getUser:async()=>({data:{user:{id:'u1'}}}), onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}) },
+      rpc:async(n, params) => {
+        window.__llamadas.push({ n, params });
+        if (n === 'v2_presidency_adjust_charge') { await new Promise(r => setTimeout(r, 40)); const f = window.__falla[params.charge_id]?.shift(); if (f) return { data:null, error:{ message:f } }; return { data:{ ok:true }, error:null }; }
+        return { data:R[n] ?? null, error:null };
+      },
+      channel:()=>({ on(){return this;}, subscribe(){return this;} }), removeChannel(){}
+    };
+  }, { canAdjust, mods, ledger, foto });
+  await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
+  await p.route('**/v2/supabase-client.js', r => r.fulfill({ status:200, contentType:'text/javascript', body:'export function createClient(){ return window.__fakeSupabase; }' }));
+  await p.route('**/v2/photo-cache.js', r => r.fulfill({ status:200, contentType:'text/javascript',
+    body:'export async function getSignedPhotoUrls(){return {};}export async function getSignedPhotoUrl(){await new Promise(r=>setTimeout(r,window.__foto||0));return window.__foto?"/icon-192.png":null;}export async function getRawSignedPhotoUrl(){return null;}export async function clearPhotoCache(){}export function forgetPhoto(){}' }));
+  await p.goto(`http://127.0.0.1:4796${ruta}`, { waitUntil:'domcontentloaded' });
+  if (ruta.includes('/tanner/')) await p.waitForSelector('.tan-balance', { timeout:8000 });
+  return p;
+}
+const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n === n).map(l => l.params), n);
+const texto = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' ');
+const panel = p => p.$$eval('.tan-panel', e => e.filter(x => !x.hidden).map(x => x.id).join());
+const op = (p, c, d) => p.click(`[data-cargo="${c}"][data-corte-op="${d}"]`);
+const listo = p => p.waitForSelector('.corte-fin', { timeout:5000 }).then(() => true, () => false);
+
+async function pestanas() {
+  const p = await abre({ ancho:1280 });
+  revisa('[pestañas] ya no salen las de Inicio (Resumen sacaba del jugador)', !(await p.$('#tosSeccion')));
+  revisa('[pestañas] son las del Tanner', (await p.$$eval('.tan-tabs button', b => b.map(x => x.firstChild.textContent).join('|'))) === 'Cuenta|Movimientos|Paquete y becas|Salud y familia');
+  revisa('[menú] marca Jugadores, no Inicio', (await p.$$eval('#sidebarNav .active', a => a.map(x => x.dataset.module).join())) === 'jugadores');
+  for (const k of ['movimientos','paquete','perfil','cuenta']) {
+    await p.click(`[data-tan-tab="${k}"]`);
+    const u = new URL(p.url());
+    revisa(`[pestañas] "${k}" abre su panel y no sale del jugador`, await panel(p) === `tanPanel-${k}` && u.pathname === '/v2/tanner/' && u.searchParams.get('id') === 'p1' && u.hash === (k === 'cuenta' ? '' : `#${k}`), p.url());
+  }
+  revisa('[pestañas] el saldo y sus botones se quedan arriba en todas', await p.isVisible('.tan-balance [data-cobrar]'));
+  await p.focus('#tanTab-cuenta'); await p.keyboard.press('ArrowRight');
+  revisa('[teclado] flecha derecha pasa a Movimientos', await panel(p) === 'tanPanel-movimientos' && await p.evaluate(() => document.activeElement.id) === 'tanTab-movimientos');
+  await p.keyboard.press('End');
+  revisa('[teclado] Fin va a la última', await panel(p) === 'tanPanel-perfil');
+  await p.reload(); await p.waitForSelector('.tan-balance');
+  revisa('[pestañas] al recargar regresa a la misma', await panel(p) === 'tanPanel-perfil');
+  await p.click('[data-tan-tab="movimientos"]');
+  revisa('[movimientos] un cargo suelto dice su concepto', /Torneo · oct 2026/.test(await texto(p, '#tanMovs')) && !/Otro cargo/.test(await texto(p, '#tanMovs')));
+  await p.close();
+  const x = await abre({ ruta:'/v2/tanner/?id=p1#cualquiera' });
+  revisa('[pestañas] una liga con # desconocido abre Cuenta', await panel(x) === 'tanPanel-cuenta'); await x.close();
+  const c = await abre({ ancho:1280, mods:['contabilidad','taquilla'] });
+  revisa('[menú] sin Jugadores marca Dinero o Taquilla, y no sale "Ver ficha"', /^(dinero|taquilla)$/.test(await c.$eval('#sidebarNav .active', a => a.dataset.module)) && !(await c.$('.tan-accion[href*="/jugadores/"]'))); await c.close();
+  const q = await abre({ ancho:1280, ruta:'/v2/paquetes/index.html' }); await q.waitForSelector('#sidebarNav .active');
+  revisa('[paquetes] tampoco trae las pestañas de Inicio', !(await q.$('#tosSeccion'))); await q.close();
+}
+
+async function diseno() {
+  for (const ancho of [360, 390, 820, 1440]) {
+    const p = await abre({ ancho });
+    const r = await p.evaluate(() => {
+      const lum = c => { const [a, b, d] = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * a + .7152 * b + .0722 * d; };
+      const cv = document.createElement('canvas').getContext('2d', { willReadFrequently:true });
+      const rgb = s => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = s; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data]; };
+      const fondo = e => { for (; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c[3] === 255) return c; } return [255, 255, 255]; };
+      const els = [...document.querySelectorAll('.tan-btn,.tan-accion strong,.tan-accion small,.tan-tabs button,.tan-balance-top>*:not(div)')].filter(e => e.offsetParent);
+      const bajos = els.map(e => { const a = lum(rgb(getComputedStyle(e).color).slice(0, 3)), b = lum(fondo(e).slice(0, 3)); return [e.textContent.trim(), (Math.max(a, b) + .05) / (Math.min(a, b) + .05)]; }).filter(x => x[1] < 4.5);
+      const chicos = [...document.querySelectorAll('.tan-btn,.tan-accion,.tan-tabs button')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 44).map(e => e.textContent);
+      const cortados = [...document.querySelectorAll('.tan-btn,.tan-accion,.tan-tabs button')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent);
+      return { bajos, chicos, cortados, ancho:document.documentElement.scrollWidth - innerWidth };
+    });
+    revisa(`[${ancho}] sin scroll horizontal`, r.ancho <= 0, r.ancho);
+    revisa(`[${ancho}] botones de 44 px o más y sin texto cortado`, !r.chicos.length && !r.cortados.length, r);
+    revisa(`[${ancho}] contraste AA (4.5:1)`, !r.bajos.length, r.bajos);
+    revisa(`[${ancho}] el botón flotante no tapa nada`, !(await p.$('#tosFab')));
+    await p.close();
+  }
+  const f = await abre({ foto:500 });
+  await f.evaluate(() => { document.querySelector('.tan-balance [data-corte]').__mismo = true; });
+  await f.waitForSelector('.tan-face img', { timeout:4000 });
+  revisa('[foto] al llegar no repinta los botones (se perdía el clic)', await f.$eval('.tan-balance [data-corte]', b => b.__mismo === true)); await f.close();
+}
+
+async function corteFeliz() {
+  const p = await abre();
+  await p.click('[data-corte]');
+  revisa('[corte] trae sólo lo que debe, del más antiguo al más nuevo', (await p.$$eval('.corte-que span', s => s.map(x => x.firstChild.textContent).join('|'))) === 'Mensualidad · oct 2026|Torneo · oct 2026|Mensualidad · nov 2026', await texto(p, '.corte-lista'));
+  revisa('[corte] arranca en "Sí lo debe": nada se perdona por accidente', (await p.$$('[data-corte-op="debe"][aria-pressed="true"]')).length === 3 && /Confirmar que debe \$1,650\.35/.test(await texto(p, '#corteBody .pres-primary')));
+  revisa('[corte] dice lo que ya abonó', /ya abonó \$299\.90/.test(await texto(p, '.corte-lista')));
+  await op(p, 'c-tor', 'correction'); await op(p, 'c-nov', 'waiver');
+  const s = await texto(p, '.corte-suma');
+  revisa('[corte] suma bien con centavos', /corrige\$350\.25/.test(s.replace(/ /g, '')) && /perdona\$500\.10/.test(s.replace(/ /g, '')) && /debiendo\$800\.00/.test(s.replace(/ /g, '')), s);
+  await p.click('#corteBody .pres-primary');
+  revisa('[límite] sin motivo no se manda', !(await llamadas(p, 'v2_presidency_adjust_charge')).length && /motivo/.test(await texto(p, '#corteBody .pres-error')));
+  await p.fill('#corteMotivo', 'abcd'); await p.click('#corteBody .pres-primary');
+  revisa('[límite] motivo de 4 letras: no', !(await llamadas(p, 'v2_presidency_adjust_charge')).length);
+  await p.click('[data-corte-motivo="No se registró bien"]');
+  revisa('[corte] el motivo rápido se escribe solo', await p.inputValue('#corteMotivo') === 'No se registró bien');
+  await p.fill('#corteMotivo', 'abcde');
+  await p.$eval('#corteBody form', f => { f.requestSubmit(); f.requestSubmit(); });
+  revisa('[corte] termina', await listo(p));
+  const a = await llamadas(p, 'v2_presidency_adjust_charge');
+  revisa('[corte] doble clic no duplica; manda tipo, saldo exacto y motivo (5 letras: sí)', a.length === 2 && a[0].charge_id === 'c-tor' && a[0].adjustment_type === 'correction' && a[0].amount === 350.25 && a[1].charge_id === 'c-nov' && a[1].adjustment_type === 'waiver' && a[1].amount === 500.10 && a.every(x => x.reason === 'abcde'), a);
+  revisa('[corte] cada cargo con su llave', a[0]?.idempotency_key !== a[1]?.idempotency_key && a[0]?.idempotency_key.length >= 8);
+  revisa('[corte] queda constancia en el seguimiento', /queda debiendo \$800\.00 \(se quitaron \$850\.35\)/.test((await llamadas(p, 'v2_add_collection_note'))[0]?.body || ''));
+  revisa('[corte] vuelve a pedir la cuenta', (await llamadas(p, 'v2_player_account_statement')).length === 2);
+  await p.click('[data-corte-wa]');
+  const wa = decodeURIComponent(await p.evaluate(() => window.__abierto || ''));
+  revisa('[whatsapp] a la familia: lo que queda, sin motivos internos', wa.startsWith('https://wa.me/524771234567') && /Queda pendiente \$800\.00/.test(wa) && /Mensualidad · oct 2026: \$800\.00/.test(wa) && !/abcde|Torneo|perdon/i.test(wa), wa);
+  await p.click('.corte-cerrar');
+  revisa('[corte] Listo lo cierra y la página vuelve a moverse', await p.isHidden('#corteSheet') && await p.evaluate(() => document.body.style.overflow === ''));
+  await p.close();
+}
+
+async function corteFallas() {
+  // La red se cae en el segundo cargo; el primero ya quedó.
+  const p = await abre();
+  await p.evaluate(() => { window.__falla = { 'c-tor':['Failed to fetch'] }; });
+  await p.click('[data-corte]'); await op(p, 'c-oct', 'waiver'); await op(p, 'c-tor', 'waiver');
+  await p.click('[data-corte-motivo="Acuerdo con la familia"]'); await p.click('#corteBody .pres-primary');
+  await p.waitForSelector('#corteBody .pres-error');
+  revisa('[red] dice cuántos sí se quitaron y cuál falló', /Se quitaron 1 de 2\. Torneo/.test(await texto(p, '#corteBody .pres-error')), await texto(p, '#corteBody .pres-error'));
+  revisa('[red] el que ya se quitó ya no se puede cambiar', !(await p.$('[data-cargo="c-oct"]')));
+  await p.click('#corteBody .pres-primary'); revisa('[red] al reintentar termina', await listo(p));
+  const a = await llamadas(p, 'v2_presidency_adjust_charge');
+  revisa('[red] el reintento no repite el primero y usa la misma llave', a.map(x => x.charge_id).join() === 'c-oct,c-tor,c-tor' && a[1].idempotency_key === a[2].idempotency_key, a);
+  await p.close();
+  // Entró, pero la respuesta se perdió: al reintentar la base dice que ya no debe.
+  const q = await abre();
+  await q.evaluate(() => { window.__falla = { 'c-oct':['Failed to fetch','Charge has no outstanding balance'] }; });
+  await q.click('[data-corte]'); await op(q, 'c-oct', 'waiver'); await q.click('[data-corte-motivo]'); await q.click('#corteBody .pres-primary');
+  await q.waitForSelector('#corteBody .pres-error'); await q.click('#corteBody .pres-primary');
+  revisa('[red] respuesta perdida: el reintento lo da por hecho', await listo(q)); await q.close();
+  // Alguien lo cobró mientras tanto: no se finge que se perdonó.
+  const z = await abre();
+  await z.evaluate(() => { window.__falla = { 'c-oct':['Charge has no outstanding balance'] }; });
+  await z.click('[data-corte]'); await op(z, 'c-oct', 'waiver'); await z.click('[data-corte-motivo]'); await z.click('#corteBody .pres-primary');
+  await z.waitForSelector('#corteBody .pres-error');
+  revisa('[choque] si otro ya lo cobró, lo dice', /ya no tiene saldo/.test(await texto(z, '#corteBody .pres-error')) && !(await z.$('.corte-fin'))); await z.close();
+}
+
+async function corteReglas() {
+  const p = await abre();
+  await p.click('[data-corte]'); await p.click('#corteBody .pres-primary');
+  revisa('[decisión] todo "sí lo debe": no se ajusta nada y se confirma', await listo(p) && !(await llamadas(p, 'v2_presidency_adjust_charge')).length && /\$1,650\.35/.test(await texto(p, '.corte-fin')));
+  await p.keyboard.press('Escape'); revisa('[teclado] Escape cierra', await p.isHidden('#corteSheet'));
+  await p.click('[data-corte]'); await p.click('[data-corte-cobrar]');
+  revisa('[decisión] "sí pagó, falta registrarlo" lleva al cobro, no a una corrección', await p.waitForSelector('#cobroBody', { timeout:4000 }).then(() => true, () => false) && await p.isHidden('#corteSheet'));
+  await p.close();
+  const t = await abre();
+  await t.click('[data-corte]'); for (const c of ['c-oct','c-tor','c-nov']) await op(t, c, 'waiver');
+  await t.click('[data-corte-motivo]'); await t.click('#corteBody .pres-primary'); await listo(t);
+  revisa('[decisión] todo perdonado: queda en cero', await t.getAttribute('.corte-fin strong', 'data-cero') === 'true' && (await llamadas(t, 'v2_presidency_adjust_charge')).length === 3); await t.close();
+  const n = await abre({ canAdjust:false });
+  revisa('[permiso] quien no ajusta saldos no ve "Hacer corte"', !(await n.$('[data-corte]'))); await n.close();
+  const s = await abre({ ledger:[LEDGER[3]] });
+  revisa('[permiso] sin adeudo tampoco sale', !(await s.$('[data-corte]')) && /Sin adeudo/.test(await texto(s, '.tan-balance'))); await s.close();
+}
+
+await Promise.all([pestanas(), diseno(), corteFeliz(), corteFallas(), corteReglas()]);
+await nav.close(); srv.close();
+const mal = revisiones.filter(r => !r.ok);
+mal.forEach(r => console.error(` - ${r.n}${r.d ? ' :: ' + r.d : ''}`)); errores.forEach(e => console.error('   pageerror: ' + e));
+if (mal.length || errores.length) { console.error(`Cuenta del Tanner humo FAILED · ${mal.length} de ${revisiones.length}, ${errores.length} errores`); process.exit(1); }
+console.log(`Cuenta del Tanner humo OK · ${revisiones.length} revisiones: pestañas, diseño y Hacer corte`);

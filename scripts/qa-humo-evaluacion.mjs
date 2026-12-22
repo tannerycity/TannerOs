@@ -133,6 +133,16 @@ revisa('cada tarjeta dice su respuesta sobre la imagen',
   (await pagina.$$('.jcard-pub')).length === (await pagina.$$('.jcard-name')).length,
   `marcas: ${(await pagina.$$('.jcard-pub')).length} · tarjetas: ${(await pagina.$$('.jcard-name')).length}`);
 
+// 22/12/2026: "si dice todas las palabras no se le ve nada... la imagen en la foto".
+await pagina.click('[data-vista-jug="tarjetas"]'); await pagina.waitForTimeout(500);
+const sellos = await pagina.$$eval('.jgrid .jcard-pub', xs => xs.map(x => ({ c: x.className, w: x.getBoundingClientRect().width, h: x.getBoundingClientRect().height, vis: getComputedStyle(x).display !== 'none', txt: (x.getAttribute('aria-label') || '').trim(), color: getComputedStyle(x).backgroundColor })));
+revisa('en tarjetas, el permiso de fotos es un iconito redondo, sin palabras encima de la foto',
+  sellos.filter(x => x.vis).length > 0 && sellos.filter(x => x.vis).every(x => x.w <= 30 && x.h <= 30), JSON.stringify(sellos));
+revisa('rojo sólo cuando no se puede usar la foto; si se puede, no se pone nada',
+  sellos.every(x => /img-autoriza/.test(x.c) ? !x.vis : (x.vis && x.color === 'rgb(178, 58, 33)')), JSON.stringify(sellos));
+revisa('y dice su leyenda al lector de pantalla', sellos.every(x => x.txt.length > 3));
+await pagina.click('[data-vista-jug="lista"]'); await pagina.waitForTimeout(300);
+
 revisa('y sigue sin ver Expediente ni Becas',
   (await pagina.$$('[data-facet="expediente"]')).length === 0
   && (await pagina.$$('[data-facet="becas"]')).length === 0);

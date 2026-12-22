@@ -647,8 +647,8 @@ function abreAjustes() {
         <label>Tope del fondo interno <span class="sol-opt">· % opcional</span><input type="number" name="internal_fund_cap_pct" min="0" max="100" value="${esc(v('internalFundCapPct', ''))}"></label>
       </div>
       <div class="sol-dos">
-        <label>Referidos por trimestre <span class="sol-opt">· Tanner por Tanner</span><input type="number" name="referrals_per_quarter" min="0" value="${esc(v('referralsPerQuarter', 2))}" required></label>
-        <label>Contactos comerciales <span class="sol-opt">· por trimestre</span><input type="number" name="commercial_contacts_per_quarter" min="0" value="${esc(v('commercialContactsPerQuarter', 1))}" required></label>
+        <label>Referidos por temporada <span class="sol-opt">· Tanner por Tanner</span><input type="number" name="referrals_per_quarter" min="0" value="${esc(v('referralsPerQuarter', 2))}" required></label>
+        <label>Contactos comerciales <span class="sol-opt">· por temporada</span><input type="number" name="commercial_contacts_per_quarter" min="0" value="${esc(v('commercialContactsPerQuarter', 1))}" required></label>
       </div>
       <label>Advertencias antes de revisión formal <span class="sol-opt">· salvo faltas graves</span><input type="number" name="max_warnings" min="0" value="${esc(v('maxWarnings', 3))}" required></label>
       <button type="submit" class="primary">Guardar ajustes</button>

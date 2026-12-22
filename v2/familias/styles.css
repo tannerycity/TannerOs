@@ -1506,3 +1506,38 @@ button.fam-profile-photo:focus-visible{outline:3px solid var(--tc-gold);outline-
 .fam-pase-regla b{color:var(--tc-gold)}
 .fam-pase-editar-form .fam-btn{margin:0;background:var(--tc-gold);color:var(--tc-night)}
 .fam-familia-lista li.fam-familia-favor b{color:var(--fam-ok)}
+
+/* Preventas (22/12/2026, h150): la tarjeta grande arriba del Inicio y de la
+   Tienda. Oscura con dorado, como un lanzamiento del club; nada de lista. */
+.fam-pv-caja:empty{display:none}
+.fam-card.fam-pv{display:grid;gap:8px;color:var(--tos-crema);border:0;
+  background:radial-gradient(120% 90% at 100% -10%,var(--tos-marca-primario) 0%,var(--tos-tinta) 55%,var(--tos-noche) 100%)}
+.fam-pv h2{margin:0;font:800 28px/1.02 var(--fam-cond);text-transform:uppercase;letter-spacing:.01em;color:var(--tos-crema)}
+.fam-pv-sello{justify-self:start;padding:4px 10px;border-radius:999px;background:var(--tc-gold,var(--tos-oro));color:var(--tos-noche);font:800 11px/1.2 var(--tos-font-texto,Inter,system-ui);letter-spacing:.08em;text-transform:uppercase}
+.fam-pv-desc{margin:0;font-size:14px;line-height:1.4;color:rgba(245,243,235,.78)}
+.fam-pv-precio{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.fam-pv-precio b{font:800 34px/1 var(--fam-cond);color:var(--tos-oro);font-variant-numeric:tabular-nums}
+.fam-pv-precio small{font-size:13px;font-weight:700;color:var(--tos-oro-claro)}
+.fam-pv-ya{margin:0;font-size:13px;color:rgba(245,243,235,.7)}
+.fam-pv-btn{min-height:50px;padding:0 20px;border:0;border-radius:999px;background:var(--tos-oro);color:var(--tos-noche);font:800 16px/1 var(--tos-font-texto,Inter,system-ui);cursor:pointer}
+.fam-pv>.fam-pv-btn{margin-top:4px;width:100%}
+.fam-pv-btn:disabled{opacity:.6}
+.fam-pv-btn-pagar{background:var(--tos-crema)}
+.fam-pv-btn:focus-visible,.fam-pv input:focus-visible,.fam-pv select:focus-visible{outline:3px solid var(--tos-oro);outline-offset:2px}
+.fam-pv-tanners,.fam-pv-filas{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:8px}
+.fam-pv-tanners li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.07)}
+.fam-pv-tanners li>span:first-child{font-weight:800}
+.fam-pv small{font-weight:600;color:rgba(245,243,235,.6)}
+.fam-pv-ok{font-weight:800;color:var(--tos-oro)}
+.fam-pv-listo{margin:4px 0 0;padding:12px;border-radius:14px;background:rgba(255,255,255,.08);font-weight:800;color:var(--tos-oro)}
+.fam-pv-pregunta{margin:6px 0 0;font-weight:800}
+.fam-pv-fila{display:grid;gap:8px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.06)}
+.fam-pv-fila.on{background:rgba(255,255,255,.12)}
+.fam-pv-fila label{display:grid;gap:4px;font-size:13px;font-weight:700}
+.fam-pv-fila .fam-pv-quien{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:800;min-height:32px}
+.fam-pv-quien input{width:22px;height:22px;accent-color:var(--tos-oro)}
+.fam-pv-fila select,.fam-pv-fila input:not([type=checkbox]){min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.95);color:var(--tos-noche);padding:0 10px;font:600 15px/1 var(--tos-font-texto,Inter,system-ui)}
+.fam-pv-acciones{display:flex;align-items:center;gap:14px;margin-top:6px}
+.fam-pv-acciones .fam-pv-btn{flex:1}
+.fam-pv .fam-link{color:var(--tos-crema)}
+.fam-pv-error{margin:0;padding:10px 12px;border-radius:12px;background:var(--tos-peligro-suave);color:var(--tos-noche);font-weight:700;font-size:14px}

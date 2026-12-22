@@ -176,3 +176,9 @@
 .st-social { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0 2px; }
 .st-lo-usan { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--st-navy); }
 .st-lo-usan svg { width: 16px; height: 16px; fill: var(--st-oro); flex: none; }
+
+/* Agregar desde el listado (22/12/2026): botón en cada tarjeta, sin abrir la ficha. */
+.st-card-agrega { justify-self: stretch; margin-top: 8px; min-height: 40px; padding: 0 14px; border: 1.5px solid var(--st-navy); border-radius: 99px; background: transparent; color: var(--st-navy); font: 700 14px/1 Inter, sans-serif; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background .15s, color .15s; }
+@media (hover: hover) { .st-card-agrega:hover, .st-card:hover .st-card-agrega { background: var(--st-navy); color: var(--st-oro); } }
+.st-card-agrega:focus-visible { outline: 2px solid var(--st-oro); outline-offset: 2px; }
+.st-card-agrega:active { transform: scale(.98); }

@@ -143,9 +143,10 @@ function monthsBlock(data){
   const cards=filas.map(f=>{
     const debe=f.saldo>0.004,vencido=debe&&f.vence&&f.vence<hoy;
     const estado=!debe?'pagado':vencido?'vencido':'pendiente';
-    const pie=!debe?'Pagado':vencido?'Vencido':'Por vencer';
+    const quitado=!debe&&f.cargado<0.005; // perdonado o corregido completo: nadie lo pagó
+    const pie=quitado?'No se cobra':!debe?'Pagado':vencido?'Vencido':'Por vencer';
     const cifra=debe?money.format(f.saldo):money.format(f.cargado);
-    const titulo=debe?`Debe ${money.format(f.saldo)} de ${[...new Set(f.conceptos.sort((a,b)=>b.v-a.v).map(c=>c.l))].join(' y ').toLowerCase()||'mensualidad'}`:`Pagado · ${money.format(f.cargado)}`;
+    const titulo=debe?`Debe ${money.format(f.saldo)} de ${[...new Set(f.conceptos.sort((a,b)=>b.v-a.v).map(c=>c.l))].join(' y ').toLowerCase()||'mensualidad'}`:quitado?'No se cobra':`Pagado · ${money.format(f.cargado)}`;
     // Un mes que se debe se toca y abre el cobro con ese mes ya elegido.
     if(debe&&puedeCobrar())return `<button type="button" class="tan-mes" data-state="${estado}" data-cobrar="${esc(f.key)}" title="${esc(titulo)} · tocar para cobrar"><span class="tan-mes-nom">${esc(nombre(f.key))}</span><b>${cifra}</b><span class="tan-mes-pie">${pie}</span>${f.key.slice(0,4)!==String(new Date().getFullYear())?`<small>${esc(f.key.slice(0,4))}</small>`:''}</button>`;
     return `<div class="tan-mes" data-state="${estado}" title="${esc(titulo)}"><span class="tan-mes-nom">${esc(nombre(f.key))}</span><b>${cifra}</b><span class="tan-mes-pie">${pie}</span>${f.key.slice(0,4)!==String(new Date().getFullYear())?`<small>${esc(f.key.slice(0,4))}</small>`:''}</div>`;
@@ -179,7 +180,7 @@ function ledgerBlock(data){
     const monto=Number(m.amount||0),cargo=m.kind==='charge';
     const titulo=cargo?tituloCargo(m):'Pago recibido';
     const detalle=cargo
-      ? `${fmtDate(m.date)}${m.charge_balance>0?` · quedan ${money.format(Number(m.charge_balance))}`:' · liquidado'}${proporcional(m,data.player)}`
+      ? `${fmtDate(m.date)}${m.charge_balance>0?` · quedan ${money.format(Number(m.charge_balance))}`:m.status==='waived'?' · ya no se cobra':' · liquidado'}${proporcional(m,data.player)}`
       : `${fmtDate(m.date)}${m.method?` · ${esc(METODO_PAGO[m.method]||m.method)}`:''}${m.reference&&m.reference!==METODO_PAGO[m.method]?` · ${esc(m.reference)}`:''}${folioDe(m)}`;
     // En un historial de pagos, "quién lo cobró" es la mitad del dato. El club
     // encontró un movimiento que decía "Pagó: Michel" y lo había capturado la

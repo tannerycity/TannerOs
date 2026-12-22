@@ -196,7 +196,11 @@ async function corteReglas() {
   revisa('[decisión] todo perdonado: queda en cero', await t.getAttribute('.corte-fin strong', 'data-cero') === 'true' && (await llamadas(t, 'v2_presidency_adjust_charge')).length === 3); await t.close();
   const n = await abre({ canAdjust:false });
   revisa('[permiso] quien no ajusta saldos no ve "Hacer corte"', !(await n.$('[data-corte]'))); await n.close();
-  const s = await abre({ ledger:[LEDGER[3]] });
+  const s = await abre({ ledger:[LEDGER[3], { ...cargo('c-ago','monthly_fee','Mensualidad','2026-08-01',0), status:'waived' }] });
+  const filas = await s.$$eval('#tanMovs .tan-mov', e => e.map(x => x.textContent));
+  revisa('[historial] lo perdonado no se lee como pagado', /liquidado/.test(filas[0]) && /ya no se cobra/.test(filas[1]) && !/liquidado/.test(filas[1]), filas);
+  const pies = await s.$$eval('.tan-mes-pie', e => e.map(x => x.textContent).join('|'));
+  revisa('[por mes] el mes perdonado dice "No se cobra", el pagado "Pagado"', pies === 'Pagado|No se cobra', pies);
   revisa('[permiso] sin adeudo tampoco sale', !(await s.$('[data-corte]')) && /Sin adeudo/.test(await texto(s, '.tan-balance'))); await s.close();
 }
 

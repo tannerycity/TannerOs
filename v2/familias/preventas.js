@@ -1,4 +1,4 @@
-/* Preventas en el portal de familias (22/12/2026, h150).
+/* Preventas en el portal de familias (22/12/2026, h151).
  * Presidencia: "que les salga en su portal de familias, ellos digan 'yo
  * quiero', y desde ahí lo paguen".
  *
@@ -10,7 +10,7 @@
  *   · Cobro (inscripción, torneo, arbitrajes): «Me apunto» por Tanner → crea
  *     el cargo en su cuenta (con el precio anticipado si aún vale) → «Pagar»
  *     lleva a su cuenta, donde se paga como cualquier otro cargo.
- * Si la base aún no tiene preventas (h150 sin aplicar), no sale nada.
+ * Si la base aún no tiene preventas (h151 sin aplicar), no sale nada.
  * Las reglas (precio de hoy, cierre, botón) viven en /v2/preventa.js. */
 import { cierraEn, precioPartes, precioHoy, ahorro, botonCobro, pesos, fechaCorta } from '/v2/preventa.js';
 import { preparaLinea, tallasDe, tallaUnica, aceptaPersonalizacion } from '/v2/tienda.js';

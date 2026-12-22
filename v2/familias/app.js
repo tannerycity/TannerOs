@@ -1288,7 +1288,7 @@ function opcionesUniforme(p,kit,ultimo,productos){
   }
   return state.uniOp[p.id];
 }
-/* Preventas (22/12/2026, h150): tarjeta arriba del Inicio y de la Tienda.
+/* Preventas (22/12/2026, h151): tarjeta arriba del Inicio y de la Tienda.
    El producto se pide en la tienda de siempre; el cobro queda como cargo en
    la cuenta y se paga desde ahí. Si la base aún no tiene preventas, no sale. */
 function depsPreventa(){

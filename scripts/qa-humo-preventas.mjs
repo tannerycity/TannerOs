@@ -1,4 +1,4 @@
-/* PREVENTAS (22/12/2026, h150) en Chromium.
+/* PREVENTAS (22/12/2026, h151) en Chromium.
  * Presidencia: "un botón para decir: todos tienen que hacer la preventa, que
  * les salga en su portal, ellos digan 'yo quiero' y desde ahí lo paguen"; "la
  * inscripción, un torneo o arbitrajes por adelantado".

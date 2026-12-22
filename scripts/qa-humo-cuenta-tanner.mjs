@@ -32,18 +32,18 @@ const TODO = ['cobranza','contabilidad','taquilla','jugadores','finanzas','diner
 const cargo = (id, subtype, concept, period, saldo, allocated = 0) => ({ id, date:period, kind:'charge', subtype, concept, amount:saldo + allocated, charge_balance:saldo, allocated, period, running_balance:saldo });
 const LEDGER = [cargo('c-nov','monthly_fee','Mensualidad','2026-11-01',500.10,299.90), cargo('c-tor','other','Torneo','2026-10-01',350.25), cargo('c-oct','monthly_fee','Mensualidad','2026-10-01',800), cargo('c-sep','monthly_fee','Mensualidad','2026-09-01',0,800)];
 
-async function abre({ ancho = 390, canAdjust = true, mods = TODO, ruta = '/v2/tanner/?id=p1', ledger = LEDGER, foto = 0 } = {}) {
+async function abre({ ancho = 390, canAdjust = true, mods = TODO, ruta = '/v2/tanner/?id=p1', ledger = LEDGER, foto = 0, cierre = 0 } = {}) {
   const p = await nav.newPage({ viewport:{ width:ancho, height:844 } });
   p.on('pageerror', e => errores.push(e.message));
-  await p.addInitScript(({ canAdjust, mods, ledger, foto }) => {
-    const saldo = Math.round(ledger.reduce((t, c) => t + c.charge_balance, 0) * 100) / 100;
+  await p.addInitScript(({ canAdjust, mods, ledger, foto, cierre }) => {
+    const saldo = Math.round(ledger.reduce((t, c) => t + (c.charge_balance || 0), 0) * 100) / 100;
     window.__llamadas = []; window.__falla = {}; window.__foto = foto;
     window.open = u => { window.__abierto = u; return null; };
     const R = {
       v2_my_context:[{ user_id:'u1', display_name:'Mich', organization_id:'o1', organization_name:'Tannery City FC', role:'Presidencia', is_owner:false }],
       v2_my_navigation:mods.map(c => ({ module_code:c, enabled:true, can_read:true, can_write:true })),
       v2_player_account_statement:{ canAdjust, player:{ id:'p1', first_name:'Iñaki', last_name:'Carpio', status:'active', category:'T12', jersey_number:5, base_monthly_fee:800, photo_path:foto ? 'a.jpg' : null, guardians:[{ name:'Laura', phone:'4771234567', primary:true }] },
-        summary:{ balance:saldo, credit_available:0, by_type:[] }, ledger, documents:[{ type:'curp', received:false }], orders:[], academies:[] },
+        summary:{ closed_credit:cierre, closed_on:'2026-08-01', balance:saldo, credit_available:0, by_type:[] }, ledger, documents:[{ type:'curp', received:false }], orders:[], academies:[] },
       v2_player_collection:{ canCollect:true, canAgree:canAdjust, canNote:true, today:'2026-12-22', charges:[], orders:[], notes:[] }
     };
     window.__fakeSupabase = {
@@ -55,11 +55,18 @@ async function abre({ ancho = 390, canAdjust = true, mods = TODO, ruta = '/v2/ta
       },
       channel:()=>({ on(){return this;}, subscribe(){return this;} }), removeChannel(){}
     };
-  }, { canAdjust, mods, ledger, foto });
+  }, { canAdjust, mods, ledger, foto, cierre });
   await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await p.route('**/v2/supabase-client.js', r => r.fulfill({ status:200, contentType:'text/javascript', body:'export function createClient(){ return window.__fakeSupabase; }' }));
   await p.route('**/v2/photo-cache.js', r => r.fulfill({ status:200, contentType:'text/javascript',
     body:'export async function getSignedPhotoUrls(){return {};}export async function getSignedPhotoUrl(){await new Promise(r=>setTimeout(r,window.__foto||0));return window.__foto?"/icon-192.png":null;}export async function getRawSignedPhotoUrl(){return null;}export async function clearPhotoCache(){}export function forgetPhoto(){}' }));
+  // jsPDF: un doble que graba el texto.
+  await p.route('**/vendor/jspdf.mjs*', r => r.fulfill({ status:200, contentType:'text/javascript', body:`
+    export class jsPDF { constructor(){ this.t=[]; this.internal={ pageSize:{ getWidth:()=>612, getHeight:()=>792 } }; }
+      setFont(){} setFontSize(){} setTextColor(){} setFillColor(){} rect(){} roundedRect(){} addPage(){}
+      splitTextToSize(x){ return [String(x)]; } text(x){ this.t.push(Array.isArray(x)?x.join(' '):String(x)); }
+      output(){ window.__pdf={ textos:this.t }; return new Blob(['%PDF'],{type:'application/pdf'}); }
+      save(n){ window.__pdf={ nombre:n, textos:this.t }; } }` }));
   await p.goto(`http://127.0.0.1:4796${ruta}`, { waitUntil:'domcontentloaded' });
   if (ruta.includes('/tanner/')) await p.waitForSelector('.tan-balance', { timeout:8000 });
   return p;
@@ -204,7 +211,40 @@ async function corteReglas() {
   revisa('[permiso] sin adeudo tampoco sale', !(await s.$('[data-corte]')) && /Sin adeudo/.test(await texto(s, '.tan-balance'))); await s.close();
 }
 
-await Promise.all([pestanas(), diseno(), corteFeliz(), corteFallas(), corteReglas()]);
+async function corteContable() {
+  // Como en la base: el pago de julio dejó $500 a favor que el club cerró.
+  const pago = { id:'p-jul', date:'2026-07-05', kind:'payment', amount:-500, status:'posted', running_balance:-500 };
+  const ledger = [{ ...cargo('c-sep','monthly_fee','Mensualidad','2026-09-01',500), running_balance:300 }, { ...cargo('c-ago','monthly_fee','Mensualidad','2026-08-01',300), running_balance:-200 }, pago];
+  const p = await abre({ ledger, cierre:500 });
+  await p.click('[data-tan-tab="movimientos"]');
+  const f = await p.$$eval('#tanMovs .tan-mov', e => e.map(x => x.querySelector('strong').textContent + '|' + x.querySelector('.tan-mov-nums').textContent.trim()));
+  revisa('[cierre] el último saldo del historial es lo que debe', /saldo \$800\.00/.test(f[0]) && /\$800\.00/.test(await texto(p, '.tan-balance')), f);
+  revisa('[cierre] sale como renglón, el 1 de agosto y antes del cargo de ese día', f.length === 4 && /^Corte contable\|\+\$500\.00al corriente/.test(f[2]) && /saldo \$300\.00/.test(f[1]) && /\$500\.00 a favor/.test(f[3]), f);
+  revisa('[cierre] no cuenta como movimiento ni se puede editar', /3 en total/.test(await texto(p, '#tanMovs')) && !(await p.$('[data-kind="closing"] button')));
+  await p.evaluate(() => { Object.defineProperty(navigator, 'canShare', { value:undefined, configurable:true }); });
+  await p.click('[data-enviar-edo]'); await p.waitForFunction(() => window.__pdf, null, { timeout:6000 });
+  const t = (await p.evaluate(() => window.__pdf.textos)).join(' | ');
+  revisa('[pdf] la familia ve el corte contable y el saldo final correcto', /Corte contable/.test(t) && /Mensualidad sep 2026 \| \$500\.00 \|[ |]*\$800\.00/.test(t), t.slice(-420)); await p.close();
+}
+
+async function metricas() {
+  // Los números reales del 22/12/2026: 24 Tanners es sólo diciembre, no los $30,688.
+  const p = await abre();
+  const arma = c => p.evaluate(async c => {
+    document.body.insertAdjacentHTML('beforeend', '<div id="cobKpis"></div><ul id="metDecidirLista"></ul>');
+    const antes = window.__fakeSupabase.rpc; window.__fakeSupabase.rpc = async () => ({ data:c, error:null });
+    const m = await import('/v2/metricas/cobranza.js'); await m.montaCobranza({ org:'o1' }); window.__fakeSupabase.rpc = antes;
+    const r = document.getElementById('cobKpis').textContent + ' || ' + document.getElementById('metDecidirLista').textContent;
+    document.getElementById('cobKpis').remove(); document.getElementById('metDecidirLista').remove(); return r;
+  }, c);
+  const base = { collection_rate:46, covered:29, collection_population:63, pending_players:24, current_period_receivable:12800, total_receivable:30688, residual_receivable:17888, residual_players:25 };
+  const t = await arma({ ...base, receivable_players:34, open_active:42838, open_active_players:40, open_inactive:18000, open_inactive_players:19 });
+  revisa('[métricas] por cobrar: todo lo de los activos, con sus Tanners, y las bajas aparte', /Por cobrar\$42,83840 Tanners activos · mensualidades \$30,688\. Aparte, \$18,000 de bajas/.test(t), t);
+  revisa('[métricas] cada monto con sus Tanners: mes 24, anteriores 25', /\$12,80024 Tanners/.test(t) && /Meses anteriores\$17,88825 Tanners/.test(t) && !/\$30,688 por cobrar/.test(t), t);
+  revisa('[métricas] con la respuesta vieja de la base no truena', /\$30,688/.test(await arma(base))); await p.close();
+}
+
+await Promise.all([corteContable(), metricas(), pestanas(), diseno(), corteFeliz(), corteFallas(), corteReglas()]);
 await nav.close(); srv.close();
 const mal = revisiones.filter(r => !r.ok);
 mal.forEach(r => console.error(` - ${r.n}${r.d ? ' :: ' + r.d : ''}`)); errores.forEach(e => console.error('   pageerror: ' + e));

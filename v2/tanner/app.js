@@ -173,10 +173,23 @@ function proporcional(m,p){
   const d=new Date(`${ini}T12:00:00`);
   return ` · proporcional: empezó el ${new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short'}).format(d).replace('.','')}`;
 }
-function ledgerBlock(data){
+/* El historial con el corte contable (h147). El 1 de agosto el club cerró el
+   saldo a favor de pagos anteriores: sin ese renglón, el saldo de Movimientos y
+   del PDF salía menor a lo que de verdad se debe. Los renglones vienen del más
+   nuevo al más viejo; de esa fecha en adelante el saldo ya incluye el cierre. */
+function historial(data){
   const rows=(data.ledger||[]).filter(m=>m.kind!=='payment'||m.status==='posted');
+  const cierre=Number(data.summary?.closed_credit||0),dia=String(data.summary?.closed_on||'');
+  if(!(cierre>0.004)||!dia)return rows;
+  const despues=rows.filter(m=>String(m.date)>=dia).map(m=>({...m,running_balance:Number(m.running_balance||0)+cierre}));
+  const antes=rows.filter(m=>String(m.date)<dia);
+  return [...despues,{kind:'closing',date:dia,amount:cierre,running_balance:Number(antes[0]?.running_balance||0)+cierre},...antes];
+}
+function ledgerBlock(data){
+  const rows=historial(data);
   if(!rows.length)return '';
   const html=rows.map(m=>{
+    if(m.kind==='closing')return `<div class="tan-mov" data-kind="closing"><span class="tan-dot">${shellIcon('settings')}</span><span class="tan-mov-body"><strong>Corte contable</strong><span>${fmtDate(m.date)} · se cerró el saldo a favor anterior</span></span><span class="tan-mov-nums"><b>+${money.format(m.amount)}</b><span>${saldoTexto(m.running_balance)}</span></span></div>`;
     const monto=Number(m.amount||0),cargo=m.kind==='charge';
     const titulo=cargo?tituloCargo(m):'Pago recibido';
     const detalle=cargo
@@ -196,7 +209,7 @@ function ledgerBlock(data){
       :`<button type="button" class="tan-audit tan-pres" data-pres="editar" data-payment="${esc(id)}">Editar</button>`;
     return `<div class="tan-mov" data-kind="${cargo?'charge':'payment'}"><span class="tan-dot">${shellIcon(cargo?'ledger':'check')}</span><span class="tan-mov-body"><strong>${esc(titulo)}</strong><span>${detalle}</span>${audit||pres?`<span class="tan-mov-acciones">${audit}${pres}</span>`:''}</span><span class="tan-mov-nums"><b>${cargo?'+':'−'}${money.format(Math.abs(monto))}</b><span>${saldoTexto(Number(m.running_balance||0))}</span></span></div>`;
   }).join('');
-  return `<section class="tan-section"><div class="tan-section-head"><h2>Movimientos</h2><span>${rows.length} en total</span></div><div class="tan-ledger">${html}</div></section>`;
+  return `<section class="tan-section"><div class="tan-section-head"><h2>Movimientos</h2><span>${rows.filter(m=>m.kind!=='closing').length} en total</span></div><div class="tan-ledger">${html}</div></section>`;
 }
 
 // Sólo quien puede ver el libro puede preguntar por su autor. A quien no, ni
@@ -300,12 +313,12 @@ async function generaPdf(data){
   const cab=()=>{doc.setFillColor(238,242,241);doc.rect(m,y,ancho-m*2,18,'F');doc.setFontSize(8.5);doc.setTextColor(60,80,86);
     doc.text('FECHA',m+6,y+12);doc.text('CONCEPTO',m+90,y+12);doc.text('CARGO',ancho-m-150,y+12,{align:'right'});doc.text('PAGO',ancho-m-80,y+12,{align:'right'});doc.text('SALDO',ancho-m-6,y+12,{align:'right'});y+=26;doc.setTextColor(7,25,30);doc.setFont('helvetica','normal');doc.setFontSize(9.5);};
   doc.setFont('helvetica','bold');cab();
-  const movs=(data.ledger||[]).filter(x=>x.kind!=='payment'||x.status==='posted');
+  const movs=historial(data);
   if(!movs.length){doc.text('Sin movimientos.',m+6,y);y+=14;}
   for(const x of movs){
     if(y>alto-m-30){doc.addPage();y=m;doc.setFont('helvetica','bold');cab();}
-    const cargo=x.kind==='charge';
-    const concepto=cargo?(x.subtype==='other'?(x.concept||'Otro cargo'):`${chargeLabel(x.subtype)}${x.period?` ${fmtDate(x.period).replace(/^\d+ /,'')}`:''}`):`Pago${x.method?` · ${({cash:'Efectivo',transfer:'Transferencia',card:'Tarjeta'})[x.method]||x.method}`:''}`;
+    const cierre=x.kind==='closing',cargo=cierre||x.kind==='charge';
+    const concepto=cierre?'Corte contable (saldo a favor anterior)':cargo?(x.subtype==='other'?(x.concept||'Otro cargo'):`${chargeLabel(x.subtype)}${x.period?` ${fmtDate(x.period).replace(/^\d+ /,'')}`:''}`):`Pago${x.method?` · ${({cash:'Efectivo',transfer:'Transferencia',card:'Tarjeta'})[x.method]||x.method}`:''}`;
     const sc=Number(x.running_balance||0);
     doc.text(fmtDate(x.date),m+6,y);
     doc.text(doc.splitTextToSize(concepto,ancho-m*2-330)[0]||'',m+90,y);

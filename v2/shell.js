@@ -766,7 +766,7 @@ const ACCIONES_RAPIDAS={
   caja:{label:'Caja del día',sub:'Movimientos y corte',href:'/taquilla/?ver=caja',icon:'ledger',modulos:['taquilla','contabilidad']},
   asistencia:{label:'Pasar asistencia',sub:'Lista del entrenamiento',href:'/asistencia/',icon:'check',modulos:['asistencia'],escribe:true},
   // Evaluar (11/11/2026): cada tres meses; abre Jugadores en los que faltan.
-  evaluar:{label:'Evaluar Tanners',sub:'Los que te faltan este trimestre',href:'/jugadores/?ver=evaluacion',icon:'star',modulos:['jugadores']},
+  evaluar:{label:'Evaluar Tanners',sub:'Los que te faltan en la evaluación de la temporada',href:'/jugadores/?ver=evaluacion',icon:'star',modulos:['jugadores']},
   convocatoria:{label:'Partido',sub:'Convocados, goles y quién jugó',href:'/partidos/',icon:'list',modulos:['convocatoria','callups']},
   miAcademia:{label:'Tomar asistencia',sub:'Mi academia',href:'/mi-academia/',icon:'check',siempre:true},
   scouting:{label:'Scouting',sub:'Visorías y prospectos',href:'/scouting/',icon:'search',modulos:['scouting']},

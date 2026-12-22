@@ -542,6 +542,22 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   if (process.env.QA_FOTO) { await p.waitForTimeout(350); await p.screenshot({ path: process.env.QA_FOTO + '-hoja-equipos.png' }); }
   await p.close();
 }
+// h146: las valoraciones cuentan por temporada (inicial / final), no por trimestre.
+{
+  const p = await navegador.newPage();
+  await p.goto('http://127.0.0.1:4751/v2/index.html', { waitUntil: 'domcontentloaded' }).catch(() => {});
+  const r = await p.evaluate(async () => {
+    const m = await import('/v2/pendientes-profes.js');
+    const eq = n => ({ categoryId: 'c', name: 'T10', staff: [{ userId: 'u', name: 'Braulio' }], sesiones: [], listas: 0, funciono: 0, valoraciones: n, tanners: 20 });
+    const ini = { today: '2027-01-27', evaluacion: { nombre: 'Evaluación inicial', momento: 'inicial', desde: '2027-01-25', hasta: '2027-02-07', abierta: true }, equipos: [eq(5)] };
+    const cerrada = { today: '2026-12-22', evaluacion: { nombre: 'Evaluación inicial', momento: 'inicial', desde: '2027-01-25', hasta: '2027-02-07', abierta: false }, equipos: [eq(5)] };
+    m.prepara(ini); m.prepara(cerrada);
+    return { ini: [m.faltantes(ini.profes[0]), ini.valoraciones], cerr: [m.faltantes(cerrada.profes[0]), cerrada.valoraciones] };
+  });
+  revisa('[h146] con la inicial abierta, las valoraciones cuentan y dicen "inicial hasta 7 feb"', r.ini[0].includes('valoraciones') && r.ini[1].fin === '7 feb' && r.ini[1].nombre === 'inicial', JSON.stringify(r.ini));
+  revisa('[h146] el 22 dic (ventana cerrada) ya no hay cierre del 31 dic: nada pendiente', !r.cerr[0].includes('valoraciones') && r.cerr[1].urgente === false, JSON.stringify(r.cerr));
+  await p.close();
+}
 await navegador.close(); srv.close();
 let mal = 0;
 for (const r of revisiones) { if (!r.ok) { mal++; console.error(` - ${r.nombre}${r.detalle ? ' :: ' + r.detalle : ''}`); } }

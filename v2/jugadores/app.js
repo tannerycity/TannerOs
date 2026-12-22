@@ -1079,6 +1079,7 @@ let cobertura=null;
 let porEvaluar=new Set();
 // Presidencia (11/11/2026): "tenemos que evaluar a los jugadores cada tres meses".
 const MESES_EVALUACION=3;
+const fechaEval=s=>new Intl.DateTimeFormat('es-MX',{timeZone:'UTC',day:'numeric',month:'short'}).format(new Date(`${s}T12:00:00Z`)).replace('.','');
 
 async function loadCobertura(){
   try{ cobertura=await rpc('v2_evaluation_coverage',{organization_id:ctx.organization_id,months:MESES_EVALUACION}); }
@@ -1175,7 +1176,11 @@ function renderFacetBody(){
         }).join('');
       const avisos=[];
       if(sinResp)avisos.push(`<b>${sinResp} categoría${sinResp===1?'':'s'} sin responsable.</b> Se asigna en Usuarios; sin responsable, nadie se entera de que le toca.`);
-      avisos.push(`Al día = evaluado en los últimos ${cobertura?.months||MESES_EVALUACION} meses (desde el ${esc(String(cobertura?.cutoff||''))}).`);
+      const w=cobertura?.window;
+      // h146: dos evaluaciones por temporada (inicial y final), no cada 3 meses.
+      if(w)avisos.push(w.abierta?`<b>${esc(w.nombre)} · ${esc(w.season)}</b>: del ${esc(fechaEval(w.desde))} al ${esc(fechaEval(w.hasta))}${w.atrasada?' (ya pasó la fecha: termina a los que faltan)':''}. Al día = evaluado desde el ${esc(fechaEval(w.cuentaDesde))}.`
+        :`<b>${esc(w.nombre)} · ${esc(w.season)}</b>: abre el ${esc(fechaEval(w.desde))}. Mientras, nadie está pendiente.`);
+      else avisos.push(`Al día = evaluado en los últimos ${cobertura?.months||MESES_EVALUACION} meses (desde el ${esc(String(cobertura?.cutoff||''))}).`);
       html+=`<p class="facet-nota">${avisos.join(' ')}</p>`;
     }
   }

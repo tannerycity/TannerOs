@@ -54,8 +54,11 @@ function deEquipo(e) {
 export function prepara(data) {
   if (!data || data.__listo) return data;
   if (Array.isArray(data.equipos)) { data.porEquipo = true; data.profes = data.equipos.map(deEquipo); }
-  const v = ventanaValoraciones(data.today);
-  data.valoraciones = { urgente: v.urgente, fin: fechaCorta(v.fin), dias: v.dias };
+  // h146: si el servidor manda la ventana de la temporada, manda ella (inicial / final).
+  const ev = data.evaluacion;
+  const v = ev ? { urgente: !!ev.abierta, fin: new Date(`${ev.hasta}T12:00:00`), dias: Math.round((new Date(`${ev.hasta}T12:00:00`) - new Date(`${String(data.today).slice(0, 10)}T12:00:00`)) / 864e5) }
+    : ventanaValoraciones(data.today);
+  data.valoraciones = { urgente: v.urgente, fin: fechaCorta(v.fin), dias: v.dias, nombre: ev ? (ev.momento === 'final' ? 'final' : 'inicial') : '' };
   for (const p of Array.isArray(data.profes) ? data.profes : []) p.valUrg = v.urgente;
   data.__listo = true;
   return data;
@@ -195,7 +198,7 @@ export async function abrePendientes({ rpc, org, data, alCambiar, enProfe = null
     const semana = d?.semana?.faltan ? `<a class="pp-semana" href="/formacion/"><b>Falta publicar la Semana Tanner</b><span>${esc(d.semana.faltan)} · Publicar ›</span></a>` : '';
     hoja.innerHTML = `<div class="pp-fondo" data-cerrar></div><section class="pp-panel">
       <div class="pp-asa" aria-hidden="true"></div>
-      <div class="pp-cab"><div><h2>Tus profes</h2><p>${d?.porEquipo ? 'Por categoría: cuenta lo que hizo cualquiera del equipo' : 'Últimos 7 días · valoraciones cada 3 meses'}</p></div><button type="button" class="pp-x" data-cerrar aria-label="Cerrar">×</button></div>
+      <div class="pp-cab"><div><h2>Tus profes</h2><p>${d?.porEquipo ? 'Por categoría: cuenta lo que hizo cualquiera del equipo' : 'Últimos 7 días · valoraciones por temporada'}</p></div><button type="button" class="pp-x" data-cerrar aria-label="Cerrar">×</button></div>
       ${semana}${todos}
       <div class="pp-lista">${profes.length ? profes.map(tarjeta).join('') : '<p class="pp-vacio">Todavía no hay profes asignados a categorías.</p>'}</div>
     </section>`;
@@ -285,7 +288,7 @@ export function tarjetaProfes(data) {
   if (suma('funciono')) chips.push(`<span>${suma('funciono')} sin «¿les funcionó?»</span>`);
   const focos = todos.reduce((t, p) => t + (p.senales || []).length, 0);
   if (focos) chips.push(`<span class="foco">${pl(focos, 'cosa', 'cosas')} para platicar</span>`);
-  if (todos.some(p => faltantes(p).includes('valoraciones'))) chips.push(`<span>${pl(suma('valoraciones'), 'valoración', 'valoraciones')} · cierre ${esc(data.valoraciones?.fin || '')}</span>`);
+  if (todos.some(p => faltantes(p).includes('valoraciones'))) chips.push(`<span>${pl(suma('valoraciones'), 'valoración', 'valoraciones')} · ${data.valoraciones?.nombre ? `${esc(data.valoraciones.nombre)} hasta` : 'cierre'} ${esc(data.valoraciones?.fin || '')}</span>`);
   const caras = todos.slice(0, 8).map(p => {
     const ini = p.equipo ? siglas(p.name) : String(p.name || '?').split(/\s+/).slice(0, 2).map(x => x[0] || '').join('').toUpperCase();
     // Ajuste 4: la racha premia a quien va al día.

@@ -1,39 +1,116 @@
-/* Estado de cuenta del Tanner */
-.tan-head{display:flex;align-items:center;gap:16px;background:linear-gradient(115deg,var(--tos-ink-deep,var(--tos-boton-hondo)),var(--tos-acento-texto));color:#fff;border-radius:24px;padding:20px 22px;box-shadow:0 12px 32px rgba(3,47,59,.09)}
-.tan-face{position:relative;width:72px;height:72px;flex:0 0 72px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
-.tan-face img{width:100%;height:100%;object-fit:cover;display:block}
-.tan-face b{font-size:25px;font-weight:700;letter-spacing:-.02em}
-.tan-id{min-width:0;flex:1}
-.tan-id h1{margin:0;font-size:25px;line-height:1.1;letter-spacing:-.024em}
-.tan-meta{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
-.tan-chip{display:inline-flex;align-items:center;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;background:rgba(255,255,255,.14);color:var(--tos-info-suave)}
-.tan-chip[data-tone="off"]{background:rgba(255,190,180,.2);color:#f7d9d4}
+/* Cuenta del Tanner (rediseño 22/12/2026): el mismo lenguaje del portal de
+   familias. Encabezado noche con el dorsal, saldo en letra de cartel, las
+   acciones a la vista y pestañas propias del jugador. */
+#tannerBody,#tanParches{max-width:1120px;margin-inline:auto}
+.tan-head{position:relative;overflow:hidden;display:flex;align-items:center;gap:20px;padding:24px 28px;border-radius:var(--tos-r-hoja);color:#fff;background:linear-gradient(120deg,var(--tos-boton),var(--tos-noche) 72%);border-top:3px solid var(--tos-oro)}
+/* Toda la tarjeta abre la ficha: la liga es el nombre. */
+.tan-head{isolation:isolate}
+.tan-ficha{color:inherit;text-decoration:none}
+.tan-ficha::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.tan-ficha svg{width:.62em;height:.62em;margin-left:.2em;fill:none;stroke:var(--tos-oro);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.tan-ficha:focus-visible{outline:none}
+.tan-ficha:focus-visible::after{outline:3px solid var(--tos-oro);outline-offset:-6px}
+.tan-dorsal{z-index:-1;position:absolute;right:28px;top:50%;transform:translateY(-50%);font-family:var(--tos-font-cartel);font-size:150px;line-height:1;color:var(--tos-oro);opacity:.2;pointer-events:none}
+.tan-face{flex:0 0 92px;width:92px;height:92px;border-radius:24px;overflow:hidden;display:grid;place-items:center;background:var(--tos-oro);color:var(--tos-noche)}
+.tan-face b{font-family:var(--tos-font-titulo);font-size:36px;font-weight:700}
+.tan-id h1{margin:0;font-family:var(--tos-font-titulo);font-size:38px;font-weight:700;line-height:1;text-transform:uppercase;letter-spacing:.005em;color:#fff;text-wrap:balance}
+.tan-meta{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.tan-chip{display:inline-flex;align-items:center;min-height:26px;padding:0 11px;border-radius:999px;font-size:13px;font-weight:600;background:rgba(255,255,255,.13);color:#fff}
+.tan-chip[data-tone="off"]{background:var(--tos-peligro-suave);color:var(--tos-peligro)}
+.tan-chip[data-tone="paquete"]{background:var(--tos-oro);color:var(--tos-noche)}
 
-/* Tarjeta de saldo: la cifra manda, y debajo el porqué. */
-.tan-balance{margin-top:14px;background:#fff;border:1px solid var(--tos-line,#dedbd0);border-radius:20px;padding:20px 22px;box-shadow:0 1px 2px rgba(3,47,59,.05),0 10px 26px -14px rgba(3,47,59,.18)}
-.tan-balance>span{display:block;font-size:12.5px;font-weight:600;color:var(--tos-texto-suave)}
-.tan-balance strong{display:block;font-size:42px;line-height:1;margin-top:8px;letter-spacing:-.036em;font-variant-numeric:tabular-nums;color:var(--tos-peligro)}
-.tan-balance[data-state="clear"] strong{color:var(--tos-ok)}
-.tan-balance[data-state="credit"] strong{color:var(--tos-acento-texto)}
-.tan-balance small{display:block;margin-top:7px;font-size:12.5px;color:var(--tos-texto-tenue);font-variant-numeric:tabular-nums}
+/* Saldo a la izquierda, qué hacer a la derecha: una acción grande y tres chicas. */
+.tan-balance{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);margin-top:14px;background:var(--tos-papel);border:1px solid var(--tos-linea);border-radius:var(--tos-r-hoja);box-shadow:var(--tos-sombra-2);overflow:hidden}
+.tan-balance-top{padding:24px 28px}
+.tan-balance-top>span{display:block;font-family:var(--tos-font-titulo);font-size:17px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--tos-texto-medio)}
+.tan-balance-top>strong{display:block;margin-top:8px;font-family:var(--tos-font-cartel);font-size:56px;font-weight:400;line-height:1.05;color:var(--tos-peligro)}
+.tan-balance[data-state="clear"] .tan-balance-top>strong{color:var(--tos-ok)}
+.tan-balance[data-state="credit"] .tan-balance-top>strong{color:var(--tos-acento-texto)}
+.tan-balance-top>small{display:block;margin-top:6px;font-size:14px;color:var(--tos-texto-suave)}
+.tan-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:0 18px;border:1px solid transparent;border-radius:14px;font:inherit;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer;transition:filter var(--tos-rapido) ease,transform var(--tos-rapido) ease}
+.tan-btn:hover{filter:brightness(1.07)}
+.tan-btn:active{transform:scale(.98)}
+.tan-btn svg{flex:0 0 20px;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tan-btn[data-kind="pay"]{background:var(--tos-boton);color:#fff}
+.tan-btn[data-kind="wa"]{background:var(--tos-whatsapp);color:var(--tos-whatsapp-texto)}
+.tan-btn[data-kind="ghost"]{background:#fff;color:var(--tos-tinta);border-color:var(--tos-linea-fuerte)}
+.tan-balance .tan-actions{display:grid;gap:12px;align-content:center;margin:0;padding:24px 28px}
+.tan-balance .tan-actions [data-cobrar]{min-height:56px;font-size:17px}
+.tan-rapidas{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
+.tan-rapida{display:grid;justify-items:center;align-content:center;gap:6px;min-height:68px;padding:8px 4px;border:0;border-radius:16px;background:var(--tos-relleno);color:var(--tos-tinta);font:inherit;cursor:pointer;transition:background var(--tos-rapido) ease,transform var(--tos-rapido) ease}
+.tan-rapida:hover{background:var(--tos-acento-suave)}
+.tan-rapida:active{transform:scale(.97)}
+.tan-rapida:disabled{opacity:.55}
+.tan-rapida svg{width:23px;height:23px;fill:none;stroke:var(--tos-acento-texto);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tan-rapida strong{font-size:14px;font-weight:700}
+.tan-ajustes{display:grid;gap:10px;padding-bottom:8px}
+.tan-accion{box-sizing:border-box;display:flex;align-items:center;gap:12px;min-height:72px;padding:10px 14px;border:1px solid var(--tos-linea);border-radius:16px;background:#fff;color:var(--tos-tinta);font:inherit;text-align:left;text-decoration:none;cursor:pointer;transition:border-color var(--tos-rapido) ease,box-shadow var(--tos-rapido) ease}
+.tan-accion:hover{border-color:var(--tos-acento);box-shadow:var(--tos-sombra-2)}
+.tan-accion:active{background:var(--tos-fondo-2)}
+.tan-accion:disabled{opacity:.55}
+.tan-accion-ico{flex:0 0 40px;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--tos-boton);color:var(--tos-oro)}
+.tan-accion-ico svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tan-accion-txt{min-width:0}
+.tan-accion-txt strong{display:block;font-size:15px;font-weight:700;line-height:1.2}
+.tan-accion-txt small{display:block;margin-top:3px;font-size:13px;line-height:1.25;color:var(--tos-texto-suave)}
+
+/* Pestañas del jugador: como las de Cuenta en el portal de familias. */
+.tan-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:22px;padding:5px;border-radius:18px;background:var(--tos-relleno)}
+.tan-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:4px 10px;border:0;border-radius:14px;background:transparent;font-family:var(--tos-font-titulo);font-size:18px;font-weight:700;letter-spacing:.03em;line-height:1.05;text-transform:uppercase;color:var(--tos-texto-medio);cursor:pointer}
+.tan-tabs button:hover{color:var(--tos-noche)}
+.tan-tabs button[aria-selected="true"]{background:var(--tos-boton);color:#fff}
+.tan-tabs b{min-width:22px;padding:2px 7px;border-radius:999px;background:var(--tos-oro);color:var(--tos-noche);font-size:14px;letter-spacing:0;box-sizing:border-box}
+.tan-panel[hidden],#tanParches[hidden]{display:none}
+:is(.tan-btn,.tan-rapida,.tan-accion,button.tan-mov,.tan-tabs button,.tan-mes,.tan-fila,.tan-pill,.corte-sheet button):focus-visible{outline:3px solid var(--tos-acento);outline-offset:2px}
+
+.tan-section{margin-top:16px;background:var(--tos-papel);border:1px solid var(--tos-linea);border-radius:20px;padding:20px 22px;box-shadow:var(--tos-sombra-1)}
+.tan-section-head h2,.tan-grupo-tit{display:flex;align-items:center;gap:9px;margin:0;font-family:var(--tos-font-titulo);font-size:21px;font-weight:700;letter-spacing:.01em;text-transform:uppercase;color:var(--tos-tinta)}
+.tan-section-head h2::before,.tan-grupo-tit::before{content:"";flex:none;width:4px;height:17px;border-radius:2px;background:var(--tos-oro)}
+.tan-grupo-tit{margin:0 0 10px}
+.tan-lista{background:var(--tos-papel);border:1px solid var(--tos-linea);border-radius:18px;overflow:hidden;box-shadow:var(--tos-sombra-1)}
+
+/* Hacer corte: cargo por cargo, con la familia enfrente. */
+@media(min-width:761px){.pres-sheet.corte-sheet{width:min(560px,94vw)}}
+.corte-sheet .pres-form .pres-primary{position:sticky;bottom:0;box-shadow:0 0 0 8px #fff}
+.corte-lista{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.corte-cargo{display:grid;gap:10px;padding:14px;border:1px solid var(--tos-linea-fuerte);border-radius:16px}
+.corte-cargo[data-decision="correction"],.corte-cargo[data-decision="waiver"]{background:var(--tos-ok-suave);border-color:var(--tos-ok)}
+.corte-que{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:15px;font-weight:700;color:var(--tos-tinta)}
+.corte-que small{display:block;margin-top:2px;font-size:13px;font-weight:500;color:var(--tos-texto-suave)}
+.corte-que b{font-size:18px;font-variant-numeric:tabular-nums}
+.corte-cargo:is([data-decision="correction"],[data-decision="waiver"]) .corte-que b{text-decoration:line-through}
+.corte-cargo .pres-seg button{min-height:44px;font-size:14px;color:var(--tos-texto-medio)}
+.corte-cargo .pres-seg button[aria-pressed="true"]{background:var(--tos-boton);color:#fff}
+.corte-listo{margin:0;font-size:14px;font-weight:700;color:var(--tos-ok)}
+.corte-motivos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.corte-motivos button{min-height:44px;padding:6px 10px;line-height:1.2;border:1px solid var(--tos-linea-control);border-radius:999px;background:#fff;font:inherit;font-size:14px;font-weight:600;color:var(--tos-tinta);cursor:pointer}
+.corte-motivos button[aria-pressed="true"]{background:var(--tos-boton);border-color:var(--tos-boton);color:#fff}
+.corte-liga{padding:4px 0;border:0;background:none;font:inherit;font-weight:700;color:var(--tos-acento-texto);text-decoration:underline;cursor:pointer}
+.corte-suma{display:grid;gap:7px;margin:0;padding:14px 16px;border-radius:14px;background:var(--tos-fondo)}
+.corte-suma div{display:flex;justify-content:space-between;font-size:14px;color:var(--tos-texto-medio)}
+.corte-suma dd{margin:0;font-variant-numeric:tabular-nums}
+.corte-suma [data-total]{padding-top:8px;border-top:1px solid var(--tos-linea-fuerte);font-size:17px;font-weight:800;color:var(--tos-tinta)}
+.corte-fin{display:grid;gap:12px;text-align:center}
+.corte-fin>span{font-size:14px;color:var(--tos-texto-medio)}
+.corte-fin>strong{font-family:var(--tos-font-cartel);font-size:52px;font-weight:400;line-height:1.05;color:var(--tos-peligro)}
+.corte-fin>strong[data-cero="true"]{color:var(--tos-ok)}
+.pres-primary.corte-wa{background:var(--tos-whatsapp);color:var(--tos-whatsapp-texto)}
+.corte-cerrar{min-height:48px;border:0;background:transparent;font:inherit;font-weight:700;color:var(--tos-acento-texto);cursor:pointer}
+.tan-face img{width:100%;height:100%;object-fit:cover;display:block}
+.tan-id{min-width:0;flex:1}
+
 .tan-split{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .tan-split-item{display:flex;flex-direction:column;gap:2px;padding:9px 13px;border-radius:12px;background:var(--tos-fondo-frio);border:1px solid var(--tos-linea)}
 .tan-split-item span{font-size:12px;color:var(--tos-texto-suave);font-weight:600}
 .tan-split-item b{font-size:16px;letter-spacing:-.02em;color:var(--tos-tinta);font-variant-numeric:tabular-nums}
 .tan-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
-.tan-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 18px;border-radius:13px;font-weight:600;font-size:14px;text-decoration:none;border:1px solid transparent}
-.tan-btn[data-kind="pay"]{background:var(--tos-acento);color:#fff}
-.tan-btn[data-kind="wa"]{background:#25D366;color:#fff}
-.tan-btn[data-kind="ghost"]{background:#fff;color:var(--tos-tinta);border-color:var(--tos-line,#dedbd0)}
 
 /* Aviso cuando hay dinero del Tanner sin aplicar: explica el saldo raro. */
 .tan-note{display:flex;gap:11px;align-items:flex-start;margin-top:12px;padding:12px 14px;border-radius:13px;background:var(--tos-fondo-2);border:1px solid #cfe2e5}
 .tan-note strong{display:block;font-size:13.5px;color:#0c5464}
 .tan-note span{display:block;margin-top:2px;font-size:12.5px;line-height:1.4;color:var(--tos-texto-medio)}
 
-.tan-section{margin-top:16px;background:#fff;border:1px solid var(--tos-line,#dedbd0);border-radius:20px;padding:18px}
 .tan-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:4px}
-.tan-section-head h2{margin:0;font-size:17px;letter-spacing:-.018em}
 .tan-section-head span{font-size:12px;color:var(--tos-texto-tenue);font-weight:600;font-variant-numeric:tabular-nums}
 
 /* Movimientos: cargo/abono a la izquierda, saldo corriente a la derecha.
@@ -41,6 +118,17 @@
 .tan-ledger{display:grid;margin-top:8px}
 .tan-mov{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #eeeae0}
 .tan-mov:last-child{border-bottom:0}
+/* Cada movimiento se toca y abre su detalle, como en la app de un banco. */
+#tanMovs .tan-mov{grid-template-columns:auto minmax(0,1fr) auto 14px}
+button.tan-mov{width:100%;border-width:0 0 1px;border-style:solid;border-color:var(--tos-linea);background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+button.tan-mov:hover{background:var(--tos-fondo-frio)}
+.tan-mov>svg{width:14px;height:14px;fill:none;stroke:var(--tos-texto-tenue);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.mov-cifra{display:grid;gap:6px;padding:6px 0 10px;text-align:center}
+.mov-cifra strong{font-family:var(--tos-font-cartel);font-size:48px;font-weight:400;line-height:1.05;color:var(--tos-peligro)}
+.mov-cifra[data-kind="payment"] strong{color:var(--tos-ok)}
+.mov-cifra span{font-size:14px;color:var(--tos-texto-medio)}
+#movQuien{padding:12px 14px;border-radius:14px;background:var(--tos-fondo)}
+#movQuien .tan-audit-detalle{margin:0;font-size:13px}
 .tan-dot{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:0 0 32px;background:var(--tos-peligro-suave);color:#b4443a}
 .tan-mov[data-kind="payment"] .tan-dot{background:var(--tos-ok-suave);color:var(--tos-ok)}
 .tan-dot svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -66,11 +154,6 @@
 
 @media(max-width:760px){
   .tan-grid{grid-template-columns:1fr}
-  .tan-head{flex-direction:column;align-items:flex-start;gap:13px;padding:18px;border-radius:20px}
-  .tan-id h1{font-size:22px}
-  .tan-balance{padding:17px 18px;border-radius:18px}
-  .tan-balance strong{font-size:36px}
-  .tan-actions .tan-btn{flex:1 1 auto}
   .tan-mov{grid-template-columns:auto minmax(0,1fr);row-gap:6px}
   .tan-mov-nums{grid-column:2;text-align:left;display:flex;align-items:baseline;gap:9px}
   .tan-mov-nums span{margin-top:0}
@@ -97,21 +180,13 @@
 
 /* "¿quién lo cobró?" en el historial de pagos. Un nombre tecleado no prueba
    nada; la cuenta desde la que se guardó, sí. */
-.tan-audit{display:block;margin-top:3px;border:0;background:none;padding:0;font:inherit;font-size:12px;font-weight:800;color:#0c5464;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
-.tan-audit:hover{color:var(--tos-peligro)}
 .tan-audit-detalle{display:block;margin-top:4px;font-size:12px;line-height:1.5;color:var(--tos-texto-suave)}
 .tan-audit-detalle span{display:block}
 .tan-audit-detalle.alerta{color:var(--tos-peligro);font-weight:800}
 
 /* Botón de Presidencia en los renglones del estado de cuenta. La hoja vive
    en shell.css porque también la usa Finanzas (cargo masivo). */
-.tan-pres{color:var(--tos-aviso)!important}
 
-/* La nota de saldo a favor vive dentro de .tan-balance y heredaba la cifra
-   grande (42px) del saldo. */
-.tan-balance .tan-note strong{font-size:13.5px;line-height:1.3;margin-top:0;letter-spacing:normal;color:#0c5464}
-.tan-balance .tan-note .tan-dot{flex:0 0 28px;width:28px;height:28px;display:grid;place-items:center;border-radius:9px}
-.tan-balance .tan-note .tan-dot svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2}
 /* Cambios al saldo: interno, no sale en el PDF. */
 .tan-cambios .tan-section-head span{color:var(--tos-aviso)}
 .tan-motivo{display:block;margin-top:3px;font-style:italic;color:var(--tos-texto-suave);font-size:12px}
@@ -121,7 +196,6 @@
 button.tan-mes{font:inherit;cursor:pointer;color:inherit;transition:transform .12s ease,box-shadow .12s ease}
 button.tan-mes:hover{box-shadow:0 6px 16px -8px rgba(3,47,59,.35)}
 button.tan-mes:active{transform:scale(.97)}
-button.tan-btn{font:inherit;font-weight:600;font-size:14px;cursor:pointer}
 
 /* Acuerdo de pago: cuánto lleva, cada pago y el que sigue. */
 .tan-acuerdo{border-color:#cfe2e5}
@@ -175,24 +249,17 @@ button.tan-btn{font:inherit;font-weight:600;font-size:14px;cursor:pointer}
 /* Contacto del tutor: se lee como lo dice la gente y se usa con un toque. */
 .tan-contacto-acciones{display:flex;gap:6px;flex:0 0 auto}
 .tan-pill{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--tos-line,#dedbd0);background:#fff;font-size:12.5px;font-weight:700;color:var(--tos-tinta);text-decoration:none}
-.tan-pill[data-kind="wa"]{background:#25D366;border-color:#25D366;color:#fff}
+.tan-pill[data-kind="wa"]{background:var(--tos-whatsapp);border-color:var(--tos-whatsapp);color:var(--tos-whatsapp-texto)}
 .tan-tel{white-space:nowrap}
 
 /* ===== Estilo Ajustes del iPhone (04/11/2026) =====
    Presidencia: "todo esto estilo Apple... ahorita los botones están como
    aventados". Arriba la cifra y dos botones; lo demás son renglones
    agrupados con ícono, texto, valor y flecha. */
-.tan-balance{padding:0;overflow:hidden}
-.tan-balance-top{padding:20px 22px 18px}
-.tan-balance .tan-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
-.tan-balance .tan-actions .tan-btn{min-height:50px;border-radius:14px;font-size:15px}
-.tan-balance>.tan-lista{border-top:1px solid #eeeae0;border-radius:0;box-shadow:none;background:var(--tos-fondo-frio)}
 
 .tan-grupo{margin-top:22px}
-.tan-grupo-tit{margin:0 0 7px 16px;font-size:12.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--tos-texto-suave)}
 .tan-grupo-pie{margin:7px 16px 0;font-size:12.5px;line-height:1.4;color:var(--tos-texto-tenue)}
 .tan-grupo-pie a{color:var(--tos-acento-texto);font-weight:600;text-decoration:none}
-.tan-lista{background:#fff;border:1px solid var(--tos-line,#dedbd0);border-radius:16px;overflow:hidden}
 .tan-fila{box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;margin:0;border:0;background:transparent;font:inherit;text-align:left;color:var(--tos-tinta);text-decoration:none;position:relative}
 .tan-fila+.tan-fila::before{content:"";position:absolute;top:0;left:58px;right:0;height:1px;background:#eeeae0}
 button.tan-fila,a.tan-fila{cursor:pointer;transition:background .12s ease}
@@ -203,9 +270,8 @@ button.tan-fila:disabled{opacity:.55}
 .tan-fila-ico svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tan-fila-ico[data-tono="azul"]{background:var(--tos-acento)}
 .tan-fila-ico[data-tono="verde"]{background:var(--tos-boton)}
-.tan-fila-ico[data-tono="naranja"]{background:#ff9500}
+.tan-fila-ico[data-tono="naranja"]{background:var(--tos-oro);color:var(--tos-noche)}
 .tan-fila-ico[data-tono="rojo"]{background:var(--tos-peligro)}
-.tan-fila-ico[data-tono="morado"]{background:#af52de}
 .tan-fila-txt{flex:1;min-width:0}
 .tan-fila-txt strong{display:block;font-size:15px;font-weight:600;line-height:1.25;letter-spacing:-.01em}
 .tan-fila-txt small{display:block;margin-top:2px;font-size:12.5px;line-height:1.35;color:var(--tos-texto-suave)}
@@ -219,7 +285,6 @@ button.tan-fila:disabled{opacity:.55}
 .tan-grid{align-items:start;margin-top:22px;row-gap:22px}
 .tan-grid>.tan-grupo{margin-top:0}
 .tan-grid:empty{display:none}
-.tan-grid+.tan-section,.tan-grid+.tan-acuerdo{margin-top:22px}
 
 /* Hoja de la mensualidad: lo de hoy, grande. */
 .pres-cuota{display:flex;align-items:baseline;justify-content:space-between;padding:12px 14px;border-radius:14px;background:var(--tos-fondo-frio)}
@@ -227,17 +292,12 @@ button.tan-fila:disabled{opacity:.55}
 .pres-cuota b{font-size:22px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--tos-tinta)}
 
 @media(max-width:760px){
-  .tan-balance-top{padding:17px 18px 16px}
   .tan-grid{gap:0}
   .tan-grid>.tan-grupo+.tan-grupo{margin-top:22px}
   .tan-fila .tan-contacto-acciones .tan-pill{padding:0 10px}
 }
-/* Los renglones viven dentro de la tarjeta de saldo: no heredan la cifra. */
-.tan-balance .tan-fila-txt strong{font-size:15px;line-height:1.25;margin-top:0;letter-spacing:-.01em;color:var(--tos-tinta);font-variant-numeric:normal}
-.tan-balance .tan-fila-txt small{margin-top:2px;font-size:12.5px;color:var(--tos-texto-suave)}
 
 /* ===== Paquete y becas (h62, 04/11/2026) ===== */
-.tan-chip[data-tone="paquete"]{background:var(--tos-boton);color:#06321a}
 .tan-fila[data-urge] .tan-fila-txt small{color:#b4443a;font-weight:600}
 .tan-pill[data-kind="renovar"]{background:var(--tos-acento);border-color:var(--tos-acento);color:#fff;cursor:pointer;font:inherit;font-weight:700;font-size:13px}
 /* Botones de un renglón: 44 px, lo mínimo cómodo para un dedo (Apple). */
@@ -254,15 +314,6 @@ button.tan-fila:disabled{opacity:.55}
 .pq-txt small{display:block;margin-top:2px;font-size:12.5px;color:var(--tos-texto-suave)}
 .pq-precio{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
 
-/* Movimientos plegados: el detalle a un toque. */
-.tan-plegable{margin-top:22px;background:#fff;border:1px solid var(--tos-line,#dedbd0);border-radius:16px;overflow:hidden}
-.tan-plegable>summary{list-style:none;display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 14px;cursor:pointer}
-.tan-plegable>summary::-webkit-details-marker{display:none}
-.tan-plegable>summary .tan-fila-txt strong{font-size:15px;color:var(--tos-tinta)}
-.tan-plegable[open]>summary .tan-fila-flecha{transform:rotate(90deg)}
-.tan-plegable>.tan-section{margin:0;border:0;border-top:1px solid #eeeae0;border-radius:0}
-/* El botón flotante no tapa lo último de la pantalla. */
-body[data-hub="tanner"] .tos-content{padding-bottom:calc(env(safe-area-inset-bottom) + 110px)}
 /* Cambiar lo que debe / Editar pago (08/11/2026) */
 #presCambio{display:grid;gap:10px}
 .pres-sube{padding:10px 12px;border-radius:12px;background:var(--tos-aviso-suave);color:#7a4b00}
@@ -272,6 +323,31 @@ body[data-hub="tanner"] .tos-content{padding-bottom:calc(env(safe-area-inset-bot
 /* El seguimiento no se sale del teléfono (08/11/2026): sus columnas pueden
    encogerse; antes empujaba 8 px de scroll horizontal a 390 px. */
 .tan-nota-form{min-width:0;max-width:100%}
+.tan-nota-form[hidden]{display:none}
+.tan-section-head .tan-pill{min-height:44px;font-family:inherit;color:var(--tos-acento-texto);cursor:pointer}
 .tan-nota-form .pres-seg{grid-template-columns:repeat(3,minmax(0,1fr))}
 .tan-nota-form .pres-seg button{min-width:0;padding-inline:4px}
 .tan-nota-fila{min-width:0}
+
+/* Tableta y teléfono (al final: ganan a lo de arriba). */
+@media(max-width:1180px){
+  .tan-balance{grid-template-columns:1fr}
+  .tan-balance .tan-actions{padding-top:0}
+}
+@media(max-width:760px){
+  .tan-head{gap:14px;padding:18px}
+  .tan-dorsal{right:14px;font-size:104px;opacity:.14}
+  .tan-face{flex-basis:72px;width:72px;height:72px;border-radius:20px}
+  .tan-id h1{font-size:28px}
+  .tan-chip{font-size:12px;padding:0 9px}
+  .tan-balance-top{padding:20px 18px}
+  .tan-balance-top>strong{font-size:48px}
+  .tan-balance .tan-actions{padding:0 18px 20px}
+  .tan-tabs button{font-size:16px;padding:4px}
+  .tan-tabs b{font-size:12px;padding:1px 6px}
+  .tan-section{padding:18px 16px}
+  #tanMovs .tan-mov{gap:10px}
+  #tanMovs .tan-mov-nums{grid-column:auto;display:block;text-align:right}
+  .corte-cargo .pres-seg button{font-size:13px;padding:6px 3px}
+}
+@media(prefers-reduced-motion:reduce){.tan-btn,.tan-rapida,.tan-accion{transition:none}}

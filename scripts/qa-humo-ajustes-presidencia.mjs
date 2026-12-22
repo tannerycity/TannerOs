@@ -135,11 +135,17 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
   await p.keyboard.press('Escape');
   revisa('[pestañas] los movimientos no estorban al abrir: viven en su pestaña', !(await p.isVisible('.tan-ledger')));
   await p.click('[data-tan-tab="movimientos"]');
-  const enRenglones = await p.$$eval('.tan-ledger [data-pres]', els => els.map(e => e.dataset.pres + ':' + (e.dataset.charge || e.dataset.payment)));
-  revisa('[pres] "Cambiar monto" en cada cargo y "Editar" en el pago', JSON.stringify(enRenglones) === JSON.stringify(['ajustar:c-oct','ajustar:c-tor','editar:pay-1','ajustar:c-sep']), JSON.stringify(enRenglones));
+  revisa('[pres] el renglón va limpio: sin botones adentro', !(await p.$('#tanMovs [data-pres],#tanMovs [data-audit]')));
+  const enRenglones = [];
+  for (const id of await p.$$eval('#tanMovs [data-mov]', e => e.map(x => x.dataset.mov))) {
+    await p.click(`[data-mov="${id}"]`);
+    enRenglones.push(...await p.$$eval('#presSheet [data-pres]', els => els.map(e => e.dataset.pres + ':' + (e.dataset.charge || e.dataset.payment))));
+    await p.keyboard.press('Escape');
+  }
+  revisa('[pres] al tocarlo: "Cambiar monto" en cada cargo y "Editar pago" en el pago', JSON.stringify(enRenglones) === JSON.stringify(['ajustar:c-oct','ajustar:c-tor','editar:pay-1','ajustar:c-sep']), JSON.stringify(enRenglones));
 
   // Ajustar desde el renglón del torneo
-  await p.click('.tan-ledger [data-charge="c-tor"]');
+  await p.click('[data-mov="c-tor"]'); await p.click('#presSheet [data-charge="c-tor"]');
   await p.waitForSelector('#presSheet:not(.hidden)');
   revisa('[ajuste] abre con el cargo del renglón elegido', await p.inputValue('#presCargo') === 'c-tor');
   revisa('[ajuste] arranca en lo que debe hoy', await p.inputValue('#presMonto') === '500');
@@ -175,7 +181,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
   revisa('[cargo] manda Tanner, concepto, monto, fecha y motivo', cg.player_id === 'p1' && cg.concept === 'Torneo de Navidad' && cg.amount === 350 && cg.due_date === '2026-12-10' && cg.reason === 'Inscripción al torneo' && cg.idempotency_key, JSON.stringify(cg));
 
   // Subir lo que debe (08/11/2026): "son 500 y tiene que pagar 800".
-  await p.click('.tan-ledger [data-charge="c-oct"]');
+  await p.click('[data-mov="c-oct"]'); await p.click('#presSheet [data-charge="c-oct"]');
   await p.fill('#presMonto', '1100');
   revisa('[subir] dice cuánto sube y en cuánto queda el cargo', /Sube \$300\.00: el cargo queda en \$1,100\.00/.test(await p.textContent('#presCambio')), await p.textContent('#presCambio'));
   revisa('[subir] al subir no pregunta descuento o condonación', !(await p.$('#presCambio [data-ajuste]')));
@@ -187,7 +193,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
   revisa('[subir] avisa lo que hizo', /subió \$300\.00/.test(await p.textContent('#presToast')));
 
   // Un cargo ya pagado también se puede subir: dice lo que ya pagó.
-  await p.click('.tan-ledger [data-charge="c-sep"]');
+  await p.click('[data-mov="c-sep"]'); await p.click('#presSheet [data-charge="c-sep"]');
   revisa('[liquidado] dice el cargo y lo que ya pagó', /Cargo de \$800\.00 · pagó \$800\.00/.test(await p.textContent('.pres-cuota')) && await p.inputValue('#presMonto') === '0');
   await p.click('[data-pres-cerrar]');
   // La X cierra la hoja. Si no, que lo diga con lo que sigue abierto (en CI
@@ -199,7 +205,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
   // Editar el pago: fecha, método y referencia (08/11/2026).
   // La hoja anterior a veces sigue en su animación de salida y tapa la fila
   // (CI); se toca la fila directo y se espera a que abra la hoja.
-  await p.$eval('.tan-ledger [data-payment="pay-1"]', el => el.click());
+  await p.$eval('[data-mov="pay-1"]', el => el.click()); await p.$eval('#presSheet [data-payment="pay-1"]', el => el.click());
   await p.waitForSelector('#presSheet:not(.hidden)');
   revisa('[editar] trae la fecha y el método del pago', await p.inputValue('#presFecha') === '2026-09-05' && /true/.test(await p.getAttribute('[data-metodo-ed="cash"]', 'aria-checked')));
   if (process.env.SHOTS) await p.screenshot({ path:`${process.env.SHOTS}/tanner-editar-pago.png` });
@@ -224,7 +230,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
   // Revertir sigue ahí, abajo de Editar.
   // La hoja anterior a veces sigue en su animación de salida y tapa la fila
   // (CI); se toca la fila directo y se espera a que abra la hoja.
-  await p.$eval('.tan-ledger [data-payment="pay-1"]', el => el.click());
+  await p.$eval('[data-mov="pay-1"]', el => el.click()); await p.$eval('#presSheet [data-payment="pay-1"]', el => el.click());
   await p.waitForSelector('#presSheet:not(.hidden)');
   await p.click('[data-revertir]');
   for (let i = 0; i < 3; i++) {
@@ -256,7 +262,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
   const c = (await p.textContent('.tan-cambios')).replace(/\s+/g,' ');
   revisa('[cambios] dice qué, quién y el motivo', /Condonación · Mensualidad/.test(c) && /Mich/.test(c) && /MOTIVO-SECRETO beca/.test(c), c.slice(0,240));
   revisa('[cambios] avisa que es interno', /no sale en el PDF/.test(c));
-  await p.click('[data-enviar-edo]');
+  await p.click('.tan-rapida:nth-of-type(2)'); await p.click('[data-enviar-edo]');
   await p.waitForFunction(() => window.__pdf, null, { timeout:6000 });
   const pdf = await p.evaluate(() => window.__pdf);
   const t = pdf.textos.join(' | ');
@@ -303,12 +309,12 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
 {
   const p = await abre(true);
   if (process.env.SHOTS) await p.screenshot({ path:`${process.env.SHOTS}/tanner-apple.png`, fullPage:true });
-  const grandes = await p.$$eval('.tan-balance .tan-actions .tan-btn', b => b.map(x => x.matches('[data-cobrar],[data-corte],[data-wa-menu]')));
-  revisa('[cuenta] arriba sólo Cobrar, Hacer corte y WhatsApp (botones grandes)', grandes.every(Boolean), JSON.stringify(grandes));
-  revisa('[cuenta] lo demás son botones con ícono, sólo tres (ajustar, enviar, ficha)',
-    (await p.$$eval('.tan-balance .tan-acciones .tan-accion strong', s => s.map(x => x.textContent))).join('|') === 'Ajustar cuenta|Enviar estado de cuenta|Ver ficha completa');
+  const grandes = await p.$$eval('.tan-balance .tan-actions .tan-btn', b => b.map(x => x.matches('[data-cobrar]')));
+  revisa('[cuenta] una sola acción grande: Cobrar', grandes.length <= 1 && grandes.every(Boolean), JSON.stringify(grandes));
+  revisa('[cuenta] y tres chicas: corte, enviar y ajustar',
+    (await p.$$eval('.tan-balance .tan-rapida strong', s => s.map(x => x.textContent))).join('|') === 'Corte|Enviar|Ajustar');
   const grupos = await p.$$eval('.tan-grupo-tit', h => h.map(x => x.textContent));
-  revisa('[pestañas] Planes en Paquete; Salud y Familia juntas', grupos.slice(0, 3).join() === 'Planes,Salud,Familia', grupos.join());
+  revisa('[pestañas] Perfil junta Planes, Salud y Familia', grupos.slice(0, 3).join() === 'Planes,Salud,Familia', grupos.join());
   const planes = await p.textContent('.tan-grupo:has(.tan-fila[data-cuota])');
   revisa('[planes] mensualidad, academia y beca', /Mensualidad/.test(planes) && /\$800\.00\/mes/.test(planes) && /día 5/.test(planes) && /Academia/.test(planes) && /\$400\.00\/mes/.test(planes) && /Beca deportiva/.test(planes) && /−25%/.test(planes), planes);
   const salud = await p.evaluate(() => [...document.querySelectorAll('.tan-grupo')].find(g => g.querySelector('.tan-grupo-tit').textContent === 'Salud')?.textContent || '');
@@ -319,7 +325,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
   revisa('[apple] sin scroll horizontal', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
   // Ajustar la mensualidad ahí mismo
-  await p.click('[data-tan-tab="paquete"]');
+  await p.click('[data-tan-tab="perfil"]');
   await p.click('.tan-fila[data-cuota]');
   await p.waitForSelector('#presSheet:not(.hidden)');
   revisa('[cuota] la hoja dice cuánto paga hoy', /\$800\.00/.test(await p.textContent('.pres-cuota')) && await p.inputValue('#presMonto') === '800');
@@ -345,10 +351,10 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
   revisa('[paquete] el encabezado dice el paquete', /Tanner 4 días/.test(await p.textContent('.tan-head')));
   revisa('[becas] "Renovar" sólo en la que vence pronto', (await p.$$eval('[data-renovar]', b => b.map(x => x.dataset.renovar))).join() === 'b1');
   revisa('[paquete] sin "Planes" (lo reemplaza Paquete)', !(await p.$('[data-cuota]')));
-  await p.click('[data-tan-tab="paquete"]');
+  await p.click('[data-tan-tab="perfil"]');
   revisa('[paquete] botones de renglón de 44 px', await p.$eval('[data-renovar]', b => b.getBoundingClientRect().height >= 44));
 
-  await p.click('[data-tan-tab="paquete"]');
+  await p.click('[data-tan-tab="perfil"]');
   await p.click('.tan-fila[data-paquete]');
   await p.waitForSelector('#presSheet:not(.hidden)');
   revisa('[hoja] marca el paquete actual', await p.getAttribute('[data-pq="tanner_4"]', 'aria-checked') === 'true');
@@ -375,14 +381,14 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
 }
 {
   const p = await abre(true, 390, '/v2/tanner/?id=p1', 'Contabilidad', true);
-  revisa('[paquete] quien no es Presidencia ve el paquete pero no lo cambia', /Tanner 4 días/.test(await p.textContent('#tanPanel-paquete')) && !(await p.$('.tan-fila[data-paquete]')) && !(await p.$('[data-renovar]')));
+  revisa('[paquete] quien no es Presidencia ve el paquete pero no lo cambia', /Tanner 4 días/.test(await p.textContent('#tanPanel-perfil')) && !(await p.$('.tan-fila[data-paquete]')) && !(await p.$('[data-renovar]')));
   await p.close();
 }
 
 /* ---------- Quien no es Presidencia ve la cuota, no la cambia ---------- */
 {
   const p = await abre(true, 390, '/v2/tanner/?id=p1', 'Contabilidad');
-  revisa('[no pres] ve la mensualidad', /\$800\.00\/mes/.test(await p.textContent('#tanPanel-paquete')));
+  revisa('[no pres] ve la mensualidad', /\$800\.00\/mes/.test(await p.textContent('#tanPanel-perfil')));
   revisa('[no pres] no puede abrir el ajuste de mensualidad', !(await p.$('[data-cuota]')));
   await p.close();
 }

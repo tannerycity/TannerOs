@@ -80,9 +80,9 @@ const listo = p => p.waitForSelector('.corte-fin', { timeout:5000 }).then(() => 
 async function pestanas() {
   const p = await abre({ ancho:1280 });
   revisa('[pestañas] ya no salen las de Inicio (Resumen sacaba del jugador)', !(await p.$('#tosSeccion')));
-  revisa('[pestañas] son las del Tanner', (await p.$$eval('.tan-tabs button', b => b.map(x => x.firstChild.textContent).join('|'))) === 'Cuenta|Movimientos|Paquete y becas|Salud y familia');
+  revisa('[pestañas] son las del Tanner', (await p.$$eval('.tan-tabs button', b => b.map(x => x.firstChild.textContent).join('|'))) === 'Cuenta|Movimientos|Perfil');
   revisa('[menú] marca Jugadores, no Inicio', (await p.$$eval('#sidebarNav .active', a => a.map(x => x.dataset.module).join())) === 'jugadores');
-  for (const k of ['movimientos','paquete','perfil','cuenta']) {
+  for (const k of ['movimientos','perfil','cuenta']) {
     await p.click(`[data-tan-tab="${k}"]`);
     const u = new URL(p.url());
     revisa(`[pestañas] "${k}" abre su panel y no sale del jugador`, await panel(p) === `tanPanel-${k}` && u.pathname === '/v2/tanner/' && u.searchParams.get('id') === 'p1' && u.hash === (k === 'cuenta' ? '' : `#${k}`), p.url());
@@ -99,8 +99,12 @@ async function pestanas() {
   await p.close();
   const x = await abre({ ruta:'/v2/tanner/?id=p1#cualquiera' });
   revisa('[pestañas] una liga con # desconocido abre Cuenta', await panel(x) === 'tanPanel-cuenta'); await x.close();
+  const v = await abre({ ruta:'/v2/tanner/?id=p1#paquete' });
+  revisa('[pestañas] una liga vieja a #paquete abre Perfil', await panel(v) === 'tanPanel-perfil');
+  const liga = await v.$eval('.tan-ficha', a => { const r = a.closest('.tan-head').getBoundingClientRect(); return [a.getAttribute('href'), document.elementFromPoint(r.left + 40, r.top + r.height / 2)?.closest('a') === a]; });
+  revisa('[ficha] tocar la foto o el nombre abre su ficha', liga[0] === '/jugadores/?player=p1' && liga[1], liga); await v.close();
   const c = await abre({ ancho:1280, mods:['contabilidad','taquilla'] });
-  revisa('[menú] sin Jugadores marca Dinero o Taquilla, y no sale "Ver ficha"', /^(dinero|taquilla)$/.test(await c.$eval('#sidebarNav .active', a => a.dataset.module)) && !(await c.$('.tan-accion[href*="/jugadores/"]'))); await c.close();
+  revisa('[menú] sin Jugadores marca Dinero o Taquilla, y el nombre no es liga a la ficha', /^(dinero|taquilla)$/.test(await c.$eval('#sidebarNav .active', a => a.dataset.module)) && !(await c.$('.tan-head a'))); await c.close();
   const q = await abre({ ancho:1280, ruta:'/v2/paquetes/index.html' }); await q.waitForSelector('#sidebarNav .active');
   revisa('[paquetes] tampoco trae las pestañas de Inicio', !(await q.$('#tosSeccion'))); await q.close();
 }
@@ -113,7 +117,7 @@ async function diseno() {
       const cv = document.createElement('canvas').getContext('2d', { willReadFrequently:true });
       const rgb = s => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = s; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data]; };
       const fondo = e => { for (; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c[3] === 255) return c; } return [255, 255, 255]; };
-      const els = [...document.querySelectorAll('.tan-btn,.tan-accion strong,.tan-accion small,.tan-tabs button,.tan-balance-top>*:not(div)')].filter(e => e.offsetParent);
+      const els = [...document.querySelectorAll('.tan-btn,.tan-rapida strong,.tan-pill,.tan-mov strong,.tan-tabs button,.tan-balance-top>*:not(div)')].filter(e => e.offsetParent);
       const bajos = els.map(e => { const a = lum(rgb(getComputedStyle(e).color).slice(0, 3)), b = lum(fondo(e).slice(0, 3)); return [e.textContent.trim(), (Math.max(a, b) + .05) / (Math.min(a, b) + .05)]; }).filter(x => x[1] < 4.5);
       const chicos = [...document.querySelectorAll('.tan-btn,.tan-accion,.tan-tabs button')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 44).map(e => e.textContent);
       const cortados = [...document.querySelectorAll('.tan-btn,.tan-accion,.tan-tabs button')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent);
@@ -213,7 +217,7 @@ async function corteReglas() {
 
 async function ajustar() {
   const p = await abre();
-  revisa('[ajustar] abajo quedan tres botones', (await p.$$eval('.tan-acciones strong', e => e.map(x => x.textContent).join('|'))) === 'Ajustar cuenta|Enviar estado de cuenta|Ver ficha completa');
+  revisa('[cuenta] cuatro botones: uno grande y tres chicos', (await p.$$eval('.tan-balance :is(button,a)', e => e.map(x => x.textContent.trim()).join('|'))).replace(/Cobrar \$[\d,.]+/, 'Cobrar') === 'Cobrar|Corte|Enviar|Ajustar');
   await p.click('[data-ajustes]');
   revisa('[ajustar] sin saldo a favor no ofrece usarlo', (await p.$$eval('.tan-ajustes strong', e => e.map(x => x.textContent).join('|'))) === 'Cambiar un cargo|Agregar un cargo|Pagar en partes');
   await p.waitForFunction(() => document.activeElement?.matches('.tan-ajustes .tan-accion'), null, { timeout:2000 });
@@ -226,7 +230,24 @@ async function ajustar() {
   revisa('[ajustar] "Pagar en partes" abre el acuerdo, una sola hoja y la página sigue fija', await p.isHidden('#presSheet') && await p.evaluate(() => document.body.style.overflow) === 'hidden');
   await p.close();
   const n = await abre({ canAdjust:false });
-  revisa('[ajustar] quien no ajusta no ve el botón', !(await n.$('[data-ajustes]')) && !(await n.$('[data-pres]'))); await n.close();
+  revisa('[ajustar] quien no ajusta no ve el botón', !(await n.$('[data-ajustes]')) && !(await n.$('[data-pres]')));
+  await n.click('[data-tan-tab="movimientos"]'); await n.click('#tanMovs [data-mov]');
+  revisa('[detalle] quien no ajusta ve el movimiento, sin cómo cambiarlo', await n.isVisible('#presSheet .mov-cifra') && !(await n.$('#presSheet [data-pres]'))); await n.close();
+}
+
+async function detalle() {
+  const pago = { id:'p-1', date:'2026-10-05', kind:'payment', amount:-500, method:'cash', status:'posted', running_balance:0 };
+  const p = await abre({ ledger:[pago, cargo('c-1','monthly_fee','Mensualidad','2026-10-01',0)] });
+  await p.click('[data-tan-tab="movimientos"]'); await p.click('[data-mov="p-1"]');
+  await p.waitForFunction(() => !/Buscando/.test(document.querySelector('#movQuien')?.textContent || 'Buscando'), null, { timeout:4000 });
+  revisa('[detalle] el pago enseña monto, método y pregunta quién lo cobró', /\$500\.00/.test(await texto(p, '.mov-cifra')) && /Efectivo/.test(await texto(p, '.mov-cifra')) && (await llamadas(p, 'v2_movement_audit'))[0]?.movement_id === 'p-1', await texto(p, '#presSheet'));
+  await p.click('#presSheet [data-pres="editar"]'); await p.waitForSelector('#presSheet #presFecha'); await p.keyboard.press('Escape');
+  revisa('[detalle] al cerrar, el foco regresa al movimiento', await p.evaluate(() => document.activeElement.dataset.mov) === 'p-1');
+  await p.click('[data-mov="c-1"]');
+  revisa('[detalle] un cargo no pregunta quién cobró', !(await p.$('#movQuien')) && await p.isVisible('#presSheet [data-pres="ajustar"]')); await p.close();
+  const q = await abre({ mods:['jugadores'], ledger:[pago] });
+  await q.click('[data-tan-tab="movimientos"]'); await q.click('[data-mov="p-1"]');
+  revisa('[detalle] sin permiso de caja no se pregunta quién cobró', !(await q.$('#movQuien')) && !(await llamadas(q, 'v2_movement_audit')).length); await q.close();
 }
 
 async function corteContable() {
@@ -240,7 +261,7 @@ async function corteContable() {
   revisa('[cierre] sale como renglón, el 1 de agosto y antes del cargo de ese día', f.length === 4 && /^Corte contable\|\+\$500\.00al corriente/.test(f[2]) && /saldo \$300\.00/.test(f[1]) && /\$500\.00 a favor/.test(f[3]), f);
   revisa('[cierre] no cuenta como movimiento ni se puede editar', /3 en total/.test(await texto(p, '#tanMovs')) && !(await p.$('[data-kind="closing"] button')));
   await p.evaluate(() => { Object.defineProperty(navigator, 'canShare', { value:undefined, configurable:true }); });
-  await p.click('[data-enviar-edo]'); await p.waitForFunction(() => window.__pdf, null, { timeout:6000 });
+  await p.click('.tan-rapida:nth-of-type(2)'); await p.click('[data-enviar-edo]'); await p.waitForFunction(() => window.__pdf, null, { timeout:6000 });
   const t = (await p.evaluate(() => window.__pdf.textos)).join(' | ');
   revisa('[pdf] la familia ve el corte contable y el saldo final correcto', /Corte contable/.test(t) && /Mensualidad sep 2026 \| \$500\.00 \|[ |]*\$800\.00/.test(t), t.slice(-420)); await p.close();
 }
@@ -262,7 +283,7 @@ async function metricas() {
   revisa('[métricas] con la respuesta vieja de la base no truena', /\$30,688/.test(await arma(base))); await p.close();
 }
 
-await Promise.all([ajustar(), corteContable(), metricas(), pestanas(), diseno(), corteFeliz(), corteFallas(), corteReglas()]);
+await Promise.all([ajustar(), detalle(), corteContable(), metricas(), pestanas(), diseno(), corteFeliz(), corteFallas(), corteReglas()]);
 await nav.close(); srv.close();
 const mal = revisiones.filter(r => !r.ok);
 mal.forEach(r => console.error(` - ${r.n}${r.d ? ' :: ' + r.d : ''}`)); errores.forEach(e => console.error('   pageerror: ' + e));

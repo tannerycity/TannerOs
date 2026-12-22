@@ -67,7 +67,7 @@ function headBlock(p,photoUrl){
   const desde=p.joined_at||p.enrolled_on;
   if(desde)chips.push(`<span class="tan-chip">En el club desde ${esc(fmtDate(desde))}</span>`);
   const dorsal=p.jersey_number?`<span class="tan-dorsal" aria-hidden="true">${esc(p.jersey_number)}</span>`:'';
-  return `<section class="tan-head">${dorsal}<div class="tan-face">${face}</div><div class="tan-id"><h1>${esc(name)}</h1><div class="tan-meta">${chips.join('')}</div></div></section>`;
+  return `<section class="tan-head">${dorsal}<div class="tan-face">${face}</div><div class="tan-id"><h1>${can('jugadores')?`<a class="tan-ficha" href="${esc(fichaUrl())}" title="Ver ficha completa">${esc(name)}${shellIcon('chevronRight')}</a>`:esc(name)}</h1><div class="tan-meta">${chips.join('')}</div></div></section>`;
 }
 
 function balanceBlock(data){
@@ -86,21 +86,14 @@ function balanceBlock(data){
     ? `${(s.by_type||[]).length} concepto${(s.by_type||[]).length===1?'':'s'}${s.oldest_due?` · el más antiguo desde ${fmtDate(s.oldest_due)}`:''}`
     : aFavor>0?'Pagado por adelantado, se aplicará al próximo cargo':'Todo al corriente';
 
-  // Arriba sólo lo que se hace todos los días: cobrar y escribirle a la
-  // familia. Lo demás va en renglones, como Ajustes del iPhone (04/11/2026).
-  const op=cobranza.opciones();
-  const principales=[];
-  if(puedeCobrar())principales.push(`<button type="button" class="tan-btn" data-kind="pay" data-cobrar="${saldo>0?'todo':''}">${shellIcon('cashier')}<span>${saldo>0?`Cobrar ${money.format(saldo)}`:'Cobrar'}</span></button>`);
-  if(data.canAdjust&&saldo>0)principales.push(`<button type="button" class="tan-btn" data-kind="corte" data-corte>${shellIcon('list')}<span>Hacer corte</span></button>`);
-  if(op.whatsapp)principales.push(`<button type="button" class="tan-btn" data-kind="wa" data-wa-menu>${shellIcon('chat')}<span>WhatsApp</span></button>`);
-  // Todo lo que le mueve a la cuenta va en un solo botón (22/12/2026,
-  // Presidencia: "siento que todos esos botones es lo mismo"). Con una sola
-  // opción no hay menú: el botón es la opción.
-  const filas=[],ajustes=opcionesDeAjuste(data);
-  if(ajustes.length>1)filas.push(accion({icono:'settings',titulo:'Ajustar cuenta',sub:`Cargos, ${ajustes.some(a=>a.attrs.includes('favor'))?'saldo a favor':'montos'} y pagos en partes`,attrs:'data-ajustes aria-haspopup="dialog"'}));
-  else filas.push(...ajustes.map(accion));
-  filas.push(accion({icono:'ledger',titulo:'Enviar estado de cuenta',sub:'PDF para la familia',attrs:'data-enviar-edo'}));
-  if(can('jugadores'))filas.push(accion({icono:'users',titulo:'Ver ficha completa',sub:'Datos, fotos y documentos',href:`/jugadores/?player=${encodeURIComponent(p.id)}`}));
+  // Como un contacto del iPhone (22/12/2026, Presidencia: "¿cómo lo hacemos
+  // estilo Apple?"): una acción grande y tres chicas. Lo ocasional queda a un
+  // toque, adentro de Enviar o de Ajustar.
+  const op=cobranza.opciones(),rapidas=[];
+  const cobrar=puedeCobrar()?`<button type="button" class="tan-btn" data-kind="pay" data-cobrar="${saldo>0?'todo':''}">${shellIcon('cashier')}<span>${saldo>0?`Cobrar ${money.format(saldo)}`:'Cobrar'}</span></button>`:'';
+  if(data.canAdjust&&saldo>0)rapidas.push(rapida('list','Corte','data-corte aria-label="Hacer corte"'));
+  rapidas.push(rapida('chat','Enviar',op.whatsapp?'data-wa-menu aria-haspopup="dialog"':'data-enviar-edo'));
+  if(opcionesDeAjuste(data).length)rapidas.push(rapida('settings','Ajustar','data-ajustes aria-haspopup="dialog"'));
 
   // Explica de dónde sale un saldo que parece no cuadrar tras un cobro.
   const notas=[];
@@ -108,7 +101,7 @@ function balanceBlock(data){
   if(retenido>0)notas.push({t:`${money.format(retenido)} de crédito retenido`,d:'Pago migrado que requiere conciliación manual antes de aplicarse.'});
   const notasHtml=notas.map(n=>`<div class="tan-note"><span class="tan-dot" style="background:#d9e9ec;color:#0c5163">${shellIcon('wallet')}</span><span><strong>${esc(n.t)}</strong><span>${esc(n.d)}</span></span></div>`).join('');
 
-  return `<section class="tan-balance" data-state="${state}"><div class="tan-balance-top"><span>${titulo}</span><strong>${cifra}</strong><small>${esc(sub)}</small>${partes?`<div class="tan-split">${partes}</div>`:''}${principales.length?`<div class="tan-actions">${principales.join('')}</div>`:''}${notasHtml}</div><div class="tan-acciones" aria-label="Más acciones">${filas.join('')}</div></section>`;
+  return `<section class="tan-balance" data-state="${state}"><div class="tan-balance-top"><span>${titulo}</span><strong>${cifra}</strong><small>${esc(sub)}</small>${partes?`<div class="tan-split">${partes}</div>`:''}${notasHtml}</div><div class="tan-actions">${cobrar}<div class="tan-rapidas">${rapidas.join('')}</div></div></section>`;
 }
 
 // Un saldo corriente negativo es dinero a favor del Tanner, no un número roto.
@@ -184,29 +177,24 @@ function historial(data){
   const antes=rows.filter(m=>String(m.date)<dia);
   return [...despues,{kind:'closing',date:dia,amount:cierre,running_balance:Number(antes[0]?.running_balance||0)+cierre},...antes];
 }
+// Un movimiento en palabras: lo mismo en el renglón que en su detalle.
+function leeMovimiento(m,jugador){
+  const monto=Number(m.amount||0),cargo=m.kind==='charge';
+  const titulo=cargo?tituloCargo(m):'Pago recibido';
+  const detalle=cargo
+    ? `${fmtDate(m.date)}${m.charge_balance>0?` · quedan ${money.format(Number(m.charge_balance))}`:m.status==='waived'?' · ya no se cobra':' · liquidado'}${proporcional(m,jugador)}`
+    : `${fmtDate(m.date)}${m.method?` · ${esc(METODO_PAGO[m.method]||m.method)}`:''}${m.reference&&m.reference!==METODO_PAGO[m.method]?` · ${esc(m.reference)}`:''}${folioDe(m)}`;
+  return {monto,cargo,titulo,detalle};
+}
 function ledgerBlock(data){
   const rows=historial(data);
   if(!rows.length)return '';
   const html=rows.map(m=>{
     if(m.kind==='closing')return `<div class="tan-mov" data-kind="closing"><span class="tan-dot">${shellIcon('settings')}</span><span class="tan-mov-body"><strong>Corte contable</strong><span>${fmtDate(m.date)} · se cerró el saldo a favor anterior</span></span><span class="tan-mov-nums"><b>+${money.format(m.amount)}</b><span>${saldoTexto(m.running_balance)}</span></span></div>`;
-    const monto=Number(m.amount||0),cargo=m.kind==='charge';
-    const titulo=cargo?tituloCargo(m):'Pago recibido';
-    const detalle=cargo
-      ? `${fmtDate(m.date)}${m.charge_balance>0?` · quedan ${money.format(Number(m.charge_balance))}`:m.status==='waived'?' · ya no se cobra':' · liquidado'}${proporcional(m,data.player)}`
-      : `${fmtDate(m.date)}${m.method?` · ${esc(METODO_PAGO[m.method]||m.method)}`:''}${m.reference&&m.reference!==METODO_PAGO[m.method]?` · ${esc(m.reference)}`:''}${folioDe(m)}`;
-    // En un historial de pagos, "quién lo cobró" es la mitad del dato. El club
-    // encontró un movimiento que decía "Pagó: Michel" y lo había capturado la
-    // cuenta iPad; aquí no se repite ese error: el nombre tecleado no se
-    // presenta a secas, la cuenta real está a un toque.
-    const id=m.id||m.ref_id;
-    const audit=(!cargo&&id&&puedeAuditar)
-      ?`<button type="button" class="tan-audit" data-audit="${esc(id)}">¿quién lo cobró?</button>`:'';
-    // Presidencia corrige aquí mismo: el cargo que todavía se debe se ajusta y
-    // el pago mal capturado se revierte. Siempre con motivo; nada se borra.
-    const pres=!data.canAdjust||!id?''
-      :cargo?`<button type="button" class="tan-audit tan-pres" data-pres="ajustar" data-charge="${esc(id)}">Cambiar monto</button>`
-      :`<button type="button" class="tan-audit tan-pres" data-pres="editar" data-payment="${esc(id)}">Editar</button>`;
-    return `<div class="tan-mov" data-kind="${cargo?'charge':'payment'}"><span class="tan-dot">${shellIcon(cargo?'ledger':'check')}</span><span class="tan-mov-body"><strong>${esc(titulo)}</strong><span>${detalle}</span>${audit||pres?`<span class="tan-mov-acciones">${audit}${pres}</span>`:''}</span><span class="tan-mov-nums"><b>${cargo?'+':'−'}${money.format(Math.abs(monto))}</b><span>${saldoTexto(Number(m.running_balance||0))}</span></span></div>`;
+    const {monto,cargo,titulo,detalle}=leeMovimiento(m,data.player),id=m.id||m.ref_id;
+    const cuerpo=`<span class="tan-dot">${shellIcon(cargo?'ledger':'check')}</span><span class="tan-mov-body"><strong>${esc(titulo)}</strong><span>${detalle}</span></span><span class="tan-mov-nums"><b>${cargo?'+':'−'}${money.format(Math.abs(monto))}</b><span>${saldoTexto(Number(m.running_balance||0))}</span></span>`;
+    const tipo=`class="tan-mov" data-kind="${cargo?'charge':'payment'}"`;
+    return id?`<button type="button" ${tipo} data-mov="${esc(id)}" aria-haspopup="dialog">${cuerpo}${shellIcon('chevronRight')}</button>`:`<div ${tipo}>${cuerpo}</div>`;
   }).join('');
   return `<section class="tan-section"><div class="tan-section-head"><h2>Movimientos</h2><span>${rows.filter(m=>m.kind!=='closing').length} en total</span></div><div class="tan-ledger">${html}</div></section>`;
 }
@@ -220,27 +208,24 @@ const puedeAuditar=can('taquilla')||can('contabilidad');
    `collected_by_name` se teclea y no prueba nada; `created_by_user_id` es la
    cuenta desde la que se guardó y no se puede teclear. v2_movement_audit
    devuelve las dos por separado, y el detalle dice cuándo no coinciden. */
-document.addEventListener('click',async e=>{
-  const b=e.target.closest?.('[data-audit]');if(!b)return;
-  const antes=b.textContent;b.disabled=true;b.textContent='…';
+async function quienLoCobro(id){
+  const esta=hoja;let html;
   try{
-    const a=await rpc('v2_movement_audit',{organization_id:ctx.organization_id,movement_id:b.dataset.audit});
+    const a=await rpc('v2_movement_audit',{organization_id:ctx.organization_id,movement_id:id});
     const cuenta=a?.audited?.account||'—';
     const rol=a?.audited?.role?` · ${a.audited.role}`:'';
     const escrito=a?.declared?.name;
-    const lineas=[`Se guardó desde la cuenta ${cuenta}${rol}`,`El ${fmtDate(a?.audited?.at)}`];
+    const lineas=[`Se guardó desde la cuenta ${cuenta}${rol}`];
+    if(a?.audited?.at)lineas.push(`El ${fmtDate(a.audited.at)}`);
     if(escrito)lineas.push(`${a.declared.label||'Cobró'} (texto escrito a mano): ${escrito}`);
     if(a?.declared?.counterparty)lineas.push(`Pagador (texto): ${a.declared.counterparty}`);
     if(a?.audited?.reconciledByAccount)lineas.push(`Conciliado por: ${a.audited.reconciledByAccount}`);
-    if(a?.declaredDiffersFromAccount)lineas.push(`Ojo: el nombre escrito no es la cuenta que lo guardó.`);
-    b.insertAdjacentHTML('afterend',
-      `<span class="tan-audit-detalle${a?.declaredDiffersFromAccount?' alerta':''}">${lineas.map(l=>`<span>${esc(l)}</span>`).join('')}</span>`);
-    b.remove();
-  }catch(err){
-    b.disabled=false;b.textContent=antes;
-    b.insertAdjacentHTML('afterend','<span class="tan-audit-detalle">No se pudo abrir el detalle.</span>');
-  }
-});
+    if(a?.declaredDiffersFromAccount)lineas.push('Ojo: el nombre escrito no es la cuenta que lo guardó.');
+    html=`<span class="tan-audit-detalle${a?.declaredDiffersFromAccount?' alerta':''}">${lineas.map(l=>`<span>${esc(l)}</span>`).join('')}</span>`;
+  }catch(err){html='<span class="tan-audit-detalle">No se pudo ver quién lo cobró.</span>';}
+  // Si ya cerró o abrió otro movimiento, la respuesta llega tarde y no se pinta.
+  if(hoja===esta&&$('movQuien'))$('movQuien').innerHTML=html;
+}
 
 /* ===== Cambios al saldo (sólo en pantalla) =====
    Quién ajustó qué, cuándo y por qué: descuentos, condonaciones, cargos que
@@ -360,7 +345,7 @@ document.addEventListener('click',async e=>{
       avisar(num?'PDF descargado. Adjúntalo en el chat de WhatsApp que se abrió.':'PDF descargado. Esta familia no tiene teléfono registrado.');
     }
   }catch(err){console.warn('estado de cuenta pdf',err);avisar('No se pudo generar el PDF. Revisa tu conexión e intenta de nuevo.');}
-  finally{b.disabled=false;rotulo.textContent=antes;}
+  finally{b.disabled=false;rotulo.textContent=antes;if(b.isConnected&&b.closest('#cbSheet'))cobranza.cierra();}
 });
 
 function docsBlock(data){
@@ -397,7 +382,8 @@ function opcionesDeAjuste(data){
   if(cobranza.opciones().acuerdo)out.push({icono:'calendar',titulo:'Pagar en partes',sub:'Acuerdo de pago con fechas',attrs:'data-acuerdo="nuevo"'});
   return out;
 }
-// Cada acción de la cuenta es un botón con su ícono.
+const rapida=(icono,titulo,attrs)=>`<button type="button" class="tan-rapida" ${attrs}>${shellIcon(icono)}<strong>${titulo}</strong></button>`;
+// Una opción dentro de una hoja: ícono, qué hace y cuándo se usa.
 function accion({icono,titulo,sub='',attrs='',href=''}){
   const cuerpo=`<span class="tan-accion-ico">${shellIcon(icono)}</span><span class="tan-accion-txt"><strong>${esc(titulo)}</strong><small>${esc(sub)}</small></span>`;
   return href?`<a class="tan-accion" href="${esc(href)}" ${attrs}>${cuerpo}</a>`:`<button type="button" class="tan-accion" ${attrs}>${cuerpo}</button>`;
@@ -554,8 +540,9 @@ function familiaBlock(data){
 /* ===== Pestañas del Tanner (22/12/2026) =====
    Son de este jugador: tocarlas nunca saca de la pantalla. La que estás viendo
    va en la liga (#movimientos), así que recargar o compartirla regresa ahí. */
-const PESTANAS=[['cuenta','Cuenta'],['movimientos','Movimientos'],['paquete','Paquete y becas'],['perfil','Salud y familia']];
-const deLaLiga=()=>{const h=location.hash.slice(1);return PESTANAS.some(([k])=>k===h)?h:'cuenta';};
+const PESTANAS=[['cuenta','Cuenta'],['movimientos','Movimientos'],['perfil','Perfil']];
+// Paquete y becas vive en Perfil; una liga vieja con #paquete llega ahí.
+const deLaLiga=()=>{const h=location.hash.slice(1).replace(/^paquete$/,'perfil');return PESTANAS.some(([k])=>k===h)?h:'cuenta';};
 let pestana=deLaLiga();
 function pintaPestanas(paneles,arriba){
   const tabs=PESTANAS.map(([k,t])=>`<button type="button" role="tab" id="tanTab-${k}" aria-controls="tanPanel-${k}" data-tan-tab="${k}">${t}${paneles[k].n?`<b>${paneles[k].n}</b>`:''}</button>`).join('');
@@ -613,8 +600,7 @@ async function render(){
   pintaPestanas({
     cuenta:{html:`${cobranza.acuerdoBlock()}${monthsBlock(data)}${cobranza.seguimientoBlock()}`||vacio('Todavía no tiene cargos.')},
     movimientos:{n:nMovs,html:`<div id="tanMovs">${ledgerBlock(data)||vacio('Todavía no tiene movimientos.')}</div><div id="tanCambios">${cambiosBlock()}</div>`},
-    paquete:{html:paqueteBlock(data)||vacio('Sin paquete ni mensualidad registrados.')},
-    perfil:{html:`<div class="tan-grid">${saludBlock()}${familiaBlock(data)}</div>${docsBlock(data)}`}
+    perfil:{html:`${paqueteBlock(data)||vacio('Sin paquete ni mensualidad registrados.')}<div class="tan-grid">${saludBlock()}${familiaBlock(data)}</div>${docsBlock(data)}`}
   },`${headBlock(p,fotoActual)}${balanceBlock(data)}`);
   cargaCambios();
   const saldo=Number(data.summary?.balance||0);
@@ -664,13 +650,14 @@ function asegurarHoja(){
   $('presBackdrop').addEventListener('click',()=>{if(!hoja?.enviando)cerrarHoja();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&hoja&&!hoja.enviando)cerrarHoja();});
 }
-function cerrarHoja(){const menu=hoja?.tipo==='ajustes';hoja=null;if(menu)document.querySelector('[data-ajustes]')?.focus();$('presSheet')?.classList.add('hidden');$('presBackdrop')?.classList.add('hidden');document.body.style.overflow='';}
+function cerrarHoja(){const de=hoja?.regreso;hoja=null;if(de)document.querySelector(de)?.focus({preventScroll:true});$('presSheet')?.classList.add('hidden');$('presBackdrop')?.classList.add('hidden');document.body.style.overflow='';}
 function abrirHoja(tipo,datos={}){
   asegurarHoja();
-  hoja={tipo,llave:llave(),enviando:false,error:'',...datos};
+  // Al cerrar, el foco regresa a donde empezó, aunque haya pasado por un menú.
+  hoja={tipo,llave:llave(),enviando:false,error:'',regreso:hoja?.regreso,...datos};
   pintarHoja();
   $('presSheet').classList.remove('hidden');$('presBackdrop').classList.remove('hidden');document.body.style.overflow='hidden';
-  setTimeout(()=>$('presSheet').querySelector('select,input,textarea,.tan-accion')?.focus(),60);
+  setTimeout(()=>($('presSheet').querySelector('select,input,textarea,.tan-accion')||$('presSheet').querySelector('.pres-close'))?.focus(),60);
 }
 function pintarHoja(){
   const b=$('presBody');if(!b||!hoja)return;
@@ -751,6 +738,13 @@ function pintarHoja(){
       ${err}${boton('Guardar mensualidad')}</form>`;
   }else if(hoja.tipo==='ajustes'){
     html=cab('Ajustar cuenta',`${nombre} · ¿qué necesitas hacer?`)+`<div class="tan-ajustes">${opcionesDeAjuste(ultimo).map(accion).join('')}</div>`;
+  }else if(hoja.tipo==='mov'){
+    const m=(ultimo?.ledger||[]).find(x=>(x.id||x.ref_id)===hoja.mov);if(!m){cerrarHoja();return;}
+    const {monto,cargo,titulo,detalle}=leeMovimiento(m,ultimo.player);
+    const acc=!ultimo.canAdjust?''
+      :cargo?accion({icono:'settings',titulo:'Cambiar monto',sub:'Subirlo, bajarlo o quitarlo, con motivo',attrs:`data-pres="ajustar" data-charge="${esc(hoja.mov)}"`})
+      :accion({icono:'settings',titulo:'Editar pago',sub:'Fecha, método o revertirlo',attrs:`data-pres="editar" data-payment="${esc(hoja.mov)}"`});
+    html=cab(titulo,nombre)+`<div class="tan-ajustes"><div class="mov-cifra" data-kind="${cargo?'charge':'payment'}"><strong>${cargo?'+':'−'}${money.format(Math.abs(monto))}</strong><span>${detalle}</span></div>${!cargo&&puedeAuditar?'<div id="movQuien"><span class="tan-audit-detalle">Buscando quién lo cobró…</span></div>':''}${acc}</div>`;
   }else if(hoja.tipo==='favor'){
     const favor=Number(ultimo?.summary?.credit_available||0);
     html=cab('Aplicar saldo a favor',nombre)+`<form id="presForm" class="pres-form">
@@ -860,7 +854,12 @@ function avisar(t){
   el.textContent=t;el.classList.add('visible');clearTimeout(avisar.t);avisar.t=setTimeout(()=>el.classList.remove('visible'),3800);
 }
 document.addEventListener('click',e=>{
-  if(e.target.closest?.('[data-ajustes]')&&ultimo)abrirHoja('ajustes');
+  if(!ultimo)return;
+  if(e.target.closest?.('[data-ajustes]'))abrirHoja('ajustes',{regreso:'[data-ajustes]'});
+  // El detalle de un movimiento: quién lo cobró y cómo corregirlo.
+  const m=e.target.closest?.('[data-mov]')?.dataset.mov;if(!m)return;
+  abrirHoja('mov',{mov:m,regreso:`[data-mov="${CSS.escape(m)}"]`});
+  if($('movQuien'))quienLoCobro(m);
 });
 // El acuerdo abre su propia hoja: antes se cierra ésta (en captura, para que
 // cerrar no le quite a la otra el bloqueo de la página).

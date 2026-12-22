@@ -111,22 +111,15 @@ export function montaCobranza(api) {
     const co = datos().cobro; if (!co) return '';
     const notas = co.notes || [];
     if (!co.canNote && !notas.length) return '';
-    const form = co.canNote ? `<form class="tan-nota-form" data-nota-form>
+    const form = co.canNote ? `<form class="tan-nota-form" data-nota-form hidden>
       <div class="pres-seg" role="radiogroup" aria-label="Qué fue">${TIPOS_NOTA.map(([v, l], i) => `<button type="button" role="radio" aria-checked="${i === 0}" data-nota-tipo="${v}">${l}</button>`).join('')}</div>
       <div class="tan-nota-fila"><input type="text" maxlength="500" data-nota-texto placeholder="Ej. Llamé a la mamá, paga el viernes" aria-label="Qué pasó"><button type="submit" class="tan-btn" data-kind="pay">Anotar</button></div></form>` : '';
     const filas = notas.length ? notas.map(n => `<div class="tan-mov tan-nota" data-kind="${esc(n.kind)}"><span class="tan-dot">${shellIcon(ICONO_NOTA[n.kind] || 'book')}</span><span class="tan-mov-body"><strong>${esc(n.body)}</strong><span>${esc(n.by || 'Alguien del club')} · ${esc(hace(n.at))}</span></span></div>`).join('')
-      : '<p class="tan-nota-vacia">Aún no hay seguimiento. Anota la primera llamada o visita.</p>';
-    return `<section class="tan-section tan-seguimiento"><div class="tan-section-head"><h2>Seguimiento</h2><span>${notas.length ? `${notas.length} nota${notas.length === 1 ? '' : 's'}` : 'interno'}</span></div>${form}<div class="tan-ledger">${filas}</div></section>`;
+      : '<p class="tan-nota-vacia">Aquí quedan las llamadas, visitas y cortes con la familia.</p>';
+    return `<section class="tan-section tan-seguimiento"><div class="tan-section-head"><h2>Seguimiento</h2>${co.canNote ? '<button type="button" class="tan-pill" data-nota-abrir aria-expanded="false">+ Nota</button>' : ''}</div>${form}<div class="tan-ledger">${filas}</div></section>`;
   }
 
-  // Botones extra de la tarjeta de saldo.
-  function acciones() {
-    const co = datos().cobro, out = [];
-    if (telefono() && mensajes().length) out.push('<button type="button" class="tan-btn" data-kind="wa" data-wa-menu>WhatsApp</button>');
-    if (co?.canAgree && saldo() > 0 && !vigente()) out.push('<button type="button" class="tan-btn" data-kind="ghost" data-acuerdo="nuevo">Acuerdo de pago</button>');
-    return out;
-  }
-  // Lo mismo, como datos: la pantalla decide cómo se ve (botón o renglón).
+  // Qué se puede hacer; la pantalla decide cómo se ve.
   function opciones() {
     const co = datos().cobro;
     return { whatsapp: !!(telefono() && mensajes().length), acuerdo: !!(co?.canAgree && saldo() > 0 && !vigente()) };
@@ -157,7 +150,7 @@ export function montaCobranza(api) {
     document.getElementById('cbSheet').classList.remove('hidden');
     document.getElementById('cbBackdrop').classList.remove('hidden');
     document.body.style.overflow = 'hidden';
-    setTimeout(() => document.querySelector('#cbBody input, #cbBody button[data-wa-clave]')?.focus(), 60);
+    setTimeout(() => document.querySelector('#cbBody input, #cbBody .cb-mensaje')?.focus(), 60);
   }
   function cierra() {
     h = null;
@@ -171,8 +164,8 @@ export function montaCobranza(api) {
     const err = h.error ? `<div class="pres-error" role="alert">${esc(h.error)}</div>` : '';
     const boton = t => `<button type="submit" class="pres-primary"${h.enviando ? ' disabled' : ''}>${h.enviando ? 'Un momento…' : esc(t)}</button>`;
     if (h.tipo === 'whatsapp') {
-      b.innerHTML = cab('Mandar por WhatsApp', nombre()) + `<div class="cb-mensajes">${mensajes().map(m => `<button type="button" class="cb-mensaje" data-wa-clave="${m.clave}"><strong>${esc(m.titulo)}</strong><span>${esc(m.texto)}</span></button>`).join('')}</div>
-        <p class="pres-nota">Se abre WhatsApp con el mensaje listo y queda anotado en el seguimiento.</p>`;
+      b.innerHTML = cab('Enviar a la familia', nombre()) + `<div class="cb-mensajes"><button type="button" class="cb-mensaje" data-enviar-edo><strong>Estado de cuenta (PDF)</strong><span>Todo lo que se le ha cobrado y lo que ha pagado</span></button>${mensajes().map(m => `<button type="button" class="cb-mensaje" data-wa-clave="${m.clave}"><strong>${esc(m.titulo)}</strong><span>${esc(m.texto)}</span></button>`).join('')}</div>
+        <p class="pres-nota">Los mensajes se abren en WhatsApp, listos para mandar, y quedan anotados en el seguimiento.</p>`;
     } else if (h.tipo === 'cancelar') {
       b.innerHTML = cab('Cancelar acuerdo', nombre()) + `<form class="pres-form"><p class="pres-nota">El saldo sigue igual y el recargo vuelve a aplicar como siempre.</p>
         <label>Motivo<textarea data-campo="motivo" rows="2" maxlength="300" placeholder="Queda en el seguimiento">${esc(h.motivo || '')}</textarea></label>${err}${boton('Cancelar el acuerdo')}</form>`;
@@ -260,9 +253,12 @@ export function montaCobranza(api) {
   /* ---------- Clics en la pantalla ---------- */
   let tipoNota = 'call';
   document.addEventListener('click', e => {
-    const t = e.target.closest?.('[data-acuerdo],[data-wa-menu],[data-wa-clave],[data-nota-tipo]');
+    const t = e.target.closest?.('[data-acuerdo],[data-wa-menu],[data-wa-clave],[data-nota-tipo],[data-nota-abrir]');
     if (!t || t.closest('#cbBody')) return;
-    if (t.dataset.notaTipo) {
+    if (t.hasAttribute('data-nota-abrir')) {
+      const f = t.closest('.tan-seguimiento').querySelector('[data-nota-form]'); f.hidden = !f.hidden;
+      t.setAttribute('aria-expanded', String(!f.hidden)); if (!f.hidden) f.querySelector('[data-nota-texto]').focus();
+    } else if (t.dataset.notaTipo) {
       tipoNota = t.dataset.notaTipo;
       t.parentElement.querySelectorAll('[data-nota-tipo]').forEach(x => x.setAttribute('aria-checked', String(x === t)));
     } else if (t.hasAttribute('data-wa-menu')) abre('whatsapp');
@@ -283,5 +279,5 @@ export function montaCobranza(api) {
     } catch (err) { btn.disabled = false; avisar(amable(err)); }
   });
 
-  return { acuerdoBlock, seguimientoBlock, acciones, opciones };
+  return { acuerdoBlock, seguimientoBlock, opciones, cierra };
 }

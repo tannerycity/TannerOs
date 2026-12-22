@@ -177,7 +177,8 @@ const filas = p => p.$$eval('.cb-fila', els => els.map(e => `${e.querySelector('
   await p.click('.tan-balance [data-wa-menu]');
   await p.waitForSelector('#cbBody .cb-mensaje');
   await p.waitForTimeout(300); await foto(p, 'whatsapp-menu');
-  const titulos = await p.$$eval('#cbBody .cb-mensaje strong', els => els.map(e => e.textContent));
+  const titulos = await p.$$eval('#cbBody .cb-mensaje[data-wa-clave] strong', els => els.map(e => e.textContent));
+  revisa('[enviar] el PDF del estado de cuenta sale en la misma hoja', /Estado de cuenta \(PDF\)/.test(await texto(p, '#cbBody [data-enviar-edo]')));
   revisa('[whatsapp] recordatorio, acuerdo y próximo pago', JSON.stringify(titulos) === JSON.stringify(['Recordatorio de pago','Confirmar el acuerdo','Avisar el próximo pago']), JSON.stringify(titulos));
   await p.click('#cbBody [data-wa-clave="recordatorio"]');
   const wa = await p.evaluate(() => window.__abiertos.at(-1) || '');
@@ -186,6 +187,8 @@ const filas = p => p.$$eval('.cb-fila', els => els.map(e => `${e.querySelector('
   revisa('[whatsapp] queda anotado', (await llamadas(p, 'v2_add_collection_note')).some(l => l.params.body === 'WhatsApp: Recordatorio de pago'));
 
   // Seguimiento: en persona
+  revisa('[seguimiento] la forma no estorba hasta tocar "+ Nota"', await p.isHidden('[data-nota-texto]'));
+  await p.click('[data-nota-abrir]');
   await p.click('.tan-seguimiento [data-nota-tipo="visit"]');
   await p.click('.tan-seguimiento button[type="submit"]');
   revisa('[seguimiento] vacío no se manda', !(await llamadas(p, 'v2_add_collection_note')).some(l => l.params.kind === 'visit'));
@@ -213,6 +216,7 @@ const filas = p => p.$$eval('.cb-fila', els => els.map(e => `${e.querySelector('
 {
   const p = await abre(COBRO({ canAgree:false, agreement:ACUERDO('active') }));
   revisa('[sin permiso] no ve rehacer ni cancelar', !(await p.$('[data-acuerdo]')));
+  await p.click('[data-nota-abrir]');
   revisa('[sin permiso] sí puede anotar', await p.isVisible('.tan-seguimiento [data-nota-texto]'));
   await p.close();
   const q = await abre(COBRO({ canAgree:false, canNote:false }));

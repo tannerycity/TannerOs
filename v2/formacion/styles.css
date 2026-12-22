@@ -652,3 +652,74 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
 .fm-motivo-otro input{min-height:46px;border-radius:12px;border:1px solid var(--tos-linea-fuerte);padding:0 12px;font:inherit}
 .fm-motivo-otro button{min-height:46px;border-radius:12px;border:0;background:var(--tos-peligro);color:var(--tos-papel);font:inherit;font-weight:800;padding:0 16px;cursor:pointer}
 .fm-motivo-no{min-height:44px;border:0;background:none;color:var(--tos-boton);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+
+/* Modo guiado: la categoría grande (22/12/2026: "están muy chiquitas las letras"). */
+.fm-guia-cab{display:flex;align-items:center;gap:12px;margin:2px 0 12px;padding:12px 14px;border-radius:16px;background:var(--tos-noche);color:var(--tos-papel)}
+.fm-guia-sigla{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--tos-oro);color:var(--tos-noche);font-weight:900;font-size:17px}
+.fm-guia-cab b{display:block;font-size:22px;line-height:1.1;font-weight:900}
+.fm-guia-cab small{display:block;margin-top:3px;font-size:15px;font-weight:600;color:var(--tos-oro-claro)}
+
+/* Temporada (h145): Apertura y Clausura. */
+.tp-barra{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.tp-tempos{display:flex;gap:6px;flex-wrap:wrap}
+.tp-iconos{display:flex;gap:8px}
+.tp-ico{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:var(--tos-papel);font:inherit;font-size:19px;font-weight:900;cursor:pointer}
+.tp-ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tp-ayuda{margin:0 0 14px;padding:0;list-style:none;display:grid;gap:10px}
+.tp-ayuda li{display:grid;gap:2px;padding:12px 14px;border-radius:14px;background:var(--tos-fondo)}
+.tp-ayuda b{font-size:16px;color:var(--tos-noche)}
+.tp-ayuda span{font-size:14px;color:var(--tos-texto-medio)}
+.tp-tempos button{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:transparent;color:var(--tos-papel);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.tp-tempos button.activa{background:var(--tos-papel);color:var(--tos-noche);border-color:transparent}
+.tp-alerta{margin-top:10px!important;padding:8px 12px;border-radius:12px;background:var(--tos-aviso-suave);color:var(--tos-aviso)!important;font-weight:700}
+.tp-control{margin:0 0 14px}
+.tp-control h2{margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--tos-texto-suave)}
+.tp-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (min-width:821px){.tp-kpis{grid-template-columns:repeat(4,1fr)}}
+.tp-kpi{padding:14px;border-radius:18px;background:var(--tos-tarjeta);border:1px solid var(--tos-linea);display:grid;gap:4px}
+.tp-kpi small{font-size:13px;font-weight:700;color:var(--tos-texto-suave)}
+.tp-kpi b{font-size:28px;line-height:1.05;font-weight:900;color:var(--tos-noche);font-variant-numeric:tabular-nums}
+.tp-kpi em{font-style:normal;font-size:12.5px;color:var(--tos-texto-medio)}
+.tp-kpi.ok{border-color:var(--tos-ok)}
+.tp-kpi.ok b{color:var(--tos-ok)}
+.tp-kpi.ojo{border-color:var(--tos-aviso)}
+.tp-tablero{margin:0 0 18px;padding:12px 0 12px 12px;border-radius:18px;background:var(--tos-tarjeta);border:1px solid var(--tos-linea)}
+.tp-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+.tp-grid{display:grid;gap:6px;width:max-content;padding-right:12px}
+.tp-fila{display:grid;grid-template-columns:86px auto;align-items:center;gap:8px}
+.tp-cat{position:sticky;left:0;z-index:2;background:var(--tos-tarjeta);padding-right:4px}
+.tp-cat b{display:block;font-size:15px;font-weight:900;color:var(--tos-noche)}
+.tp-cat small{display:block;font-size:11.5px;color:var(--tos-texto-suave)}
+.tp-celdas{display:grid;grid-template-columns:repeat(var(--n,26),34px);gap:4px}
+.tp-h{position:relative;height:30px;font-size:11px;font-weight:800;color:var(--tos-texto-suave);text-transform:capitalize}
+.tp-h i{position:absolute;bottom:0;left:0;font-style:normal;font-size:11px;color:var(--tos-noche);background:var(--tos-oro-claro);border-radius:6px;padding:0 4px}
+.tp-h.hoy::after{content:"";position:absolute;left:50%;bottom:-4px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--tos-peligro)}
+.tp-c{position:relative;display:grid;place-items:center;width:34px;height:34px;padding:0;border-radius:9px;border:0;font:inherit;font-size:11px;font-weight:900;cursor:pointer;
+  background:var(--mundo,var(--tos-linea));color:var(--mundo-icono,var(--tos-texto-suave))}
+.tp-c.base{background:transparent;border:2px dashed var(--mundo,var(--tos-linea-fuerte));color:var(--tos-noche)}
+.tp-c.borrador{opacity:.7}
+.tp-c.vacia,.tp-c.quitada{background:var(--tos-fondo);color:var(--tos-texto-suave);border:1px solid var(--tos-linea)}
+.tp-c.pausa{background:var(--tos-fondo);color:var(--tos-texto-suave)}
+.tp-c.cierre{background:var(--tos-oro);color:var(--tos-noche)}
+.tp-c svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tp-c.cambio::after{content:"";position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:var(--tos-peligro);border:2px solid var(--tos-tarjeta)}
+.tp-c.hoy{outline:3px solid var(--tos-noche);outline-offset:1px}
+.tp-leyenda{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 12px 0 0;font-size:12.5px;color:var(--tos-texto-medio)}
+.tp-leyenda span{display:inline-flex;align-items:center;gap:6px}
+.tp-leyenda i.tp-c{width:16px;height:16px;border-radius:5px;cursor:default;--mundo:var(--tos-teal)}
+.tp-leyenda i.tp-c svg{width:11px;height:11px}
+.tp-hoja-cab{display:flex;align-items:center;gap:12px;padding:14px;border-radius:18px;background:var(--mundo,var(--tos-fondo));color:var(--mundo-tinta,var(--tos-noche));margin-bottom:12px}
+.tp-hoja-cab small{display:block;font-size:13px;font-weight:700;opacity:.85}
+.tp-hoja-cab b{display:block;font-size:24px;font-weight:900;line-height:1.1}
+.tp-hoja-cab em{display:block;font-style:normal;font-size:13px;margin-top:2px}
+.tp-cambio,.tp-conducta{margin:0 0 12px;font-size:15px;color:var(--tos-texto)}
+.tp-cambio{padding:10px 12px;border-radius:12px;background:var(--tos-aviso-suave)}
+.tp-ops{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.tp-ops button{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 10px;border-radius:14px;border:2px solid transparent;background:var(--mundo);color:var(--mundo-icono);font:inherit;font-weight:800;font-size:14px;cursor:pointer;text-align:left}
+.tp-ops button.activa{border-color:var(--tos-noche);box-shadow:0 0 0 2px var(--tos-papel) inset}
+.tp-motivo{display:grid;gap:8px;margin-bottom:8px}
+.tp-motivo>button{min-height:46px;border-radius:14px;border:1px solid var(--tos-linea-fuerte);background:var(--tos-tarjeta);color:var(--tos-noche);font:inherit;font-weight:700;font-size:15px;text-align:left;padding:0 14px;cursor:pointer}
+.tp-motivo label{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
+.tp-motivo label span{grid-column:1/-1;font-size:13px;color:var(--tos-texto-suave)}
+.tp-motivo input{min-height:46px;border-radius:12px;border:1px solid var(--tos-linea-fuerte);padding:0 12px;font:inherit}
+.tp-motivo label button{min-height:46px;border-radius:12px;border:0;background:var(--tos-noche);color:var(--tos-papel);font:inherit;font-weight:800;padding:0 16px;cursor:pointer}

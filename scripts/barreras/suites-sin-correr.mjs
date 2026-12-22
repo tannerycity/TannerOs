@@ -246,7 +246,9 @@ export default function comprobar() {
   // paquete del tarifario y la beca con mínimo, en Chromium. La corre navegador-qa.
   // Sube a 95 por qa-humo-cumple-staff.mjs (21/12/2026): el cumpleaños del
   // staff tecleado tecla por tecla y sus fronteras, en Chromium. La corre navegador-qa.
-  const MAX_EXCLUIDAS = 95;
+  // Sube a 96 por qa-humo-cuenta-tanner.mjs (22/12/2026): pestañas del Tanner y
+  // Hacer corte, en Chromium. La corre navegador-qa.
+  const MAX_EXCLUIDAS = 96;
   if (excluidas.length > MAX_EXCLUIDAS)
     errors.push(`Suites: hay ${excluidas.length} excluidas y el tope son ${MAX_EXCLUIDAS}. `
       + 'Excluir una suite es ocultarla: arregla lo que falla o sube el tope a proposito.');

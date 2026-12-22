@@ -15,7 +15,7 @@
        uno. Nada se aplica sin tocar "Aplicar". */
 import {bootstrapProtectedShell,rpc,money,$,shellIcon,setShellHealth} from '/v2/shell.js';
 
-const boot=await bootstrapProtectedShell({active:'inicio',title:'Paquetes'});
+const boot=await bootstrapProtectedShell({active:'inicio',title:'Paquetes',marca:['jugadores','dinero','taquilla']});
 if(!boot)throw new Error('No access');
 const {ctx}=boot;
 const org=ctx.organization_id;

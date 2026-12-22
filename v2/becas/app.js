@@ -289,6 +289,7 @@ async function cargaSolicitudes() {
   if (ctx.is_owner && !ajustes) { try { ajustes = await rpc('v2_scholarship_settings_get', { organization_id: ctx.organization_id }); } catch { ajustes = null; } }
   try { fondo = await rpc('v2_scholarship_internal_fund', { organization_id: ctx.organization_id }); } catch { fondo = null; }
   $('solAjustesBtn').classList.toggle('hidden', !ctx.is_owner);
+  $('solConvocatoriasBtn').classList.toggle('hidden', !ctx.is_owner);
   $('solNominarBtn').classList.remove('hidden');
   pintaSolMarcador(); pintaSolEstados(); pintaSolLista(); pintaFondo();
 }
@@ -671,6 +672,91 @@ $('cfgHoja')?.addEventListener('submit', async e => {
   } catch (err) { const m = $('cfgMsg'); m.textContent = err.message || 'No se pudo guardar.'; m.classList.remove('hidden'); }
 });
 
+// --- Convocatorias de becas (sólo Presidencia) ---
+let campanas = null;
+const CONV_ESTADO_TXT = { borrador: 'Borrador', proxima: 'Próxima', abierta: 'Abierta', en_revision: 'En revisión', cerrada: 'Cerrada', cancelada: 'Cancelada', resuelta: 'Resuelta' };
+async function abreConvocatorias() {
+  $('convHoja').innerHTML = '<p class="bc-vacio">Cargando…</p>';
+  $('convFondo').classList.remove('hidden'); document.body.style.overflow = 'hidden';
+  try { campanas = await rpc('v2_scholarship_campaigns_admin', { organization_id: ctx.organization_id }); }
+  catch (err) { $('convHoja').innerHTML = `<p class="bc-vacio">${esc(err.message || 'No se pudo abrir.')}</p>`; return; }
+  pintaConvocatorias();
+}
+function cierraConvocatorias() { $('convFondo').classList.add('hidden'); document.body.style.overflow = ''; }
+function convMsg(t) { const m = $('convMsg'); if (!m) return; m.textContent = t || ''; m.classList.toggle('hidden', !t); }
+function tarjetaConvocatoria(c) {
+  const nombre = `${c.season === 'clausura' ? 'Clausura' : 'Apertura'} ${c.year}`;
+  const editable = c.lifecycle === 'borrador' || c.lifecycle === 'publicada';
+  const i = c.indicadores || {};
+  return `<form class="sol-form" data-conv="${esc(c.id)}" style="margin-bottom:14px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <strong style="font-size:14px">${esc(nombre)} <span class="sol-opt">· ${esc(c.kind === 'ordinaria' ? 'ordinaria' : 'extraordinaria')}</span></strong>
+      <span style="font-size:11px;font-weight:900;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:var(--tos-fondo-frio)">${esc(CONV_ESTADO_TXT[c.status] || c.status)}</span>
+    </div>
+    <div class="sol-dos">
+      <label>Abre<input type="date" name="open" value="${esc(c.applicationOpenAt)}" ${editable ? '' : 'disabled'} required></label>
+      <label>Cierra<input type="date" name="close" value="${esc(c.applicationCloseAt)}" ${editable ? '' : 'disabled'} required></label>
+    </div>
+    <label>Resuelve<input type="date" name="resolution" value="${esc(c.resolutionDueAt)}" ${editable ? '' : 'disabled'} required></label>
+    <label style="display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:600"><input type="checkbox" name="visible" ${c.familyPortalVisible ? 'checked' : ''} style="width:auto" ${editable ? '' : 'disabled'}> Visible en el Panel de Familias</label>
+    <label style="display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:600"><input type="checkbox" name="extra" ${c.extraordinaryRequestsEnabled ? 'checked' : ''} style="width:auto" ${editable ? '' : 'disabled'}> Permitir solicitudes extraordinarias</label>
+    <p class="sol-opt" style="margin:4px 0 0">Recibidas ${i.recibidas || 0} · Documentos pendientes ${i.pendientesDocumentos || 0} · Pagadas ${i.pagadas || 0} · Exentas ${i.exentas || 0} · En revisión ${i.enRevision || 0} · Comité ${i.comite || 0} · Aprobadas ${i.aprobadas || 0} · No aprobadas ${i.noAprobadas || 0}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+      ${editable ? '<button type="submit" class="secondary mini">Guardar cambios</button>' : ''}
+      ${c.lifecycle === 'borrador' ? '<button type="button" class="primary mini" data-publicar>Publicar</button>' : ''}
+      ${editable ? '<button type="button" class="danger mini" data-cancelar>Cancelar convocatoria</button>' : ''}
+    </div>
+  </form>`;
+}
+function pintaConvocatorias() {
+  const lista = campanas || [];
+  $('convHoja').innerHTML = `<h2 id="convHojaTitulo">Convocatorias de becas</h2>` +
+    (lista.length ? lista.map(tarjetaConvocatoria).join('') : '<p class="bc-vacio">Todavía no hay convocatorias.</p>') +
+    `<div id="convMsg" class="inline-message hidden"></div>`;
+}
+async function guardarConvocatoria(id, fd, confirmar) {
+  try {
+    await rpc('v2_scholarship_campaign_update', {
+      organization_id: ctx.organization_id, campaign_id: id,
+      application_open_at: fd.get('open'), application_close_at: fd.get('close'), resolution_due_at: fd.get('resolution'),
+      family_portal_visible: fd.get('visible') === 'on', extraordinary_requests_enabled: fd.get('extra') === 'on', confirm: confirmar
+    });
+    await abreConvocatorias();
+  } catch (err) {
+    const texto = err.message || '';
+    if (/ya tiene \d+ solicitud/.test(texto)) {
+      if (await window.tosConfirm({ kicker: 'BECAS', title: 'Ya hay solicitudes registradas', message: texto, confirmText: 'Confirmar cambio', danger: true })) {
+        return guardarConvocatoria(id, fd, true);
+      }
+      return;
+    }
+    convMsg(texto || 'No se pudo guardar.');
+  }
+}
+$('convHoja')?.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target; if (!f.dataset.conv) return;
+  guardarConvocatoria(f.dataset.conv, new FormData(f), false);
+});
+$('convHoja')?.addEventListener('click', async e => {
+  const t = e.target.closest('button'); if (!t) return;
+  const f = t.closest('form[data-conv]'); if (!f) return;
+  const id = f.dataset.conv;
+  if (t.hasAttribute('data-publicar')) {
+    if (!(await window.tosConfirm({ kicker: 'BECAS', title: '¿Publicar esta convocatoria?', message: 'Las familias la van a ver de inmediato en su Panel de Familias.', confirmText: 'Publicar' }))) return;
+    try { await rpc('v2_scholarship_campaign_publish', { organization_id: ctx.organization_id, campaign_id: id }); await abreConvocatorias(); }
+    catch (err) { convMsg(err.message || 'No se pudo publicar.'); }
+  } else if (t.hasAttribute('data-cancelar')) {
+    const motivo = (prompt('¿Por qué se cancela esta convocatoria? (queda en el registro)') || '').trim();
+    if (motivo.length < 5) return;
+    try { await rpc('v2_scholarship_campaign_cancel', { organization_id: ctx.organization_id, campaign_id: id, reason: motivo }); await abreConvocatorias(); }
+    catch (err) { convMsg(err.message || 'No se pudo cancelar.'); }
+  }
+});
+$('solConvocatoriasBtn')?.addEventListener('click', abreConvocatorias);
+$('convCerrar')?.addEventListener('click', cierraConvocatorias);
+$('convFondo')?.addEventListener('click', e => { if (e.target.id === 'convFondo') cierraConvocatorias(); });
+
 document.querySelectorAll('.bc-modo-btn').forEach(b => b.addEventListener('click', () => setModo(b.dataset.modo)));
 $('solBuscar')?.addEventListener('input', e => { solBusqueda = sinAcentos(e.target.value.trim()); pintaSolLista(); });
 $('solCerrar')?.addEventListener('click', cierraSolicitud);
@@ -721,5 +807,6 @@ document.addEventListener('keydown', e => {
   else if (!$('pubFondo').classList.contains('hidden')) cierraPublica();
   else if (!$('nomFondo').classList.contains('hidden')) cierraNominar();
   else if (!$('cfgFondo').classList.contains('hidden')) cierraAjustes();
+  else if (!$('convFondo').classList.contains('hidden')) cierraConvocatorias();
 });
 boot().catch(() => show('deniedView'));

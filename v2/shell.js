@@ -791,7 +791,9 @@ const ACCIONES_POR_ROL={
 // Estacionamiento ya tiene botón (19/10/2026): Nuevo gafete y Pendientes.
 // Administración (h141, 21/12/2026): ahí no hay nada que crear rápido y el
 // botón tapaba las flechas de los ajustes y el "Ver" de Primeros pasos.
-const RUTAS_SIN_BOTON=['/taquilla','/captura','/v2/captura','/v2/taquilla','/admin','/v2/admin'];
+const RUTAS_SIN_BOTON=['/taquilla','/captura','/v2/captura','/v2/taquilla','/admin','/v2/admin',
+  // La cuenta del Tanner ya trae todo a la vista y el botón tapaba "Renovar" (22/12/2026).
+  '/tanner','/v2/tanner'];
 export function accionesRapidas(ctx,navigation){
   const rol=ctx?.is_owner?'Presidencia':ctx?.role;
   // El registro es página pública: su liga lleva el club de quien la abre.
@@ -924,11 +926,20 @@ function ensureQuickFab(ctx,navigation){
   setTimeout(repinta,1200);
   document.body.append(fondo,menu,boton);
 }
-export function renderShell({ctx,navigation,active='inicio',title='Inicio',searchItems=[]}){
+/* Pantallas de detalle (22/12/2026): el estado de cuenta de un Tanner y Paquetes
+   entran con active:'inicio' sólo para el permiso, y por eso salían arriba las
+   pestañas de Inicio (Resumen, Club, Dirección…): tocar "Resumen" sacaba del
+   jugador. Con `marca` dicen de qué sección son: el menú marca la primera que la
+   persona puede ver y las pestañas de la sección no se pintan. No cambia permisos. */
+function marcaDelMenu(navigation,active,marca){
+  if(!marca)return active;
+  return [].concat(marca).find(code=>{const it=navItems.find(x=>x.code===code);return it&&itemReadable(navigation,it);})||'';
+}
+export function renderShell({ctx,navigation,active='inicio',title='Inicio',searchItems=[],marca=null}){
   esDueno=Boolean(ctx?.is_owner);
   ensureProductionCss();window.__tosNavigation=navigation||[];window.__tosExperienceNavigation=navigation||[];window.__tosExperienceContext=ctx||null;
   const role=ctx?.is_owner?'Presidencia':(ctx?.role||'Miembro'),display=ctx?.display_name||'Tanner';
-  renderNavigation($('sidebarNav'),navigation,active,role);pintaPestanasSeccion(navigation,active);if($('sidebarName'))$('sidebarName').textContent=display;if($('sidebarRole'))$('sidebarRole').textContent=role;if($('shellTitle'))$('shellTitle').textContent=title;if($('shellRole'))$('shellRole').textContent=role;if($('shellOrg'))$('shellOrg').textContent=ctx?.organization_name||'el club';setShellSearchItems(searchItems);wireMobileNav();wireRouteMemory();wireSearch(navigation,ctx);ensureBackButton();if($('shellSignOut')&&!$('shellSignOut').dataset.tosWired){$('shellSignOut').dataset.tosWired='1';$('shellSignOut').addEventListener('click',async()=>{borraCacheDelBuscador();await clearPhotoCache();await supabase.auth.signOut();location.href='/';});}
+  renderNavigation($('sidebarNav'),navigation,marcaDelMenu(navigation,active,marca),role);if(marca)document.getElementById('tosSeccion')?.remove();else pintaPestanasSeccion(navigation,active);if($('sidebarName'))$('sidebarName').textContent=display;if($('sidebarRole'))$('sidebarRole').textContent=role;if($('shellTitle'))$('shellTitle').textContent=title;if($('shellRole'))$('shellRole').textContent=role;if($('shellOrg'))$('shellOrg').textContent=ctx?.organization_name||'el club';setShellSearchItems(searchItems);wireMobileNav();wireRouteMemory();wireSearch(navigation,ctx);ensureBackButton();if($('shellSignOut')&&!$('shellSignOut').dataset.tosWired){$('shellSignOut').dataset.tosWired='1';$('shellSignOut').addEventListener('click',async()=>{borraCacheDelBuscador();await clearPhotoCache();await supabase.auth.signOut();location.href='/';});}
   if(ctx){ensureBellMarkup();wireBell(ctx,navigation);ensureQuickFab(ctx,navigation);accionDeLiga(ctx,navigation);
     // Búsquedas recientes en cada buscador de la pantalla (05/11/2026).
     try{instalaRecientes({org:ctx.organization_id,usuario:ctx.user_id});}catch(e){console.warn('recientes',e);}}
@@ -944,5 +955,5 @@ export function avisoSoloLectura(organizationId){
     d.textContent=SOLO_LECTURA[m.reason]||SOLO_LECTURA.pago;main.prepend(d);
   }).catch(()=>{});
 }
-export async function bootstrapProtectedShell({active,title}){ensureProductionCss();const {data:{session}}=await supabase.auth.getSession();if(!session){location.href='/';return null;}const rows=await rpc('v2_my_context');if(!rows?.length){location.href='/';return null;}const ctx=rows[0],navigation=await rpc('v2_my_navigation',{organization_id:ctx.organization_id});esDueno=Boolean(ctx?.is_owner);if(active!=='inicio'&&active!=='mensajes'&&active!=='staff'&&!puedeEntrar(navigation,active)){location.href='/';return null;}renderShell({ctx,navigation,active,title});avisoSoloLectura(ctx.organization_id);import('/v2/gestos.js').then(m=>m.activaGestos(ctx)).catch(()=>{});return {ctx,navigation,map:navigationMap(navigation)};}
+export async function bootstrapProtectedShell({active,title,marca=null}){ensureProductionCss();const {data:{session}}=await supabase.auth.getSession();if(!session){location.href='/';return null;}const rows=await rpc('v2_my_context');if(!rows?.length){location.href='/';return null;}const ctx=rows[0],navigation=await rpc('v2_my_navigation',{organization_id:ctx.organization_id});esDueno=Boolean(ctx?.is_owner);if(active!=='inicio'&&active!=='mensajes'&&active!=='staff'&&!puedeEntrar(navigation,active)){location.href='/';return null;}renderShell({ctx,navigation,active,title,marca});avisoSoloLectura(ctx.organization_id);import('/v2/gestos.js').then(m=>m.activaGestos(ctx)).catch(()=>{});return {ctx,navigation,map:navigationMap(navigation)};}
 export function setShellHealth({state='ok',label='Todo en orden'}={}){const pill=$('shellHealth');if(!pill)return;pill.dataset.state=state;const text=pill.querySelector('span');if(text)text.textContent=label;}

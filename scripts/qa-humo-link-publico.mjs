@@ -508,6 +508,27 @@ revisa('"Comprar ahora" lleva directo a pagar con la pieza', (await pg.evaluate(
   await p3.click('#stAviso [data-otro]');
   revisa('[otro] "Agregar otro" cierra la tarjeta y deja la ficha lista para el siguiente', (await p3.isHidden('#stAviso')) && (await p3.inputValue('[data-campo="nombre"]')) === '');
   revisa('[varias] nada se sale a 390px', await p3.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  // Agregar desde el listado (22/12/2026): "no hay botón para agregar al pedido desde este menú".
+  await p3.goto(BASE + '/pedido/#/c/socks');
+  await p3.waitForSelector('[data-agrega-rapido="p-calceta"]', { timeout:5000 });
+  const antes = Number(await n3());
+  await p3.click('[data-agrega-rapido="p-calceta"]');
+  await p3.waitForTimeout(200);
+  revisa('[listado] talla única entra directo, sin abrir la ficha', Number(await n3()) === antes + 1 && /#\/c\/socks/.test(p3.url()) && /Par de calcetas/.test(await p3.textContent('#stAviso')), p3.url());
+  await p3.goto(BASE + '/pedido/#/c/shorts');
+  await p3.waitForSelector('[data-agrega-rapido="p-short"]', { timeout:5000 });
+  if (process.env.SHOTS) await p3.locator('.st-card:has([data-agrega-rapido="p-short"])').screenshot({ path: `${process.env.SHOTS}/tienda-tarjeta-agregar.png` });
+  await p3.click('[data-agrega-rapido="p-short"]');
+  await p3.waitForSelector('#stTallaRapida', { timeout:3000 });
+  revisa('[listado] con tallas sale el panel para elegirla, sin salir del listado', /Elige la talla/.test(await p3.textContent('#stTallaRapida')) && /#\/c\/shorts/.test(p3.url()));
+  await p3.click('#stTallaRapida [data-tr-agrega]');
+  revisa('[listado] sin talla no se agrega', /Elige la talla/.test(await p3.textContent('#stTallaRapida .st-motivo')) && Number(await n3()) === antes + 1);
+  await p3.click('#stTallaRapida [data-talla-rapida="M"]');
+  await p3.click('#stTallaRapida [data-tr-agrega]');
+  await p3.waitForTimeout(200);
+  revisa('[listado] eligiendo talla entra al pedido y se dice cuál', !(await p3.$('#stTallaRapida')) && Number(await n3()) === antes + 2 && /talla M/.test(await p3.textContent('#stAviso')), await p3.textContent('#stAviso'));
+  revisa('[listado] la barra del pedido se actualiza', /artículos en tu pedido/.test(await p3.textContent('#carritoBar').catch(() => '')));
+  if (process.env.SHOTS) await p3.screenshot({ path: `${process.env.SHOTS}/tienda-agregar-listado.png` });
   await p3.close();
 }
 

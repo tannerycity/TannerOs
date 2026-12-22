@@ -635,11 +635,12 @@ function tarjeta({ tipo, item }) {
     return `<a class="st-card kit" href="#/k/${esc(item.id)}" data-kit="${esc(item.id)}">${corazon(`k:${item.id}`, item.name)}${medioKit(item)}
       <div class="st-card-txt"><span class="st-tag">Uniforme completo</span><strong>${esc(item.name)}</strong>
       <span class="st-precio">${pr.desde ? '<small>Desde</small> ' : ''}${money.format(pr.monto)}</span>${item.ofertaHasta ? `<span class="st-oferta">Oferta · ${esc(textoHasta(item.ofertaHasta))}</span>` : ''}
-      <span class="st-sub">${n} ${n === 1 ? 'pieza' : 'piezas'}</span></div></a>`;
+      <span class="st-sub">${n} ${n === 1 ? 'pieza' : 'piezas'}</span><span class="st-card-agrega" aria-hidden="true">Armar kit</span></div></a>`;
   }
   return `<a class="st-card" href="#/p/${esc(item.id)}" data-prod="${esc(item.id)}">${corazon(`p:${item.id}`, item.name)}${medioProducto(item)}
     <div class="st-card-txt">${item.masPedido ? tagMasPedido(item) : aceptaPersonalizacion(item) ? '<span class="st-tag">Personalizable</span>' : ''}
-    <strong>${esc(item.name)}</strong><span class="st-precio">${item.precioAntes ? `<s>${money.format(item.precioAntes)}</s> ` : ''}${(et => `${et.desde ? '<small>Desde</small> ' : ''}${money.format(et.monto)}`)(precioDeEtiqueta(item))}</span>${item.ofertaHasta ? `<span class="st-oferta">${esc(textoHasta(item.ofertaHasta))}</span>` : ''}</div></a>`;
+    <strong>${esc(item.name)}</strong><span class="st-precio">${item.precioAntes ? `<s>${money.format(item.precioAntes)}</s> ` : ''}${(et => `${et.desde ? '<small>Desde</small> ' : ''}${money.format(et.monto)}`)(precioDeEtiqueta(item))}</span>${item.ofertaHasta ? `<span class="st-oferta">${esc(textoHasta(item.ofertaHasta))}</span>` : ''}
+    <button type="button" class="st-card-agrega" data-agrega-rapido="${esc(item.id)}" aria-label="Agregar ${esc(item.name)} al pedido">Agregar</button></div></a>`;
 }
 /* Plazo para recoger (22/10/2026). Presidencia: "tienen un mes para pasar
    por su uniforme; si no, ya no nos hacemos responsables". Se acepta al
@@ -1491,6 +1492,27 @@ function extrasAntesDePagar() {
         <div class="st-extra-txt"><strong>${esc(p.name)}</strong><span class="st-precio">${(et => `${et.desde ? '<small>Desde</small> ' : ''}${money.format(et.monto)}`)(precioDeEtiqueta(p))}</span>${boton}</div></article>`;
     }).join('')}</div></section>`;
 }
+/* Agregar desde el listado (22/12/2026). Presidencia: "no hay botón para
+   agregar al pedido desde este menú". Con talla única y sin nombre, entra
+   directo; si hay que elegir talla (o lleva nombre y número), sale el mismo
+   panel rápido de "Agrega algo más", sin salir del listado. */
+function agregaDesdeTarjeta(id) {
+  const p = (catalogo.products || []).find(x => String(x.id) === String(id));
+  if (!p) return;
+  if ((!tallaUnica(p) && tallasDe(p).length) || aceptaPersonalizacion(p)) { abreTallaRapida(p, sumaDesdeTarjeta); return; }
+  sumaDesdeTarjeta(p, {});
+}
+function sumaDesdeTarjeta(p, opciones) {
+  const r = preparaLinea(p, { ...opciones, cantidad: 1 });
+  if (!r.ok) return r;
+  carrito = agregaAlCarrito(carrito, r.linea);
+  actualizaCarrito();
+  if (document.querySelector('.st-seccion')) pintaBarra(true);
+  const l = r.linea, quien = [l.personalizationName, l.numero].filter(Boolean).join(' ');
+  agregado({ foto: fotoMini(p), titulo: p.name, detalle: [quien, l.talla && !tallaUnica(p) && `talla ${l.talla}`, l.manga === 'larga' && 'manga larga'].filter(Boolean).join(' · '), precio: l.total });
+  mide('agregar', { valor: l.total, items: [itemDeLinea(l)] });
+  return r;
+}
 function agregaExtra(card) {
   const p = (catalogo.products || []).find(x => String(x.id) === card.dataset.extra);
   if (!p) return;
@@ -1513,7 +1535,7 @@ function sumaExtra(p, opciones) {
 /* El panel del carrusel: la talla en botones grandes y, si la prenda lo
    lleva, nombre, número y manga, con el precio que cambia al elegir. Lo
    mismo para una playera que para un jersey: un solo camino. */
-function abreTallaRapida(p) {
+function abreTallaRapida(p, alAgregar = sumaExtra) {
   document.getElementById('stTallaRapida')?.remove();
   const tallas = tallasDe(p), unica = tallaUnica(p), pers = aceptaPersonalizacion(p), manga = llevaManga(p);
   const e = { talla: unica || null, nombre: '', numero: '', manga: 'corta' };
@@ -1549,7 +1571,7 @@ function abreTallaRapida(p) {
     if (m) { e.manga = m.dataset.trManga; pinta(); return; }
     if (ev.target.closest('[data-tr-agrega]')) {
       if (!e.talla && !unica) { e.motivo = 'Elige la talla.'; pinta(); return; }
-      const r = sumaExtra(p, { talla: e.talla, nombre: e.nombre, numero: e.numero, manga: e.manga });
+      const r = alAgregar(p, { talla: e.talla, nombre: e.nombre, numero: e.numero, manga: e.manga });
       if (r && !r.ok) { e.motivo = r.motivo; pinta(); return; }
       cierra();
     }
@@ -2077,6 +2099,12 @@ document.addEventListener('click', e => {
   const c = e.target.closest('[data-compartir]');
   if (!c) return;
   e.preventDefault(); e.stopPropagation(); comparte(c.dataset.compartir);
+}, true);
+// "Agregar" también vive dentro de la tarjeta: agrega sin abrir la ficha.
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-agrega-rapido]');
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation(); agregaDesdeTarjeta(b.dataset.agregaRapido);
 }, true);
 // El corazón vive dentro de la tarjeta (que es un enlace): guarda sin abrir la ficha.
 document.addEventListener('click', e => {

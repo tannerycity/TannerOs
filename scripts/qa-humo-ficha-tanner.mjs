@@ -297,6 +297,19 @@ async function seccion(p, k) {
   await p.close();
 }
 
+/* Las barras fijas pegan al borde (22/12/2026): el margen del fondo las dejaba
+   flotando a media ficha, con los datos asomándose arriba y abajo. */
+for (const ancho of [1440, 1090, 390]) {
+  const p = await abre('Presidencia', ancho); await seccion(p, 'expediente');
+  const r = await p.evaluate(async () => {
+    const f = document.getElementById('profilePanel'), c = document.getElementById('firstName');
+    c.value += 'x'; c.dispatchEvent(new Event('input', { bubbles:true })); f.scrollTop = 500; await new Promise(r => setTimeout(r, 250));
+    const b = document.getElementById('fichaBarra').getBoundingClientRect(), g = document.querySelector('.profile-actions').getBoundingClientRect(), t = document.querySelector('#fichaBarra strong').getBoundingClientRect(), x = document.getElementById('profileClose').getBoundingClientRect();
+    return { arriba:Math.round(b.top), abajo:Math.round(innerHeight - g.bottom), bajo:f.scrollTop, tapa:x.left < t.right && x.right > t.left && x.top < t.bottom && x.bottom > t.top };
+  });
+  revisa(`[barra ${ancho}] al bajar, el encabezado pega arriba y Guardar abajo`, r.bajo === 500 && Math.abs(r.arriba) <= 1 && Math.abs(r.abajo) <= 1 && !r.tapa, JSON.stringify(r));
+  await p.close();
+}
 await nav.close(); srv.close();
 let mal = 0;
 for (const r of revisiones) if (!r.ok) { mal++; console.error(` - ${r.nombre}${r.detalle ? ' :: ' + r.detalle : ''}`); }

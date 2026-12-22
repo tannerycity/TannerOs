@@ -1,8 +1,8 @@
 {
   "migraciones": 720,
-  "bytes": 4831292,
-  "huella": "bcd5fa6292f522c89ad3b606851cd643",
+  "bytes": 4831454,
+  "huella": "db427c2e7c950128e27cc5decc3596da",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
-  "ultima": "20261222200000_h145_temporadas_apertura_clausura.sql",
+  "ultima": "20261222135659_h145_temporadas_apertura_clausura.sql",
   "verificadoContraLaBase": "2026-12-22"
 }

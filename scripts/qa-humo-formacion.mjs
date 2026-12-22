@@ -63,13 +63,13 @@ const revisiones = [], errores = [];
 const revisa = (n, ok, d = '') => revisiones.push({ nombre: n, ok, detalle: d });
 const nav = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
 
-async function abre({ direccion, vacio = false, pasada = false, presidencia = false, url = '', ciclo = null }) {
+async function abre({ direccion, vacio = false, pasada = false, presidencia = false, url = '', ciclo = null, seccion = false }) {
   const p = await nav.newPage({ viewport: { width: +process.env.QA_ANCHO || 390, height: +process.env.QA_ALTO || 844 } });
   // Reloj fijo: las sesiones de prueba tienen fechas fijas (s2 el 09/12 a las 5 pm).
   await p.clock.setFixedTime(new Date('2026-12-09T18:00:00Z'));
   p.on('pageerror', e => errores.push(`pageerror: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errores.push(`console: ${m.text()}`); });
-  await p.addInitScript(({ direccion, vacio, pasada, presidencia, CATALOGO, MIA, DIR, HOY, ciclo }) => {
+  await p.addInitScript(({ direccion, vacio, pasada, presidencia, CATALOGO, MIA, DIR, HOY, ciclo, seccion }) => {
     window.__llamadas = [];
     const mia = JSON.parse(JSON.stringify(MIA)), hoy = JSON.parse(JSON.stringify(HOY));
     if (vacio) { mia.sessions = []; mia.settings = { ...mia.settings, inicio: '2026-12-14' }; hoy.sessions = []; }
@@ -79,7 +79,7 @@ async function abre({ direccion, vacio = false, pasada = false, presidencia = fa
     // Lo que el servidor manda (h76): el Formador sólo recibe etiquetas aprobadas.
     if (!direccion) for (const t of cat.tasks) t.resources = (t.resources || []).filter(r => r.status === 'aprobada');
     const obs = [];
-    const mods = ['inicio', 'formacion', ...(direccion ? ['formacion_direccion'] : [])];
+    const mods = ['inicio', 'formacion', ...(direccion ? ['formacion_direccion'] : []), ...(seccion ? ['centro_tanner', 'academias'] : [])];
     const R = {
       v2_my_context: () => [{ user_id: 'u2', display_name: 'Max', organization_id: 'o1', organization_name: 'Tannery City FC', organization_slug: 'tannery-city-fc', role: presidencia ? 'Presidencia' : direccion ? 'Operaciones' : 'Formadores', is_owner: false }],
       v2_my_navigation: () => mods.map(c => ({ module_code: c, enabled: true, can_read: true, can_write: true })),
@@ -110,10 +110,11 @@ async function abre({ direccion, vacio = false, pasada = false, presidencia = fa
       v2_session_review: prm => ({ sessionId: prm.session_id, observations: obs.filter(o => o.session === prm.session_id) }),
       v2_add_session_observation: prm => { obs.push({ session: prm.session_id, id: 'o' + obs.length, checklist: prm.checklist, note: prm.note, at: '2026-11-03T02:00:00Z', by: 'Brandon' }); return { id: 'o' }; },
       v2_my_planning: () => mia,
-      v2_direction_week: () => DIR,
+      // Quitada (h144): después de quitar, el servidor la manda en 'removed'.
+      v2_direction_week: () => window.__quitada ? { ...DIR, categories: DIR.categories.map(c => c.categoryId === window.__quitada.category_id ? { ...c, week: null, removed: { at: '2026-12-09T17:59:00Z', by: 'Mich', reason: window.__quitada.reason, primary: c.week?.primary } } : c) } : DIR,
       ...(ciclo ? { v2_reto_cycle: () => ciclo } : {}),
       v2_save_training_weeks: () => 2,
-      v2_remove_training_week: prm => ({ id: 'w10', removed: true }),
+      v2_remove_training_week: prm => { window.__quitada = prm; return { id: 'w10', removed: true }; },
       v2_training_week_history: () => [
         { at: '2026-12-01T18:00:00Z', action: 'editada', by: 'Mich', before: { primary: 'gol', behavior: 'hola' }, after: { primary: 'gol', behavior: 'Que tiren a portería' } },
         { at: '2026-11-30T18:00:00Z', action: 'publicada', by: 'Brandon', before: null, after: { primary: 'gol', behavior: 'hola' } }],
@@ -127,7 +128,7 @@ async function abre({ direccion, vacio = false, pasada = false, presidencia = fa
       from: () => ({ select() { return this; }, eq() { return this; }, then(r) { return Promise.resolve({ data: [], error: null }).then(r); } }),
       channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {}
     };
-  }, { direccion, vacio, pasada, presidencia, CATALOGO, MIA, DIR, HOY, ciclo });
+  }, { direccion, vacio, pasada, presidencia, CATALOGO, MIA, DIR, HOY, ciclo, seccion });
   await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await p.route('**/v2/supabase-client.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export function createClient(){ return window.__fakeSupabase; }' }));
   await p.route('**/v2/photo-cache.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export async function getSignedPhotoUrls(){return {};}export async function getSignedPhotoUrl(){return null;}export function clearPhotoCache(){}' }));
@@ -595,12 +596,24 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   await p.waitForSelector('#fmConducta');
   await p.click('#fmHojaCuerpo details.fm-mas >> nth=-1 >> summary');
   await p.click('[data-quitar="c10"]');
-  await p.waitForSelector('.tosdlg-ok');
-  revisa('[quitar] pregunta antes y avisa que queda en el historial', /historial/.test(await p.evaluate(() => document.body.textContent)));
-  await p.click('.tosdlg-ok');
+  await p.waitForSelector('.fm-motivo');
+  const motivoTxt = (await p.textContent('.fm-motivo')).replace(/\s+/g, ' ');
+  revisa('[quitar] pregunta el motivo con un toque y avisa que queda en el historial', /¿Por qué quitas el Reto de T10\?/.test(motivoTxt) && /historial/.test(motivoTxt) && /Vacaciones/.test(motivoTxt) && /Me equivoqué de Reto/.test(motivoTxt) && /Otro/.test(motivoTxt), motivoTxt);
+  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-quitar-motivo.png' });
+  await p.click('[data-motivo="Vacaciones"]');
   await p.waitForFunction(() => window.__llamadas.some(x => x.n === 'v2_remove_training_week'));
   const q = (await llamadas(p, 'v2_remove_training_week'))[0].prm;
-  revisa('[quitar] quita el Reto de esa categoría y esa semana', q.category_id === 'c10' && q.week_start === '2026-12-07', JSON.stringify(q));
+  revisa('[quitar] quita el Reto de esa categoría y esa semana, con su motivo', q.category_id === 'c10' && q.week_start === '2026-12-07' && q.reason === 'Vacaciones', JSON.stringify(q));
+  await p.waitForSelector('.fm-cat3-quitada[data-catcard="c10"]', { timeout: 4000 }).catch(() => {});
+  const quit = ((await p.textContent('.fm-cat3-quitada[data-catcard="c10"]').catch(() => '')) || '').replace(/\s+/g, ' ');
+  revisa('[quitada] la tarjeta dice Quitada, quién, cuándo y por qué; no la vuelve a sugerir', /Quitada/.test(quit) && /Lo quitó Mich/.test(quit) && /Motivo: Vacaciones/.test(quit) && /Volver a ponerlo \(Gol\)/.test(quit) && !/Sugerida/.test(quit), quit);
+  const conQuitada = (await p.textContent('#fmPublicarTodo').catch(() => '')).trim();
+  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-quitada.png' });
+  await p.click('[data-volver="c10"]');
+  await p.waitForSelector('.fm-cat3[data-catcard="c10"]:not(.fm-cat3-quitada)', { timeout: 3000 }).catch(() => {});
+  const vuelta = ((await p.textContent('[data-catcard="c10"]').catch(() => '')) || '').replace(/\s+/g, ' ');
+  const n = t => Number((String(t).match(/\((\d+)\)/) || [])[1] || 0);
+  revisa('[quitada] "Volver a ponerlo" la regresa como Sugerida y ya cuenta para publicar', /Sugerida/.test(vuelta) && /Gol/.test(vuelta) && n((await p.textContent('#fmPublicarTodo')).trim()) === n(conQuitada) + 1, `${conQuitada} → ${vuelta}`);
   // Álbum de jugadas (13/10/2026): cartas por mundo y nivel.
   await p.click('[data-tab="banco"]');
   await p.waitForSelector('.fm-carta');
@@ -745,6 +758,21 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
 }
 
 revisa('sin errores de consola', errores.length === 0, errores.join('\n   '));
+// Sin la barra de sección arriba (22/12/2026): Formación ya trae su menú
+// abajo. Centro Tanner y Academias salen en "Más".
+{
+  const p = await abre({ direccion: true, seccion: true });
+  await p.waitForSelector('.fm-cat3', { timeout: 6000 }).catch(() => {});
+  await p.waitForTimeout(300);
+  revisa('[sección] en Formación no sale la barra de arriba que se cortaba', !(await p.$('#tosSeccion')));
+  await p.click('[data-tab="mas"]');
+  await p.waitForSelector('.fm-mas-tit', { timeout: 3000 }).catch(() => {});
+  const mas = ((await p.textContent('#fmVista').catch(() => '')) || '').replace(/\s+/g, ' ');
+  revisa('[sección] Centro Tanner y Academias viven en "Más"', /También en Formación/.test(mas) && /Centro Tanner/.test(mas) && /Academias/.test(mas)
+    && await p.$eval('a.fm-tile[href*="academias"]', a => !!a.getAttribute('href')).catch(() => false), mas.slice(-300));
+  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-mas-seccion.png' });
+  await p.close();
+}
 await nav.close(); srv.close();
 const fallas = revisiones.filter(r => !r.ok);
 for (const f of fallas) console.error(` - ${f.nombre}${f.detalle ? `\n   ${f.detalle}` : ''}`);

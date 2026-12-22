@@ -633,3 +633,22 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
 .fm-ciclo-nota{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--tos-fondo-2);font-size:13px;font-weight:600;color:var(--tos-texto-medio)}
 .fm-grid-retos button.bloqueado{opacity:.45;filter:grayscale(.6);cursor:not-allowed}
 .fm-grid-retos button.bloqueado small{font-weight:700}
+.fm-mas-tit{margin:22px 4px 10px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--tos-texto-suave)}
+/* Quitada y motivo al quitar (22/12/2026). */
+.fm-cat3-quitada{display:grid;gap:8px;opacity:.92;background:var(--tos-tarjeta);border:1px dashed var(--tos-linea-fuerte)}
+.fm-quitada-txt{display:grid;gap:2px;font-size:14px;color:var(--tos-texto-suave)}
+.fm-quitada-txt b{color:var(--tos-boton);font-weight:700}
+.fm-volver{justify-self:start;min-height:40px;padding:0 16px;border-radius:999px;border:0;background:var(--tos-oro);color:var(--tos-boton);font:inherit;font-weight:800;cursor:pointer}
+.fm-motivo-fondo{position:fixed;inset:0;z-index:1300;display:flex;align-items:flex-end;justify-content:center;background:rgba(1,20,30,.45)}
+.fm-motivo{width:min(520px,100%);background:var(--tos-papel);border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:10px}
+@media (min-width:821px){.fm-motivo-fondo{align-items:center}.fm-motivo{border-radius:22px}}
+.fm-motivo small{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--tos-peligro)}
+.fm-motivo h3{margin:0;font-size:20px;color:var(--tos-boton)}
+.fm-motivo p{margin:0;font-size:14px;color:var(--tos-texto-suave)}
+.fm-motivo-ops{display:grid;gap:8px}
+.fm-motivo-ops button{min-height:48px;border-radius:14px;border:1px solid var(--tos-linea-fuerte);background:var(--tos-tarjeta);color:var(--tos-boton);font:inherit;font-weight:700;font-size:15px;text-align:left;padding:0 16px;cursor:pointer}
+.fm-motivo-otro{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
+.fm-motivo-otro span{grid-column:1/-1;font-size:13px;color:var(--tos-texto-suave)}
+.fm-motivo-otro input{min-height:46px;border-radius:12px;border:1px solid var(--tos-linea-fuerte);padding:0 12px;font:inherit}
+.fm-motivo-otro button{min-height:46px;border-radius:12px;border:0;background:var(--tos-peligro);color:var(--tos-papel);font:inherit;font-weight:800;padding:0 16px;cursor:pointer}
+.fm-motivo-no{min-height:44px;border:0;background:none;color:var(--tos-boton);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}

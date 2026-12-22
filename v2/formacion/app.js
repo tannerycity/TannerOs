@@ -159,7 +159,12 @@ const haceCuanto = iso => {
 /* Dirección (h117): la semana YA VIENE ARMADA. Cada categoría trae el Reto que
    sigue y su conducta sugerida; un toque publica todo. Cambiar un Reto: tocar
    la categoría y elegir otro (2 toques). Todo cambio queda en el historial. */
+/* Quitada (22/12/2026): si Dirección la quitó, la pantalla no la vuelve a
+   proponer ni la cuenta para "Publicar semana"; dice quién, cuándo y por qué,
+   con "Volver a ponerlo". El viernes 22:00 tampoco se publica sola. */
+const quitada = c => !!c.removed && !c.week && !borrador[c.categoryId];
 const estadoCat = c => {
+  if (quitada(c)) return ['gris', 'Quitada', 'gris'];
   const w = semanaDe(c), b = borrador[c.categoryId];
   if (!w?.primary) return ['gris', 'Sin Reto', 'gris'];
   if (c.week?.status === 'published' && !b) return ['ok', 'Publicada', 'ok'];
@@ -170,9 +175,14 @@ function pintaSemana() {
   if (modoMes) return pintaMes();
   const d = dataDir; if (!d) return '';
   const cats = d.categories || [];
-  const st = pasosDeSemana(cats, borrador);
+  const st = pasosDeSemana(cats.filter(c => !quitada(c)), borrador);
   const tarjetas = cats.map(c => {
     const w = semanaDe(c), [pill, txt] = estadoCat(c), baby = !c.usesChallenges;
+    if (quitada(c)) return `<div class="fm-cat3 fm-cat3-quitada" data-catcard="${esc(c.categoryId)}">
+      <span class="fm-cat3-cab"><b>${esc(c.category)}</b><span class="fm-pill ${pill}">${esc(txt)}</span></span>
+      <span class="fm-quitada-txt">Sin ${baby ? 'mundo' : 'Reto'} esta semana · Lo quitó ${esc(c.removed.by || 'alguien del staff')}, ${esc(haceCuanto(c.removed.at))}${c.removed.reason ? `<b>Motivo: ${esc(c.removed.reason)}</b>` : ''}</span>
+      ${c.removed.primary ? `<button type="button" class="fm-volver" data-volver="${esc(c.categoryId)}">Volver a ponerlo (${esc(nombreDe(c.removed.primary, baby))})</button>` : `<button type="button" class="fm-volver" data-cat="${esc(c.categoryId)}">Elegir ${baby ? 'mundo' : 'Reto'}</button>`}
+    </div>`;
     const plan = !c.sessions ? 'Sin sesiones esa semana' : !c.coachId ? 'Sin Formador asignado' : `Formador: ${c.ready}/${c.sessions} sesiones listas`;
     return `<button type="button" class="fm-cat3" data-cat="${esc(c.categoryId)}" data-catcard="${esc(c.categoryId)}"${w?.primary ? ` style="${estiloMundo(w.primary, baby ? 'baby' : 'tanner')}"` : ''}>
       <span class="fm-cat3-cab"><b>${esc(c.category)}</b><span class="fm-pill ${pill}">${esc(txt)}</span></span>
@@ -182,7 +192,7 @@ function pintaSemana() {
       <small class="fm-cat3-pie">${textoCiclo(c, d.weekStart) ? `<b class="fm-ciclo">${esc(textoCiclo(c, d.weekStart))}</b> · ` : ''}${borrador[c.categoryId]?.repite ? 'Se repite: la semana pasada salió «Todavía no» · ' : ''}${esc(plan)}${c.week?.lastBy ? ` · Último cambio: ${esc(c.week.lastBy)}, ${esc(haceCuanto(c.week.updatedAt))}` : ''}</small>
     </button>`;
   }).join('');
-  const segs = cats.map(c => estadoCat(c)[2]);
+  const segs = cats.filter(c => !quitada(c)).map(c => estadoCat(c)[2]);
   const listo = st.n && st.publicadas === st.n;
   const cta = st.sinPublicar ? `<button type="button" id="fmPublicarTodo" class="fm-play">${ICO.play}<span>Publicar semana (${st.sinPublicar})</span></button>${LINK_GUIA}`
     : listo ? '' : `<button type="button" class="fm-play" disabled><span>Elige los Retos para publicar</span></button>`;
@@ -263,18 +273,46 @@ async function cargaHistoria(c) {
     const h = await rpc('v2_training_week_history', { organization_id: org, category_id: c.categoryId, week_start: dataDir.weekStart }) || [];
     if (!$('fmHistoria')) return;
     const desc = x => x ? `${nombreReto(x.primary)}${x.secondary ? ' + ' + nombreReto(x.secondary) : ''}${x.behavior ? ` · “${x.behavior}”` : ''}` : '';
-    $('fmHistoria').innerHTML = `<h4>Historial</h4>${h.length ? `<ol>${h.map(x => `<li><b>${esc(x.by || 'TannerOS')}</b> ${esc((ACCIONES[x.action] || 'La cambió').toLowerCase())} <time>${esc(haceCuanto(x.at))}</time>
+    $('fmHistoria').innerHTML = `<h4>Historial</h4>${h.length ? `<ol>${h.map(x => `<li><b>${esc(x.by || 'TannerOS')}</b> ${esc((ACCIONES[x.action] || 'La cambió').toLowerCase())}${x.reason ? ` · <em>${esc(x.reason)}</em>` : ''} <time>${esc(haceCuanto(x.at))}</time>
         ${x.action === 'editada' && x.before ? `<small>Antes: ${esc(desc(x.before))}</small>` : ''}${x.after ? `<small>${x.action === 'editada' ? 'Ahora' : 'Quedó'}: ${esc(desc(x.after))}</small>` : x.before ? `<small>Tenía: ${esc(desc(x.before))}</small>` : ''}</li>`).join('')}</ol>` : '<p class="fm-ayuda">Sin cambios todavía.</p>'}`;
   } catch { if ($('fmHistoria')) $('fmHistoria').innerHTML = '<h4>Historial</h4><p class="fm-ayuda">El historial lo ven Presidencia y Dirección.</p>'; }
 }
 
+/* El motivo con un toque (22/12/2026): "no sé si deba de poner un motivo...
+   si ponen errores que no le están entendiendo". Queda en el historial. */
+const MOTIVOS_QUITAR = ['Vacaciones', 'No hay entreno esa semana', 'Me equivoqué de Reto'];
+function pideMotivo(c) {
+  return new Promise(resolve => {
+    const caja = document.createElement('div');
+    caja.className = 'fm-motivo-fondo';
+    const nombre = c.usesChallenges ? 'Reto' : 'mundo';
+    caja.innerHTML = `<div class="fm-motivo" role="dialog" aria-modal="true" aria-labelledby="fmMotivoTit">
+      <small>QUITAR</small><h3 id="fmMotivoTit">¿Por qué quitas el ${nombre} de ${esc(c.category)}?</h3>
+      <p>El Formador deja de verlo. Queda en el historial quién lo quitó y por qué.</p>
+      <div class="fm-motivo-ops">${MOTIVOS_QUITAR.map(m => `<button type="button" data-motivo="${esc(m)}">${esc(m)}</button>`).join('')}<button type="button" data-motivo-otro>Otro</button></div>
+      <label class="fm-motivo-otro" hidden><span>Escribe el motivo</span><input maxlength="160" placeholder="Ej. Torneo de fin de semana"><button type="button" data-motivo-listo>Quitar</button></label>
+      <button type="button" class="fm-motivo-no" data-motivo-no>Cancelar</button>
+    </div>`;
+    const fin = v => { caja.remove(); document.removeEventListener('keydown', tecla); resolve(v); };
+    const tecla = e => { if (e.key === 'Escape') fin(null); };
+    document.addEventListener('keydown', tecla);
+    caja.addEventListener('click', e => {
+      if (e.target === caja || e.target.closest('[data-motivo-no]')) return fin(null);
+      const b = e.target.closest('[data-motivo]'); if (b) return fin(b.dataset.motivo);
+      if (e.target.closest('[data-motivo-otro]')) { const l = caja.querySelector('.fm-motivo-otro'); l.hidden = false; l.querySelector('input').focus(); return; }
+      if (e.target.closest('[data-motivo-listo]')) { const v = caja.querySelector('.fm-motivo-otro input').value.trim(); if (v) fin(v); else caja.querySelector('.fm-motivo-otro input').focus(); }
+    });
+    caja.querySelector('.fm-motivo-otro input').addEventListener('keydown', e => { if (e.key === 'Enter') caja.querySelector('[data-motivo-listo]').click(); });
+    document.body.appendChild(caja);
+  });
+}
+
 async function quita(c) {
-  const pregunta = { kicker: 'QUITAR', title: `¿Quitar el ${c.usesChallenges ? 'Reto' : 'mundo'} de ${c.category}?`, message: 'El Formador deja de verlo. Queda en el historial quién lo quitó y cuándo.', confirmText: 'Sí, quitar', cancelText: 'Cancelar', danger: true };
-  const ok = window.tosConfirm ? await window.tosConfirm(pregunta) : confirm(pregunta.title);
-  if (!ok) return;
+  const motivo = await pideMotivo(c);
+  if (!motivo) return;
   try {
-    await rpc('v2_remove_training_week', { organization_id: org, category_id: c.categoryId, week_start: dataDir.weekStart });
-    delete borrador[c.categoryId]; cierraHoja(); aviso(`Se quitó el Reto de ${c.category}`); await carga();
+    await rpc('v2_remove_training_week', { organization_id: org, category_id: c.categoryId, week_start: dataDir.weekStart, reason: motivo });
+    delete borrador[c.categoryId]; cierraHoja(); aviso(`Se quitó el ${c.usesChallenges ? 'Reto' : 'mundo'} de ${c.category} · ${motivo}`); await carga();
   } catch (e) { aviso(errorDe(e), 'error'); }
 }
 
@@ -446,6 +484,16 @@ async function confirmarSemana(b) {
 }
 
 /* Más (h117): lo que no se usa cada semana, a un toque y sin estorbar. */
+/* La sección Formación (22/12/2026): Centro Tanner, Academias y Programas
+   salían en una barra arriba que se cortaba; ahora viven aquí. El shell dice
+   cuáles ve esta persona (window.tosSeccionLigas). */
+const SUB_SECCION = { centro_tanner: 'Reglamento y políticas del club', academias: 'Sedes, grupos y horarios', cursosVerano: 'Cursos de verano, clínicas y eventos' };
+function ligasSeccion() {
+  const l = Array.isArray(window.tosSeccionLigas) ? window.tosSeccionLigas : [];
+  if (!l.length) return '';
+  return `<h3 class="fm-mas-tit">También en Formación</h3><section class="fm-mas-grid">${l.map(x => `<a class="fm-tile" href="${esc(x.href)}"><span class="fm-tile-ico">${ICO.estrella}</span><span><b>${esc(x.label)}</b><small>${esc(SUB_SECCION[x.code] || 'Abrir')}</small></span>${ICO.flecha}</a>`).join('')}</section>`;
+}
+window.addEventListener('tos:seccion', () => { if (tab === 'mas') pinta(); });
 function pintaMas() {
   const t = (attrs, ico, titulo, sub) => `<button type="button" class="fm-tile" ${attrs}><span class="fm-tile-ico">${ico}</span><span><b>${titulo}</b><small>${sub}</small></span>${ICO.flecha}</button>`;
   return `<section class="fm-mas-grid">
@@ -453,7 +501,7 @@ function pintaMas() {
     ${esPresidencia ? t('data-tab="bono"', ICO.estrella, 'Bono TannerOS', 'Quién planeó a tiempo este mes') : ''}
     ${esDireccion ? t('data-parches', ICO.parche, 'Registrar parches', 'Campeón o Iniciación, por categoría') : ''}
     ${t('data-practica', ICO.balon, 'Practicar cómo se planea', '1 minuto, no se guarda nada')}
-  </section>`;
+  </section>${ligasSeccion()}`;
 }
 
 /* ---------- Botones de juego (13/10/2026) ----------
@@ -1005,6 +1053,12 @@ $('fmVista').addEventListener('click', e => {
   const pm = e.target.closest('#fmPublicarMes'); if (pm) { publicaMes(pm); return; }
   const ct = e.target.closest('#fmConfirmarTodo'); if (ct) { confirmarSemana(ct); return; }
   const jg = e.target.closest('[data-jugada]'); if (jg) { hojaJugada(dataMia.sessions.find(s => s.sessionId === jg.dataset.jugada), +jg.dataset.i); return; }
+  const volver = e.target.closest('[data-volver]');
+  if (volver) {
+    const c = dataDir.categories.find(x => x.categoryId === volver.dataset.volver);
+    if (c?.removed?.primary) { const kind = c.usesChallenges ? 'reto' : 'mundo_baby'; borrador[c.categoryId] = { primary: c.removed.primary, secondary: '', behavior: conductaDe(concepto(kind, c.removed.primary)), propuesta: true }; aviso(`${c.category} vuelve a la semana. Falta publicar.`); pinta(); }
+    return;
+  }
   const cat = e.target.closest('[data-cat]'); if (cat) { hojaReto(dataDir.categories.find(c => c.categoryId === cat.dataset.cat)); return; }
   if (e.target.closest('[data-parches]')) { hojaParchesGrupo({ rpc, org }); return; }
   const hoy = e.target.closest('[data-hoy]'); if (hoy) { modoCancha(dataHoy.sessions.find(s => s.sessionId === hoy.dataset.hoy)); return; }
@@ -1031,7 +1085,7 @@ $('fmVista').addEventListener('input', e => { if (e.target.id !== 'fmBusca') ret
    el toque de Dirección (o sin el piloto automático del viernes). */
 function proponeSemana(previa) {
   for (const c of dataDir?.categories || []) {
-    if (c.week || borrador[c.categoryId]) continue;
+    if (c.week || borrador[c.categoryId] || c.removed) continue;
     const kind = c.usesChallenges ? 'reto' : 'mundo_baby';
     const codes = catalogo.concepts.filter(x => x.kind === kind).map(x => x.code);
     const antes = (previa?.categories || []).find(x => x.categoryId === c.categoryId)?.week?.primary || null;

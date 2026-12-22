@@ -509,6 +509,12 @@ function pintaPestanasSeccion(navigation,active){
   // pestañas de Administración (salen sólo cuando estás en ellas).
   const miembros=seccionVisible(navigation,active).filter(it=>!it.cuarto||itemActive(it,active));
   if(miembros.length<2||document.querySelector('.tienda-tabs'))return;
+  // 22/12/2026 (Presidencia: "tiene un botón que puedes scrollear... ¿sí se
+  // debe de ver ahí?"): Formación ya trae su menú abajo (Planear · Sesiones ·
+  // Jugadas · Más). Dos menús confunden y la barra salía cortada. En la pantalla
+  // de Formación no se pinta; sus hermanas (Centro Tanner, Academias,
+  // Programas) salen en su "Más". En las hermanas sí sale, para volver.
+  if(active==='formacion'){window.tosSeccionLigas=miembros.filter(it=>!itemActive(it,active)).map(it=>({label:it.label,href:destinoAcademias(navigation,it),code:it.code}));window.dispatchEvent(new Event('tos:seccion'));return;}
   const destino=document.querySelector('.tos-main>.tos-content')||document.querySelector('main.tos-content')||document.querySelector('main .app-wrap');if(!destino)return;
   const nav=document.createElement('nav');nav.id='tosSeccion';nav.className='tos-seccion';nav.setAttribute('aria-label',miembros[0].label);
   nav.innerHTML=miembros.map(it=>`<a href="${destinoAcademias(navigation,it)}"${itemActive(it,active)?' aria-current="page"':''}>${it.code==='inicio'?'Resumen':escBell(it.label)}</a>`).join('');

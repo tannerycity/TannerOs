@@ -1972,7 +1972,7 @@ function tptBlock(p,modality){
   const obligatorio=TPT_OBLIGATORIO.has(modality);
   return `<div class="fam-tpt" id="famTpt">
     <div class="fam-tpt-head"><strong>Tanner por Tanner</strong><span class="fam-tpt-tag" data-tag="${obligatorio?'ob':'vo'}">${obligatorio?'Obligatorio':'Voluntario'}</span></div>
-    <p class="fam-tpt-texto">${obligatorio?'Para conservar tu beca, cada trimestre necesitas:':'No es obligatorio para tu beca, pero suma a tu favor en tu próxima revisión:'}</p>
+    <p class="fam-tpt-texto">${obligatorio?'Para conservar tu beca, cada temporada necesitas:':'No es obligatorio para tu beca, pero suma a tu favor en tu próxima revisión:'}${t.season?` <b>${esc(t.season)}</b>`:''}</p>
     <div class="fam-tpt-barras">${tptBarra('Niños referidos',t.referrals,t.referralsTarget)}${tptBarra('Contactos comerciales',t.commercialContacts,t.commercialContactsTarget)}</div>
     <div class="fam-tpt-botones">
       <button type="button" class="fam-btn fam-btn-claro" data-tpt="referral">+ Referí a un niño o niña</button>

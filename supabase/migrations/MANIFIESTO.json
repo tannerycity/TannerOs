@@ -1,7 +1,7 @@
 {
   "migraciones": 728,
   "bytes": 4907526,
-  "huella": "7041c75a7de65846cca920b4601d9131",
+  "huella": "1aad7e7bd5958a514227f6b0e10c355f",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
   "ultima": "20261222213313_h152_convocatorias_becas_fase4_notificaciones.sql",
   "verificadoContraLaBase": "2026-12-22"

@@ -64,7 +64,7 @@ export function montaCorte(api) {
     const filas = h.cargos.map(c => {
       const d = h.decision[c.id] || 'debe', listo = h.hechos.has(c.id);
       return `<li class="corte-cargo" data-decision="${d}"><div class="corte-que"><span id="corte-${esc(c.id)}">${esc(c.texto)}${c.pagado > 0 ? `<small>ya abonó ${money.format(c.pagado)}</small>` : ''}</span><b>${money.format(c.saldo)}</b></div>
-        ${listo ? '<p class="corte-listo">Ya se quitó ✓</p>' : `<div class="pres-seg" role="group" aria-labelledby="corte-${esc(c.id)}">${OPCIONES.map(([k, t]) => `<button type="button" aria-pressed="${d === k}" data-corte-op="${k}" data-cargo="${esc(c.id)}"${h.enviando ? ' disabled' : ''}>${t}</button>`).join('')}</div>`}</li>`;
+        ${listo ? '<p class="corte-listo">Ya se quitó</p>' : `<div class="pres-seg" role="group" aria-labelledby="corte-${esc(c.id)}">${OPCIONES.map(([k, t]) => `<button type="button" aria-pressed="${d === k}" data-corte-op="${k}" data-cargo="${esc(c.id)}"${h.enviando ? ' disabled' : ''}>${t}</button>`).join('')}</div>`}</li>`;
     }).join('');
     $('corteBody').innerHTML = cab('Hacer corte', `${nombre()} · debe ${money.format(total)}`) + `<form class="pres-form" novalidate>
       <p class="pres-nota">Repasa cada cargo con la familia y marca qué pasa con él.</p>

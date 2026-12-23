@@ -1,6 +1,7 @@
 import { createClient } from '/v2/supabase-client.js';
 import { getSignedPhotoUrl, getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { nombreDelClub } from '/v2/club.js';
+import { fechaNacimiento } from '/v2/fecha-nacimiento.js';
 import { encodeVariant, THUMB_MAX_SIDE, THUMB_MAX_BYTES, FULL_MAX_SIDE, FULL_MAX_BYTES, UPLOAD_CACHE_CONTROL} from '/v2/image-encode.js';
 
 const supabase=createClient(
@@ -402,6 +403,7 @@ async function guardaNota(){
 }
 
 function mountPhotoUi(){
+  fechaNacimiento($('birthDate'));
   if(!document.querySelector('link[href^="/v2/scouting/photos.css"]')){const link=document.createElement('link');link.rel='stylesheet';link.href='/v2/scouting/photos.css?v=20260823b';document.head.appendChild(link);}
   if(!document.querySelector('link[href^="/v2/scouting/editor.css"]')){const link=document.createElement('link');link.rel='stylesheet';link.href='/v2/scouting/editor.css?v=20260828a';document.head.appendChild(link);}
   const identity=$('observedName')?.closest('.identity-grid');
@@ -452,6 +454,7 @@ function mountPhotoUi(){
       <button id="saveScoutEdit" class="primary full sticky-action" type="button">Guardar todos los cambios</button><div id="editMessage" class="inline-message hidden"></div>`;
     detail.after(section);
   }
+  fechaNacimiento($('editBirthDate'));
   const followup=$('followupSection');
   if(followup&&!$('deleteSection')){
     const section=document.createElement('section');section.id='deleteSection';section.className='drawer-section scouting-danger hidden';section.innerHTML=`<button id="deleteScout" class="delete-scout" type="button"><span class="tos-icon tos-icon-trash" aria-hidden="true"></span>Eliminar reporte</button><div id="deleteConfirm" class="delete-confirm hidden"><strong>¿Eliminar este reporte?</strong><p>Se borrarán el registro y su foto. Si ya se convirtió en Tanner, su ficha de jugador no se eliminará.</p><div><button id="cancelDeleteScout" class="secondary" type="button">Cancelar</button><button id="confirmDeleteScout" class="danger-action" type="button">Sí, eliminar reporte</button></div><div id="deleteMessage" class="inline-message hidden"></div></div>`;followup.after(section);

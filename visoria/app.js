@@ -22,6 +22,7 @@
  * Nunca se muestra un texto legal sin aprobar.
  */
 import { createClient } from '/v2/supabase-client.js';
+import { fechaNacimiento } from '/v2/fecha-nacimiento.js';
 import { llaveDeLiga } from '/v2/club-publico.js';
 import { renderWelcomeCard } from '/welcome-card.js';
 import { encodeVariant, FULL_MAX_BYTES, THUMB_MAX_SIDE, THUMB_MAX_BYTES, UPLOAD_CACHE_CONTROL } from '/v2/image-encode.js';
@@ -112,6 +113,7 @@ function terminada() {
     </div>
     <footer class="vi-lema"><span>CURTIMOS CAMPEONES DEL MUNDO</span><b>#WeAreTanners</b></footer>
   </section>`);
+  fechaNacimiento($('viPxNace'));
 }
 function leeProxima() {
   const v = id => ($(id)?.value || '').trim();

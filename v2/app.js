@@ -1,6 +1,7 @@
 import {supabase,rpc,money,$,renderShell,moduleAccess,setShellSearchItems,setShellHealth,shellIcon,detenPulso} from '/v2/shell.js';
 import { instalaDelClub } from '/v2/vocabulario.js';
 import { nombreDelClub } from '/v2/club.js';
+import { fechaNacimiento } from '/v2/fecha-nacimiento.js';
 import { avisosDeIdeas, claveVistas } from '/v2/ideas/ideas.js';
 import { getSignedPhotoUrls, clearPhotoCache} from '/v2/photo-cache.js';
 import {credencialACorreo,mensajeDeCredencialRechazada,esTelefono} from '/v2/login-credencial.js';
@@ -756,7 +757,7 @@ async function renderCumpleStrip(){
     const max=new Date().toISOString().slice(0,10);
     html+=`<form class="tcs-ask" id="cumpleAsk"><label for="cumpleMio"><strong>¿Cuándo es tu cumpleaños?</strong><small>Para que el club te felicite. Sólo se muestra el día, no tu edad.</small></label><div class="tcs-ask-row"><input id="cumpleMio" type="date" min="1920-01-01" max="${max}" required><button type="submit" class="tcs-save">Guardar</button><button type="button" class="tcs-later" id="cumpleLuego">Ahora no</button></div><p class="tcs-msg hidden" id="cumpleMsg" role="status"></p></form>`;
   }
-  box.innerHTML=html;box.classList.remove('hidden');
+  box.innerHTML=html;box.classList.remove('hidden');fechaNacimiento($('cumpleMio'));
   box.dataset.hoy=otrosHoy.length||yoHoy?'1':'0';
   // Las caras entran después, en un solo lote y sólo miniaturas (egress): la
   // sección no espera a las fotos. Si no se pueden firmar, quedan iniciales.

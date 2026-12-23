@@ -13,6 +13,7 @@
 //   · Quién puede: 'players' con escritura para la cancha; 'jugadores_familia'
 //     para lo demás; las fechas de ingreso, sólo Presidencia. La base lo exige;
 //     aquí sólo no se ofrece lo que no se va a poder guardar.
+import { fechaNacimiento } from '/v2/fecha-nacimiento.js';
 import { relacion, telefonoBonito, telefonoWa } from '/v2/contacto.js';
 import { elegirDorsal, tableroDorsales } from '/v2/dorsal.js';
 import { estadoDeImagen } from '/v2/permiso-de-imagen.js';
@@ -308,6 +309,7 @@ export function montaPerfil(api) {
       const v = HOJAS[tipo].pinta(pf.player, pf, extra, h);
       if (!v.cuerpo) throw new Error('Ya no está');
       $('pfBody').innerHTML = `${cab(v.titulo)}<form id="pfForm" class="pres-form" novalidate>${v.cuerpo}<div id="pfError" class="pres-error hidden" role="alert"></div>${v.boton === null ? '' : `<button type="submit" class="pres-primary"${v.peligro ? ' data-peligro' : ''}>${v.boton || 'Guardar'}</button>`}${v.pie || ''}</form>`;
+      fechaNacimiento($('pfForm').elements.birth_date);
       h.inicio = valores();
       HOJAS[tipo].cambia?.($('pfForm'), h);
       if (tipo === 'beca' && !h.beca) h.inicio = valores();

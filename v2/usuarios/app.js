@@ -1,5 +1,6 @@
 import {createClient} from '/v2/supabase-client.js';
 import { nombreDelClub } from '/v2/club.js';
+import { fechaNacimiento } from '/v2/fecha-nacimiento.js';
 import { revisaCumple, hoyLocal, CUMPLE_MIN } from '/v2/usuarios/cumple.js';
 
 const supabase=createClient(
@@ -787,7 +788,7 @@ $('accessUsername').addEventListener('input',()=>{wizard.usuarioTocado=true;resu
 $('accessEmail').addEventListener('input',resuelveLlave);
 $('accessForm').addEventListener('submit',createAccess);
 $('userSearch').addEventListener('input',renderPeople);document.querySelectorAll('.filter-chip').forEach(button=>button.addEventListener('click',()=>setFilter(button.dataset.filter)));$('refresh').addEventListener('click',()=>load());
-$('closeMember').addEventListener('click',closePerson);$('memberBackdrop').addEventListener('click',closePerson);$('saveMemberProfile').addEventListener('click',saveMemberProfile);$('memberBirth').addEventListener('change',saveMemberBirthday);$('memberBirth').addEventListener('blur',saveMemberBirthday);$('resetAllModules').addEventListener('click',resetAllModules);$('saveCategories').addEventListener('click',saveCategories);$('toggleMember').addEventListener('click',togglePersonAccess);$('resetMemberPassword').addEventListener('click',resetPersonPassword);$('renameMemberUser')?.addEventListener('click',renamePersonUser);
+$('closeMember').addEventListener('click',closePerson);$('memberBackdrop').addEventListener('click',closePerson);$('saveMemberProfile').addEventListener('click',saveMemberProfile);fechaNacimiento($('memberBirth')).addEventListener('change',saveMemberBirthday);$('memberBirth').addEventListener('blur',saveMemberBirthday);$('resetAllModules').addEventListener('click',resetAllModules);$('saveCategories').addEventListener('click',saveCategories);$('toggleMember').addEventListener('click',togglePersonAccess);$('resetMemberPassword').addEventListener('click',resetPersonPassword);$('renameMemberUser')?.addEventListener('click',renamePersonUser);
 document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(!$('memberDrawer').classList.contains('hidden'))closePerson();else if(!$('wizardModal').classList.contains('hidden'))closeWizard();}});
 
 boot().catch(error=>{$('deniedText').textContent=friendly(error);show('deniedView');});

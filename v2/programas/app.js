@@ -1,6 +1,7 @@
 import { createClient } from '/v2/supabase-client.js';
 import { ligaPublica } from '/v2/club-publico.js';
 import { nombreDelClub } from '/v2/club.js';
+import { fechaNacimiento } from '/v2/fecha-nacimiento.js';
 import { getSignedPhotoUrl } from '/v2/photo-cache.js';
 
 const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true}});
@@ -49,7 +50,7 @@ async function boot(){
   ctx=rows[0];const modules=await rpc('v2_my_modules',{organization_id:ctx.organization_id});const mod=modules.find(m=>m.module_code==='programs');
   if(!mod?.enabled||!mod?.can_read){$('deniedText').textContent='Tu rol no tiene acceso a Programas y Eventos.';show('deniedView');return;}
   canWrite=Boolean(mod.can_write);$('orgName').textContent=ctx.organization_name||'';$('roleBadge').textContent=ctx.is_owner?'Presidencia':(ctx.role||'Miembro');$('newProgram').classList.toggle('hidden',!canWrite);
-  $('attendanceDate').value=today();$('paymentDate').value=today();$('quickBirthDate').max=today();
+  $('attendanceDate').value=today();$('paymentDate').value=today();fechaNacimiento($('quickBirthDate')).max=today();
   await load();show('view');
 }
 

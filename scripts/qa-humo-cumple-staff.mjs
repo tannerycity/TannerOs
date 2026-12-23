@@ -65,16 +65,12 @@ async function abreFicha() {
   await p.waitForSelector('#memberDrawer:not(.hidden)');
   return p;
 }
-// Escribe la fecha como una persona: día, mes y año, tecla por tecla.
+// Elige la fecha como una persona: día, mes y año, una lista a la vez.
 async function teclea(p, dd, mm, aaaa) {
-  // El orden de los segmentos (dd/mm o mm/dd) depende del Chromium: se mide en
-  // un campo de prueba aparte, para no disparar guardados de más.
-  await p.evaluate(() => { const i = document.createElement('input'); i.type = 'date'; i.id = '__orden'; document.getElementById('memberDrawer').prepend(i); });
-  await p.click('#__orden', { position: { x: 12, y: 12 } }); await p.keyboard.type('01022000');
-  const mesPrimero = await p.inputValue('#__orden') === '2000-01-02';
-  await p.evaluate(() => document.getElementById('__orden').remove());
-  await p.click('#memberBirth', { position: { x: 12, y: 12 } });
-  await p.keyboard.type((mesPrimero ? mm + dd : dd + mm) + aaaa, { delay: 40 });
+  const caja = p.locator('#memberBirthField .fn');
+  await caja.locator('.fn-dia').selectOption(String(+dd));
+  await caja.locator('.fn-mes').selectOption(String(+mm));
+  if (aaaa) await caja.locator('.fn-anio').selectOption(aaaa);
 }
 
 { // Partición válida: el caso del reporte (02/12/1997) tecla por tecla.
@@ -97,7 +93,8 @@ async function teclea(p, dd, mm, aaaa) {
 }
 { // Frontera inferior: 31/12/1919 no se manda; 01/01/1920 sí.
   const p = await abreFicha();
-  await teclea(p, '31', '12', '1919'); await p.waitForTimeout(300);
+  revisa('[frontera] la lista de años termina en 1920', await p.$eval('#memberBirthField .fn-anio', e => e.options[e.options.length - 1].value) === '1920');
+  await p.fill('#memberBirth', '1919-12-31'); await p.dispatchEvent('#memberBirth', 'change'); await p.waitForTimeout(300);
   revisa('[frontera] 31/12/1919 no se manda', (await cumples(p)).length === 0, JSON.stringify(await cumples(p)));
   revisa('[frontera] 31/12/1919 avisa en lenguaje de club', /de 1920 en adelante/.test(await aviso(p)), await aviso(p));
   revisa('[frontera] el campo no se borra solo (puedes corregir el año)', await p.inputValue('#memberBirth') === '1919-12-31', await p.inputValue('#memberBirth'));
@@ -115,13 +112,11 @@ async function teclea(p, dd, mm, aaaa) {
   revisa('[frontera] hoy se guarda', JSON.stringify(await cumples(p)) === JSON.stringify([f(0)]), JSON.stringify(await cumples(p)));
   await p.close();
 }
-{ // Año a medias y salir del campo: pide terminarlo, no manda nada.
+{ // Sin año no se manda nada ni se regaña.
   const p = await abreFicha();
-  await teclea(p, '02', '12', '19'); await p.waitForTimeout(200);
-  revisa('[a medias] con "19" de año no se manda nada', (await cumples(p)).length === 0);
-  revisa('[a medias] mientras escribes no hay regaño', (await aviso(p)) === '', await aviso(p));
-  await p.evaluate(() => document.getElementById('memberBirth').blur()); await p.waitForTimeout(200);
-  revisa('[a medias] al salir pide las 4 cifras del año', /4 cifras/.test(await aviso(p)), await aviso(p));
+  await teclea(p, '02', '12', ''); await p.waitForTimeout(200);
+  revisa('[a medias] con día y mes, sin año, no se manda nada', (await cumples(p)).length === 0);
+  revisa('[a medias] mientras eliges no hay regaño', (await aviso(p)) === '', await aviso(p));
   await p.close();
 }
 { // Borrar el cumpleaños manda null una vez.

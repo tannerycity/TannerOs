@@ -244,7 +244,7 @@ async function diseno() {
     const mide = () => p.evaluate(() => {
       const vis = s => [...document.querySelectorAll(s)].filter(e => e.offsetParent);
       const hoja = document.querySelector('#pfSheet:not(.hidden)');
-      return { ancho:document.documentElement.scrollWidth - innerWidth, chicos:vis('.tan-editar,button.tan-fila,#pfSheet button,#pfSheet input:not([type=checkbox]),#pfSheet select').filter(e => e.getBoundingClientRect().height < (e.matches('.tan-pill') ? 34 : 44)).map(e => e.outerHTML.slice(0, 90)),
+      return { ancho:document.documentElement.scrollWidth - innerWidth, chicos:vis('.tan-editar,button.tan-fila,#pfSheet button,#pfSheet input:not([type=checkbox]):not(.fn-real),#pfSheet select').filter(e => e.getBoundingClientRect().height < (e.matches('.tan-pill') ? 34 : 44)).map(e => e.outerHTML.slice(0, 90)),
         encimados:vis('.tan-contacto').filter(f => { const t = f.querySelector('.tan-fila-txt').getBoundingClientRect(), a = f.querySelector('.tan-contacto-acciones').getBoundingClientRect(); return t.width < 90 || a.right > f.getBoundingClientRect().right + 1 || (t.right > a.left + 1 && t.bottom > a.top + 1); }).length,
         hoja:hoja ? hoja.scrollWidth - hoja.clientWidth : 0 };
     });

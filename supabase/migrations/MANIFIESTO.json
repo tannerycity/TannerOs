@@ -1,7 +1,7 @@
 {
-  "migraciones": 733,
-  "bytes": 4974688,
-  "huella": "9b44755cd72d803c1bd1b52f3e1a6fbb",
+  "migraciones": 734,
+  "bytes": 4981891,
+  "huella": "22bac18f455ee72799efb1d9af7ceb13",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
   "ultima": "20261223173636_h158_beca_embajador_tanner.sql",
   "verificadoContraLaBase": "2026-12-23"

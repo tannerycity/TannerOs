@@ -1,0 +1,9 @@
+/* Día, mes y año en una sola línea. Bordes y letra son los de cada pantalla. */
+.fn{position:relative;display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.5fr) minmax(0,1.08fr);gap:8px;min-width:0;width:100%}
+.fn select{-webkit-appearance:none;appearance:none;box-sizing:border-box;width:100%;min-width:0;height:50px;margin:0;padding:0 24px 0 11px;text-overflow:ellipsis;font-size:16px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%230b2a33' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;background-size:11px}
+.reg .fn select{height:52px}
+.fn .fn-vacio{color:var(--tos-texto-suave)}
+.fn-aviso{grid-column:1/-1;font-size:14px;font-weight:600;line-height:1.4;color:#a3443c}
+.fn-aviso[hidden]{display:none}
+/* El campo real sigue vivo (guarda el valor) pero no se ve ni ocupa lugar. */
+input.fn-real[type=date]{position:absolute!important;width:1px!important;height:1px!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;opacity:0;overflow:hidden;clip-path:inset(50%);pointer-events:none}

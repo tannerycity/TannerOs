@@ -44,6 +44,9 @@ body.reg{--rg-noche:color-mix(in srgb,var(--tos-marca-primario) 58%,#000);--rg-c
 .reg .form-grid>label,.reg .phone-label{font-size:14px;color:var(--rg-texto)}
 .reg input:not([type=checkbox]),.reg select,.reg textarea,.reg .phone-control{border-color:#b9b291!important;border-radius:8px!important;background-color:#fff}
 .reg input:not([type=checkbox]),.reg select{min-height:52px}
+/* Todos los campos miden lo mismo: en iPhone la lista nativa salía más baja. */
+.reg .form-grid>label>input,.reg .form-grid>label>select{height:52px;padding-block:0}
+.reg .form-grid>label>select{-webkit-appearance:none;appearance:none;padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%230b2a33' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 15px center}
 .reg .country-trigger{border-radius:8px 0 0 8px;background:#fff}
 .reg .field-invalid{border-color:#a3443c!important}
 .reg .photo-field{gap:16px}

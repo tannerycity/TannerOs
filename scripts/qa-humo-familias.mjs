@@ -142,7 +142,10 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
         primary:{ code:'1v1', name:'Ganar el 1 contra 1', question:'¿Cómo supero a mi rival?', phrase:null }, behavior:'Que se atrevan a encarar',
         // h122: lo que viene (sólo publicado) y cómo nos fue (la nota del profe nunca llega).
         next:[{ weekStart:'2026-09-28', code:'jugar_juntos', name:'Jugar juntos' }, { weekStart:'2026-10-05', code:'r4', name:'Defender juntos' }],
-        lastWeek:{ weekStart:'2026-09-14', code:'1v1', name:'Ganar el 1 contra 1', result:'todavia_no', repeats:true } };
+        lastWeek:{ weekStart:'2026-09-14', code:'1v1', name:'Ganar el 1 contra 1', result:'todavia_no', repeats:true },
+        // h153: la temporada, en una línea.
+        season:{ name:'Clausura 2027', fase:'vuelta1', semana:3, semanas:24, startsOn:'2027-01-04', endsOn:'2027-07-04', cierreDesde:'2027-06-21', cierre:'Copa', copa:null,
+          list:[{ name:'Clausura 2027', startsOn:'2027-01-04', endsOn:'2027-07-04' }] } };
       // Acuerdo de pago (21/10/2026): la familia lo ve y toca "Enterado".
       if(name==='v2_portal_agreement') return { id:'ac1', state:'active', total:1600, paid:600, note:'Paga en quincenas',
         acknowledgedAt: window.__enterado || null,
@@ -232,6 +235,7 @@ revisa('una justificada se ve identificada como tal', /Falta justificada/.test(m
 const recientes = (await pagina.textContent('#famBody')).replace(/\s+/g, ' ');
 const semanaTxt = (await pagina.textContent('.fam-semana').catch(() => '')).replace(/\s+/g, ' ');
 if (process.env.SHOTS) await (await pagina.$('.fam-semana')).screenshot({ path: `${process.env.SHOTS}/familias-semana.png` });
+revisa('[temporada] la familia ve en qué temporada y semana va, y cuándo es la Copa (h153)', /Clausura 2027 · Semana 3 de 24/.test(semanaTxt) && /Copa · desde el 21 jun/.test(semanaTxt), semanaTxt.slice(0, 260));
 revisa('[semana] "Esta semana aprendemos" con el Reto, su pregunta y lo que buscamos', /Esta semana aprendemos/.test(semanaTxt) && /RETO/.test(semanaTxt) && /Ganar el 1 contra 1/.test(semanaTxt) && /¿Cómo supero a mi rival\?/.test(semanaTxt) && /Buscamos: Que se atrevan a encarar/.test(semanaTxt), semanaTxt.slice(0, 200));
 revisa('[semana] "Cómo nos fue": la semana pasada salió Todavía no y se repasa', /La semana pasada · Ganar el 1 contra 1/.test(semanaTxt) && /Todavía no/.test(semanaTxt) && /Lo repasamos esta semana/.test(semanaTxt), semanaTxt.slice(0, 400));
 revisa('[semana] "Lo que viene" con las semanas publicadas en orden', /Lo que viene/.test(semanaTxt) && /28 sept?\s*Jugar juntos/i.test(semanaTxt) && /5 oct\s*Defender juntos/i.test(semanaTxt) && semanaTxt.indexOf('Jugar juntos') < semanaTxt.indexOf('Defender juntos'), semanaTxt.slice(0, 500));

@@ -361,3 +361,7 @@ select.pill-source{display:none}
 .conv-beca-sw input{width:20px;height:20px;margin:0}
 .conv-beca{display:grid;grid-template-columns:1fr 2fr;gap:10px}
 @media(max-width:600px){.conv-beca{grid-template-columns:1fr}}
+
+/* h163 · Cuántos registros llegan a WhatsApp */
+.fx-fichas{margin:0;padding-top:14px;border-top:1px solid rgba(255,255,255,.14);font-size:14px;line-height:1.45;color:rgba(255,255,255,.8)}
+.fx-fichas b{color:var(--tos-oro-claro)}

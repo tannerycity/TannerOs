@@ -52,3 +52,6 @@ h2{letter-spacing:-.022em}
 /* Mandar la ficha por WhatsApp al terminar (23/12/2026) */
 .enviar-ficha{display:grid;place-items:center;min-height:54px;margin:18px 0 8px;font-size:17px;text-align:center;text-decoration:none}
 .enviar-ficha-nota{margin:0 auto}
+
+/* Consejo de foto: avisa, nunca bloquea (23/12/2026) */
+.photo-aviso{margin:0;padding:12px 14px;border-radius:12px;background:#fdf3d6;color:#4d3a05;font-size:14px;line-height:1.45}

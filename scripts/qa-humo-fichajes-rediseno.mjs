@@ -33,10 +33,10 @@ const revisa = (c, m) => { n++; if (!c) errores.push(m); };
 const nav = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
 const CAPTURAS = process.env.CAPTURAS || '';
 
-async function abre({ escribe = true, hash = '' } = {}) {
+async function abre({ escribe = true, hash = '', pidio = false } = {}) {
   const p = await nav.newPage({ viewport: { width: 390, height: 844 } });
   p.on('pageerror', e => errores.push(`pageerror: ${e.message}`));
-  await p.addInitScript(({ escribe }) => {
+  await p.addInitScript(({ escribe, pidio }) => {
     window.__rpc = [];
     const dia = 864e5, hace = d => new Date(Date.now() - d * dia).toISOString(), en = d => new Date(Date.now() + d * dia).toISOString();
     const P = (id, nombre, x) => { const [first_name, ...r] = nombre.split(' '); return { id, first_name, last_name: r.join(' '), registration_type: 'player', guardian_name: 'Mamá ' + first_name, phone: '4770000' + id.replace(/\D/g, '').padStart(3, '0'), ...x }; };
@@ -59,6 +59,7 @@ async function abre({ escribe = true, hash = '' } = {}) {
       v2_my_modules: () => ['prospects', 'players', 'scouting'].map(c => ({ module_code: c, enabled: true, can_read: true, can_write: escribe })),
       v2_prospects: () => pros.map(x => ({ ...x })),
       v2_stale_prospects: () => [{ id: 'p6', days: 71 }, { id: 'p9', days: 35 }, { id: 'p3', days: 20 }],
+      v2_prospect_fichas: () => [{ id: 'p1', firstClassAt: pidio ? en(2) : null, whatsappAt: hace(0) }, { id: 'p2', firstClassAt: null, whatsappAt: null }],
       v2_prospect_messages: () => [{ id: 'p3', sent: 2 }],
       v2_visoria_followup: () => ({}), v2_player_categories: () => [], v2_scouting_reports: () => [],
       v2_prospect_signings: () => [{ id: 't1', at: hace(3), category: 'T11', position: 'Medio' }, { id: 't2', at: hace(40), category: 'T10', position: null }],
@@ -71,7 +72,7 @@ async function abre({ escribe = true, hash = '' } = {}) {
       storage: { from: () => ({ createSignedUrls: async () => ({ data: [], error: null }), createSignedUrl: async () => ({ data: null, error: null }) }) },
       channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {}
     };
-  }, { escribe });
+  }, { escribe, pidio });
   await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await p.route('**/v2/supabase-client.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export function createClient(){ return window.__fakeSupabase; }' }));
   await p.route('**/v2/photo-cache.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export async function getSignedPhotoUrls(){return {};}export async function getSignedPhotoUrl(){return null;}export async function getRawSignedPhotoUrl(){return null;}export async function clearPhotoCache(){}export function forgetPhoto(){}' }));
@@ -134,6 +135,7 @@ const foto = async (p, nombre) => { if (CAPTURAS) await p.screenshot({ path: `${
   revisa(await p.$$eval('#fxMeses .fx-mes-col', x => x.length) === 6 && /fichado/.test(await texto(p, '#fxMesDato')), 'reporte: faltan los 6 meses');
   await p.click('#fxMeses [data-fx-mes="0"]');
   revisa(await p.$eval('#fxMeses [data-fx-mes="0"]', e => e.classList.contains('on')), 'reporte: tocar un mes no lo selecciona');
+  revisa(/1 de 2/.test(await texto(p, '#fxFichas')) && /50%/.test(await texto(p, '#fxFichas')), 'reporte: no cuenta las fichas por WhatsApp');
   const podio = await texto(p, '#fxPodio');
   revisa(/Brandon/.test(podio) && /2 niños/.test(podio), `reporte: el podio no trae a Brandon (${podio})`);
   await p.click('#fxPodio .fx-podio-lugar.p1');
@@ -176,6 +178,17 @@ const foto = async (p, nombre) => { if (CAPTURAS) await p.screenshot({ path: `${
   await p.waitForFunction(() => !document.querySelector('#fxHistLista').textContent.includes('Alan'));
   await p.click('#fxHist [data-fx-volver]');
   revisa(/Alan Muñoz/.test(await texto(p, '#fxLista')) && /Reactivado esta semana/.test(await texto(p, '#fxLista')), 'Reactivar: no regresó a la lista de espera como reactivado');
+  await p.close();
+}
+
+// h163: el día que pidió la familia.
+{
+  const p = await abre({ pidio: true });
+  const l = await texto(p, '#fxLista');
+  revisa(/Leonardo García[^]*?Pidió venir[^]*?confírmale/.test(l) && l.indexOf('Leonardo') < l.indexOf('Emilio'), `primera clase: no sale primero el que pidió día (${l.slice(0, 200)})`);
+  await foto(p, '4-primera-clase');
+  revisa(/No mandó su ficha/.test(l), 'ficha: no avisa quién no la mandó');
+  revisa(/confirmamos su primera clase/.test(decodeURIComponent(await p.getAttribute('[data-fx-id="p1"] .fx-wa-btn', 'href'))), 'primera clase: el mensaje no la confirma');
   await p.close();
 }
 

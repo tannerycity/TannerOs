@@ -39,6 +39,7 @@ const FAKE = `export function createClient(){
     rpc:async(name,params)=>{(window.__llamadas=window.__llamadas||[]).push({name,params});
       if(name==='v2_public_context')return{data:{organizationId:'o1',organizationName:'Tannery City FC',categories:['T10','T12'],categoryAges:[{name:'T10',minAge:7,maxAge:10},{name:'T12',minAge:11,maxAge:12}],whatsappNumber:'524790000000'},error:null};
       if(name==='v2_public_register_enhanced'){const n=window.__llamadas.filter(l=>l.name===name).length;return{data:{id:'p'+n,folio:'TC-000'+n},error:null};}
+      if(name==='v2_public_trial_days')return{data:{T10:['2030-01-08T23:00:00Z','2030-01-09T23:30:00Z']},error:null};
       return{data:null,error:null};},
     storage:{from(){return{upload:async()=>({data:{},error:null}),createSignedUrls:async()=>({data:[]})}}},
     from(){const q={select(){return q},eq(){return q},order(){return q},limit(){return q},then(r){r({data:[],error:null})}};return q},
@@ -79,6 +80,17 @@ revisa('7. si la familia eligió otra a mano, cambiar la fecha no se la mueve', 
 await pg.selectOption('#category', '');
 await pg.fill('#birthDate', hace(8));
 revisa('7. con la categoría vacía, la vuelve a sugerir', (await pg.inputValue('#category')) === 'T10');
+revisa('9. cómo nos conociste llega sin elegir', (await pg.inputValue('#source')) === '');
+await pg.waitForSelector('#primeraClase:not(.hidden)', { timeout: 3000 }).catch(() => {});
+revisa('9. ofrece los días del horario de su categoría', (await pg.$$('#diasOpciones .rg-dia-nose, #diasOpciones label')).length === 3, await pg.textContent('#diasOpciones'));
+await pg.selectOption('#purpose', 'Visoría / captación');
+await pg.waitForTimeout(50);
+revisa('9. en visoría no se pregunta el día', !(await pg.isVisible('#primeraClase')));
+await pg.selectOption('#purpose', { index: 1 });
+// Una foto negra y chica avisa, pero no detiene el registro (se manda abajo).
+await pg.setInputFiles('#photoUpload', { name: 'n.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAX+XDSwAAAABJRU5ErkJggg==', 'base64') });
+await pg.waitForSelector('#photoAviso:not(.hidden)', { timeout: 3000 }).catch(() => {});
+revisa('10. la foto oscura avisa y deja seguir', /oscura/.test(await pg.textContent('#photoAviso')) && /puedes seguir/.test(await pg.textContent('#photoAviso')) && await pg.isEnabled('#regSubmit'));
 await pg.fill('#lastName', 'Pérez Luna');
 await pg.fill('#guardian', 'Laura Luna');
 await pg.fill('#phone', '4771234567');
@@ -86,6 +98,10 @@ await pg.fill('#email', 'laura@example.com');
 await pg.fill('#school', 'Colegio Miraflores');
 await pg.selectOption('#source', 'Recomendación');
 await pg.fill('#referralName', 'Familia Ruiz');
+await pg.click('#regSubmit');
+await pg.waitForSelector('#formMessage:not(.hidden)', { timeout: 3000 }).catch(() => {});
+revisa('9. sin día elegido, lo pide y no se manda', /Día de tu primera clase/.test(await pg.textContent('#formMessage')) && !(await pg.evaluate(() => window.__llamadas.some(l => l.name === 'v2_public_register_enhanced'))));
+await pg.click('#diasOpciones label:first-child');
 await pg.click('#regSubmit');
 await pg.waitForSelector('#otroHijo', { timeout: 15000 }).catch(() => {});
 revisa('1. el primer registro se manda', (await pg.evaluate(() => (window.__llamadas || []).filter(l => l.name === 'v2_public_register_enhanced').length)) === 1);
@@ -98,6 +114,12 @@ const txt = ficha.searchParams.get('text') || '';
 revisa('8. la ficha va al WhatsApp del club', ficha.host === 'wa.me' && ficha.pathname === '/524790000000', ficha.href);
 revisa('8. con los datos ya escritos y sin huecos', ['TC-0001', 'Mateo Pérez Luna', 'T10', 'Colegio Miraflores', 'Laura Luna', '4771234567'].every(x => txt.includes(x)) && !/undefined|null/.test(txt), txt);
 revisa('8. y pide la semana muestra', /agendar nuestra semana muestra/.test(txt), txt);
+
+revisa('8. trae el día de su primera clase', /martes 8 de enero, 5:00/.test(txt), txt);
+await pg.evaluate(() => document.getElementById('enviarFicha').addEventListener('click', e => e.preventDefault()));
+await pg.click('#enviarFicha');
+const llamo = await pg.evaluate(() => window.__llamadas.filter(l => /ficha/.test(l.name)));
+revisa('8. guarda el día pedido y mide el toque a WhatsApp', llamo.length === 2 && llamo[0].params.first_class_at === '2030-01-08T23:00:00Z' && llamo[1].name === 'v2_public_ficha_whatsapp' && llamo[1].params.prospect_id === 'p1', llamo);
 
 /* ---------- 2-4. El segundo formulario ---------- */
 await pg.click('#otroHijo');

@@ -4,7 +4,7 @@
  * agregar papá... una versión de la verdad". Levanta /v2/tanner/ REAL con un
  * Supabase falso que sí guarda, y revisa:
  *   · guardar una sección no borra lo demás ni pisa lo que otro cambió;
- *   · agregar, editar, ligar y quitar papás; el principal no se quita;
+ *   · agregar, editar, ligar y quitar papás; al quitar al principal se elige quién queda;
  *   · permisos: con todo, sólo cancha, sólo lectura y sin Jugadores;
  *   · errores: campos vacíos, teléfono corto, red caída, doble toque;
  *   · cerrar con cambios avisa; Escape; foco de regreso; celular y computadora.
@@ -178,18 +178,34 @@ async function papas() {
   revisa('[papá] si el teléfono ya era del club, avisa a quién se ligó', /se ligó a Ana Ya Estaba/.test(await texto(p, '#presToast')));
   await p.waitForSelector('[data-papa="g1"]');
   await hoja(p, '[data-papa="g1"]');
-  revisa('[papá] al principal no se le ofrece quitarlo', !(await p.$('[data-pf-quitar]')) && !(await p.$('[name="is_primary"]')) && await p.inputValue('[name="phone"]') === '477 123 4567');
+  revisa('[papá] al principal no se le quita lo principal desde aquí', !(await p.$('[name="is_primary"]')) && await p.inputValue('[name="phone"]') === '477 123 4567');
   await p.uncheck('[name="receives_billing"]'); await guarda(p); await cerrada(p);
   const e = (await llamadas(p, 'v2_save_player_guardian')).at(-1);
   revisa('[papá] editar conserva lo demás', e.guardian_id === 'g1' && e.name === 'Laura Ruiz' && e.is_primary === true && e.receives_billing === false && e.email === 'l@x.mx', e);
   await p.waitForSelector('[data-papa="g2"]'); await hoja(p, '[data-papa="g2"]');
   revisa('[papá] "guardian" heredado se lee Tutor', await p.inputValue('[name="relationship"]') === 'Tutor');
-  await p.click('[data-pf-quitar]');
-  revisa('[quitar] pide confirmar', !(await llamadas(p, 'v2_remove_player_guardian')).length && /otra vez/.test(await texto(p, '[data-pf-quitar]')));
-  await p.click('[data-pf-quitar]'); await cerrada(p);
+  await p.click('[data-pf-cerrar]');
+  await hoja(p, '[data-pf="quitar"][data-papa="g2"]');
+  revisa('[quitar] a la vista, y pide confirmar', !(await llamadas(p, 'v2_remove_player_guardian')).length && /Quitar a Pedro Carpio/.test(await texto(p, '#pfBody')) && !(await p.$('[name="principal"]')));
+  if (process.env.FOTO) await p.screenshot({ path:process.env.FOTO + '-hoja.png' });
+  await p.evaluate(() => { const b = document.querySelector('#pfForm .pres-primary'); b.click(); b.click(); }); await cerrada(p);
   await p.waitForFunction(() => !/Pedro Carpio/.test(document.querySelector('#tanPanel-perfil').textContent));
   revisa('[quitar] sólo a ése', (await llamadas(p, 'v2_remove_player_guardian')).map(x => x.guardian_id).join() === 'g2' && /Laura Ruiz/.test(await texto(p)));
   await p.close();
+
+  // Quitar al principal: se elige quién queda y se nombra antes de quitar.
+  const t = await abre({ papas:2 });
+  if (process.env.FOTO) { await t.locator('.tan-contacto').first().scrollIntoViewIfNeeded(); await t.screenshot({ path:process.env.FOTO + '-fila.png' }); }
+  revisa('[quitar] no se sale del celular', await t.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await hoja(t, '[data-papa="g1"]'); await t.click('[data-pf-ir="quitar"]'); await t.waitForSelector('[name="principal"]');
+  await t.evaluate(() => { window.__falla.v2_remove_player_guardian = ['Failed to fetch']; });
+  await guarda(t); await t.waitForFunction(() => /conexión/.test(document.querySelector('#pfError')?.textContent));
+  await guarda(t); await cerrada(t);
+  const n = (await llamadas(t, 'v2_save_player_guardian')).at(-1), q = (await llamadas(t, 'v2_remove_player_guardian')).at(-1);
+  revisa('[quitar] al principal lo releva otro, con la cobranza y sin perder lo suyo', n.guardian_id === 'g2' && n.is_primary === true && n.receives_billing === true && n.can_pickup === false && n.name === 'Pedro Carpio' && q.guardian_id === 'g1', [n, q]);
+  await t.waitForFunction(() => !/Laura Ruiz/.test(document.querySelector('#tanPanel-perfil').textContent) && /Pedro Carpio/.test(document.querySelector('#tanPanel-perfil').textContent));
+  revisa('[quitar] al único contacto no se le ofrece', !(await t.$('[data-pf="quitar"]'))); await hoja(t, '[data-papa="g2"]');
+  revisa('[quitar] y dice por qué', /primero agrega a otro/.test(await texto(t, '#pfBody')) && !(await t.$('[data-pf-ir="quitar"]'))); await t.close();
 
   const s = await abre({ papas:0 });
   revisa('[papá] sin contactos invita a agregar', /Agregar papá o mamá/.test(await texto(s)));

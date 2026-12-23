@@ -38,7 +38,11 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
       recent:[{date:'2026-09-20',status:'late',title:'Entrenamiento'},
               {date:'2026-09-18',status:'excused',title:'Entrenamiento'},
               {date:'2026-09-16',status:'present',title:'Entrenamiento'}],
-      evaluations:[] };
+      // h157: con ?val=temporada, la final del Clausura se compara contra su inicial (no contra la de en medio).
+      evaluations: new URLSearchParams(location.search).get('val')==='temporada' ? [
+        {date:'2027-06-25',by:'Sergio',scores:{tecnica:4,inteligencia:4,intensidad:3,mentalidad:4,valores:5}},
+        {date:'2027-04-10',by:'Sergio',scores:{tecnica:4,inteligencia:4,intensidad:4,mentalidad:4,valores:5}},
+        {date:'2027-01-28',by:'Sergio',scores:{tecnica:2,inteligencia:3,intensidad:3,mentalidad:3,valores:4}}] : [] };
     const MES = { from:'2026-09-01', to:'2026-09-30', goal:90,
       attended:6, absences:4, excused:2, late:1, recorded:10, pct:60.0, belowGoal:true,
       history:[{date:'2026-09-20',startsAt:'2026-09-20T18:00:00Z',title:'Entrenamiento',status:'late'},
@@ -480,6 +484,10 @@ await pagina.waitForSelector('.fam-pase-editar', { timeout: 5000 }).catch(() => 
 revisa('[placa] "Cancelar cambio" lo quita y vuelve a ofrecer el cambio', !(await pagina.$('.fam-pase-cambio')) && !!(await pagina.$('.fam-pase-editar')));
 
 // h90 · D (12/11/2026): sin Reto publicado, la familia ve el objetivo del Formador.
+await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=progreso&val=temporada', { waitUntil: 'networkidle' });
+await pagina.waitForSelector('.fam-val-resumen', { timeout: 6000 }).catch(() => {});
+const valTxt = ((await pagina.textContent('.fam-valoracion').catch(() => '')) || '').replace(/\s+/g, ' ');
+revisa('[evolución] la evaluación final se compara contra la inicial de su temporada', /Evaluación final · Clausura 2027/.test(valTxt) && /Contra su evaluación inicial del 28 ene 2027: 4 subieron/.test(valTxt) && /La inicial/.test(valTxt), valTxt.slice(0, 400));
 await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=progreso&semana=objetivo', { waitUntil: 'networkidle' });
 await pagina.waitForSelector('.fam-semana', { timeout: 6000 }).catch(() => {});
 const objTxt = (await pagina.textContent('.fam-semana').catch(() => '')).replace(/\s+/g, ' ');

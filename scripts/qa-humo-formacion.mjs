@@ -123,6 +123,11 @@ async function abre({ direccion, vacio = false, pasada = false, presidencia = fa
       ...(board ? { v2_season_board: () => window.__basePub ? { ...board, canPlan: direccion, control: { ...board.control, semanas: { hechas: 48, total: 48 } } } : { ...board, canPlan: direccion },
         v2_publish_season_base: () => { window.__basePub = true; return { weeks: 46, categories: 2 }; },
         v2_week_change_reason: () => ({ id: 'w' }), v2_save_season: () => ({ id: 'sa' }),
+        // h157: propuestas de Reto (el profe propone, Dirección aprueba).
+        v2_week_proposals: () => direccion ? { myCategories: [], proposals: window.__propOk ? [] : [{ categoryId: 'c10', weekStart: '2027-02-08', code: 'gol', reason: 'Ya lo dominan', by: 'Sergio', mine: false }] }
+          : { myCategories: ['cb'], proposals: [] },
+        v2_propose_week_change: () => ({ id: 'wp' }),
+        v2_resolve_week_proposal: prm => { window.__propOk = true; return { id: 'wp', approved: prm.approved }; },
         // h155: indicadores de la temporada.
         v2_season_insights: prm => ({ season: { id: prm.season_id, name: 'Clausura 2027' },
           funciono: { sesiones: 16, retos: [{ code: '1v1', baby: false, n: 8, si: 6, aVeces: 0, todaviaNo: 2 }, { code: 'cancha', baby: false, n: 8, si: 2, aVeces: 3, todaviaNo: 3 }] },
@@ -834,6 +839,21 @@ revisa('sin errores de consola', errores.length === 0, errores.join('\n   '));
   const sv = (await llamadas(p, 'v2_save_training_weeks')).at(-1).prm, rz = (await llamadas(p, 'v2_week_change_reason'))[0].prm;
   revisa('[temporada] guarda el Reto nuevo publicado y su motivo', sv.publish === true && sv.weeks[0].primary === 'defender' && sv.weeks[0].weekStart === '2027-02-01' && sv.weeks[0].categoryId === 'c10'
     && rz.reason === 'Nos metieron muchos goles' && rz.week_start === '2027-02-01', JSON.stringify({ sv, rz }));
+  // h157: la propuesta del profe se ve arriba y se aprueba con un toque.
+  await p.waitForSelector('[data-tp-props]', { timeout: 4000 }).catch(() => {});
+  const bp = ((await p.textContent('[data-tp-props]').catch(() => '')) || '').trim();
+  const celdaProp = await p.$eval('[data-tp-cat="c10"][data-tp-w="2027-02-08"]', b => ({ c: b.className, a: b.getAttribute('aria-label') })).catch(() => ({}));
+  revisa('[propuestas] Dirección ve "1 propuesta de tus profes" y la celda marcada', /1 propuesta de tus profes/.test(bp) && /propuesta/.test(celdaProp.c || '') && /propuesta de Sergio: Gol/.test(celdaProp.a || ''), JSON.stringify({ bp, celdaProp }));
+  await p.click('[data-tp-props]');
+  await p.waitForSelector('.tp-prop');
+  const ph = (await p.textContent('.tp-prop')).replace(/\s+/g, ' ');
+  revisa('[propuestas] la hoja dice quién propone, qué Reto y por qué', /PROPUESTA DE SERGIO/.test(ph) && /Cambiar a Gol/.test(ph) && /Motivo: Ya lo dominan/.test(ph) && !!(await p.$('[data-tp-aprobar]')), ph);
+  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-temporada-propuesta.png' });
+  await p.click('[data-tp-aprobar]');
+  await p.waitForFunction(() => window.__llamadas.some(x => x.n === 'v2_resolve_week_proposal'));
+  const sv2 = (await llamadas(p, 'v2_save_training_weeks')).at(-1).prm, rz2 = (await llamadas(p, 'v2_week_change_reason')).at(-1).prm, rs = (await llamadas(p, 'v2_resolve_week_proposal'))[0].prm;
+  revisa('[propuestas] aprobar cambia el Reto con el motivo del profe y cierra la propuesta', sv2.weeks[0].primary === 'gol' && sv2.weeks[0].weekStart === '2027-02-08'
+    && rz2.reason === 'Ya lo dominan' && rs.approved === true && rs.category_id === 'c10', JSON.stringify({ sv2, rz2, rs }));
   await p.close();
   // Formador: lo ve igual, sin editar.
   const f = await abre({ direccion: false, url: '?tab=temporada', board: BOARD });
@@ -844,6 +864,18 @@ revisa('sin errores de consola', errores.length === 0, errores.join('\n   '));
   const fh = ((await f.textContent('#fmHojaCuerpo')) || '').replace(/\s+/g, ' ');
   revisa('[temporada] el Formador ve qué se entrena, por qué cambió y que lo decide Dirección', /1V1/.test(fh) && /La base decía Balón/.test(fh) && /Ya lo dominan/.test(fh) && /Lo decide Dirección/.test(fh) && !(await f.$('.tp-ops')), fh);
   await f.click('#fmHoja [data-cerrar]');
+  // h157: en SU categoría (Baby) el profe propone otro Mundo con motivo.
+  await f.click('[data-tp-cat="cb"][data-tp-w="2027-02-01"]');
+  await f.waitForSelector('.tp-ops', { timeout: 3000 }).catch(() => {});
+  const fp = ((await f.textContent('#fmHojaCuerpo')) || '').replace(/\s+/g, ' ');
+  revisa('[propuestas] el profe de la categoría ve "Proponer otro Mundo"', /PROPONER OTRO MUNDO/.test(fp) && /Dirección Deportiva lo aprueba/.test(fp), fp.slice(0, 300));
+  await f.click('[data-tp-reto]:not(.activa)');
+  await f.waitForSelector('.tp-motivo:not([hidden])');
+  await f.click('[data-tp-motivo="No les salió la semana pasada"]');
+  await f.waitForFunction(() => window.__llamadas.some(x => x.n === 'v2_propose_week_change'));
+  const pp = (await llamadas(f, 'v2_propose_week_change'))[0].prm;
+  revisa('[propuestas] el profe propone (no cambia) con su motivo', pp.category_id === 'cb' && pp.week_start === '2027-02-01' && pp.reason === 'No les salió la semana pasada'
+    && !(await llamadas(f, 'v2_save_training_weeks')).some(x => x.prm?.weeks?.[0]?.weekStart === '2027-02-01'), JSON.stringify(pp));
   await f.click('[data-tab="mas"]');
   await f.waitForSelector('.fm-mas-grid');
   revisa('[temporada] el Formador la encuentra en Más', /Temporada/.test(await f.textContent('.fm-mas-grid')));

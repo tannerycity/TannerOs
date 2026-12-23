@@ -61,11 +61,17 @@ export function vueltaDe(k) { return k == null ? null : k < 12 ? 0 : k < 24 ? 1 
 export async function montaTemporada(v, d) {
   const { rpc, org, esc, top = '', concepto, nombreDe, estiloMundo, iconoMundo, abreHoja, cierraHoja, aviso, errorDe, conductaDe, alCambiar } = d;
   let data = null, seasonId = null, ocupado = false;
+  // h157: propuestas de los profes (Dirección aprueba) y mis categorías.
+  let props = { proposals: [], myCategories: [] };
+  const propDe = (catId, w) => (props.proposals || []).find(p => p.categoryId === catId && p.weekStart === w);
 
   const carga = async id => {
     v.innerHTML = `<section class="fm-game">${top}<h1>Cargando la temporada…</h1></section>`;
-    try { data = await rpc('v2_season_board', { organization_id: org, season_id: id || null }); seasonId = data?.season?.id || null; }
-    catch (e) { data = { error: errorDe(e) }; }
+    try {
+      [data, props] = await Promise.all([rpc('v2_season_board', { organization_id: org, season_id: id || null }),
+        rpc('v2_week_proposals', { organization_id: org }).catch(() => null)]);
+      props = props || { proposals: [], myCategories: [] }; seasonId = data?.season?.id || null;
+    } catch (e) { data = { error: errorDe(e) }; }
     pinta();
   };
 
@@ -101,8 +107,9 @@ export async function montaTemporada(v, d) {
         <div class="tp-celdas">${f.map(x => {
           const lbl = x.estado === 'cierre' ? (baby ? 'Festival Baby' : 'Copa') : x.estado === 'pausa' ? 'Pausa' : x.estado === 'quitada' ? 'Quitada' : x.primary ? nombreDe(x.primary, baby) : 'Vacía';
           const est = x.primary && !['cierre', 'pausa', 'quitada'].includes(x.estado) ? ` style="${estiloMundo(x.primary, baby ? 'baby' : 'tanner')}"` : '';
-          return `<button type="button" class="tp-c ${x.estado}${x.cambio ? ' cambio' : ''}${x.weekStart === hoy ? ' hoy' : ''}" data-tp-cat="${esc(cat.categoryId)}" data-tp-w="${esc(x.weekStart)}"${est}
-            aria-label="${esc(`${cat.name}, semana del ${corto(x.weekStart)}: ${lbl}${x.estado === 'base' ? ' (base sin publicar)' : ''}${x.cambio ? ', cambió la base' : ''}`)}">${x.estado === 'cierre' ? (baby ? FIESTA : COPA) : x.estado === 'pausa' ? '–' : x.estado === 'quitada' ? '×' : x.primary ? esc(nombreDe(x.primary, baby).slice(0, 3)) : ''}</button>`;
+          const pr = propDe(cat.categoryId, x.weekStart);
+          return `<button type="button" class="tp-c ${x.estado}${x.cambio ? ' cambio' : ''}${pr ? ' propuesta' : ''}${x.weekStart === hoy ? ' hoy' : ''}" data-tp-cat="${esc(cat.categoryId)}" data-tp-w="${esc(x.weekStart)}"${est}
+            aria-label="${esc(`${cat.name}, semana del ${corto(x.weekStart)}: ${lbl}${x.estado === 'base' ? ' (base sin publicar)' : ''}${x.cambio ? ', cambió la base' : ''}${pr ? `, propuesta de ${pr.by}: ${nombreDe(pr.code, baby)}` : ''}`)}">${x.estado === 'cierre' ? (baby ? FIESTA : COPA) : x.estado === 'pausa' ? '–' : x.estado === 'quitada' ? '×' : x.primary ? esc(nombreDe(x.primary, baby).slice(0, 3)) : ''}</button>`;
         }).join('')}</div></div>`;
     }).join('');
     return `<section class="tp-tablero"><div class="tp-scroll"><div class="tp-grid" style="--n:${semanas.length}">
@@ -128,6 +135,7 @@ export async function montaTemporada(v, d) {
         <h1>${esc(s.name)}</h1>
         <p>${esc(corto(s.startsOn))} – ${esc(corto(s.endsOn, { day: 'numeric', month: 'short', year: 'numeric' }))} · ${esc(estado)}</p>
         ${!cabe ? `<p class="tp-alerta">Faltan semanas: recorre el fin de la temporada.</p>` : ''}
+        ${data.canPlan && (props.proposals || []).length ? `<button type="button" class="tp-props" data-tp-props>${props.proposals.length} ${props.proposals.length === 1 ? 'propuesta' : 'propuestas'} de tus profes · revisar</button>` : ''}
         ${data.canPlan && faltan ? `<button type="button" class="fm-play" data-tp-publicar><span>Publicar la base (${faltan} ${faltan === 1 ? 'semana' : 'semanas'})</span></button>` : ''}
       </section>
       ${control(c, s)}
@@ -152,6 +160,8 @@ export async function montaTemporada(v, d) {
     const baby = !cat.usesChallenges, kind = baby ? 'mundo_baby' : 'reto';
     const x = filaDeCategoria(cat, s).find(w => w.weekStart === weekStart);
     const futura = weekStart > lunes(data.today), puede = data.canPlan && futura;
+    const pr = propDe(catId, weekStart);
+    const propone = !data.canPlan && futura && (props.myCategories || []).includes(catId) && x.k != null && !['quitada', 'pausa', 'cierre'].includes(x.estado);
     const vuelta = x.k != null ? `${VUELTAS[vueltaDe(x.k)]?.n} · semana ${(x.k % 12) + 1} de 12` : x.estado === 'cierre' ? (baby ? 'Festival Baby' : 'Copa') : 'Pausa';
     const opciones = d.catalogo().concepts.filter(o => o.kind === kind);
     const est = { publicada: 'Publicada', borrador: 'Sin publicar', base: 'Base (sin publicar)', quitada: 'Quitada', pausa: 'Pausa: no se entrena', cierre: baby ? 'Festival Baby: todos juegan, medalla para todos' : 'Copa: se integra lo aprendido', vacia: 'Sin Reto' }[x.estado];
@@ -161,12 +171,16 @@ export async function montaTemporada(v, d) {
         <em>Semana del ${esc(corto(weekStart))} · ${esc(est)}</em></span></div>
       ${x.cambio ? `<p class="tp-cambio">La base decía <b>${esc(nombreDe(x.base, baby))}</b>.${x.reason ? ` Motivo: ${esc(x.reason)}.` : ''}</p>` : ''}
       ${x.primary && !['quitada', 'pausa', 'cierre'].includes(x.estado) ? `<p class="tp-conducta">Queremos ver: ${esc(conductaDe(concepto(kind, x.primary)))}</p>` : ''}
-      ${puede && x.k != null && !['quitada'].includes(x.estado) ? `<p class="fm-paso-eti">CAMBIAR ${baby ? 'EL MUNDO' : 'EL RETO'}</p>
+      ${pr ? `<div class="tp-prop"><small>${pr.mine ? 'TU PROPUESTA · ESPERANDO A DIRECCIÓN' : `PROPUESTA DE ${esc(pr.by.toUpperCase())}`}</small>
+        <b>Cambiar a ${esc(nombreDe(pr.code, baby))}</b><span>Motivo: ${esc(pr.reason)}</span>
+        ${puede ? `<div class="tp-prop-btns"><button type="button" data-tp-aprobar>Aprobar</button><button type="button" class="secondary" data-tp-rechazar>Dejar como está</button></div>` : ''}</div>` : ''}
+      ${(puede || propone) && x.k != null && !['quitada'].includes(x.estado) ? `<p class="fm-paso-eti">${propone ? `PROPONER OTRO ${baby ? 'MUNDO' : 'RETO'}` : `CAMBIAR ${baby ? 'EL MUNDO' : 'EL RETO'}`}</p>
         <div class="tp-ops">${opciones.map(o => `<button type="button" data-tp-reto="${esc(o.code)}" class="${o.code === x.primary ? 'activa' : ''}" style="${estiloMundo(o.code, baby ? 'baby' : 'tanner')}">${iconoMundo(o.code)}<span>${esc(o.name)}</span></button>`).join('')}</div>
         <div class="tp-motivo" hidden><p class="fm-paso-eti">¿POR QUÉ CAMBIAS?</p>${MOTIVOS.map(m => `<button type="button" data-tp-motivo="${esc(m)}">${esc(m)}</button>`).join('')}
-          <label><span>Otro motivo</span><input maxlength="160" placeholder="Escribe el motivo"><button type="button" data-tp-motivo-otro>Guardar</button></label></div>` : ''}
+          <label><span>Otro motivo</span><input maxlength="160" placeholder="Escribe el motivo"><button type="button" data-tp-motivo-otro>${propone ? 'Proponer' : 'Guardar'}</button></label></div>` : ''}
       ${!futura && data.canPlan ? '<p class="fm-ayuda">Esta semana ya empezó o ya pasó: no se cambia.</p>' : ''}
-      ${!data.canPlan ? '<p class="fm-ayuda">Lo decide Dirección Deportiva. Si crees que tu categoría necesita otro Reto, platícalo con Brandon.</p>' : ''}`;
+      ${propone ? '<p class="fm-ayuda">Elige otro y di por qué. Dirección Deportiva lo aprueba y te avisa.</p>'
+        : !data.canPlan ? '<p class="fm-ayuda">Lo decide Dirección Deportiva. Sólo el profe de la categoría puede proponer otro Reto.</p>' : ''}`;
     const pie = puede && x.tipo !== 'cierre' ? `<button type="button" class="secondary" data-tp-pausa>${x.estado === 'pausa' ? 'Quitar la pausa (sí se entrena)' : 'Esta semana no se entrena (todas las categorías)'}</button>` : '';
     abreHoja(`${cat.name} · ${corto(weekStart)}`, cuerpo, pie);
     let elegido = null;
@@ -177,17 +191,41 @@ export async function montaTemporada(v, d) {
         elegido = r.dataset.tpReto;
         if (elegido === x.primary) return;
         document.querySelectorAll('[data-tp-reto]').forEach(b => b.classList.toggle('activa', b === r));
-        if (x.base && elegido === x.base) { await guarda(cat, weekStart, elegido, null, kind); return; }
+        if (puede && x.base && elegido === x.base) { await guarda(cat, weekStart, elegido, null, kind); return; }
         const m = document.querySelector('.tp-motivo'); m.hidden = false; m.scrollIntoView({ block: 'nearest' }); return;
       }
-      const mo = e.target.closest('[data-tp-motivo]'); if (mo && elegido) { await guarda(cat, weekStart, elegido, mo.dataset.tpMotivo, kind); return; }
+      if (e.target.closest('[data-tp-aprobar]') && pr) { await resuelve(cat, weekStart, pr, true, kind); return; }
+      if (e.target.closest('[data-tp-rechazar]') && pr) { await resuelve(cat, weekStart, pr, false, kind); return; }
+      const mo = e.target.closest('[data-tp-motivo]'); if (mo && elegido) { await (propone ? propon : guarda)(cat, weekStart, elegido, mo.dataset.tpMotivo, kind); return; }
       if (e.target.closest('[data-tp-motivo-otro]') && elegido) {
         const inp = document.querySelector('.tp-motivo input'), t = inp.value.trim();
         if (!t) { inp.focus(); return; }
-        await guarda(cat, weekStart, elegido, t, kind); return;
+        await (propone ? propon : guarda)(cat, weekStart, elegido, t, kind); return;
       }
       if (e.target.closest('[data-tp-pausa]')) { await pausa(weekStart, x.estado !== 'pausa'); }
     };
+  }
+
+  async function propon(cat, weekStart, code, motivo) {
+    try {
+      await rpc('v2_propose_week_change', { organization_id: org, category_id: cat.categoryId, week_start: weekStart, challenge: code, reason: motivo });
+      cierraHoja(); aviso(`Propuesta enviada a Dirección: ${nombreDe(code, !cat.usesChallenges)}. Te avisamos cuando la vean.`);
+      await carga(seasonId);
+    } catch (e) { aviso(errorDe(e), 'error'); }
+  }
+
+  // Aprobar = el mismo camino que cuando Dirección cambia (Reto + motivo) y se cierra la propuesta.
+  async function resuelve(cat, weekStart, pr, si, kind) {
+    try {
+      if (si) {
+        await rpc('v2_save_training_weeks', { organization_id: org, publish: true,
+          weeks: [{ categoryId: cat.categoryId, weekStart, primary: pr.code, secondary: '', behavior: conductaDe(concepto(kind, pr.code)) }] });
+        await rpc('v2_week_change_reason', { organization_id: org, category_id: cat.categoryId, week_start: weekStart, reason: pr.reason });
+      }
+      await rpc('v2_resolve_week_proposal', { organization_id: org, category_id: cat.categoryId, week_start: weekStart, approved: si });
+      cierraHoja(); aviso(si ? `Aprobado: ${nombreDe(pr.code, kind === 'mundo_baby')}. Ya le avisamos a ${pr.by}.` : `Se quedó como estaba. Ya le avisamos a ${pr.by}.`);
+      if (si) alCambiar?.(); await carga(seasonId);
+    } catch (e) { aviso(errorDe(e), 'error'); }
   }
 
   async function guarda(cat, weekStart, code, motivo, kind) {
@@ -262,10 +300,11 @@ export async function montaTemporada(v, d) {
         <li><b>Vuelta 2 · Competir</b><span>12 semanas. Lo que más ayuda a ganar partidos (Baby: Jugar con otros).</span></li>
         <li><b>Copa y Festival Baby</b><span>Las 2 últimas semanas${copas ? `: ${esc(copas)}` : ''}. En Baby todos juegan y hay medalla para todos.</span></li>
         <li><b>La base</b><span>Dirección la publica para todo el semestre. Se puede cambiar una semana, pero siempre con su motivo.</span></li>
+        <li><b>Proponer otro Reto</b><span>El profe de la categoría toca una semana que no ha empezado, elige otro Reto y dice por qué. Dirección lo aprueba con un toque y el profe recibe la respuesta.</span></li>
         <li><b>Pausas</b><span>Si una semana no se entrena, lo que sigue se recorre una semana.</span></li>
         <li><b>Indicadores</b><span>Qué Reto les funcionó (el "¿Les funcionó?" de cada sesión), cuánto se cambió la base y si sirvió, y cuánto mejoró el equipo de la evaluación inicial a la final.</span></li></ol>
       <p class="fm-paso-eti">LOS COLORES</p>
-      <p class="tp-leyenda"><span><i class="tp-c publicada"></i>Publicada</span><span><i class="tp-c base"></i>Base sin publicar</span><span><i class="tp-c publicada cambio"></i>Cambió la base</span><span><i class="tp-c pausa"></i>Pausa</span><span><i class="tp-c cierre">${COPA}</i>Copa</span><span><i class="tp-c cierre">${FIESTA}</i>Festival Baby</span></p>
+      <p class="tp-leyenda"><span><i class="tp-c publicada"></i>Publicada</span><span><i class="tp-c base"></i>Base sin publicar</span><span><i class="tp-c publicada cambio"></i>Cambió la base</span><span><i class="tp-c publicada propuesta"></i>Propuesta de un profe</span><span><i class="tp-c pausa"></i>Pausa</span><span><i class="tp-c cierre">${COPA}</i>Copa</span><span><i class="tp-c cierre">${FIESTA}</i>Festival Baby</span></p>
       <p class="fm-ayuda">${esc(s.name)}: ${esc(corto(s.startsOn))} – ${esc(corto(s.endsOn, { day: 'numeric', month: 'short', year: 'numeric' }))}.</p>`);
     document.getElementById('fmHoja').onclick = e => { if (e.target.id === 'fmHoja' || e.target.closest('[data-cerrar]')) cierraHoja(); };
   }
@@ -292,6 +331,7 @@ export async function montaTemporada(v, d) {
     const pb = e.target.closest('[data-tp-publicar]'); if (pb) { publicaBase(pb); return; }
     if (e.target.closest('[data-tp-fechas]')) { hojaFechas(); return; }
     if (e.target.closest('[data-tp-ayuda]')) { hojaAyuda(); return; }
+    if (e.target.closest('[data-tp-props]')) { const p0 = props.proposals[0]; if (p0) hojaSemana(p0.categoryId, p0.weekStart); return; }
     const c = e.target.closest('[data-tp-cat]'); if (c) { hojaSemana(c.dataset.tpCat, c.dataset.tpW); return; }
   };
   await carga(null);

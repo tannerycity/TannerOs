@@ -178,6 +178,13 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
         window.__cambio = { pending_plate:String(params.plate).toUpperCase(), pending_vehicle:params.vehicle, pending_at:at };
         return { aplicado:false, pending_plate:window.__cambio.pending_plate, pending_at:at }; }
       if(name==='v2_portal_cancelar_cambio_placa'){ window.__cambio = null; (window.__cancelados=window.__cancelados||[]).push(params); return null; }
+      // Auditoría de becas (23/12/2026): ?becas=abierta es una convocatoria abierta.
+      if(name==='v2_portal_scholarship_campaign') return new URLSearchParams(location.search).get('becas')==='abierta'
+        ? { campaign:{ code:'clausura-2027', season:'clausura', year:2027, kind:'extraordinaria', status:'abierta',
+            applicationOpenAt:'2027-01-04', applicationCloseAt:'2027-01-13', resolutionDueAt:'2027-01-20', extraordinaryRequestsEnabled:true } }
+        : { campaign:null };
+      if(name==='v2_portal_scholarship_my_applications') return [];
+      if(name==='v2_portal_scholarship_apply'){ (window.__becas=window.__becas||[]).push(params); return { id:'s1', status:'pendiente_pago' }; }
       return RESP[name] ?? null;
     }
     export const PUSH_PUBLIC_KEY = 'x';
@@ -569,6 +576,28 @@ await pagina.goto('http://127.0.0.1:4601/v2/familias/?ir=fotos&tanner=p1', { wai
 await pagina.waitForSelector('.fam-temporada.fam-resalta, .fam-pend[data-tipo="fotos"].fam-resalta', { timeout: 6000 }).catch(() => {});
 revisa('[liga directa] ?ir=fotos abre Inicio y resalta "Completar ahora"', await pagina.getAttribute('.fam-nav-item[data-tab="inicio"]', 'aria-current') === 'page' && !!(await pagina.$('.fam-temporada.fam-resalta, .fam-pend[data-tipo="fotos"].fam-resalta')));
 revisa('[liga directa] y limpia la liga para que no se repita', !/ir=/.test(pagina.url()), pagina.url());
+
+/* Auditoría de becas (23/12/2026): la convocatoria abierta se ve en Inicio,
+   dice "desde el 10%" y la cuota pide la casilla antes de enviar. */
+await pagina.goto('http://127.0.0.1:4601/v2/familias/?becas=abierta', { waitUntil: 'networkidle' });
+await pagina.waitForSelector('.fam-becas-inicio', { timeout: 6000 }).catch(() => {});
+const becaIni = ((await pagina.textContent('.fam-becas-inicio').catch(() => '')) || '').replace(/\s+/g, ' ');
+revisa('[becas] Inicio muestra "BECAS ABIERTAS" con la temporada y el cierre', /BECAS ABIERTAS/.test(becaIni) && /Clausura 2027/.test(becaIni) && /13 ene/i.test(becaIni), becaIni);
+await pagina.click('.fam-becas-inicio');
+await pagina.waitForSelector('.fam-beca-diez', { timeout: 6000 }).catch(() => {});
+revisa('[becas] un toque lleva a Beca y dice que el apoyo empieza desde el 10%', /desde el 10%/.test((await pagina.textContent('.fam-beca-diez').catch(() => '')) || ''));
+await pagina.evaluate(() => { document.querySelectorAll('#famBecas details.fam-doc').forEach(d => { if (d.querySelector('#benefitFee-academica')) d.open = true; }); });
+await pagina.fill('#benefitReason-academica', 'Mi Tanner tiene promedio de 9.5 y queremos aplicar a la beca.');
+await pagina.click('.benefit-send[data-programa="academica"]');
+await pagina.waitForTimeout(300);
+const sinCasilla = ((await pagina.textContent('#benefitMessage-academica').catch(() => '')) || '');
+revisa('[becas] sin la casilla "no garantiza" no se envía', /no garantiza/.test(sinCasilla) && !(await pagina.evaluate(() => (window.__becas || []).length)), sinCasilla);
+await pagina.check('#benefitFee-academica');
+await pagina.click('.benefit-send[data-programa="academica"]');
+await pagina.waitForFunction(() => (window.__becas || []).length === 1, null, { timeout: 4000 }).catch(() => {});
+revisa('[becas] con la casilla se envía la solicitud', await pagina.evaluate(() => (window.__becas || []).length) === 1);
+await pagina.goto('http://127.0.0.1:4601/v2/familias/', { waitUntil: 'networkidle' });
+revisa('[becas] sin convocatoria, Inicio no muestra la tarjeta', !(await pagina.$('.fam-becas-inicio')));
 
 // h126 · Una sola fuente de diseño: el portal toma los 4 colores de marca del club.
 const marca = await pagina.evaluate(() => {

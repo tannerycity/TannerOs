@@ -629,6 +629,18 @@ function campanaBlock(){
     <p>${esc(texto)}</p>
   </div>`;
 }
+// Auditoría 23/12/2026 (puntos 10 y 16): la convocatoria también se ve en
+// Inicio, sin buscarla. Una sola línea y un botón; sólo próxima o abierta.
+function becasInicioBlock(){
+  const c=state.scholarshipCampaign;
+  if(!c||!['proxima','abierta'].includes(c.status))return '';
+  const nombre=`${c.season==='clausura'?'Clausura':'Apertura'} ${c.year}`;
+  const abierta=c.status==='abierta';
+  const linea=abierta?`Puedes solicitar hasta el ${fmtDate(c.applicationCloseAt)}`:`Del ${fmtDate(c.applicationOpenAt)} al ${fmtDate(c.applicationCloseAt)}`;
+  return `<button type="button" class="fam-card fam-atajo fam-becas-inicio" data-ir-becas data-estado="${esc(c.status)}">
+    <span class="fam-nav-ico" data-i="star" aria-hidden="true"></span>
+    <span>${abierta?'<em class="fam-campana-badge">BECAS ABIERTAS</em>':'<em class="fam-campana-badge proxima">PRÓXIMA CONVOCATORIA</em>'}<strong>Becas ${esc(nombre)}</strong><small>${esc(linea)}</small></span><i aria-hidden="true">›</i></button>`;
+}
 function historialBecasBlock(apps){
   const terminadas=(apps||[]).filter(a=>a.status==='aprobada'||a.status==='no_aprobada'||a.status==='retirada');
   if(!terminadas.length)return '';
@@ -683,7 +695,8 @@ function benefitBlock(pw,apps,p){
       const previa=rechazada
         ?`<p class="fam-muted" style="margin:0 0 10px;font-size:12.5px">Tu solicitud anterior no procedió${a.decisionNote?`: ${esc(a.decisionNote)}`:'.'}</p>`:'';
       const cuotaAviso=['apoyo_familiar','academica','lealtad'].includes(m.slug)
-        ?'<p class="fam-muted" style="margin:0 0 10px;font-size:12.5px">Esta modalidad tiene una cuota de evaluación de $200.</p>':'';
+        ?`<div class="fam-beca-cuota"><strong>Cuota de evaluación: $200</strong><p>Corresponde sólo al proceso administrativo y de evaluación. El pago no garantiza la aprobación ni un porcentaje específico.</p>
+            <label class="fam-beca-acepto"><input type="checkbox" id="benefitFee-${m.slug}"> Entiendo que el pago no garantiza la aprobación de una beca.</label></div>`:'';
       const extraordinaria=BECA_DE_VENTANA.has(m.slug)&&state.scholarshipCampaign?.status!=='abierta'
         ?'<p class="fam-muted" style="margin:0 0 10px;font-size:12.5px">Hoy no hay convocatoria de becas abierta — tu solicitud se procesará como <b>extraordinaria</b>.</p>':'';
       const nominacion=BECA_NOMINACION.has(m.slug)
@@ -705,6 +718,7 @@ function benefitBlock(pw,apps,p){
   const pasos=PASOS_BECA.map((x,i)=>`<li><b>${i+1}</b><span><strong>${esc(x.titulo)}</strong>${esc(x.texto)}</span></li>`).join('');
   return `${campanaBlock()}<section class="fam-card" id="famBecas"><div class="fam-card-head"><h2>Pide tu beca</h2><span>7 modalidades</span></div>
     <details class="fam-pago-mas fam-beca-como"><summary>Cómo funciona</summary><ol class="fam-guia-pasos">${pasos}</ol>${leerEnCentro('becas')}</details>
+    <p class="fam-beca-diez">Los apoyos pueden comenzar desde el 10%. El club determina el porcentaje, la duración y las condiciones después de analizar cada caso.</p>
     <button type="button" class="fam-wizard-cta" id="famBecaWizardBtn">¿Qué beca podría aplicar para mí?</button>
     <p class="fam-beca-elige">Elige la modalidad y manda tu solicitud:</p>${filas}${historialBecasBlock(lista)}</section>`;
 }
@@ -896,6 +910,8 @@ function cableaTramites(p){
       nominacion=$(`benefitNom-${slug}`)?.value.trim()||'';
       if(nominacion.length<10){msg(msgId,'Cuéntanos quién te nominó y cuándo: al menos 10 caracteres.');return;}
     }
+    const acepto=$(`benefitFee-${slug}`);
+    if(acepto&&!acepto.checked){msg(msgId,'Marca la casilla: el pago de la cuota no garantiza la aprobación.');acepto.focus();return;}
     enviar.disabled=true;enviar.textContent='Enviando…';
     try{
       await rpc('v2_portal_scholarship_apply',{player_id:p.id,modality:slug,reason:motivo,nomination_detail:nominacion});
@@ -1589,7 +1605,8 @@ async function renderInicio(){
     ...players.map(p=>(p.id in state.progress)?null:rpc('v2_portal_progress',{player_id:p.id}).then(r=>{state.progress[p.id]=r||{};}).catch(()=>{})),
     // Pagar con tarjeta (h112): si falla, queda la transferencia.
     ...players.map(p=>(p.id in state.enLinea)?null:rpc('v2_portal_online_payment',{player_id:p.id}).then(r=>{state.enLinea[p.id]=r;}).catch(()=>{state.enLinea[p.id]=null;})),
-    cargaFamilia()
+    cargaFamilia(),
+    state.scholarshipCampaign!==undefined?null:rpc('v2_portal_scholarship_campaign').then(r=>{state.scholarshipCampaign=r?.campaign||null;}).catch(()=>{state.scholarshipCampaign=null;})
   ]);
   if(state.tab!=='inicio')return;
   state.inicioListo=true;
@@ -1619,6 +1636,7 @@ async function renderInicio(){
     <section class="fam-fichas${players.length>1?' varias':''}" aria-label="${players.length>1?'Tus Tanners':'Tu Tanner'}">${players.map(fichaBlock).join('')}</section>
     <div id="famPreventas" class="fam-pv-caja"></div>
     ${nTramites?temporadaBlock(players):''}
+    ${becasInicioBlock()}
     ${pendCard}
     <div id="famLive"></div>
     ${prox?`<section class="fam-card fam-prox"><div class="fam-card-head"><h2>Lo próximo</h2><button type="button" class="fam-link" data-ir-club>Ver calendario</button></div>
@@ -1635,6 +1653,7 @@ async function renderInicio(){
   body.querySelectorAll('[data-pagar-pedido]').forEach(b=>b.addEventListener('click',()=>irA('cuenta',null,b.dataset.pagarPedido)));
   body.querySelector('[data-ir-club]')?.addEventListener('click',()=>{state.clubSub='calendario';irA('club');});
   body.querySelector('[data-ir-tienda]')?.addEventListener('click',()=>irA('tienda'));
+  body.querySelector('[data-ir-becas]')?.addEventListener('click',()=>irA('cuenta','famBecas',players[0]?.id));
   cableaAdn(body);
   body.querySelector('[data-ver-avisos]')?.addEventListener('click',()=>{state.verTodosAvisos=true;renderInicio();});
   cableaComoPagar();

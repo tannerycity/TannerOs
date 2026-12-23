@@ -22,6 +22,28 @@ export function esPerfilTanner(e) {
   return v.length > 0 && v.every(x => x >= 1 && x <= 5);
 }
 
+/* Último entrenamiento (23/12/2026). Presidencia: "me gustaría que aquí
+   pudiera ver la fecha de su último entrenamiento". Sale de las listas: la
+   sesión más reciente en la que estuvo (presente o tarde), en hora de León. */
+const TZ = 'America/Mexico_City';
+const diaLocal = iso => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
+export function ultimoEntreno(history, ahora = new Date()) {
+  const vino = (history || []).filter(h => (h.status === 'present' || h.status === 'late') && h.startsAt)
+    .sort((a, b) => String(b.startsAt).localeCompare(String(a.startsAt)))[0];
+  if (!vino) return null;
+  const dia = diaLocal(vino.startsAt), hoy = diaLocal(ahora.toISOString());
+  const dias = Math.round((new Date(`${hoy}T12:00:00Z`) - new Date(`${dia}T12:00:00Z`)) / 864e5);
+  // Faltas con lista después de esa vez: ayudan a leer si dejó de venir.
+  const faltas = (history || []).filter(h => h.status === 'absent' && h.startsAt && String(h.startsAt) > String(vino.startsAt)).length;
+  return { dia, dias, faltas, categoria: vino.categoryName || '' };
+}
+export function textoUltimo(u) {
+  if (!u) return null;
+  const fecha = new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${u.dia}T12:00:00Z`)).replace(/\./g, '');
+  const cuando = u.dias <= 0 ? 'Hoy' : u.dias === 1 ? 'Ayer' : `Hace ${u.dias} días`;
+  return { fecha, cuando, sub: `Vino el ${fecha}${u.faltas ? ` · después faltó ${u.faltas === 1 ? '1 vez' : `${u.faltas} veces`}` : ''}` };
+}
+
 export function montaDeportivo(api) {
   const { rpc, ctx, org, playerId, esc, fila, grupo, fmtDate, datos, puedeEvaluar, asistencia, avisar, amable, irA } = api;
   const $ = id => document.getElementById(id);
@@ -42,7 +64,14 @@ export function montaDeportivo(api) {
       callado(rpc('v2_goalkeepers', { organization_id: org })), callado(rpc('v2_academies', { organization_id: org }))
     ]);
     if (v !== vuelta) return;
-    d = { sports, asis, gk: (gk || []).find(x => x.id === playerId), academia: (acs || []).find(a => a.academy_type === 'goalkeeper' && a.status === 'active') };
+    // Si en 30 días no vino a ninguno, se busca su última vez en el último año.
+    let ultimo = ultimoEntreno(asis?.history);
+    if (asistencia() && asis && !ultimo) {
+      const viejo = await callado(rpc('v2_attendance_player', { organization_id: org, player_id: playerId, from_date: iso(new Date(Date.now() - 365 * 86400000)), to_date: iso(new Date()) }));
+      if (v !== vuelta) return;
+      ultimo = ultimoEntreno(viejo?.history);
+    }
+    d = { ultimo, sports, asis, gk: (gk || []).find(x => x.id === playerId), academia: (acs || []).find(a => a.academy_type === 'goalkeeper' && a.status === 'active') };
     pinta();
   }
 
@@ -70,7 +99,12 @@ export function montaDeportivo(api) {
   }
   function actividad() {
     const filas = [], c = d.asis?.current, s = d.sports?.summary || {};
-    if (asistencia()) filas.push(c?.scheduled > 0 ? fila({ icono: 'calendar', tono: 'azul', titulo: 'Asistencia, 30 días', sub: `${c.attended || 0} de ${c.scheduled} entrenamientos`, valor: `${Math.round(c.pct)}%`, accion: false }) : fila({ icono: 'calendar', tono: 'gris', titulo: 'Asistencia, 30 días', valor: 'Sin registros', vacio: true, accion: false }));
+    if (asistencia()) filas.push(c?.scheduled > 0 ? fila({ icono: 'calendar', tono: 'azul', titulo: 'Asistencia, 30 días', sub: `${c.attended || 0} de ${c.marked ?? c.scheduled} con lista${Number(c.unmarked) > 0 ? ` · ${c.unmarked} sin lista` : ''}`, valor: `${Math.round(c.pct)}%`, accion: false }) : fila({ icono: 'calendar', tono: 'gris', titulo: 'Asistencia, 30 días', valor: 'Sin registros', vacio: true, accion: false }));
+    if (asistencia() && d.asis) {
+      const u = textoUltimo(d.ultimo);
+      filas.push(u ? fila({ icono: 'calendar', tono: d.ultimo.dias > 14 ? 'rojo' : 'verde', titulo: 'Último entrenamiento', sub: u.sub, valor: u.cuando, accion: false })
+        : fila({ icono: 'calendar', tono: 'gris', titulo: 'Último entrenamiento', sub: 'Sin asistencia registrada en el último año', accion: false }));
+    }
     if (d.sports) { const n = Number(s.played || 0); filas.push(fila({ icono: 'star', tono: n ? 'verde' : 'gris', titulo: 'Partidos', sub: n ? `${Number(s.minutes || 0)} minutos · ${Number(s.goals || 0)} goles · ${Number(s.assists || 0)} pases de gol` : '', valor: n ? String(n) : 'Ninguno', vacio: !n, accion: false })); }
     if (d.gk) filas.push(fila({ icono: 'shield', tono: 'azul', titulo: d.gk.inAcademy ? 'Portero, con la academia' : 'Portero, sin academia', sub: d.gk.inAcademy ? [d.academia?.schedule?.days, d.academia?.schedule?.time].filter(Boolean).join(' ') : '', accion: false }));
     return grupo('Actividad', filas);

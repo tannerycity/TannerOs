@@ -1,8 +1,8 @@
 {
-  "migraciones": 736,
-  "bytes": 5018793,
-  "huella": "9b69a361adb167e89c7b83ec280aa80f",
+  "migraciones": 738,
+  "bytes": 5048503,
+  "huella": "c174aaf9d86806792fd2ec34ae453c4d",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
-  "ultima": "20261223210000_h160_convocatorias_becas_arreglos.sql",
+  "ultima": "20261223201856_h162_convocatorias_becas_arreglos.sql",
   "verificadoContraLaBase": "2026-12-23"
 }

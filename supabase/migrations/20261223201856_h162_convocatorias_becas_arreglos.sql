@@ -1,4 +1,4 @@
--- h160 · Convocatorias de becas: arreglos de la auditoría (23/12/2026)
+-- h162 · Convocatorias de becas: arreglos de la auditoría (23/12/2026)
 --
 -- Mich: "arregla todos los problemas que encontraste". Hallazgos de la
 -- auditoría de h148–h152:

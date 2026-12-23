@@ -980,8 +980,9 @@ function aplanaScores(scores){
    o se mantuvo. Escalas normalizadas a 1-5 en valoracion.js. */
 const FLECHA={sube:'<path d="M12 5l7 8h-4.5v6h-5v-6H5z"/>',baja:'<path d="M12 19l-7-8h4.5V5h5v6H19z"/>',igual:'<path d="M4 10h16v4H4z"/>'};
 const TEXTO_TENDENCIA={sube:'Subió',baja:'Bajó',igual:'Igual'};
-function evaluacionBlock(ev,anterior,i=0){
-  const meta=[ev.by&&`Por ${ev.by}`,ev.date&&fmtDate(ev.date)].filter(Boolean).join(' · ');
+function evaluacionBlock(ev,anterior,i=0,temporadas){
+  const momento=momentoDe(ev.date,temporadas);
+  const meta=[momento,ev.by&&`Por ${ev.by}`,ev.date&&fmtDate(ev.date)].filter(Boolean).join(' · ');
   const objetivo=(etiqueta,texto)=>texto?`<div class="fam-goal"><small>${etiqueta}</small><p>${esc(texto)}</p></div>`:'';
   const portero=Object.entries(ev.scores?.goalkeeper||{}).filter(([,v])=>Number(v)>0)
     .map(([k,v])=>`<span>${esc(SCORE_LABEL[k]||k)} <b>${Number(v)}</b></span>`).join('');
@@ -1022,21 +1023,40 @@ function semanaExtras(w){
   const viene=prox.length?`<div class="fam-semana-viene"><small>Lo que viene</small><ul>${prox.map(x=>`<li><span>${esc(diaCorto(x.weekStart))}</span><b>${esc(x.name)}</b></li>`).join('')}</ul></div>`:'';
   return fue+viene;
 }
+/* Temporadas (h153, 23/12/2026): una línea, sin ruido. "Clausura 2027 ·
+   semana 3 de 24", "Arranca el 4 ene", "Semanas de Copa". */
+const MES_CORTO=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const diaMes=v=>{const d=new Date(`${String(v).slice(0,10)}T12:00:00`);return `${d.getDate()} ${MES_CORTO[d.getMonth()]}`;};
+function temporadaLinea(t){
+  if(!t?.name)return '';
+  const copa=t.copa?.name?`${t.copa.name} · ${diaMes(t.copa.startsOn)}`:`${t.cierre} · desde el ${diaMes(t.cierreDesde)}`;
+  const txt=t.fase==='proxima'?`Arranca el ${diaMes(t.startsOn)}`:t.fase==='cierre'?(t.cierre==='Festival Baby'?'Semanas del Festival Baby':'Semanas de Copa')
+    :t.fase==='pausa'?'Semana de pausa':t.semana?`Semana ${t.semana} de ${t.semanas}`:'';
+  return `<p class="fam-temporada"><b>${esc(t.name)}</b>${txt?` · ${esc(txt)}`:''}${t.fase!=='cierre'?`<span>${esc(copa)}</span>`:''}</p>`;
+}
+/* Cada valoración dice si fue la inicial o la final de su temporada (h146). */
+function momentoDe(fecha,lista){
+  const f=String(fecha||'').slice(0,10);
+  const t=(lista||[]).find(x=>f>=x.startsOn&&f<=x.endsOn);
+  if(!t)return '';
+  const fin=new Date(`${t.endsOn}T12:00:00`);fin.setDate(fin.getDate()-13);
+  return `${f>=fin.toISOString().slice(0,10)?'Evaluación final':'Evaluación inicial'} · ${t.name}`;
+}
 function semanaBlock(w,p,conNombre){
   const nombre=String(p?.first_name||'').trim().split(/\s+/)[0];
-  const extras=semanaExtras(w);
+  const extras=semanaExtras(w),tl=temporadaLinea(w?.season);
   const sub=esc([conNombre&&nombre,w?.category].filter(Boolean).join(' · '));
   // h90 · D (12/11/2026): sin Reto publicado, la familia ve el objetivo que
   // escribió el Formador en su sesión, para que la semana no salga vacía.
   if(!w?.primary?.name){
     const obj=String(w?.objective||'').trim();
-    if(!obj)return extras?`<section class="fam-card fam-semana"><div class="fam-card-head"><h2>Formación</h2><span>${sub}</span></div>${extras}</section>`:'';
-    return `<section class="fam-card fam-semana"><div class="fam-card-head"><h2>Esta semana trabajamos</h2><span>${sub}</span></div>
+    if(!obj)return extras||tl?`<section class="fam-card fam-semana"><div class="fam-card-head"><h2>Formación</h2><span>${sub}</span></div>${tl}${extras}</section>`:'';
+    return `<section class="fam-card fam-semana"><div class="fam-card-head"><h2>Esta semana trabajamos</h2><span>${sub}</span></div>${tl}
     <div class="fam-semana-reto"><small>OBJETIVO DE LA SEMANA</small><strong>${esc(obj)}</strong></div>
     <p class="fam-muted fam-semana-casa">En casa: pregúntale cómo le fue con esto.</p>${extras}</section>`;
   }
   const frase=w.baby?(w.primary.phrase||w.primary.question):(w.primary.question||w.primary.phrase);
-  return `<section class="fam-card fam-semana"><div class="fam-card-head"><h2>Esta semana aprendemos</h2><span>${sub}</span></div>
+  return `<section class="fam-card fam-semana"><div class="fam-card-head"><h2>Esta semana aprendemos</h2><span>${sub}</span></div>${tl}
     <div class="fam-semana-reto"><small>${w.baby?'MUNDO':'RETO'}</small><strong>${esc(w.primary.name)}</strong>${frase?`<p>“${esc(frase)}”</p>`:''}</div>
     ${String(w.behavior||'').trim()?`<p class="fam-semana-busca"><b>Buscamos:</b> ${esc(w.behavior)}</p>`:''}
     <p class="fam-muted fam-semana-casa">En casa: pregúntale cómo le fue con esto.</p>${extras}</section>`;
@@ -1068,7 +1088,8 @@ async function renderProgreso(){
     ? `<section class="fam-card"><div class="fam-card-head"><h2>Últimos entrenamientos</h2><span>${(d.recent||[]).length}</span></div>${recientes}</section>`
     : `<section class="fam-card"><div class="fam-card-head"><h2>Últimos entrenamientos</h2></div><p class="fam-muted" style="margin:0;font-size:12.5px">Todavía no hay listas tomadas para tu Tanner.</p></section>`;
   const evs=d.evaluations||[];
-  const valoraciones=evs.length?evs.map((ev,i)=>evaluacionBlock(ev,evs.slice(i+1).find(tieneVertientes),i)).join('')
+  const temporadas=state.semanas[p.id]?.season?.list||[];
+  const valoraciones=evs.length?evs.map((ev,i)=>evaluacionBlock(ev,evs.slice(i+1).find(tieneVertientes),i,temporadas)).join('')
     : `<section class="fam-card"><div class="fam-card-head"><h2>Valoración</h2></div><p class="fam-muted" style="margin:0;font-size:12.5px">Sus profes todavía no capturan una valoración. Aquí la vas a ver en cuanto la hagan.</p></section>`;
   // La lista de entrenamientos ya vive en "Asistencia del mes" (con meses
   // para atrás); repetirla abajo enseñaba otro porcentaje y confundía.

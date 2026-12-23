@@ -122,7 +122,13 @@ async function abre({ direccion, vacio = false, pasada = false, presidencia = fa
       // Temporada (h145).
       ...(board ? { v2_season_board: () => window.__basePub ? { ...board, canPlan: direccion, control: { ...board.control, semanas: { hechas: 48, total: 48 } } } : { ...board, canPlan: direccion },
         v2_publish_season_base: () => { window.__basePub = true; return { weeks: 46, categories: 2 }; },
-        v2_week_change_reason: () => ({ id: 'w' }), v2_save_season: () => ({ id: 'sa' }) } : {}),
+        v2_week_change_reason: () => ({ id: 'w' }), v2_save_season: () => ({ id: 'sa' }),
+        // h155: indicadores de la temporada.
+        v2_season_insights: prm => ({ season: { id: prm.season_id, name: 'Clausura 2027' },
+          funciono: { sesiones: 16, retos: [{ code: '1v1', baby: false, n: 8, si: 6, aVeces: 0, todaviaNo: 2 }, { code: 'cancha', baby: false, n: 8, si: 2, aVeces: 3, todaviaNo: 3 }] },
+          cambios: { semanas: 48, cambiadas: 3, motivos: [{ motivo: 'Nos metieron muchos goles', n: 2 }, { motivo: 'Ya lo dominan', n: 1 }],
+            categorias: [{ name: 'T10', n: 3 }], conCambio: { n: 4, si: 3 }, conBase: { n: 12, si: 6 } },
+          evolucion: { inicial: 10, final: 8, vertientes: [{ key: 'tecnica', n: 8, delta: 0.6, sube: 5, baja: 0 }, { key: 'mentalidad', n: 8, delta: -0.4, sube: 1, baja: 2 }] } }) } : {}),
       v2_close_session: prm => { const s = hoy.sessions.find(x => x.sessionId === prm.session_id); s.closure = prm.closure; s.closureNote = prm.note; s.status = 'completed'; return { closure: prm.closure }; },
       v2_save_session_plan: prm => { const s = mia.sessions.find(x => x.sessionId === prm.session_id); s.plan = { status: prm.plan.ready ? 'ready' : 'draft', challenge: prm.plan.challenge, items: prm.plan.items }; return { status: s.plan.status }; }
     };
@@ -796,6 +802,11 @@ revisa('sin errores de consola', errores.length === 0, errores.join('\n   '));
     && await p.$eval('[data-modo-plan="temporada"]', b => b.classList.contains('activa')).catch(() => false));
   const kpis = await p.$$eval('.tp-kpi', k => k.map(x => x.textContent.replace(/\s+/g, ' ')));
   revisa('[temporada] Centro de Control con 4 tarjetas', kpis.length === 4 && /2\/48/.test(kpis[0]) && /0\/9/.test(kpis[1]) && /Inicial: 25 ene/.test(kpis[3]), JSON.stringify(kpis));
+  await p.waitForSelector('.tp-ind-card', { timeout: 4000 }).catch(() => {});
+  const ind = await p.$$eval('.tp-ind-card', k => k.map(x => x.textContent.replace(/\s+/g, ' ')));
+  revisa('[indicadores] ¿Qué les funcionó? por Reto con su %', ind.length === 3 && /1V1.*75%.*8 sesiones/.test(ind[0]) && /25%/.test(ind[0]), JSON.stringify(ind[0]));
+  revisa('[indicadores] cambios a la base: cuántos, por qué y si sirvió', /3 de 48 semanas/.test(ind[1]) && /Nos metieron muchos goles 2/.test(ind[1]) && /funcionó 75% · con la base 50%.*cambiar sí ayudó/.test(ind[1]), JSON.stringify(ind[1]));
+  revisa('[indicadores] ¿Mejoraron? promedio del equipo por vertiente, sin nombres de niños', /Técnica.*\+0,6.*5 subieron/.test(ind[2]) && /Mentalidad.*-0,4/.test(ind[2]) && !/Gianluca|Mateo/.test(ind[2]), JSON.stringify(ind[2]));
   const filas = await p.$$eval('.tp-fila:not(.tp-cabeza)', f => f.map(x => x.querySelectorAll('.tp-c').length));
   revisa('[temporada] el tablero trae cada categoría con sus 26 semanas', filas.length === 2 && filas.every(n => n === 26), JSON.stringify(filas));
   const c11 = await p.$eval('[data-tp-cat="c10"][data-tp-w="2027-01-11"]', b => ({ c: b.className, a: b.getAttribute('aria-label') }));

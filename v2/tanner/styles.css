@@ -417,3 +417,46 @@ button.tan-face:focus-visible{outline:3px solid var(--tos-oro);outline-offset:3p
 .dep-linea small{color:var(--tos-texto-medio)}
 @media(min-width:760px){.dep-cols{grid-template-columns:minmax(220px,300px) 1fr}}
 @media(max-width:560px){.tan-tabs button{font-size:15px;gap:4px;letter-spacing:0;padding:4px 3px}}
+
+/* ===== El detalle de un mes (23/12/2026) =====
+   Tocar un mes: cuánto se cargó, pagó, condonó y debe, en grande; cada cargo
+   con sus pagos (día y método). "Condonar" en rojo, como pidió Presidencia. */
+.mes-hoja{display:grid;gap:12px}
+.mes-resumen{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}
+.mes-resumen>div{display:grid;gap:2px;padding:12px;border-radius:14px;background:var(--tos-fondo-frio);text-align:center}
+.mes-resumen span{font-size:12px;font-weight:700;color:var(--tos-texto-suave)}
+.mes-resumen b{font-size:18px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--tos-tinta)}
+.mes-resumen .mes-debe{background:var(--tos-ok-suave)}
+.mes-resumen .mes-debe b{color:var(--tos-ok)}
+.mes-resumen:is([data-estado="debe"],[data-estado="parcial"]) .mes-debe{background:var(--tos-peligro-suave)}
+.mes-resumen:is([data-estado="debe"],[data-estado="parcial"]) .mes-debe b{color:var(--tos-peligro)}
+.mes-cargo{display:grid;gap:8px;padding:14px;border-radius:16px;border:1px solid var(--tos-linea);background:#fff}
+.mes-cargo header{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.mes-cargo header strong{font-size:15px;color:var(--tos-tinta)}
+.mes-cargo header b{font-size:15px;font-variant-numeric:tabular-nums;color:var(--tos-texto-medio)}
+.mes-chip{justify-self:start;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--tos-ok-suave);color:var(--tos-ok)}
+.mes-cargo:is([data-estado="debe"],[data-estado="parcial"]) .mes-chip{background:var(--tos-peligro-suave);color:var(--tos-peligro)}
+.mes-cargo[data-estado="quitado"] .mes-chip{background:var(--tos-fondo-2);color:var(--tos-texto-suave)}
+.mes-pago,.mes-ajuste{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:8px}
+.mes-pago>svg,.mes-ajuste>svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mes-pago>svg{color:var(--tos-ok)}
+.mes-ajuste>svg{color:var(--tos-texto-tenue)}
+.mes-pago span,.mes-ajuste span{display:grid;gap:1px;min-width:0}
+.mes-pago strong,.mes-ajuste strong{font-size:14px;color:var(--tos-tinta)}
+.mes-pago small,.mes-ajuste small{font-size:12.5px;color:var(--tos-texto-suave);overflow-wrap:anywhere}
+.mes-link{min-height:36px;border:0;background:transparent;font:inherit;font-size:12.5px;font-weight:700;color:var(--tos-boton);cursor:pointer;white-space:nowrap}
+.mes-sin{margin:0;font-size:12.5px;color:var(--tos-texto-suave)}
+.mes-acciones{display:grid;gap:8px;position:sticky;bottom:0;padding-top:4px;background:#fff;box-shadow:0 -8px 8px -4px #fff}
+.pres-peligro{min-height:44px;border:1.5px solid var(--tos-peligro);border-radius:12px;background:#fff;color:var(--tos-peligro);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.pres-peligro-lleno,.pres-primary.pres-primary-peligro{background:var(--tos-peligro);color:#fff;border-color:var(--tos-peligro)}
+.pres-peligro:focus-visible,.mes-link:focus-visible,.cond-rapidos button:focus-visible,.cond-motivos button:focus-visible{outline:3px solid var(--tos-acento);outline-offset:2px}
+.cond-rapidos{display:flex;gap:6px;flex-wrap:wrap}
+.cond-rapidos button,.cond-motivos button{min-height:36px;padding:6px 12px;border:1px solid var(--tos-linea-fuerte);border-radius:999px;background:#fff;font:inherit;font-size:13px;font-weight:700;color:var(--tos-texto-medio);cursor:pointer}
+.cond-motivos{display:flex;gap:6px;flex-wrap:wrap}
+.cond-motivos button[aria-pressed="true"]{background:var(--tos-boton);border-color:var(--tos-boton);color:#fff}
+.cond-lista{display:grid;gap:6px;max-height:42vh;overflow:auto}
+.pres-form label.cond-item{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:10px;min-height:46px;padding:8px 12px;border-radius:12px;border:1px solid var(--tos-linea);font-size:14px;font-weight:600;color:var(--tos-tinta);cursor:pointer}
+.pres-form label.cond-item input{min-height:0;width:20px;height:20px;padding:0;accent-color:var(--tos-peligro)}
+.pres-form label.cond-item:has(input:checked){border-color:var(--tos-peligro);background:var(--tos-peligro-suave)}
+.pres-form label.cond-item b{font-variant-numeric:tabular-nums}
+.cond-total b{color:var(--tos-peligro)}

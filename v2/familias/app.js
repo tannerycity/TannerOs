@@ -1386,7 +1386,7 @@ async function renderGafete(){
       <div class="fam-pase-estado" data-tono="${st.tono}"><b>${esc(st.t)}</b><span>${esc(st.d)}</span></div>
       ${pagar}${cambio(p)}${qr}
       <dl class="fam-pase-datos"><div><dt>Folio</dt><dd>${esc(p.folio||'—')}</dd></div><div><dt>Vence</dt><dd>${p.expires_on?esc(fmtDate(p.expires_on)):'—'}</dd></div><div><dt>Tipo</dt><dd>${p.is_courtesy?'Cortesía':'Temporada'}</dd></div></dl>
-      ${listo?`<div class="fam-pase-acciones"><button type="button" class="fam-btn" data-pase-bajar="${esc(p.id)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Guardar pase</button>
+      ${listo?`<div class="fam-pase-acciones"><button type="button" class="fam-btn fam-btn-icono" data-pase-bajar="${esc(p.id)}">Guardar pase<span class="fam-btn-icono-orbe" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span></button>
         <a class="fam-btn fam-btn-claro" href="${esc(ligaDelPase(p,location.origin))}" target="_blank" rel="noopener">Ver verificación</a></div>`:''}
       ${editarAuto(p)}
     </article>`;

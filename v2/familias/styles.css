@@ -534,6 +534,13 @@ a.fam-btn{display:flex;align-items:center;justify-content:center;text-decoration
 .fam-btn{background:var(--tc-navy);border-radius:12px;min-height:46px;font-weight:700;letter-spacing:.01em;transition:background .15s,transform .1s}
 .fam-btn:hover{background:var(--tc-night)}
 .fam-btn:active{transform:scale(.985)}
+/* Mich, 23/12/2026: "parece sistema... píldora, estilo Apple". El botón
+   base ya no es rectángulo con esquina redonda, es píldora completa; si ya
+   trae ícono, el ícono se monta como una orbita dorada al final en vez de
+   ir pegado al texto. Sólo se aplica a botones que ya traían ícono. */
+.fam-btn{border-radius:999px;padding:0 22px;display:flex;align-items:center;justify-content:center;gap:8px}
+.fam-btn-icono{position:relative;padding:0 52px 0 22px;justify-content:flex-start;text-align:left}
+.fam-btn-icono-orbe{position:absolute;top:3px;right:3px;bottom:3px;width:40px;border-radius:50%;background:var(--tc-gold);color:var(--tc-night);display:flex;align-items:center;justify-content:center}
 .fam-link{color:var(--fam-teal)}
 /* WhatsApp deja de ser un bloque verde neón: es un botón secundario con su ícono. */
 .fam-wa{min-height:44px;border-radius:12px;background:#fff;color:var(--tc-navy);border:1px solid var(--tc-line-2);font-weight:700;font-size:13.5px}
@@ -1369,7 +1376,9 @@ button.fam-profile-photo:focus-visible{outline:3px solid var(--tc-gold);outline-
 .fam-pase-datos dd{margin:2px 0 0;font-size:14px;font-weight:700}
 .fam-pase-acciones{display:grid;grid-template-columns:1.3fr 1fr;gap:8px}
 .fam-pase-acciones .fam-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:0;text-decoration:none}
+.fam-pase-acciones .fam-btn-icono{justify-content:flex-start;gap:0}
 .fam-pase-acciones [data-pase-bajar]{background:var(--tc-gold);color:var(--tc-night)}
+.fam-pase-acciones [data-pase-bajar] .fam-btn-icono-orbe{background:var(--tc-navy);color:#fff}
 .fam-pase-acciones .fam-btn-claro{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2)}
 .fam-pase-pedir summary{display:flex;align-items:center;gap:12px;min-height:56px;cursor:pointer;list-style:none}
 .fam-pase-pedir summary::-webkit-details-marker{display:none}

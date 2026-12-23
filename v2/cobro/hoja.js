@@ -562,7 +562,12 @@ async function sumaHermano(id) {
 }
 
 function alClic(e) {
-  if (e.target.closest?.('.cobro-fecha label') && !e.target.matches('input')) { try { document.getElementById('cobroFecha')?.showPicker?.(); } catch { /* el navegador abre el suyo */ } }
+  /* 23/12/2026, Presidencia: "no puedo darle click a la fecha para cambiar el
+     día de pago". El campo de fecha va invisible encima del renglón; en Chrome
+     de computadora un clic en él no abre el calendario (sólo en el iPhone), y
+     aquí se saltaba justo cuando el clic caía en el campo. Ahora se abre con
+     cualquier clic en el renglón. */
+  if (e.target.closest?.('.cobro-fecha label')) { try { document.getElementById('cobroFecha')?.showPicker?.(); } catch { /* el navegador abre el suyo */ } }
   const t = e.target.closest('button,a'); if (!t || !s) return;
   if (t.matches('[data-cobro-cerrar]')) { if (!s.enviando) cierra(); return; }
   if (t.dataset.recibo) { recibo(t.dataset.recibo); return; }

@@ -14,9 +14,8 @@
 -- que el corte de "hoy" no se mueva por el huso horario del servidor.
 --
 -- h153 (private.season_current_or_next) ya está en producción, confirmado
--- y probado. Esta migración se aplica en producción sólo tras probarla en
--- una transacción que se deshaga, y con el OK explícito de Mich para el
--- merge del PR — nada directo a main.
+-- y probado. Aplicado tras el merge del PR #574, con el OK explícito de
+-- Mich.
 
 create or replace function private.portal_scholarship_log_tanner(p_player_id uuid, p_kind text, p_details jsonb)
  returns jsonb

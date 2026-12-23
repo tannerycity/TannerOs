@@ -214,10 +214,10 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n ===
 /* ---------- C. Jugadores: todos los sin número de un jalón ---------- */
 const PLANTEL = {
   v2_players:[
-    { id:'p1', first_name:'Mateo', last_name:'Ruiz', status_value:'active', category:'T10', jersey_number:null },
-    { id:'p4', first_name:'Ángel', last_name:'Soto', status_value:'active', category:'T10', jersey_number:'' },
+    { id:'p1', first_name:'Mateo', last_name:'Ruiz', status_value:'active', category:'T10', jersey_number:null, player_position:'Portero' },
+    { id:'p4', first_name:'Ángel', last_name:'Soto', status_value:'active', category:'T10', jersey_number:'', player_position:'Defensa' },
     { id:'p5', first_name:'Sofía', last_name:'Luna', status_value:'active', category:'Baby Tanner', jersey_number:null },
-    { id:'p2', first_name:'Erick', last_name:'García', status_value:'active', category:'T10', jersey_number:'14' },
+    { id:'p2', first_name:'Erick', last_name:'García', status_value:'active', category:'T10', jersey_number:'14', player_position:'Portero' },
     { id:'p9', first_name:'Baja', last_name:'Ejemplo', status_value:'withdrawn', category:'T10', jersey_number:null }
   ],
   __tableros:{ T10:TABLERO, 'Baby Tanner':{ category:'Baby Tanner', taken:[{ number:'1', name:'Iker' }] } },
@@ -257,6 +257,28 @@ const PLANTEL = {
   await p.waitForTimeout(300);
   revisa('[C] si otro lo tomó, se dice en la fila', /El #2 ya es de Iker/.test(await p.innerText('.sinnum-fila[data-id="p5"]')));
   revisa('[C] y sigue pendiente con chips', !(await p.$eval('.sinnum-fila[data-id="p5"]', f => f.classList.contains('listo'))) && (await chipsDe2(p, 'p5')).length === 4);
+  await p.close();
+}
+/* ---------- Tablero de la plantilla y filtro por posición (23/12/2026) ---------- */
+{
+  const p = await abre('/v2/jugadores/', Object.assign({}, PLANTEL, { v2_my_modules:[['commerce',true],['prospects',true],['players',true],['jugadores_estado',true]].map(([c,w]) => ({ module_code:c, enabled:true, can_read:true, can_write:w })), v2_stale_active_players:[{ playerId:'p4', name:'Ángel Soto', code:'Tanner004', categoryName:'T10', daysSince:70, lastSeen:'2026-10-14' }] }));
+  await p.waitForSelector('#tableroPlantilla .tb-card', { timeout:8000 }).catch(()=>{});
+  const cards = await p.$$eval('#tableroPlantilla .tb-card', xs => xs.map(x => ({ id:x.id, t:x.innerText.replace(/\s+/g, ' '), caras:x.querySelectorAll('.tb-cara').length, w:x.getBoundingClientRect().width })));
+  revisa('[Tablero] sin venir, números y posición son tarjetas', ['verStale', 'abrirSinNumero', 'verPosicion'].every(id => cards.some(c => c.id === id)), JSON.stringify(cards));
+  revisa('[Tablero] la de números trae las caras de los 3 que faltan', cards.find(c => c.id === 'abrirSinNumero')?.caras === 3, JSON.stringify(cards));
+  revisa('[Tablero] sin venir va primero y en rojo', cards[0]?.id === 'verStale' && await p.$eval('#verStale', b => b.classList.contains('tb-rojo')));
+  revisa('[Tablero] posición: 1 sin posición y 2 porteros', /1 sin posición/.test(cards.find(c => c.id === 'verPosicion')?.t || '') && /2 porteros/.test(cards.find(c => c.id === 'verPosicion')?.t || ''));
+  if (process.env.SHOTS) { await p.waitForTimeout(500); await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path:`${process.env.SHOTS}/tablero-plantilla.png` }); await p.setViewportSize({ width:1280, height:900 }); await p.waitForTimeout(400); await p.screenshot({ path:`${process.env.SHOTS}/tablero-plantilla-compu.png` }); await p.setViewportSize({ width:390, height:844 }); }
+  revisa('[Tablero] la lista larga de sin venir queda plegada', await p.isHidden('#staleActivos'));
+  await p.click('#verStale'); await p.waitForTimeout(300);
+  revisa('[Tablero] al tocar la tarjeta se abre la lista', await p.isVisible('#staleActivos') && /Ángel Soto/.test(await p.innerText('#staleActivos')));
+  revisa('[Filtro] "Porteros 2" en la pestaña Plantilla', await p.$eval('#facetBody', e => /Porteros\s*2/.test(e.innerText)));
+  await p.click('#facetBody .fchip[data-filtro="pos:Portero"]'); await p.waitForTimeout(300);
+  const nombres = await p.$$eval('#playerList .jcard-name, #playerList .jrow-nombre strong, #playerList strong', xs => xs.map(x => x.textContent.trim()).filter(Boolean));
+  revisa('[Filtro] al tocarlo sólo quedan los porteros', nombres.some(n => /Mateo/.test(n)) && nombres.some(n => /Erick/.test(n)) && !nombres.some(n => /Sofía|Ángel/.test(n)), JSON.stringify(nombres));
+  await p.click('#verPosicion'); await p.waitForTimeout(300);
+  const sinPos = await p.$$eval('#playerList strong, #playerList .jcard-name', xs => xs.map(x => x.textContent.trim()).filter(Boolean));
+  revisa('[Tablero] tocar Posición deja a los que no tienen posición', sinPos.some(n => /Sofía/.test(n)) && !sinPos.some(n => /Mateo|Erick|Ángel/.test(n)), JSON.stringify(sinPos));
   await p.close();
 }
 async function chipsDe2(p, id) { return p.$$eval(`.sinnum-fila[data-id="${id}"] [data-num]`, b => b.map(x => x.dataset.num)); }

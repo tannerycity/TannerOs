@@ -123,3 +123,4 @@ qa-humo-preventas.mjs
 qa-humo-perfil-tanner.mjs
 qa-humo-una-ficha.mjs
 qa-humo-mes-condonar.mjs
+qa-humo-familia.mjs

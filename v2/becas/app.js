@@ -695,6 +695,11 @@ function tarjetaConvocatoria(c) {
     ['Aprobadas', i.aprobadas], ['No aprobadas', i.noAprobadas]
   ].filter(([, n]) => n > 0).map(([t, n]) => `<span class="conv-chip">${esc(t)} ${n}</span>`).join('')
     || '<span class="conv-chip">Sin solicitudes todavía</span>';
+  // Auditoría 23/12/2026: cuánto suman al mes las becas aprobadas en esta
+  // convocatoria y cómo va el Fondo Interno del club.
+  const f = i.fondoInterno;
+  const monto = Number(i.montoMensual || 0) > 0 ? `<span class="conv-chip">Aprobado ${esc(dinero.format(Number(i.montoMensual)))}/mes</span>` : '';
+  const fondo = f ? `<span class="conv-chip">Fondo Interno ${esc(dinero.format(Number(f.used || 0)))} de ${esc(dinero.format(Number(f.capAmount || 0)))} (${esc(String(f.usedPct ?? 0))}%)</span>` : '';
   return `<form class="conv-carta" data-conv="${esc(c.id)}">
     <div class="conv-cab">
       <div><h3>${esc(nombre)}</h3><small>${esc(c.kind === 'ordinaria' ? 'Ordinaria' : 'Extraordinaria')}</small></div>
@@ -709,7 +714,7 @@ function tarjetaConvocatoria(c) {
       <label class="conv-switch"><span>Visible en el Panel de Familias</span><input type="checkbox" name="visible" ${c.familyPortalVisible ? 'checked' : ''} ${editable ? '' : 'disabled'}></label>
       <label class="conv-switch"><span>Permitir solicitudes extraordinarias</span><input type="checkbox" name="extra" ${c.extraordinaryRequestsEnabled ? 'checked' : ''} ${editable ? '' : 'disabled'}></label>
     </div>
-    <div class="conv-indicadores">${chips}</div>
+    <div class="conv-indicadores">${chips}${monto}${fondo}</div>
     <div class="conv-acciones">
       ${c.lifecycle === 'borrador' ? '<button type="button" class="conv-publicar" data-publicar>Publicar convocatoria</button>' : ''}
       ${editable ? '<button type="submit" class="conv-guardar">Guardar cambios</button>' : ''}

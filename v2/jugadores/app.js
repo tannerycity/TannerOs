@@ -4,6 +4,7 @@ import { conecta as conectaBusquedaReciente } from '/v2/busquedas-recientes.js';
 import { montaTarjeta, pantallaDelTanner } from '/v2/jugadores/tarjeta.js';
 import { montaUniformes } from '/v2/jugadores/uniformes.js';
 import { montaSinNumero } from '/v2/jugadores/sin-numero.js';
+import { tarjeta, estilosTablero } from '/v2/jugadores/tablero.js';
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { estadoDeImagen, puedePublicarse, cuentaDeImagen, noPublicables,
          COLUMNAS_NO_PUBLICABLES, filaDeNoPublicable, nombreDeArchivoNoPublicables } from '/v2/permiso-de-imagen.js';
@@ -28,7 +29,7 @@ async function boot(){const {data:{session}}=await supabase.auth.getSession();if
   // sistema global de recientes de shell.js no llega aquí — se conecta directo.
   conectaBusquedaReciente($('search'),{org:ctx.organization_id,usuario:ctx.user_id});
   const statusMod=mods.find(m=>m.module_code==='jugadores_estado');canStatus=!!(statusMod?.enabled&&statusMod?.can_write);
-  $('orgName').textContent=ctx.organization_name||'';$('roleBadge').textContent=ctx.is_owner?'Propietario':ctx.role;players=await rpc('v2_players',{organization_id:ctx.organization_id,status_filter:null})||[];renderFiltros();renderList();sinNum=montaSinNumero({contenedor:$('sinNumero'),rpc,organizationId:ctx.organization_id,jugadores:()=>players,puedeEscribir:canWrite,alTerminar:()=>loadPlayers()});uniformes=montaUniformes({contenedor:$('uniformes'),rpc,organizationId:ctx.organization_id,jugadores:()=>players,puedeEscribir:canWrite,club:ctx.organization_name||'el club'});signPlayerPhotos(players).then(()=>renderList());
+  $('orgName').textContent=ctx.organization_name||'';$('roleBadge').textContent=ctx.is_owner?'Propietario':ctx.role;players=await rpc('v2_players',{organization_id:ctx.organization_id,status_filter:null})||[];renderFiltros();renderList();sinNum=montaSinNumero({contenedor:$('sinNumero'),rpc,organizationId:ctx.organization_id,jugadores:()=>players,puedeEscribir:canWrite,alTerminar:()=>loadPlayers()});uniformes=montaUniformes({contenedor:$('uniformes'),rpc,organizationId:ctx.organization_id,jugadores:()=>players,puedeEscribir:canWrite,club:ctx.organization_name||'el club'});signPlayerPhotos(players).then(()=>{renderList();sinNum?.refresca();uniformes?.refresca();pintaTarjetas();});pintaTarjetas();
   // Importar la lista de Excel: quien puede dar de alta jugadores.
   $('importRoster')?.classList.toggle('hidden',!canWrite);
   const canExport=ctx.is_owner||ctx.role==='Presidencia';const exportBtn=$('exportRoster');if(exportBtn){exportBtn.classList.toggle('hidden',!canExport);exportBtn.addEventListener('click',exportRosterCsv);}
@@ -39,7 +40,7 @@ async function boot(){const {data:{session}}=await supabase.auth.getSession();if
   if(new URLSearchParams(location.search).get('ver')==='evaluacion'){facet='evaluacion';fStat='porevaluar';renderFiltros();}
   // ?ver=cobro (Primeros pasos, h141): abre directo en "Cobro por revisar".
   if(new URLSearchParams(location.search).get('ver')==='cobro'){facet='expediente';fStat='review';renderFiltros();renderList();}}
-async function loadPlayers(){players=await rpc('v2_players',{organization_id:ctx.organization_id,status_filter:null})||[];renderFiltros();renderList();sinNum?.refresca();uniformes?.refresca();signPlayerPhotos(players).then(()=>renderList());}
+async function loadPlayers(){players=await rpc('v2_players',{organization_id:ctx.organization_id,status_filter:null})||[];renderFiltros();renderList();sinNum?.refresca();uniformes?.refresca();signPlayerPhotos(players).then(()=>{renderList();sinNum?.refresca();uniformes?.refresca();pintaTarjetas();});pintaTarjetas();}
 
 // === Bajas reportadas desde la lista de asistencia ===
 // El profe que toma lista es quien se entera de que un niño ya no viene, pero no
@@ -68,7 +69,7 @@ async function loadStaleActivos(){
 }
 function renderStaleActivos(){
   const box=$('staleActivos');if(!box)return;
-  if(!staleActivos.length){box.classList.add('hidden');box.innerHTML='';return;}
+  if(!staleActivos.length){box.classList.add('hidden');box.innerHTML='';pintaTarjetas();return;}
   const n=staleActivos.length;
   box.innerHTML=`<div class="bajas-head"><span class="eyebrow">SIN ASISTIR 2 MESES O MÁS</span>`+
     `<strong>${n} Tanner${n>1?'s':''} activo${n>1?'s':''} sin venir, y nadie lo reportó</strong>`+
@@ -78,7 +79,7 @@ function renderStaleActivos(){
       `<em>${r.lastSeen?`Última vez hace ${esc(r.daysSince)} días`:`Nunca registró asistencia · ${esc(r.daysSince)} días de inscrito`}</em></div>`+
       `<div class="bajas-actions"><button type="button" class="primary mini" data-baja-ver="${esc(r.playerId)}">Revisar expediente</button>`+
       `<button type="button" class="secondary mini" data-stale-reportar="${esc(r.playerId)}" data-stale-dias="${esc(r.daysSince)}">Reportar como posible baja</button></div></article>`).join('')}</div>`;
-  box.classList.remove('hidden');
+  box.classList.remove('hidden');pintaTarjetas();
 }
 async function reportarStale(playerId,dias){
   try{
@@ -94,7 +95,7 @@ async function loadBajasPendientesListaSolamente(){
 }
 function renderBajasPendientes(){
   const box=$('bajasPendientes');if(!box)return;
-  if(!bajasPend.length){box.classList.add('hidden');box.innerHTML='';return;}
+  if(!bajasPend.length){box.classList.add('hidden');box.innerHTML='';pintaTarjetas();return;}
   const n=bajasPend.length;
   box.innerHTML=`<div class="bajas-head"><span class="eyebrow">REPORTADOS DESDE LA LISTA</span>`+
     `<strong>${n} Tanner${n>1?'s':''} que quizá ya no viene${n>1?'n':''}</strong>`+
@@ -105,8 +106,34 @@ function renderBajasPendientes(){
       `<small class="bajas-meta">Reportó ${esc(r.requested_by||'staff')} · ${esc(fechaCorta(r.requested_at))}</small></div>`+
       `<div class="bajas-actions"><button type="button" class="primary mini" data-baja-ver="${esc(r.player_id)}">Revisar expediente</button>`+
       `<button type="button" class="secondary mini" data-baja-descartar="${esc(r.request_id)}">Sí viene</button></div></article>`).join('')}</div>`;
-  box.classList.remove('hidden');
+  box.classList.remove('hidden');pintaTarjetas();
 }
+/* Tablero de la plantilla (23/12/2026): sin venir, reportados y posición como
+   tarjetas con las caras de quienes faltan; uniformes y números las pintan
+   sus módulos. Las listas largas quedan plegadas debajo y se abren al tocar. */
+function pintaTarjetas(){
+  estilosTablero();
+  const porId=new Map((players||[]).map(p=>[String(p.id),p]));
+  const cara=(id,nombre)=>porId.get(String(id))||{name:nombre};
+  const ts=$('tarjetaStale');
+  if(ts){const n=staleActivos.length;ts.hidden=!n;
+    ts.innerHTML=n?tarjeta({id:'verStale',eyebrow:'Sin venir 2 meses o más',grande:`${n} Tanner${n>1?'s':''} sin venir`,sub:'Siguen activos y cobrándose. Nadie lo reportó.',tono:'rojo',accion:'Revisar',jugadores:staleActivos.map(r=>cara(r.playerId,r.name))}):'';}
+  const tr=$('tarjetaReportados');
+  if(tr){const n=bajasPend.length;tr.hidden=!n;
+    tr.innerHTML=n?tarjeta({id:'verReportados',eyebrow:'Reportados desde la lista',grande:`${n} quizá ya no viene${n>1?'n':''}`,sub:'Siguen cobrándose hasta que se decida.',tono:'rojo',accion:'Decidir',jugadores:bajasPend.map(r=>cara(r.player_id,r.player_name))}):'';}
+  const tp=$('tarjetaPosicion');
+  if(tp){const act=(players||[]).filter(p=>p.status_value==='active'),sin=act.filter(p=>grupoPos(p)==='none'),porteros=act.filter(p=>grupoPos(p)==='Portero').length;
+    tp.hidden=!act.length||!canWrite;
+    tp.innerHTML=tp.hidden?'':tarjeta({id:'verPosicion',eyebrow:'Posición',grande:sin.length?`${sin.length} sin posición`:'Todos con posición',
+      sub:`${porteros} portero${porteros===1?'':'s'} · ${act.length-sin.length} de ${act.length} con posición`,pct:((act.length-sin.length)/act.length)*100,tono:'oro',accion:'Completar',jugadores:sin,completa:!sin.length,
+      etiqueta:sin.length?'':`Posición: todos con posición, ${porteros} porteros`});}
+}
+function abrePlegado(id){const box=$(id);if(!box)return;const abierto=box.classList.toggle('plegado')===false;if(abierto)box.scrollIntoView({behavior:'smooth',block:'start'});}
+document.addEventListener('click',e=>{
+  if(e.target.closest?.('#verStale')){abrePlegado('staleActivos');return;}
+  if(e.target.closest?.('#verReportados')){abrePlegado('bajasPendientes');return;}
+  if(e.target.closest?.('#verPosicion')){fPos='none';fStat='active';facet='plantilla';renderFiltros();renderList();$('playerList')?.scrollIntoView({behavior:'smooth',block:'start'});}
+});
 function fechaCorta(v){if(!v)return '';try{return new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short'}).format(new Date(v));}catch{return '';}}
 async function descartarBaja(id){
   try{await rpc('v2_dismiss_withdrawal_request',{organization_id:ctx.organization_id,request_id:id,note:null});
@@ -504,6 +531,15 @@ function renderFacetBody(){
          `<span class="fchip-sep"></span>`+
          chip(!fCat,'cat:','Todas las categorías',scope.length)+
          present.map(c=>chip(fCat===c,'cat:'+c,c,counts[c])).join('');
+    // Posición en la misma pestaña (23/12/2026): "un filtro por porteros, para saber cuántos tenemos".
+    const scopePos=todos.filter(p=>pasaEstado(p)&&pasaDemo(p)&&(!fCat||p.category===fCat));
+    const nPos=g=>scopePos.filter(p=>grupoPos(p)===g).length;
+    const PLURAL={Portero:'Porteros',Defensa:'Defensas','Medio defensivo':'Medios defensivos','Medio ofensivo':'Medios ofensivos',Delantero:'Delanteros'};
+    html+=`<span class="fchip-salto" aria-hidden="true"></span>`+
+         chip(!fPos,'pos:','Todas las posiciones',scopePos.length)+
+         POS_CANON.filter(v=>v==='Portero'||nPos(v)||fPos===v).map(v=>chip(fPos===v,'pos:'+v,PLURAL[v]||v,nPos(v))).join('')+
+         chip(fPos==='none','pos:none','Sin posición',nPos('none'))+
+         (nPos('legacy')?chip(fPos==='legacy','pos:legacy','Etiqueta vieja',nPos('legacy')):'');
   }
 
   if(facet==='expediente'){

@@ -73,7 +73,10 @@ async function abre({ quien = PRESI, ancho = 390, jugador = {}, deuda = 0, url =
       v2_set_player_photo:a => { Object.assign(b.player, { photoPath:a.photo_path, photoThumbPath:a.photo_thumb_path }); return clon(b.player); },
       v2_player_sports:() => ({ summary:{ played:7, minutes:310, goals:2, assists:1 }, evaluations:clon(window.__evs), canPublish:quien.rol === 'Presidencia' }),
       v2_publish_player_evaluation:a => { window.__evs.find(e => e.id === a.evaluation_id).publishedAt = a.publish ? '2026-12-23' : null; },
-      v2_upsert_player_evaluation:() => ({}), v2_attendance_player:() => ({ current:{ scheduled:14, attended:12, pct:85.7 } }),
+      v2_upsert_player_evaluation:() => ({}), v2_attendance_player:() => ({ current:{ scheduled:14, attended:12, marked:14, unmarked:0, pct:85.7 }, history:[
+        { status:'absent', startsAt:new Date(Date.now() - 1 * 864e5).toISOString().slice(0, 10) + 'T18:00:00Z', categoryName:'T10' },
+        { status:'present', startsAt:new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10) + 'T18:00:00Z', categoryName:'T10' },
+        { status:'present', startsAt:new Date(Date.now() - 8 * 864e5).toISOString().slice(0, 10) + 'T18:00:00Z', categoryName:'T10' }] }),
       v2_goalkeepers:() => [{ id:'p1', inAcademy:true }], v2_academies:() => [{ academy_type:'goalkeeper', status:'active', schedule:{ days:'Martes', time:'5:00 pm' } }],
       v2_player_story:() => ({ siblings:[{ id:'p2', name:'Milan Pedroza', category:'Baby Tanner', status:'active' }], timeline:[{ kind:'withdrawn', date:'2026-06-01', title:'Baja del club', detail:'Se mudó <i>' }, { kind:'joined', date:'2025-01-15', title:'Entró al club' }] }),
       v2_withdrawal_requests:() => [{ request_id:'r1', player_id:'p1', player_name:'Marcelo', reason:'No ha venido', requested_by:'Profe', requested_at:'2026-12-20' }]
@@ -199,7 +202,9 @@ async function becas() {
 
 async function deportivo() {
   const p = await abre({ url:'/tanner/?id=p1#deportivo' }); await p.waitForSelector('.dep-dim'); const t = await texto(p, '#tanDeportivo'); await foto(p, 'deportivo-390');
-  revisa('[deportivo] asistencia, partidos y portero', /86%/.test(t) && /12 de 14/.test(t) && /310 minutos/.test(t) && /Portero, con la academia/.test(t), t);
+  // 23/12/2026: "me gustaría que aquí pudiera ver la fecha de su último entrenamiento".
+  revisa('[deportivo] su último entrenamiento: la fecha, hace cuánto y si faltó después', /Último entrenamiento/.test(t) && /Vino el /.test(t) && /Hace 3 días/.test(t) && /después faltó 1 vez/.test(t), t);
+  revisa('[deportivo] asistencia, partidos y portero', /86%/.test(t) && /12 de 14 con lista/.test(t) && /310 minutos/.test(t) && /Portero, con la academia/.test(t), t);
   revisa('[deportivo] cinco dimensiones, con tendencia contra la anterior', (await p.$$('.dep-dim')).length === 5 && /4 · Sobresale ↑/.test(await texto(p, '[data-dim="tecnica"]')) && /↓/.test(await texto(p, '[data-dim="intensidad"]')), t);
   revisa('[deportivo] la evaluación vieja de 1 a 10 no cuenta', !/ 9 /.test(t) && !!(await p.$('.dep-radar .antes')));
   revisa('[historia] con la baja y su motivo como texto', /Baja del club/.test(t) && /Se mudó <i>/.test(t));
@@ -241,7 +246,8 @@ async function lista() {
   await p.keyboard.press('Escape'); revisa('[lista] Escape cierra y el foco regresa', await p.isHidden('#tarjetaTanner') && await p.evaluate(() => document.activeElement?.dataset?.playerId) === 'p1');
   await p.click('.jcard[data-player-id="p2"]'); revisa('[lista] sin teléfono no ofrece WhatsApp', !/WhatsApp|Llamar/.test(await texto(p, '#tarjetaTanner'))); revisa('[lista] cabe', await cabe(p));
   await p.click('.tj-ver'); await p.waitForURL(/\/tanner\/\?id=p2/); revisa('[lista] "Ver todo y editar" abre a ese Tanner', true); await p.close();
-  const b = await abre({ url:'/jugadores/', espera:'[data-baja-ver]' }); await b.click('[data-baja-ver]'); await b.waitForURL(/\/tanner\/\?id=p1/); revisa('[lista] una baja reportada se revisa en la pantalla única', true); await b.close();
+  // 23/12/2026: los reportados viven en su tarjeta del tablero; la lista se abre al tocarla.
+  const b = await abre({ url:'/jugadores/', espera:'#verReportados' }); await b.click('#verReportados'); await b.waitForSelector('[data-baja-ver]', { state:'visible' }); await b.click('[data-baja-ver]'); await b.waitForURL(/\/tanner\/\?id=p1/); revisa('[lista] una baja reportada se revisa en la pantalla única', true); await b.close();
   const v = await abre({ url:'/jugadores/?player=p1' }); revisa('[ligas] una liga vieja llega a la pantalla única', /\/tanner\/\?id=p1/.test(v.url()), v.url()); await v.close();
 }
 

@@ -33,7 +33,7 @@ const CLAVE = 'tos_uso_analitica_v1';
 // Los módulos del menú (navItems de v2/shell.js). Nada fuera de esta lista sale.
 export const MODULOS = Object.freeze(['inicio', 'mensajes', 'club', 'direccion', 'taquilla', 'dinero', 'contabilidad', 'finanzas', 'jugadores',
   'asistencia', 'becas', 'partidos', 'calendario', 'centro_tanner', 'academias', 'formacion', 'prospectos', 'candidatos', 'staff',
-  'cumpleanos', 'encuestas', 'scouting', 'visorias', 'cursosVerano', 'tienda', 'catalogo', 'utileria', 'estacionamiento',
+  'cumpleanos', 'encuestas', 'scouting', 'visorias', 'cursosVerano', 'tienda', 'catalogo', 'preventas', 'utileria', 'estacionamiento',
   'patrocinadores', 'metricas', 'ideas', 'usuarios', 'invitaciones', 'admin', 'cambios', 'qa', 'convocatoria', 'live']);
 // Lo que se cuenta como "función usada". Sólo nombres fijos, sin datos.
 export const FUNCIONES = Object.freeze(['cobro_registrado', 'asistencia_guardada', 'evaluacion_guardada', 'pedido_enviado_proveedor',

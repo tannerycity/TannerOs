@@ -12,6 +12,7 @@ import { TANNER_DIMENSIONS, guidanceForCategory } from '/v2/evaluation-guidance.
 import { CENTRO, PROTOCOLO_PARTIDO, PASOS_BECA, AMONESTACIONES, CONDUCTA_TANNER, CAUSA_AVISO, nombreDeBeca, tiempoEnClub, resultadoProtocolo } from '/v2/familias/guia.js';
 import { parcheHtml, numerosDeCampeon } from '/v2/parches/parches.js';
 import { llaveDeLiga } from '/v2/club-publico.js';
+import { pintaPreventas } from '/v2/familias/preventas.js';
 import { estadoUniforme, kitDelTanner, tallasConocidas, gruposDeTalla, conTallaDeTipo, conJersey, linea as lineaUniforme, carritoParaTienda, tipoDePieza } from '/v2/familias/uniforme.js';
 import { correoDeEntrada, tokenDeLiga, primeraPalabra, conEspacios } from '/v2/invitaciones/invitaciones.js';
 import {getSignedPhotoUrl, getSignedPhotoUrls, clearPhotoCache} from '/v2/photo-cache.js';
@@ -595,6 +596,10 @@ const BECA_PROGRAMAS=[
   {slug:'curtibrother',titulo:'Curtibrother',pista:'Conoces una empresa o persona que podría ayudar'}
 ];
 const BECA_NOMINACION=new Set(['deportiva','tanner']);
+// Convocatorias de becas, fase 3 (22/12/2026): estas 4 modalidades sólo son
+// "ordinarias" mientras haya una convocatoria abierta; Apoyo de Ingreso y las
+// nominaciones quedan siempre disponibles (así lo pidió el encargo original).
+const BECA_DE_VENTANA=new Set(['apoyo_familiar','academica','lealtad','curtibrother']);
 const BECA_ABIERTOS=new Set(['borrador','pendiente_pago','pago_recibido','enviada','en_revision_administrativa','info_pendiente','en_evaluacion','comite','presidencia']);
 const BECA_ESTADO_TXT={pendiente_pago:'Pendiente de pago',pago_recibido:'Pago recibido',enviada:'Enviada, en espera',
   en_revision_administrativa:'En revisión',info_pendiente:'El club te pidió más información',en_evaluacion:'En evaluación',
@@ -679,15 +684,17 @@ function benefitBlock(pw,apps,p){
         ?`<p class="fam-muted" style="margin:0 0 10px;font-size:12.5px">Tu solicitud anterior no procedió${a.decisionNote?`: ${esc(a.decisionNote)}`:'.'}</p>`:'';
       const cuotaAviso=['apoyo_familiar','academica','lealtad'].includes(m.slug)
         ?'<p class="fam-muted" style="margin:0 0 10px;font-size:12.5px">Esta modalidad tiene una cuota de evaluación de $200.</p>':'';
+      const extraordinaria=BECA_DE_VENTANA.has(m.slug)&&state.scholarshipCampaign?.status!=='abierta'
+        ?'<p class="fam-muted" style="margin:0 0 10px;font-size:12.5px">Hoy no hay convocatoria de becas abierta — tu solicitud se procesará como <b>extraordinaria</b>.</p>':'';
       const nominacion=BECA_NOMINACION.has(m.slug)
         ?`<label class="fam-sr" for="benefitNom-${m.slug}">Quién te nominó</label>
           <textarea id="benefitNom-${m.slug}" class="fam-textarea" rows="2" maxlength="500" placeholder="¿Quién del área deportiva se acercó contigo para nominarte, y cuándo?"></textarea>`:'';
-      cuerpo=`${previa}${cuotaAviso}
+      cuerpo=`${previa}${cuotaAviso}${extraordinaria}
         <label class="fam-sr" for="benefitReason-${m.slug}">Por qué solicitas ${esc(m.titulo)}</label>
         <textarea id="benefitReason-${m.slug}" class="fam-textarea" rows="4" maxlength="2000" placeholder="Cuéntanos por qué la necesitas. Entre más claro, mejor puede ayudarte el club."></textarea>
         ${nominacion}
         <div id="benefitMessage-${m.slug}" class="fam-message hidden"></div>
-        <button class="fam-btn benefit-send" type="button" data-programa="${esc(m.slug)}">Enviar solicitud</button>`;
+        <button class="fam-btn benefit-send" type="button" data-programa="${esc(m.slug)}">${extraordinaria?'Enviar solicitud extraordinaria':'Enviar solicitud'}</button>`;
     }
     return `<details class="fam-doc">
       <summary><span><strong>${esc(m.titulo)}</strong><span>${esc(sub)}</span></span>
@@ -1228,7 +1235,8 @@ async function renderTienda(){
   const kitUni=kitDelUniforme(kits);
   const op=jugador&&kitUni?opcionesUniforme(jugador,kitUni,ultimo,productos):null;
   const aTienda=ligaTienda==='/tienda';
-  $('famBody').innerHTML=`${tarjetaUniforme(jugador,uni,kitUni,op,ultimo,ligaTienda)}${vitrina}${bloqueOtraVez}`;
+  $('famBody').innerHTML=`${tarjetaUniforme(jugador,uni,kitUni,op,ultimo,ligaTienda)}<div id="famPreventasTienda" class="fam-pv-caja"></div>${vitrina}${bloqueOtraVez}`;
+  pintaPreventas($('famPreventasTienda'),depsPreventa());
   pintaFotos(rows);
   const cuerpo=$('famBody');
   const repinta=()=>renderTienda();
@@ -1285,6 +1293,19 @@ function opcionesUniforme(p,kit,ultimo,productos){
     state.uniOp[p.id]={...kitDelTanner(kit,{player:p,conocidas}),kitId:kit.id,conocidas,abiertos:[]};
   }
   return state.uniOp[p.id];
+}
+/* Preventas (22/12/2026, h151): tarjeta arriba del Inicio y de la Tienda.
+   El producto se pide en la tienda de siempre; el cobro queda como cargo en
+   la cuenta y se paga desde ahí. Si la base aún no tiene preventas, no sale. */
+function depsPreventa(){
+  return {rpc,aviso:avisoBreve,alaTienda,
+    alCambiar:()=>{state.statements={};state.enLinea={};},
+    irACuenta:pid=>irA('cuenta',null,pid),
+    productos:async()=>{
+      if(!state.catalog)state.catalog=await rpc('v2_portal_catalog');
+      const d=state.catalog;
+      return conRecargo({products:(Array.isArray(d)?d:(d?.products||[])).map(conOferta),bundles:[]},d?.recargoMangaLarga,d?.recargoPersonalizacion).products;
+    }};
 }
 function alaTienda(lineas){
   const llave=`tiendaCarrito:${llaveDeLiga('')}`;
@@ -1553,6 +1574,7 @@ async function renderInicio(){
       <h1>${esc(saludo())}${tutor?`, ${esc(tutor)}`:''}</h1>
     </section>
     <section class="fam-fichas${players.length>1?' varias':''}" aria-label="${players.length>1?'Tus Tanners':'Tu Tanner'}">${players.map(fichaBlock).join('')}</section>
+    <div id="famPreventas" class="fam-pv-caja"></div>
     ${nTramites?temporadaBlock(players):''}
     ${pendCard}
     <div id="famLive"></div>
@@ -1578,6 +1600,7 @@ async function renderInicio(){
   body.querySelector('[data-j12]')?.addEventListener('click',abreProtocolo);
   pintaPush();
   pintaLive();
+  pintaPreventas($('famPreventas'),depsPreventa());
   llegaDeUnAviso(body);
   // Vistos: el globo se apaga, pero en esta pantalla siguen marcados como nuevos.
   if(avisosSinLeer(avisos))rpc('v2_portal_avisos_vistos').then(()=>{state.avisos=avisos.map(a=>({...a,unread:false}));pintaGloboAvisos();}).catch(()=>{});

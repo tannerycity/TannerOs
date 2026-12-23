@@ -347,20 +347,18 @@ for(const file of [...clientFiles.filter(f=>f.endsWith('.js')),'public-form.js']
 }
 const academyApp=fs.readFileSync('v2/mi-academia/app.js','utf8');
 for(const contract of ["const METODOLOGIA='TC_1.0'",'Guardar y siguiente','Sin evidencia','BABY_DIMENSIONES','v2_save_academy_evaluation'])if(!academyApp.includes(contract))errors.push(`Perfil Tanner: falta contrato ${contract}`);
-const playerProfile=fs.readFileSync('v2/jugadores/index.html','utf8');
-if(/Promedio última evaluación|id="cardOverall"/.test(playerProfile))errors.push('Perfil Tanner: no debe mostrar promedio global');
-// Rendimiento deportivo (v2/deportivo) se retiró el 12/11/2026: la evaluación
-// vive en la ficha del jugador (abajo) y los partidos en Partidos.
-const playersApp=fs.readFileSync('v2/jugadores/app.js','utf8');
-for(const contract of ['openInlineEvaluation','saveInlineEvaluation','v2_upsert_player_evaluation','scaleMax','isTcEvaluation'])if(!playersApp.includes(contract))errors.push(`Evaluación en ficha: falta ${contract}`);
-if(!playersApp.includes("methodology_version==='TC_1.0'"))errors.push('Perfil Tanner: la ficha vuelve a mezclar evaluaciones de prueba');
-if(/openSports.+href=/.test(playersApp))errors.push('Evaluación en ficha: no debe sacar al profesor del módulo de jugadores');
+// La evaluación vive en la pantalla única del Tanner (v2/tanner, 23/12/2026).
+const fichaEval=fs.readFileSync('v2/tanner/evaluacion.js','utf8'),fichaDep=fs.readFileSync('v2/tanner/deportivo.js','utf8'),playersApp=fichaEval+fichaDep;
+if(/Promedio última evaluación|cardOverall/.test(playersApp))errors.push('Perfil Tanner: no debe mostrar promedio global');
+for(const contract of ['openInlineEvaluation','saveInlineEvaluation','v2_upsert_player_evaluation','profileEvalProgressBar','profileEvalRadarPolygon','PROFILE_SCALE_LABELS','openEvaluationCoach','openDimensionGuidance','Guardar y siguiente','Espíritu</text>'])if(!fichaEval.includes(contract))errors.push(`Evaluación en ficha: falta ${contract}`);
+if(!fichaDep.includes("methodology_version === 'TC_1.0'"))errors.push('Perfil Tanner: la ficha vuelve a mezclar evaluaciones de prueba');
 if(playersApp.includes('Evaluación histórica · escala 1–10'))errors.push('Perfil Tanner: no debe presentar evaluaciones legacy');
-if(!playerProfile.includes('radarPoint5')||!playerProfile.includes('Espíritu</text>'))errors.push('Perfil Tanner: el mapa visual debe representar las cinco dimensiones');
-if(playerProfile.includes('<details class="radar-secondary">'))errors.push('Perfil Tanner: el pentagrama debe estar siempre visible');
-for(const contract of ['sportsRadarPrevious','profileEvalProgressBar','profileEvalRadarPolygon','PROFILE_SCALE_LABELS','sameStage','openEvaluationCoach','openDimensionGuidance','Guardar y siguiente'])if(!playersApp.includes(contract)&&!playerProfile.includes(contract))errors.push(`Perfil Tanner UX: falta ${contract}`);
-if(!playersApp.includes("'/v2/evaluation-guidance.js'"))errors.push('Perfil Tanner UX: Jugadores no usa el catálogo configurable de coaching');
-for(const [file,source] of [['Jugadores',playersApp],['Mi Academia',fs.readFileSync('v2/mi-academia/app.js','utf8')]]){
+if(!fichaDep.includes('dep-radar')||!fichaDep.includes('TANNER_DIMENSIONS'))errors.push('Perfil Tanner: el mapa visual debe representar las cinco dimensiones');
+if(!fichaEval.includes("'/v2/evaluation-guidance.js'"))errors.push('Perfil Tanner UX: la ficha no usa el catálogo configurable de coaching');
+// Una sola ficha: que no vuelva a nacer la segunda ni una liga hacia ella.
+for(const f of ['ficha.js','photos.js','documents.js'])if(fs.existsSync(`v2/jugadores/${f}`))errors.push(`Una sola ficha: v2/jugadores/${f} ya no va, eso vive en v2/tanner`);
+for(const f of clientFiles.filter(f=>f.endsWith('.js')&&f!=='v2/jugadores/app.js'))if(/jugadores\/\?player=/.test(fs.readFileSync(f,'utf8')))errors.push(`Una sola ficha: ${f} manda a /jugadores/?player= en vez de /tanner/?id=`);
+for(const [file,source] of [['la ficha',playersApp+fs.readFileSync('v2/evaluation-guidance.js','utf8')],['Mi Academia',fs.readFileSync('v2/mi-academia/app.js','utf8')]]){
   for(const label of ['En formación','Tomando ritmo','En nivel','Sobresale','Alto nivel','Sin evidencia'])if(!source.includes(label))errors.push(`Escala oficial: falta “${label}” en ${file}`);
 }
 const profileFixture=fs.readFileSync('v2/qa/perfil-tanner/index.html','utf8');

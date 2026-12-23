@@ -1,0 +1,101 @@
+// Pestaña Deportivo: asistencia, partidos, la última evaluación (Perfil Tanner)
+// y su historia en el club. Es donde entran los profes, que no ven dinero.
+//
+// Todo llega después del primer pintado: si algo falla, su bloque lo dice y lo
+// demás se ve igual.
+import { TANNER_DIMENSIONS } from '/v2/evaluation-guidance.js';
+import { montaEvaluacion, radarPoint } from '/v2/tanner/evaluacion.js';
+
+const num = v => { if (v == null || v === '') return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
+const NIVEL = ['', 'En formación', 'Tomando ritmo', 'En nivel', 'Sobresale', 'Alto nivel'];
+const LLAVES = TANNER_DIMENSIONS.map(d => d.key);
+
+// Los datos de la metodología van en el primer renglón de las notas.
+export function metaDe(e) {
+  const m = String(e?.notes || '').split('\n')[0].match(/^\[TC_1\.0\]\s+(\{.*\})$/);
+  if (!m) return null; try { return JSON.parse(m[1]); } catch { return null; }
+}
+// Sólo cuentan las evaluaciones en escala 1 a 5: las viejas eran de 10.
+export function esPerfilTanner(e) {
+  if (metaDe(e)?.methodology_version === 'TC_1.0') return true;
+  const v = LLAVES.map(k => num(e?.scores?.[k])).filter(x => x != null);
+  return v.length > 0 && v.every(x => x >= 1 && x <= 5);
+}
+
+export function montaDeportivo(api) {
+  const { rpc, ctx, org, playerId, esc, fila, grupo, fmtDate, datos, puedeEvaluar, asistencia, avisar, amable, irA } = api;
+  const $ = id => document.getElementById(id);
+  let d = null, vuelta = 0;
+  const evaluacion = montaEvaluacion({ rpc, ctx, esc, amable, jugador: () => datos().perfil?.player,
+    // Al siguiente de su categoría, con la hoja ya abierta.
+    alGuardar: async sigue => {
+      if (sigue) { irA(`/tanner/?id=${encodeURIComponent(sigue.id)}&evaluar=sigue#deportivo`); return; }
+      const caja = $('inlineEvaluation'); caja.classList.add('hidden'); caja.innerHTML = '';
+      avisar('Evaluación guardada.'); await carga();
+    } });
+
+  async function carga() {
+    const v = ++vuelta, iso = x => x.toISOString().slice(0, 10), callado = p => p.catch(() => null);
+    const [sports, asis, gk, acs] = await Promise.all([
+      callado(rpc('v2_player_sports', { organization_id: org, player_id: playerId })),
+      asistencia() ? callado(rpc('v2_attendance_player', { organization_id: org, player_id: playerId, from_date: iso(new Date(Date.now() - 30 * 86400000)), to_date: iso(new Date()) })) : null,
+      callado(rpc('v2_goalkeepers', { organization_id: org })), callado(rpc('v2_academies', { organization_id: org }))
+    ]);
+    if (v !== vuelta) return;
+    d = { sports, asis, gk: (gk || []).find(x => x.id === playerId), academia: (acs || []).find(a => a.academy_type === 'goalkeeper' && a.status === 'active') };
+    pinta();
+  }
+
+  function radar(s, antes) {
+    const pts = x => LLAVES.map((k, i) => radarPoint(x?.[k], i * 72, 5).map(n => n.toFixed(1)).join(',')).join(' ');
+    return `<svg class="dep-radar" viewBox="0 0 300 280" role="img" aria-label="Las cinco dimensiones"><polygon class="red" points="150,30 250,103 212,220 88,220 50,103"/><polygon class="red" points="150,80 202,118 182,180 118,180 98,118"/>${antes ? `<polygon class="antes" points="${pts(antes)}"/>` : ''}<polygon class="ahora" points="${pts(s)}"/>${[[150, 20, 'middle'], [256, 100, 'start'], [218, 244, 'middle'], [82, 244, 'middle'], [44, 100, 'end']].map(([x, y, a], i) => `<text x="${x}" y="${y}" text-anchor="${a}">${esc(TANNER_DIMENSIONS[i].name)}</text>`).join('')}</svg>`;
+  }
+  function perfilTanner() {
+    const boton = puedeEvaluar() ? `<button type="button" class="tan-btn" data-kind="pay" data-evaluar>Evaluar</button>` : '';
+    const cabeza = t => `<section class="tan-grupo dep-perfil"><div class="tan-grupo-cab"><h2 class="tan-grupo-tit">Perfil Tanner</h2>${boton}</div>${t}</section>`;
+    if (!d.sports) return cabeza('<div class="tan-lista"><p class="dep-vacio">No pudimos cargar su evaluación. Vuelve a abrir la pantalla.</p></div>');
+    const evs = (d.sports.evaluations || []).filter(esPerfilTanner), e = evs[0];
+    if (!e) return cabeza('<div class="tan-lista"><p class="dep-vacio">Todavía no se le ha evaluado.</p></div>');
+    const s = e.scores || {}, meta = metaDe(e), previa = evs[1], mp = metaDe(previa);
+    // Sólo se compara contra la anterior si es de la misma etapa.
+    const antes = previa && (!meta?.category || !mp?.category || meta.category === mp.category) ? previa.scores : null;
+    const barras = TANNER_DIMENSIONS.map(({ key, name, claim }) => {
+      const n = num(s[key]), a = num(antes?.[key]), flecha = n == null || a == null ? '' : n > a ? ' ↑' : n < a ? ' ↓' : '';
+      return `<div class="dep-dim" data-dim="${key}"><span><b>${esc(name)}</b><small>${esc(claim)}</small></span><em>${n == null ? 'Sin evidencia' : `${n} · ${NIVEL[Math.round(n)] || ''}${flecha}`}</em><i><u style="width:${n == null ? 0 : Math.min(5, Math.max(0, n)) * 20}%"></u></i></div>`;
+    }).join('');
+    const gk = Object.entries({ Manos: s.goalkeeper?.manos, Colocación: s.goalkeeper?.colocacion, Aéreo: s.goalkeeper?.aereo, Pies: s.goalkeeper?.pies, Mando: s.goalkeeper?.mando }).filter(([, v]) => num(v) != null);
+    const metas = [['Fortaleza', meta?.strength], ['Prioridad', meta?.priority], ['Superpoder', meta?.superpower], ['Objetivo deportivo', meta ? (e.sportsObjective !== meta.priority ? e.sportsObjective : '') : e.sportsObjective], ['Objetivo formativo', e.formativeObjective], ['Portero', gk.map(([k, v]) => `${k} ${num(v)}/10`).join(' · ')]].filter(([, v]) => v);
+    const publica = 'publishedAt' in e ? `<div class="dep-publica"><span data-ok="${e.publishedAt ? 1 : 0}">${e.publishedAt ? 'La familia ya la ve' : 'La familia aún no la ve'}</span>${d.sports.canPublish && e.id ? `<button type="button" class="tan-pill" data-publicar="${e.publishedAt ? 0 : 1}" data-id="${esc(e.id)}">${e.publishedAt ? 'Retirar del portal' : 'Publicar a la familia'}</button>` : ''}</div>` : '';
+    return cabeza(`<div class="tan-lista dep-caja"><p class="dep-fecha">Evaluado el ${esc(fmtDate(e.date || e.evaluatedOn || e.evaluated_on))}${meta?.category ? ` · ${esc(meta.category)}` : ''}</p><div class="dep-cols">${radar(s, antes)}<div class="dep-dims">${barras}</div></div>${metas.length ? `<dl class="dep-metas">${metas.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}${publica}</div>`);
+  }
+  function actividad() {
+    const filas = [], c = d.asis?.current, s = d.sports?.summary || {};
+    if (asistencia()) filas.push(c?.scheduled > 0 ? fila({ icono: 'calendar', tono: 'azul', titulo: 'Asistencia, 30 días', sub: `${c.attended || 0} de ${c.scheduled} entrenamientos`, valor: `${Math.round(c.pct)}%`, accion: false }) : fila({ icono: 'calendar', tono: 'gris', titulo: 'Asistencia, 30 días', valor: 'Sin registros', vacio: true, accion: false }));
+    if (d.sports) { const n = Number(s.played || 0); filas.push(fila({ icono: 'star', tono: n ? 'verde' : 'gris', titulo: 'Partidos', sub: n ? `${Number(s.minutes || 0)} minutos · ${Number(s.goals || 0)} goles · ${Number(s.assists || 0)} pases de gol` : '', valor: n ? String(n) : 'Ninguno', vacio: !n, accion: false })); }
+    if (d.gk) filas.push(fila({ icono: 'shield', tono: 'azul', titulo: d.gk.inAcademy ? 'Portero, con la academia' : 'Portero, sin academia', sub: d.gk.inAcademy ? [d.academia?.schedule?.days, d.academia?.schedule?.time].filter(Boolean).join(' ') : '', accion: false }));
+    return grupo('Actividad', filas);
+  }
+  function historia() {
+    const t = datos().historia?.timeline || [];
+    if (!t.length) return '';
+    return `<section class="tan-grupo"><h2 class="tan-grupo-tit">Su historia en el club</h2><ol class="tan-lista dep-linea">${t.slice(0, 12).map(e => `<li><strong>${esc(e.title)}</strong><small>${esc(fmtDate(e.date))}${e.detail ? ` · ${esc(e.detail)}` : ''}</small></li>`).join('')}</ol></section>`;
+  }
+  function pinta() {
+    const caja = $('tanDeportivo'); if (!caja) return;
+    caja.innerHTML = d ? `${perfilTanner()}${actividad()}${historia()}` : '<p class="dep-vacio">Cargando…</p>';
+  }
+
+  function evalua(aviso = '') {
+    // Dos veces no se abre: se perdería lo que ya marcó.
+    if (!puedeEvaluar() || !$('inlineEvaluation')?.classList.contains('hidden')) return;
+    evaluacion.abre(); if (aviso) evaluacion.avisa(aviso);
+  }
+  document.addEventListener('click', async e => {
+    if (e.target.closest?.('[data-evaluar]')) { api.muestra(); evalua(); return; }
+    const b = e.target.closest?.('[data-publicar]'); if (!b) return;
+    b.disabled = true;
+    try { await rpc('v2_publish_player_evaluation', { organization_id: org, evaluation_id: b.dataset.id, publish: b.dataset.publicar === '1' }); avisar(b.dataset.publicar === '1' ? 'La familia ya la puede ver.' : 'Se retiró del portal.'); await carga(); }
+    catch (err) { b.disabled = false; avisar(amable(err)); }
+  });
+  return { carga, pinta, evalua, html: () => '<section id="inlineEvaluation" class="inline-evaluation hidden" aria-labelledby="inlineEvaluationTitle"></section><div id="tanDeportivo"></div>' };
+}

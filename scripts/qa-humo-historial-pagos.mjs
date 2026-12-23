@@ -6,12 +6,9 @@
  * y un profe lo podía leer por la API).
  *
  * Esta prueba levanta las pantallas REALES con un Supabase falso y revisa:
- *   · Ficha del jugador (quien lleva dinero): sección Pagos con lo pagado, lo
- *     que debe, saldo a favor, los últimos 5 pagos (incluye tienda/otros) del
- *     más reciente al más viejo, método en español y enlace al historial;
- *   · Ficha del jugador (profe): la sección no sale y el RPC ni se llama;
- *   · Finanzas: el buscador encuentra sin acentos y enlaza a /tanner/?id=;
- *   · Finanzas con rol Taquilla: el buscador no sale.
+ *   · Dinero: el buscador encuentra sin acentos, dice el último pago y abre
+ *     la cuenta; la ventanilla no lo ve.
+ * Que el profe no vea dinero en el jugador lo revisa qa-humo-una-ficha.mjs.
  */
 import { chromium } from 'playwright-core';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
@@ -83,39 +80,6 @@ async function abre(rol, ruta) {
   return p;
 }
 
-/* ---------- Ficha: Presidencia ----------
-   Separación total (19/11/2026): "no juntes los cobros con la ficha del
-   jugador". El historial de pagos vive en la cuenta del Tanner, en Taquilla;
-   la ficha sólo tiene el puente en "Más". */
-{
-  const p = await abre('Presidencia', '/v2/jugadores/?player=p1');
-  await p.waitForSelector('#fichaTabs button', { timeout:8000, state:'attached' });
-  await p.waitForTimeout(400);
-  const secs = await p.$$eval('#fichaTabs [data-ficha-tab]', b => b.map(x => x.dataset.fichaTab));
-  revisa('[ficha] no hay sección de Pagos', !secs.includes('pagos'), JSON.stringify(secs));
-  revisa('[ficha] no se ve el historial ni la cuenta', await p.isHidden('#pagosSnapshot') && await p.isHidden('#fichaCuenta'));
-  const acc = await p.$$eval('#fichaAcciones .ficha-accion', a => a.map(x => x.textContent.trim()));
-  revisa('[ficha] sin botón Cobrar', !acc.includes('Cobrar'), JSON.stringify(acc));
-  revisa('[ficha] la ficha ya no pide el estado de cuenta', !(await p.evaluate(() => window.__llamadas.includes('v2_player_account_statement'))));
-  await p.click('[data-ficha-mas]');
-  const href = await p.getAttribute('#fichaMas a.ficha-mas-dinero', 'href').catch(() => null);
-  revisa('[ficha] "Más" lleva a su cuenta en Taquilla (el historial completo)', href === '/tanner/?id=p1', href);
-  await p.close();
-}
-
-/* ---------- Ficha: profe ---------- */
-{
-  const p = await abre('Formadores', '/v2/jugadores/?player=p1');
-  await p.waitForFunction(() => window.__llamadas.includes('v2_player_profile'), null, { timeout:8000 });
-  await p.waitForTimeout(400);
-  revisa('[profe] no ve la sección Pagos', await p.isHidden('#pagosSnapshot'));
-  revisa('[profe] ni se pide el estado de cuenta', !(await p.evaluate(() => window.__llamadas.includes('v2_player_account_statement'))));
-  if (await p.isVisible('#fichaBarra [data-ficha-tab="resumen"]')) await p.click('#fichaBarra [data-ficha-tab="resumen"]');
-  await p.click('[data-ficha-mas]');
-  revisa('[profe] en "Más" no hay puente al dinero', !(await p.$('#fichaMas .ficha-mas-dinero')));
-  await p.close();
-}
-
 /* ---------- Finanzas (desde el 18/12/2026, en Dinero) ---------- */
 {
   const p = await abre('Presidencia', '/v2/dinero/index.html');
@@ -143,4 +107,4 @@ let mal = 0;
 for (const r of revisiones) if (!r.ok) { mal++; console.error(` - ${r.nombre}${r.detalle ? ' :: ' + r.detalle : ''}`); }
 if (errores.length) { console.error('ERRORES DEL NAVEGADOR:'); errores.forEach(e => console.error('   ' + e)); }
 if (mal || errores.length) { console.error(`Historial de pagos humo FAILED · ${mal} de ${revisiones.length}, ${errores.length} errores`); process.exit(1); }
-console.log(`Historial de pagos humo OK · ${revisiones.length} revisiones: ficha con pagos, profe sin dinero y buscador en Finanzas`);
+console.log(`Historial de pagos humo OK · ${revisiones.length} revisiones: buscador de estado de cuenta en Dinero`);

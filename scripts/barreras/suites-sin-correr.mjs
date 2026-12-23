@@ -250,7 +250,11 @@ export default function comprobar() {
   // Hacer corte, en Chromium. La corre navegador-qa.
   // Sube a 97 por qa-humo-preventas.mjs (22/12/2026): lanzar preventa y el
   // portal de familias, en Chromium. La corre navegador-qa.
-  const MAX_EXCLUIDAS = 97;
+  // Baja a 94 (23/12/2026): una sola ficha del Tanner. Se retiran las cinco de la
+  // ficha vieja (ficha-tanner, ficha-foto, fechas-ingreso, posicion y terminar-
+  // patrocinio); lo que vigilaban lo revisan qa-humo-perfil-tanner.mjs y
+  // qa-humo-una-ficha.mjs, en Chromium. Las corre navegador-qa.
+  const MAX_EXCLUIDAS = 94;
   if (excluidas.length > MAX_EXCLUIDAS)
     errors.push(`Suites: hay ${excluidas.length} excluidas y el tope son ${MAX_EXCLUIDAS}. `
       + 'Excluir una suite es ocultarla: arregla lo que falla o sube el tope a proposito.');

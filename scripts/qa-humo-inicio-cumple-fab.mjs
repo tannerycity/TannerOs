@@ -130,7 +130,7 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   const chips = await p.$$eval('#cumpleStrip .tcs-chip', els => els.map(e => ({ tag:e.tagName, hoy:e.dataset.hoy, txt:e.textContent.replace(/\s+/g,' ').trim(), href:e.getAttribute('href') })));
   revisa('[Presidencia] hoy primero, la semana después', chips.length === 3 && chips[0].hoy === '1' && chips[1].hoy === '1' && chips[2].hoy === '0', JSON.stringify(chips));
   revisa('[Presidencia] el jugador dice cuántos cumple', /Sub-12 · cumple 11/.test(chips[0]?.txt || ''), chips[0]?.txt);
-  revisa('[Presidencia] el jugador enlaza a su ficha', chips[0]?.href === '/jugadores/?player=p1', chips[0]?.href);
+  revisa('[Presidencia] el jugador enlaza a su ficha', chips[0]?.href === '/tanner/?id=p1', chips[0]?.href);
   revisa('[Presidencia] el staff no enseña edad', /Operaciones/.test(chips[1]?.txt || '') && !/cumple/.test(chips[1]?.txt || ''), chips[1]?.txt);
   revisa('[Presidencia] el staff no es enlace', chips[1]?.tag === 'SPAN');
   revisa('[Presidencia] el de la semana dice el día', /Jueves 8/i.test(chips[2]?.txt || ''), chips[2]?.txt);

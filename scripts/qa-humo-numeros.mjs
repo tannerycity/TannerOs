@@ -278,17 +278,17 @@ const HUGO = {
     guardians:[{ name:'Ana Serrano', phone:'4771112233', isPrimary:true }], activeEnrollment:{ categoryId:'cb' } },
   v2_jersey_board:{ category:'T10', taken:[{ number:'14', name:'Oscar Ortega', playerId:'o1' },{ number:'1', name:'Iker Morales', playerId:'o2' }], suggested:['2','3','4','5','6','7'] },
   v2_save_player_profile:{ player:{ id:'h1', firstName:'Hugo', lastName:'Beltrán', status:'active', category:'T10', jerseyNumber:'3' }, guardians:[] },
+  v2_player_account_statement:{ player:{ id:'h1', first_name:'Hugo', last_name:'Beltrán', status:'active', category:'Baby Tanner', jersey_number:'14', guardians:[] }, summary:{ balance:0, credit_available:0, by_type:[] }, ledger:[], documents:[], orders:[], academies:[] },
   v2_categories:[], v2_withdrawal_requests:[], v2_benefit_requests:[], v2_player_benefits:[], v2_player_documents:[],
   v2_player_sports:{ summary:{ played:0 }, evaluations:[] }, v2_attendance_player:{ current:{ scheduled:0, attended:0 } },
   v2_player_story:{ siblings:[], timeline:[] }, v2_can_set_joined_at:false,
   v2_my_context:[{ user_id:'u1', display_name:'Mich', organization_id:'o1', organization_name:'Tannery City FC', role:'Presidencia', is_owner:true }]
 };
 async function subeHugo(extra = {}) {
-  const p = await abre('/v2/jugadores/?player=h1', Object.assign({}, HUGO, extra));
-  await p.waitForSelector('#fichaTabs button', { timeout:8000 });
-  await p.click('[data-ficha-tab="expediente"]');
-  await p.selectOption('#categoryId', 'c10');
-  await p.click('#saveProfile');
+  const p = await abre('/v2/tanner/?id=h1#perfil', Object.assign({}, HUGO, extra));
+  await p.click('[data-pf="cancha"]', { timeout:8000 });
+  await p.selectOption('#pfForm [name="category_id"]', 'c10');
+  await p.click('#pfForm .pres-primary[type=submit]');
   return p;
 }
 {
@@ -310,7 +310,7 @@ async function subeHugo(extra = {}) {
   await p.click('.dorsal-cerrar');
   await p.waitForTimeout(300);
   revisa('[subir] cerrar la hoja cancela: no se guarda a medias', (await llamadas(p, 'v2_save_player_profile')).length === 0);
-  revisa('[subir] y dice por qué no se guardó', /No se guardó: elige el nuevo número de Hugo en T10/.test(await p.innerText('#profileMessage').catch(()=> '')), await p.innerText('#profileMessage').catch(()=> ''));
+  revisa('[subir] y dice por qué no se guardó', /número libre/.test(await p.innerText('#pfError').catch(()=> '')), await p.innerText('#pfError').catch(()=> ''));
   await p.close();
 }
 {

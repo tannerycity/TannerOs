@@ -737,7 +737,7 @@ async function renderCumpleStrip(){
     const corto=String(p.firstName||p.name||'').trim().split(/\s+/)[0]||p.name;
     const cuerpo=`<span class="tcs-face" aria-hidden="true">${cara}</span><span class="tcs-txt"><strong title="${esc(p.name)}">${esc(corto)}</strong><em>${cuando?esc(cuando):'Hoy'}</em><small>${sub}</small></span>`;
     return p.kind==='player'&&can('jugadores')
-      ?`<a class="tcs-chip" data-hoy="${cuando?'0':'1'}" href="/jugadores/?player=${encodeURIComponent(p.id)}">${cuerpo}</a>`
+      ?`<a class="tcs-chip" data-hoy="${cuando?'0':'1'}" href="/tanner/?id=${encodeURIComponent(p.id)}">${cuerpo}</a>`
       :`<span class="tcs-chip" data-hoy="${cuando?'0':'1'}">${cuerpo}</span>`;
   };
   const yoHoy=deHoy.some(soyYo);

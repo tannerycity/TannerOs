@@ -80,7 +80,7 @@ const listo = p => p.waitForSelector('.corte-fin', { timeout:5000 }).then(() => 
 async function pestanas() {
   const p = await abre({ ancho:1280 });
   revisa('[pestañas] ya no salen las de Inicio (Resumen sacaba del jugador)', !(await p.$('#tosSeccion')));
-  revisa('[pestañas] son las del Tanner', (await p.$$eval('.tan-tabs button', b => b.map(x => x.firstChild.textContent).join('|'))) === 'Cuenta|Movimientos|Perfil');
+  revisa('[pestañas] son las del Tanner', (await p.$$eval('.tan-tabs button', b => b.map(x => x.firstChild.textContent).join('|'))) === 'Cuenta|Movimientos|Perfil|Deportivo');
   revisa('[menú] marca Jugadores, no Inicio', (await p.$$eval('#sidebarNav .active', a => a.map(x => x.dataset.module).join())) === 'jugadores');
   for (const k of ['movimientos','perfil','cuenta']) {
     await p.click(`[data-tan-tab="${k}"]`);
@@ -91,9 +91,9 @@ async function pestanas() {
   await p.focus('#tanTab-cuenta'); await p.keyboard.press('ArrowRight');
   revisa('[teclado] flecha derecha pasa a Movimientos', await panel(p) === 'tanPanel-movimientos' && await p.evaluate(() => document.activeElement.id) === 'tanTab-movimientos');
   await p.keyboard.press('End');
-  revisa('[teclado] Fin va a la última', await panel(p) === 'tanPanel-perfil');
+  revisa('[teclado] Fin va a la última', await panel(p) === 'tanPanel-deportivo');
   await p.reload(); await p.waitForSelector('.tan-balance');
-  revisa('[pestañas] al recargar regresa a la misma', await panel(p) === 'tanPanel-perfil');
+  revisa('[pestañas] al recargar regresa a la misma', await panel(p) === 'tanPanel-deportivo');
   await p.click('[data-tan-tab="movimientos"]');
   revisa('[movimientos] un cargo suelto dice su concepto', /Torneo · oct 2026/.test(await texto(p, '#tanMovs')) && !/Otro cargo/.test(await texto(p, '#tanMovs')));
   await p.close();
@@ -101,10 +101,9 @@ async function pestanas() {
   revisa('[pestañas] una liga con # desconocido abre Cuenta', await panel(x) === 'tanPanel-cuenta'); await x.close();
   const v = await abre({ ruta:'/v2/tanner/?id=p1#paquete' });
   revisa('[pestañas] una liga vieja a #paquete abre Perfil', await panel(v) === 'tanPanel-perfil');
-  const liga = await v.$eval('.tan-ficha', a => { const r = a.closest('.tan-head').getBoundingClientRect(); return [a.getAttribute('href'), document.elementFromPoint(r.left + 40, r.top + r.height / 2)?.closest('a') === a]; });
-  revisa('[ficha] tocar la foto o el nombre abre su ficha', liga[0] === '/jugadores/?player=p1' && liga[1], liga); await v.close();
+revisa('[cabecera] nada manda a otra ficha', !(await v.$('.tan-head a, a[href*="jugadores/?player"]'))); await v.close();
   const c = await abre({ ancho:1280, mods:['contabilidad','taquilla'] });
-  revisa('[menú] sin Jugadores marca Dinero o Taquilla, y el nombre no es liga a la ficha', /^(dinero|taquilla)$/.test(await c.$eval('#sidebarNav .active', a => a.dataset.module)) && !(await c.$('.tan-head a'))); await c.close();
+  revisa('[menú] sin Jugadores marca Dinero o Taquilla, sin pestaña Deportivo', /^(dinero|taquilla)$/.test(await c.$eval('#sidebarNav .active', a => a.dataset.module)) && !(await c.$('#tanTab-deportivo'))); await c.close();
   const q = await abre({ ancho:1280, ruta:'/v2/paquetes/index.html' }); await q.waitForSelector('#sidebarNav .active');
   revisa('[paquetes] tampoco trae las pestañas de Inicio', !(await q.$('#tosSeccion'))); await q.close();
 }
@@ -255,7 +254,7 @@ async function detalle() {
   revisa('[detalle] al cerrar, el foco regresa al movimiento', await p.evaluate(() => document.activeElement.dataset.mov) === 'p-1');
   await p.click('[data-mov="c-1"]');
   revisa('[detalle] un cargo no pregunta quién cobró', !(await p.$('#movQuien')) && await p.isVisible('#presSheet [data-pres="ajustar"]')); await p.close();
-  const q = await abre({ mods:['jugadores'], ledger:[pago] });
+  const q = await abre({ mods:['cobranza'], ledger:[pago] });
   await q.click('[data-tan-tab="movimientos"]'); await q.click('[data-mov="p-1"]');
   revisa('[detalle] sin permiso de caja no se pregunta quién cobró', !(await q.$('#movQuien')) && !(await llamadas(q, 'v2_movement_audit')).length); await q.close();
 }

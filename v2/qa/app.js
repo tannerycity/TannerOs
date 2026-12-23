@@ -34,7 +34,7 @@ const moduleCatalog={
   admin:{name:'Administración',short:'Administración',route:'/admin/'},
   qa:{name:'Centro de Calidad',short:'Calidad',route:'/qa/'}
 };
-const routes={home:'/',players:'/jugadores/',attendance:'/asistencia/',prospects:'/prospectos/',scouting:'/scouting/',orders:'/pedidos/',production:'/produccion/',finance:'/finanzas/',cashier:'/taquilla/',money:'/dinero/',accounting:'/contabilidad/',sponsors:'/patrocinadores/',programs:'/operacion/programas/',academies:'/operacion/academias/',equipment:'/utileria/',calendar:'/calendario/',admin:'/admin/',qa:'/qa/'};
+const routes={home:'/',players:'/jugadores/',attendance:'/asistencia/',prospects:'/prospectos/',scouting:'/scouting/',orders:'/pedidos/',production:'/produccion/',finance:'/finanzas/',cashier:'/taquilla/',money:'/dinero/',presales:'/preventas/',accounting:'/contabilidad/',sponsors:'/patrocinadores/',programs:'/operacion/programas/',academies:'/operacion/academias/',equipment:'/utileria/',calendar:'/calendario/',admin:'/admin/',qa:'/qa/'};
 let ctx=null,modules=[],rules=[],integrity=null,history=[],currentResults=[],lastRun=null,running=false,moduleStatusFilter='';
 
 function show(id){['loadingView','deniedView','view'].forEach(view=>$(view)?.classList.toggle('hidden',view!==id));}
@@ -127,7 +127,7 @@ const fullRouteMatrix=[
   ['attendance','Asistencia','/asistencia/','attendance'],['scholarships','Becas','/becas/','club'],['ideas','Ideas','/ideas/','admin'],['changes','Cambios','/cambios/','admin'],['visorias','Visorías','/visorias/','scouting'],['birthdays','Cumpleaños','/cumpleanos/','club'],['packages','Paquetes','/paquetes/','club'],['matches','Partidos','/partidos/','sport'],['calendar','Calendario','/calendario/','calendar'],
   ['academies','Academias','/operacion/academias/','academies'],['prospects-full','Captación','/prospectos/','prospects'],['scouting-full','Scouting','/scouting/','scouting'],
   ['orders-full','Pedidos','/pedidos/','commerce'],['order-capture','Levantar pedido','/captura/','commerce'],['equipment','Utilería','/utileria/','equipment'],['sponsors','Patrocinios','/patrocinadores/','sponsors'],
-  ['money','Dinero','/dinero/','finance'],['accounting','Contabilidad','/contabilidad/','finance'],['users','Usuarios','/usuarios/','users'],['admin-full','Administración','/admin/','admin'],
+  ['money','Dinero','/dinero/','finance'],['presales','Preventas','/preventas/','commerce'],['accounting','Contabilidad','/contabilidad/','finance'],['users','Usuarios','/usuarios/','users'],['admin-full','Administración','/admin/','admin'],
   ['qa','Centro de Calidad','/qa/','qa'],['modules','Puertas disponibles','/modulos/','admin'],
   ['production','Producción','/produccion/','commerce'],['programs-v2','Programas y eventos','/operacion/programas/','programs'],
   ['audit','Historial del club','/admin/auditoria/','admin'],['branding','Identidad del club','/admin/branding/','admin'],['club-settings','Datos del club','/admin/club/','admin'],['mi-plan','Mi plan','/admin/suscripcion/','admin'],

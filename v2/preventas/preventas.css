@@ -1,0 +1,124 @@
+/* Preventas (22/12/2026): se siente como la tienda de un club, no como un
+   sistema. Marcador oscuro con el número grande, tallas como columnas que se
+   tocan y la vista de cómo la ve la familia al lanzar. Sin puntitos "en vivo". */
+.pv-page{max-width:1180px;margin:0 auto;display:grid;gap:18px;padding-bottom:48px}
+.pv-eyebrow{margin:0 0 4px;font:800 12px/1 var(--tos-font-texto,Inter,system-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--tos-texto-suave)}
+.pv-oro{color:var(--tos-oro)}
+.pv-head{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between}
+.pv-head h1{margin:0;font:800 clamp(30px,5vw,44px)/1 var(--tos-font-titulo,"Barlow Condensed",sans-serif);text-transform:uppercase;letter-spacing:.02em;color:var(--tos-noche)}
+.pv-sub{margin:6px 0 0;color:var(--tos-texto-suave);font-size:14px;max-width:60ch}
+.pv-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:999px;border:1px solid var(--tos-linea-fuerte);background:var(--tos-tarjeta);color:var(--tos-noche);font:800 15px/1 var(--tos-font-texto,Inter,system-ui);text-decoration:none;cursor:pointer}
+.pv-btn-oro{background:var(--tos-oro);border-color:var(--tos-oro);color:var(--tos-noche)}
+.pv-btn-azul{background:var(--tos-noche);border-color:var(--tos-noche);color:var(--tos-crema)}
+.pv-btn:disabled{opacity:.55;cursor:default}
+.pv-btn:focus-visible,.pv-card:focus-visible,.pv-talla:focus-visible,.pv-tipo:focus-visible,.pv-catb:focus-visible,.pv-volver:focus-visible{outline:3px solid var(--tos-oro);outline-offset:2px}
+.pv-aviso{margin:0;padding:12px 16px;border-radius:14px;background:var(--tos-peligro-suave);color:var(--tos-noche);font-weight:700}
+.pv-vacio{display:grid;gap:6px;padding:28px;border-radius:22px;border:2px dashed var(--tos-linea-fuerte);color:var(--tos-texto-medio);text-align:center}
+.pv-vacio b{font:800 22px/1.1 var(--tos-font-titulo,"Barlow Condensed",sans-serif);text-transform:uppercase;color:var(--tos-noche)}
+.pv-h2{margin:6px 0 10px;font:800 13px/1 var(--tos-font-texto,Inter,system-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--tos-texto-suave)}
+.pv-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+
+/* Tarjeta de preventa */
+.pv-card{display:grid;gap:10px;text-align:left;padding:18px;border-radius:22px;border:1px solid rgba(255,255,255,.08);color:var(--tos-crema);cursor:pointer;
+  background:radial-gradient(120% 90% at 0% -10%,var(--tos-marca-primario) 0%,var(--tos-tinta) 55%,var(--tos-noche) 100%);transition:transform .15s var(--tos-ease-out,ease-out)}
+.pv-card:hover{transform:translateY(-2px)}
+.pv-card[data-estado="cerrada"]{background:var(--tos-tarjeta);color:var(--tos-noche);border-color:var(--tos-linea)}
+.pv-card-top{display:flex;gap:6px;flex-wrap:wrap}
+.pv-chip{display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.1);font:800 11px/1 var(--tos-font-texto,Inter,system-ui);letter-spacing:.08em;text-transform:uppercase}
+.pv-card[data-estado="cerrada"] .pv-chip{background:var(--tos-relleno)}
+.pv-chip-abierta{background:var(--tos-oro);color:var(--tos-noche)}
+.pv-chip-por_abrir{background:var(--tos-info-suave);color:var(--tos-noche)}
+.pv-card-t{font:800 24px/1.05 var(--tos-font-titulo,"Barlow Condensed",sans-serif);text-transform:uppercase}
+.pv-card-num{font-size:14px;opacity:.85}
+.pv-card-num b{font:800 40px/1 var(--tos-font-titulo,"Barlow Condensed",sans-serif);font-variant-numeric:tabular-nums;color:var(--tos-oro);margin-right:4px}
+.pv-card[data-estado="cerrada"] .pv-card-num b{color:var(--tos-noche)}
+.pv-card-pie{display:flex;justify-content:space-between;gap:8px;font-size:13px;opacity:.8}
+.pv-pista{display:block;height:8px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
+.pv-pista i{display:block;height:100%;border-radius:999px;background:var(--tos-oro);transition:width .6s var(--tos-ease-out,ease-out)}
+.pv-card[data-estado="cerrada"] .pv-pista,.pv-panel .pv-pista{background:var(--tos-relleno)}
+
+/* Detalle */
+.pv-detalle{display:grid;gap:18px}
+.pv-volver{justify-self:start;border:0;background:none;color:var(--tos-texto-medio);font:800 14px/1 var(--tos-font-texto,Inter,system-ui);cursor:pointer;padding:8px 0}
+.pv-marcador{display:grid;gap:22px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;padding:26px;border-radius:28px;color:var(--tos-crema);
+  background:radial-gradient(120% 90% at 0% -10%,var(--tos-marca-primario) 0%,var(--tos-tinta) 50%,var(--tos-noche) 100%)}
+.pv-marcador h1{margin:0 0 6px;font:800 clamp(28px,4vw,40px)/1 var(--tos-font-titulo,"Barlow Condensed",sans-serif);text-transform:uppercase;color:var(--tos-crema)}
+.pv-m-num{margin:0;display:flex;align-items:baseline;gap:10px}
+.pv-m-num b{font:800 clamp(64px,10vw,104px)/.9 var(--tos-font-titulo,"Barlow Condensed",sans-serif);font-variant-numeric:tabular-nums;color:var(--tos-oro)}
+.pv-m-num span{font:800 16px/1.1 var(--tos-font-texto,Inter,system-ui);text-transform:uppercase;letter-spacing:.08em;color:rgba(245,243,235,.8)}
+.pv-pista-g{height:12px;margin-top:14px}
+.pv-m-meta{margin:8px 0 0;font-size:14px;color:rgba(245,243,235,.85)}
+.pv-m-meta b{color:var(--tos-oro)}
+.pv-m-frase{margin:10px 0 0;font-size:13px;color:rgba(245,243,235,.65)}
+.pv-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pv-kpi{display:grid;gap:4px;padding:14px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
+.pv-kpi span{font:800 11px/1 var(--tos-font-texto,Inter,system-ui);letter-spacing:.12em;text-transform:uppercase;color:rgba(245,243,235,.65)}
+.pv-kpi b{font:800 26px/1 var(--tos-font-titulo,"Barlow Condensed",sans-serif);font-variant-numeric:tabular-nums}
+.pv-kpi small{font-size:12px;color:rgba(245,243,235,.6)}
+.pv-dos{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.pv-panel{display:grid;gap:12px;align-content:start;padding:20px;border-radius:22px;background:var(--tos-tarjeta);border:1px solid var(--tos-linea)}
+.pv-panel header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pv-panel h2{margin:0;font:800 20px/1 var(--tos-font-titulo,"Barlow Condensed",sans-serif);text-transform:uppercase;color:var(--tos-noche)}
+.pv-panel header span{font-size:12px;color:var(--tos-texto-suave)}
+.pv-tallas{display:flex;gap:8px;align-items:flex-end;height:180px}
+.pv-talla{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;border:0;background:none;cursor:pointer;padding:0;color:var(--tos-noche)}
+.pv-talla b{font:800 18px/1 var(--tos-font-titulo,"Barlow Condensed",sans-serif);font-variant-numeric:tabular-nums}
+.pv-col{display:block;width:100%;max-width:56px;border-radius:10px 10px 4px 4px;background:var(--tos-oro-claro);transition:background .2s}
+.pv-talla small{font:800 12px/1 var(--tos-font-texto,Inter,system-ui);color:var(--tos-texto-medio)}
+.pv-talla[aria-pressed="true"] .pv-col{background:var(--tos-oro)}
+.pv-tallas:has([aria-pressed="true"]) .pv-talla[aria-pressed="false"]{opacity:.45}
+.pv-nota{margin:0;font-size:13px;color:var(--tos-texto-medio)}
+.pv-ok{color:var(--tos-noche);background:var(--tos-ok-suave);padding:8px 12px;border-radius:12px;font-weight:700}
+.pv-cat{display:grid;grid-template-columns:88px 1fr 64px;gap:10px;align-items:center;font-size:14px;color:var(--tos-noche)}
+.pv-cat small{text-align:right;color:var(--tos-texto-medio);font-variant-numeric:tabular-nums}
+.pv-aviso-suave{margin:4px 0 0;padding:10px 12px;border-radius:12px;background:var(--tos-aviso-suave);color:var(--tos-noche);font-size:13px}
+.pv-piezas{display:flex;flex-wrap:wrap;gap:10px}
+.pv-piezas div{display:grid;justify-items:center;gap:4px;min-width:72px;padding:12px;border-radius:16px;background:var(--tos-relleno)}
+.pv-piezas b{font:800 30px/1 var(--tos-font-titulo,"Barlow Condensed",sans-serif);font-variant-numeric:tabular-nums;color:var(--tos-noche)}
+.pv-piezas span{font:800 12px/1 var(--tos-font-texto,Inter,system-ui);color:var(--tos-texto-medio)}
+.pv-piezas .pv-total{background:var(--tos-noche)}
+.pv-piezas .pv-total b{color:var(--tos-oro)}
+.pv-piezas .pv-total span{color:var(--tos-crema)}
+.pv-cierre .pv-btn{justify-self:start}
+.pv-acciones{display:flex;flex-wrap:wrap;gap:10px}
+
+/* Hoja para lanzar */
+.pv-hoja{width:min(960px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:24px;background:var(--tos-fondo-frio);color:var(--tos-noche)}
+.pv-hoja::backdrop{background:rgba(7,25,30,.55)}
+.pv-form{display:grid}
+.pv-form-head{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid var(--tos-linea)}
+.pv-form-head h2{margin:0;font:800 26px/1 var(--tos-font-titulo,"Barlow Condensed",sans-serif);text-transform:uppercase}
+.pv-x{width:40px;height:40px;border-radius:50%;border:1px solid var(--tos-linea);background:var(--tos-tarjeta);font-size:22px;cursor:pointer;color:var(--tos-noche)}
+.pv-form-cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;padding:20px 22px}
+.pv-form-campos{display:grid;gap:14px;align-content:start}
+.pv-form label{display:grid;gap:6px;font:800 13px/1.2 var(--tos-font-texto,Inter,system-ui);color:var(--tos-noche)}
+.pv-form label small,.pv-form legend small{font-weight:600;color:var(--tos-texto-suave)}
+.pv-form input,.pv-form select,.pv-form textarea{min-height:46px;padding:10px 12px;border-radius:12px;border:1px solid var(--tos-linea-fuerte);background:var(--tos-tarjeta);color:var(--tos-noche);font:500 15px/1.3 var(--tos-font-texto,Inter,system-ui)}
+.pv-fila{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.pv-form fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
+.pv-form legend{padding:0;margin-bottom:8px;font:800 13px/1.2 var(--tos-font-texto,Inter,system-ui)}
+.pv-tipos{display:grid !important;grid-template-columns:1fr 1fr}
+.pv-tipo{display:grid;gap:4px;text-align:left;padding:14px;border-radius:16px;border:2px solid var(--tos-linea);background:var(--tos-tarjeta);color:var(--tos-noche);cursor:pointer}
+.pv-tipo b{font:800 20px/1 var(--tos-font-titulo,"Barlow Condensed",sans-serif);text-transform:uppercase}
+.pv-tipo small{font-size:12px;color:var(--tos-texto-medio)}
+.pv-tipo[aria-pressed="true"]{border-color:var(--tos-oro);background:var(--tos-oro-claro)}
+.pv-tipo:disabled{opacity:.45;cursor:default}
+.pv-catb{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--tos-linea-fuerte);background:var(--tos-tarjeta);color:var(--tos-noche);font:700 14px/1 var(--tos-font-texto,Inter,system-ui);cursor:pointer}
+.pv-catb[aria-pressed="true"]{background:var(--tos-noche);border-color:var(--tos-noche);color:var(--tos-crema)}
+.pv-errores{margin:0;padding:12px 16px 12px 32px;border-radius:14px;background:var(--tos-peligro-suave);color:var(--tos-noche);font-size:14px;display:grid;gap:4px}
+.pv-form-vista{display:grid;gap:10px;align-content:start}
+.pv-vista{display:grid;gap:8px;padding:18px;border-radius:20px;color:var(--tos-crema);background:radial-gradient(120% 90% at 100% -10%,var(--tos-marca-primario) 0%,var(--tos-tinta) 55%,var(--tos-noche) 100%)}
+.pv-vista-sello{justify-self:start;padding:4px 10px;border-radius:999px;background:var(--tos-oro);color:var(--tos-noche);font:800 11px/1.2 var(--tos-font-texto,Inter,system-ui);letter-spacing:.08em;text-transform:uppercase}
+.pv-vista strong{font:800 26px/1.05 var(--tos-font-titulo,"Barlow Condensed",sans-serif);text-transform:uppercase}
+.pv-vista p{margin:0;font-size:13px;color:rgba(245,243,235,.75)}
+.pv-vista-pie{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px}
+.pv-vista-pie b{font:800 28px/1 var(--tos-font-titulo,"Barlow Condensed",sans-serif);color:var(--tos-oro)}
+.pv-vista-pie span{padding:10px 16px;border-radius:999px;background:var(--tos-oro);color:var(--tos-noche);font:800 14px/1 var(--tos-font-texto,Inter,system-ui)}
+.pv-form-pie{display:flex;justify-content:flex-end;gap:10px;padding:16px 22px;border-top:1px solid var(--tos-linea)}
+
+@media (max-width:760px){
+  .pv-marcador,.pv-form-cols{grid-template-columns:1fr}
+  .pv-form-vista{order:-1}
+  .pv-hoja{width:100vw;max-height:100dvh;border-radius:0;margin:0}
+}
+@media (prefers-reduced-motion:reduce){.pv-card,.pv-pista i{transition:none}}

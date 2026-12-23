@@ -124,3 +124,4 @@ qa-humo-visorias-rediseno.mjs
 qa-humo-fichaje-paquete.mjs
 qa-humo-cumple-staff.mjs
 qa-humo-cuenta-tanner.mjs
+qa-humo-preventas.mjs

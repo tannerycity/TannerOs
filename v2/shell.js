@@ -139,6 +139,10 @@ export const navItems=[
   // Tienda unificada (21/10/2026): Pedidos, Nuevo pedido y Catálogo son
   // pestañas de una sola Tienda.
   {code:'catalogo',label:'Catálogo',href:'/catalogo/',group:'ops',icon:'box',aliases:['tienda'],dentroDe:'tienda'},
+  // Preventas (22/12/2026, h151): el club lanza una gorra, un uniforme, la
+  // inscripción o un torneo; a las familias les sale en su portal y pagan ahí.
+  // La ve quien lleva el Catálogo (productos) o el dinero (cobros).
+  {code:'preventas',label:'Preventas',href:'/preventas/',group:'ops',icon:'spark',lee:['catalogo','tienda','contabilidad','finanzas'],dentroDe:'tienda'},
   {code:'utileria',label:'Utilería',href:'/utileria/',group:'ops',icon:'box'},
   {code:'estacionamiento',label:'Estacionamiento',href:'/estacionamiento/',group:'finance',icon:'car',dentroDe:'taquilla'},
   // Marketing (22/10/2026): Patrocinadores y el banco de Ideas, juntos.

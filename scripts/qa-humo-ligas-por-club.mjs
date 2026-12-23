@@ -80,6 +80,8 @@ await pg.waitForSelector('#regForm', { timeout: 5000 });
 revisa('[registro] pregunta por León Norte, no por Tannery', llaves('v2_public_context').every(k => k === 'leon-norte') && llaves('v2_public_context').length > 0, JSON.stringify(llamadas));
 const textoReg = await pg.evaluate(() => document.body.innerText);
 revisa('[registro] dice el nombre del club', /LEÓN NORTE/i.test(textoReg));
+revisa('[registro] la bienvenida lleva el nombre del club', /¡Bienvenidos a Club León Norte!/i.test(textoReg) && !/semana gratis|Guanajuato/i.test(textoReg));
+revisa('[registro] Tano es sólo de Tannery: otro club ve el dibujo', await pg.$$eval('.photo-example svg', e => e.length) === 1 && await pg.$$eval('.photo-field img', e => e.length) === 0);
 revisa('[registro] no dice Tannery en ningún lado', !/Tannery/i.test(textoReg), textoReg.match(/.{0,40}Tannery.{0,40}/i)?.[0]);
 revisa('[registro] el título de la pestaña es del club', /León Norte/.test(await pg.title()), await pg.title());
 const catsLeon = await pg.$$eval('#category option', os => os.map(o => o.textContent));
@@ -103,6 +105,8 @@ const ligasTc = await pg.$$eval('a[href^="/"]', as => as.map(a => a.getAttribute
 revisa('[QR viejo] las ligas de Tannery no cambian', ligasTc.every(h => !/club=/.test(h)), ligasTc.join(' '));
 
 const textoTc = await pg.evaluate(() => document.body.innerText);
+revisa('[QR viejo] da la bienvenida a Tannery City FC', /¡Bienvenidos\s+a Tannery City!/i.test(textoTc) && /Club de fútbol de la ciudad de León, Guanajuato/i.test(textoTc) && /semana gratis/i.test(textoTc) && !/TannerOS\./.test(textoTc));
+revisa('[foto] Tano enseña cómo tomar la foto y qué evitar', await pg.$$eval('.photo-example svg', e => e.length) === 0 && await pg.$$eval('.photo-example img, .photo-avoid img', e => e.length === 4 && e.every(i => i.complete && i.naturalWidth > 0)));
 const catsTc = await pg.$$eval('#category option', os => os.map(o => o.textContent));
 revisa('[QR viejo] Tannery conserva sus categorías', catsTc.includes('Mini Baby Tanner') && catsTc.includes('T12'), JSON.stringify(catsTc));
 revisa('[QR viejo] Tannery sigue diciendo Tanner', /\bTanner\b/.test(textoTc));

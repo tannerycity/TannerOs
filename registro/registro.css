@@ -1,0 +1,108 @@
+/* Portada y formulario del registro (23/12/2026).
+   Habla el mismo idioma que la credencial que reciben al terminar: azul noche,
+   crema y oro, con Barlow Condensed. Todo cuelga de body.reg para no tocar
+   pedidos, programas ni academias, que comparten public-form.css. */
+body.reg{--rg-noche:color-mix(in srgb,var(--tos-marca-primario) 58%,#000);--rg-crema:var(--tos-crema);--rg-oro:var(--tos-oro);--rg-raya:var(--tos-linea-marca);--rg-texto:var(--tos-tinta);--rg-suave:var(--tos-texto-medio);background:var(--rg-crema);color:var(--rg-texto)}
+.reg .brand{display:none}
+
+/* ---------- Portada ---------- */
+.rh{position:relative;overflow:hidden;min-height:420px;background:var(--rg-noche);color:#fff}
+.rh-caja{position:relative;max-width:1040px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 18px) 20px 0}
+.rh-marca{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:14px;border-bottom:1px solid rgba(200,174,98,.4)}
+.rh-marca img{display:block;width:auto;height:40px}
+.rh-marca b{font:700 22px/1.1 var(--tos-font-titulo)}
+.rh-marca span{font-size:13px;font-weight:600;color:#e5d9b0}
+.rh-ante{margin:20px 0 8px;font-size:15px;line-height:1.35;font-weight:600;color:#e5d9b0}
+.rh h1{margin:0;font-family:var(--tos-font-titulo);font-weight:800!important;font-size:clamp(52px,15vw,92px);line-height:.88;letter-spacing:-.01em!important;text-transform:uppercase;text-wrap:balance}
+.rh:not(.rh-tannery) h1{line-height:1}
+.rh-tannery h1 span{display:block;white-space:nowrap}
+.rh-tannery:not(.rh-campana) h1{font-size:min(16.6vw,96px)}
+.rh-tannery:not(.rh-campana) h1 span+span{font-size:.845em;color:var(--rg-oro)}
+.rh-lugar{margin:12px 0 0;font-size:15px;line-height:1.4;color:#dbe4e4}
+.rh-tano{position:relative;display:block;width:calc(100% + 24px);max-width:560px;height:auto;margin:14px auto 0;left:-12px}
+/* La valla de la cancha: tapa a Tano de la cintura para abajo. */
+.rh-valla{position:relative;display:grid;justify-items:center;gap:0;margin:-6px 0 0;padding:12px 16px 14px;background:var(--rg-oro);color:var(--rg-noche);text-align:center;font-family:var(--tos-font-titulo);text-transform:uppercase}
+.rh-valla span{font-size:19px;font-weight:700;line-height:1.1}
+.rh-valla b{white-space:nowrap;font-size:min(12.7vw,64px);font-weight:800!important;line-height:.92;letter-spacing:-.005em}
+.rh:not(.rh-tannery) .rh-caja{padding-bottom:36px}
+.rh:not(.rh-tannery){min-height:0}
+.rh:empty{min-height:120px}
+
+/* Al terminar: portada corta, para que el botón de WhatsApp quede a la vista. */
+.rh-listo{min-height:0}
+.rh-listo .rh-tano{width:62%;max-width:300px;margin:6px auto 0;left:0}
+.rh-listo.rh-tannery h1{font-size:min(12vw,72px)}
+.rh-listo .rh-ante{margin-top:14px}
+
+/* ---------- Formulario ---------- */
+.reg .page{padding:26px 20px 48px}
+.reg .card{padding:0;border:0!important;border-radius:0;background:none;box-shadow:none!important}
+.rg-entrada{margin:0;font-size:18px;line-height:1.5;color:var(--rg-texto);text-wrap:pretty}
+.reg .form-grid{gap:18px 16px;margin-top:26px}
+.reg .rg-seccion,.reg .photo-field>.field-title{margin:0;padding-top:14px;border-top:3px solid var(--rg-noche);font-family:var(--tos-font-titulo);font-size:32px;font-weight:800!important;line-height:1;letter-spacing:0!important;text-transform:uppercase;color:var(--rg-noche)}
+.reg .rg-seccion{margin-top:20px}
+.reg .form-grid>label,.reg .phone-label{font-size:14px;color:var(--rg-texto)}
+.reg input:not([type=checkbox]),.reg select,.reg textarea,.reg .phone-control{border-color:#b9b291!important;border-radius:8px!important;background-color:#fff}
+.reg input:not([type=checkbox]),.reg select{min-height:52px}
+.reg .country-trigger{border-radius:8px 0 0 8px;background:#fff}
+.reg .field-invalid{border-color:#a3443c!important}
+.reg .photo-field{gap:16px}
+.reg .photo-row{padding:0;border:0;border-radius:0;background:none;gap:20px;align-items:flex-start}
+.reg .photo-preview{border-radius:10px;border-color:#a99f78;background:#fff;color:#8a7a4d}
+.reg .photo-example .photo-preview{border:0;outline:3px solid #2f8a5b;outline-offset:-3px}
+.reg .photo-pair figcaption{font-size:14px;color:var(--rg-suave)}
+.reg .photo-example figcaption{color:#1d5c3c}
+.reg .photo-tip{font-size:15.5px;color:var(--rg-texto)}
+.reg .photo-avoid svg,.reg .photo-avoid img{border-radius:8px}
+.reg .photo-avoid li{font-size:13px}
+.reg .photo-actions small{font-size:13.5px;color:var(--rg-suave)}
+.reg .secondary{background:#fff!important;border:1.5px solid var(--rg-noche);border-radius:var(--tos-r-pastilla)!important;color:var(--rg-noche)}
+.reg .ghost{border-radius:var(--tos-r-pastilla)!important}
+.reg #removePhoto:disabled{display:none}
+.reg .privacy-box{margin-top:12px;padding:20px 0 0;border:0;border-top:1px solid var(--rg-raya);border-radius:0;background:none}
+.reg .privacy-title{font-size:15px;color:var(--rg-noche)}
+.reg .privacy-summary,.reg .consent-line{font-size:14px;color:var(--rg-texto)}
+.reg .check{border-color:var(--rg-raya);border-radius:8px}
+.reg .privacy-version{font-size:12px;color:var(--rg-suave);text-align:left}
+.reg #regSubmit,.reg .enviar-ficha{min-height:62px;border-radius:var(--tos-r-pastilla)!important;background:var(--rg-noche)!important;color:#fff;font-family:var(--tos-font-titulo);font-size:25px;font-weight:700!important;text-transform:uppercase}
+.reg .foot a{color:var(--rg-noche);text-underline-offset:3px}
+.reg .foot{margin-top:32px;font-size:13px;color:var(--rg-suave)}
+
+/* El día de la primera clase */
+.rg-dias{min-width:0;margin:4px 0 0;padding:0;border:0}
+.rg-dias legend{padding:0;margin-bottom:10px;font-size:14px;font-weight:600;color:var(--rg-texto)}
+.rg-dias #diasOpciones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.rg-dias label{position:relative;display:block;cursor:pointer}
+.rg-dias input{position:absolute;inset:0;width:100%;height:100%;min-height:0!important;margin:0;opacity:0;cursor:pointer}
+.rg-dias span{display:grid;gap:1px;min-height:84px;align-content:center;justify-items:center;padding:10px 4px;border:1.5px solid #b9b291;border-radius:8px;background:#fff;text-align:center;font-size:15px;font-weight:600;color:var(--rg-texto)}
+.rg-dias span b{font-family:var(--tos-font-titulo);font-size:22px;font-weight:800!important;line-height:1;text-transform:uppercase}
+.rg-dias small{font-size:13px;font-weight:400}
+.rg-dias .rg-dia-nose{grid-column:1/-1}.rg-dias .rg-dia-nose span{min-height:48px}
+.rg-dias input:checked+span{background:var(--rg-noche);border-color:var(--rg-noche);color:#fff}
+.rg-dias input:checked+span b{color:var(--rg-oro)}
+.rg-dias input:focus-visible+span{outline:3px solid var(--rg-oro);outline-offset:2px}
+.rg-dias.rg-falta span{border-color:#a3443c}
+.rg-dias p{margin:10px 0 0;font-size:14px;color:var(--rg-suave)}
+
+/* ---------- Pantalla final ---------- */
+.reg .success{padding:0}
+.reg .success-mark{display:none}
+.reg .success>h2{margin:0 0 8px;font-family:var(--tos-font-titulo);font-size:44px;font-weight:800!important;line-height:.95;letter-spacing:0!important;text-transform:uppercase;color:var(--rg-noche)}
+.reg .success>p{margin-top:0;font-size:17px;line-height:1.5}
+.reg .success>.wc-hint,.reg .wc-hint{max-width:none;font-size:14px;color:var(--rg-suave)}
+.reg .reg-indicaciones{background:none;border:0;border-top:3px solid var(--rg-noche);border-radius:0;padding:14px 0 0;margin-top:28px}
+.reg .reg-indicaciones h3{font-family:var(--tos-font-titulo);font-size:26px;font-weight:800!important;letter-spacing:0!important;line-height:1.05}
+
+@media(min-width:820px){
+  .rh-tannery .rh-caja{display:grid;grid-template-columns:1fr 1fr;column-gap:32px;padding-inline:32px}
+  .rh-marca{grid-column:1/-1}
+  .rh-texto{align-self:center;padding-block:28px 56px}
+  .rh-tannery:not(.rh-campana) h1{font-size:92px}
+  .rh-tannery .rh-ante{margin-top:0}
+  .rh-tano,.rh-listo .rh-tano{align-self:end;width:100%;max-width:520px;left:0;margin:24px 0 0;justify-self:end}
+  .rh-valla{display:flex;justify-content:center;align-items:baseline;gap:14px;margin-top:-10px}
+  .rh-valla span{font-size:30px}
+  .rh-valla b{font-size:54px}
+  .reg .page{padding-top:40px}
+}
+@media(max-width:640px){.reg .form-grid{grid-template-columns:minmax(0,1fr)}.reg .span-2{grid-column:auto}}

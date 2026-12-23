@@ -191,6 +191,7 @@ async function loadProspects(){
     rpc('v2_stale_prospects',{organization_id:ctx.organization_id}).catch(()=>[]),
     rpc('v2_prospect_messages',{organization_id:ctx.organization_id}).catch(()=>[]),
     rpc('v2_visoria_followup',{organization_id:ctx.organization_id}).then(r=>{seguimiento=r&&typeof r==='object'?r:{};}).catch(()=>{seguimiento={};}),
+    rpc('v2_prospect_fichas',{organization_id:ctx.organization_id}).then(r=>{fichas=new Map((Array.isArray(r)?r:[]).map(o=>[o.id,o]));}).catch(()=>{fichas=new Map();}),
     rpc('v2_prospect_signings',{organization_id:ctx.organization_id}).then(r=>{fichajesFecha=new Map((Array.isArray(r)?r:[]).map(o=>[o.id,o]));}).catch(()=>{fichajesFecha=new Map();})
   ]);
   prospects=Array.isArray(lista)?lista:[];
@@ -630,6 +631,7 @@ function renderProspectDetails(p){
   addDetail(box,'Pierna',footLabel[p.dominant_foot]||p.dominant_foot);addDetail(box,'Escuela',p.school_name);
   addDetail(box,'Tutor',p.guardian_name);addDetail(box,'WhatsApp',p.phone);addDetail(box,'Correo',p.email);
   addDetail(box,'Campaña',campaignName(p.source_campaign));
+  const fi=fichas.get(p.id);if(fi){if(fi.firstClassOn)addDetail(box,'Pidió su primera clase',fxDiaLargo(new Date(`${fi.firstClassOn}T12:00:00`)));addDetail(box,'Ficha por WhatsApp',fi.whatsappAt?'Tocó enviarla':'No la ha enviado');}
   addDetail(box,'Origen',p.source_channel||p.source);if(p.referral_name)addDetail(box,'Recomendó',p.referral_name);if(p.public_message)addDetail(box,'Mensaje',p.public_message);
   if(p.status==='not_continuing'&&p.loss_reason)addDetail(box,'Motivo',p.loss_reason);
   if(p.assigned_user_name)addDetail(box,'Responsable',p.assigned_user_name);
@@ -964,9 +966,17 @@ function fxOrigen(p){
 function fxAnio(p){return p.birth_date?String(p.birth_date).slice(0,4):'';}
 function fxSub(p,extra){const a=ageOf(p);return [p.category_interest||fxAnio(p),a!=null?`${a} años`:'',fxOrigen(p),extra].filter(Boolean).join(' · ');}
 function fxAva(p,cls=''){return `<span class="fx-ava ${cls}">${p.photo_url?`<img src="${fxEsc(p.photo_url)}" alt="">`:fxEsc(initials(p))}</span>`;}
+// h163 · El día que la familia pidió al registrarse, y si tocó "Enviar mi
+// ficha por WhatsApp". Pedir no es confirmar: sigue en la lista por atender.
+let fichas=new Map();
+// Es una fecha sin hora: a mediodía, para que ninguna zona la mueva de día.
+function fxPidio(p){const v=fichas.get(p.id)?.firstClassOn;if(!v)return null;const d=new Date(`${v}T12:00:00`);return d>=new Date(new Date().setHours(0,0,0,0))?d:null;}
+function fxSinFicha(p){return fichas.has(p.id)&&!fichas.get(p.id).whatsappAt&&p.status==='new';}
+function fxDiaLargo(v){return new Intl.DateTimeFormat('es-MX',{weekday:'long',day:'numeric',month:'long'}).format(v).replace(',','');}
 function fxEstado(p){
   if(fxConFecha(p))return [fxPrueba(p)?'ok':'neutro',`${p.status==='trial_scheduled'?'Prueba':'Agendado'} · ${fxFecha(p.next_action_at,true)}`];
   if(p.status==='trial_completed')return ['ok','Ya hizo la prueba'];
+  if(fxPidio(p))return ['aviso',`Pidió venir ${fxFecha(fxPidio(p),true)} · confírmale`];
   const d=fxDiasSin(p);
   if(d==null)return ['ok','Reactivado esta semana'];
   if(d<=2)return ['ok',d<=0?'Nuevo · hoy':d===1?'Nuevo · ayer':'Nuevo · hace 2 días'];
@@ -975,6 +985,7 @@ function fxEstado(p){
 }
 function fxMensaje(p){
   const tutor=nombrePropio(p.guardian_name),nino=nombrePropio(p.first_name)||'tu hijo';
+  if(fxPidio(p)&&!fxConFecha(p))return `Hola${tutor?` ${tutor}`:''}, ¿cómo estás? Te saludamos de ${nombreDelClub(ctx)}. Recibimos el registro de ${nino} y te confirmamos su primera clase el ${fxDiaLargo(fxPidio(p))}. ¿Nos vemos ahí?`;
   return `Hola${tutor?` ${tutor}`:''}, ¿cómo estás? Te saludamos de ${nombreDelClub(ctx)}. Recibimos el registro de ${nino} y nos encantaría que viniera a conocernos. ¿Te comparto los horarios y cómo funciona?`;
 }
 function fxFila(p){
@@ -982,7 +993,7 @@ function fxFila(p){
   const fichar=ctx.canPlayersWrite&&ctx.canProspectsWrite&&p.status==='trial_completed';
   const accion=fichar?`<button type="button" class="fx-fichar" data-fx-fichar="${p.id}">Fichar</button>`
     :wa?`<a class="fx-wa-btn" href="${fxEsc(`${wa}${wa.includes('?')?'&':'?'}text=${encodeURIComponent(fxMensaje(p))}`)}" target="_blank" rel="noopener noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.9-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg>Contactar por WhatsApp</a>`:'';
-  return `<div class="fx-fila con-accion" data-fx-id="${p.id}"><button type="button" class="fx-abre" data-fx-abre="${p.id}">${fxAva(p)}<span class="fx-txt"><b>${fxEsc(fxNombre(p))}</b><small>${fxEsc(fxSub(p))}</small><span class="fx-chip ${tono}">${fxEsc(txt)}</span></span></button>${accion}</div>`;
+  return `<div class="fx-fila con-accion" data-fx-id="${p.id}"><button type="button" class="fx-abre" data-fx-abre="${p.id}">${fxAva(p)}<span class="fx-txt"><b>${fxEsc(fxNombre(p))}</b><small>${fxEsc(fxSub(p,fxSinFicha(p)?'No mandó su ficha':''))}</small><span class="fx-chip ${tono}">${fxEsc(txt)}</span></span></button>${accion}</div>`;
 }
 function fxBusca(lista,q){q=q.trim().toLocaleLowerCase('es-MX');if(!q)return lista;return lista.filter(p=>[nameOf(p),p.guardian_name,p.phone,p.category_interest,fxAnio(p),p.referral_name].join(' ').toLocaleLowerCase('es-MX').includes(q));}
 function fxTarjeta(titulo,nota,filas){return filas.length?`<div class="fx-card"><div class="fx-card-cab"><b>${titulo}</b><span>${nota}</span></div>${filas.map(fxFila).join('')}</div>`:'';}
@@ -1003,7 +1014,7 @@ function fxTanners(){
 function fxPintaEspera(){
   const espera=prospects.filter(fxEspera);
   $('fxEsperaN').textContent=`${espera.length} ${espera.length===1?'niño':'niños'}`;
-  const atender=espera.filter(p=>!fxConFecha(p)).sort((a,b)=>(fxDiasSin(a)??3)-(fxDiasSin(b)??3)||new Date(b.created_at)-new Date(a.created_at));
+  const atender=espera.filter(p=>!fxConFecha(p)).sort((a,b)=>(fxPidio(a)?0:1)-(fxPidio(b)?0:1)||(fxDiasSin(a)??3)-(fxDiasSin(b)??3)||new Date(b.created_at)-new Date(a.created_at));
   const despues=espera.filter(fxConFecha).sort((a,b)=>new Date(a.next_action_at)-new Date(b.next_action_at));
   const html=(atender.length?`<div class="fx-card">${atender.map(fxFila).join('')}</div>`:'')+fxTarjeta('Ya tienen fecha','',despues);
   $('fxLista').innerHTML=html||'<p class="fx-vacio">No hay nadie esperando.</p>';
@@ -1080,6 +1091,9 @@ function fxEmbudo(base){
   const pasos=[['Se registraron',reg,'all',''],['En lista de espera',espera,'espera',''],['Al histórico',hist,'historico',''],['Fichados',fich,'converted','oro']];
   $('fxEmbudo').innerHTML=`<div class="fx-embudo-cab"><div class="fx-anillo" role="img" aria-label="${pct}% de los registrados fichó"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${r}" class="fondo"/><circle cx="50" cy="50" r="${r}" class="valor" style="stroke-dasharray:${(c*pct/100).toFixed(1)} ${c.toFixed(1)}"/></svg><b>${pct}<small>%</small></b></div><div><span class="fx-eti">LA TEMPORADA</span><p>De cada 10 niños que se registran, <b>${Math.round(pct/10)}</b> terminan siendo Tanners.</p></div></div>`
     +`<div class="fx-pasos">${pasos.map(([t,n,v,cls])=>`<button type="button" class="fx-paso ${cls}" data-fx-etapa="${v}"><span class="fx-paso-bar"><i style="width:${Math.max(4,fxPct(n,reg))}%"></i></span><span class="fx-paso-txt"><b>${n}</b>${t}</span><small>${reg?fxPct(n,reg)+'%':''}</small></button>`).join('')}</div>`;
+  // Se mide desde que existe el botón: sólo cuentan los registros con ficha.
+  const conFicha=base.filter(p=>fichas.has(p.id)),mando=conFicha.filter(p=>fichas.get(p.id).whatsappAt).length,dia=conFicha.filter(p=>fichas.get(p.id).firstClassOn).length;
+  if(conFicha.length)$('fxEmbudo').insertAdjacentHTML('beforeend',`<p id="fxFichas" class="fx-fichas"><b>${mando} de ${conFicha.length}</b> tocaron “Enviar mi ficha por WhatsApp” (${fxPct(mando,conFicha.length)}%) y <b>${dia}</b> pidieron día para su primera clase.</p>`);
 }
 function fxMesesGraf(base){
   const hoy=new Date(),meses=[];

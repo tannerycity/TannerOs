@@ -79,6 +79,17 @@ revisa('7. si la familia eligió otra a mano, cambiar la fecha no se la mueve', 
 await pg.selectOption('#category', '');
 await pg.fill('#birthDate', hace(8));
 revisa('7. con la categoría vacía, la vuelve a sugerir', (await pg.inputValue('#category')) === 'T10');
+revisa('9. cómo nos conociste llega sin elegir', (await pg.inputValue('#source')) === '');
+await pg.waitForSelector('#primeraClase:not(.hidden)', { timeout: 3000 }).catch(() => {});
+revisa('9. siempre lunes, martes y miércoles, sin horario publicado', /^lunes.*martes.*miércoles.*Todavía no sé$/s.test(await pg.textContent('#diasOpciones')) && (await pg.$$('#diasOpciones label')).length === 4, await pg.textContent('#diasOpciones'));
+await pg.selectOption('#purpose', 'Visoría / captación');
+await pg.waitForTimeout(50);
+revisa('9. en visoría no se pregunta el día', !(await pg.isVisible('#primeraClase')));
+await pg.selectOption('#purpose', { index: 1 });
+// Una foto negra y chica avisa, pero no detiene el registro (se manda abajo).
+await pg.setInputFiles('#photoUpload', { name: 'n.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAX+XDSwAAAABJRU5ErkJggg==', 'base64') });
+await pg.waitForSelector('#photoAviso:not(.hidden)', { timeout: 3000 }).catch(() => {});
+revisa('10. la foto oscura avisa y deja seguir', /oscura/.test(await pg.textContent('#photoAviso')) && /puedes seguir/.test(await pg.textContent('#photoAviso')) && await pg.isEnabled('#regSubmit'));
 await pg.fill('#lastName', 'Pérez Luna');
 await pg.fill('#guardian', 'Laura Luna');
 await pg.fill('#phone', '4771234567');
@@ -87,10 +98,27 @@ await pg.fill('#school', 'Colegio Miraflores');
 await pg.selectOption('#source', 'Recomendación');
 await pg.fill('#referralName', 'Familia Ruiz');
 await pg.click('#regSubmit');
+await pg.waitForSelector('#formMessage:not(.hidden)', { timeout: 3000 }).catch(() => {});
+revisa('9. sin día elegido, lo pide y no se manda', /Día de tu primera clase/.test(await pg.textContent('#formMessage')) && !(await pg.evaluate(() => window.__llamadas.some(l => l.name === 'v2_public_register_enhanced'))));
+await pg.click('#diasOpciones label:first-child');
+await pg.click('#regSubmit');
 await pg.waitForSelector('#otroHijo', { timeout: 15000 }).catch(() => {});
 revisa('1. el primer registro se manda', (await pg.evaluate(() => (window.__llamadas || []).filter(l => l.name === 'v2_public_register_enhanced').length)) === 1);
 revisa('1. la pantalla de éxito trae "Registrar a otro hijo"', await pg.isVisible('#otroHijo'));
 revisa('1. el botón mide lo que un dedo', await pg.$eval('#otroHijo', b => b.getBoundingClientRect().height >= 44).catch(() => false));
+
+/* ---------- 8. La ficha por WhatsApp ---------- */
+const ficha = new URL(await pg.getAttribute('#enviarFicha', 'href').catch(() => null) || 'https://x/');
+const txt = ficha.searchParams.get('text') || '';
+revisa('8. la ficha va al WhatsApp del club', ficha.host === 'wa.me' && ficha.pathname === '/524790000000', ficha.href);
+revisa('8. con los datos ya escritos y sin huecos', ['TC-0001', 'Mateo Pérez Luna', 'T10', 'Colegio Miraflores', 'Laura Luna', '4771234567'].every(x => txt.includes(x)) && !/undefined|null/.test(txt), txt);
+revisa('8. y pide la semana muestra', /agendar nuestra semana muestra/.test(txt), txt);
+
+revisa('8. trae el día de su primera clase', /Primera clase:?\*? ?lunes \d+ de/i.test(txt), txt);
+await pg.evaluate(() => document.getElementById('enviarFicha').addEventListener('click', e => e.preventDefault()));
+await pg.click('#enviarFicha');
+const llamo = await pg.evaluate(() => window.__llamadas.filter(l => /ficha/.test(l.name)));
+revisa('8. guarda el día pedido y mide el toque a WhatsApp', llamo.length === 2 && llamo[0].params.first_class_on === (await pg.evaluate(async () => (await import('/registro/primera-clase.js')).diasPrimeraClase()[0])) && llamo[1].name === 'v2_public_ficha_whatsapp' && llamo[1].params.prospect_id === 'p1', llamo);
 
 /* ---------- 2-4. El segundo formulario ---------- */
 await pg.click('#otroHijo');
@@ -117,6 +145,7 @@ revisa('4. los permisos de privacidad e imagen se vuelven a aceptar', v.datos ==
 /* ---------- 5. Segundo hijo ---------- */
 await llenaNino('Sofía', hace(11));
 revisa('7. el segundo hijo trae su propia categoría por edad (11 años: T12)', (await pg.inputValue('#category')) === 'T12');
+await pg.click('#diasOpciones .rg-dia-nose');
 await pg.click('#regSubmit');
 await pg.waitForSelector('#otroHijo', { timeout: 15000 }).catch(() => {});
 const regs = await pg.evaluate(() => (window.__llamadas || []).filter(l => l.name === 'v2_public_register_enhanced').map(l => l.params));

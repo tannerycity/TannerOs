@@ -101,6 +101,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
 const texto = async (p, sel) => ((await p.textContent(sel)) || '').replace(/\s+/g, ' ');
 const sheet = '#presSheet:not(.hidden)';
 const paso = p => p.$eval('.flujo-pasos [aria-current="step"]', e => `${e.firstElementChild.textContent} ${e.lastChild.textContent}`.trim()).catch(() => '');
+const pregunta = p => p.$eval('#presBody .fam-pregunta', e => e.textContent.replace(/\s+/g, ' ').trim()).catch(() => '');
 const desborda = p => p.evaluate(() => { const s = document.querySelector('#presSheet'); return (s && !s.classList.contains('hidden') && s.scrollWidth > s.clientWidth + 1) || document.documentElement.scrollWidth > innerWidth + 1; });
 const partes = p => p.$$eval('#presBody [data-fam-parte]', e => Object.fromEntries(e.map(x => [x.dataset.famParte, x.value])));
 const escribe = async (p, sel, v) => { await p.fill(sel, ''); await p.type(sel, String(v)); };
@@ -115,27 +116,36 @@ const escribe = async (p, sel, v) => { await p.fill(sel, ''); await p.type(sel, 
   await p.click('.fam-sugiere [data-familia]');
   await p.waitForSelector(`${sheet} [data-fam-quien]`, { timeout:5000 });
   revisa('[paso 1] empieza en "Quiénes" con los dos hermanos marcados', await paso(p) === '1 Quiénes' && (await p.$$eval('#presBody [data-fam-quien][aria-checked="true"]', e => e.length)) === 2);
+  revisa('[paso 1] número grande y la pregunta "¿Quiénes pagan juntos?"', /^1\s*Paso 1 de 4\s*¿Quiénes pagan juntos\?/.test(await pregunta(p)), await pregunta(p));
+  { const c = await p.$$eval('#presBody [data-fam-quien]', e => e.map(x => x.querySelector('.fam-cara').textContent + x.querySelector('.fam-palomita').textContent)); revisa('[paso 1] cada niño con su inicial y su palomita', JSON.stringify(c) === '["AI✓","EI✓"]', JSON.stringify(c)); }
+  revisa('[paso 1] dice cuánto pagan hoy por separado', /Hoy pagan \$1,200\.00 al mes por separado/.test(await texto(p, '#presBody')));
   revisa('[paso 1] cada opción mide 64 px o más', (await p.$$eval('#presBody .flujo-opcion', e => e.map(x => x.getBoundingClientRect().height))).every(h => h >= 64));
-  revisa('[paso 1] dice cuánto paga hoy cada uno', /paga \$800\.00/.test(await texto(p, '#presBody')) && /paga \$400\.00/.test(await texto(p, '#presBody')));
+  revisa('[paso 1] dice cuánto paga hoy cada uno', JSON.stringify(await p.$$eval('#presBody .fam-nino-precio b', e => e.map(x => x.textContent))) === '["$800.00","$400.00"]');
+  await foto(p, 'familia-paso1');
   // Quitar a Emilio deja uno solo: no se puede seguir.
   await p.click('#presBody [data-fam-quien="emi"]');
   revisa('[paso 1] con un solo Tanner el botón no deja seguir', await p.$eval('#presBody .flujo-sigue', b => b.disabled && /al menos dos/.test(b.textContent)));
   await p.click('#presBody [data-fam-quien="emi"]');
   await p.click('#presBody .flujo-sigue');
-  revisa('[paso 2] "Precio": por separado pagan $1,200', await paso(p) === '2 Precio' && /Por separado pagan \$1,200\.00/.test(await texto(p, '#presBody')));
+  revisa('[paso 2] "¿Cuánto pagan al mes entre todos?" y por separado $1,200', await paso(p) === '2 Precio' && /¿Cuánto pagan al mes entre todos\?/.test(await pregunta(p)) && /Por separado pagan \$1,200\.00/.test(await texto(p, '#presBody')));
+  revisa('[paso 2] cada paquete dice si ahorran o pagan más', JSON.stringify(await p.$$eval('#presBody [data-fam-paq] .fam-chip', e => e.map(x => x.textContent))) === '["Igual que por separado","$300.00 más que por separado","$700.00 más que por separado"]', JSON.stringify(await p.$$eval('#presBody [data-fam-paq] .fam-chip', e => e.map(x => x.textContent))));
   revisa('[paso 2] los 3 paquetes del tarifario y "Precio especial"', (await p.$$eval('#presBody [data-fam-paq]', e => e.map(x => x.dataset.famPaq))).join(',') === 'pk-bb,pk-tb,pk-t4,especial');
   await p.click('#presBody [data-fam-paq="especial"]');
   await p.waitForSelector('#famTotal', { timeout:3000 });
+  await foto(p, 'familia-paso2');
   await p.click('#presBody .flujo-sigue');
   revisa('[paso 2] sin total no avanza y lo dice', await paso(p) === '2 Precio' && /cuánto paga la familia/.test(await texto(p, '#presBody .pres-error')));
   await escribe(p, '#famTotal', 1100);
   await p.click('#presBody .flujo-sigue');
   revisa('[paso 3] "Reparto" arranca con el mayor completo: Adan $800, Emilio $300', await paso(p) === '3 Reparto' && JSON.stringify(await partes(p)) === '{"adan":"800","emi":"300"}', JSON.stringify(await partes(p)));
-  revisa('[paso 3] la suma cuadra', /✓ Suman \$1,100\.00/.test(await texto(p, '#famSuma')));
+  revisa('[paso 3] la suma cuadra y se pone en verde', /✓ Suman \$1,100\.00/.test(await texto(p, '#famSuma')) && await p.$eval('#famSuma', e => e.hasAttribute('data-ok')));
+  revisa('[paso 3] la barra: Adan 72.73 %, Emilio 27.27 %', JSON.stringify(await p.$$eval('#presBody [data-fam-seg]', e => e.map(x => x.style.width))) === '["72.73%","27.27%"]', JSON.stringify(await p.$$eval('#presBody [data-fam-seg]', e => e.map(x => x.style.width))));
+  revisa('[paso 3] con dos hermanos el atajo dice "Mitad y mitad"', /Mitad y mitad/.test(await texto(p, '.fam-atajos')));
   await p.click('#presBody [data-fam-rep="igual"]');
   revisa('[paso 3] "Partes iguales": $550 y $550', JSON.stringify(await partes(p)) === '{"adan":"550","emi":"550"}');
   await escribe(p, '#presBody [data-fam-parte="emi"]', '549.99');
-  revisa('[paso 3] al escribir, la suma avisa que falta un centavo', /Faltan \$0\.01/.test(await texto(p, '#famSuma')), await texto(p, '#famSuma'));
+  revisa('[paso 3] al escribir, la suma avisa que falta un centavo y deja de estar en verde', /Faltan \$0\.01/.test(await texto(p, '#famSuma')) && !(await p.$eval('#famSuma', e => e.hasAttribute('data-ok'))), await texto(p, '#famSuma'));
+  { const w = await p.$eval('[data-fam-seg="emi"]', e => e.style.width), f = await p.evaluate(() => document.activeElement?.dataset?.famParte); revisa('[paso 3] al escribir, la barra se mueve sin perder el cursor', w === '50%' && f === 'emi', w + ' ' + f); }
   await p.click('#presBody .flujo-sigue');
   revisa('[paso 3] no deja seguir si no suma el total', await paso(p) === '3 Reparto' && /Faltan \$0\.01/.test(await texto(p, '#presBody .pres-error')));
   await escribe(p, '#presBody [data-fam-parte="emi"]', '550');
@@ -143,8 +153,9 @@ const escribe = async (p, sel, v) => { await p.fill(sel, ''); await p.type(sel, 
   await foto(p, 'familia-reparto');
   await p.click('#presBody .flujo-sigue');
   const r = await texto(p, '#presBody');
-  revisa('[paso 4] "Confirmar": $1,100 al mes, antes → ahora de cada uno', await paso(p) === '4 Confirmar' && /\$1,100\.00 al mes/.test(r) && /\$800\.00 → \$550\.00/.test(r) && /\$400\.00 → \$550\.00/.test(r), r);
-  revisa('[paso 4] dice cuánto se ahorran y desde cuándo rige', /Se ahorran \$100\.00/.test(r) && /próxima mensualidad/.test(r) && /un solo recargo/.test(r));
+  revisa('[paso 4] "¿Todo bien?": $1,100 al mes y el antes tachado de cada uno', await paso(p) === '4 Confirmar' && /¿Todo bien\?/.test(await pregunta(p)) && /La familia paga\s*\$1,100\.00\s*al mes/.test(r)
+    && JSON.stringify(await p.$$eval('#presBody .fam-antes-ahora', e => e.map(x => x.querySelector('s').textContent + '>' + x.querySelector('b').textContent))) === '["$800.00>$550.00","$400.00>$550.00"]', r);
+  revisa('[paso 4] dice cuánto se ahorran, desde cuándo y qué cambia', /Se ahorran \$100\.00 al mes/.test(r) && /próxima mensualidad/.test(r) && /un solo folio/.test(r) && /un solo recargo/.test(r));
   revisa('[paso 4] el nombre viene sugerido', await p.inputValue('#famNombre') === 'Familia Ibarra Acevedo');
   revisa('[paso 4] nada se guardó todavía', !(await llamadas(p, 'v2_save_family_group')).length);
   await foto(p, 'familia-confirmar');
@@ -158,8 +169,13 @@ const escribe = async (p, sel, v) => { await p.fill(sel, ''); await p.type(sel, 
   const g = (await llamadas(p, 'v2_save_family_group'))[0]?.params;
   revisa('[guardar] manda a los dos con $550 cada uno, sin paquete', g && g.family_id === null && g.package_id === null && g.name === 'Familia Ibarra Acevedo'
     && JSON.stringify(g.members) === '[{"playerId":"adan","share":550},{"playerId":"emi","share":550}]', JSON.stringify(g));
-  await p.waitForSelector('#presToast.visible', { timeout:5000 });
-  revisa('[guardar] avisa y cierra la hoja', /Familia Ibarra Acevedo paga \$1,100\.00 al mes/.test(await texto(p, '#presToast')) && await p.isHidden('#presSheet'));
+  await p.waitForSelector(`${sheet} .fam-listo`, { timeout:5000 });
+  const l = await texto(p, '#presBody');
+  revisa('[listo] pantalla de "¡Listo!" con el nombre y $1,100 al mes', /¡Listo! Familia Ibarra Acevedo/.test(l) && /Pagan \$1,100\.00 al mes/.test(l), l);
+  revisa('[listo] la ficha se recargó detrás', (await llamadas(p, 'v2_family_group')).length >= 2);
+  await foto(p, 'familia-listo');
+  await p.click('#presBody [data-fam-listo]');
+  revisa('[listo] "Ver la familia" cierra la hoja', await p.isHidden('#presSheet'));
   revisa('[teléfono] nada se sale de la pantalla', !(await desborda(p)));
   await p.close();
 }
@@ -242,6 +258,8 @@ const escribe = async (p, sel, v) => { await p.fill(sel, ''); await p.type(sel, 
   await p.click('#presBody button[type="submit"]');
   await p.waitForFunction(() => window.__llamadas.some(l => l.n === 'v2_dissolve_family_group'), null, { timeout:5000 });
   revisa('[deshacer] "Sí, deshacer" manda v2_dissolve_family_group', (await llamadas(p, 'v2_dissolve_family_group'))[0]?.params?.family_id === 'fam1');
+  await p.waitForSelector(`${sheet} .fam-listo`, { timeout:5000 });
+  revisa('[deshacer] confirma "se deshizo la familia"', /se deshizo la familia/.test(await texto(p, '#presBody')));
   await p.close();
 }
 

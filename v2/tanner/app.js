@@ -202,7 +202,7 @@ function familiaBlock(){
   const filas=ordenMayorPrimero(f.members||[]).map(m=>{
     const yo=m.id===playerId,debe=Number(m.balance)>0.004;
     const quien=yo?`<strong>${esc(m.name)}</strong>`:`<a href="/tanner/?id=${encodeURIComponent(m.id)}">${esc(m.name)}</a>`;
-    return `<li${yo?' data-yo':''}><span class="fam-quien">${quien}<small>${esc([m.category,yo?'este Tanner':''].filter(Boolean).join(' · '))}</small></span><span class="fam-parte">${money.format(Number(m.share))}<small>al mes</small></span><b class="fam-debe"${debe?' data-debe':''}>${debe?`debe ${money.format(Number(m.balance))}`:'al corriente'}</b></li>`;
+    return `<li${yo?' data-yo':''}>${famCara(m)}<span class="fam-quien">${quien}<small>${esc([m.category,yo?'este Tanner':''].filter(Boolean).join(' · '))}</small></span><span class="fam-parte">${money.format(Number(m.share))}<small>al mes</small></span><b class="fam-debe"${debe?' data-debe':''}>${debe?`debe ${money.format(Number(m.balance))}`:'al corriente'}</b></li>`;
   }).join('');
   const cobrar=deuda>0&&puedeCobrar()?`<button type="button" class="tan-btn" data-kind="pay" data-cobrar="todo">${shellIcon('cashier')}<span>Cobrar a la familia ${money.format(deuda)}</span></button>`:'';
   const editar=familia.canEdit?`<button type="button" class="fam-btn" data-familia="abrir">Cambiar reparto</button>`:'';
@@ -856,8 +856,9 @@ function pintarHoja(){
   }));
   b.querySelectorAll('[data-fam-parte]').forEach(x=>x.addEventListener('input',()=>{
     hoja.partes={...(hoja.partes||{}),[x.dataset.famParte]:x.value};hoja.error='';
-    b.querySelector('.flujo .pres-error')?.remove();const q=$('famSuma');if(q)q.textContent=famSumaTexto();
+    b.querySelector('.flujo .pres-error')?.remove();famActualiza();
   }));
+  b.querySelector('[data-fam-listo]')?.addEventListener('click',()=>cerrarHoja());
   b.querySelector('[data-fam-deshacer]')?.addEventListener('click',()=>{guardaCampos();hoja.deshacer=true;hoja.error='';pintarHoja();});
   b.querySelector('[data-fam-no-deshacer]')?.addEventListener('click',()=>{hoja.deshacer=false;hoja.error='';pintarHoja();});
   b.querySelector('#famTotal')?.addEventListener('input',()=>{if(hoja)hoja.error='';b.querySelector('.flujo .pres-error')?.remove();});
@@ -940,7 +941,7 @@ function irAPaso(n){
   }
   hoja.paso=n;pintarHoja();
   const s=$('presSheet');if(s)s.scrollTop=0;
-  setTimeout(()=>($('presSheet')?.querySelector('.flujo-pregunta h3,.flujo-resumen'))?.focus?.(),30);
+  setTimeout(()=>($('presSheet')?.querySelector('.fam-pregunta,.flujo-pregunta h3,.flujo-resumen'))?.focus?.(),30);
 }
 function hojaCondonar(nombre,err){
   const lista=cargosAbiertos().filter(c=>seDebe(c.saldo));
@@ -1000,20 +1001,54 @@ function hojaMover(err){
   }
   return cab+pasosHtml()+`<div class="flujo">${cuerpo}</div>`;
 }
-/* El paquete familiar, paso a paso: 1 Quiénes → 2 Precio → 3 Reparto → 4 Confirmar.
-   Elegir un paquete del tarifario ya avanza; "Precio especial" deja escribirlo.
-   El reparto arranca con "el mayor completo" y se cambia a mano o con un toque. */
+/* El paquete familiar, paso a paso (rediseño 23/12/2026).
+   Presidencia: "es bien difícil para la gente usar sistemas... primero punto
+   1, punto 2, punto 3, punto 4. Así, bien fácil". Cada paso es UNA pregunta
+   con su número grande, tarjetas grandes para tocar y un botón abajo:
+     1 ¿Quiénes pagan juntos?   tarjetas con la cara (iniciales) de cada niño
+     2 ¿Cuánto pagan al mes?    el precio grande y cuánto se ahorran
+     3 ¿Cuánto paga cada uno?   una barra que se llena con la parte de cada uno
+     4 ¿Todo bien?              el antes y el después, y qué cambia
+   Al guardar, una pantalla de "¡Listo!" en vez de cerrar de golpe. */
 const famNormal=c=>Number(c.previousFee??c.fee??0);
 function famElegidos(){
   const ids=new Set(hoja?.ids||[]);
   return ordenMayorPrimero((familia?.candidates||[]).filter(c=>ids.has(c.id)&&!c.otherFamily).map(c=>({...c,normal:famNormal(c)})));
 }
 const famPaquete=()=>(familia?.packages||[]).find(p=>p.id===hoja?.paquete);
+// Cada niño con su color, siempre el mismo en los cuatro pasos y en la tarjeta.
+const FAM_TONOS=['oro','acento','ok','tinta'];
+const famTono=id=>FAM_TONOS[Math.max(0,ordenMayorPrimero(familia?.candidates||[]).findIndex(c=>c.id===id))%FAM_TONOS.length];
+// Nombre y apellido paterno: "Adan Alonso Ibarra Acevedo" → AI.
+const famIniciales=n=>{const a=String(n||'').trim().split(/\s+/).filter(Boolean);return ((a[0]?.[0]||'')+(a.length>=3?a[a.length-2][0]:a[1]?.[0]||'')).toUpperCase()||'T';};
+const famCara=c=>`<span class="fam-cara" data-tono="${famTono(c.id)}" aria-hidden="true">${esc(famIniciales(c.name))}</span>`;
+const famCorto=n=>{const a=String(n||'').trim().split(/\s+/);return a.length>2?`${a[0]} ${a[a.length-2]}`:a.join(' ');};
+function famPregunta(n,t,sub){
+  return `<div class="fam-pregunta" tabindex="-1"><span class="fam-num" aria-hidden="true">${n}</span><div><p class="fam-eyebrow">Paso ${n} de 4</p><h3>${esc(t)}</h3>${sub?`<p>${sub}</p>`:''}</div></div>`;
+}
+function famAhorroChip(separado,total){
+  const d=Math.round((separado-total)*100)/100;
+  if(!(total>0))return '';
+  return d>0?`<span class="fam-chip" data-tono="ok">Ahorran ${money.format(d)}</span>`:d<0?`<span class="fam-chip" data-tono="aviso">${money.format(-d)} más que por separado</span>`:'<span class="fam-chip">Igual que por separado</span>';
+}
+// La barra del reparto: cada niño un pedazo de su color; se llena hasta el total.
+function famBarra(sel,total){
+  const t=Number(total)||0;
+  const seg=sel.map(c=>{const v=Math.max(0,Number(hoja.partes?.[c.id])||0);return {c,v,pct:t>0?Math.min(100,v/t*100):0};});
+  return `<div class="fam-barra" role="img" aria-label="Reparto de la familia">${seg.map(x=>`<i data-tono="${famTono(x.c.id)}" data-fam-seg="${esc(x.c.id)}" style="width:${x.pct.toFixed(2)}%"></i>`).join('')}</div>`;
+}
 function famSumaTexto(){
   const ids=famElegidos().map(c=>c.id),t=Number(hoja.total);
   const s=sumaPartes(Object.fromEntries(ids.map(id=>[id,Number(hoja.partes?.[id])||0])));
   const e=validaReparto(ids,hoja.partes||{},t);
   return e?`Suman ${money.format(s)}. ${e}`:`✓ Suman ${money.format(s)}: justo el total.`;
+}
+// Al escribir una parte se actualizan la barra y el medidor sin repintar (no se pierde el cursor).
+function famActualiza(){
+  const b=$('presBody');if(!b||!hoja)return;
+  const t=Number(hoja.total)||0,ok=!validaReparto(famElegidos().map(c=>c.id),hoja.partes||{},t);
+  b.querySelectorAll('[data-fam-seg]').forEach(x=>{const v=Math.max(0,Number(hoja.partes?.[x.dataset.famSeg])||0);x.style.width=`${t>0?Math.min(100,v/t*100).toFixed(2):0}%`;});
+  const q=$('famSuma');if(q){q.textContent=famSumaTexto();q.toggleAttribute('data-ok',ok);}
 }
 function abrirFamilia(regreso){
   const f=familia?.family,cands=familia?.candidates||[];
@@ -1025,60 +1060,73 @@ function abrirFamilia(regreso){
 }
 function hojaFamilia(err){
   const f=familia?.family,cands=familia?.candidates||[];
-  const cab=`<header class="pres-head"><div><h2 id="presTitle">${hoja.deshacer?'Deshacer la familia':'Paquete familiar'}</h2><p>${esc(f?.name||'Un precio para los hermanos')}</p></div><button type="button" class="pres-close" data-pres-cerrar aria-label="Cerrar">×</button></header>`;
+  const cab=`<header class="pres-head"><div><h2 id="presTitle">${hoja.deshacer?'Deshacer la familia':'Paquete familiar'}</h2><p>${esc(f?.name||hoja.nombre||'Un precio para los hermanos')}</p></div><button type="button" class="pres-close" data-pres-cerrar aria-label="Cerrar">×</button></header>`;
   const error=hoja.error?`<div class="pres-error" role="alert">${esc(hoja.error)}</div>`:'';
+  if(hoja.hecho){
+    const h=hoja.hecho;
+    return `<div class="flujo fam-listo" tabindex="-1"><span class="fam-listo-check" aria-hidden="true">✓</span>
+      <h3>${h.deshecha?'Listo: se deshizo la familia':`¡Listo! ${esc(h.nombre)}`}</h3>
+      <p>${h.deshecha?'Cada niño regresa a lo que pagaba desde su próxima mensualidad.':`Pagan <b>${money.format(h.total)}</b> al mes desde su próxima mensualidad.`}</p>
+      ${h.deshecha?'':`<ol class="fam-pasos-listo"><li>Cada mes, a cada niño se le carga su parte.</li><li>Se les cobra junto, en un solo folio.</li><li>Si pagan tarde, un solo recargo para la familia.</li></ol>`}
+      <button type="button" class="pres-primary flujo-sigue" data-fam-listo>${h.deshecha?'Cerrar':'Ver la familia'}</button></div>`;
+  }
   if(hoja.deshacer){
-    return cab+`<div class="flujo"><div class="flujo-resumen" tabindex="-1"><span>Cada niño regresa a lo que pagaba</span><strong>${esc(f?.name||'')}</strong>
-      <ul>${ordenMayorPrimero(f?.members||[]).map(m=>`<li><span>${esc(m.name)}</span><b>${money.format(Number(m.previousFee??m.share))} al mes</b></li>`).join('')}</ul>
+    return cab+`<div class="flujo"><div class="flujo-resumen fam-resumen" tabindex="-1"><span>Cada niño regresa a lo que pagaba</span><strong>${esc(f?.name||'')}</strong>
+      <ul>${ordenMayorPrimero(f?.members||[]).map(m=>`<li><span class="fam-fila-nombre">${famCara(m)}${esc(m.name)}</span><b>${money.format(Number(m.previousFee??m.share))} al mes</b></li>`).join('')}</ul>
       <p class="flujo-queda">Rige desde su próxima mensualidad. Lo ya cobrado no cambia.</p></div>
       <form id="presForm" class="pres-form">${err}${pie(`<button type="submit" class="pres-primary pres-primary-peligro flujo-sigue"${hoja.enviando?' disabled':''}>${hoja.enviando?'Un momento…':'Sí, deshacer la familia'}</button>`)}<button type="button" class="flujo-atras" data-fam-no-deshacer>No, regresar</button></form></div>`;
   }
   if(cands.filter(c=>!c.otherFamily).length<2)return cab+'<p class="pres-nota">No encontramos hermanos de este Tanner en el club. Para juntarlos, registra al mismo papá, mamá o tutor en los dos perfiles.</p>';
   hoja.paso??=1;
-  const sel=famElegidos();
+  const sel=famElegidos(),separado=sel.reduce((t,c)=>t+c.normal,0);
   let cuerpo='';
   if(hoja.paso===1){
     const marcados=new Set(hoja.ids);
-    cuerpo=pregunta('¿Quiénes pagan juntos?','Los hermanos que comparten papá, mamá o tutor.')
-      +`<div class="flujo-opciones">${cands.map(c=>{
+    cuerpo=famPregunta(1,'¿Quiénes pagan juntos?','Toca a cada hermano. Salen los que tienen el mismo papá, mamá o tutor.')
+      +`<div class="flujo-opciones">${ordenMayorPrimero(cands).map(c=>{
         const yo=c.id===playerId,otra=!!c.otherFamily,on=marcados.has(c.id)&&!otra;
-        const sub=otra?`Ya está en ${c.otherFamily}`:[c.category,`paga ${money.format(famNormal(c))}`,yo?'este Tanner':''].filter(Boolean).join(' · ');
-        return `<button type="button" class="flujo-opcion flujo-check" role="checkbox" aria-checked="${on}" data-fam-quien="${esc(c.id)}"${otra?' aria-disabled="true"':''}><span class="flujo-caja" aria-hidden="true">${on?'✓':''}</span><strong>${esc(c.name)}</strong><small>${esc(sub)}</small></button>`;
+        const sub=otra?`Ya está en ${c.otherFamily}`:[c.category,yo?'este Tanner':''].filter(Boolean).join(' · ');
+        return `<button type="button" class="flujo-opcion fam-nino" role="checkbox" aria-checked="${on}" data-fam-quien="${esc(c.id)}"${otra?' aria-disabled="true"':''}>${famCara(c)}<span class="fam-nino-txt"><strong>${esc(famCorto(c.name))}</strong><small>${esc(sub)}</small></span><span class="fam-nino-precio"><b>${money.format(famNormal(c))}</b><small>al mes</small></span><span class="fam-palomita" aria-hidden="true">${on?'✓':''}</span></button>`;
       }).join('')}</div>`
+      +(sel.length>=2?`<p class="fam-total-hoy">Hoy pagan <b>${money.format(separado)}</b> al mes por separado.</p>`:'')
       +error+pie(`<button type="button" class="flujo-sigue"${sel.length>=2?'':' disabled'} data-ir="2">${sel.length>=2?`Siguiente · ${sel.length} Tanners`:'Elige al menos dos Tanners'}</button>`);
   }else if(hoja.paso===2){
-    const separado=sel.reduce((t,c)=>t+c.normal,0),esp=hoja.paquete==='especial';
-    cuerpo=pregunta('¿Cuánto paga la familia al mes?',`Por separado pagan <b>${money.format(separado)}</b>.`)
-      +`<div class="flujo-opciones">${(familia.packages||[]).map(p=>`<button type="button" class="flujo-opcion" data-fam-paq="${esc(p.id)}" aria-pressed="${hoja.paquete===p.id}"><strong>${esc(p.name)}</strong><small>${money.format(Number(p.fee))} al mes</small></button>`).join('')}
-        <button type="button" class="flujo-opcion" data-fam-paq="especial" aria-pressed="${esp}"><strong>Precio especial</strong><small>Un trato con esta familia</small></button></div>`
-      +(esp?`<label class="flujo-campo">Total de la familia al mes<input id="famTotal" type="number" inputmode="decimal" min="0.01" step="0.01" value="${esc(String(hoja.total??''))}" placeholder="Ej. 1100"></label>`:'')
+    const esp=hoja.paquete==='especial';
+    cuerpo=famPregunta(2,'¿Cuánto pagan al mes entre todos?',`Por separado pagan <b>${money.format(separado)}</b>. Elige un paquete o escribe un precio especial.`)
+      +`<div class="flujo-opciones">${(familia.packages||[]).map(p=>`<button type="button" class="flujo-opcion fam-precio" data-fam-paq="${esc(p.id)}" aria-pressed="${hoja.paquete===p.id}"><span class="fam-precio-txt"><strong>${esc(p.name)}</strong>${famAhorroChip(separado,Number(p.fee))}</span><b class="fam-precio-monto">${money.format(Number(p.fee))}</b></button>`).join('')}
+        <button type="button" class="flujo-opcion fam-precio" data-fam-paq="especial" aria-pressed="${esp}"><span class="fam-precio-txt"><strong>Precio especial</strong><small>Un trato con esta familia</small></span><b class="fam-precio-monto">✎</b></button></div>`
+      +(esp?`<label class="flujo-campo fam-total-campo">¿Cuánto pagan entre todos al mes?<span class="fam-peso fam-peso-grande">$<input id="famTotal" type="number" inputmode="decimal" min="0.01" step="0.01" value="${esc(String(hoja.total??''))}" placeholder="1100"></span></label>`:'')
       +error+pie(esp?'<button type="button" class="flujo-sigue" data-ir="3">Siguiente</button>':'',1);
   }else if(hoja.paso===3){
-    cuerpo=pregunta('¿Cuánto paga cada uno?',`Entre todos, <b>${money.format(Number(hoja.total))}</b> al mes. Ajústalo como lo acordaron.`)
-      +`<div class="cond-rapidos" role="group" aria-label="Repartir"><button type="button" data-fam-rep="mayor">El mayor completo</button><button type="button" data-fam-rep="igual">Partes iguales</button></div>
-        <div class="fam-reparto">${sel.map(c=>`<label class="fam-parte-campo"><span><strong>${esc(c.name)}</strong><small>Pagaba ${money.format(c.normal)}</small></span><span class="fam-peso">$<input data-fam-parte="${esc(c.id)}" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(String(hoja.partes?.[c.id]??''))}" aria-label="Cuánto paga ${esc(c.name)}"></span></label>`).join('')}</div>
-        <p class="fam-suma" id="famSuma" aria-live="polite">${esc(famSumaTexto())}</p>`
+    const total=Number(hoja.total),ok=!validaReparto(sel.map(c=>c.id),hoja.partes||{},total);
+    cuerpo=famPregunta(3,'¿Cuánto paga cada uno?',`Entre todos, <b>${money.format(total)}</b> al mes. Usa un atajo o escribe lo que acordaron.`)
+      +`<div class="fam-atajos" role="group" aria-label="Repartir"><button type="button" data-fam-rep="mayor"><strong>El mayor completo</strong><small>El descuento va al menor</small></button><button type="button" data-fam-rep="igual"><strong>${sel.length===2?'Mitad y mitad':'Partes iguales'}</strong><small>Todos pagan lo mismo</small></button></div>
+        ${famBarra(sel,total)}
+        <div class="fam-reparto">${sel.map(c=>`<label class="fam-parte-campo">${famCara(c)}<span class="fam-parte-txt"><strong>${esc(famCorto(c.name))}</strong><small>Pagaba ${money.format(c.normal)}</small></span><span class="fam-peso">$<input data-fam-parte="${esc(c.id)}" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(String(hoja.partes?.[c.id]??''))}" aria-label="Cuánto paga ${esc(c.name)}"></span></label>`).join('')}</div>
+        <p class="fam-suma" id="famSuma" aria-live="polite"${ok?' data-ok':''}>${esc(famSumaTexto())}</p>`
       +error+pie('<button type="button" class="flujo-sigue" data-ir="4">Siguiente</button>',2);
   }else{
     const total=Number(hoja.total),ah=ahorro(sel,total);
-    cuerpo=`<div class="flujo-resumen fam-resumen" tabindex="-1"><span>La familia paga</span><strong>${money.format(total)} <small>al mes</small></strong>
-        <ul>${sel.map(c=>`<li><span>${esc(c.name)}</span><b>${money.format(c.normal)} → ${money.format(Number(hoja.partes?.[c.id]||0))}</b></li>`).join('')}</ul>
-        ${ah>0?`<p class="flujo-queda">Se ahorran <b>${money.format(ah)}</b> al mes.</p>`:''}
-        <p class="fam-nota">Rige desde su próxima mensualidad; lo ya cobrado no cambia. Si pagan tarde, un solo recargo para la familia.</p></div>
-      <form id="presForm" class="pres-form" novalidate><label class="flujo-campo">Nombre de la familia<input id="famNombre" maxlength="80" value="${esc(hoja.nombre||'')}"></label>${err}
+    cuerpo=famPregunta(4,'¿Todo bien?','Revisa y guarda. Puedes cambiarlo cuando quieras.')
+      +`<div class="fam-ticket" tabindex="-1">
+        <label class="fam-ticket-nombre"><span>Nombre de la familia</span><input id="famNombre" maxlength="80" value="${esc(hoja.nombre||'')}"></label>
+        <div class="fam-ticket-total"><span>La familia paga</span><strong>${money.format(total)}</strong><small>al mes</small>${ah>0?`<span class="fam-chip" data-tono="ok">Se ahorran ${money.format(ah)} al mes</span>`:''}</div>
+        <ul class="fam-ticket-lista">${sel.map(c=>`<li>${famCara(c)}<span class="fam-fila-nombre">${esc(famCorto(c.name))}</span><span class="fam-antes-ahora"><s>${money.format(c.normal)}</s><b>${money.format(Number(hoja.partes?.[c.id]||0))}</b></span></li>`).join('')}</ul>
+        <ol class="fam-pasos-listo"><li>Empieza en su próxima mensualidad; lo ya cobrado no cambia.</li><li>Se les cobra junto, en un solo folio.</li><li>Si pagan tarde, un solo recargo para la familia.</li></ol>
+      </div>
+      <form id="presForm" class="pres-form" novalidate>${err}
         ${pie(`<button type="submit" class="pres-primary flujo-sigue"${hoja.enviando?' disabled':''}>${hoja.enviando?'Un momento…':'Sí, guardar la familia'}</button>`,3)}
         ${f?'<button type="button" class="fam-deshacer" data-fam-deshacer>Deshacer la familia</button>':''}</form>`;
   }
   return cab+pasosHtml()+`<div class="flujo">${cuerpo}</div>`;
 }
 async function enviarFamilia(){
-  const org=ctx.organization_id,f=familia?.family;let aviso='';
+  const org=ctx.organization_id,f=familia?.family;
   if(hoja.deshacer){
     hoja.enviando=true;pintarHoja();
-    try{
-      await rpc('v2_dissolve_family_group',{organization_id:org,family_id:f?.id});
-      aviso='Listo: se deshizo la familia. Cada niño regresa a lo que pagaba desde su próxima mensualidad.';
-    }catch(e){hoja.enviando=false;hoja.error=amable(e);pintarHoja();return;}
+    try{await rpc('v2_dissolve_family_group',{organization_id:org,family_id:f?.id});}
+    catch(e){hoja.enviando=false;hoja.error=amable(e);pintarHoja();return;}
+    hoja.hecho={deshecha:true};
   }else{
     const ids=famElegidos().map(c=>c.id),nombre=String(hoja.nombre||'').trim();
     const e=validaReparto(ids,hoja.partes||{},hoja.total)||(nombre.length<3?'Ponle nombre a la familia.':'');
@@ -1088,12 +1136,15 @@ async function enviarFamilia(){
       await rpc('v2_save_family_group',{organization_id:org,family_id:hoja.familyId||null,name:nombre,
         package_id:hoja.paquete&&hoja.paquete!=='especial'?hoja.paquete:null,
         members:ids.map(id=>({playerId:id,share:Math.round(Number(hoja.partes[id])*100)/100}))});
-      aviso=`Listo: ${nombre} paga ${money.format(Number(hoja.total))} al mes, desde su próxima mensualidad.`;
     }catch(e){hoja.enviando=false;hoja.error=amable(e);pintarHoja();return;}
+    hoja.hecho={nombre,total:Number(hoja.total)};
   }
-  cerrarHoja();
+  // La pantalla de "¡Listo!" se queda; la ficha se actualiza detrás.
+  hoja.enviando=false;pintarHoja();
+  setTimeout(()=>$('presBody')?.querySelector('.fam-listo')?.focus(),30);
+  const esta=hoja;
   await render();
-  avisar(aviso);
+  if(hoja===esta)pintarHoja();
 }
 function hojaMes(){
   const det=hoja.detalle;

@@ -18,6 +18,8 @@ const FIESTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.6 5
 const MOTIVOS = ['Nos metieron muchos goles', 'Ya lo dominan', 'No les salió la semana pasada', 'Viene un partido difícil'];
 const VUELTAS = [{ n: 'Vuelta 1', lema: 'Enamorar', lemaBaby: 'Descubrir' }, { n: 'Vuelta 2', lema: 'Competir', lemaBaby: 'Jugar con otros' }];
 
+// Vertientes del Perfil Tanner (v2/evaluation-guidance.js), en el orden en que se evalúan.
+const VERTIENTES = [['tecnica', 'Técnica'], ['inteligencia', 'Juego'], ['intensidad', 'Cuerpo'], ['mentalidad', 'Mentalidad'], ['valores', 'Espíritu']];
 const CAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
 const ymd = d => d.toISOString().slice(0, 10);
 const masDias = (s, n) => ymd(new Date(Date.parse(s + 'T12:00:00Z') + n * 864e5));
@@ -129,7 +131,9 @@ export async function montaTemporada(v, d) {
         ${data.canPlan && faltan ? `<button type="button" class="fm-play" data-tp-publicar><span>Publicar la base (${faltan} ${faltan === 1 ? 'semana' : 'semanas'})</span></button>` : ''}
       </section>
       ${control(c, s)}
-      ${tablero(s)}`;
+      ${tablero(s)}
+      <section class="tp-ind" id="tpIndicadores" aria-label="Indicadores de la temporada" aria-busy="true"></section>`;
+    indicadores(s.id);
     const h = v.querySelector('.tp-h.hoy'); if (h) h.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
 
@@ -207,6 +211,50 @@ export async function montaTemporada(v, d) {
     } catch (e) { aviso(errorDe(e), 'error'); }
   }
 
+  /* INDICADORES (h155, 23/12/2026) · Parte 4. Presidencia: "los datos que
+     vamos a sacar es que cambió... ¿por qué cambias?... Sports Intelligence".
+     Tres preguntas, sin ruido: ¿qué les funcionó?, ¿cuánto cambiamos la base
+     y sirvió?, ¿mejoraron de la evaluación inicial a la final? Promedios del
+     equipo; nunca un niño contra otro. */
+  async function indicadores(id) {
+    const caja = v.querySelector('#tpIndicadores'); if (!caja) return;
+    let ins;
+    try { ins = await rpc('v2_season_insights', { organization_id: org, season_id: id }); }
+    catch { caja.remove(); return; }
+    if (!ins || id !== seasonId || !caja.isConnected) return;
+    caja.removeAttribute('aria-busy');
+    const f = ins.funciono || {}, cb = ins.cambios || {}, ev = ins.evolucion || {};
+    const vacio = t => `<p class="tp-ind-vacio">${esc(t)}</p>`;
+    const barra = (p, nivel) => `<span class="tp-ind-barra ${nivel || ''}"><i style="width:${Math.max(0, Math.min(100, p))}%"></i></span>`;
+    const nivelDe = p => p >= 60 ? 'ok' : p < 40 ? 'ojo' : '';
+    // 1) ¿Qué les funcionó?
+    const retos = (f.retos || []).filter(r => r.n > 0);
+    const funciono = retos.length ? `<ul class="tp-ind-lista">${retos.map(r => { const p = pct(r.si, r.n);
+        return `<li><span>${esc(nombreDe(r.code, r.baby))}</span>${barra(p, nivelDe(p))}<b>${p}%</b><small>${r.n} ${r.n === 1 ? 'sesión' : 'sesiones'}</small></li>`; }).join('')}</ul>`
+      : vacio('Aparece cuando los profes cierren sus sesiones con "¿Les funcionó?".');
+    // 2) Cambios contra la base
+    const cc = cb.conCambio || {}, cs = cb.conBase || {};
+    const comp = cc.n && cs.n ? (() => { const a = pct(cc.si, cc.n), b = pct(cs.si, cs.n);
+        return `<p class="tp-ind-comp">Cuando cambiaron, funcionó <b>${a}%</b> · con la base <b>${b}%</b>${a > b ? ' → cambiar sí ayudó' : a < b ? ' → la base funcionó mejor' : ''}</p>`; })() : '';
+    const cambios = !cb.semanas ? vacio('Aparece cuando se publique la base de la temporada.')
+      : `<p class="tp-ind-num"><b>${cb.cambiadas || 0}</b> de ${cb.semanas} semanas · ${pct(cb.cambiadas, cb.semanas)}%</p>
+        ${(cb.motivos || []).length ? `<ul class="tp-ind-chips">${cb.motivos.map(m => `<li>${esc(m.motivo)} <b>${m.n}</b></li>`).join('')}</ul>` : '<p class="tp-ind-vacio">Nadie ha cambiado la base todavía.</p>'}
+        ${(cb.categorias || []).length ? `<p class="tp-ind-sub">${cb.categorias.map(x => `${esc(x.name)} ${x.n}`).join(' · ')}</p>` : ''}${comp}`;
+    // 3) Evolución inicial → final
+    const vs = ev.vertientes || [];
+    const evolucion = vs.length ? `<ul class="tp-ind-lista">${VERTIENTES.map(([k, nom]) => { const x = vs.find(y => y.key === k); if (!x) return '';
+        const d = Number(x.delta) || 0, txt = `${d > 0 ? '+' : ''}${String(d).replace('.', ',')}`;
+        return `<li><span>${nom}</span>${barra(50 + d * 12.5, d > 0.25 ? 'ok' : d < -0.25 ? 'ojo' : '')}<b>${txt}</b><small>${x.sube} ${x.sube === 1 ? 'subió' : 'subieron'}</small></li>`; }).join('')}</ul>
+        <p class="tp-ind-sub">Promedio del equipo, de la inicial a la final (escala 1 a 5). ${ev.final || 0} con las dos evaluaciones.</p>`
+      : vacio(ev.inicial ? `${ev.inicial} con evaluación inicial. La comparación aparece con la final.` : 'Aparece con la evaluación inicial y la final.');
+    caja.innerHTML = `<h2>Indicadores</h2>
+      <div class="tp-ind-grid">
+        <article class="tp-ind-card"><h3>¿Qué les funcionó?</h3>${funciono}</article>
+        <article class="tp-ind-card"><h3>Cambios a la base</h3>${cambios}</article>
+        <article class="tp-ind-card"><h3>¿Mejoraron?</h3>${evolucion}</article>
+      </div>`;
+  }
+
   function hojaAyuda() {
     const s = data.season, copas = (data.copas || []).map(x => `${x.name} · ${corto(x.startsOn)}`).join(', ');
     abreHoja('¿Cómo funciona la temporada?', `<ol class="tp-ayuda">
@@ -214,7 +262,8 @@ export async function montaTemporada(v, d) {
         <li><b>Vuelta 2 · Competir</b><span>12 semanas. Lo que más ayuda a ganar partidos (Baby: Jugar con otros).</span></li>
         <li><b>Copa y Festival Baby</b><span>Las 2 últimas semanas${copas ? `: ${esc(copas)}` : ''}. En Baby todos juegan y hay medalla para todos.</span></li>
         <li><b>La base</b><span>Dirección la publica para todo el semestre. Se puede cambiar una semana, pero siempre con su motivo.</span></li>
-        <li><b>Pausas</b><span>Si una semana no se entrena, lo que sigue se recorre una semana.</span></li></ol>
+        <li><b>Pausas</b><span>Si una semana no se entrena, lo que sigue se recorre una semana.</span></li>
+        <li><b>Indicadores</b><span>Qué Reto les funcionó (el "¿Les funcionó?" de cada sesión), cuánto se cambió la base y si sirvió, y cuánto mejoró el equipo de la evaluación inicial a la final.</span></li></ol>
       <p class="fm-paso-eti">LOS COLORES</p>
       <p class="tp-leyenda"><span><i class="tp-c publicada"></i>Publicada</span><span><i class="tp-c base"></i>Base sin publicar</span><span><i class="tp-c publicada cambio"></i>Cambió la base</span><span><i class="tp-c pausa"></i>Pausa</span><span><i class="tp-c cierre">${COPA}</i>Copa</span><span><i class="tp-c cierre">${FIESTA}</i>Festival Baby</span></p>
       <p class="fm-ayuda">${esc(s.name)}: ${esc(corto(s.startsOn))} – ${esc(corto(s.endsOn, { day: 'numeric', month: 'short', year: 'numeric' }))}.</p>`);

@@ -723,3 +723,26 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
 .tp-motivo label span{grid-column:1/-1;font-size:13px;color:var(--tos-texto-suave)}
 .tp-motivo input{min-height:46px;border-radius:12px;border:1px solid var(--tos-linea-fuerte);padding:0 12px;font:inherit}
 .tp-motivo label button{min-height:46px;border-radius:12px;border:0;background:var(--tos-noche);color:var(--tos-papel);font:inherit;font-weight:800;padding:0 16px;cursor:pointer}
+
+/* Indicadores de la temporada (h155): tres tarjetas, sin ruido. */
+.tp-ind{margin:0 0 18px}
+.tp-ind h2{margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--tos-texto-suave)}
+.tp-ind-grid{display:grid;gap:10px}
+@media (min-width:821px){.tp-ind-grid{grid-template-columns:repeat(3,1fr)}}
+.tp-ind-card{padding:14px;border-radius:18px;background:var(--tos-tarjeta);border:1px solid var(--tos-linea);display:grid;gap:8px;align-content:start}
+.tp-ind-card h3{margin:0;font-size:15px;font-weight:900;color:var(--tos-noche)}
+.tp-ind-lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tp-ind-lista li{display:grid;grid-template-columns:minmax(0,1fr) 72px 44px;grid-template-rows:auto auto;column-gap:8px;align-items:center}
+.tp-ind-lista span{font-size:14px;font-weight:700;color:var(--tos-noche);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-ind-lista b{text-align:right;font-size:14px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--tos-noche)}
+.tp-ind-lista small{grid-column:1/-1;font-size:11.5px;color:var(--tos-texto-suave)}
+.tp-ind-barra{display:block !important;height:8px;border-radius:99px;background:var(--tos-linea);overflow:hidden}
+.tp-ind-barra i{display:block;height:100%;border-radius:99px;background:var(--tos-oro)}
+.tp-ind-barra.ok i{background:var(--tos-ok)}
+.tp-ind-barra.ojo i{background:var(--tos-aviso)}
+.tp-ind-num{margin:0;font-size:14px;color:var(--tos-texto-medio)}
+.tp-ind-num b{font-size:28px;font-weight:900;color:var(--tos-noche);margin-right:4px}
+.tp-ind-chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.tp-ind-chips li{padding:5px 10px;border-radius:99px;background:var(--tos-oro-claro);font-size:12.5px;font-weight:700;color:var(--tos-noche)}
+.tp-ind-sub,.tp-ind-vacio{margin:0;font-size:12.5px;color:var(--tos-texto-suave)}
+.tp-ind-comp{margin:0;font-size:13px;color:var(--tos-texto-medio)}

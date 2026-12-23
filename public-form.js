@@ -121,7 +121,20 @@ function dibujoFoto(tipo){
   }[tipo];
   return `<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">${dentro}</svg>`;
 }
-function photoField(){return `<div class="photo-field span-2"><div class="field-title">Foto del jugador <b>*</b></div><div class="photo-row"><div class="photo-pair"><figure><div id="photoPreview" class="photo-preview"><span class="tos-icon tos-icon-user" aria-hidden="true"></span></div><figcaption>Tu foto</figcaption></figure><figure class="photo-example"><div class="photo-preview has-photo">${dibujoFoto('bien')}</div><figcaption>Ejemplo: así</figcaption></figure></div><div class="photo-actions"><p class="photo-tip"><b>Que salga como en su credencial de futbolista:</b> de frente, de los hombros para arriba, con buena luz y sin nadie más en la foto.</p><ul class="photo-avoid" aria-label="Evita estas fotos"><li>${dibujoFoto('lejos')}<span>Muy lejos</span></li><li>${dibujoFoto('tapada')}<span>Gorra o lentes</span></li><li>${dibujoFoto('oscura')}<span>Oscura</span></li></ul><input id="photoCamera" class="hidden" type="file" accept="image/*" capture="environment"><input id="photoUpload" class="hidden" type="file" accept="image/*"><div class="photo-buttons"><button id="takePhoto" class="secondary" type="button">Tomar foto</button><button id="uploadPhoto" class="secondary" type="button">Subir foto</button><button id="removePhoto" class="ghost" type="button" disabled>Quitar</button></div><small>Obligatoria. Nos permite reconocer a tu hijo/a el primer día. Se guarda solo en el club.</small></div></div></div>`;}
+// Tano el Tanner es de Tannery City: los demás clubes ven el dibujo. Son
+// recortes de su arte oficial, sin redibujarlo ni cambiarle colores.
+const TANO={bien:'/brand/tano/foto-ejemplo.webp',lejos:'/brand/tano/foto-lejos.webp',cortada:'/brand/tano/foto-cortada.webp',oscura:'/brand/tano/foto-oscura.webp'};
+function ejemploFoto(){
+  const tano=!publicContext?.slug||publicContext.slug==='tannery-city-fc';
+  const pinta=tipo=>tano?`<img src="${TANO[tipo]}" alt="" decoding="async">`:dibujoFoto(tipo);
+  const evita=[['lejos','Muy lejos'],tano?['cortada','Cortada']:['tapada','Gorra o lentes'],['oscura','Oscura']];
+  return {
+    bien:pinta('bien'),pie:tano?'Así, como Tano':'Ejemplo: así',
+    nota:tano?'Sin gorra ni lentes: la máscara sólo la usa Tano.':'',
+    evita:evita.map(([tipo,texto])=>`<li>${pinta(tipo)}<span>${texto}</span></li>`).join('')
+  };
+}
+function photoField(){const ej=ejemploFoto();return `<div class="photo-field span-2"><div class="field-title">Foto del jugador <b>*</b></div><div class="photo-row"><div class="photo-pair"><figure><div id="photoPreview" class="photo-preview"><span class="tos-icon tos-icon-user" aria-hidden="true"></span></div><figcaption>Tu foto</figcaption></figure><figure class="photo-example"><div class="photo-preview has-photo">${ej.bien}</div><figcaption>${ej.pie}</figcaption></figure></div><div class="photo-actions"><p class="photo-tip"><b>Que salga como en su credencial de futbolista:</b> de frente, de los hombros para arriba, con buena luz y sin nadie más en la foto. ${ej.nota}</p><ul class="photo-avoid" aria-label="Evita estas fotos">${ej.evita}</ul><input id="photoCamera" class="hidden" type="file" accept="image/*" capture="environment"><input id="photoUpload" class="hidden" type="file" accept="image/*"><div class="photo-buttons"><button id="takePhoto" class="secondary" type="button">Tomar foto</button><button id="uploadPhoto" class="secondary" type="button">Subir foto</button><button id="removePhoto" class="ghost" type="button" disabled>Quitar</button></div><small>Obligatoria. Nos permite reconocer a tu hijo/a el primer día. Se guarda solo en el club.</small></div></div></div>`;}
 function wirePhotoField(){const camera=$('photoCamera'),upload=$('photoUpload');$('takePhoto').addEventListener('click',()=>camera.click());$('uploadPhoto').addEventListener('click',()=>upload.click());camera.addEventListener('change',()=>selectPhoto(camera.files?.[0]));upload.addEventListener('change',()=>selectPhoto(upload.files?.[0]));$('removePhoto').addEventListener('click',()=>selectPhoto(null));}
 function selectPhoto(file){selectedPhotoFile=file||null;pendingPreparedPhoto=null;pendingUploadedPath=null;pendingUploadedThumb=null;const preview=$('photoPreview');if(photoPreviewUrl){URL.revokeObjectURL(photoPreviewUrl);photoPreviewUrl=null;}if(!file){preview.innerHTML='<span class="tos-icon tos-icon-user" aria-hidden="true"></span>';preview.classList.remove('has-photo');$('removePhoto').disabled=true;return;}if(!String(file.type||'').startsWith('image/')){msg('Selecciona una imagen válida.');selectedPhotoFile=null;return;}photoPreviewUrl=URL.createObjectURL(file);preview.innerHTML=`<img src="${photoPreviewUrl}" alt="Foto seleccionada">`;preview.classList.add('has-photo');$('removePhoto').disabled=false;msg('');}
 function loadImage(file){return new Promise((resolve,reject)=>{const u=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(u);resolve(img)};img.onerror=()=>{URL.revokeObjectURL(u);reject(new Error('No pudimos leer esa foto. Prueba con otra imagen.'))};img.src=u;});}
@@ -269,9 +282,9 @@ async function registrarOtroHijo(){
 }
 
 function registrationForm(campaign){
-  const eyebrow=campaign?`${campaign.eyebrow} ${CLUB().toUpperCase()}`:'AQUÍ EMPIEZA TODO';
+  const eyebrow=campaign?`${campaign.eyebrow} ${CLUB().toUpperCase()}`:'ESTÁS A UN PASO DE ENTRAR A UN CLUB DE FÚTBOL';
   const heading=campaign?.heading||`¡Bienvenido a ${escapePublic(clubOficial||CLUB())}!`;
-  const intro=campaign?.intro||'Estás a un paso de entrar al club donde amamos el fútbol. Llena estos datos, te escribimos por WhatsApp y nos vemos en la cancha.';
+  const intro=campaign?.intro||'Aquí amamos el fútbol. Llena estos datos, te escribimos por WhatsApp y nos vemos en la cancha.';
   const preset=campaign?.registrationType||'';
   const typeOptions=[
     ['player','Jugador'],

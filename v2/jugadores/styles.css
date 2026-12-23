@@ -53,7 +53,10 @@
 .jcard:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(11,20,24,.22)}
 .jcard.selected{outline:3px solid var(--tos-oro);outline-offset:-2px}
 .jcard::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,26,32,.12) 0%,rgba(3,26,32,.02) 38%,rgba(3,26,32,.86) 100%)}
-.jcard-cat{position:absolute;top:10px;left:10px;z-index:2;background:var(--tos-oro);color:var(--tos-noche);font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;padding:4px 8px;border-radius:7px;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jcard-pie{position:absolute;left:12px;right:12px;bottom:12px;z-index:2;display:grid;justify-items:start;gap:6px}
+.jcard-pie .jcard-name{position:static}
+/* La categoría va sobre el nombre (23/12/2026): arriba la tapaba el número. */
+.jcard-cat{background:var(--tos-oro);color:var(--tos-noche);font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;padding:4px 8px;border-radius:7px;max-width:100%;line-height:1.15;text-align:left}
 .jcard-num{position:absolute;top:6px;right:12px;z-index:2;color:#fff;font-size:34px;font-weight:900;line-height:1;text-shadow:0 2px 8px rgba(0,0,0,.45)}
 /* El punto de estado se quitó (13/10/2026): "no dejes los botones como si fuera un sistema". */
 /* La marca verde va en los POCOS que sí pueden salir en publicidad (hoy 5 de
@@ -452,7 +455,7 @@
    tarjetas, sólo un círculo rojo con la cámara tachada cuando NO se puede
    usar la foto (no autoriza o sin firmar); si se puede, no se pone nada. La
    leyenda completa queda en el título (al pasar el mouse) y para el lector. */
-.jcard:not(.jrow) .jcard-pub{top:42px!important;left:10px!important;width:26px;height:26px;padding:0!important;gap:0!important;border-radius:50%!important;border:0!important;border-left:0!important;font-size:0!important;justify-content:center;
+.jcard:not(.jrow) .jcard-pub{top:10px!important;left:10px!important;width:26px;height:26px;padding:0!important;gap:0!important;border-radius:50%!important;border:0!important;border-left:0!important;font-size:0!important;justify-content:center;
   background:#b23a21!important;color:#fff!important;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 2px rgba(255,255,255,.8)!important;max-width:none}
 .jcard:not(.jrow) .jcard-pub svg{width:14px;height:14px;flex:0 0 14px}
 .jcard:not(.jrow) .jcard-pub.img-autoriza{display:none!important}

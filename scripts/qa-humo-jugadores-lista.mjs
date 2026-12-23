@@ -159,6 +159,9 @@ const abierto = (p, id) => p.$eval(`.jrow[data-player-id="${id}"]`, b => b.paren
   await p.click('[data-vista-jug="tarjetas"]');
   revisa('3. "Tarjetas" vuelve a las tarjetas con foto', (await p.$$('#playerList .jrow')).length === 0 && (await p.$$('#playerList .jcard')).length === 3);
   await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForSelector('#playerList .jcard', { timeout: 8000 });
+  // La categoría más larga del club, completa y sin que el número la tape.
+  const tapadas = await p.$$eval('#playerList .jcard', cs => { cs[0].querySelector('.jcard-cat').textContent = 'Mini Baby Tanner'; return cs.filter(c => { const n = c.querySelector('.jcard-num').getBoundingClientRect(), k = c.querySelector('.jcard-cat'), r = k.getBoundingClientRect(), q = c.getBoundingClientRect(); return !(r.top >= n.bottom || r.left >= n.right || r.right <= n.left) || r.right > q.right || k.scrollWidth > k.clientWidth + 1; }).length; });
+  revisa('3. en la tarjeta se lee la categoría completa, sin que la tape el número', tapadas === 0, tapadas);
   revisa('3. y se recuerda al volver', (await p.$$('#playerList .jrow')).length === 0 && await p.isVisible('[data-vista-jug="tarjetas"][aria-pressed="true"]'));
   await p.click('[data-vista-jug="lista"]');
   revisa('3. "Lista" regresa a los renglones', (await p.$$('#playerList .jrow')).length === 3);

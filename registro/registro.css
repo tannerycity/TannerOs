@@ -56,15 +56,15 @@ body.reg{--rg-noche:color-mix(in srgb,var(--tos-marca-primario) 58%,#000);--rg-c
 .reg .photo-avoid svg,.reg .photo-avoid img{border-radius:8px}
 .reg .photo-avoid li{font-size:13px}
 .reg .photo-actions small{font-size:13.5px;color:var(--rg-suave)}
-.reg .secondary{background:#fff!important;border:1.5px solid var(--rg-noche);border-radius:8px!important;color:var(--rg-noche)}
-.reg .ghost{border-radius:8px!important}
+.reg .secondary{background:#fff!important;border:1.5px solid var(--rg-noche);border-radius:var(--tos-r-pastilla)!important;color:var(--rg-noche)}
+.reg .ghost{border-radius:var(--tos-r-pastilla)!important}
 .reg #removePhoto:disabled{display:none}
 .reg .privacy-box{margin-top:12px;padding:20px 0 0;border:0;border-top:1px solid var(--rg-raya);border-radius:0;background:none}
 .reg .privacy-title{font-size:15px;color:var(--rg-noche)}
 .reg .privacy-summary,.reg .consent-line{font-size:14px;color:var(--rg-texto)}
 .reg .check{border-color:var(--rg-raya);border-radius:8px}
 .reg .privacy-version{font-size:12px;color:var(--rg-suave);text-align:left}
-.reg #regSubmit,.reg .enviar-ficha{min-height:62px;border-radius:8px!important;background:var(--rg-noche)!important;color:#fff;font-family:var(--tos-font-titulo);font-size:25px;font-weight:700!important;text-transform:uppercase}
+.reg #regSubmit,.reg .enviar-ficha{min-height:62px;border-radius:var(--tos-r-pastilla)!important;background:var(--rg-noche)!important;color:#fff;font-family:var(--tos-font-titulo);font-size:25px;font-weight:700!important;text-transform:uppercase}
 .reg .foot a{color:var(--rg-noche);text-underline-offset:3px}
 .reg .foot{margin-top:32px;font-size:13px;color:var(--rg-suave)}
 

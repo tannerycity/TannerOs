@@ -110,7 +110,7 @@ function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>{c
    titulo, descripcion e imagen. La imagen se genera con scripts/genera-og.mjs
    a partir de los mismos assets de marca que usa la credencial, para que no
    se quede con un escudo viejo. */
-const PAGINAS_QUE_SE_PEGAN=['registro/index.html','registro/scouting/index.html',
+const PAGINAS_QUE_SE_PEGAN=['registro/index.html','registro/jugadores/index.html','registro/porteros/index.html','registro/scouting/index.html',
   'pedido/index.html','programas/index.html','academias/index.html','centro-tanner/index.html','agenda/index.html'];
 const IMAGEN_DE_PREVIEW='brand/og-registro.jpg';
 {
@@ -127,6 +127,8 @@ const IMAGEN_DE_PREVIEW='brand/og-registro.jpg';
     const img=html.match(/property="og:image"\s+content="([^"]+)"/);
     if(img&&!img[1].startsWith('https://app.tannerycity.com/'))
       errors.push(`Preview con dominio ajeno: ${pagina} apunta a ${img[1]}`);
+    else if(img&&!fs.existsSync(img[1].replace('https://app.tannerycity.com/','')))
+      errors.push(`Preview sin imagen: ${pagina} apunta a ${img[1]} y ese archivo no existe`);
   }
 }
 

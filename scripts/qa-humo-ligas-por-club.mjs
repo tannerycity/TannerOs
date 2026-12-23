@@ -85,6 +85,7 @@ revisa('[registro] Tano es sólo de Tannery: otro club ve el dibujo', await pg.$
 revisa('[registro] no dice Tannery en ningún lado', !/Tannery/i.test(textoReg), textoReg.match(/.{0,40}Tannery.{0,40}/i)?.[0]);
 revisa('[registro] el título de la pestaña es del club', /León Norte/.test(await pg.title()), await pg.title());
 const catsLeon = await pg.$$eval('#category option', os => os.map(o => o.textContent));
+revisa('otro club conserva "Academia / otra actividad"', (await pg.$$eval('#registrationType option', x => x.map(o => o.textContent))).includes('Academia / otra actividad'));
 revisa('[registro] ofrece las categorías del club', JSON.stringify(catsLeon) === JSON.stringify(['Por definir','Sub-8','Sub-10']), JSON.stringify(catsLeon));
 revisa('[registro] habla de jugadores, no de Tanners', !/\bTanners?\b/.test(textoReg) && /jugador/i.test(textoReg), textoReg.match(/.{0,40}\bTanners?\b.{0,40}/)?.[0]);
 const waLiga = await pg.evaluate(() => {

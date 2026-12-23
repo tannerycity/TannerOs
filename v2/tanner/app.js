@@ -8,6 +8,7 @@ import {montaCorte} from '/v2/tanner/corte.js';
 import {seccionParches} from '/v2/parches/parches.js';
 import {amable as amableFicha,montaPerfil} from '/v2/tanner/perfil.js';
 import {montaDeportivo} from '/v2/tanner/deportivo.js';
+import {debe as seDebe,resumenMes,estadoCargo,seleccionRapida,totalSeleccion,maximoMover,validaMover,MOTIVOS_CONDONAR,MOTIVOS_MOVER} from '/v2/tanner/mes.js';
 
 // La pantalla única del Tanner (23/12/2026): su cuenta, su expediente y lo
 // deportivo. La abre quien ve Jugadores, Cobranza o Contabilidad; cada quien ve
@@ -169,9 +170,10 @@ function monthsBlock(data){
     const pie=quitado?'No se cobra':!debe?'Pagado':vencido?'Vencido':'Por vencer';
     const cifra=debe?money.format(f.saldo):money.format(f.cargado);
     const titulo=debe?`Debe ${money.format(f.saldo)} de ${[...new Set(f.conceptos.sort((a,b)=>b.v-a.v).map(c=>c.l))].join(' y ').toLowerCase()||'mensualidad'}`:quitado?'No se cobra':`Pagado · ${money.format(f.cargado)}`;
-    // Un mes que se debe se toca y abre el cobro con ese mes ya elegido.
-    if(debe&&puedeCobrar())return `<button type="button" class="tan-mes" data-state="${estado}" data-cobrar="${esc(f.key)}" title="${esc(titulo)} · tocar para cobrar"><span class="tan-mes-nom">${esc(nombre(f.key))}</span><b>${cifra}</b><span class="tan-mes-pie">${pie}</span>${f.key.slice(0,4)!==String(new Date().getFullYear())?`<small>${esc(f.key.slice(0,4))}</small>`:''}</button>`;
-    return `<div class="tan-mes" data-state="${estado}" title="${esc(titulo)}"><span class="tan-mes-nom">${esc(nombre(f.key))}</span><b>${cifra}</b><span class="tan-mes-pie">${pie}</span>${f.key.slice(0,4)!==String(new Date().getFullYear())?`<small>${esc(f.key.slice(0,4))}</small>`:''}</div>`;
+    // Cada mes se toca y abre su detalle (23/12/2026): cuándo se pagó, con
+    // qué, qué se condonó; y desde ahí se cobra, se condona o se mueve un pago.
+    const anio=f.key.slice(0,4)!==String(new Date().getFullYear())?`<small>${esc(f.key.slice(0,4))}</small>`:'';
+    return `<button type="button" class="tan-mes" data-state="${estado}" data-mes="${esc(f.key)}" aria-haspopup="dialog" title="${esc(titulo)} · tocar para ver el detalle"><span class="tan-mes-nom">${esc(nombre(f.key))}</span><b>${cifra}</b><span class="tan-mes-pie">${pie}</span>${anio}</button>`;
   }).join('');
   const resumen=conSaldo.length
     ? `debe ${conSaldo.length} mes${conSaldo.length===1?'':'es'}`
@@ -394,6 +396,7 @@ function opcionesDeAjuste(data){
   const s=data.summary||{},favor=Number(s.credit_available||0),out=[];
   if(data.canAdjust){
     out.push({icono:'settings',titulo:'Cambiar un cargo',sub:'El monto está mal o hay que bajarlo',attrs:'data-pres="ajustar"'});
+    if(Number(s.balance||0)>0)out.push({icono:'check',titulo:'Condonar varios',sub:'Marca los cargos que no debe y quítalos de un jalón',attrs:'data-pres="condonar"'});
     out.push({icono:'plus',titulo:'Agregar un cargo',sub:'Torneo, uniforme, viaje…',attrs:'data-pres="cargo"'});
     if(Number(s.balance||0)>0&&favor>0)out.push({icono:'wallet',titulo:`Usar ${money.format(favor)} a favor`,sub:'Paga su cargo más antiguo',attrs:'data-pres="favor"'});
   }
@@ -658,7 +661,7 @@ const TIPOS_AJUSTE=[['discount','Descuento'],['waiver','Condonación'],['correct
 function cargosAbiertos(){
   const todos=(ultimo?.ledger||[]).filter(m=>m.kind==='charge'&&m.id&&m.status!=='cancelled')
     .map(m=>{const saldo=Number(m.charge_balance||0),pagado=Number(m.allocated||0);
-      return {id:m.id,saldo,pagado,neto:Math.round((saldo+pagado)*100)/100,texto:tituloCargo(m)};});
+      return {id:m.id,saldo,pagado,neto:Math.round((saldo+pagado)*100)/100,texto:tituloCargo(m),tipo:m.subtype,periodo:m.period};});
   return [...todos.filter(c=>c.saldo>0),...todos.filter(c=>c.saldo<=0).slice(0,6)];
 }
 const METODOS_EDITAR=[['cash','Efectivo'],['transfer','Transferencia'],['card','Tarjeta']];
@@ -765,6 +768,12 @@ function pintarHoja(){
       :cargo?accion({icono:'settings',titulo:'Cambiar monto',sub:'Subirlo, bajarlo o quitarlo, con motivo',attrs:`data-pres="ajustar" data-charge="${esc(hoja.mov)}"`})
       :accion({icono:'settings',titulo:'Editar pago',sub:'Fecha, método o revertirlo',attrs:`data-pres="editar" data-payment="${esc(hoja.mov)}"`});
     html=cab(titulo,nombre)+`<div class="tan-ajustes"><div class="mov-cifra" data-kind="${cargo?'charge':'payment'}"><strong>${cargo?'+':'−'}${money.format(Math.abs(monto))}</strong><span>${detalle}</span></div>${!cargo&&puedeAuditar?'<div id="movQuien"><span class="tan-audit-detalle">Buscando quién lo cobró…</span></div>':''}${acc}</div>`;
+  }else if(hoja.tipo==='mes'){
+    html=cab(mesLargo(hoja.mes),nombre)+hojaMes();
+  }else if(hoja.tipo==='condonar'){
+    html=hojaCondonar(nombre,err);
+  }else if(hoja.tipo==='mover'){
+    html=hojaMover(err);
   }else if(hoja.tipo==='favor'){
     const favor=Number(ultimo?.summary?.credit_available||0);
     html=cab('Aplicar saldo a favor',nombre)+`<form id="presForm" class="pres-form">
@@ -780,6 +789,178 @@ function pintarHoja(){
   b.querySelector('[data-revertir]')?.addEventListener('click',()=>{guardaCampos();hoja.tipo='corregir';hoja.error='';pintarHoja();});
   b.querySelectorAll('[data-pq]').forEach(x=>x.addEventListener('click',()=>{guardaCampos();hoja.codigo=x.dataset.pq;pintarHoja();}));
   b.querySelector('#presForm')?.addEventListener('submit',enviarHoja);
+  b.querySelectorAll('[data-sel]').forEach(x=>x.addEventListener('click',()=>{guardaCampos();hoja.sel=seleccionRapida(cargosAbiertos(),x.dataset.sel);hoja.error='';pintarHoja();b.querySelector(`[data-sel="${x.dataset.sel}"]`)?.focus();}));
+  b.querySelectorAll('[data-cond]').forEach(x=>x.addEventListener('click',()=>{
+    guardaCampos();const id=x.dataset.cond,sel=new Set(hoja.sel||[]);
+    if(sel.has(id))sel.delete(id);else sel.add(id);
+    hoja.sel=[...sel];hoja.error='';pintarHoja();b.querySelector(`[data-cond="${CSS.escape(id)}"]`)?.focus();
+  }));
+  b.querySelectorAll('[data-hacia]').forEach(x=>x.addEventListener('click',()=>{hoja.hacia=x.dataset.hacia;hoja.monto=undefined;irAPaso(2);}));
+  b.querySelectorAll('[data-cuanto]').forEach(x=>x.addEventListener('click',()=>{guardaCampos();hoja.cuanto=x.dataset.cuanto;if(x.dataset.cuanto==='todo')hoja.monto=undefined;hoja.error='';pintarHoja();if(hoja.cuanto==='otro')$('presMonto')?.focus();}));
+  b.querySelector('[data-cond-desde]')?.addEventListener('click',()=>{guardaCampos();hoja.condonarDesde=!hoja.condonarDesde;pintarHoja();b.querySelector('[data-cond-desde]')?.focus();});
+  b.querySelectorAll('[data-motivo-chip]').forEach(x=>x.addEventListener('click',()=>{$('presMotivo')?.remove();hoja.motivo=x.dataset.motivoChip;hoja.otro=false;irAPaso(pasoFinal());}));
+  b.querySelector('[data-motivo-otro]')?.addEventListener('click',()=>{hoja.otro=true;hoja.motivo=MOTIVOS_TODOS.includes(hoja.motivo)?'':hoja.motivo;hoja.error='';pintarHoja();$('presMotivo')?.focus();});
+  b.querySelectorAll('[data-ir]').forEach(x=>x.addEventListener('click',()=>irAPaso(Number(x.dataset.ir))));
+  // Al corregir, el aviso de error se va: ya no aplica a lo que se escribe.
+  b.querySelectorAll('.flujo :is(#presMonto,#presMotivo)').forEach(x=>x.addEventListener('input',()=>{if(hoja)hoja.error='';b.querySelector('.flujo .pres-error')?.remove();}));
+}
+
+/* ===== El detalle de un mes (23/12/2026) =====
+   Presidencia: "si le das clic al mes, que puedas ver cuándo se hizo ese pago
+   y que tenga el botón de condonar". Cada cargo del mes con sus pagos (día,
+   método, monto) y lo que ya se quitó. Quien ajusta ve "Condonar" en rojo y
+   "¿Era de otro mes?" en cada pago; quien cobra, "Cobrar". */
+const mesLargo=k=>{const d=new Date(`${k}-01T12:00:00`);if(Number.isNaN(d.getTime()))return k;const t=new Intl.DateTimeFormat('es-MX',{month:'long',year:'numeric'}).format(d);return t[0].toUpperCase()+t.slice(1);};
+const MES_CORTO=p=>p?new Intl.DateTimeFormat('es-MX',{month:'short'}).format(new Date(`${String(p).slice(0,10)}T12:00:00`)).replace('.',''):'';
+function nombreDeCargo(c,todos=[]){
+  if(c.type==='other'&&c.concept)return c.concept;
+  if(c.type==='late_fee'){const padre=todos.find(x=>x.id===c.parentId);return padre&&padre.type!=='monthly_fee'?`Recargo de ${chargeLabel(padre.type).toLowerCase()}`:'Recargo';}
+  return chargeLabel(c.type);
+}
+const ESTADO_CARGO={pagado:'Pagado',debe:'Debe',parcial:'Debe una parte',quitado:'Condonado'};
+/* ===== Condonar y Mover pago, paso a paso (23/12/2026) =====
+   Presidencia: "botones grandes siguiendo una secuencia, que sea muy
+   intuitivo". Una pregunta por pantalla y un botón grande para seguir:
+     Condonar:   1 Qué → 2 Por qué → 3 Confirmar
+     Mover pago: 1 A dónde → 2 Cuánto → 3 Por qué → 4 Confirmar
+   Elegir un motivo ya avanza; "Otro motivo" deja escribirlo. Nada se guarda
+   hasta el botón del último paso. */
+const AYUDA_MOTIVO={
+  'Error del sistema anterior':'Viene mal desde el sistema viejo',
+  'Recargo por error: pagó a tiempo':'Pagó antes del día límite',
+  'Mal configurado (paquete o academia)':'Se le cobró algo que no le toca',
+  'Acuerdo con Presidencia':'Se le perdonó por acuerdo',
+  'El pago era de otro mes':'Se aplicó al mes equivocado',
+  'Se aplicó a la academia y era la mensualidad':'La academia no se cobra aparte'
+};
+const MOTIVOS_TODOS=[...MOTIVOS_CONDONAR,...MOTIVOS_MOVER];
+const pasoFinal=()=>hoja?.tipo==='mover'?4:3;
+const PASOS={condonar:['Qué','Por qué','Confirmar'],mover:['A dónde','Cuánto','Por qué','Confirmar']};
+function pasosHtml(){
+  const lista=PASOS[hoja.tipo],p=hoja.paso||1;
+  return `<ol class="flujo-pasos" aria-label="Paso ${p} de ${lista.length}">${lista.map((t,i)=>`<li${i+1===p?' aria-current="step"':''}${i+1<p?' data-hecho':''}><span>${i+1<p?'✓':i+1}</span>${esc(t)}</li>`).join('')}</ol>`;
+}
+const pregunta=(t,sub='')=>`<div class="flujo-pregunta"><h3>${esc(t)}</h3>${sub?`<p>${sub}</p>`:''}</div>`;
+const pie=(principal,atras=0)=>`<div class="flujo-pie">${principal}${atras?`<button type="button" class="flujo-atras" data-ir="${atras}">Atrás</button>`:''}</div>`;
+function motivosHtml(lista,atras){
+  const otro=hoja.otro||(!!hoja.motivo&&!lista.includes(hoja.motivo));
+  return pregunta(hoja.tipo==='mover'?'¿Por qué se mueve?':'¿Por qué se condona?','Toca uno: queda en el registro con tu nombre.')
+    +`<div class="flujo-opciones">${lista.map(m=>`<button type="button" class="flujo-opcion" data-motivo-chip="${esc(m)}" aria-pressed="${hoja.motivo===m}"><strong>${esc(m)}</strong><small>${esc(AYUDA_MOTIVO[m]||'')}</small></button>`).join('')}
+      <button type="button" class="flujo-opcion" data-motivo-otro aria-pressed="${otro}"><strong>Otro motivo</strong><small>Escríbelo tú</small></button></div>`
+    +(otro?`<label class="flujo-campo">Escribe el motivo<textarea id="presMotivo" rows="2" maxlength="300" placeholder="Ej. Beca acordada en junta">${esc(MOTIVOS_TODOS.includes(hoja.motivo)?'':hoja.motivo||'')}</textarea></label>`:'')
+    +(hoja.error?`<div class="pres-error" role="alert">${esc(hoja.error)}</div>`:'')
+    +pie(otro?`<button type="button" class="flujo-sigue" data-ir="${pasoFinal()}">Siguiente</button>`:'',atras);
+}
+// Avanzar revisa el paso en el que va; regresar nunca se detiene.
+function irAPaso(n){
+  if(!hoja)return;
+  guardaCampos();hoja.error='';
+  const p=hoja.paso||1;
+  if(n>p){
+    if(hoja.tipo==='condonar'&&p===1&&!totalSeleccion(cargosAbiertos(),hoja.sel||[]).n){hoja.error='Marca al menos un cargo.';pintarHoja();return;}
+    if(hoja.tipo==='mover'&&p===1&&!hoja.hacia){hoja.error='Elige a qué cargo va el pago.';pintarHoja();return;}
+    if(hoja.tipo==='mover'&&p===2){
+      const hacia=cargosAbiertos().find(c=>c.id===hoja.hacia);
+      if(hoja.monto===undefined||hoja.cuanto!=='otro')hoja.monto=maximoMover(hoja.cubre,hacia?.saldo);
+      const e=validaMover({monto:hoja.monto,cubre:hoja.cubre,saldoDestino:hacia?.saldo,desde:hoja.desde,hacia:hoja.hacia,motivo:'xxxxx'});
+      if(e){hoja.error=e;pintarHoja();return;}
+    }
+    if(n===pasoFinal()&&String(hoja.motivo||'').trim().length<5){hoja.error='Escribe el motivo (al menos 5 letras): queda en el registro.';pintarHoja();return;}
+  }
+  hoja.paso=n;pintarHoja();
+  const s=$('presSheet');if(s)s.scrollTop=0;
+  setTimeout(()=>($('presSheet')?.querySelector('.flujo-pregunta h3,.flujo-resumen'))?.focus?.(),30);
+}
+function hojaCondonar(nombre,err){
+  const lista=cargosAbiertos().filter(c=>seDebe(c.saldo));
+  const cab=`<header class="pres-head"><div><h2 id="presTitle">Condonar</h2><p>${esc(nombre)}</p></div><button type="button" class="pres-close" data-pres-cerrar aria-label="Cerrar">×</button></header>`;
+  if(!lista.length)return cab+'<p class="pres-nota">No debe nada: no hay qué condonar.</p>';
+  hoja.sel??=seleccionRapida(lista,'todo');hoja.paso??=1;
+  const {n,total}=totalSeleccion(lista,hoja.sel),debeHoy=lista.reduce((t,c)=>t+c.saldo,0);
+  const queda=Math.max(0,Math.round((debeHoy-total)*100)/100),marcado=new Set(hoja.sel);
+  let cuerpo='';
+  if(hoja.paso===1){
+    cuerpo=pregunta('¿Qué vas a condonar?','Toca los cargos que no debe.')
+      +`<div class="cond-rapidos" role="group" aria-label="Marcar">${[['todo','Todo'],['recargos','Sólo recargos'],['nada','Ninguno']].map(([k,l])=>`<button type="button" data-sel="${k}">${l}</button>`).join('')}</div>
+      <div class="flujo-opciones">${lista.map(c=>`<button type="button" class="flujo-opcion flujo-check" role="checkbox" aria-checked="${marcado.has(c.id)}" data-cond="${esc(c.id)}"><span class="flujo-caja" aria-hidden="true">${marcado.has(c.id)?'✓':''}</span><strong>${esc(c.texto)}</strong><b>${money.format(c.saldo)}</b></button>`).join('')}</div>`
+      +(hoja.error?`<div class="pres-error" role="alert">${esc(hoja.error)}</div>`:'')
+      +pie(`<button type="button" class="flujo-sigue"${n?'':' disabled'} data-ir="2">${n?`Siguiente · ${n} cargo${n===1?'':'s'} · ${money.format(total)}`:'Marca al menos un cargo'}</button>`);
+  }else if(hoja.paso===2){
+    cuerpo=motivosHtml(MOTIVOS_CONDONAR,1);
+  }else{
+    const elegidos=lista.filter(c=>marcado.has(c.id));
+    cuerpo=`<div class="flujo-resumen" tabindex="-1"><span>Vas a condonar</span><strong>${money.format(total)}</strong>
+        <ul>${elegidos.map(c=>`<li><span>${esc(c.texto)}</span><b>${money.format(c.saldo)}</b></li>`).join('')}</ul>
+        <p class="flujo-motivo">“${esc(hoja.motivo)}”</p>
+        <p class="flujo-queda">Queda debiendo <b>${money.format(queda)}</b></p></div>
+      <form id="presForm" class="pres-form">${err}${pie(`<button type="submit" class="pres-primary pres-primary-peligro flujo-sigue"${hoja.enviando?' disabled':''}>${hoja.enviando?'Un momento…':`Sí, condonar ${money.format(total)}`}</button>`,2)}</form>`;
+  }
+  return cab+pasosHtml()+`<div class="flujo">${cuerpo}</div>`;
+}
+function hojaMover(err){
+  const destinos=cargosAbiertos().filter(c=>seDebe(c.saldo)&&c.id!==hoja.desde);
+  const cab=`<header class="pres-head"><div><h2 id="presTitle">Mover pago</h2><p>Pago del ${esc(fmtDate(hoja.fecha))} · hoy cubre ${esc(hoja.desdeTexto)}</p></div><button type="button" class="pres-close" data-pres-cerrar aria-label="Cerrar">×</button></header>`;
+  if(!destinos.length)return cab+'<p class="pres-nota">No hay otro cargo pendiente a dónde pasar este pago.</p>';
+  hoja.paso??=1;hoja.cuanto??='todo';
+  const hacia=destinos.find(c=>c.id===hoja.hacia);
+  const max=hacia?maximoMover(hoja.cubre,hacia.saldo):0;
+  let cuerpo='';
+  if(hoja.paso===1){
+    cuerpo=pregunta('¿A qué cargo va este pago?',`Hoy cubre <b>${esc(hoja.desdeTexto)}</b> con ${money.format(hoja.cubre)}.`)
+      +`<div class="flujo-opciones">${destinos.map(c=>`<button type="button" class="flujo-opcion flujo-destino" data-hacia="${esc(c.id)}" aria-pressed="${c.id===hoja.hacia}"><strong>${esc(c.texto)}</strong><small>Debe ${money.format(c.saldo)}</small></button>`).join('')}</div>`
+      +(hoja.error?`<div class="pres-error" role="alert">${esc(hoja.error)}</div>`:'');
+  }else if(hoja.paso===2){
+    const otro=hoja.cuanto==='otro';
+    cuerpo=pregunta('¿Cuánto se pasa?',`A <b>${esc(hacia?.texto||'')}</b>.`)
+      +`<div class="flujo-opciones flujo-dos"><button type="button" class="flujo-opcion" data-cuanto="todo" aria-pressed="${!otro}"><strong>${money.format(max)}</strong><small>Lo más que se puede</small></button>
+        <button type="button" class="flujo-opcion" data-cuanto="otro" aria-pressed="${otro}"><strong>Otra cantidad</strong><small>Escríbela</small></button></div>`
+      +(otro?`<label class="flujo-campo">¿Cuánto?<input id="presMonto" type="number" inputmode="decimal" min="0.01" step="0.01" value="${esc(String(hoja.monto??''))}" placeholder="${max}"></label>`:'')
+      +`<button type="button" class="flujo-opcion flujo-check" role="checkbox" aria-checked="${!!hoja.condonarDesde}" data-cond-desde><span class="flujo-caja" aria-hidden="true">${hoja.condonarDesde?'✓':''}</span><strong>Y condonar lo que quede de ${esc(hoja.desdeTexto)}</strong><small>Úsalo si ese cargo nunca debió existir</small></button>`
+      +(hoja.error?`<div class="pres-error" role="alert">${esc(hoja.error)}</div>`:'')
+      +pie(`<button type="button" class="flujo-sigue" data-ir="3">Siguiente</button>`,1);
+  }else if(hoja.paso===3){
+    cuerpo=motivosHtml(MOTIVOS_MOVER,2);
+  }else{
+    cuerpo=`<div class="flujo-resumen flujo-resumen-mover" tabindex="-1"><span>Vas a mover</span><strong>${money.format(Number(hoja.monto))}</strong>
+        <ul><li><span>Deja de cubrir</span><b>${esc(hoja.desdeTexto)}</b></li><li><span>Pasa a</span><b>${esc(hacia?.texto||'')}</b></li>${hoja.condonarDesde?`<li><span>Y se condona lo que quede de</span><b>${esc(hoja.desdeTexto)}</b></li>`:''}</ul>
+        <p class="flujo-motivo">“${esc(hoja.motivo)}”</p>
+        <p class="flujo-queda">El dinero es el mismo: sólo cambia a qué cargo cubre.</p></div>
+      <form id="presForm" class="pres-form" novalidate>${err}${pie(`<button type="submit" class="pres-primary flujo-sigue"${hoja.enviando?' disabled':''}>${hoja.enviando?'Un momento…':`Sí, mover ${money.format(Number(hoja.monto))}`}</button>`,3)}</form>`;
+  }
+  return cab+pasosHtml()+`<div class="flujo">${cuerpo}</div>`;
+}
+function hojaMes(){
+  const det=hoja.detalle;
+  if(hoja.cargando)return '<p class="pres-nota mes-cargando">Cargando el mes…</p>';
+  if(!det)return `<div class="pres-error" role="alert">${esc(hoja.error||'No se pudo cargar el mes.')}</div>`;
+  const cargos=det.charges||[];
+  if(!cargos.length)return '<p class="pres-nota">Este mes no tiene cargos.</p>';
+  const r=resumenMes(cargos),ajusta=!!det.canAdjust&&!!ultimo?.canAdjust;
+  const abiertos=cargosAbiertos().filter(c=>seDebe(c.saldo));
+  const caja=(t,v,extra='')=>`<div${extra}><span>${t}</span><b>${money.format(v)}</b></div>`;
+  const tarjetas=cargos.map(c=>{
+    const est=estadoCargo(c),nom=nombreDeCargo(c,cargos);
+    const pagos=(c.payments||[]).map(p=>{
+      const otros=ajusta&&abiertos.some(x=>x.id!==c.id);
+      const de=Number(p.paymentTotal)>Number(p.amount)+0.004?` · de un pago de ${money.format(Number(p.paymentTotal))}`:'';
+      return `<div class="mes-pago">${shellIcon('check')}<span><strong>Pagó ${money.format(Number(p.amount))}</strong><small>${esc(fmtDate(p.date))}${p.method?` · ${esc(METODO_PAGO[p.method]||p.method)}`:''}${p.reference&&p.reference!==METODO_PAGO[p.method]?` · ${esc(p.reference)}`:''}${de}</small></span>${otros?`<button type="button" class="mes-link" data-mover="${esc(p.paymentId)}" data-desde="${esc(c.id)}" data-cubre="${esc(String(p.amount))}" data-fecha="${esc(String(p.date||''))}" data-texto="${esc(`${nom} · ${MES_CORTO(det.period)}`)}">¿Era de otro mes?</button>`:''}</div>`;
+    }).join('');
+    const quitas=(c.adjustments||[]).map(a=>`<div class="mes-ajuste">${shellIcon('settings')}<span><strong>${esc(TIPO_CAMBIO[a.type]||'Ajuste')} ${money.format(Number(a.amount))}</strong>${a.reason?`<small>“${esc(a.reason)}”</small>`:''}</span></div>`).join('');
+    const nada=!pagos&&!quitas&&seDebe(c.balance)?`<p class="mes-sin">Sin pagos todavía${c.dueDate?` · vencía el ${esc(fmtDate(c.dueDate))}`:''}</p>`:'';
+    const condonar=ajusta&&seDebe(c.balance)?`<button type="button" class="pres-peligro" data-condonar-uno="${esc(c.id)}">Condonar ${money.format(Number(c.balance))}</button>`:'';
+    return `<article class="mes-cargo" data-estado="${est}"><header><strong>${esc(nom)}</strong><b>${money.format(Number(c.amount))}</b></header><span class="mes-chip">${esc(ESTADO_CARGO[est])}${est==='debe'||est==='parcial'?` ${money.format(Number(c.balance))}`:''}</span>${pagos}${quitas}${nada}${condonar}</article>`;
+  }).join('');
+  const cobrar=seDebe(r.saldo)&&puedeCobrar()?`<button type="button" class="pres-primary" data-cobrar="${esc(hoja.mes)}">Cobrar ${money.format(r.saldo)}</button>`:'';
+  const todo=ajusta&&r.porCondonar.length>1?`<button type="button" class="pres-peligro pres-peligro-lleno" data-condonar-mes>Condonar todo el mes · ${money.format(r.saldo)}</button>`:'';
+  return `<div class="mes-hoja"><div class="mes-resumen" data-estado="${r.estado}">${caja('Cargado',r.cargado)}${caja('Pagado',r.pagado)}${r.quitado>0?caja('Condonado',r.quitado):''}${caja(seDebe(r.saldo)?'Debe':'Al corriente',r.saldo,' class="mes-debe"')}</div>${tarjetas}${cobrar||todo?`<div class="mes-acciones">${cobrar}${todo}</div>`:''}</div>`;
+}
+async function abreMes(key){
+  abrirHoja('mes',{mes:key,cargando:true,detalle:null,regreso:`.tan-mes[data-mes="${CSS.escape(key)}"]`});
+  const esta=hoja;
+  try{esta.detalle=await rpc('v2_player_month_detail',{organization_id:ctx.organization_id,player_id:playerId,period:`${key}-01`});}
+  catch(e){esta.error=amable(e);}
+  esta.cargando=false;
+  if(hoja===esta)pintarHoja();
 }
 function engancharAjuste(x){x.addEventListener('click',()=>{guardaCampos();hoja.ajuste=x.dataset.ajuste;pintarHoja();});}
 // Lo que pasa al guardar, dicho antes: sube el cargo, o se quita como
@@ -828,6 +1009,14 @@ async function enviarHoja(ev){
   if(hoja.tipo==='cuota'&&!(String(hoja.monto??'').trim()!==''&&monto>=0)){hoja.error='Escribe la nueva mensualidad (puede ser 0).';pintarHoja();return;}
   if(hoja.tipo==='cuota'&&monto===Number(ultimo?.player?.base_monthly_fee||0)&&!ultimo?.player?.is_exempt){hoja.error='Es la misma mensualidad que ya tiene.';pintarHoja();return;}
   if(hoja.tipo==='cargo'&&String(hoja.concepto||'').trim().length<3){hoja.error='Escribe el concepto del cargo.';pintarHoja();return;}
+  const lista=hoja.tipo==='condonar'?cargosAbiertos().filter(c=>seDebe(c.saldo)):[];
+  const sel=hoja.tipo==='condonar'?totalSeleccion(lista,hoja.sel||[]):null;
+  if(hoja.tipo==='condonar'&&!sel.n){hoja.error='Marca al menos un cargo.';pintarHoja();return;}
+  if(hoja.tipo==='mover'){
+    const hacia=cargosAbiertos().find(c=>c.id===hoja.hacia);
+    const e=validaMover({monto:hoja.monto,cubre:hoja.cubre,saldoDestino:hacia?.saldo,desde:hoja.desde,hacia:hoja.hacia,motivo});
+    if(e){hoja.error=e;pintarHoja();return;}
+  }
   hoja.enviando=true;pintarHoja();
   const org=ctx.organization_id;let aviso='';
   try{
@@ -859,14 +1048,29 @@ async function enviarHoja(ev){
       // La nota es el "por qué paga lo que paga" que también ve Taquilla.
       await rpc('v2_set_player_fee_note',{organization_id:org,player_id:playerId,note:motivo,monthly_fee:monto});
       aviso=`Mensualidad guardada: ${money.format(monto)} al mes.`;
+    }else if(hoja.tipo==='condonar'){
+      const ids=lista.filter(c=>(hoja.sel||[]).includes(c.id)).map(c=>c.id);
+      const r=await rpc('v2_waive_charges',{organization_id:org,player_id:playerId,charge_ids:ids,reason:motivo,idempotency_key:hoja.llave});
+      const n=r?.count??sel.n;
+      aviso=`Listo: se condonaron ${money.format(Number(r?.amount??sel.total))} (${n} cargo${n===1?'':'s'}).`;
+    }else if(hoja.tipo==='mover'){
+      const r=await rpc('v2_move_payment',{organization_id:org,payment_id:hoja.pago,from_charge_id:hoja.desde,to_charge_id:hoja.hacia,amount:monto,reason:motivo});
+      aviso=`Listo: se pasaron ${money.format(Number(r?.amount??monto))} al cargo correcto.`;
+      if(hoja.condonarDesde&&seDebe(r?.fromBalance)){
+        await rpc('v2_waive_charges',{organization_id:org,player_id:playerId,charge_ids:[hoja.desde],reason:motivo,idempotency_key:`${hoja.llave}-c`});
+        aviso+=` Y se condonó lo que quedaba de ${hoja.desdeTexto}.`;
+      }
     }else if(hoja.tipo==='favor'){
       const aplicado=await rpc('v2_apply_player_credit',{organization_id:org,player_id:playerId});
       aviso=Number(aplicado)>0?`Se aplicaron ${money.format(Number(aplicado))} del saldo a favor.`:'No había cargos donde aplicar el saldo a favor.';
     }
   }catch(e){hoja.enviando=false;hoja.error=amable(e);pintarHoja();return;}
+  // Si vino del detalle de un mes, regresa a ese mes ya corregido.
+  const volver=hoja.volverMes;
   cerrarHoja();
   await render();
   avisar(aviso);
+  if(volver)abreMes(volver);
 }
 function avisar(t){
   if(!t)return;let el=$('presToast');
@@ -894,7 +1098,29 @@ document.addEventListener('click',e=>{
   else if(t==='corregir')abrirHoja('corregir',{payment:b.dataset.payment});
   else if(t==='editar')abrirHoja('editar',{payment:b.dataset.payment});
   else if(t==='favor')abrirHoja('favor');
+  else if(t==='condonar')abrirHoja('condonar',{regreso:'[data-ajustes]'});
 });
+// El mes: se abre su detalle; desde ahí se condona, se mueve un pago o se cobra.
+document.addEventListener('click',e=>{
+  if(!ultimo)return;
+  const t=e.target.closest?.('.tan-mes[data-mes]');
+  if(t){abreMes(t.dataset.mes);return;}
+  if(hoja?.tipo!=='mes'||!ultimo.canAdjust)return;
+  const uno=e.target.closest?.('#presSheet [data-condonar-uno]');
+  const todo=e.target.closest?.('#presSheet [data-condonar-mes]');
+  const mov=e.target.closest?.('#presSheet [data-mover]');
+  const mes=hoja.mes,regreso=hoja.regreso;
+  if(uno||todo){
+    const ids=uno?[uno.dataset.condonarUno]:resumenMes(hoja.detalle?.charges||[]).porCondonar;
+    abrirHoja('condonar',{sel:ids,paso:2,volverMes:mes,regreso});
+  }else if(mov){
+    abrirHoja('mover',{pago:mov.dataset.mover,desde:mov.dataset.desde,cubre:Number(mov.dataset.cubre),fecha:mov.dataset.fecha,desdeTexto:mov.dataset.texto,volverMes:mes,regreso});
+  }
+});
+// "Cobrar" dentro del mes abre la hoja de cobro: antes se cierra ésta.
+document.addEventListener('click',e=>{
+  if(hoja?.tipo==='mes'&&e.target.closest?.('#presSheet [data-cobrar]'))cerrarHoja();
+},true);
 document.addEventListener('click',e=>{
   if(!e.target.closest?.('[data-cuota]')||!ultimo||!esPresidencia())return;
   abrirHoja('cuota');

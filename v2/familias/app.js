@@ -696,7 +696,7 @@ function benefitBlock(pw,apps,p){
         <div id="benefitMessage-${m.slug}" class="fam-message hidden"></div>
         <button class="fam-btn benefit-send" type="button" data-programa="${esc(m.slug)}">${extraordinaria?'Enviar solicitud extraordinaria':'Enviar solicitud'}</button>`;
     }
-    return `<details class="fam-doc">
+    return `<details class="fam-doc" data-modalidad="${esc(m.slug)}">
       <summary><span><strong>${esc(m.titulo)}</strong><span>${esc(sub)}</span></span>
         <i class="fam-doc-mark" data-ok="${aprobada?'1':'0'}" aria-hidden="true"></i></summary>
       ${cuerpo}
@@ -705,6 +705,7 @@ function benefitBlock(pw,apps,p){
   const pasos=PASOS_BECA.map((x,i)=>`<li><b>${i+1}</b><span><strong>${esc(x.titulo)}</strong>${esc(x.texto)}</span></li>`).join('');
   return `${campanaBlock()}<section class="fam-card" id="famBecas"><div class="fam-card-head"><h2>Pide tu beca</h2><span>7 modalidades</span></div>
     <details class="fam-pago-mas fam-beca-como"><summary>Cómo funciona</summary><ol class="fam-guia-pasos">${pasos}</ol>${leerEnCentro('becas')}</details>
+    <button type="button" class="fam-wizard-cta" id="famBecaWizardBtn">¿Qué beca podría aplicar para mí?</button>
     <p class="fam-beca-elige">Elige la modalidad y manda tu solicitud:</p>${filas}${historialBecasBlock(lista)}</section>`;
 }
 
@@ -748,6 +749,12 @@ async function renderCuenta(){
   if(state.scholarshipCampaign===undefined){
     try{state.scholarshipCampaign=(await rpc('v2_portal_scholarship_campaign'))?.campaign||null;}
     catch(error){console.warn('convocatoria',error);state.scholarshipCampaign=null;}
+  }
+  // "Ganaste una beca" (23/12/2026): si hay una beca aprobada sin compromiso
+  // de Embajador Tanner aceptado, se revela sola al abrir la cuenta.
+  if(!becaPremio){
+    const pendiente=(state.scholarships[p.id]||[]).find(a=>a.status==='aprobada'&&a.resultingBenefitId&&!a.ambassadorAcceptedAt);
+    if(pendiente)abreBecaPremio(pendiente,p);
   }
   if(!(p.id in state.expediente)){
     try{state.expediente[p.id]=await rpc('v2_portal_expediente',{player_id:p.id})||null;}catch(_){state.expediente[p.id]=null;}
@@ -899,6 +906,7 @@ function cableaTramites(p){
       enviar.disabled=false;enviar.textContent='Enviar solicitud';
     }
   }));
+  $('famBecaWizardBtn')?.addEventListener('click',()=>abreBecaWizard());
 }
 
 /* ---------- Calendario ---------- */
@@ -2254,6 +2262,167 @@ async function pintaVictoria(){
     </div>`;
   card.querySelectorAll('[data-m="cerrar"]').forEach(b=>b.addEventListener('click',cierraMisiones));
   requestAnimationFrame(()=>requestAnimationFrame(()=>{const i=card.querySelector('[data-a]');if(i)i.style.width=`${i.dataset.a}%`;}));
+}
+
+/* Ventana genérica estilo "misión" para becas (23/12/2026): mismo cascarón
+   visual que ventanaMision, con su propio id para no chocar con ella. */
+function ventanaFam(id,cerrar){
+  let box=$(id);
+  if(box)return box;
+  box=document.createElement('div');box.id=id;box.className='modal-backdrop fam-mision-fondo';
+  box.innerHTML='<div class="fam-mision" role="dialog" aria-modal="true" style="--v-pad:18px"></div>';
+  document.body.appendChild(box);document.body.classList.add('fam-sin-scroll');
+  box.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar();});
+  return box;
+}
+
+/* "Ganaste una beca" + compromiso de Embajador Tanner (23/12/2026). Mich:
+   "si entra la animación, ganas una beca estilo premio más el compromiso de
+   embajador... se vería increíble." Se revela sola al abrir la cuenta si
+   hay una beca aprobada sin el compromiso aceptado; si no aceptan, vuelve a
+   aparecer la próxima vez — no se bloquea nada mientras tanto. */
+let becaPremio=null;
+function cierraBecaPremio(){$('famBecaPremio')?.remove();document.body.classList.remove('fam-sin-scroll');becaPremio=null;}
+function abreBecaPremio(app,p){becaPremio={app,p,paso:0};pintaBecaPremio();}
+function pintaBecaPremio(){
+  if(!becaPremio)return;
+  const box=ventanaFam('famBecaPremio',cierraBecaPremio),card=box.firstElementChild;
+  const {app,p,paso}=becaPremio;
+  const titulo=BECA_PROGRAMAS.find(m=>m.slug===app.modality)?.titulo||'tu beca';
+  const nombre=nombreDe(p)||'tu Tanner';
+  const club=state.home?.organization?.name||'el club';
+  const cabeza=`<div class="ventana-cabeza fam-mision-cabeza"><span class="fam-mision-num">Paso ${paso+1} de 2</span>
+      ${paso===0?'<button type="button" class="ventana-cerrar fam-mision-x" data-bp="cerrar" aria-label="Cerrar">✕</button>':''}</div>
+    <div class="fam-mision-barra"><i style="width:${paso===0?50:100}%"></i></div>`;
+  let cuerpo;
+  if(paso===0){
+    cuerpo=`<div class="fam-victoria" role="status">
+      <div class="fam-confeti" aria-hidden="true">${Array.from({length:24},(_,k)=>`<i style="--x:${(k*37)%100}%;--d:${(k%8)*0.07}s;--r:${(k*47)%360}deg;--c:${['var(--tc-gold)','#fff','var(--tc-gold-2)','var(--fam-teal)'][k%4]}"></i>`).join('')}</div>
+      <p class="fam-mision-kicker">${esc(club)}</p>
+      <h2>¡Ganaste una beca!</h2>
+      <p class="fam-mision-p">${esc(nombre)} obtuvo su <b>${esc(titulo)}</b>.</p>
+      ${app.decidedPercentage!=null?`<div class="fam-mision-monto">${Number(app.decidedPercentage)}%<small style="font-size:16px;display:block;color:rgba(255,255,255,.7)">de descuento</small></div>`:''}
+      ${app.decidedStartsOn?`<p class="fam-mision-p">Vigente desde ${esc(fmtDate(app.decidedStartsOn))}${app.decidedEndsOn?` hasta ${esc(fmtDate(app.decidedEndsOn))}`:''}.</p>`:''}
+      <button type="button" class="fam-mision-btn fam-mision-oro" data-bp="siguiente" style="width:100%;margin-top:6px"><span>Siguiente</span></button>
+    </div>`;
+  }else{
+    cuerpo=`<p class="fam-mision-kicker">Compromiso</p>
+      <h2>Te conviertes en Embajador Tanner</h2>
+      <ul class="fam-mision-lista">
+        <li>Asiste a los entrenamientos que acordaste</li>
+        <li>Sigue con Tanner por Tanner cada temporada</li>
+        <li>Representa los valores Tanner dentro y fuera de la cancha</li>
+      </ul>
+      <p class="fam-mision-nota">Si no se cumple, ${esc(club)} puede revisar la beca.</p>
+      <div class="fam-mision-acciones"><button type="button" class="fam-mision-btn fam-mision-oro" data-bp="aceptar"><span>Acepto ser Embajador Tanner</span></button></div>`;
+  }
+  card.innerHTML=cabeza+`<div class="fam-mision-cuerpo">${cuerpo}</div>`;
+  card.querySelector('[data-bp="cerrar"]')?.addEventListener('click',cierraBecaPremio);
+  card.querySelector('[data-bp="siguiente"]')?.addEventListener('click',()=>{becaPremio.paso=1;pintaBecaPremio();});
+  card.querySelector('[data-bp="aceptar"]')?.addEventListener('click',async e=>{
+    const b=e.currentTarget;card.querySelectorAll('button').forEach(x=>{x.disabled=true;});
+    try{
+      await rpc('v2_portal_scholarship_accept_ambassador',{benefit_id:app.resultingBenefitId});
+      b.classList.add('ganada');
+      const lista=state.scholarships[p.id];const i=lista?.findIndex(a=>a.id===app.id);
+      if(i>-1)lista[i]={...lista[i],ambassadorAcceptedAt:new Date().toISOString()};
+      setTimeout(cierraBecaPremio,500);
+    }catch(error){card.querySelectorAll('button').forEach(x=>{x.disabled=false;});
+      await tosAlert({kicker:'BECA',title:'No se pudo guardar',message:friendly(error)});}
+  });
+  card.scrollTop=0;
+}
+
+/* Wizard "¿Qué beca podría aplicar para mí?" (23/12/2026): las mismas
+   preguntas que el wizard público de Centro Tanner, una por pantalla, pero
+   adentro del portal — al terminar, abre y resalta la modalidad en la
+   lista en vez de mandar a otra página (Mich: "más interactiva... y que
+   queden las dos" — se queda también el de Centro Tanner). */
+const WZ_PREGUNTAS={
+  ingreso:{q:'¿Tu Tanner acaba de ingresar?',opts:[{t:'Sí',to:'ingresoApoyo'},{t:'No',to:'antiguedad'}]},
+  ingresoApoyo:{q:'¿Necesitas apoyo económico para poder comenzar?',opts:[{t:'Sí',to:{resultado:'ingreso'}},{t:'No',to:{info:true}}]},
+  antiguedad:{q:'¿Lleva al menos 3 meses en el club?',opts:[{t:'No',to:{corto:true}},{t:'Sí',to:'motivo'}]},
+  motivo:{q:'¿El motivo principal es económico?',opts:[{t:'Sí',to:{resultado:'apoyo_familiar'}},{t:'No',to:'promedio'}]},
+  promedio:{q:'¿Tiene promedio escolar mínimo de 9.0?',opts:[{t:'Sí',to:{resultado:'academica',nota:'Si además representa de forma extraordinaria los valores Tanner, podría ser nominado para Beca Tanner.'}},{t:'No',to:'lealtad'}]},
+  lealtad:{q:'¿Lleva 18 meses continuos en el club?',opts:[{t:'Sí',to:{resultado:'lealtad'}},{t:'No',to:{nominacion:true}}]}
+};
+let wz=null;
+function cierraBecaWizard(){$('famBecaWizard')?.remove();document.body.classList.remove('fam-sin-scroll');wz=null;}
+function abreBecaWizard(){wz={stack:[]};pintaBecaWizard();}
+function wzGo(to){wz.stack.push(to);pintaBecaWizard();}
+function wzBack(){wz.stack.pop();pintaBecaWizard();}
+function pintaBecaWizard(){
+  if(!wz)return;
+  const box=ventanaFam('famBecaWizard',cierraBecaWizard),card=box.firstElementChild;
+  const paso=wz.stack[wz.stack.length-1];
+  const cabeza=`<div class="ventana-cabeza fam-mision-cabeza"><span class="fam-mision-num">Ayúdame a elegir</span>
+      <button type="button" class="ventana-cerrar fam-mision-x" data-wz="cerrar" aria-label="Cerrar">✕</button></div>`;
+  if(!paso){
+    card.innerHTML=cabeza+`<div class="fam-mision-cuerpo">
+      <h2>¿Cuál frase se parece más a tu situación?</h2>
+      <div class="fam-wizard-opts">${BECA_PROGRAMAS.map((m,i)=>`<button type="button" class="fam-wizard-opt" data-wz-pick="${i}">${esc(m.pista)}</button>`).join('')}
+        <button type="button" class="fam-wizard-opt fam-wizard-opt-muted" data-wz-nose>No sé cuál aplica para mí</button></div></div>`;
+    card.querySelector('[data-wz="cerrar"]').addEventListener('click',cierraBecaWizard);
+    card.querySelectorAll('[data-wz-pick]').forEach(b=>b.addEventListener('click',()=>{
+      const m=BECA_PROGRAMAS[Number(b.dataset.wzPick)];
+      if(m.slug==='deportiva'||m.slug==='tanner')return pintaBecaWizardResultado({nominacion:true});
+      if(m.slug==='curtibrother')return pintaBecaWizardResultado({resultado:'curtibrother'});
+      pintaBecaWizardResultado({resultado:m.slug});
+    }));
+    card.querySelector('[data-wz-nose]').addEventListener('click',()=>wzGo('ingreso'));
+    return;
+  }
+  const node=WZ_PREGUNTAS[paso];
+  if(!node)return pintaBecaWizardResultado(paso);
+  card.innerHTML=cabeza+`<div class="fam-mision-cuerpo">
+    <h2>${esc(node.q)}</h2>
+    <div class="fam-wizard-opts">${node.opts.map((o,i)=>`<button type="button" class="fam-wizard-opt" data-wz-opt="${i}">${esc(o.t)}</button>`).join('')}</div>
+    ${wz.stack.length>1?'<button type="button" class="fam-mision-btn2 fam-wizard-atras" data-wz="atras">← Regresar</button>':''}
+    </div>`;
+  card.querySelector('[data-wz="cerrar"]').addEventListener('click',cierraBecaWizard);
+  card.querySelectorAll('[data-wz-opt]').forEach(b=>b.addEventListener('click',()=>{
+    const dest=node.opts[Number(b.dataset.wzOpt)].to;
+    if(typeof dest==='string')return wzGo(dest);
+    pintaBecaWizardResultado(dest);
+  }));
+  card.querySelector('[data-wz="atras"]')?.addEventListener('click',wzBack);
+}
+function pintaBecaWizardResultado(dest){
+  const box=ventanaFam('famBecaWizard',cierraBecaWizard),card=box.firstElementChild;
+  const cabeza=`<div class="ventana-cabeza fam-mision-cabeza"><span class="fam-mision-num">Ayúdame a elegir</span>
+      <button type="button" class="ventana-cerrar fam-mision-x" data-wz="cerrar" aria-label="Cerrar">✕</button></div>`;
+  let cuerpo,slugFinal=null;
+  if(dest?.info){
+    cuerpo=`<h2>Buenas noticias</h2><p class="fam-mision-p">Si no necesitas apoyo económico para comenzar, no hay ningún paso adicional por ahora.</p>
+      <div class="fam-mision-acciones"><button type="button" class="fam-mision-btn" data-wz="cerrar"><span>Entendido</span></button></div>`;
+  }else if(dest?.corto){
+    slugFinal='ingreso';
+    cuerpo=`<h2>Por su antigüedad, esto podría aplicar</h2>
+      <p class="fam-mision-p">Apoyo de Ingreso.</p>
+      <div class="fam-mision-acciones"><button type="button" class="fam-mision-btn fam-mision-oro" data-wz="ver"><span>Ver esta modalidad</span></button></div>`;
+  }else if(dest?.nominacion){
+    cuerpo=`<h2>Es por nominación interna</h2><p class="fam-mision-p">Beca Deportiva y Beca Tanner las otorga el club por nominación del entrenador, Dirección Deportiva o Presidencia — no se solicitan.</p>
+      <div class="fam-mision-acciones"><button type="button" class="fam-mision-btn" data-wz="cerrar"><span>Entendido</span></button></div>`;
+  }else{
+    slugFinal=dest?.resultado||dest;
+    const m=BECA_PROGRAMAS.find(x=>x.slug===slugFinal);
+    cuerpo=`<h2>Esta opción podría aplicar</h2>
+      <p class="fam-mision-p"><b>${esc(m?.titulo||'')}</b></p>
+      ${dest?.nota?`<p class="fam-mision-nota">${esc(dest.nota)}</p>`:''}
+      <p class="fam-mision-p fam-mision-chico">La aprobación final depende de la evaluación de ${esc(state.home?.organization?.name||'el club')}.</p>
+      <div class="fam-mision-acciones"><button type="button" class="fam-mision-btn fam-mision-oro" data-wz="ver"><span>Ver esta modalidad</span></button></div>`;
+  }
+  card.innerHTML=cabeza+`<div class="fam-mision-cuerpo">${cuerpo}</div>`;
+  card.querySelector('[data-wz="cerrar"]').addEventListener('click',cierraBecaWizard);
+  card.querySelector('[data-wz="ver"]')?.addEventListener('click',()=>{cierraBecaWizard();llevaAModalidad(slugFinal);});
+}
+function llevaAModalidad(slug){
+  const det=document.querySelector(`#famBecas details[data-modalidad="${CSS.escape(slug)}"]`);
+  if(!det)return;
+  det.open=true;
+  det.scrollIntoView({behavior:'smooth',block:'center'});
+  det.classList.add('fam-doc-resalta');
+  setTimeout(()=>det.classList.remove('fam-doc-resalta'),1800);
 }
 
 /* Tanner LIVE (23/11/2026): la tarjeta sale sólo si el servidor dice que este

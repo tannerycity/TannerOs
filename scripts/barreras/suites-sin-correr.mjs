@@ -254,7 +254,9 @@ export default function comprobar() {
   // ficha vieja (ficha-tanner, ficha-foto, fechas-ingreso, posicion y terminar-
   // patrocinio); lo que vigilaban lo revisan qa-humo-perfil-tanner.mjs y
   // qa-humo-una-ficha.mjs, en Chromium. Las corre navegador-qa.
-  const MAX_EXCLUIDAS = 94;
+  // Sube a 95 por qa-humo-mes-condonar.mjs (23/12/2026): tocar un mes, ver
+  // cuándo se pagó, Condonar y Mover pago, en Chromium. La corre navegador-qa.
+  const MAX_EXCLUIDAS = 95;
   if (excluidas.length > MAX_EXCLUIDAS)
     errors.push(`Suites: hay ${excluidas.length} excluidas y el tope son ${MAX_EXCLUIDAS}. `
       + 'Excluir una suite es ocultarla: arregla lo que falla o sube el tope a proposito.');

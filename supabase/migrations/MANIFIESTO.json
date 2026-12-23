@@ -1,8 +1,8 @@
 {
-  "migraciones": 730,
-  "bytes": 4940598,
-  "huella": "513c67fa328758f53c32fb9de44d649d",
+  "migraciones": 731,
+  "bytes": 4955256,
+  "huella": "dac1795590103f0f9d7e28651d91dde1",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
-  "ultima": "20261223050000_h154_tanner_por_tanner_season_current_or_next.sql",
+  "ultima": "20261223050411_h154_familias_ven_la_temporada.sql",
   "verificadoContraLaBase": "2026-12-23"
 }

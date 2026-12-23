@@ -42,6 +42,9 @@ const esBaja = (r) => Boolean(r.player_status) && r.player_status !== 'active';
 const deLaFamilia = (r) => !r.payer_type || r.payer_type === 'guardian';
 const llave = (r) => r.player_id || r.player_name || '';
 const soloDigitos = (t) => String(t || '').replace(/\D/g, '').slice(-10);
+const primerNombre = (n) => String(n || '').trim().split(/\s+/)[0] || 'Tanner';
+// La etapa que manda en una familia: la del niño que va más atrasado.
+const GRAVEDAD = { por_vencer: 0, vencido: 1, dos_meses: 2 };
 
 function cargoVisible(r) {
   return {
@@ -63,6 +66,8 @@ function fraseDe(t) {
 
 /* receivables: filas de v2_open_receivables.
    opciones.telefonos: { player_id: '33…' } (de v2_search_index) para juntar hermanos.
+   opciones.familias: filas de v2_family_groups (h159): los hermanos con paquete
+     familiar salen en un solo renglón con lo que deben juntos.
    opciones.porConciliar: filas de v2_payments_to_reconcile.rows.
    opciones.saldosAFavor: filas de v2_unresolved_credit. */
 export function porCobrar(receivables, hoyIso, opciones = {}) {
@@ -129,9 +134,47 @@ export function porCobrar(receivables, hoyIso, opciones = {}) {
     activos.push(t);
   }
 
+  // Paquete familiar (h159): un solo renglón por familia, con la suma de lo
+  // que debe cada niño y la etapa del que va más atrasado.
+  const nTanners = activos.length;
+  const porId = new Map(activos.filter((t) => t.id).map((t) => [t.id, t]));
+  for (const f of opciones.familias || []) {
+    const miembros = (f?.members || []).map((id) => porId.get(id)).filter(Boolean);
+    if (miembros.length < 2) continue;
+    const peor = miembros.reduce((a, b) => (GRAVEDAD[b.etapa] > GRAVEDAD[a.etapa] ? b : a));
+    const minimo = (k) => miembros.map((m) => m[k]).filter(Boolean).sort()[0] || null;
+    const montoC = miembros.reduce((s, m) => s + m.montoCentavos, 0);
+    const t = {
+      ...peor,
+      id: miembros[0].id,
+      clave: `familia:${f.id}`,
+      nombre: f.name || 'Familia',
+      monto: p(montoC),
+      montoCentavos: montoC,
+      cargos: miembros.flatMap((m) => m.cargos.map((x) => ({ ...x, concepto: `${primerNombre(m.nombre)} · ${x.concepto}` })))
+        .sort((a, b) => a.vence.localeCompare(b.vence)),
+      desde: minimo('desde'),
+      vence: minimo('vence'),
+      vencidoDesde: minimo('vencidoDesde'),
+      meses: Math.max(...miembros.map((m) => m.meses || 0)),
+      recargo: p(miembros.reduce((s, m) => s + c(m.recargo), 0)),
+      enRevision: p(miembros.reduce((s, m) => s + c(m.enRevision), 0)),
+      aFavor: p(miembros.reduce((s, m) => s + c(m.aFavor), 0)),
+      telefono: miembros.map((m) => m.telefono).find((x) => x.length === 10) || '',
+      esFamilia: true,
+      tanners: miembros.map((m) => m.nombre),
+      ids: miembros.map((m) => m.id),
+    };
+    t.frase = fraseDe(t);
+    const fuera = new Set(miembros);
+    const i = activos.findIndex((x) => fuera.has(x));
+    activos.splice(i, 0, t);
+    for (let k = activos.length - 1; k >= 0; k--) if (fuera.has(activos[k])) activos.splice(k, 1);
+  }
+
   // Hermanos: mismo teléfono de tutor (10 dígitos), al menos dos Tanners.
   const porTel = new Map();
-  for (const t of activos) if (t.telefono.length === 10) porTel.set(t.telefono, [...(porTel.get(t.telefono) || []), t]);
+  for (const t of activos) if (!t.esFamilia && t.telefono.length === 10) porTel.set(t.telefono, [...(porTel.get(t.telefono) || []), t]);
   for (const grupo of porTel.values()) {
     if (grupo.length < 2) continue;
     const total = grupo.reduce((s, t) => s + t.montoCentavos, 0);
@@ -145,13 +188,14 @@ export function porCobrar(receivables, hoyIso, opciones = {}) {
   const suma = (lista) => lista.reduce((s, t) => s + t.montoCentavos, 0);
   const totalC = suma(activos);
   const grupo = (k) => activos.filter((t) => t.etapa === k);
-  const resumenGrupo = (lista) => ({ cuantos: lista.length, monto: p(suma(lista)) });
+  const resumenGrupo = (lista) => ({ cuantos: conFamilia(lista), monto: p(suma(lista)) });
   const familias = new Set(activos.map((t) => (t.familia && t.telefono) || t.clave)).size;
+  const conFamilia = (lista) => lista.reduce((n, t) => n + (t.esFamilia ? t.tanners.length : 1), 0);
   const enRevision = activos.filter((t) => t.enRevision > 0).length;
 
   return {
     total: p(totalC),
-    tanners: activos.length,
+    tanners: nTanners,
     familias,
     grupos: {
       dos_meses: resumenGrupo(grupo('dos_meses')),
@@ -167,7 +211,7 @@ export function porCobrar(receivables, hoyIso, opciones = {}) {
     bajas,
     frase: !activos.length
       ? 'Nadie debe. Todo al corriente.'
-      : `Nos deben ${pesos(p(totalC))}: ${activos.length} ${activos.length === 1 ? 'Tanner' : 'Tanners'} de ${familias} ${familias === 1 ? 'familia' : 'familias'}.`,
+      : `Nos deben ${pesos(p(totalC))}: ${nTanners} ${nTanners === 1 ? 'Tanner' : 'Tanners'} de ${familias} ${familias === 1 ? 'familia' : 'familias'}.`,
   };
 }
 
@@ -175,7 +219,8 @@ export function porCobrar(receivables, hoyIso, opciones = {}) {
 export function filtra(resumen, grupo = 'todos', q = '') {
   const base = grupo === 'bajas' ? resumen.bajas : grupo === 'todos' ? resumen.activos : resumen.activos.filter((t) => t.etapa === grupo);
   const n = norm(q).trim();
-  return n ? base.filter((t) => norm(t.nombre).includes(n)) : base;
+  // Una familia se encuentra por su nombre o por el de cualquiera de sus niños.
+  return n ? base.filter((t) => [t.nombre, ...(t.tanners || [])].some((x) => norm(x).includes(n))) : base;
 }
 
 // La parte de la ficha que cambia por etapa (para pintar y para un agente).

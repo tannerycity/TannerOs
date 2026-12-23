@@ -104,7 +104,7 @@ function pintaComoEntra(ov, ingreso) {
 // ── 2. Quién nos debe ────────────────────────────────────────────────────
 let resumen = null, grupo = 'todos', club = null, telefonos = {}, padron = [];
 async function cargaDeben() {
-  const [rec, idx, conc, cred, cfg, ajustes, snap, lista] = await Promise.all([
+  const [rec, idx, conc, cred, cfg, ajustes, snap, lista, fams] = await Promise.all([
     safe(rpc('v2_open_receivables', { organization_id: org }), []),
     safe(rpc('v2_search_index', { organization_id: org }), []),
     safe(rpc('v2_payments_to_reconcile', { organization_id: org, status_filter: null, from_date: null, to_date: null }), null),
@@ -113,13 +113,15 @@ async function cargaDeben() {
     safe(rpc('v2_adjustment_authorizations', { organization_id: org, status_filter: null }), []),
     safe(rpc('v2_collection_snapshot', { organization_id: org, billing_period: `${hoyLocal().slice(0, 7)}-01` }), null),
     ctx.role !== 'Taquilla' ? safe(rpc('v2_billing_players', { organization_id: org }), []) : [],
+    // Paquete familiar (h159): los hermanos que pagan juntos salen en un renglón.
+    safe(rpc('v2_family_groups', { organization_id: org }), []),
   ]);
   padron = Array.isArray(lista) ? lista : [];
   pintaRitmo(snap);
   club = cfg;
   telefonos = {};
   (idx || []).forEach((x) => { if (x?.id && x.phones) telefonos[x.id] = String(x.phones).split(' ')[0]; });
-  resumen = porCobrar(rec, hoyLocal(), { telefonos, porConciliar: conc?.rows || [], saldosAFavor: cred || [] });
+  resumen = porCobrar(rec, hoyLocal(), { telefonos, porConciliar: conc?.rows || [], saldosAFavor: cred || [], familias: Array.isArray(fams) ? fams : [] });
   // Lo que espera una decisión: ajustes autorizados sin aplicar y saldo a favor sin resolver.
   const pendientes = (ajustes || []).filter((x) => x.status === 'approved').length + (cred || []).length;
   const pill = $('dnPorAutorizar');
@@ -173,7 +175,7 @@ function pintaTiles() {
     const sub = t.etapa === 'baja' ? `Se fue debiendo · desde ${fechaCorta(t.desde)}`
       : t.etapa === 'por_vencer' ? `Vence el ${fechaCorta(t.vence)}`
       : t.etapa === 'dos_meses' ? `${t.meses} meses sin pagar` : `Debe desde el ${fechaCorta(t.vencidoDesde)}`;
-    const marcas = [t.enRevision > 0 ? '<i class="dn-marca">Transferencia por revisar</i>' : '', t.aFavor > 0 ? '<i class="dn-marca">Tiene saldo a favor</i>' : '', t.familia ? `<i class="dn-marca">Familia: ${esc(corto(t.familia.monto))}</i>` : ''].join('');
+    const marcas = [t.enRevision > 0 ? '<i class="dn-marca">Transferencia por revisar</i>' : '', t.aFavor > 0 ? '<i class="dn-marca">Tiene saldo a favor</i>' : '', t.esFamilia ? `<i class="dn-marca">${t.tanners.length} hermanos</i>` : t.familia ? `<i class="dn-marca">Familia: ${esc(corto(t.familia.monto))}</i>` : ''].join('');
     return `<button type="button" class="dn-tile${i === 0 && grupo !== 'bajas' ? ' dn-tile-grande' : ''}" data-tono="${e.tono}" data-i="${i}" style="--i:${Math.min(i, 12)}"><span class="dn-tile-etapa">${esc(e.t)}</span><strong>${esc(corto(t.monto))}</strong><b>${esc(t.nombre)}</b><small>${esc(sub)}</small>${marcas ? `<span class="dn-marcas">${marcas}</span>` : ''}</button>`;
   }).join('');
   $('dnTiles').querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => abreFicha(lista[Number(b.dataset.i)])));
@@ -182,7 +184,7 @@ function pintaTiles() {
 function pintaPadron() {
   const box = $('dnPadron');
   const q = $('dnBusca').value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-  const conDeuda = new Set([...resumen.activos, ...resumen.bajas].map((t) => t.id));
+  const conDeuda = new Set([...resumen.activos, ...resumen.bajas].flatMap((t) => t.ids || [t.id]));
   const hits = q.length < 2 ? [] : padron.filter((p) => !conDeuda.has(p.player_id) && String(p.player_name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q)).slice(0, 6);
   box.hidden = !hits.length;
   box.innerHTML = hits.length ? `<p class="dn-eyebrow">Al corriente · su estado de cuenta</p>${hits.map((p) => `<a class="dn-padron-fila" href="/tanner/?id=${encodeURIComponent(p.player_id)}"><b>${esc(p.player_name)}</b><small>${p.last_payment_date ? `Último pago: ${esc(fechaCorta(p.last_payment_date))}` : 'Sin pagos registrados'}</small></a>`).join('')}` : '';
@@ -197,7 +199,7 @@ function ligaWhatsApp(t) {
   const c = preparaCobro(t.id ? telefonos[t.id] : '', club?.whatsapp || '');
   if (c.estado !== 'ok') return null;
   const etapa = { etapa: t.etapa, monto: t.monto, recargo: t.recargo, meses: t.meses, vence: t.vence, desde: t.vencidoDesde };
-  const texto = mensajeSegunEtapa(etapa, { club: club?.name || '', tanner: t.nombre, pesos: (n) => pesos(n) });
+  const texto = mensajeSegunEtapa(etapa, { club: club?.name || '', tanner: t.esFamilia ? t.tanners.map((n) => n.split(' ')[0]).join(' y ') : t.nombre, pesos: (n) => pesos(n) });
   return texto ? `https://wa.me/${c.numero}?text=${encodeURIComponent(texto)}` : null;
 }
 
@@ -209,7 +211,8 @@ function abreFicha(t) {
   const avisos = [
     t.enRevision > 0 ? `<p class="dn-hoja-aviso">Tiene una transferencia de ${esc(pesos(t.enRevision))} por revisar. Revísala en Taquilla › Por conciliar antes de cobrar: no le cobres dos veces.</p>` : '',
     t.aFavor > 0 ? `<p class="dn-hoja-aviso">Tiene ${esc(pesos(t.aFavor))} a favor sin aplicar. Aplícalo antes de cobrar.</p>` : '',
-    t.familia ? `<p class="dn-hoja-nota">Familia: ${esc(t.familia.tanners.join(' y '))} deben ${esc(pesos(t.familia.monto))} entre todos.</p>` : '',
+    t.esFamilia ? `<p class="dn-hoja-nota">Paquete familiar: ${esc(t.tanners.join(' y '))}. Se cobra junto, en un solo folio.</p>`
+      : t.familia ? `<p class="dn-hoja-nota">Familia: ${esc(t.familia.tanners.join(' y '))} deben ${esc(pesos(t.familia.monto))} entre todos.</p>` : '',
   ].join('');
   const cobrar = !baja && t.id ? `<a class="dn-btn dn-btn-oro" href="/taquilla/?action=cobrar&player=${encodeURIComponent(t.id)}&amount=${Math.round(t.monto)}&name=${encodeURIComponent(t.nombre)}">Cobrar ${esc(corto(t.monto))}</a>` : '';
   const whats = wa ? `<a class="dn-btn dn-btn-wa" target="_blank" rel="noopener" data-liga-pago="${esc(t.id)}" href="${esc(wa)}">${t.etapa === 'por_vencer' ? 'Recordar por WhatsApp' : 'Cobrar por WhatsApp'}</a>`

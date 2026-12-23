@@ -141,7 +141,7 @@ export function montaPerfil(api) {
     const filas = gs.map(g => {
       const tel = telefonoWa(g.phone), nombre = nombreDe(g) || 'Tutor';
       const sub = [relacion(g.relationship), g.isPrimary || g.primary ? 'principal' : '', nb(telefonoBonito(g.phone)), g.canPickup === false ? 'no puede recoger' : ''].filter(Boolean).join(' · ');
-      const lapiz = permisos.familia && pf ? `<button type="button" class="tan-pill" data-pf="papa" data-papa="${esc(g.id)}" aria-label="Editar a ${esc(nombre)}">Editar</button>` : '';
+      const lapiz = permisos.familia && pf ? `<button type="button" class="tan-pill" data-pf="papa" data-papa="${esc(g.id)}" aria-label="Editar a ${esc(nombre)}">Editar</button>${gs.length > 1 ? `<button type="button" class="tan-pill" data-kind="quitar" data-pf="quitar" data-papa="${esc(g.id)}" aria-label="Quitar a ${esc(nombre)}">Quitar</button>` : ''}` : '';
       const extra = tel || lapiz ? `<span class="tan-contacto-acciones">${tel ? contactar(tel, `a ${nombre}`) : ''}${lapiz}</span>` : '<span class="tan-fila-valor" data-vacio>Sin teléfono</span>';
       return fila({ icono: 'userCog', tono: 'azul', titulo: nombre, sub, accion: false, extra, attrs: 'data-contacto' }).replace('class="tan-fila"', 'class="tan-fila tan-contacto"');
     });
@@ -254,10 +254,31 @@ export function montaPerfil(api) {
           + dos(sel('relationship', '¿Quién es?', RELACIONES.map(r => [r, r]), relacion(g?.relationship) || 'Mamá'), txt('phone', 'Teléfono', telefonoBonito(g?.phone), 'type="tel" inputmode="tel" maxlength="20" required autocomplete="off"'))
           + txt('email', 'Correo (opcional)', g?.email, 'type="email" maxlength="160" autocomplete="off"')
           + `<div class="pf-checks">${check('can_pickup', 'Puede recogerlo', g ? g.canPickup : true)}${check('receives_billing', 'Recibe la cobranza', g ? g.receivesBilling : primero)}${g?.isPrimary || primero ? '' : check('is_primary', 'Es el contacto principal', false)}</div>`
-          + (g ? `<p class="pres-nota">${g.isPrimary ? 'Es el contacto principal. Para cambiarlo, edita a otro y márcalo. ' : ''}Si también es contacto de un hermano, su nombre, teléfono y correo cambian en los dos.</p>`
+          + (g ? `<p class="pres-nota">${g.isPrimary ? `Es el contacto principal. ${pf.guardians.length > 1 ? 'Para cambiarlo, edita a otro y márcalo. ' : 'Para quitarlo, primero agrega a otro. '}` : ''}Si también es contacto de un hermano, su nombre, teléfono y correo cambian en los dos.</p>`
             : '<p class="pres-nota">Si su teléfono ya está en el club, por un hermano, se liga a la misma persona.</p>'),
-        pie: g && !g.isPrimary ? '<button type="button" class="pres-link-peligro" data-pf-quitar>Quitar de este Tanner</button>' : '' };
+        pie: g && pf.guardians.length > 1 ? `<button type="button" class="pres-link-peligro" data-pf-ir="quitar" data-papa="${esc(g.id)}">Quitar de este Tanner</button>` : '' };
     } },
+    // Quitar está a la vista en cada contacto (23/12/2026). Si es el principal,
+    // aquí mismo se elige quién se queda: antes sólo decía que no se podía.
+    quitar: { siempre: true,
+      pinta: (j, pf) => {
+        const g = (pf.guardians || []).find(x => x.id === h.papa), otros = (pf.guardians || []).filter(x => x.id !== h.papa);
+        if (!g) return { titulo: 'Contacto', cuerpo: '' };
+        if (!otros.length) return { titulo: `Quitar a ${nombreDe(g)}`, boton: null, cuerpo: `<p class="pres-nota">${ERRORES['Last guardian cannot be removed']}</p>` };
+        return { titulo: `Quitar a ${nombreDe(g)}`, boton: 'Quitar contacto', peligro: true,
+          cuerpo: `<p class="pres-nota">Deja de ser contacto de ${esc(j.firstName)} y ya no lo ve en el portal de familias. Si también es contacto de un hermano, allá se queda igual.</p>`
+            + (g.isPrimary ? sel('principal', '¿Quién queda como principal?', [...(otros.length > 1 ? [['', 'Elige a alguien']] : []), ...otros.map(x => [x.id, nombreDe(x)])], otros.length > 1 ? '' : otros[0].id) : '') };
+      },
+      guarda: (v, c, j, h) => {
+        const gs = h.perfil.guardians || [], g = gs.find(x => x.id === h.papa), nuevo = gs.find(x => x.id === v.principal);
+        if (g.isPrimary && !nuevo) return { error: 'Elige quién queda como principal.' };
+        return { dice: () => 'Contacto quitado de este Tanner.', hacer: async () => {
+          // Primero se nombra al nuevo: si algo se cae, nunca queda sin principal.
+          if (g.isPrimary) await rpc('v2_save_player_guardian', { organization_id: org, player_id: playerId, guardian_id: nuevo.id, name: nombreDe(nuevo), phone: nuevo.phone, email: nuevo.email || null,
+            relationship: relacion(nuevo.relationship) || 'Tutor', is_primary: true, can_pickup: nuevo.canPickup !== false, receives_billing: !!(nuevo.receivesBilling || g.receivesBilling) });
+          return rpc('v2_remove_player_guardian', { organization_id: org, player_id: playerId, guardian_id: g.id });
+        } };
+      } },
     doc: { pinta: () => {
       const d = h.documento;
       return { titulo: api.docLabel(d.type), cuerpo: `<div class="pf-checks">${check('received', 'Ya lo entregó', !!d.received)}</div>` + txt('notes', 'Nota (opcional)', d.notes, 'maxlength="300"') };
@@ -306,11 +327,6 @@ export function montaPerfil(api) {
     else if (c('[data-pf-dorsal]')) dorsal();
     else if (c('[data-pf-bajar]')) HOJAS.foto.bajar(h);
     else if (c('[data-pf-ir]')) { const b = c('[data-pf-ir]'), r = regresaA; if (h.enviando) return; h = null; abre(b, r); }
-    else if (c('[data-pf-quitar]')) {
-      const b = c('[data-pf-quitar]');
-      if (!b.dataset.seguro) { b.dataset.seguro = '1'; b.textContent = 'Toca otra vez para quitarlo'; return; }
-      envia(() => rpc('v2_remove_player_guardian', { organization_id: org, player_id: playerId, guardian_id: h.papa }), () => 'Contacto quitado de este Tanner.');
-    }
   }
   const categoria = () => { const s = $('pfForm').elements.category_id; return s?.value ? s.selectedOptions[0].textContent : ''; };
   async function dorsal(motivo = '') {

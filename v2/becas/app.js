@@ -675,6 +675,7 @@ $('cfgHoja')?.addEventListener('submit', async e => {
 // --- Convocatorias de becas (sólo Presidencia) ---
 let campanas = null;
 const CONV_ESTADO_TXT = { borrador: 'Borrador', proxima: 'Próxima', abierta: 'Abierta', en_revision: 'En revisión', cerrada: 'Cerrada', cancelada: 'Cancelada', resuelta: 'Resuelta' };
+const CONV_ESTADO_TONO = { borrador: 'sindato', proxima: 'atencion', abierta: 'ok', en_revision: 'atencion', cerrada: 'bajo', cancelada: 'bajo', resuelta: 'ok' };
 async function abreConvocatorias() {
   $('convHoja').innerHTML = '<p class="bc-vacio">Cargando…</p>';
   $('convFondo').classList.remove('hidden'); document.body.style.overflow = 'hidden';
@@ -688,23 +689,31 @@ function tarjetaConvocatoria(c) {
   const nombre = `${c.season === 'clausura' ? 'Clausura' : 'Apertura'} ${c.year}`;
   const editable = c.lifecycle === 'borrador' || c.lifecycle === 'publicada';
   const i = c.indicadores || {};
-  return `<form class="sol-form" data-conv="${esc(c.id)}" style="margin-bottom:14px">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-      <strong style="font-size:14px">${esc(nombre)} <span class="sol-opt">· ${esc(c.kind === 'ordinaria' ? 'ordinaria' : 'extraordinaria')}</span></strong>
-      <span style="font-size:11px;font-weight:900;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:var(--tos-fondo-frio)">${esc(CONV_ESTADO_TXT[c.status] || c.status)}</span>
+  const chips = [
+    ['Recibidas', i.recibidas], ['Docs. pendientes', i.pendientesDocumentos], ['Pagadas', i.pagadas],
+    ['Exentas', i.exentas], ['En revisión', i.enRevision], ['Comité', i.comite],
+    ['Aprobadas', i.aprobadas], ['No aprobadas', i.noAprobadas]
+  ].filter(([, n]) => n > 0).map(([t, n]) => `<span class="conv-chip">${esc(t)} ${n}</span>`).join('')
+    || '<span class="conv-chip">Sin solicitudes todavía</span>';
+  return `<form class="conv-carta" data-conv="${esc(c.id)}">
+    <div class="conv-cab">
+      <div><h3>${esc(nombre)}</h3><small>${esc(c.kind === 'ordinaria' ? 'Ordinaria' : 'Extraordinaria')}</small></div>
+      <span class="sol-pastilla-grande sol-pastilla-${CONV_ESTADO_TONO[c.status] || 'sindato'}">${esc(CONV_ESTADO_TXT[c.status] || c.status)}</span>
     </div>
-    <div class="sol-dos">
-      <label>Abre<input type="date" name="open" value="${esc(c.applicationOpenAt)}" ${editable ? '' : 'disabled'} required></label>
-      <label>Cierra<input type="date" name="close" value="${esc(c.applicationCloseAt)}" ${editable ? '' : 'disabled'} required></label>
+    <div class="conv-fechas">
+      <label class="conv-fecha"><span>Abre</span><input type="date" name="open" value="${esc(c.applicationOpenAt)}" ${editable ? '' : 'disabled'} required></label>
+      <label class="conv-fecha"><span>Cierra</span><input type="date" name="close" value="${esc(c.applicationCloseAt)}" ${editable ? '' : 'disabled'} required></label>
+      <label class="conv-fecha"><span>Resuelve</span><input type="date" name="resolution" value="${esc(c.resolutionDueAt)}" ${editable ? '' : 'disabled'} required></label>
     </div>
-    <label>Resuelve<input type="date" name="resolution" value="${esc(c.resolutionDueAt)}" ${editable ? '' : 'disabled'} required></label>
-    <label style="display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:600"><input type="checkbox" name="visible" ${c.familyPortalVisible ? 'checked' : ''} style="width:auto" ${editable ? '' : 'disabled'}> Visible en el Panel de Familias</label>
-    <label style="display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:600"><input type="checkbox" name="extra" ${c.extraordinaryRequestsEnabled ? 'checked' : ''} style="width:auto" ${editable ? '' : 'disabled'}> Permitir solicitudes extraordinarias</label>
-    <p class="sol-opt" style="margin:4px 0 0">Recibidas ${i.recibidas || 0} · Documentos pendientes ${i.pendientesDocumentos || 0} · Pagadas ${i.pagadas || 0} · Exentas ${i.exentas || 0} · En revisión ${i.enRevision || 0} · Comité ${i.comite || 0} · Aprobadas ${i.aprobadas || 0} · No aprobadas ${i.noAprobadas || 0}</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
-      ${editable ? '<button type="submit" class="secondary mini">Guardar cambios</button>' : ''}
-      ${c.lifecycle === 'borrador' ? '<button type="button" class="primary mini" data-publicar>Publicar</button>' : ''}
-      ${editable ? '<button type="button" class="danger mini" data-cancelar>Cancelar convocatoria</button>' : ''}
+    <div class="conv-switches">
+      <label class="conv-switch"><span>Visible en el Panel de Familias</span><input type="checkbox" name="visible" ${c.familyPortalVisible ? 'checked' : ''} ${editable ? '' : 'disabled'}></label>
+      <label class="conv-switch"><span>Permitir solicitudes extraordinarias</span><input type="checkbox" name="extra" ${c.extraordinaryRequestsEnabled ? 'checked' : ''} ${editable ? '' : 'disabled'}></label>
+    </div>
+    <div class="conv-indicadores">${chips}</div>
+    <div class="conv-acciones">
+      ${c.lifecycle === 'borrador' ? '<button type="button" class="conv-publicar" data-publicar>Publicar convocatoria</button>' : ''}
+      ${editable ? '<button type="submit" class="conv-guardar">Guardar cambios</button>' : ''}
+      ${editable ? '<button type="button" class="conv-cancelar" data-cancelar>Cancelar convocatoria</button>' : ''}
     </div>
   </form>`;
 }

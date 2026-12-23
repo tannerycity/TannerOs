@@ -181,6 +181,36 @@
 
 @media(max-width:420px){.sol-dos{grid-template-columns:1fr}}
 
+/* Convocatorias (22/12/2026): Mich — "no mames, parece sistema". Tarjeta con
+   el mismo lenguaje que el expediente (bc-hoja-pct, tan-btn): cabecera con
+   nombre grande + pastilla de estado, fechas como datos de lectura, el
+   switch en vez de checkbox crudo, y un solo botón fuerte por tarjeta. */
+.conv-carta{background:#fff;border:1px solid var(--tos-linea);border-radius:20px;padding:16px;margin-bottom:14px;box-shadow:var(--tos-sombra-1);display:grid;gap:12px}
+.conv-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.conv-cab h3{margin:0;font-size:19px;font-weight:950;font-style:italic;color:var(--ink);line-height:1.1}
+.conv-cab small{display:block;margin-top:3px;font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.conv-fechas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.conv-fecha{display:grid;gap:4px;background:var(--tos-fondo-frio);border:1px solid var(--tos-linea);border-radius:13px;padding:8px 9px;min-width:0}
+.conv-fecha span{font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;color:var(--tos-texto-suave)}
+.conv-fecha input{font:inherit;font-size:13px;font-weight:800;color:var(--ink);border:0;background:transparent;padding:0;width:100%;box-sizing:border-box}
+.conv-fecha input:disabled{color:var(--tos-texto-medio);opacity:1;-webkit-text-fill-color:var(--tos-texto-medio)}
+@media(max-width:420px){.conv-fechas{grid-template-columns:1fr 1fr}.conv-fecha:first-child{grid-column:1/-1}}
+.conv-switches{display:grid;gap:8px}
+.conv-switch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:var(--tos-fondo-frio);border:1px solid var(--tos-linea);border-radius:13px}
+.conv-switch span{font-size:13px;font-weight:700;color:var(--ink)}
+.conv-switch input[type="checkbox"]{appearance:none;flex:0 0 auto;width:44px;height:26px;border-radius:999px;background:var(--tos-linea-fuerte);position:relative;cursor:pointer;margin:0;transition:background .15s ease}
+.conv-switch input[type="checkbox"]::after{content:'';position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s ease}
+.conv-switch input[type="checkbox"]:checked{background:var(--ok)}
+.conv-switch input[type="checkbox"]:checked::after{transform:translateX(18px)}
+.conv-switch input[type="checkbox"]:disabled{opacity:.5;cursor:default}
+.conv-indicadores{display:flex;flex-wrap:wrap;gap:6px}
+.conv-chip{font-size:11.5px;font-weight:850;padding:4px 9px;border-radius:999px;background:var(--tos-fondo-2);color:var(--tos-texto-medio);white-space:nowrap}
+.conv-acciones{display:grid;gap:8px}
+.conv-publicar{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border:0;border-radius:14px;font-weight:950;font-size:15px;color:#fff;cursor:pointer;
+  background:linear-gradient(180deg,#14a873,#0c7550);box-shadow:0 8px 18px rgba(12,117,80,.25)}
+.conv-guardar{display:flex;align-items:center;justify-content:center;min-height:46px;border:1.5px solid var(--tos-linea-fuerte);border-radius:14px;background:#fff;color:var(--ink);font-weight:850;font-size:14px;cursor:pointer}
+.conv-cancelar{justify-self:center;border:0;background:none;padding:4px 0;font:inherit;font-size:12.5px;font-weight:800;color:var(--mal);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+
 /* Fondo interno (04/11/2026): techo en % del ingreso proyectado por
    mensualidades, sólo para becas que paga el club mismo. */
 .fondo-interno{border-color:var(--tos-linea)}

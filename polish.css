@@ -9,7 +9,7 @@ body,body.tos-body{background:#f6f6f4;color:#17262c}
 input,select,textarea{min-height:46px;border-color:#d6d9d7!important;border-radius:13px!important;background:#fff}
 textarea{min-height:96px}
 input:focus,select:focus,textarea:focus{border-color:#4c8190!important;box-shadow:0 0 0 4px rgba(23,103,122,.11)!important}
-.primary,.secondary,.danger,.ghost{min-height:44px;border-radius:13px!important;font-weight:600!important}
+.primary,.secondary,.danger,.ghost{min-height:44px;border-radius:999px!important;font-weight:600!important}
 .primary{background:#173d4c!important}.primary:hover{background:#0f303c!important}.secondary{background:#eef0ee!important}
 .player-drawer,.drawer-head{background:#f6f6f4}
 .tos-brand-mark{background:#f2f4f3!important;color:#173d4c!important;box-shadow:none!important;font-weight:850!important}

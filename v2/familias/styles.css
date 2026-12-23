@@ -1550,3 +1550,8 @@ button.fam-profile-photo:focus-visible{outline:3px solid var(--tc-gold);outline-
 .fam-pv-acciones .fam-pv-btn{flex:1}
 .fam-pv .fam-link{color:var(--tos-crema)}
 .fam-pv-error{margin:0;padding:10px 12px;border-radius:12px;background:var(--tos-peligro-suave);color:var(--tos-noche);font-weight:700;font-size:14px}
+
+/* Temporada (h153): una línea discreta arriba de "Esta semana aprendemos". */
+.fam-temporada{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;margin:-2px 0 10px;font-size:13px;color:var(--tos-texto-medio)}
+.fam-temporada b{color:var(--tos-noche);font-weight:800}
+.fam-temporada span{flex-basis:100%;font-size:12px;color:var(--tos-texto-tenue)}

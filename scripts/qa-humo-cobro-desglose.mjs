@@ -7,7 +7,7 @@
  * Esta prueba levanta /tanner/ y /taquilla/ REALES con un Supabase falso y
  * revisa:
  *   · "Cobrar" abre la hoja aquí mismo con todo lo que debe elegido; tocar un
- *     mes que se debe abre sólo ese mes;
+ *     mes abre su detalle y su "Cobrar" abre sólo ese mes (23/12/2026);
  *   · Inscripción propone el precio de Costos según la edad, deja cambiar de
  *     categoría y abonar;
  *   · el último toque dice el método ("Efectivo" / "Transferencia"): sin
@@ -111,6 +111,9 @@ async function abre(canCollect, ruta = '/v2/tanner/?id=p1', ancho = 390, usuario
       rpc:async(n, params)=>{
         window.__llamadas.push({ n, params });
         if (n==='v2_collect_ticket' && window.__fallaCobro>0) { window.__fallaCobro--; return { data:null, error:{ message:'Failed to fetch' } }; }
+        // El detalle de un mes (h155): sus cargos sacados del estado de cuenta.
+        if (n==='v2_player_month_detail') return { data:{ period:params.period, canAdjust:true, charges:estado.ledger.filter(m => m.kind==='charge' && String(m.period).slice(0,7)===String(params.period).slice(0,7))
+          .map(m => ({ id:m.id, type:m.subtype, amount:m.amount, balance:m.charge_balance, adjusted:0, adjustments:[], payments:[] })) }, error:null };
         if (n==='v2_player_collection') return { data: params.player_id === 'p2' ? hermana : cobro, error:null };
         // h128: la hermana que debe entra sola al cobro; sólo el primer caso la pone a deber.
         if (n==='v2_player_family') return { data: R[n].map(h => ({ ...h, balance: window.__hermanaDebe ? h.balance : 0 })), error:null };
@@ -140,8 +143,8 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
   const p = await abre(true);
   await p.waitForSelector('.tan-balance [data-cobrar]', { timeout:8000 });
   revisa('[cuenta] "Cobrar $1,100.00" abre la hoja aquí mismo', await p.$eval('.tan-balance [data-cobrar]', b => b.tagName === 'BUTTON' && /Cobrar \$1,100\.00/.test(b.textContent)));
-  const meses = await p.$$eval('.tan-meses [data-cobrar]', els => els.map(e => e.dataset.cobrar));
-  revisa('[cuenta] los meses que se deben son botones; el pagado no', JSON.stringify(meses) === JSON.stringify(['2026-10','2026-08']), JSON.stringify(meses));
+  const meses = await p.$$eval('.tan-meses [data-mes]', els => els.map(e => e.dataset.mes));
+  revisa('[cuenta] cada mes se toca y abre su detalle; ninguno cobra directo', JSON.stringify(meses) === JSON.stringify(['2026-10','2026-09','2026-08']) && !(await p.$('.tan-meses [data-cobrar]')), JSON.stringify(meses));
   await foto(p, 'cuenta');
   await p.$eval('.tan-contacto', e => e.scrollIntoView({ block:'center' })); await foto(p, 'contacto');
   const contacto = await texto(p, '.tan-contacto');
@@ -292,8 +295,10 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
   await p.waitForSelector('#cobroSheet.hidden', { state:'attached', timeout:4000 });
   revisa('[hecho] al cerrar vuelve a pedir la cuenta y avisa el folio', (await llamadas(p, 'v2_player_account_statement')).length === 2 && /Folio C-0009/.test(await texto(p, '#cobroToast')));
 
-  // Tocar un mes abre sólo ese mes, y se cobra en 1 toque más.
-  await p.click('.tan-meses [data-cobrar="2026-08"]');
+  // Tocar un mes abre su detalle; su "Cobrar" abre sólo ese mes.
+  await p.click('.tan-meses [data-mes="2026-08"]');
+  await p.waitForSelector('#presSheet:not(.hidden) [data-cobrar="2026-08"]', { timeout:5000 });
+  await p.click('#presSheet [data-cobrar="2026-08"]');
   await p.waitForSelector(hoja, { timeout:5000 });
   const delMes = await lineas(p);
   revisa('[mes] tocar agosto abre el cobro sólo con agosto', JSON.stringify(delMes) === JSON.stringify(['c:c-ago']), JSON.stringify(delMes));
@@ -384,7 +389,7 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
   const p = await abre(false);
   await p.waitForSelector('.tan-balance', { timeout:8000 });
   revisa('[sin permiso] no ve "Cobrar"', !(await p.$('.tan-balance [data-cobrar]')));
-  revisa('[sin permiso] los meses no son botones', (await p.$$('.tan-meses [data-cobrar]')).length === 0);
+  revisa('[sin permiso] los meses no cobran directo', (await p.$$('.tan-meses [data-cobrar]')).length === 0);
   await p.close();
 }
 

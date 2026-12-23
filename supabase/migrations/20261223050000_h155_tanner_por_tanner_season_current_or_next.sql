@@ -10,12 +10,13 @@
 --
 -- La meta (2 referidos o 1 contacto comercial) no cambia.
 --
--- OJO: esta migración depende de private.season_current_or_next, que vive
--- en h153 de otra sesión. NO se aplica a producción hasta que h153 ya esté
--- publicado — si se aplicara antes, estas 3 funciones fallarían en tiempo
--- de ejecución (plpgsql no valida la función llamada al crearse, sólo al
--- correr). Aplicar sólo después de confirmar que h153 ya está en
--- producción, y con el OK de Mich para el merge.
+-- Usa private.hoy_mx() (la fecha de México) en vez de now() en UTC, para
+-- que el corte de "hoy" no se mueva por el huso horario del servidor.
+--
+-- h153 (private.season_current_or_next) ya está en producción, confirmado
+-- y probado. Esta migración se aplica en producción sólo tras probarla en
+-- una transacción que se deshaga, y con el OK explícito de Mich para el
+-- merge del PR — nada directo a main.
 
 create or replace function private.portal_scholarship_log_tanner(p_player_id uuid, p_kind text, p_details jsonb)
  returns jsonb
@@ -28,7 +29,7 @@ begin
   if not private.portal_owns_player(p_player_id) then raise exception 'Not authorized'; end if;
   if p_kind not in ('referral','commercial_contact') then raise exception 'Tipo inválido'; end if;
   select * into g from private.portal_guardian();
-  select * into v_season from private.season_current_or_next(g.organization_id, (now() at time zone 'America/Mexico_City')::date);
+  select * into v_season from private.season_current_or_next(g.organization_id, private.hoy_mx());
   v_q := v_season.code;
 
   if p_kind='referral' then
@@ -61,7 +62,7 @@ begin
   if not private.portal_owns_player(p_player_id) then raise exception 'Not authorized'; end if;
   select organization_id into v_org from app.players where id=p_player_id;
   select * into s from app.scholarship_settings where organization_id=v_org;
-  select * into v_season from private.season_current_or_next(v_org, (now() at time zone 'America/Mexico_City')::date);
+  select * into v_season from private.season_current_or_next(v_org, private.hoy_mx());
   v_q := v_season.code;
   select count(*) filter (where kind='referral'), count(*) filter (where kind='commercial_contact')
     into v_ref, v_con from app.scholarship_tanner_log where player_id=p_player_id and quarter_label=v_q;
@@ -78,7 +79,7 @@ as $function$
 declare v_q text; s app.scholarship_settings; v_data jsonb; v_season app.seasons;
 begin
   if not private.puede_ver_becas(p_organization_id) then raise exception 'Not authorized'; end if;
-  select * into v_season from private.season_current_or_next(p_organization_id, (now() at time zone 'America/Mexico_City')::date);
+  select * into v_season from private.season_current_or_next(p_organization_id, private.hoy_mx());
   v_q := coalesce(p_quarter, v_season.code);
   select * into s from app.scholarship_settings where organization_id=p_organization_id;
 

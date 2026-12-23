@@ -218,7 +218,7 @@ async function ajustar() {
   const p = await abre();
   revisa('[cuenta] cuatro botones: uno grande y tres chicos', (await p.$$eval('.tan-balance :is(button,a)', e => e.map(x => x.textContent.trim()).join('|'))).replace(/Cobrar \$[\d,.]+/, 'Cobrar') === 'Cobrar|Corte|Enviar|Ajustar');
   await p.click('[data-ajustes]');
-  revisa('[ajustar] sin saldo a favor no ofrece usarlo', (await p.$$eval('.tan-ajustes strong', e => e.map(x => x.textContent).join('|'))) === 'Cambiar un cargo|Agregar un cargo|Pagar en partes');
+  revisa('[ajustar] sin saldo a favor no ofrece usarlo', (await p.$$eval('.tan-ajustes strong', e => e.map(x => x.textContent).join('|'))) === 'Cambiar un cargo|Condonar varios|Agregar un cargo|Pagar en partes');
   await p.waitForFunction(() => document.activeElement?.matches('.tan-ajustes .tan-accion'), null, { timeout:2000 });
   await p.keyboard.press('Escape');
   revisa('[ajustar] Escape cierra y el foco regresa al botón', await p.isHidden('#presSheet') && await p.evaluate(() => document.activeElement.matches('[data-ajustes]')));

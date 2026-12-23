@@ -176,6 +176,7 @@ grant execute on function public.v2_player_month_detail(uuid, uuid, date) to aut
 grant execute on function public.v2_waive_charges(uuid, uuid, uuid[], text, text) to authenticated;
 grant execute on function public.v2_move_payment(uuid, uuid, uuid, uuid, numeric, text) to authenticated;
 
+-- Aplicada en producción el 23/12/2026 (versión 20261223171640).
 -- Reverso:
 -- drop function if exists public.v2_player_month_detail(uuid, uuid, date);
 -- drop function if exists public.v2_waive_charges(uuid, uuid, uuid[], text, text);

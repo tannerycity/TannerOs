@@ -48,3 +48,7 @@ h2{letter-spacing:-.022em}
 .photo-avoid li{display:grid;gap:5px;justify-items:center;align-content:start;width:76px;font-size:12px;font-weight:600;line-height:1.25;text-align:center;color:#a3443c}
 .photo-avoid svg,.photo-avoid img{width:64px;height:64px;object-fit:cover;border-radius:14px;border:2px solid #b95248}
 @media(max-width:640px){.photo-pair{width:100%}.photo-pair figure{flex:1;min-width:0}.photo-pair .photo-preview{width:100%;min-width:0;height:auto;aspect-ratio:1}.photo-avoid li{flex:1;width:auto}}
+
+/* Mandar la ficha por WhatsApp al terminar (23/12/2026) */
+.enviar-ficha{display:grid;place-items:center;min-height:54px;margin:18px 0 8px;font-size:17px;text-align:center;text-decoration:none}
+.enviar-ficha-nota{margin:0 auto}

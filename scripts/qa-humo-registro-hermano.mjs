@@ -92,6 +92,13 @@ revisa('1. el primer registro se manda', (await pg.evaluate(() => (window.__llam
 revisa('1. la pantalla de éxito trae "Registrar a otro hijo"', await pg.isVisible('#otroHijo'));
 revisa('1. el botón mide lo que un dedo', await pg.$eval('#otroHijo', b => b.getBoundingClientRect().height >= 44).catch(() => false));
 
+/* ---------- 8. La ficha por WhatsApp ---------- */
+const ficha = new URL(await pg.getAttribute('#enviarFicha', 'href').catch(() => null) || 'https://x/');
+const txt = ficha.searchParams.get('text') || '';
+revisa('8. la ficha va al WhatsApp del club', ficha.host === 'wa.me' && ficha.pathname === '/524790000000', ficha.href);
+revisa('8. con los datos ya escritos y sin huecos', ['TC-0001', 'Mateo Pérez Luna', 'T10', 'Colegio Miraflores', 'Laura Luna', '4771234567'].every(x => txt.includes(x)) && !/undefined|null/.test(txt), txt);
+revisa('8. y pide la semana muestra', /agendar nuestra semana muestra/.test(txt), txt);
+
 /* ---------- 2-4. El segundo formulario ---------- */
 await pg.click('#otroHijo');
 await pg.waitForSelector('#regForm', { timeout: 8000 });

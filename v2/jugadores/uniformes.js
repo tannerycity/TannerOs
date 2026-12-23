@@ -1,3 +1,4 @@
+import { tarjeta, estilosTablero } from '/v2/jugadores/tablero.js';
 /* Uniformes del club (h121, Fase 2 del uniforme del Tanner, 13/12/2026).
  *
  * Mich: "y como admin pues ponerle así de ya tiene sus uniformes, o está en
@@ -104,7 +105,7 @@ function estilos() {
 
 /* jugadores(): la lista viva de la pantalla. club: nombre para el mensaje. */
 export function montaUniformes({ contenedor, rpc, organizationId, jugadores, puedeEscribir, club = 'el club', origen = location.origin }) {
-  estilos();
+  estilos(); estilosTablero();
   let mapa = null;
   async function carga() {
     try {
@@ -119,8 +120,11 @@ export function montaUniformes({ contenedor, rpc, organizationId, jugadores, pue
     const filas = conEstado(jugadores(), mapa);
     const listos = filas.filter(f => f.grupo === 'si').length, falta = filas.length - listos;
     contenedor.hidden = !filas.length;
-    contenedor.innerHTML = filas.length ? `<button type="button" class="uni-banner" id="abrirUniformes">`
-      + `<span>${listos} de ${filas.length} con uniforme<small>${falta ? `${falta} sin uniforme · ` : ''}Ver por categoría</small></span><b>Ver</b></button>` : '';
+    // Tarjeta del tablero (23/12/2026): las caras de quienes no tienen uniforme.
+    contenedor.innerHTML = filas.length ? tarjeta({ id: 'abrirUniformes', clases: 'uni-banner', eyebrow: 'Uniforme',
+      grande: `${listos} de ${filas.length} con uniforme`, sub: falta ? `${falta} sin uniforme · ver por categoría` : 'Ver por categoría',
+      pct: (listos / filas.length) * 100, tono: 'oro', accion: falta ? `Ver los ${falta}` : 'Ver',
+      jugadores: filas.filter(f => f.grupo !== 'si').map(f => f.p), completa: !falta, etiqueta: !falta ? `Uniforme: los ${filas.length} con uniforme` : '' }) : '';
     contenedor.querySelector('#abrirUniformes')?.addEventListener('click', () => abre());
   }
 

@@ -10,6 +10,7 @@
  * momento, el servidor lo rechaza (v2_assign_jersey), se avisa en la fila y se
  * vuelve a leer el tablero de esa categoría.
  */
+import { tarjeta, estilosTablero } from '/v2/jugadores/tablero.js';
 import { elegirDorsal, tableroDorsales, libresDe, pintaChipsDorsal, estilos } from '/v2/dorsal.js';
 
 // Categorías 2026-27 (12/10/2026); Mini Baby y T8 quedan para jugadores inactivos.
@@ -21,7 +22,7 @@ const sinNumero = p => (p.status_value ?? p.status) === 'active' && !String(p.je
 
 let estilosListos = false;
 function estilosPropios() {
-  estilos();
+  estilos(); estilosTablero();
   if (estilosListos) return; estilosListos = true;
   const s = document.createElement('style');
   s.textContent = `
@@ -46,10 +47,15 @@ export function montaSinNumero({ contenedor, rpc, organizationId, jugadores, pue
   estilosPropios();
   function refresca() {
     if (!contenedor) return;
-    const n = puedeEscribir ? jugadores().filter(sinNumero).length : 0;
-    contenedor.hidden = n === 0;
-    contenedor.innerHTML = n ? `<button type="button" class="sinnum-banner" id="abrirSinNumero">`
-      + `<span>${n} ${n === 1 ? 'Tanner sin número' : 'Tanners sin número'}</span><b>Asignar</b></button>` : '';
+    const activos = jugadores().filter(p => (p.status_value ?? p.status) === 'active');
+    const faltan = puedeEscribir ? activos.filter(sinNumero) : [];
+    const n = faltan.length;
+    // Tarjeta del tablero (23/12/2026). Con todos numerados queda chica, con su palomita.
+    contenedor.hidden = !puedeEscribir || !activos.length;
+    contenedor.innerHTML = contenedor.hidden ? '' : tarjeta({ id: 'abrirSinNumero', clases: 'sinnum-banner', eyebrow: 'Números',
+      grande: n ? `${n} ${n === 1 ? 'Tanner sin número' : 'Tanners sin número'}` : 'Todos con número',
+      sub: n ? `${activos.length - n} de ${activos.length} ya tienen su número` : '', pct: ((activos.length - n) / activos.length) * 100,
+      tono: 'oro', accion: 'Asignar', jugadores: faltan, completa: !n });
     contenedor.querySelector('#abrirSinNumero')?.addEventListener('click', abre);
   }
 

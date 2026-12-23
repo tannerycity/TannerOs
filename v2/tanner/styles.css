@@ -501,3 +501,51 @@ button.tan-face:focus-visible{outline:3px solid var(--tos-oro);outline-offset:3p
 .cond-rapidos button{min-height:40px;padding:8px 14px;font-size:14px}
 :is(.flujo-opcion,.flujo-sigue,.flujo-atras):focus-visible{outline:3px solid var(--tos-acento);outline-offset:2px}
 .flujo-pie .flujo-sigue{min-height:56px;font-size:16px;border-radius:16px}
+
+/* ===== Paquete familiar (h159, 23/12/2026) ===== */
+.fam-card .fam-marcador{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.fam-marcador>div{display:grid;gap:2px;padding:14px 16px;border-radius:16px;background:var(--tos-fondo-frio)}
+.fam-marcador>div[data-debe]{background:var(--tos-peligro-suave)}
+.fam-marcador span{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--tos-texto-suave)}
+.fam-marcador strong{font-family:var(--tos-font-titulo);font-size:30px;line-height:1.05;color:var(--tos-tinta);font-variant-numeric:tabular-nums}
+.fam-marcador>div[data-debe] strong{color:var(--tos-peligro)}
+.fam-marcador small{font-size:12px;color:var(--tos-texto-tenue)}
+.fam-lista{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.fam-lista li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--tos-linea);border-radius:14px;background:#fff}
+.fam-lista li[data-yo]{border-color:var(--tos-linea-fuerte)}
+.fam-quien{display:grid;gap:2px;min-width:0}
+.fam-quien a,.fam-quien strong{font-weight:700;color:var(--tos-tinta);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fam-quien a:hover{text-decoration:underline}
+.fam-quien small,.fam-parte small{font-size:12px;color:var(--tos-texto-tenue)}
+.fam-parte{display:grid;justify-items:end;font-weight:700;font-variant-numeric:tabular-nums;color:var(--tos-tinta)}
+.fam-debe{font-size:13px;font-weight:700;color:var(--tos-ok);white-space:nowrap}
+.fam-debe[data-debe]{color:var(--tos-peligro)}
+.fam-acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.fam-acciones .tan-btn{flex:1 1 240px}
+.fam-btn{min-height:48px;padding:0 18px;border:1px solid var(--tos-linea-fuerte);border-radius:14px;background:#fff;font:inherit;font-size:15px;font-weight:700;color:var(--tos-tinta);cursor:pointer}
+.fam-btn:hover{background:var(--tos-fondo-frio)}
+.fam-sugiere{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:var(--tos-fondo-frio)}
+.fam-sugiere-txt{display:grid;gap:3px}
+.fam-sugiere-txt strong{font-size:16px;color:var(--tos-tinta)}
+.fam-sugiere-txt span{font-size:13px;color:var(--tos-texto-medio)}
+.fam-reparto{display:grid;gap:8px}
+.fam-parte-campo{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding:10px 14px;border:1.5px solid var(--tos-linea-fuerte);border-radius:16px;background:#fff}
+.fam-parte-campo>span:first-child{display:grid;gap:2px;min-width:0}
+.fam-parte-campo strong{font-size:16px;color:var(--tos-tinta)}
+.fam-parte-campo small{font-size:12px;color:var(--tos-texto-tenue)}
+.fam-peso{display:flex;align-items:center;gap:4px;font-size:18px;font-weight:700;color:var(--tos-texto-medio)}
+.fam-peso input{width:120px;min-height:48px;border:1.5px solid var(--tos-linea-fuerte);border-radius:12px;padding:8px 10px;font:inherit;font-size:18px;text-align:right;color:var(--tos-tinta);font-variant-numeric:tabular-nums}
+.fam-suma{margin:4px 0 0;font-size:14px;font-weight:700;color:var(--tos-texto-medio)}
+.fam-resumen{background:var(--tos-fondo-frio)}
+.fam-resumen>strong{color:var(--tos-tinta)}
+.fam-resumen>strong small{font-size:15px;color:var(--tos-texto-suave)}
+.fam-nota{margin:2px 0 0;font-size:13px;color:var(--tos-texto-medio)}
+.fam-deshacer{display:block;width:100%;min-height:48px;margin-top:6px;border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--tos-peligro);cursor:pointer}
+.fam-deshacer:hover{text-decoration:underline}
+:is(.fam-btn,.fam-deshacer,.fam-peso input):focus-visible{outline:3px solid var(--tos-acento);outline-offset:2px}
+@media (max-width:560px){
+  .fam-lista li{grid-template-columns:1fr auto;}
+  .fam-debe{grid-column:1/-1}
+  .fam-marcador strong{font-size:24px}
+}
+.fam-resumen li b{white-space:nowrap}

@@ -10,6 +10,7 @@
  *   · Saldo 0.00 / 0.01 → no sale / sí sale (centavo exacto).
  *   · 1 / 2 / 3 meses vencidos → vencido / 2 meses / 2 meses.
  *   · Hermanos: 1 / 2 Tanners con el mismo teléfono; teléfono de 9 / 10 dígitos.
+ *   · Paquete familiar: 1 / 2 hermanos debiendo → no se junta / un renglón.
  * CUADRE
  *   · total = suma de tarjetas activas = suma de grupos (sin bajas).
  *   · Las bajas nunca suman a "nos deben".
@@ -144,6 +145,48 @@ prueba('cómo entra: vacío → sin NaN y frase clara', () => {
   const r = comoEntra([], 0);
   assert.equal(r.total, 0); assert.equal(r.cuadra, true); assert.match(r.frase, /todavía no entra/);
   assert.ok(r.metodos.every((m) => m.pct === null));
+});
+
+// ── Paquete familiar (h159): un renglón por familia ──────────────────────
+const ibarra = [
+  cargo({ id: 'adan', nombre: 'Adan Ibarra', vence: '2026-11-05', periodo: '2026-11-01', saldo: 900 }),
+  cargo({ id: 'adan', nombre: 'Adan Ibarra', vence: '2026-12-05', saldo: 900 }),
+  cargo({ id: 'emi', nombre: 'Emilio Ibarra', vence: '2026-12-19', saldo: 500 }),
+  cargo({ id: 'otro', nombre: 'Beto Ruiz', vence: '2026-12-17', saldo: 800 }),
+];
+const fam = [{ id: 'f1', name: 'Familia Ibarra Acevedo', members: ['adan', 'emi'] }];
+prueba('familia: los dos hermanos salen en un solo renglón con la suma', () => {
+  const r = porCobrar(ibarra, hoy, { familias: fam });
+  const f = r.activos.find((t) => t.esFamilia);
+  assert.equal(r.activos.length, 2);
+  assert.equal(f.nombre, 'Familia Ibarra Acevedo');
+  assert.equal(f.monto, 2300);
+  assert.deepEqual(f.tanners, ['Adan Ibarra', 'Emilio Ibarra']);
+  assert.deepEqual(f.ids, ['adan', 'emi']);
+  assert.equal(f.cargos.length, 3);
+  assert.match(f.cargos[0].concepto, /^Adan · /);
+});
+prueba('familia: manda la etapa del más atrasado (2 meses aunque el menor esté por vencer)', () => {
+  const f = porCobrar(ibarra, hoy, { familias: fam }).activos.find((t) => t.esFamilia);
+  assert.equal(f.etapa, 'dos_meses');
+});
+prueba('familia: el total y los Tanners no cambian al juntarlos', () => {
+  const sin = porCobrar(ibarra, hoy), con = porCobrar(ibarra, hoy, { familias: fam });
+  assert.equal(con.total, sin.total);
+  assert.equal(con.tanners, 3);
+  assert.equal(con.grupos.dos_meses.cuantos + con.grupos.vencido.cuantos + con.grupos.por_vencer.cuantos, 3);
+  assert.equal(con.familias, 2);
+});
+prueba('familia: con un solo hermano debiendo no se junta nada', () => {
+  const r = porCobrar(ibarra.filter((x) => x.player_id !== 'emi'), hoy, { familias: fam });
+  assert.ok(!r.activos.some((t) => t.esFamilia));
+  assert.equal(r.activos.find((t) => t.id === 'adan').nombre, 'Adan Ibarra');
+});
+prueba('familia: se encuentra por el nombre de cualquiera de sus niños', () => {
+  const r = porCobrar(ibarra, hoy, { familias: fam });
+  assert.equal(filtra(r, 'todos', 'emilio').length, 1);
+  assert.equal(filtra(r, 'todos', 'ibarra acevedo').length, 1);
+  assert.equal(filtra(r, 'todos', 'beto').length, 1);
 });
 
 if (fallos) { console.error(`qa-dinero-por-cobrar: ${fallos} de ${corridas} pruebas fallaron`); process.exit(1); }

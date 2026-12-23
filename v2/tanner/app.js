@@ -5,7 +5,7 @@ import {abrirCobro,folioTexto,esCuentaCompartida} from '/v2/cobro/hoja.js';
 import {montaCobranza} from '/v2/tanner/cobranza.js';
 import {montaCorte} from '/v2/tanner/corte.js';
 import {seccionParches} from '/v2/parches/parches.js';
-import {relacion,telefonoBonito,telefonoWa} from '/v2/contacto.js';
+import {montaPerfil} from '/v2/tanner/perfil.js';
 
 // El shell valida el módulo activo, pero un estado de cuenta lo abre tanto
 // Cobranza como Contabilidad. Se entra con 'inicio' (que el shell exceptúa) y
@@ -19,12 +19,19 @@ const playerId=new URLSearchParams(location.search).get('id');
 // Lo que hace falta para cobrar aquí (cargos con id, pedidos, folios). Si no
 // carga, la pantalla sigue siendo el estado de cuenta de siempre.
 let cobro=null;
+// El expediente (v2_player_profile): sólo lo carga quien puede ver Jugadores.
+let perfil=null;
 const puedeCobrar=()=>!!cobro?.canCollect;
 const cobranza=montaCobranza({rpc,org:ctx.organization_id,playerId,money,esc,shellIcon,
   datos:()=>({estado:ultimo,cobro}),recarga:()=>render(),avisar:t=>avisar(t),club:()=>nombreDelClub(ctx)});
 
 const corte=montaCorte({rpc,org:ctx.organization_id,playerId,money,esc,
   datos:()=>({estado:ultimo,cobro}),cargos:()=>cargosAbiertos().filter(c=>c.saldo>0),recarga:()=>render(),avisar:t=>avisar(t),amable:e=>amable(e),club:()=>nombreDelClub(ctx)});
+
+const ficha=montaPerfil({rpc,org:ctx.organization_id,playerId,esc,fila:o=>fila(o),grupo:(...a)=>grupo(...a),fmtDate:d=>fmtDate(d),docLabel:t=>docLabel(t),
+  datos:()=>({estado:ultimo,perfil}),recarga:()=>render(),avisar:t=>avisar(t)});
+// Qué puede editar se pregunta una vez; el primer pintado lo espera.
+const permisosFicha=can('jugadores',true)?ficha.carga():Promise.resolve();
 
 const CHARGE_LABEL={monthly_fee:'Mensualidad',late_fee:'Recargo',academy_fee:'Academia',registration:'Inscripción',uniform:'Uniforme',parking_pass:'Gafete',other:'Otro cargo'};
 const DOC_LABEL={birth_certificate:'Acta de nacimiento',curp:'CURP',studies:'Constancia de estudios',photo:'Fotografía',id:'Identificación'};
@@ -348,22 +355,10 @@ document.addEventListener('click',async e=>{
   finally{b.disabled=false;rotulo.textContent=antes;if(b.isConnected&&b.closest('#cbSheet'))cobranza.cierra();}
 });
 
-function docsBlock(data){
-  const docs=data.documents||[];
-  if(!docs.length)return '';
-  const ok=docs.filter(d=>d.received).length;
-  const filas=docs.map(d=>fila({icono:d.received?'check':'list',tono:d.received?'verde':'gris',titulo:docLabel(d.type),
-    sub:d.received&&d.received_at?`Entregado ${fmtDate(d.received_at)}`:'',accion:false,
-    extra:`<span class="tan-state" data-ok="${d.received?1:0}">${d.received?'Entregado':'Pendiente'}</span>`}));
-  return grupo(`Documentos · ${ok} de ${docs.length}`,filas);
-}
-
 /* ===== Renglones estilo Ajustes del iPhone (04/11/2026) =====
    Presidencia: "siento que ahorita todos los botones están así como
    aventados... que lleve un flujito". Cada cosa es un renglón: ícono, qué es,
    una línea que explica, y a la derecha el valor o la flecha. */
-// Un teléfono no se parte en dos renglones.
-const nb=t=>String(t||'').replace(/ /g,'\u00a0');
 const flecha='<span class="tan-fila-flecha" aria-hidden="true">›</span>';
 function fila({icono,tono='gris',titulo,sub='',valor='',attrs='',href='',accion=true,extra='',vacio=false}){
   const cuerpo=`<span class="tan-fila-ico" data-tono="${tono}">${shellIcon(icono)}</span><span class="tan-fila-txt"><strong>${esc(titulo)}</strong>${sub?`<small>${esc(sub)}</small>`:''}</span>${valor?`<span class="tan-fila-valor"${vacio?' data-vacio':''}>${esc(valor)}</span>`:''}${extra}${accion&&!extra?flecha:''}`;
@@ -388,9 +383,9 @@ function accion({icono,titulo,sub='',attrs='',href=''}){
   const cuerpo=`<span class="tan-accion-ico">${shellIcon(icono)}</span><span class="tan-accion-txt"><strong>${esc(titulo)}</strong><small>${esc(sub)}</small></span>`;
   return href?`<a class="tan-accion" href="${esc(href)}" ${attrs}>${cuerpo}</a>`:`<button type="button" class="tan-accion" ${attrs}>${cuerpo}</button>`;
 }
-function grupo(titulo,filas,{pie='',clase=''}={}){
+function grupo(titulo,filas,{pie='',clase='',accion=''}={}){
   if(!filas.length)return '';
-  return `<section class="tan-grupo ${clase}"><h2 class="tan-grupo-tit">${esc(titulo)}</h2><div class="tan-lista">${filas.join('')}</div>${pie?`<p class="tan-grupo-pie">${pie}</p>`:''}</section>`;
+  return `<section class="tan-grupo ${clase}"><div class="tan-grupo-cab"><h2 class="tan-grupo-tit">${esc(titulo)}</h2>${accion}</div><div class="tan-lista">${filas.join('')}</div>${pie?`<p class="tan-grupo-pie">${pie}</p>`:''}</section>`;
 }
 const esPresidencia=()=>ctx.role==='Presidencia'||!!ctx.is_owner;
 const fichaUrl=()=>`/jugadores/?player=${encodeURIComponent(playerId)}`;
@@ -502,41 +497,6 @@ function paqueteBlock(data){
   return grupo('Paquete',filas,{pie:esc(pie)});
 }
 
-// Salud: lo que el coach necesita a la mano en una emergencia. Viene de la
-// ficha (v2_player_profile, permiso de Jugadores); sin permiso, no se enseña.
-let perfil=null;
-function saludBlock(){
-  const j=perfil?.player;if(!j)return '';
-  const tel=telefonoWa(j.emergencyContactPhone);
-  const llamar=tel?`<span class="tan-contacto-acciones"><a class="tan-pill" data-kind="wa" href="https://wa.me/${esc(tel)}" target="_blank" rel="noopener" aria-label="WhatsApp al contacto de emergencia">WhatsApp</a><a class="tan-pill" href="tel:+${esc(tel)}" aria-label="Llamar al contacto de emergencia">Llamar</a></span>`:'';
-  const alergias=String(j.allergies||'').trim();
-  if(!j.bloodType&&!alergias&&!j.emergencyContactName&&!j.emergencyContactPhone){
-    const f=can('jugadores',true)
-      ?fila({icono:'shield',tono:'gris',titulo:'Sin datos médicos',sub:'Sangre, alergias y contacto de emergencia',valor:'Capturar',href:fichaUrl()})
-      :fila({icono:'shield',tono:'gris',titulo:'Sin datos médicos',accion:false});
-    return grupo('Salud',[f]);
-  }
-  const filas=[
-    fila({icono:'shield',tono:'rojo',titulo:'Tipo de sangre',valor:j.bloodType||'Sin capturar',vacio:!j.bloodType,accion:false}),
-    fila({icono:'bug',tono:'naranja',titulo:'Alergias y condiciones',sub:alergias||'',valor:alergias?'':'Ninguna registrada',vacio:!alergias,accion:false,attrs:alergias?'data-alerta':''}),
-    fila({icono:'users',tono:'verde',titulo:j.emergencyContactName||'Contacto de emergencia',sub:j.emergencyContactName?['Emergencia',nb(telefonoBonito(j.emergencyContactPhone))].filter(Boolean).join(' · '):'Sin capturar',accion:false,extra:llamar})
-  ];
-  return grupo('Salud',filas,{pie:can('jugadores',true)?`¿Algo cambió? <a href="${esc(fichaUrl())}">Edítalo en la ficha</a>.`:''});
-}
-
-// Familia: el tutor se lee como lo dice la gente ("Tutor · 477 919 8191") y
-// se usa con un toque: WhatsApp o llamar.
-function familiaBlock(data){
-  const gs=data.player?.guardians||[];
-  const filas=gs.map(g=>{
-    const tel=telefonoWa(g.phone);
-    const quien=[relacion(g.relationship),g.primary?'principal':''].filter(Boolean).join(' · '),fono=telefonoBonito(g.phone);
-    const acciones=tel?`<span class="tan-contacto-acciones"><a class="tan-pill" data-kind="wa" href="https://wa.me/${esc(tel)}" target="_blank" rel="noopener" aria-label="WhatsApp a ${esc(g.name||'tutor')}">WhatsApp</a><a class="tan-pill" href="tel:+${esc(tel)}" aria-label="Llamar a ${esc(g.name||'tutor')}">Llamar</a></span>`:'<span class="tan-fila-valor" data-vacio>Sin teléfono</span>';
-    return fila({icono:'userCog',tono:'azul',titulo:g.name||'Tutor',sub:[quien,nb(fono)].filter(Boolean).join(' · '),accion:false,extra:acciones,attrs:'data-contacto'}).replace('class="tan-fila"','class="tan-fila tan-contacto"');
-  });
-  return grupo('Familia',filas);
-}
-
 /* ===== Pestañas del Tanner (22/12/2026) =====
    Son de este jugador: tocarlas nunca saca de la pantalla. La que estás viendo
    va en la liga (#movimientos), así que recargar o compartirla regresa ahí. */
@@ -579,7 +539,8 @@ async function render(){
       // Paquete y becas (h62). Si no hay o falla, se ve la cuota como antes.
       rpc('v2_player_package',{organization_id:ctx.organization_id,player_id:playerId}).catch(()=>null),
       // Premios por puntualidad (h64). Si falla, simplemente no sale el renglón.
-      rpc('v2_punctuality_status',{organization_id:ctx.organization_id,player_id:playerId}).catch(()=>null)
+      rpc('v2_punctuality_status',{organization_id:ctx.organization_id,player_id:playerId}).catch(()=>null),
+      permisosFicha
     ]);
   }catch(error){
     console.warn('estado de cuenta',error);
@@ -600,7 +561,7 @@ async function render(){
   pintaPestanas({
     cuenta:{html:`${cobranza.acuerdoBlock()}${monthsBlock(data)}${cobranza.seguimientoBlock()}`||vacio('Todavía no tiene cargos.')},
     movimientos:{n:nMovs,html:`<div id="tanMovs">${ledgerBlock(data)||vacio('Todavía no tiene movimientos.')}</div><div id="tanCambios">${cambiosBlock()}</div>`},
-    perfil:{html:`${paqueteBlock(data)||vacio('Sin paquete ni mensualidad registrados.')}<div class="tan-grid">${saludBlock()}${familiaBlock(data)}</div>${docsBlock(data)}`}
+    perfil:{html:`${paqueteBlock(data)||vacio('Sin paquete ni mensualidad registrados.')}${ficha.bloques()}`}
   },`${headBlock(p,fotoActual)}${balanceBlock(data)}`);
   cargaCambios();
   const saldo=Number(data.summary?.balance||0);

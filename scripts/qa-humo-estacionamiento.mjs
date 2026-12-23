@@ -345,7 +345,7 @@ if (process.env.QA_CAPTURA) {
   const ficha = (await pg.textContent('#parkDrawerBody')).replace(/\s+/g, ' ');
   revisa('la ficha dice en grande si puede entrar y cómo pagó', /Puede entrar/.test(ficha) && /Pagado/.test(ficha) && /GTO-123-A/.test(ficha), ficha);
   const liga = await pg.getAttribute('.pk-ficha-link', 'href');
-  revisa('y lleva a la ficha del Tanner', liga === '/v2/jugadores/?player=p1', liga);
+  revisa('y lleva a la ficha del Tanner', liga === '/tanner/?id=p1', liga);
   if (process.env.QA_CAPTURA) await pg.screenshot({ path: process.env.QA_CAPTURA.replace('.png','-ficha.png') });
   revisa('sin errores de consola (ficha)', errs.length === 0, errs.join(' | '));
   await pg.close();

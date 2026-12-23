@@ -27,7 +27,7 @@
 // del dorsal vivia dentro del label de #jerseyNumber, asi que al tocarlo se
 // abria el modal Y el teclado numerico detras.
 //
-// El humo de la pantalla (scripts/qa-humo-posicion.mjs) prueba el
+// El humo de la pantalla (scripts/qa-humo-perfil-tanner.mjs) prueba el
 // comportamiento. Esto es el candado barato que revisa TODAS las pantallas de
 // golpe, para que la trampa no reaparezca en otra.
 import fs from 'node:fs';

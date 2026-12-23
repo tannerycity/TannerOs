@@ -5,11 +5,6 @@
 .tan-head{position:relative;overflow:hidden;display:flex;align-items:center;gap:20px;padding:24px 28px;border-radius:var(--tos-r-hoja);color:#fff;background:linear-gradient(120deg,var(--tos-boton),var(--tos-noche) 72%);border-top:3px solid var(--tos-oro)}
 /* Toda la tarjeta abre la ficha: la liga es el nombre. */
 .tan-head{isolation:isolate}
-.tan-ficha{color:inherit;text-decoration:none}
-.tan-ficha::after{content:"";position:absolute;inset:0;border-radius:inherit}
-.tan-ficha svg{width:.62em;height:.62em;margin-left:.2em;fill:none;stroke:var(--tos-oro);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.tan-ficha:focus-visible{outline:none}
-.tan-ficha:focus-visible::after{outline:3px solid var(--tos-oro);outline-offset:-6px}
 .tan-dorsal{z-index:-1;position:absolute;right:28px;top:50%;transform:translateY(-50%);font-family:var(--tos-font-cartel);font-size:150px;line-height:1;color:var(--tos-oro);opacity:.2;pointer-events:none}
 .tan-face{flex:0 0 92px;width:92px;height:92px;border-radius:24px;overflow:hidden;display:grid;place-items:center;background:var(--tos-oro);color:var(--tos-noche)}
 .tan-face b{font-family:var(--tos-font-titulo);font-size:36px;font-weight:700}
@@ -55,7 +50,7 @@
 .tan-accion-txt small{display:block;margin-top:3px;font-size:13px;line-height:1.25;color:var(--tos-texto-suave)}
 
 /* Pestañas del jugador: como las de Cuenta en el portal de familias. */
-.tan-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:22px;padding:5px;border-radius:18px;background:var(--tos-relleno)}
+.tan-tabs{display:grid;grid-template-columns:repeat(var(--n,3),auto);gap:4px;margin-top:22px;padding:5px;border-radius:18px;background:var(--tos-relleno)}
 .tan-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:4px 10px;border:0;border-radius:14px;background:transparent;font-family:var(--tos-font-titulo);font-size:18px;font-weight:700;letter-spacing:.03em;line-height:1.05;text-transform:uppercase;color:var(--tos-texto-medio);cursor:pointer}
 .tan-tabs button:hover{color:var(--tos-noche)}
 .tan-tabs button[aria-selected="true"]{background:var(--tos-boton);color:#fff}
@@ -372,3 +367,53 @@ button.tan-pill{cursor:pointer;font-family:inherit}
 .tan-fila.tan-contacto:has([data-pf]){flex-wrap:wrap}
 .tan-fila.tan-contacto:has([data-pf]) .tan-fila-txt{flex:1 1 calc(100% - 50px)}
 .tan-fila.tan-contacto:has([data-pf]) .tan-contacto-acciones{margin-left:42px;flex-wrap:wrap}
+
+/* ===== Una sola pantalla (23/12/2026): foto, baja, hojas de gestión y Deportivo ===== */
+button.tan-face{border:0;padding:0;cursor:pointer;font:inherit}
+button.tan-face:focus-visible{outline:3px solid var(--tos-oro);outline-offset:3px}
+.tan-chip[data-tone="alerta"]{background:var(--tos-peligro);color:#fff}
+.pf-baja{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:16px 18px;border-radius:var(--tos-r-hoja);background:var(--tos-peligro-suave);color:var(--tos-tinta)}
+.pf-baja strong{font-size:16px}
+.pf-baja p{margin:2px 0 0;font-size:14px;color:var(--tos-texto-medio)}
+.pres-form .pres-primary[data-peligro]{background:var(--tos-peligro);color:#fff}
+.pf-radios{margin:0;min-width:0}
+.pf-radios legend{padding:0 4px;font-size:14px;font-weight:700}
+.pf-check small{display:block;font-weight:400;color:var(--tos-texto-medio)}
+.pf-ojo{color:var(--tos-peligro);font-weight:700}
+.pf-cita{margin:0;padding:12px 14px;border-radius:12px;background:var(--tos-relleno);font-size:15px;line-height:1.45}
+.pf-cita small{display:block;margin-top:6px;color:var(--tos-texto-medio)}
+.pf-foto{display:block;width:100%;max-height:52vh;object-fit:contain;border-radius:14px;background:var(--tos-relleno)}
+.pres-form label.pf-archivo,.pf-liga{position:relative;display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 16px;border:1px solid var(--tos-linea-fuerte);border-radius:12px;background:var(--tos-papel);color:var(--tos-tinta);font:inherit;font-size:15px;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}
+.pres-form label.pf-archivo.pres-primary{position:relative;bottom:auto;box-shadow:none;border:0;background:var(--tos-boton);color:#fff}
+.pf-archivo input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.pf-archivo:focus-within{outline:3px solid var(--tos-acento);outline-offset:2px}
+.dep-vacio{margin:0;padding:18px;color:var(--tos-texto-medio)}
+.dep-perfil .tan-btn{min-height:44px}
+.dep-caja{padding:16px 18px}
+.dep-fecha{margin:0 0 8px;font-size:14px;color:var(--tos-texto-medio)}
+.dep-cols{display:grid;gap:12px 28px;align-items:center}
+.dep-radar{width:100%;max-width:300px;justify-self:center;overflow:visible}
+.dep-radar .red{fill:none;stroke:var(--tos-linea-fuerte)}
+.dep-radar .antes{fill:none;stroke:var(--tos-texto-suave);stroke-dasharray:5 4;stroke-width:1.5}
+.dep-radar .ahora{fill:var(--tos-oro);fill-opacity:.35;stroke:var(--tos-boton);stroke-width:2.5;stroke-linejoin:round}
+.dep-radar text{font-size:13px;font-weight:700;fill:var(--tos-tinta)}
+.dep-dims{display:grid;gap:12px}
+.dep-dim{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:end}
+.dep-dim small{display:block;font-size:13px;color:var(--tos-texto-medio)}
+.dep-dim em{font-style:normal;font-size:14px;font-weight:700;text-align:right}
+.dep-dim i{grid-column:1/-1;height:8px;border-radius:99px;background:var(--tos-relleno);overflow:hidden}
+.dep-dim u{display:block;height:100%;border-radius:99px;background:var(--tos-boton)}
+.dep-metas{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0 0;padding-top:14px;border-top:1px solid var(--tos-linea-fuerte)}
+.dep-metas dt{font-size:13px;color:var(--tos-texto-medio)}
+.dep-metas dd{margin:0;font-weight:700}
+.dep-publica{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--tos-linea-fuerte);font-size:14px;font-weight:700}
+.dep-publica span[data-ok="1"]{color:var(--tos-ok)}
+.dep-publica .tan-pill{min-height:44px}
+.dep-linea{margin:0;padding:6px 18px;list-style:none}
+.dep-linea li{position:relative;padding:10px 0 10px 20px}
+.dep-linea li::before{content:"";position:absolute;left:0;top:17px;width:8px;height:8px;border-radius:50%;background:var(--tos-oro)}
+.dep-linea li+li{border-top:1px solid var(--tos-linea-fuerte)}
+.dep-linea strong,.dep-linea small{display:block}
+.dep-linea small{color:var(--tos-texto-medio)}
+@media(min-width:760px){.dep-cols{grid-template-columns:minmax(220px,300px) 1fr}}
+@media(max-width:560px){.tan-tabs button{font-size:15px;gap:4px;letter-spacing:0;padding:4px 3px}}

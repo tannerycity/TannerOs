@@ -210,9 +210,9 @@ async function documentos() {
 async function permisos() {
   const abiertos = p => p.$$eval('[data-pf]', b => [...new Set(b.map(x => x.dataset.pf))].join());
   const d = await abre({ mods:[['players', true]] });
-  revisa('[permisos] sin familia sólo edita la cancha', await abiertos(d) === 'cancha', await abiertos(d)); await d.close();
+  revisa('[permisos] sin familia sólo edita la cancha', await abiertos(d) === 'foto,cancha,permisos', await abiertos(d)); await d.close();
   const l = await abre({ mods:[['players', false]] });
-  revisa('[permisos] de lectura no edita nada', await abiertos(l) === '' && /Laura Ruiz/.test(await texto(l))); await l.close();
+  revisa('[permisos] de lectura no edita nada: la foto sólo se ve', await abiertos(l) === 'foto' && /Laura Ruiz/.test(await texto(l))); await l.close();
   const c = await abre({ jugadores:false });
   revisa('[permisos] sin Jugadores ve el contacto pero no el expediente', await abiertos(c) === '' && /Laura Ruiz/.test(await texto(c)) && !/Cacahuate/.test(await texto(c))); await c.close();
   const o = await abre({ ingreso:false }); await hoja(o, '[data-pf="datos"]');

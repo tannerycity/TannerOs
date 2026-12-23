@@ -81,10 +81,10 @@ function pintaDeben(d, phoneMap, club) {
   if (!d.activos.length) { box.innerHTML = '<p class="cobrar-vacio">Sin pagos vencidos. Todo al corriente.</p>'; return; }
   const fila = (x, i) => {
     const c = cobros.get(x) || { estado: 'sin_telefono' };
-    const ficha = x.playerId ? '/tanner/?id=' + encodeURIComponent(x.playerId) : '/jugadores/';
+    const ficha = x.playerId ? '/tanner/?id=' + encodeURIComponent(x.playerId) + '#perfil' : '/jugadores/';
     const wa = c.estado === 'ok'
       ? '<a class="cobrar-btn wa" target="_blank" rel="noopener"' + (x.playerId ? ' data-liga-pago="' + esc(x.playerId) + '"' : '') + ' href="' + esc(ligaSegunEtapa(c, club, x)) + '">WhatsApp</a>'
-      : '<a class="cobrar-btn falta" href="' + esc(x.playerId ? '/jugadores/?player=' + encodeURIComponent(x.playerId) : '/jugadores/') + '" title="' + esc(c.estado === 'sin_telefono' ? 'No tiene teléfono registrado' : 'Su teléfono no trae lada de país') + '">' + (c.estado === 'sin_telefono' ? 'Falta teléfono' : 'Revisar teléfono') + '</a>';
+      : '<a class="cobrar-btn falta" href="' + esc(x.playerId ? '/tanner/?id=' + encodeURIComponent(x.playerId) + '#perfil' : '/jugadores/') + '" title="' + esc(c.estado === 'sin_telefono' ? 'No tiene teléfono registrado' : 'Su teléfono no trae lada de país') + '">' + (c.estado === 'sin_telefono' ? 'Falta teléfono' : 'Revisar teléfono') + '</a>';
     const cobra = x.playerId ? '<a class="cobrar-btn pri" href="/v2/taquilla/?action=cobrar&player=' + encodeURIComponent(x.playerId) + '&amount=' + Math.round(x.amount) + '&name=' + encodeURIComponent(x.name || '') + '">Cobrar</a>' : '';
     return '<li class="cobrar-fila" style="--i:' + Math.min(i, 12) + '"' + (i >= VISIBLES ? ' hidden' : '') + '>' +
       '<a class="cobrar-quien" href="' + esc(ficha) + '"><b>' + esc(x.name || 'Tanner') + '</b><small>' + (x.oldest ? 'Debe desde el ' + esc(fechaCorta(x.oldest)) : 'Saldo vencido') + ' · ' + x.cargos + (x.cargos === 1 ? ' cargo' : ' cargos') + '</small>' + (x.etapa && ETIQUETA[x.etapa.etapa] ? '<em class="cobrar-etapa" data-etapa="' + esc(x.etapa.etapa) + '">' + esc(ETIQUETA[x.etapa.etapa](x.etapa)) + '</em>' : '') + '</a>' +

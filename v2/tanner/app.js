@@ -1,16 +1,19 @@
 import {supabase,bootstrapProtectedShell,rpc,money,$,moduleAccess,setShellHealth,shellIcon} from '/v2/shell.js';
 import { nombreDelClub } from '/v2/club.js';
 import {getSignedPhotoUrl} from '/v2/photo-cache.js';
+import {estadoDeImagen} from '/v2/permiso-de-imagen.js';
 import {abrirCobro,folioTexto,esCuentaCompartida} from '/v2/cobro/hoja.js';
 import {montaCobranza} from '/v2/tanner/cobranza.js';
 import {montaCorte} from '/v2/tanner/corte.js';
 import {seccionParches} from '/v2/parches/parches.js';
-import {montaPerfil} from '/v2/tanner/perfil.js';
+import {amable as amableFicha,montaPerfil} from '/v2/tanner/perfil.js';
+import {montaDeportivo} from '/v2/tanner/deportivo.js';
 
-// El shell valida el módulo activo, pero un estado de cuenta lo abre tanto
-// Cobranza como Contabilidad. Se entra con 'inicio' (que el shell exceptúa) y
+// La pantalla única del Tanner (23/12/2026): su cuenta, su expediente y lo
+// deportivo. La abre quien ve Jugadores, Cobranza o Contabilidad; cada quien ve
+// sus pestañas. Se entra con 'inicio' (que el shell exceptúa) y
 // el permiso real lo impone el RPC, que exige billing o accounting (desde n2).
-const boot=await bootstrapProtectedShell({active:'inicio',title:'Estado de cuenta',marca:['jugadores','dinero','taquilla']});
+const boot=await bootstrapProtectedShell({active:'inicio',title:'Tanner',marca:['jugadores','dinero','taquilla']});
 if(!boot)throw new Error('No access');
 const {ctx,navigation}=boot;
 const can=(code,write=false)=>moduleAccess(navigation,code,write);
@@ -21,6 +24,8 @@ const playerId=new URLSearchParams(location.search).get('id');
 let cobro=null;
 // El expediente (v2_player_profile): sólo lo carga quien puede ver Jugadores.
 let perfil=null;
+// Su historia y hermanos, las becas con su detalle y las que pidió la familia.
+let historia=null,becas=[],solicitudes=[];
 const puedeCobrar=()=>!!cobro?.canCollect;
 const cobranza=montaCobranza({rpc,org:ctx.organization_id,playerId,money,esc,shellIcon,
   datos:()=>({estado:ultimo,cobro}),recarga:()=>render(),avisar:t=>avisar(t),club:()=>nombreDelClub(ctx)});
@@ -29,9 +34,12 @@ const corte=montaCorte({rpc,org:ctx.organization_id,playerId,money,esc,
   datos:()=>({estado:ultimo,cobro}),cargos:()=>cargosAbiertos().filter(c=>c.saldo>0),recarga:()=>render(),avisar:t=>avisar(t),amable:e=>amable(e),club:()=>nombreDelClub(ctx)});
 
 const ficha=montaPerfil({rpc,org:ctx.organization_id,playerId,esc,fila:o=>fila(o),grupo:(...a)=>grupo(...a),fmtDate:d=>fmtDate(d),docLabel:t=>docLabel(t),
-  datos:()=>({estado:ultimo,perfil}),recarga:()=>render(),avisar:t=>avisar(t)});
+  supabase,ctx,money,fotoGrande:()=>fotoGrande(),club:()=>nombreDelClub(ctx),datos:()=>({estado:ultimo,perfil,historia,solicitudes,paquete:paq}),recarga:()=>render(),avisar:t=>avisar(t)});
+const deportivo=montaDeportivo({rpc,ctx,org:ctx.organization_id,playerId,esc,fila:o=>fila(o),grupo:(...a)=>grupo(...a),fmtDate:d=>fmtDate(d),
+  datos:()=>({perfil,historia}),puedeEvaluar:()=>ficha.permisos().evaluar&&perfil?.player?.status==='active',asistencia:()=>ficha.permisos().asistencia,
+  avisar:t=>avisar(t),amable:e=>amableFicha(e),irA:u=>{location.href=u;},muestra:()=>eligePestana('deportivo')});
 // Qué puede editar se pregunta una vez; el primer pintado lo espera.
-const permisosFicha=can('jugadores',true)?ficha.carga():Promise.resolve();
+const permisosFicha=can('jugadores')?ficha.carga():Promise.resolve();
 
 const CHARGE_LABEL={monthly_fee:'Mensualidad',late_fee:'Recargo',academy_fee:'Academia',registration:'Inscripción',uniform:'Uniforme',parking_pass:'Gafete',other:'Otro cargo'};
 const DOC_LABEL={birth_certificate:'Acta de nacimiento',curp:'CURP',studies:'Constancia de estudios',photo:'Fotografía',id:'Identificación'};
@@ -60,8 +68,17 @@ async function signPhoto(p){
   }catch(e){return '';}
 }
 
+// La foto completa, sólo cuando alguien la pide. Las que vienen del sistema
+// anterior todavía no están en el bucket: traen la imagen adentro.
+async function fotoGrande(){
+  const j=perfil?.player,p=ultimo?.player||{},path=j?.photoPath||p.photo_path;
+  if(path){try{return await getSignedPhotoUrl(supabase,j?.photoBucket||p.photo_bucket||'tanneros-private',path)||'';}catch(e){return '';}}
+  const vieja=String(j?.legacyPhotoData||'').trim();
+  return /^(data:image\/|https?:\/\/)/i.test(vieja)?vieja:'';
+}
+const cara=(p,url)=>url?`<img src="${esc(url)}" alt="">`:`<b aria-hidden="true">${esc(initials(p))}</b>`;
+
 function headBlock(p,photoUrl){
-  const face=photoUrl?`<img src="${esc(photoUrl)}" alt="">`:`<b aria-hidden="true">${esc(initials(p))}</b>`;
   const name=[p.first_name,p.last_name].filter(Boolean).join(' ');
   const chips=[];
   if(p.category)chips.push(`<span class="tan-chip">${esc(p.category)}</span>`);
@@ -74,7 +91,13 @@ function headBlock(p,photoUrl){
   const desde=p.joined_at||p.enrolled_on;
   if(desde)chips.push(`<span class="tan-chip">En el club desde ${esc(fmtDate(desde))}</span>`);
   const dorsal=p.jersey_number?`<span class="tan-dorsal" aria-hidden="true">${esc(p.jersey_number)}</span>`:'';
-  return `<section class="tan-head">${dorsal}<div class="tan-face">${face}</div><div class="tan-id"><h1>${can('jugadores')?`<a class="tan-ficha" href="${esc(fichaUrl())}" title="Ver ficha completa">${esc(name)}${shellIcon('chevronRight')}</a>`:esc(name)}</h1><div class="tan-meta">${chips.join('')}</div></div></section>`;
+  // Lo único que un profe tiene que saber antes de tomarle una foto.
+  const img=perfil?.player&&estadoDeImagen(perfil.player);
+  if(img&&!img.publicable)chips.push(`<span class="tan-chip" data-tone="alerta">${esc(img.corto)}</span>`);
+  const foto=perfil?.player
+    ?`<button type="button" class="tan-face" data-pf="foto" aria-label="${ficha.permisos().cancha?'Ver o cambiar la foto':'Ver la foto'}">${cara(p,photoUrl)}</button>`
+    :`<div class="tan-face">${cara(p,photoUrl)}</div>`;
+  return `<section class="tan-head">${dorsal}${foto}<div class="tan-id"><h1>${esc(name)}</h1><div class="tan-meta">${chips.join('')}</div></div></section>`;
 }
 
 function balanceBlock(data){
@@ -388,7 +411,6 @@ function grupo(titulo,filas,{pie='',clase='',accion=''}={}){
   return `<section class="tan-grupo ${clase}"><div class="tan-grupo-cab"><h2 class="tan-grupo-tit">${esc(titulo)}</h2>${accion}</div><div class="tan-lista">${filas.join('')}</div>${pie?`<p class="tan-grupo-pie">${pie}</p>`:''}</section>`;
 }
 const esPresidencia=()=>ctx.role==='Presidencia'||!!ctx.is_owner;
-const fichaUrl=()=>`/jugadores/?player=${encodeURIComponent(playerId)}`;
 
 /* Premios por puntualidad (h64, Centro Tanner TC-146): mensualidad completa
    a más tardar el día 5. Enero-noviembre: 50% en diciembre (beca parcial
@@ -420,10 +442,13 @@ function planesBlock(data){
       sub:vigente?(a.starts_on?`Desde ${fmtDate(a.starts_on)}`:''):(a.ends_on?`Hasta ${fmtDate(a.ends_on)}`:'Ya no está inscrito'),
       valor:`${money.format(Number(a.fee||0))}/mes`,accion:false}));
   });
-  (p.benefits||[]).forEach(b=>{
+  if(becas.length)becas.forEach(b=>{const c=b.percentage!=null?`${Number(b.percentage)}%`:b.fixedAmount!=null?money.format(Number(b.fixedAmount)):'';
+    filas.push(fila({icono:'star',tono:b.blocksBilling?'rojo':'verde',titulo:TIPO_BECA[b.type]||'Beca o apoyo',sub:[b.fundingSource||b.sponsorName,faltaEnBeca(b.id)].filter(Boolean).join(' · '),valor:c?`−${c}`:'',accion:ficha.permisos().beca,attrs:ficha.permisos().beca?`data-pf="beca" data-id="${esc(b.id)}"`:''}));});
+  else (p.benefits||[]).forEach(b=>{
     const cubre=b.percentage?`${b.percentage}%`:b.fixed!=null?money.format(Number(b.fixed)):'';
     filas.push(fila({icono:'star',tono:'verde',titulo:b.source||b.label||'Beca o apoyo',sub:'Beca o apoyo',valor:cubre?`−${cubre}`:'',accion:false}));
   });
+  if(ficha.permisos().beca)filas.push(agregarBeca());
   {const pz=puntualidadFila();if(pz)filas.push(pz);}
   (data.orders||[]).forEach(o=>{
     const falta=Number(o.total||0)-Number(o.paid||0);
@@ -431,8 +456,7 @@ function planesBlock(data){
   });
   (data.other_payments||[]).forEach(x=>filas.push(fila({icono:'moneyIn',tono:'gris',titulo:x.concept||'Otro pago',sub:fmtDate(x.date),valor:money.format(Number(x.amount||0)),accion:false})));
   if(!filas.length)return '';
-  const pie=can('jugadores')?`Academias, becas y apoyos se cambian en la <a href="${esc(fichaUrl())}">ficha</a>.`:'';
-  return grupo('Planes',filas,{pie});
+  return grupo('Planes',filas);
 }
 
 /* ===== Paquete y becas (h62, 04/11/2026) =====
@@ -448,6 +472,13 @@ function detallePaquete(k){
   return `${k.days} días con su categoría`;
 }
 const TIPO_BECA={scholarship_full:'Beca completa',scholarship_partial:'Beca parcial',sibling_discount:'Hermanos',sponsor_funded:'Patrocinio',custom:'Apoyo'};
+// Lo que le falta a una beca para poder auditarla después.
+function faltaEnBeca(id){
+  const b=becas.find(x=>x.id===id);if(!b)return '';
+  if(b.blocksBilling)return 'Falta decir cuánto cubre: sin eso no se genera su mensualidad';
+  return b.percentage==null&&b.fixedAmount==null&&b.type!=='scholarship_full'?'Falta anotar de cuánto es':'';
+}
+const agregarBeca=()=>fila({icono:'plus',tono:'verde',titulo:'Agregar beca o apoyo',sub:'Beca, hermanos o patrocinador',attrs:'data-pf="beca"'});
 const becaCompleta=b=>b.type==='scholarship_full'||b.calculation==='full_waiver'||Number(b.percentage)>=100;
 function becaCuanto(b){
   if(becaCompleta(b))return '100%';
@@ -466,7 +497,7 @@ function descuentoBecas(precio){
 }
 function paqueteBlock(data){
   if(!paq?.hasPackages)return planesBlock(data);
-  const filas=[],k=paq.package,editar=!!paq.canEdit;
+  const filas=[],k=paq.package,editar=!!paq.canEdit,puedeBeca=ficha.permisos().beca;
   if(k){
     const sub=[detallePaquete(k),Number(paq.discount)>0?`${money.format(Number(paq.price))} − becas ${money.format(Number(paq.discount))}`:''].filter(Boolean).join(' · ');
     filas.push(fila({icono:k.audience==='porteros'?'shield':'users',tono:'azul',titulo:k.name,sub,valor:`${money.format(Number(paq.fee||0))}/mes`,attrs:editar?'data-paquete':'',accion:editar}));
@@ -482,9 +513,10 @@ function paqueteBlock(data){
       ?`<button type="button" class="tan-pill" data-kind="renovar" data-renovar="${esc(b.id)}" data-fin="${esc(b.endsOn)}">Renovar</button>`:'';
     const cuanto=becaCuanto(b);
     filas.push(fila({icono:'star',tono:urge?'rojo':'verde',titulo:[TIPO_BECA[b.type]||'Beca',cuanto&&cuanto!=='100%'?cuanto:''].filter(Boolean).join(' '),
-      sub:[b.reason,vence].filter(Boolean).join(' · '),accion:false,attrs:urge?'data-urge':'',
-      extra:renovar||(cuanto?`<span class="tan-fila-valor">${esc(cuanto)}</span>`:'')}));
+      sub:[faltaEnBeca(b.id),b.reason,vence].filter(Boolean).join(' · '),accion:false,attrs:urge?'data-urge':'',
+      extra:`${renovar||(cuanto&&!puedeBeca?`<span class="tan-fila-valor">${esc(cuanto)}</span>`:'')}${puedeBeca?`<button type="button" class="tan-pill" data-pf="beca" data-id="${esc(b.id)}" aria-label="Editar ${esc(TIPO_BECA[b.type]||'Beca')}">Editar</button>`:''}`||' '}));
   });
+  if(puedeBeca)filas.push(agregarBeca());
   {const pz=puntualidadFila();if(pz)filas.push(pz);}
   // Lo demás que paga aparte: pedidos y otros pagos.
   (data.orders||[]).forEach(o=>{
@@ -500,23 +532,28 @@ function paqueteBlock(data){
 /* ===== Pestañas del Tanner (22/12/2026) =====
    Son de este jugador: tocarlas nunca saca de la pantalla. La que estás viendo
    va en la liga (#movimientos), así que recargar o compartirla regresa ahí. */
-const PESTANAS=[['cuenta','Cuenta'],['movimientos','Movimientos'],['perfil','Perfil']];
+// Quien no ve dinero (los profes) entra directo a Deportivo; quien no ve
+// Jugadores se queda con la cuenta.
+const TODAS=[['cuenta','Cuenta'],['movimientos','Movimientos'],['perfil','Perfil'],['deportivo','Deportivo']];
+const puedeDinero=can('taquilla')||can('cobranza')||can('contabilidad');
+let PESTANAS=TODAS.filter(([k])=>k==='perfil'||(k==='deportivo'?can('jugadores'):puedeDinero));
+const inicial=()=>PESTANAS[0][0]==='cuenta'?'cuenta':PESTANAS.at(-1)[0];
 // Paquete y becas vive en Perfil; una liga vieja con #paquete llega ahí.
-const deLaLiga=()=>{const h=location.hash.slice(1).replace(/^paquete$/,'perfil');return PESTANAS.some(([k])=>k===h)?h:'cuenta';};
+const deLaLiga=()=>{const h=location.hash.slice(1).replace(/^paquete$/,'perfil');return PESTANAS.some(([k])=>k===h)?h:inicial();};
 let pestana=deLaLiga();
 function pintaPestanas(paneles,arriba){
   const tabs=PESTANAS.map(([k,t])=>`<button type="button" role="tab" id="tanTab-${k}" aria-controls="tanPanel-${k}" data-tan-tab="${k}">${t}${paneles[k].n?`<b>${paneles[k].n}</b>`:''}</button>`).join('');
-  $('tannerBody').innerHTML=`${arriba}<div class="tan-tabs" role="tablist" aria-label="Secciones del Tanner">${tabs}</div>${PESTANAS.map(([k])=>`<div class="tan-panel" role="tabpanel" id="tanPanel-${k}" aria-labelledby="tanTab-${k}">${paneles[k].html}</div>`).join('')}`;
+  $('tannerBody').innerHTML=`${arriba}<div class="tan-tabs" style="--n:${PESTANAS.length}" role="tablist" aria-label="Secciones del Tanner">${tabs}</div>${PESTANAS.map(([k])=>`<div class="tan-panel" role="tabpanel" id="tanPanel-${k}" aria-labelledby="tanTab-${k}">${paneles[k].html}</div>`).join('')}`;
   ponPestana(pestana);
 }
 function ponPestana(k){
   pestana=k;
   document.querySelectorAll('[data-tan-tab]').forEach(b=>{const si=b.dataset.tanTab===k;b.setAttribute('aria-selected',String(si));b.tabIndex=si?0:-1;});
   PESTANAS.forEach(([x])=>{const p=$(`tanPanel-${x}`);if(p)p.hidden=x!==k;});
-  // Los parches viven fuera del cuerpo (se recargan solos) y van con el perfil.
-  const par=$('tanParches');if(par)par.hidden=k!=='perfil';
+  // Los parches viven fuera del cuerpo (se recargan solos) y van con lo deportivo.
+  const par=$('tanParches');if(par)par.hidden=k!==(can('jugadores')?'deportivo':'perfil');
 }
-function eligePestana(k){ponPestana(k);history.replaceState(history.state,'',`${location.pathname}${location.search}${k==='cuenta'?'':`#${k}`}`);}
+function eligePestana(k){ponPestana(k);history.replaceState(history.state,'',`${location.pathname}${location.search}${k===inicial()?'':`#${k}`}`);}
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-tan-tab]');if(b)eligePestana(b.dataset.tanTab);});
 document.addEventListener('keydown',e=>{
   const b=e.target.closest?.('[data-tan-tab]');if(!b)return;
@@ -526,50 +563,70 @@ document.addEventListener('keydown',e=>{
 });
 window.addEventListener('hashchange',()=>ponPestana(deLaLiga()));
 
+// ?evaluar=1 abre la evaluación (viene de la lista); "sigue", el siguiente de su
+// categoría. Se quita de la liga: recargar no la vuelve a abrir.
+let evaluarAlAbrir='';
+{const u=new URL(location.href),v=u.searchParams.get('evaluar');if(v){evaluarAlAbrir=v;u.searchParams.delete('evaluar');history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}
+// Lo mismo que trae el estado de cuenta del Tanner, pero sin dinero.
+function desdeExpediente({player:j,guardians,activeEnrollment},docs){
+  return {sinDinero:true,summary:{},ledger:[],documents:docs.map(d=>({...d,received_at:d.receivedAt})),
+    player:{id:j.id,first_name:j.firstName,last_name:j.lastName,code:j.code,status:j.status,category:activeEnrollment?.categoryName||j.category,jersey_number:j.jerseyNumber,birth_date:j.birthDate,joined_at:j.joinedAt,enrolled_on:activeEnrollment?.startsOn,
+      photo_bucket:j.photoBucket,photo_path:j.photoPath,photo_thumb_path:j.photoThumbPath,guardians:(guardians||[]).map(g=>({name:[g.firstName,g.lastName].filter(Boolean).join(' '),phone:g.phone,primary:g.isPrimary,relationship:g.relationship}))}};
+}
+
 async function render(){
   if(!playerId){$('tannerBody').innerHTML='<div class="tos-empty">Falta indicar el Tanner.</div>';return;}
   let data;
+  const pide=(n,si=true,falla=null)=>si?rpc(n,{organization_id:ctx.organization_id,player_id:playerId}).catch(()=>falla):falla;
+  const jug=can('jugadores');
   try{
-    [data,cobro,perfil,paq,punt]=await Promise.all([
-      rpc('v2_player_account_statement',{organization_id:ctx.organization_id,player_id:playerId}),
-      rpc('v2_player_collection',{organization_id:ctx.organization_id,player_id:playerId}).catch(()=>null),
-      // Salud sale de la ficha: sólo quien puede ver Jugadores. Si falla, la
-      // cuenta se ve igual, sin esa sección.
-      can('jugadores')?rpc('v2_player_profile',{organization_id:ctx.organization_id,player_id:playerId}).catch(()=>null):null,
+    // Sin permiso de dinero no hay estado de cuenta: la pantalla se arma con el
+    // expediente. El permiso de verdad lo impone el RPC (billing o accounting).
+    const cuenta=!puedeDinero&&jug?null:rpc('v2_player_account_statement',{organization_id:ctx.organization_id,player_id:playerId}).catch(e=>{if(jug&&/not authorized/i.test(e?.message))return null;throw e;});
+    let docs;
+    // Lo que no es la cuenta puede fallar: se ve lo demás, sin esa parte.
+    [data,cobro,perfil,paq,punt,historia,becas,solicitudes,docs]=await Promise.all([cuenta,pide('v2_player_collection',puedeDinero),
+      jug?rpc('v2_player_profile',{organization_id:ctx.organization_id,player_id:playerId}).catch(e=>{if(!puedeDinero)throw e;return null;}):null,
       // Paquete y becas (h62). Si no hay o falla, se ve la cuota como antes.
-      rpc('v2_player_package',{organization_id:ctx.organization_id,player_id:playerId}).catch(()=>null),
+      pide('v2_player_package',puedeDinero),
       // Premios por puntualidad (h64). Si falla, simplemente no sale el renglón.
-      rpc('v2_punctuality_status',{organization_id:ctx.organization_id,player_id:playerId}).catch(()=>null),
-      permisosFicha
-    ]);
+      pide('v2_punctuality_status',puedeDinero),pide('v2_player_story',jug),
+      pide('v2_player_benefits',jug&&puedeDinero,[]),pide('v2_benefit_requests',jug&&puedeDinero,[]),pide('v2_player_documents',jug&&!puedeDinero,[]),permisosFicha]);
+    becas=(becas||[]).filter(b=>b.active);solicitudes=solicitudes||[];
+    if(!data&&perfil?.player){data=desdeExpediente(perfil,docs||[]);PESTANAS=TODAS.slice(2);pestana=deLaLiga();}
   }catch(error){
-    console.warn('estado de cuenta',error);
-    $('tannerBody').innerHTML='<div class="tos-empty">No pudimos abrir el estado de cuenta. Revisa tus permisos o vuelve a intentar.</div>';
+    console.warn('tanner',error);
+    $('tannerBody').innerHTML='<div class="tos-empty">No pudimos abrir a este Tanner. Revisa tus permisos o vuelve a intentar.</div>';
     return;
   }
   if(!data||!data.player){$('tannerBody').innerHTML='<div class="tos-empty">No encontramos a este Tanner.</div>';return;}
   ultimo=data;
   const p=data.player;
   const nombre=[p.first_name,p.last_name].filter(Boolean).join(' ');
-  document.title=`${nombre} · Estado de cuenta`;
+  document.title=nombre;
   const titulo=$('shellTitle');if(titulo)titulo.textContent=nombre;
 
   // Se pinta una sola vez. La foto y los cambios al saldo llegan después y sólo
   // tocan su pedazo: antes se repintaba todo y un clic a la mitad se perdía.
   const nMovs=(data.ledger||[]).filter(m=>m.kind!=='payment'||m.status==='posted').length;
   const vacio=t=>`<section class="tan-section"><p class="tan-nota-vacia">${t}</p></section>`;
+  const dinero=!data.sinDinero;
   pintaPestanas({
-    cuenta:{html:`${cobranza.acuerdoBlock()}${monthsBlock(data)}${cobranza.seguimientoBlock()}`||vacio('Todavía no tiene cargos.')},
-    movimientos:{n:nMovs,html:`<div id="tanMovs">${ledgerBlock(data)||vacio('Todavía no tiene movimientos.')}</div><div id="tanCambios">${cambiosBlock()}</div>`},
-    perfil:{html:`${paqueteBlock(data)||vacio('Sin paquete ni mensualidad registrados.')}${ficha.bloques()}`}
-  },`${headBlock(p,fotoActual)}${balanceBlock(data)}`);
-  cargaCambios();
+    ...(dinero?{cuenta:{html:`${cobranza.acuerdoBlock()}${monthsBlock(data)}${cobranza.seguimientoBlock()}`||vacio('Todavía no tiene cargos.')},
+    movimientos:{n:nMovs,html:`<div id="tanMovs">${ledgerBlock(data)||vacio('Todavía no tiene movimientos.')}</div><div id="tanCambios">${cambiosBlock()}</div>`}}:{}),
+    perfil:{html:ficha.bloques(dinero?paqueteBlock(data)||vacio('Sin paquete ni mensualidad registrados.'):'')},
+    deportivo:{html:deportivo.html()}
+  },`${headBlock(p,fotoActual)}${ficha.baja()}${dinero?balanceBlock(data):''}`);
+  if(jug){deportivo.pinta();deportivo.carga();}
+  if(evaluarAlAbrir){const x=evaluarAlAbrir;evaluarAlAbrir='';eligePestana('deportivo');deportivo.evalua(x==='sigue'?`Evaluación guardada. Sigue ${nombre}.`:'');}
+  if(dinero)cargaCambios();
   const saldo=Number(data.summary?.balance||0);
-  setShellHealth(saldo>0?{state:'attention',label:`Debe ${money.format(saldo)}`}:{state:'ok',label:'Al corriente'});
+  if(dinero)setShellHealth(saldo>0?{state:'attention',label:`Debe ${money.format(saldo)}`}:{state:'ok',label:'Al corriente'});
   // Parches (09/11/2026): la historia del Tanner en el club. Sólo lo ve
   // quien trabaja con Formación o los otorga; a los demás no se les enseña.
   seccionParches($('tanParches'),{rpc,org:ctx.organization_id,playerId,nombre:[p.first_name,p.last_name].filter(Boolean).join(' ')});
-  if(p.photo_thumb_path||p.photo_path){const url=await signPhoto(p);if(url&&url!==fotoActual){fotoActual=url;const cara=document.querySelector('.tan-face');if(cara)cara.innerHTML=`<img src="${esc(url)}" alt="">`;}}
+  if(p.photo_thumb_path||p.photo_path){const url=await signPhoto(p);if(url&&url!==fotoActual){fotoActual=url;const c=document.querySelector('.tan-face');if(c)c.innerHTML=cara(p,url);}}
+  else if(perfil?.player?.legacyPhotoData&&!fotoActual){const url=await fotoGrande();if(url){fotoActual=url;const c=document.querySelector('.tan-face');if(c)c.innerHTML=cara(p,url);}}
 }
 
 /* ===== Presidencia ajusta el saldo aquí mismo =====

@@ -24,7 +24,7 @@ export function desdeTanners(indice) {
   for (const p of indice || []) {
     const tanner = String(p?.name || '').trim();
     if (!tanner) continue;
-    const href = '/jugadores/?player=' + p.id;
+    const href = '/tanner/?id=' + p.id;
     filas.push({
       tipo: 'tanner',
       titulo: tanner,

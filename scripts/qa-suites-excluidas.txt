@@ -29,17 +29,12 @@ qa-humo-credencial.mjs
 # barreras/suites-sin-correr.mjs, pero nunca llegaron a esta lista: CI las
 # corria sin Chromium y main quedo en rojo. Se agregan donde siempre debieron.
 qa-humo-link-publico.mjs
-qa-humo-ficha-foto.mjs
-qa-humo-posicion.mjs
-qa-humo-fechas-ingreso.mjs
 qa-humo-taquilla-tienda.mjs
 qa-humo-estacionamiento.mjs
 qa-humo-mensajes.mjs
 qa-humo-inicio-cumple-fab.mjs
 qa-humo-historial-pagos.mjs
 qa-humo-ajustes-presidencia.mjs
-qa-humo-ficha-tanner.mjs
-qa-humo-terminar-patrocinio.mjs
 qa-humo-fichajes-olvidados.mjs
 qa-humo-asistencia-fotos.mjs
 qa-humo-asistencia-lista.mjs
@@ -125,3 +120,5 @@ qa-humo-fichaje-paquete.mjs
 qa-humo-cumple-staff.mjs
 qa-humo-cuenta-tanner.mjs
 qa-humo-preventas.mjs
+qa-humo-perfil-tanner.mjs
+qa-humo-una-ficha.mjs

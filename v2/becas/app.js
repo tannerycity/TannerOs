@@ -99,7 +99,7 @@ async function carga() {
 function pintaSolicitudes() {
   const l = datos?.requests || [];
   $('bcSolicitudes').classList.toggle('hidden', !l.length);
-  $('bcSolicitudesLista').innerHTML = l.map(r => `<a class="bc-sol" href="/jugadores/?player=${encodeURIComponent(r.playerId)}">
+  $('bcSolicitudesLista').innerHTML = l.map(r => `<a class="bc-sol" href="/tanner/?id=${encodeURIComponent(r.playerId)}#perfil">
     <span><strong>${esc(r.name)}</strong><small>${esc(r.guardian || 'Familia')} · ${esc(fecha(r.requestedAt))}</small><em>${esc(r.reason || '')}</em></span><i aria-hidden="true">›</i></a>`).join('');
 }
 
@@ -168,7 +168,7 @@ function abreFicha(id) {
     </div>
     <div class="bc-acciones">
       ${liga ? `<a class="bc-familia" href="${esc(liga)}" target="_blank" rel="noopener">${esc(textoBotonFamilia({ tanner: b.name, tutor: b.guardianName }))}</a>` : '<p class="bc-sin-tel">La familia no tiene teléfono registrado.</p>'}
-      <a class="secondary bc-expediente" href="/jugadores/?player=${encodeURIComponent(b.playerId)}">Ver expediente y editar beca</a>
+      <a class="secondary bc-expediente" href="/tanner/?id=${encodeURIComponent(b.playerId)}#perfil">Ver expediente y editar beca</a>
     </div>
     <div class="bc-cuidado">
       <div class="bc-cuidado-cab"><span class="sol-tit">Cuidado del beneficio</span>${b.warningsCount ? `<span class="sol-pastilla sol-pastilla-atencion">${b.warningsCount} advertencia${b.warningsCount === 1 ? '' : 's'}</span>` : ''}</div>
@@ -553,7 +553,7 @@ function pintaPubHoja(s) {
     <div class="sol-dictamen">
       <span class="sol-tit">Vincular a un jugador</span>
       <p class="sol-opt">${yaVinculada ? 'Ya está vinculada a un jugador del club.' : 'Si la familia ya está inscrita, búscala aquí para vincular la solicitud a su ficha.'}</p>
-      ${yaVinculada ? `<a class="secondary mini" href="/jugadores/?player=${encodeURIComponent(s.linkedPlayerId)}">Ver ficha del jugador →</a>` : `
+      ${yaVinculada ? `<a class="secondary mini" href="/tanner/?id=${encodeURIComponent(s.linkedPlayerId)}">Ver ficha del jugador →</a>` : `
       <label>Buscar Tanner<input type="search" id="pubBuscarJugador" placeholder="Nombre del jugador" autocomplete="off"></label>
       <div id="pubResultados" class="sol-resultados"></div>`}
     </div>

@@ -154,8 +154,7 @@ const abierto = (p, id) => p.$eval(`.jrow[data-player-id="${id}"]`, b => b.paren
   // 5 · Toque normal abre la ficha; 3 · Tarjetas
   await p.goto(`${BASE}/v2/jugadores/`, { waitUntil: 'domcontentloaded' }); await p.waitForSelector('#playerList .jrow', { timeout: 8000 });
   await p.click('.jrow[data-player-id="p2"]');
-  await p.waitForFunction(() => window.__llamadas.some(l => l.n === 'v2_player_profile'), null, { timeout: 4000 }).catch(() => {});
-  revisa('5. un toque normal abre la ficha', await p.evaluate(() => window.__llamadas.some(l => l.n === 'v2_player_profile' && l.params.player_id === 'p2')));
+  revisa('5. un toque normal abre su vista rápida, que lleva a su pantalla', await p.getAttribute('#tarjetaTanner .tj-ver', 'href').catch(() => null) === '/tanner/?id=p2');
   await p.goto(`${BASE}/v2/jugadores/`, { waitUntil: 'domcontentloaded' }); await p.waitForSelector('#playerList .jrow', { timeout: 8000 });
   await p.click('[data-vista-jug="tarjetas"]');
   revisa('3. "Tarjetas" vuelve a las tarjetas con foto', (await p.$$('#playerList .jrow')).length === 0 && (await p.$$('#playerList .jcard')).length === 3);

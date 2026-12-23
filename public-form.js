@@ -27,6 +27,8 @@ const CLUB_KEY=llaveDeLiga();
 const ES_TANNERY=CLUB_KEY===LLAVE_POR_OMISION||CLUB_KEY==='tannery-city-fc';
 // El nombre del club se conoce al cargar el contexto público.
 let clubNombre='';
+// El nombre completo ("Tannery City FC"), para la bienvenida.
+let clubOficial='';
 const CLUB=()=>clubNombre||'el club';
 const PHOTO_BUCKET='tanneros-prospect-photos';
 const PRIVACY_NOTICE_VERSION='2026-08-19-v1';
@@ -105,7 +107,21 @@ document.addEventListener('click',()=>phoneStates.forEach((_,id)=>closeCountryPi
 function privacyBlock(prefix,{imageConsent=false}={}){
   return `<div class="privacy-box span-2"><div class="privacy-head"><span class="privacy-title">Aviso de privacidad</span><a class="privacy-link" href="/aviso-de-privacidad" target="_blank" rel="noopener">Leerlo completo</a></div><p class="privacy-summary">Usamos los datos del menor y del tutor para su inscripción, control deportivo y administrativo. La fotografía sirve para identificarlo. Publicar su imagen es opcional y puedes negarte sin afectar su inscripción.</p><label class="check consent-line"><input id="${prefix}DataConsent" type="checkbox" required><span>Autorizo el tratamiento de los datos del menor para el control interno del club. <b>*</b></span></label>${imageConsent?`<label class="check consent-line"><input id="${prefix}ImageConsent" type="checkbox"><span>Autorizo el uso de su imagen en redes, página web y publicidad del club, y que su foto aparezca al verificar su Credencial Tanner con el código QR. <small>(Opcional)</small></span></label>`:''}<div class="privacy-version">Aviso de privacidad ${PRIVACY_NOTICE_VERSION}</div></div>`;
 }
-function photoField(){return `<div class="photo-field span-2"><div class="field-title">Foto del jugador <b>*</b></div><div class="photo-row"><div id="photoPreview" class="photo-preview"><span class="tos-icon tos-icon-user" aria-hidden="true"></span></div><div class="photo-actions"><input id="photoCamera" class="hidden" type="file" accept="image/*" capture="environment"><input id="photoUpload" class="hidden" type="file" accept="image/*"><div class="photo-buttons"><button id="takePhoto" class="secondary" type="button">Tomar foto</button><button id="uploadPhoto" class="secondary" type="button">Subir foto</button><button id="removePhoto" class="ghost" type="button" disabled>Quitar</button></div><small>Obligatoria. Nos permite reconocer a tu hijo/a el primer día. Se guarda solo en el club.</small></div></div></div>`;}
+/* Ejemplo de foto (23/12/2026). Presidencia: "luego mandan fotos bien mal
+   tomadas". Es un dibujo y no la foto de un niño real: esta página es pública
+   y la usan todos los clubes. */
+function dibujoFoto(tipo){
+  const nino=`<path d="M12 100c1-18 13-26 38-26s37 8 38 26z" fill="#173d4c"/><path d="M41 74l9 10 9-10z" fill="#e2b48f"/><path d="M42 62h16v13q-8 7-16 0z" fill="#d9a67f"/><circle cx="29.5" cy="46" r="4.5" fill="#e2b48f"/><circle cx="70.5" cy="46" r="4.5" fill="#e2b48f"/><path d="M30 40c0-14 8-21 20-21s20 7 20 21v7c0 13-9 22-20 22s-20-9-20-22z" fill="#edc19c"/><path d="M28 42c-2-18 8-28 23-28 14 0 23 10 21 28-3-3-5-7-6-11-9 3-22 3-31-1-2 4-4 9-7 12z" fill="#33241c"/><circle cx="42" cy="46" r="2.3" fill="#33241c"/><circle cx="58" cy="46" r="2.3" fill="#33241c"/><path d="M42 56q8 7 16 0" fill="none" stroke="#33241c" stroke-width="2.2" stroke-linecap="round"/>`;
+  const fondo='<rect width="100" height="100" fill="#dcebe5"/>';
+  const dentro={
+    bien:fondo+nino,
+    lejos:`${fondo}<rect y="72" width="100" height="28" fill="#b9d3c4"/><g transform="translate(38 54) scale(.24)">${nino}</g>`,
+    tapada:`${fondo}${nino}<path d="M27 34c0-15 9-23 23-23s23 8 23 23z" fill="#b95248"/><path d="M24 33h52q5 0 5 5H24z" fill="#97423a"/><rect x="33" y="41" width="15" height="10" rx="4" fill="#1b2529"/><rect x="52" y="41" width="15" height="10" rx="4" fill="#1b2529"/><path d="M47 44h6" stroke="#1b2529" stroke-width="2"/>`,
+    oscura:`${fondo}${nino}<rect width="100" height="100" fill="#07191e" opacity=".78"/>`
+  }[tipo];
+  return `<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">${dentro}</svg>`;
+}
+function photoField(){return `<div class="photo-field span-2"><div class="field-title">Foto del jugador <b>*</b></div><div class="photo-row"><div class="photo-pair"><figure><div id="photoPreview" class="photo-preview"><span class="tos-icon tos-icon-user" aria-hidden="true"></span></div><figcaption>Tu foto</figcaption></figure><figure class="photo-example"><div class="photo-preview has-photo">${dibujoFoto('bien')}</div><figcaption>Ejemplo: así</figcaption></figure></div><div class="photo-actions"><p class="photo-tip"><b>Que salga como en su credencial de futbolista:</b> de frente, de los hombros para arriba, con buena luz y sin nadie más en la foto.</p><ul class="photo-avoid" aria-label="Evita estas fotos"><li>${dibujoFoto('lejos')}<span>Muy lejos</span></li><li>${dibujoFoto('tapada')}<span>Gorra o lentes</span></li><li>${dibujoFoto('oscura')}<span>Oscura</span></li></ul><input id="photoCamera" class="hidden" type="file" accept="image/*" capture="environment"><input id="photoUpload" class="hidden" type="file" accept="image/*"><div class="photo-buttons"><button id="takePhoto" class="secondary" type="button">Tomar foto</button><button id="uploadPhoto" class="secondary" type="button">Subir foto</button><button id="removePhoto" class="ghost" type="button" disabled>Quitar</button></div><small>Obligatoria. Nos permite reconocer a tu hijo/a el primer día. Se guarda solo en el club.</small></div></div></div>`;}
 function wirePhotoField(){const camera=$('photoCamera'),upload=$('photoUpload');$('takePhoto').addEventListener('click',()=>camera.click());$('uploadPhoto').addEventListener('click',()=>upload.click());camera.addEventListener('change',()=>selectPhoto(camera.files?.[0]));upload.addEventListener('change',()=>selectPhoto(upload.files?.[0]));$('removePhoto').addEventListener('click',()=>selectPhoto(null));}
 function selectPhoto(file){selectedPhotoFile=file||null;pendingPreparedPhoto=null;pendingUploadedPath=null;pendingUploadedThumb=null;const preview=$('photoPreview');if(photoPreviewUrl){URL.revokeObjectURL(photoPreviewUrl);photoPreviewUrl=null;}if(!file){preview.innerHTML='<span class="tos-icon tos-icon-user" aria-hidden="true"></span>';preview.classList.remove('has-photo');$('removePhoto').disabled=true;return;}if(!String(file.type||'').startsWith('image/')){msg('Selecciona una imagen válida.');selectedPhotoFile=null;return;}photoPreviewUrl=URL.createObjectURL(file);preview.innerHTML=`<img src="${photoPreviewUrl}" alt="Foto seleccionada">`;preview.classList.add('has-photo');$('removePhoto').disabled=false;msg('');}
 function loadImage(file){return new Promise((resolve,reject)=>{const u=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(u);resolve(img)};img.onerror=()=>{URL.revokeObjectURL(u);reject(new Error('No pudimos leer esa foto. Prueba con otra imagen.'))};img.src=u;});}
@@ -253,9 +269,9 @@ async function registrarOtroHijo(){
 }
 
 function registrationForm(campaign){
-  const eyebrow=`${campaign?.eyebrow||'ÚNETE A'} ${CLUB().toUpperCase()}`;
-  const heading=campaign?.heading||'Registro Tanner';
-  const intro=campaign?.intro||'Un solo registro para comenzar. Dinos si viene como jugador, portero o a una academia y nuestro equipo dará seguimiento desde TannerOS.';
+  const eyebrow=campaign?`${campaign.eyebrow} ${CLUB().toUpperCase()}`:'AQUÍ EMPIEZA TODO';
+  const heading=campaign?.heading||`¡Bienvenido a ${escapePublic(clubOficial||CLUB())}!`;
+  const intro=campaign?.intro||'Estás a un paso de entrar al club donde amamos el fútbol. Llena estos datos, te escribimos por WhatsApp y nos vemos en la cancha.';
   const preset=campaign?.registrationType||'';
   const typeOptions=[
     ['player','Jugador'],
@@ -334,6 +350,7 @@ async function renderAcademias(){
 async function pintaClub(){
   const ctx=await getPublicContext();
   clubNombre=String(ctx?.brand||ctx?.organizationName||'').trim();
+  clubOficial=String(ctx?.organizationName||clubNombre).trim();
   instalaVocabulario(ctx?.playerNoun);
   document.querySelectorAll('.brand .eyebrow').forEach(el=>{el.textContent=String(ctx?.organizationName||clubNombre).toUpperCase();});
 }

@@ -80,6 +80,7 @@ await pg.waitForSelector('#regForm', { timeout: 5000 });
 revisa('[registro] pregunta por León Norte, no por Tannery', llaves('v2_public_context').every(k => k === 'leon-norte') && llaves('v2_public_context').length > 0, JSON.stringify(llamadas));
 const textoReg = await pg.evaluate(() => document.body.innerText);
 revisa('[registro] dice el nombre del club', /LEÓN NORTE/i.test(textoReg));
+revisa('[registro] la bienvenida lleva el nombre del club', /¡Bienvenido a Club León Norte!/.test(textoReg));
 revisa('[registro] no dice Tannery en ningún lado', !/Tannery/i.test(textoReg), textoReg.match(/.{0,40}Tannery.{0,40}/i)?.[0]);
 revisa('[registro] el título de la pestaña es del club', /León Norte/.test(await pg.title()), await pg.title());
 const catsLeon = await pg.$$eval('#category option', os => os.map(o => o.textContent));
@@ -103,6 +104,8 @@ const ligasTc = await pg.$$eval('a[href^="/"]', as => as.map(a => a.getAttribute
 revisa('[QR viejo] las ligas de Tannery no cambian', ligasTc.every(h => !/club=/.test(h)), ligasTc.join(' '));
 
 const textoTc = await pg.evaluate(() => document.body.innerText);
+revisa('[QR viejo] da la bienvenida a Tannery City FC', /¡Bienvenido a Tannery City FC!/.test(textoTc) && !/TannerOS\./.test(textoTc));
+revisa('[foto] junto a la foto hay un ejemplo y qué evitar', await pg.$$eval('.photo-example svg', e => e.length) === 1 && await pg.$$eval('.photo-avoid li', e => e.length) === 3);
 const catsTc = await pg.$$eval('#category option', os => os.map(o => o.textContent));
 revisa('[QR viejo] Tannery conserva sus categorías', catsTc.includes('Mini Baby Tanner') && catsTc.includes('T12'), JSON.stringify(catsTc));
 revisa('[QR viejo] Tannery sigue diciendo Tanner', /\bTanner\b/.test(textoTc));

@@ -1,4 +1,4 @@
--- h153 · Las familias ven la temporada (23/12/2026)
+-- h154 · Las familias ven la temporada (23/12/2026)
 --
 -- Temporadas, parte 3 (misión Fútbol Curtido §9): en "Esta semana
 -- aprendemos" la familia ve en qué temporada va su Tanner (Clausura 2027 ·

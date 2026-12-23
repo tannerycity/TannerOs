@@ -179,6 +179,10 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
   revisa('[hoja] lo raro está escondido: sin nota ni referencia a la vista', !(await p.$('#cobroObs')) && !(await p.$('#cobroRef')));
   // La fecha va arriba, a la vista (08/11/2026): "me pagó el viernes en la noche".
   revisa('[fecha] arriba dice "Pagó Hoy"', /Pagó\s*Hoy/.test(await texto(p, '.cobro-fecha')) && await p.isVisible('#cobroFecha + *, .cobro-fecha'));
+  // 23/12/2026: "no puedo darle click a la fecha". En Chrome de computadora el clic cae en el campo invisible y no abría nada.
+  await p.evaluate(() => { window.__picker = 0; HTMLInputElement.prototype.showPicker = function () { if (this.id === 'cobroFecha') window.__picker++; }; });
+  await p.click('.cobro-fecha label');
+  revisa('[fecha] un clic en el renglón abre el calendario (también en compu)', await p.evaluate(() => window.__picker) >= 1, String(await p.evaluate(() => window.__picker)));
   // Un solo botón y un selector (08/11/2026): "menos botones, más Apple".
   revisa('[hoja] un solo botón que dice cuánto y cómo', (await p.$$('#cobroBody .pres-primary')).length === 1 && /Cobrar \$1,100\.00\s*en efectivo/.test(await texto(p, '#cobroEnviar')), await texto(p, '#cobroEnviar'));
   revisa('[hoja] sin ligas subrayadas: lo raro va en renglones', !(await p.$('#cobroBody .cobro-link')) && /Pagó con dos formas/.test(await texto(p, '.cobro-lista')) && /Referencia y nota/.test(await texto(p, '.cobro-lista')));

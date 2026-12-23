@@ -1,4 +1,4 @@
--- h155 · Tanner por Tanner: siempre la temporada vigente o la siguiente.
+-- h157 · Tanner por Tanner: siempre la temporada vigente o la siguiente.
 --
 -- Decisión de Mich (23/12/2026), sobre la pregunta pendiente que dejamos en
 -- el reporte cruzado con Formación: "si no hay temporada vigente, se usa la

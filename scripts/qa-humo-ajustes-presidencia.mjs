@@ -314,7 +314,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
   revisa('[cuenta] y tres chicas: corte, enviar y ajustar',
     (await p.$$eval('.tan-balance .tan-rapida strong', s => s.map(x => x.textContent))).join('|') === 'Corte|Enviar|Ajustar');
   const grupos = await p.$$eval('.tan-grupo-tit', h => h.map(x => x.textContent));
-  revisa('[pestañas] Perfil junta Planes, Salud y Familia', grupos.slice(0, 3).join() === 'Planes,Salud,Familia', grupos.join());
+  revisa('[pestañas] Perfil junta Planes, Datos, En la cancha, Familia y Salud', grupos.slice(0, 5).join() === 'Planes,Datos,En la cancha,Familia,Salud', grupos.join());
   const planes = await p.textContent('.tan-grupo:has(.tan-fila[data-cuota])');
   revisa('[planes] mensualidad, academia y beca', /Mensualidad/.test(planes) && /\$800\.00\/mes/.test(planes) && /día 5/.test(planes) && /Academia/.test(planes) && /\$400\.00\/mes/.test(planes) && /Beca deportiva/.test(planes) && /−25%/.test(planes), planes);
   const salud = await p.evaluate(() => [...document.querySelectorAll('.tan-grupo')].find(g => g.querySelector('.tan-grupo-tit').textContent === 'Salud')?.textContent || '');

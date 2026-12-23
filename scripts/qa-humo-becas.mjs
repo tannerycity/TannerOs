@@ -109,7 +109,7 @@ async function abre({ puede = true, rol = 'Presidencia' } = {}) {
   revisa('[expediente] su % contra 90 y cuántas vino', /33%/.test(hoja) && /meta 90%/.test(hoja) && /Vino a 1 de 3 entrenamientos/.test(hoja) && /2 faltas seguidas/.test(hoja), hoja.slice(0, 200));
   revisa('[expediente] tipo, cuánto cubre y cuota', /Beca parcial/.test(hoja) && /50%/.test(hoja) && /\$600/.test(hoja), hoja);
   revisa('[expediente] avisa que falta el motivo', /Sin motivo escrito/.test(hoja));
-  revisa('[expediente] liga al expediente del Tanner', (await p.getAttribute('.bc-expediente', 'href')) === '/jugadores/?player=p2');
+  revisa('[expediente] liga al expediente del Tanner', (await p.getAttribute('.bc-expediente', 'href')) === '/tanner/?id=p2#perfil');
   // "¿Por qué dice Juan si el Tanner se llama distinto?" (02/12/2026): el botón dice quién es Juan.
   revisa('[familia] el botón dice a quién y de qué Tanner', (await p.textContent('.bc-familia')).trim() === 'Escribir a Juan, tutor de José', await p.textContent('.bc-familia'));
   const wa = await p.getAttribute('.bc-familia', 'href');

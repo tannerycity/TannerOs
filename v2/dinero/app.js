@@ -213,7 +213,7 @@ function abreFicha(t) {
   ].join('');
   const cobrar = !baja && t.id ? `<a class="dn-btn dn-btn-oro" href="/taquilla/?action=cobrar&player=${encodeURIComponent(t.id)}&amount=${Math.round(t.monto)}&name=${encodeURIComponent(t.nombre)}">Cobrar ${esc(corto(t.monto))}</a>` : '';
   const whats = wa ? `<a class="dn-btn dn-btn-wa" target="_blank" rel="noopener" data-liga-pago="${esc(t.id)}" href="${esc(wa)}">${t.etapa === 'por_vencer' ? 'Recordar por WhatsApp' : 'Cobrar por WhatsApp'}</a>`
-    : baja ? '' : `<a class="dn-btn" href="${t.id ? `/jugadores/?player=${encodeURIComponent(t.id)}` : '/jugadores/'}">Sin WhatsApp: agregar teléfono</a>`;
+    : baja ? '' : `<a class="dn-btn" href="${t.id ? `/tanner/?id=${encodeURIComponent(t.id)}#perfil` : '/jugadores/'}">Sin WhatsApp: agregar teléfono</a>`;
   const ajustar = baja ? `<a class="dn-btn dn-btn-oro" href="/contabilidad/#ajustes">${esPresidencia ? 'Ajustar (autorizas tú)' : 'Pedir ajuste a Presidencia'}</a>` : '';
   const estado = t.id ? `<a class="dn-btn" href="/tanner/?id=${encodeURIComponent(t.id)}">Estado de cuenta</a>` : '';
   $('dnHojaCuerpo').innerHTML = `

@@ -178,7 +178,7 @@ prueba('el prospecto que ya es Tanner deja de competir con el Tanner', () => {
   const gil = idx.filter(f => /Gilberto/.test(f.titulo));
   assert.equal(gil.length, 1, 'Gilberto tiene que salir una sola vez');
   assert.equal(gil[0].tipo, 'tanner', 'y el que queda es el Tanner, no la ficha vieja');
-  assert.match(gil[0].href, /^\/jugadores\//, 'lleva a su expediente, no a Prospectos');
+  assert.match(gil[0].href, /^\/tanner\/\?id=/, 'lleva a su expediente, no a Prospectos');
 });
 
 prueba('buscar "Gil" ya no ofrece el prospecto como mejor resultado', () => {

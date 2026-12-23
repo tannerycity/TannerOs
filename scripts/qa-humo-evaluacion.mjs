@@ -175,25 +175,13 @@ revisa('tocar T10 deja sólo a los que le faltan a ese profe',
 revisa('el que ya está al día NO aparece en la lista de pendientes',
   !nombres.includes('Matías Campos'), JSON.stringify(nombres));
 
-/* El estado de cuenta NO es para el profe.
-
-   El RPC que lo sirve deja pasar con lectura de Jugadores, o sea que un
-   Formador podría abrirlo. Un profe no tiene por qué ver lo que debe la
-   familia de su alumno, así que el enlace se ofrece sólo a quien lleva dinero
-   (taquilla o contabilidad). */
+// La ficha y la evaluación viven en /tanner/ (qa-humo-una-ficha.mjs revisa que
+// al profe no le salga dinero). Aquí: que la lista lo lleve derechito a evaluar.
 await pagina.click('.jcard');
-await pagina.waitForSelector('#profileView:not(.hidden)', { timeout: 6000 });
-revisa('el enlace al estado de cuenta existe en la pantalla',
-  (await pagina.$$('#verEstadoCuenta')).length === 1);
-revisa('pero un Formador NO lo ve: no lleva dinero',
-  await pagina.isHidden('#verEstadoCuenta'));
-// 11/11/2026: el profe veía "te faltan" y no tenía con qué evaluar, porque
-// Jugadores lo tiene en lectura. Pasa lista, así que evalúa.
-revisa('el Formador SÍ tiene el botón "Evaluar aquí" en la ficha',
-  await pagina.isVisible('#openEvaluation'));
-await pagina.click('#openEvaluation');
-revisa('y al tocarlo se abre la evaluación de ese Tanner',
-  await pagina.isVisible('#inlineEvaluationForm'));
+revisa('el Formador SÍ puede evaluar desde la vista rápida',
+  await pagina.getAttribute('#tarjetaTanner .secondary', 'href') === '/tanner/?id=p1&evaluar=1#deportivo');
+revisa('y la vista rápida no le enseña dinero', !/\$|cuenta|adeudo/i.test(await pagina.textContent('#tarjetaTanner')));
+await pagina.keyboard.press('Escape');
 
 const desborde = await pagina.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
 revisa('no hay scroll horizontal en iPhone', !desborde);

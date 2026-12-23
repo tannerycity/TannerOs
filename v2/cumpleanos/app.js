@@ -58,7 +58,7 @@ function pinta() {
           <span class="cu-quien"><b>${esc(p.name)}</b><small>${esc(queCumple(p))}</small></span>
           <span class="cu-tipo" data-kind="${esc(p.kind)}">${p.kind === 'player' ? 'Jugador' : 'Staff'}</span>${d === hoy ? '<em>Hoy</em>' : ''}`;
         return `<li class="${d === hoy ? 'es-hoy' : ''}${pasado ? ' ya-paso' : ''}">${p.kind === 'player' && p.id
-          ? `<a class="cu-fila" href="/v2/jugadores/?player=${encodeURIComponent(p.id)}" aria-label="Ver la ficha de ${esc(p.name)}">${dentro}<span class="cu-ir" aria-hidden="true">›</span></a>`
+          ? `<a class="cu-fila" href="/tanner/?id=${encodeURIComponent(p.id)}" aria-label="Ver la ficha de ${esc(p.name)}">${dentro}<span class="cu-ir" aria-hidden="true">›</span></a>`
           : `<div class="cu-fila">${dentro}</div>`}</li>`;
       }).join('')}</ul>` : '<p class="cu-vacio">Nadie cumple este mes.</p>');
     pintaFotos();

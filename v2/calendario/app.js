@@ -165,7 +165,7 @@ function filaHtml(x){
   const fin=!x.allDay&&x.endsAt?hhmm(new Date(x.endsAt)):'';
   if(x.source==='birthday'&&x.player){
     const url=x.player._photoUrl,foto=url?`<span class="rail-foto" style="background-image:url('${url.replace(/'/g,'%27')}')"></span>`:`<span class="rail-foto initials">${esc(initials(x.player))}</span>`;
-    return `<a class="rail-card ic-row source-birthday has-photo" href="/v2/jugadores/?player=${encodeURIComponent(x.player.id)}" style="--c:${colorDe(x)}">${foto}<span class="rail-pie"><strong>${esc(x.title)}</strong><small>${esc(x.detail||'')}</small></span><span class="ic-time"><span class="tos-icon tos-icon-cake" aria-hidden="true"></span></span></a>`;
+    return `<a class="rail-card ic-row source-birthday has-photo" href="/tanner/?id=${encodeURIComponent(x.player.id)}" style="--c:${colorDe(x)}">${foto}<span class="rail-pie"><strong>${esc(x.title)}</strong><small>${esc(x.detail||'')}</small></span><span class="ic-time"><span class="tos-icon tos-icon-cake" aria-hidden="true"></span></span></a>`;
   }
   const sub=[meta.label,x.location,x.detail].filter(Boolean).join(' · ');
   // Tocar un partido abre su hoja (convocados, quién jugó, goles); tocar un

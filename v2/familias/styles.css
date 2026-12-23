@@ -1569,3 +1569,12 @@ button.fam-profile-photo:focus-visible{outline:3px solid var(--tc-gold);outline-
 .fam-temporada{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;margin:-2px 0 10px;font-size:13px;color:var(--tos-texto-medio)}
 .fam-temporada b{color:var(--tos-noche);font-weight:800}
 .fam-temporada span{flex-basis:100%;font-size:12px;color:var(--tos-texto-tenue)}
+/* Convocatoria en Inicio y avisos de becas (auditoría 23/12/2026) */
+.fam-becas-inicio .fam-campana-badge{margin-bottom:4px;font-style:normal}
+.fam-campana-badge.proxima{background:var(--tos-crema);color:var(--tc-night)}
+.fam-beca-diez{margin:0 0 12px;font-size:13px;line-height:1.45;color:var(--fam-muted)}
+.fam-beca-cuota{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:var(--tos-crema)}
+.fam-beca-cuota strong{display:block;font-size:14px}
+.fam-beca-cuota p{margin:4px 0 10px;font-size:12.5px;line-height:1.45;color:var(--fam-muted)}
+.fam-beca-acepto{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.4;min-height:44px;cursor:pointer}
+.fam-beca-acepto input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--tc-gold)}

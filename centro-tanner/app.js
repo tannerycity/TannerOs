@@ -125,7 +125,7 @@ async function renderHome() {
       <span class="bk-banner-cta">Conócela →</span>
     </a>` : ''}
     <a class="bk-banner" href="/centro-tanner/becas">
-      <div><span class="bk-banner-eyebrow">MÉRITO + NECESIDAD + COMUNIDAD</span><strong>${esc(becasNombre)}</strong><p>Queremos que el talento, la disciplina y las ganas de crecer encuentren oportunidades.</p></div>
+      <div><span class="bk-banner-eyebrow" id="ctBecasEyebrow">MÉRITO + NECESIDAD + COMUNIDAD</span><strong>${esc(becasNombre)}</strong><p>Queremos que el talento, la disciplina y las ganas de crecer encuentren oportunidades.</p></div>
       <span class="bk-banner-cta">Descubre qué apoyo podría aplicar para ti →</span>
     </a>
     ${esTanneryCity ? `<a class="bk-banner tc-banner" href="/centro-tanner/comparte">
@@ -147,6 +147,18 @@ async function renderHome() {
     history.pushState({}, '', conClub(`/centro-tanner/tema/${cats.join(',')}`));
     route();
   }));
+
+  // Auditoría 23/12/2026: si hay convocatoria publicada, el banner lo dice.
+  // Sólo temporada y fechas: nada de solicitudes ni datos de familias.
+  rpc('v2_public_scholarship_campaign', { club_key: CLUB_KEY }).then((r) => {
+    const c = r?.campaign, el = $('ctBecasEyebrow');
+    if (!c || !el) return;
+    const nombre = `${c.season === 'clausura' ? 'Clausura' : 'Apertura'} ${c.year}`;
+    el.textContent = c.status === 'abierta'
+      ? `BECAS ABIERTAS · ${nombre} · hasta el ${fmtDate(c.applicationCloseAt)}`
+      : `PRÓXIMA CONVOCATORIA · ${nombre} · del ${fmtDate(c.applicationOpenAt)} al ${fmtDate(c.applicationCloseAt)}`;
+    el.classList.add('ct-becas-viva');
+  }).catch(() => {});
 
   try {
     const home = await rpc('v2_public_centro_tanner_home', { club_key: CLUB_KEY });

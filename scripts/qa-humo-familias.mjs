@@ -38,7 +38,11 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
       recent:[{date:'2026-09-20',status:'late',title:'Entrenamiento'},
               {date:'2026-09-18',status:'excused',title:'Entrenamiento'},
               {date:'2026-09-16',status:'present',title:'Entrenamiento'}],
-      evaluations:[] };
+      // h157: con ?val=temporada, la final del Clausura se compara contra su inicial (no contra la de en medio).
+      evaluations: new URLSearchParams(location.search).get('val')==='temporada' ? [
+        {date:'2027-06-25',by:'Sergio',scores:{tecnica:4,inteligencia:4,intensidad:3,mentalidad:4,valores:5}},
+        {date:'2027-04-10',by:'Sergio',scores:{tecnica:4,inteligencia:4,intensidad:4,mentalidad:4,valores:5}},
+        {date:'2027-01-28',by:'Sergio',scores:{tecnica:2,inteligencia:3,intensidad:3,mentalidad:3,valores:4}}] : [] };
     const MES = { from:'2026-09-01', to:'2026-09-30', goal:90,
       attended:6, absences:4, excused:2, late:1, recorded:10, pct:60.0, belowGoal:true,
       history:[{date:'2026-09-20',startsAt:'2026-09-20T18:00:00Z',title:'Entrenamiento',status:'late'},
@@ -174,6 +178,13 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
         window.__cambio = { pending_plate:String(params.plate).toUpperCase(), pending_vehicle:params.vehicle, pending_at:at };
         return { aplicado:false, pending_plate:window.__cambio.pending_plate, pending_at:at }; }
       if(name==='v2_portal_cancelar_cambio_placa'){ window.__cambio = null; (window.__cancelados=window.__cancelados||[]).push(params); return null; }
+      // Auditoría de becas (23/12/2026): ?becas=abierta es una convocatoria abierta.
+      if(name==='v2_portal_scholarship_campaign') return new URLSearchParams(location.search).get('becas')==='abierta'
+        ? { campaign:{ code:'clausura-2027', season:'clausura', year:2027, kind:'extraordinaria', status:'abierta',
+            applicationOpenAt:'2027-01-04', applicationCloseAt:'2027-01-13', resolutionDueAt:'2027-01-20', extraordinaryRequestsEnabled:true } }
+        : { campaign:null };
+      if(name==='v2_portal_scholarship_my_applications') return [];
+      if(name==='v2_portal_scholarship_apply'){ (window.__becas=window.__becas||[]).push(params); return { id:'s1', status:'pendiente_pago' }; }
       return RESP[name] ?? null;
     }
     export const PUSH_PUBLIC_KEY = 'x';
@@ -480,6 +491,10 @@ await pagina.waitForSelector('.fam-pase-editar', { timeout: 5000 }).catch(() => 
 revisa('[placa] "Cancelar cambio" lo quita y vuelve a ofrecer el cambio', !(await pagina.$('.fam-pase-cambio')) && !!(await pagina.$('.fam-pase-editar')));
 
 // h90 · D (12/11/2026): sin Reto publicado, la familia ve el objetivo del Formador.
+await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=progreso&val=temporada', { waitUntil: 'networkidle' });
+await pagina.waitForSelector('.fam-val-resumen', { timeout: 6000 }).catch(() => {});
+const valTxt = ((await pagina.textContent('.fam-valoracion').catch(() => '')) || '').replace(/\s+/g, ' ');
+revisa('[evolución] la evaluación final se compara contra la inicial de su temporada', /Evaluación final · Clausura 2027/.test(valTxt) && /Contra su evaluación inicial del 28 ene 2027: 4 subieron/.test(valTxt) && /La inicial/.test(valTxt), valTxt.slice(0, 400));
 await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=progreso&semana=objetivo', { waitUntil: 'networkidle' });
 await pagina.waitForSelector('.fam-semana', { timeout: 6000 }).catch(() => {});
 const objTxt = (await pagina.textContent('.fam-semana').catch(() => '')).replace(/\s+/g, ' ');
@@ -561,6 +576,28 @@ await pagina.goto('http://127.0.0.1:4601/v2/familias/?ir=fotos&tanner=p1', { wai
 await pagina.waitForSelector('.fam-temporada.fam-resalta, .fam-pend[data-tipo="fotos"].fam-resalta', { timeout: 6000 }).catch(() => {});
 revisa('[liga directa] ?ir=fotos abre Inicio y resalta "Completar ahora"', await pagina.getAttribute('.fam-nav-item[data-tab="inicio"]', 'aria-current') === 'page' && !!(await pagina.$('.fam-temporada.fam-resalta, .fam-pend[data-tipo="fotos"].fam-resalta')));
 revisa('[liga directa] y limpia la liga para que no se repita', !/ir=/.test(pagina.url()), pagina.url());
+
+/* Auditoría de becas (23/12/2026): la convocatoria abierta se ve en Inicio,
+   dice "desde el 10%" y la cuota pide la casilla antes de enviar. */
+await pagina.goto('http://127.0.0.1:4601/v2/familias/?becas=abierta', { waitUntil: 'networkidle' });
+await pagina.waitForSelector('.fam-becas-inicio', { timeout: 6000 }).catch(() => {});
+const becaIni = ((await pagina.textContent('.fam-becas-inicio').catch(() => '')) || '').replace(/\s+/g, ' ');
+revisa('[becas] Inicio muestra "BECAS ABIERTAS" con la temporada y el cierre', /BECAS ABIERTAS/.test(becaIni) && /Clausura 2027/.test(becaIni) && /13 ene/i.test(becaIni), becaIni);
+await pagina.click('.fam-becas-inicio');
+await pagina.waitForSelector('.fam-beca-diez', { timeout: 6000 }).catch(() => {});
+revisa('[becas] un toque lleva a Beca y dice que el apoyo empieza desde el 10%', /desde el 10%/.test((await pagina.textContent('.fam-beca-diez').catch(() => '')) || ''));
+await pagina.evaluate(() => { document.querySelectorAll('#famBecas details.fam-doc').forEach(d => { if (d.querySelector('#benefitFee-academica')) d.open = true; }); });
+await pagina.fill('#benefitReason-academica', 'Mi Tanner tiene promedio de 9.5 y queremos aplicar a la beca.');
+await pagina.click('.benefit-send[data-programa="academica"]');
+await pagina.waitForTimeout(300);
+const sinCasilla = ((await pagina.textContent('#benefitMessage-academica').catch(() => '')) || '');
+revisa('[becas] sin la casilla "no garantiza" no se envía', /no garantiza/.test(sinCasilla) && !(await pagina.evaluate(() => (window.__becas || []).length)), sinCasilla);
+await pagina.check('#benefitFee-academica');
+await pagina.click('.benefit-send[data-programa="academica"]');
+await pagina.waitForFunction(() => (window.__becas || []).length === 1, null, { timeout: 4000 }).catch(() => {});
+revisa('[becas] con la casilla se envía la solicitud', await pagina.evaluate(() => (window.__becas || []).length) === 1);
+await pagina.goto('http://127.0.0.1:4601/v2/familias/', { waitUntil: 'networkidle' });
+revisa('[becas] sin convocatoria, Inicio no muestra la tarjeta', !(await pagina.$('.fam-becas-inicio')));
 
 // h126 · Una sola fuente de diseño: el portal toma los 4 colores de marca del club.
 const marca = await pagina.evaluate(() => {

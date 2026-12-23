@@ -629,6 +629,18 @@ function campanaBlock(){
     <p>${esc(texto)}</p>
   </div>`;
 }
+// Auditoría 23/12/2026 (puntos 10 y 16): la convocatoria también se ve en
+// Inicio, sin buscarla. Una sola línea y un botón; sólo próxima o abierta.
+function becasInicioBlock(){
+  const c=state.scholarshipCampaign;
+  if(!c||!['proxima','abierta'].includes(c.status))return '';
+  const nombre=`${c.season==='clausura'?'Clausura':'Apertura'} ${c.year}`;
+  const abierta=c.status==='abierta';
+  const linea=abierta?`Puedes solicitar hasta el ${fmtDate(c.applicationCloseAt)}`:`Del ${fmtDate(c.applicationOpenAt)} al ${fmtDate(c.applicationCloseAt)}`;
+  return `<button type="button" class="fam-card fam-atajo fam-becas-inicio" data-ir-becas data-estado="${esc(c.status)}">
+    <span class="fam-nav-ico" data-i="star" aria-hidden="true"></span>
+    <span>${abierta?'<em class="fam-campana-badge">BECAS ABIERTAS</em>':'<em class="fam-campana-badge proxima">PRÓXIMA CONVOCATORIA</em>'}<strong>Becas ${esc(nombre)}</strong><small>${esc(linea)}</small></span><i aria-hidden="true">›</i></button>`;
+}
 function historialBecasBlock(apps){
   const terminadas=(apps||[]).filter(a=>a.status==='aprobada'||a.status==='no_aprobada'||a.status==='retirada');
   if(!terminadas.length)return '';
@@ -683,7 +695,8 @@ function benefitBlock(pw,apps,p){
       const previa=rechazada
         ?`<p class="fam-muted" style="margin:0 0 10px;font-size:12.5px">Tu solicitud anterior no procedió${a.decisionNote?`: ${esc(a.decisionNote)}`:'.'}</p>`:'';
       const cuotaAviso=['apoyo_familiar','academica','lealtad'].includes(m.slug)
-        ?'<p class="fam-muted" style="margin:0 0 10px;font-size:12.5px">Esta modalidad tiene una cuota de evaluación de $200.</p>':'';
+        ?`<div class="fam-beca-cuota"><strong>Cuota de evaluación: $200</strong><p>Corresponde sólo al proceso administrativo y de evaluación. El pago no garantiza la aprobación ni un porcentaje específico.</p>
+            <label class="fam-beca-acepto"><input type="checkbox" id="benefitFee-${m.slug}"> Entiendo que el pago no garantiza la aprobación de una beca.</label></div>`:'';
       const extraordinaria=BECA_DE_VENTANA.has(m.slug)&&state.scholarshipCampaign?.status!=='abierta'
         ?'<p class="fam-muted" style="margin:0 0 10px;font-size:12.5px">Hoy no hay convocatoria de becas abierta — tu solicitud se procesará como <b>extraordinaria</b>.</p>':'';
       const nominacion=BECA_NOMINACION.has(m.slug)
@@ -705,6 +718,7 @@ function benefitBlock(pw,apps,p){
   const pasos=PASOS_BECA.map((x,i)=>`<li><b>${i+1}</b><span><strong>${esc(x.titulo)}</strong>${esc(x.texto)}</span></li>`).join('');
   return `${campanaBlock()}<section class="fam-card" id="famBecas"><div class="fam-card-head"><h2>Pide tu beca</h2><span>7 modalidades</span></div>
     <details class="fam-pago-mas fam-beca-como"><summary>Cómo funciona</summary><ol class="fam-guia-pasos">${pasos}</ol>${leerEnCentro('becas')}</details>
+    <p class="fam-beca-diez">Los apoyos pueden comenzar desde el 10%. El club determina el porcentaje, la duración y las condiciones después de analizar cada caso.</p>
     <button type="button" class="fam-wizard-cta" id="famBecaWizardBtn">¿Qué beca podría aplicar para mí?</button>
     <p class="fam-beca-elige">Elige la modalidad y manda tu solicitud:</p>${filas}${historialBecasBlock(lista)}</section>`;
 }
@@ -896,6 +910,8 @@ function cableaTramites(p){
       nominacion=$(`benefitNom-${slug}`)?.value.trim()||'';
       if(nominacion.length<10){msg(msgId,'Cuéntanos quién te nominó y cuándo: al menos 10 caracteres.');return;}
     }
+    const acepto=$(`benefitFee-${slug}`);
+    if(acepto&&!acepto.checked){msg(msgId,'Marca la casilla: el pago de la cuota no garantiza la aprobación.');acepto.focus();return;}
     enviar.disabled=true;enviar.textContent='Enviando…';
     try{
       await rpc('v2_portal_scholarship_apply',{player_id:p.id,modality:slug,reason:motivo,nomination_detail:nominacion});
@@ -988,7 +1004,8 @@ function aplanaScores(scores){
    o se mantuvo. Escalas normalizadas a 1-5 en valoracion.js. */
 const FLECHA={sube:'<path d="M12 5l7 8h-4.5v6h-5v-6H5z"/>',baja:'<path d="M12 19l-7-8h4.5V5h5v6H19z"/>',igual:'<path d="M4 10h16v4H4z"/>'};
 const TEXTO_TENDENCIA={sube:'Subió',baja:'Bajó',igual:'Igual'};
-function evaluacionBlock(ev,anterior,i=0,temporadas){
+function evaluacionBlock(ev,ant,i=0,temporadas){
+  const anterior=ant?.ev||null;
   const momento=momentoDe(ev.date,temporadas);
   const meta=[momento,ev.by&&`Por ${ev.by}`,ev.date&&fmtDate(ev.date)].filter(Boolean).join(' · ');
   const objetivo=(etiqueta,texto)=>texto?`<div class="fam-goal"><small>${etiqueta}</small><p>${esc(texto)}</p></div>`:'';
@@ -1004,10 +1021,10 @@ function evaluacionBlock(ev,anterior,i=0,temporadas){
     return `<li data-vertiente="${v.key}"><span class="fam-val-nom"><strong>${esc(v.nombre)}</strong><small>${esc(nivelDe(x))}</small></span>
       <span class="fam-val-barra"><i style="width:${x==null?0:x*20}%"></i></span><b>${x==null?'—':String(x).replace('.',',')}</b>${chip}</li>`;}).join('');
   const resumen=anterior?(()=>{const t=Object.values(cmp).filter(Boolean);const s=t.filter(x=>x.tendencia==='sube').length,b=t.filter(x=>x.tendencia==='baja').length;
-    return `<p class="fam-val-resumen">Contra su valoración del ${esc(fmtDate(anterior.date))}: <b>${s} ${s===1?'subió':'subieron'}</b>${b?`, ${b} ${b===1?'bajó':'bajaron'}`:''}.</p>`;})():'';
+    return `<p class="fam-val-resumen">${ant.inicial?'Contra su evaluación inicial':'Contra su valoración'} del ${esc(fmtDate(anterior.date))}: <b>${s} ${s===1?'subió':'subieron'}</b>${b?`, ${b} ${b===1?'bajó':'bajaron'}`:''}.</p>`;})():'';
   return `<section class="fam-card fam-valoracion${i?' anterior':''}"><div class="fam-card-head"><h2>${i?'Valoración anterior':'Su valoración'}</h2><span>${esc(meta)}</span></div>
     <div class="fam-val-radar">${radarSvg(ev,anterior)}
-      ${anterior?`<p class="fam-val-leyenda"><span class="ahora"></span>Esta <span class="antes"></span>La anterior</p>`:''}</div>
+      ${anterior?`<p class="fam-val-leyenda"><span class="ahora"></span>Esta <span class="antes"></span>${ant.inicial?"La inicial":"La anterior"}</p>`:''}</div>
     ${resumen}<ul class="fam-val-lista">${filas}</ul>
     <p class="fam-val-escala">Escala del Perfil Tanner: 3 es <b>En nivel</b>, donde debe estar para su categoría. No se compara con sus compañeros.</p>${pie}</section>`;
 }
@@ -1047,8 +1064,22 @@ function momentoDe(fecha,lista){
   const f=String(fecha||'').slice(0,10);
   const t=(lista||[]).find(x=>f>=x.startsOn&&f<=x.endsOn);
   if(!t)return '';
-  const fin=new Date(`${t.endsOn}T12:00:00`);fin.setDate(fin.getDate()-13);
-  return `${f>=fin.toISOString().slice(0,10)?'Evaluación final':'Evaluación inicial'} · ${t.name}`;
+  const dia=(base,n)=>{const d=new Date(`${base}T12:00:00`);d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);};
+  // Final: las 2 últimas semanas. Inicial: semanas 4–5 (con margen hasta la 8 si se atrasó). Las de en medio no llevan etiqueta.
+  if(f>=dia(t.endsOn,-13))return `Evaluación final · ${t.name}`;
+  return f<dia(t.startsOn,56)?`Evaluación inicial · ${t.name}`:'';
+}
+/* Evolución de la temporada (h157, 23/12/2026): la evaluación final se
+   compara contra la inicial de esa misma temporada, no contra la anterior
+   que haya. Así la familia ve cuánto avanzó su Tanner en el semestre. */
+function anteriorPara(ev,resto,temporadas){
+  const f=String(ev.date||'').slice(0,10),t=(temporadas||[]).find(x=>f>=x.startsOn&&f<=x.endsOn);
+  if(t&&/final/.test(momentoDe(ev.date,temporadas))){
+    const ini=resto.filter(x=>tieneVertientes(x)&&String(x.date||'').slice(0,10)>=t.startsOn&&/inicial/.test(momentoDe(x.date,temporadas))).at(-1);
+    if(ini)return {ev:ini,inicial:true};
+  }
+  const a=resto.find(tieneVertientes);
+  return a?{ev:a,inicial:false}:null;
 }
 function semanaBlock(w,p,conNombre){
   const nombre=String(p?.first_name||'').trim().split(/\s+/)[0];
@@ -1096,16 +1127,15 @@ async function renderProgreso(){
     ? `<section class="fam-card"><div class="fam-card-head"><h2>Últimos entrenamientos</h2><span>${(d.recent||[]).length}</span></div>${recientes}</section>`
     : `<section class="fam-card"><div class="fam-card-head"><h2>Últimos entrenamientos</h2></div><p class="fam-muted" style="margin:0;font-size:12.5px">Todavía no hay listas tomadas para tu Tanner.</p></section>`;
   const evs=d.evaluations||[];
-  const temporadas=state.semanas[p.id]?.season?.list||[];
-  const valoraciones=evs.length?evs.map((ev,i)=>evaluacionBlock(ev,evs.slice(i+1).find(tieneVertientes),i,temporadas)).join('')
-    : `<section class="fam-card"><div class="fam-card-head"><h2>Valoración</h2></div><p class="fam-muted" style="margin:0;font-size:12.5px">Sus profes todavía no capturan una valoración. Aquí la vas a ver en cuanto la hagan.</p></section>`;
+  const valoraciones=()=>{const temporadas=state.semanas[p.id]?.season?.list||[];return evs.length?evs.map((ev,i)=>evaluacionBlock(ev,anteriorPara(ev,evs.slice(i+1),temporadas),i,temporadas)).join('')
+    : `<section class="fam-card"><div class="fam-card-head"><h2>Valoración</h2></div><p class="fam-muted" style="margin:0;font-size:12.5px">Sus profes todavía no capturan una valoración. Aquí la vas a ver en cuanto la hagan.</p></section>`;;};
   // La lista de entrenamientos ya vive en "Asistencia del mes" (con meses
   // para atrás); repetirla abajo enseñaba otro porcentaje y confundía.
   // Parches (h78): la historia de su hijo en el club vive con su ficha. No bloquea.
   await Promise.all([cargaSemana(p),(p.id in state.parches)?null:
     rpc('v2_portal_patches',{player_id:p.id}).then(r=>{state.parches[p.id]=r||[];}).catch(e=>{console.warn('parches',e);state.parches[p.id]=[];})]);
   if(currentPlayer()?.id!==p.id)return;
-  $('famBody').innerHTML=hero+semanaBlock(state.semanas[p.id],p,false)+parchesBlock(state.parches[p.id],p)+'<div id="famStaff"></div>'+tarjetaDelMes(p)+valoraciones+(recientes?'':listaAsistencia);
+  $('famBody').innerHTML=hero+semanaBlock(state.semanas[p.id],p,false)+parchesBlock(state.parches[p.id],p)+'<div id="famStaff"></div>'+tarjetaDelMes(p)+valoraciones()+(recientes?'':listaAsistencia);
   cableaAdn($('famBody'));
   $('famBody').querySelector('[data-ver-foto]')?.addEventListener('click',()=>verFoto(p));
   cargarMesDeAsistencia(p);
@@ -1575,7 +1605,8 @@ async function renderInicio(){
     ...players.map(p=>(p.id in state.progress)?null:rpc('v2_portal_progress',{player_id:p.id}).then(r=>{state.progress[p.id]=r||{};}).catch(()=>{})),
     // Pagar con tarjeta (h112): si falla, queda la transferencia.
     ...players.map(p=>(p.id in state.enLinea)?null:rpc('v2_portal_online_payment',{player_id:p.id}).then(r=>{state.enLinea[p.id]=r;}).catch(()=>{state.enLinea[p.id]=null;})),
-    cargaFamilia()
+    cargaFamilia(),
+    state.scholarshipCampaign!==undefined?null:rpc('v2_portal_scholarship_campaign').then(r=>{state.scholarshipCampaign=r?.campaign||null;}).catch(()=>{state.scholarshipCampaign=null;})
   ]);
   if(state.tab!=='inicio')return;
   state.inicioListo=true;
@@ -1605,6 +1636,7 @@ async function renderInicio(){
     <section class="fam-fichas${players.length>1?' varias':''}" aria-label="${players.length>1?'Tus Tanners':'Tu Tanner'}">${players.map(fichaBlock).join('')}</section>
     <div id="famPreventas" class="fam-pv-caja"></div>
     ${nTramites?temporadaBlock(players):''}
+    ${becasInicioBlock()}
     ${pendCard}
     <div id="famLive"></div>
     ${prox?`<section class="fam-card fam-prox"><div class="fam-card-head"><h2>Lo próximo</h2><button type="button" class="fam-link" data-ir-club>Ver calendario</button></div>
@@ -1621,6 +1653,7 @@ async function renderInicio(){
   body.querySelectorAll('[data-pagar-pedido]').forEach(b=>b.addEventListener('click',()=>irA('cuenta',null,b.dataset.pagarPedido)));
   body.querySelector('[data-ir-club]')?.addEventListener('click',()=>{state.clubSub='calendario';irA('club');});
   body.querySelector('[data-ir-tienda]')?.addEventListener('click',()=>irA('tienda'));
+  body.querySelector('[data-ir-becas]')?.addEventListener('click',()=>irA('cuenta','famBecas',players[0]?.id));
   cableaAdn(body);
   body.querySelector('[data-ver-avisos]')?.addEventListener('click',()=>{state.verTodosAvisos=true;renderInicio();});
   cableaComoPagar();

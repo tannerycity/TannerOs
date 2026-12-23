@@ -8,12 +8,11 @@
  * Levanta /tanner/ REAL con un Supabase falso y revisa:
  *   · cada mes es un botón que abre su detalle: cargado, pagado, debe; cada
  *     pago con su día y método;
- *   · "Condonar $100" en rojo abre Condonar con sólo ese cargo marcado;
- *     "Condonar todo el mes" marca los del mes; "Sólo recargos" marca recargos;
- *   · sin motivo no deja; un motivo de un toque sí; manda v2_waive_charges con
- *     sus cargos, el motivo y una llave; al terminar regresa al mes;
- *   · "¿Era de otro mes?" mueve el pago: no deja pasar más de lo que cubre, y
- *     con la casilla también condona lo que quedó del cargo de origen;
+ *   · Condonar paso a paso (Qué → Por qué → Confirmar): desde el mes empieza en
+ *     "Por qué"; "Atrás" no pierde nada; opciones de 64 px o más; nada se
+ *     guarda hasta "Sí, condonar"; manda v2_waive_charges y regresa al mes;
+ *   · Mover pago paso a paso (A dónde → Cuánto → Por qué → Confirmar): no deja
+ *     pasar más de lo que cubre, y con la casilla condona lo que quedó;
  *   · quien no ajusta no ve Condonar ni Mover (sí ve el detalle y Cobrar);
  *   · en el teléfono nada se sale de la pantalla y no hay errores.
  */
@@ -99,6 +98,7 @@ async function abre({ canAdjust = true, canCollect = true, ancho = 390 } = {}) {
 const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n === n), n);
 const texto = async (p, sel) => ((await p.textContent(sel)) || '').replace(/\s+/g, ' ');
 const sheet = '#presSheet:not(.hidden)';
+const paso = p => p.$eval('.flujo-pasos [aria-current="step"]', e => `${e.firstElementChild.textContent} ${e.lastChild.textContent}`.trim()).catch(() => '');
 const desborda = p => p.evaluate(() => { const s = document.querySelector('#presSheet'); return s.scrollWidth > s.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1; });
 
 /* ---------- Detalle del mes ---------- */
@@ -129,20 +129,38 @@ const desborda = p => p.evaluate(() => { const s = document.querySelector('#pres
   revisa('[septiembre] cada pago trae "¿Era de otro mes?"', (await p.$$('#presBody [data-mover]')).length === 2);
   await foto(p, 'mes-septiembre');
 
-  /* ---------- Mover el pago de la academia a la mensualidad de octubre ---------- */
+  /* ---------- Mover pago, paso a paso: A dónde → Cuánto → Por qué → Confirmar ---------- */
   await p.click('#presBody .mes-cargo:nth-of-type(2) [data-mover]');
-  await p.waitForSelector(`${sheet} #presHacia`, { timeout:5000 });
-  revisa('[mover] dice qué cubre hoy', /Hoy cubre Academia · sep\s*\$500\.00/.test(await texto(p, '#presBody')), await texto(p, '#presBody'));
-  await p.selectOption('#presHacia', 'c-oct');
-  revisa('[mover] propone lo más que se puede: $500', await p.inputValue('#presMonto') === '500');
+  await p.waitForSelector(`${sheet} [data-hacia]`, { timeout:5000 });
+  revisa('[mover 1] pregunta a dónde va, en el paso 1 de 4', await paso(p) === '1 A dónde' && /¿A qué cargo va este pago\?\s*Hoy cubre Academia · sep con \$500\.00/.test(await texto(p, '#presBody')), await paso(p));
+  revisa('[mover 1] los destinos son botones grandes (64 px o más)', (await p.$$eval('#presBody [data-hacia]', e => e.every(x => x.getBoundingClientRect().height >= 64))));
+  await foto(p, 'mover-1');
+  await p.click('[data-hacia="c-oct"]');
+  await p.waitForSelector(`${sheet} [data-cuanto]`, { timeout:5000 });
+  revisa('[mover 2] tocar el destino avanza a "Cuánto" y propone $500', await paso(p) === '2 Cuánto' && /\$500\.00\s*Lo más que se puede/.test(await texto(p, '[data-cuanto="todo"]')) && await p.getAttribute('[data-cuanto="todo"]', 'aria-pressed') === 'true');
+  await p.click('[data-cuanto="otro"]');
   await p.fill('#presMonto', '500.01');
-  await p.click('[data-motivo-chip="Se aplicó a la academia y era la mensualidad"]');
-  await p.click('#presForm [type="submit"]');
-  revisa('[mover] no deja pasar más de lo que cubre (500.01)', /sólo cubre/.test(await texto(p, '.pres-error')), await texto(p, '#presBody'));
-  revisa('[mover] no llamó al servidor con un monto inválido', (await llamadas(p, 'v2_move_payment')).length === 0);
+  await p.click('#presBody [data-ir="3"]');
+  revisa('[mover 2] no deja pasar más de lo que cubre (500.01)', /sólo cubre \$500\.00/.test(await texto(p, '.pres-error')) && await paso(p) === '2 Cuánto', await texto(p, '#presBody'));
   await p.fill('#presMonto', '500');
-  await p.check('#presCondDesde');
-  await foto(p, 'mover');
+  await p.click('[data-cond-desde]');
+  revisa('[mover 2] la casilla de condonar el origen se marca', await p.getAttribute('[data-cond-desde]', 'aria-checked') === 'true');
+  await foto(p, 'mover-2');
+  await p.click('#presBody [data-ir="3"]');
+  await p.waitForSelector(`${sheet} [data-motivo-chip]`, { timeout:5000 });
+  revisa('[mover 3] pregunta el motivo con opciones grandes', await paso(p) === '3 Por qué' && (await p.$$('#presBody [data-motivo-chip]')).length === 3);
+  await p.click('[data-motivo-chip="Se aplicó a la academia y era la mensualidad"]');
+  await p.waitForSelector(`${sheet} .flujo-resumen`, { timeout:5000 });
+  const rm = await texto(p, '.flujo-resumen');
+  revisa('[mover 4] el resumen dice cuánto, de dónde, a dónde, condona y por qué', await paso(p) === '4 Confirmar' && /Vas a mover\s*\$500\.00/.test(rm) && /Deja de cubrir\s*Academia · sep/.test(rm) && /Pasa a\s*Mensualidad · oct 2026/.test(rm) && /Y se condona/.test(rm) && /“Se aplicó a la academia y era la mensualidad”/.test(rm), rm);
+  revisa('[mover 4] el botón dice "Sí, mover $500.00"', (await texto(p, '#presForm [type="submit"]')) === 'Sí, mover $500.00');
+  revisa('[mover] nada se guardó antes de confirmar', (await llamadas(p, 'v2_move_payment')).length === 0);
+  await p.click('#presForm [data-ir="3"]');
+  revisa('[mover] "Atrás" regresa al motivo sin perderlo', await paso(p) === '3 Por qué' && await p.getAttribute('[data-motivo-chip="Se aplicó a la academia y era la mensualidad"]', 'aria-pressed') === 'true');
+  await p.click('[data-motivo-chip="Se aplicó a la academia y era la mensualidad"]');
+  await p.waitForSelector(`${sheet} .flujo-resumen`, { timeout:5000 });
+  revisa('[teléfono] el resumen no se sale', !(await desborda(p)));
+  await foto(p, 'mover-4');
   await p.click('#presForm [type="submit"]');
   await p.waitForFunction(() => window.__llamadas.some(l => l.n === 'v2_waive_charges'), null, { timeout:5000 });
   const mv = (await llamadas(p, 'v2_move_payment'))[0]?.params || {};
@@ -155,43 +173,56 @@ const desborda = p => p.evaluate(() => { const s = document.querySelector('#pres
   await p.close();
 }
 
-/* ---------- Condonar uno, todo el mes y sólo recargos ---------- */
+/* ---------- Condonar paso a paso: Qué → Por qué → Confirmar ---------- */
 {
   const p = await abre();
   await p.click('.tan-mes[data-mes="2026-10"]');
   await p.waitForSelector(`${sheet} [data-condonar-uno]`, { timeout:5000 });
   await p.click('#presBody .mes-cargo:nth-of-type(3) [data-condonar-uno]');
-  await p.waitForSelector(`${sheet} .cond-lista`, { timeout:5000 });
-  const marcados = () => p.$$eval('#presBody [data-cond]', e => e.filter(x => x.checked).map(x => x.dataset.cond));
-  revisa('[uno] sólo el recargo viene marcado', JSON.stringify(await marcados()) === '["c-rec"]', JSON.stringify(await marcados()));
-  revisa('[uno] el botón rojo dice cuánto: "Condonar $100.00"', (await texto(p, '#presForm [type="submit"]')) === 'Condonar $100.00');
-  revisa('[uno] dice cuánto queda debiendo: $1,000', /Queda debiendo \$1,000\.00/.test(await texto(p, '#presBody')));
-  await p.click('#presForm [type="submit"]');
-  revisa('[uno] sin motivo no deja', /motivo/.test(await texto(p, '.pres-error')) && (await llamadas(p, 'v2_waive_charges')).length === 0);
+  await p.waitForSelector(`${sheet} [data-motivo-chip]`, { timeout:5000 });
+  revisa('[uno] desde el mes ya sabe qué: empieza en "Por qué" (paso 2 de 3)', await paso(p) === '2 Por qué');
+  revisa('[uno] los motivos son botones grandes con su explicación', (await p.$$eval('#presBody .flujo-opcion', e => e.every(x => x.getBoundingClientRect().height >= 64))) && /Pagó antes del día límite/.test(await texto(p, '#presBody')));
+  await foto(p, 'condonar-2');
+  // "Otro motivo": se escribe; con 4 letras no avanza.
+  await p.click('[data-motivo-otro]');
+  await p.fill('#presMotivo', 'abcd');
+  await p.click('#presBody [data-ir="3"]');
+  revisa('[otro] con 4 letras no avanza y lo dice', /al menos 5 letras/.test(await texto(p, '.pres-error')) && await paso(p) === '2 Por qué');
+  // Atrás: el paso 1 trae marcado sólo el recargo.
+  await p.click('#presBody [data-ir="1"]');
+  await p.waitForSelector(`${sheet} [data-cond]`, { timeout:5000 });
+  const marcados = () => p.$$eval('#presBody [data-cond][aria-checked="true"]', e => e.map(x => x.dataset.cond));
+  revisa('[qué] "Atrás" muestra sólo el recargo marcado', await paso(p) === '1 Qué' && JSON.stringify(await marcados()) === '["c-rec"]', JSON.stringify(await marcados()));
+  await p.click('[data-sel="nada"]');
+  revisa('[qué] "Ninguno" apaga el botón grande', JSON.stringify(await marcados()) === '[]' && await p.isDisabled('#presBody [data-ir="2"]'));
+  await p.click('[data-sel="recargos"]');
+  revisa('[qué] "Sólo recargos" deja sólo el recargo', JSON.stringify(await marcados()) === '["c-rec"]');
+  await p.click('[data-cond="c-aca"]');
+  revisa('[qué] tocar la academia la suma: "Siguiente · 2 cargos · $600.00"', (await texto(p, '#presBody [data-ir="2"]')) === 'Siguiente · 2 cargos · $600.00', await texto(p, '#presBody [data-ir="2"]'));
+  revisa('[qué] las casillas son botones grandes', (await p.$$eval('#presBody [data-cond]', e => e.every(x => x.getBoundingClientRect().height >= 64))));
+  revisa('[teléfono] la lista no se sale', !(await desborda(p)));
+  await foto(p, 'condonar-1');
+  await p.click('#presBody [data-ir="2"]');
   await p.click('[data-motivo-chip="Recargo por error: pagó a tiempo"]');
-  revisa('[uno] el motivo de un toque se escribe solo', await p.inputValue('#presMotivo') === 'Recargo por error: pagó a tiempo');
-  await foto(p, 'condonar-uno');
+  await p.waitForSelector(`${sheet} .flujo-resumen`, { timeout:5000 });
+  const r = await texto(p, '.flujo-resumen');
+  revisa('[confirmar] resumen: $600, los dos cargos, el motivo y lo que queda', await paso(p) === '3 Confirmar' && /Vas a condonar\s*\$600\.00/.test(r) && /Recargo · oct 2026\s*\$100\.00/.test(r) && /Academia · oct 2026\s*\$500\.00/.test(r) && /“Recargo por error: pagó a tiempo”/.test(r) && /Queda debiendo\s*\$500\.00/.test(r), r);
+  revisa('[confirmar] botón rojo grande "Sí, condonar $600.00"', (await texto(p, '#presForm [type="submit"]')) === 'Sí, condonar $600.00' && (await p.$eval('#presForm [type="submit"]', x => x.getBoundingClientRect().height)) >= 56);
+  revisa('[confirmar] nada se guardó antes de confirmar', (await llamadas(p, 'v2_waive_charges')).length === 0);
+  await foto(p, 'condonar-3');
   await p.click('#presForm [type="submit"]');
   await p.waitForFunction(() => window.__llamadas.some(l => l.n === 'v2_waive_charges'), null, { timeout:5000 });
   const w = (await llamadas(p, 'v2_waive_charges'))[0].params;
-  revisa('[uno] manda el cargo, el motivo y una llave', JSON.stringify(w.charge_ids) === '["c-rec"]' && w.reason === 'Recargo por error: pagó a tiempo' && String(w.idempotency_key).length >= 8 && w.player_id === 'p1', JSON.stringify(w));
+  revisa('[confirmar] manda los cargos, el motivo y una llave', JSON.stringify(w.charge_ids) === '["c-rec","c-aca"]' && w.reason === 'Recargo por error: pagó a tiempo' && String(w.idempotency_key).length >= 8 && w.player_id === 'p1', JSON.stringify(w));
   await p.waitForFunction(() => window.__llamadas.filter(l => l.n === 'v2_player_month_detail').length >= 2, null, { timeout:5000 });
-  revisa('[uno] regresa a octubre ya corregido', (await llamadas(p, 'v2_player_month_detail')).at(-1).params.period === '2026-10-01');
+  revisa('[confirmar] regresa a octubre ya corregido', (await llamadas(p, 'v2_player_month_detail')).at(-1).params.period === '2026-10-01');
 
-  // Todo el mes: marca los 3 que debe.
+  // Todo el mes: va directo al motivo y, atrás, trae los 3 marcados.
   await p.waitForSelector(`${sheet} [data-condonar-mes]`, { timeout:5000 });
   await p.click('#presBody [data-condonar-mes]');
-  await p.waitForSelector(`${sheet} .cond-lista`, { timeout:5000 });
+  await p.waitForSelector(`${sheet} [data-motivo-chip]`, { timeout:5000 });
+  await p.click('#presBody [data-ir="1"]');
   revisa('[todo el mes] marca los 3 cargos de octubre', JSON.stringify((await marcados()).sort()) === '["c-aca","c-oct","c-rec"]');
-  // Sólo recargos y Ninguno.
-  await p.click('[data-sel="recargos"]');
-  revisa('[rápidos] "Sólo recargos" deja sólo el recargo', JSON.stringify(await marcados()) === '["c-rec"]');
-  await p.click('[data-sel="nada"]');
-  revisa('[rápidos] "Ninguno" no deja condonar', JSON.stringify(await marcados()) === '[]' && await p.isDisabled('#presForm [type="submit"]'));
-  await p.click('[data-cond="c-aca"]');
-  revisa('[casilla] marcar uno a mano suma $500', (await texto(p, '#presForm [type="submit"]')) === 'Condonar $500.00');
-  revisa('[teléfono] la lista no se sale', !(await desborda(p)));
-  await foto(p, 'condonar-varios');
   await p.close();
 }
 
@@ -201,8 +232,8 @@ const desborda = p => p.evaluate(() => { const s = document.querySelector('#pres
   await p.click('[data-ajustes]');
   await p.waitForSelector(`${sheet} [data-pres="condonar"]`, { timeout:5000 });
   await p.click(`${sheet} [data-pres="condonar"]`);
-  await p.waitForSelector(`${sheet} .cond-lista`, { timeout:5000 });
-  revisa('[ajustar] "Condonar varios" abre con todo lo que debe marcado', (await p.$$eval('#presBody [data-cond]:checked', e => e.length)) === 3);
+  await p.waitForSelector(`${sheet} [data-cond]`, { timeout:5000 });
+  revisa('[ajustar] "Condonar varios" empieza en "Qué" con todo lo que debe marcado', await paso(p) === '1 Qué' && (await p.$$eval('#presBody [data-cond][aria-checked="true"]', e => e.length)) === 3);
   await foto(p, 'condonar-escritorio');
   await p.close();
 }

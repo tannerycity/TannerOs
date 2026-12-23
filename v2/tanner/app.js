@@ -771,34 +771,9 @@ function pintarHoja(){
   }else if(hoja.tipo==='mes'){
     html=cab(mesLargo(hoja.mes),nombre)+hojaMes();
   }else if(hoja.tipo==='condonar'){
-    const lista=cargosAbiertos().filter(c=>seDebe(c.saldo));
-    if(!lista.length){html=cab('Condonar',nombre)+'<p class="pres-nota">No debe nada: no hay qué condonar.</p>';}
-    else{
-      hoja.sel??=seleccionRapida(lista,'todo');
-      const {n,total}=totalSeleccion(lista,hoja.sel),debeHoy=lista.reduce((t,c)=>t+c.saldo,0);
-      const marcado=new Set(hoja.sel);
-      html=cab('Condonar',`${nombre} · marca lo que no debe`)+`<form id="presForm" class="pres-form">
-        <div class="cond-rapidos" role="group" aria-label="Marcar">${[['todo','Todo'],['recargos','Sólo recargos'],['nada','Ninguno']].map(([k,l])=>`<button type="button" data-sel="${k}">${l}</button>`).join('')}</div>
-        <div class="cond-lista">${lista.map(c=>`<label class="cond-item"><input type="checkbox" data-cond="${esc(c.id)}"${marcado.has(c.id)?' checked':''}><span>${esc(c.texto)}</span><b>${money.format(c.saldo)}</b></label>`).join('')}</div>
-        <div class="pres-cuota cond-total"><span>${n} cargo${n===1?'':'s'}</span><b>${money.format(total)}</b></div>
-        <p class="pres-nota">Queda debiendo <b>${money.format(Math.max(0,Math.round((debeHoy-total)*100)/100))}</b>. Cada cargo queda en «Cambios al saldo» con el motivo y tu nombre.</p>
-        ${chipsMotivo(MOTIVOS_CONDONAR)}${motivo}${err}
-        <button type="submit" class="pres-primary pres-primary-peligro"${hoja.enviando||!n?' disabled':''}>${hoja.enviando?'Un momento…':n?`Condonar ${money.format(total)}`:'Marca al menos un cargo'}</button></form>`;
-    }
+    html=hojaCondonar(nombre,err);
   }else if(hoja.tipo==='mover'){
-    const destinos=cargosAbiertos().filter(c=>seDebe(c.saldo)&&c.id!==hoja.desde);
-    if(!destinos.length){html=cab('Mover pago',nombre)+'<p class="pres-nota">No hay otro cargo pendiente a dónde pasar este pago.</p>';}
-    else{
-      const hacia=destinos.find(c=>c.id===hoja.hacia)||destinos[0];hoja.hacia=hacia.id;
-      const max=maximoMover(hoja.cubre,hacia.saldo),monto=hoja.monto??max;
-      html=cab('Mover pago',`Pago del ${fmtDate(hoja.fecha)}`)+`<form id="presForm" class="pres-form" novalidate>
-        <div class="pres-cuota"><span>Hoy cubre ${esc(hoja.desdeTexto)}</span><b>${money.format(hoja.cubre)}</b></div>
-        <label>¿De qué cargo era?<select id="presHacia">${destinos.map(c=>`<option value="${esc(c.id)}"${c.id===hacia.id?' selected':''}>${esc(c.texto)} · debe ${money.format(c.saldo)}</option>`).join('')}</select></label>
-        <label>¿Cuánto se pasa?<input id="presMonto" type="number" inputmode="decimal" min="0.01" step="0.01" max="${max}" value="${esc(String(monto))}"></label>
-        <p class="pres-nota">El dinero es el mismo: deja de cubrir <b>${esc(hoja.desdeTexto)}</b> y pasa a <b>${esc(hacia.texto)}</b>. Lo más que se puede pasar es ${money.format(max)}.</p>
-        <label class="cond-item"><input type="checkbox" id="presCondDesde"${hoja.condonarDesde?' checked':''}><span>Y condonar lo que quede debiendo de ${esc(hoja.desdeTexto)}</span></label>
-        ${chipsMotivo(MOTIVOS_MOVER)}${motivo}${err}${boton('Mover pago')}</form>`;
-    }
+    html=hojaMover(err);
   }else if(hoja.tipo==='favor'){
     const favor=Number(ultimo?.summary?.credit_available||0);
     html=cab('Aplicar saldo a favor',nombre)+`<form id="presForm" class="pres-form">
@@ -814,15 +789,20 @@ function pintarHoja(){
   b.querySelector('[data-revertir]')?.addEventListener('click',()=>{guardaCampos();hoja.tipo='corregir';hoja.error='';pintarHoja();});
   b.querySelectorAll('[data-pq]').forEach(x=>x.addEventListener('click',()=>{guardaCampos();hoja.codigo=x.dataset.pq;pintarHoja();}));
   b.querySelector('#presForm')?.addEventListener('submit',enviarHoja);
-  b.querySelectorAll('[data-motivo-chip]').forEach(x=>x.addEventListener('click',()=>{guardaCampos();hoja.motivo=x.dataset.motivoChip;hoja.error='';pintarHoja();$('presMotivo')?.focus();}));
-  b.querySelectorAll('[data-sel]').forEach(x=>x.addEventListener('click',()=>{guardaCampos();hoja.sel=seleccionRapida(cargosAbiertos(),x.dataset.sel);pintarHoja();b.querySelector(`[data-sel="${x.dataset.sel}"]`)?.focus();}));
-  b.querySelectorAll('[data-cond]').forEach(x=>x.addEventListener('change',()=>{
+  b.querySelectorAll('[data-sel]').forEach(x=>x.addEventListener('click',()=>{guardaCampos();hoja.sel=seleccionRapida(cargosAbiertos(),x.dataset.sel);hoja.error='';pintarHoja();b.querySelector(`[data-sel="${x.dataset.sel}"]`)?.focus();}));
+  b.querySelectorAll('[data-cond]').forEach(x=>x.addEventListener('click',()=>{
     guardaCampos();const id=x.dataset.cond,sel=new Set(hoja.sel||[]);
-    if(x.checked)sel.add(id);else sel.delete(id);
-    hoja.sel=[...sel];pintarHoja();b.querySelector(`[data-cond="${CSS.escape(id)}"]`)?.focus();
+    if(sel.has(id))sel.delete(id);else sel.add(id);
+    hoja.sel=[...sel];hoja.error='';pintarHoja();b.querySelector(`[data-cond="${CSS.escape(id)}"]`)?.focus();
   }));
-  b.querySelector('#presHacia')?.addEventListener('change',e=>{guardaCampos();hoja.hacia=e.target.value;hoja.monto=undefined;pintarHoja();});
-  b.querySelector('#presCondDesde')?.addEventListener('change',e=>{hoja.condonarDesde=e.target.checked;});
+  b.querySelectorAll('[data-hacia]').forEach(x=>x.addEventListener('click',()=>{hoja.hacia=x.dataset.hacia;hoja.monto=undefined;irAPaso(2);}));
+  b.querySelectorAll('[data-cuanto]').forEach(x=>x.addEventListener('click',()=>{guardaCampos();hoja.cuanto=x.dataset.cuanto;if(x.dataset.cuanto==='todo')hoja.monto=undefined;hoja.error='';pintarHoja();if(hoja.cuanto==='otro')$('presMonto')?.focus();}));
+  b.querySelector('[data-cond-desde]')?.addEventListener('click',()=>{guardaCampos();hoja.condonarDesde=!hoja.condonarDesde;pintarHoja();b.querySelector('[data-cond-desde]')?.focus();});
+  b.querySelectorAll('[data-motivo-chip]').forEach(x=>x.addEventListener('click',()=>{$('presMotivo')?.remove();hoja.motivo=x.dataset.motivoChip;hoja.otro=false;irAPaso(pasoFinal());}));
+  b.querySelector('[data-motivo-otro]')?.addEventListener('click',()=>{hoja.otro=true;hoja.motivo=MOTIVOS_TODOS.includes(hoja.motivo)?'':hoja.motivo;hoja.error='';pintarHoja();$('presMotivo')?.focus();});
+  b.querySelectorAll('[data-ir]').forEach(x=>x.addEventListener('click',()=>irAPaso(Number(x.dataset.ir))));
+  // Al corregir, el aviso de error se va: ya no aplica a lo que se escribe.
+  b.querySelectorAll('.flujo :is(#presMonto,#presMotivo)').forEach(x=>x.addEventListener('input',()=>{if(hoja)hoja.error='';b.querySelector('.flujo .pres-error')?.remove();}));
 }
 
 /* ===== El detalle de un mes (23/12/2026) =====
@@ -838,8 +818,116 @@ function nombreDeCargo(c,todos=[]){
   return chargeLabel(c.type);
 }
 const ESTADO_CARGO={pagado:'Pagado',debe:'Debe',parcial:'Debe una parte',quitado:'Condonado'};
-function chipsMotivo(lista){
-  return `<div class="cond-motivos" role="group" aria-label="Motivo rápido">${lista.map(m=>`<button type="button" data-motivo-chip="${esc(m)}" aria-pressed="${hoja?.motivo===m}">${esc(m)}</button>`).join('')}</div>`;
+/* ===== Condonar y Mover pago, paso a paso (23/12/2026) =====
+   Presidencia: "botones grandes siguiendo una secuencia, que sea muy
+   intuitivo". Una pregunta por pantalla y un botón grande para seguir:
+     Condonar:   1 Qué → 2 Por qué → 3 Confirmar
+     Mover pago: 1 A dónde → 2 Cuánto → 3 Por qué → 4 Confirmar
+   Elegir un motivo ya avanza; "Otro motivo" deja escribirlo. Nada se guarda
+   hasta el botón del último paso. */
+const AYUDA_MOTIVO={
+  'Error del sistema anterior':'Viene mal desde el sistema viejo',
+  'Recargo por error: pagó a tiempo':'Pagó antes del día límite',
+  'Mal configurado (paquete o academia)':'Se le cobró algo que no le toca',
+  'Acuerdo con Presidencia':'Se le perdonó por acuerdo',
+  'El pago era de otro mes':'Se aplicó al mes equivocado',
+  'Se aplicó a la academia y era la mensualidad':'La academia no se cobra aparte'
+};
+const MOTIVOS_TODOS=[...MOTIVOS_CONDONAR,...MOTIVOS_MOVER];
+const pasoFinal=()=>hoja?.tipo==='mover'?4:3;
+const PASOS={condonar:['Qué','Por qué','Confirmar'],mover:['A dónde','Cuánto','Por qué','Confirmar']};
+function pasosHtml(){
+  const lista=PASOS[hoja.tipo],p=hoja.paso||1;
+  return `<ol class="flujo-pasos" aria-label="Paso ${p} de ${lista.length}">${lista.map((t,i)=>`<li${i+1===p?' aria-current="step"':''}${i+1<p?' data-hecho':''}><span>${i+1<p?'✓':i+1}</span>${esc(t)}</li>`).join('')}</ol>`;
+}
+const pregunta=(t,sub='')=>`<div class="flujo-pregunta"><h3>${esc(t)}</h3>${sub?`<p>${sub}</p>`:''}</div>`;
+const pie=(principal,atras=0)=>`<div class="flujo-pie">${principal}${atras?`<button type="button" class="flujo-atras" data-ir="${atras}">Atrás</button>`:''}</div>`;
+function motivosHtml(lista,atras){
+  const otro=hoja.otro||(!!hoja.motivo&&!lista.includes(hoja.motivo));
+  return pregunta(hoja.tipo==='mover'?'¿Por qué se mueve?':'¿Por qué se condona?','Toca uno: queda en el registro con tu nombre.')
+    +`<div class="flujo-opciones">${lista.map(m=>`<button type="button" class="flujo-opcion" data-motivo-chip="${esc(m)}" aria-pressed="${hoja.motivo===m}"><strong>${esc(m)}</strong><small>${esc(AYUDA_MOTIVO[m]||'')}</small></button>`).join('')}
+      <button type="button" class="flujo-opcion" data-motivo-otro aria-pressed="${otro}"><strong>Otro motivo</strong><small>Escríbelo tú</small></button></div>`
+    +(otro?`<label class="flujo-campo">Escribe el motivo<textarea id="presMotivo" rows="2" maxlength="300" placeholder="Ej. Beca acordada en junta">${esc(MOTIVOS_TODOS.includes(hoja.motivo)?'':hoja.motivo||'')}</textarea></label>`:'')
+    +(hoja.error?`<div class="pres-error" role="alert">${esc(hoja.error)}</div>`:'')
+    +pie(otro?`<button type="button" class="flujo-sigue" data-ir="${pasoFinal()}">Siguiente</button>`:'',atras);
+}
+// Avanzar revisa el paso en el que va; regresar nunca se detiene.
+function irAPaso(n){
+  if(!hoja)return;
+  guardaCampos();hoja.error='';
+  const p=hoja.paso||1;
+  if(n>p){
+    if(hoja.tipo==='condonar'&&p===1&&!totalSeleccion(cargosAbiertos(),hoja.sel||[]).n){hoja.error='Marca al menos un cargo.';pintarHoja();return;}
+    if(hoja.tipo==='mover'&&p===1&&!hoja.hacia){hoja.error='Elige a qué cargo va el pago.';pintarHoja();return;}
+    if(hoja.tipo==='mover'&&p===2){
+      const hacia=cargosAbiertos().find(c=>c.id===hoja.hacia);
+      if(hoja.monto===undefined||hoja.cuanto!=='otro')hoja.monto=maximoMover(hoja.cubre,hacia?.saldo);
+      const e=validaMover({monto:hoja.monto,cubre:hoja.cubre,saldoDestino:hacia?.saldo,desde:hoja.desde,hacia:hoja.hacia,motivo:'xxxxx'});
+      if(e){hoja.error=e;pintarHoja();return;}
+    }
+    if(n===pasoFinal()&&String(hoja.motivo||'').trim().length<5){hoja.error='Escribe el motivo (al menos 5 letras): queda en el registro.';pintarHoja();return;}
+  }
+  hoja.paso=n;pintarHoja();
+  const s=$('presSheet');if(s)s.scrollTop=0;
+  setTimeout(()=>($('presSheet')?.querySelector('.flujo-pregunta h3,.flujo-resumen'))?.focus?.(),30);
+}
+function hojaCondonar(nombre,err){
+  const lista=cargosAbiertos().filter(c=>seDebe(c.saldo));
+  const cab=`<header class="pres-head"><div><h2 id="presTitle">Condonar</h2><p>${esc(nombre)}</p></div><button type="button" class="pres-close" data-pres-cerrar aria-label="Cerrar">×</button></header>`;
+  if(!lista.length)return cab+'<p class="pres-nota">No debe nada: no hay qué condonar.</p>';
+  hoja.sel??=seleccionRapida(lista,'todo');hoja.paso??=1;
+  const {n,total}=totalSeleccion(lista,hoja.sel),debeHoy=lista.reduce((t,c)=>t+c.saldo,0);
+  const queda=Math.max(0,Math.round((debeHoy-total)*100)/100),marcado=new Set(hoja.sel);
+  let cuerpo='';
+  if(hoja.paso===1){
+    cuerpo=pregunta('¿Qué vas a condonar?','Toca los cargos que no debe.')
+      +`<div class="cond-rapidos" role="group" aria-label="Marcar">${[['todo','Todo'],['recargos','Sólo recargos'],['nada','Ninguno']].map(([k,l])=>`<button type="button" data-sel="${k}">${l}</button>`).join('')}</div>
+      <div class="flujo-opciones">${lista.map(c=>`<button type="button" class="flujo-opcion flujo-check" role="checkbox" aria-checked="${marcado.has(c.id)}" data-cond="${esc(c.id)}"><span class="flujo-caja" aria-hidden="true">${marcado.has(c.id)?'✓':''}</span><strong>${esc(c.texto)}</strong><b>${money.format(c.saldo)}</b></button>`).join('')}</div>`
+      +(hoja.error?`<div class="pres-error" role="alert">${esc(hoja.error)}</div>`:'')
+      +pie(`<button type="button" class="flujo-sigue"${n?'':' disabled'} data-ir="2">${n?`Siguiente · ${n} cargo${n===1?'':'s'} · ${money.format(total)}`:'Marca al menos un cargo'}</button>`);
+  }else if(hoja.paso===2){
+    cuerpo=motivosHtml(MOTIVOS_CONDONAR,1);
+  }else{
+    const elegidos=lista.filter(c=>marcado.has(c.id));
+    cuerpo=`<div class="flujo-resumen" tabindex="-1"><span>Vas a condonar</span><strong>${money.format(total)}</strong>
+        <ul>${elegidos.map(c=>`<li><span>${esc(c.texto)}</span><b>${money.format(c.saldo)}</b></li>`).join('')}</ul>
+        <p class="flujo-motivo">“${esc(hoja.motivo)}”</p>
+        <p class="flujo-queda">Queda debiendo <b>${money.format(queda)}</b></p></div>
+      <form id="presForm" class="pres-form">${err}${pie(`<button type="submit" class="pres-primary pres-primary-peligro flujo-sigue"${hoja.enviando?' disabled':''}>${hoja.enviando?'Un momento…':`Sí, condonar ${money.format(total)}`}</button>`,2)}</form>`;
+  }
+  return cab+pasosHtml()+`<div class="flujo">${cuerpo}</div>`;
+}
+function hojaMover(err){
+  const destinos=cargosAbiertos().filter(c=>seDebe(c.saldo)&&c.id!==hoja.desde);
+  const cab=`<header class="pres-head"><div><h2 id="presTitle">Mover pago</h2><p>Pago del ${esc(fmtDate(hoja.fecha))} · hoy cubre ${esc(hoja.desdeTexto)}</p></div><button type="button" class="pres-close" data-pres-cerrar aria-label="Cerrar">×</button></header>`;
+  if(!destinos.length)return cab+'<p class="pres-nota">No hay otro cargo pendiente a dónde pasar este pago.</p>';
+  hoja.paso??=1;hoja.cuanto??='todo';
+  const hacia=destinos.find(c=>c.id===hoja.hacia);
+  const max=hacia?maximoMover(hoja.cubre,hacia.saldo):0;
+  let cuerpo='';
+  if(hoja.paso===1){
+    cuerpo=pregunta('¿A qué cargo va este pago?',`Hoy cubre <b>${esc(hoja.desdeTexto)}</b> con ${money.format(hoja.cubre)}.`)
+      +`<div class="flujo-opciones">${destinos.map(c=>`<button type="button" class="flujo-opcion flujo-destino" data-hacia="${esc(c.id)}" aria-pressed="${c.id===hoja.hacia}"><strong>${esc(c.texto)}</strong><small>Debe ${money.format(c.saldo)}</small></button>`).join('')}</div>`
+      +(hoja.error?`<div class="pres-error" role="alert">${esc(hoja.error)}</div>`:'');
+  }else if(hoja.paso===2){
+    const otro=hoja.cuanto==='otro';
+    cuerpo=pregunta('¿Cuánto se pasa?',`A <b>${esc(hacia?.texto||'')}</b>.`)
+      +`<div class="flujo-opciones flujo-dos"><button type="button" class="flujo-opcion" data-cuanto="todo" aria-pressed="${!otro}"><strong>${money.format(max)}</strong><small>Lo más que se puede</small></button>
+        <button type="button" class="flujo-opcion" data-cuanto="otro" aria-pressed="${otro}"><strong>Otra cantidad</strong><small>Escríbela</small></button></div>`
+      +(otro?`<label class="flujo-campo">¿Cuánto?<input id="presMonto" type="number" inputmode="decimal" min="0.01" step="0.01" value="${esc(String(hoja.monto??''))}" placeholder="${max}"></label>`:'')
+      +`<button type="button" class="flujo-opcion flujo-check" role="checkbox" aria-checked="${!!hoja.condonarDesde}" data-cond-desde><span class="flujo-caja" aria-hidden="true">${hoja.condonarDesde?'✓':''}</span><strong>Y condonar lo que quede de ${esc(hoja.desdeTexto)}</strong><small>Úsalo si ese cargo nunca debió existir</small></button>`
+      +(hoja.error?`<div class="pres-error" role="alert">${esc(hoja.error)}</div>`:'')
+      +pie(`<button type="button" class="flujo-sigue" data-ir="3">Siguiente</button>`,1);
+  }else if(hoja.paso===3){
+    cuerpo=motivosHtml(MOTIVOS_MOVER,2);
+  }else{
+    cuerpo=`<div class="flujo-resumen flujo-resumen-mover" tabindex="-1"><span>Vas a mover</span><strong>${money.format(Number(hoja.monto))}</strong>
+        <ul><li><span>Deja de cubrir</span><b>${esc(hoja.desdeTexto)}</b></li><li><span>Pasa a</span><b>${esc(hacia?.texto||'')}</b></li>${hoja.condonarDesde?`<li><span>Y se condona lo que quede de</span><b>${esc(hoja.desdeTexto)}</b></li>`:''}</ul>
+        <p class="flujo-motivo">“${esc(hoja.motivo)}”</p>
+        <p class="flujo-queda">El dinero es el mismo: sólo cambia a qué cargo cubre.</p></div>
+      <form id="presForm" class="pres-form" novalidate>${err}${pie(`<button type="submit" class="pres-primary flujo-sigue"${hoja.enviando?' disabled':''}>${hoja.enviando?'Un momento…':`Sí, mover ${money.format(Number(hoja.monto))}`}</button>`,3)}</form>`;
+  }
+  return cab+pasosHtml()+`<div class="flujo">${cuerpo}</div>`;
 }
 function hojaMes(){
   const det=hoja.detalle;
@@ -1024,7 +1112,7 @@ document.addEventListener('click',e=>{
   const mes=hoja.mes,regreso=hoja.regreso;
   if(uno||todo){
     const ids=uno?[uno.dataset.condonarUno]:resumenMes(hoja.detalle?.charges||[]).porCondonar;
-    abrirHoja('condonar',{sel:ids,volverMes:mes,regreso});
+    abrirHoja('condonar',{sel:ids,paso:2,volverMes:mes,regreso});
   }else if(mov){
     abrirHoja('mover',{pago:mov.dataset.mover,desde:mov.dataset.desde,cubre:Number(mov.dataset.cubre),fecha:mov.dataset.fecha,desdeTexto:mov.dataset.texto,volverMes:mes,regreso});
   }

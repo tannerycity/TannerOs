@@ -22,7 +22,7 @@
 .tan-balance[data-state="clear"] .tan-balance-top>strong{color:var(--tos-ok)}
 .tan-balance[data-state="credit"] .tan-balance-top>strong{color:var(--tos-acento-texto)}
 .tan-balance-top>small{display:block;margin-top:6px;font-size:14px;color:var(--tos-texto-suave)}
-.tan-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:0 18px;border:1px solid transparent;border-radius:14px;font:inherit;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer;transition:filter var(--tos-rapido) ease,transform var(--tos-rapido) ease}
+.tan-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:0 18px;border:1px solid transparent;border-radius:999px;font:inherit;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer;transition:filter var(--tos-rapido) ease,transform var(--tos-rapido) ease}
 .tan-btn:hover{filter:brightness(1.07)}
 .tan-btn:active{transform:scale(.98)}
 .tan-btn svg{flex:0 0 20px;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

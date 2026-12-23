@@ -543,7 +543,7 @@ a.fam-btn{display:flex;align-items:center;justify-content:center;text-decoration
 .fam-btn-icono-orbe{position:absolute;top:3px;right:3px;bottom:3px;width:40px;border-radius:50%;background:var(--tc-gold);color:var(--tc-night);display:flex;align-items:center;justify-content:center}
 .fam-link{color:var(--fam-teal)}
 /* WhatsApp deja de ser un bloque verde neón: es un botón secundario con su ícono. */
-.fam-wa{min-height:44px;border-radius:12px;background:#fff;color:var(--tc-navy);border:1px solid var(--tc-line-2);font-weight:700;font-size:13.5px}
+.fam-wa{min-height:44px;border-radius:999px;background:#fff;color:var(--tc-navy);border:1px solid var(--tc-line-2);font-weight:700;font-size:13.5px}
 .fam-wa svg{color:#1a9a4c}
 .fam-wa:hover{border-color:#1a9a4c;background:#eef7f2}
 .fam-btn.fam-btn-wa{background:var(--tc-navy);color:#fff}
@@ -751,7 +751,7 @@ a.fam-btn{display:flex;align-items:center;justify-content:center;text-decoration
 @keyframes famPop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
 
 /* h113 · El botón grande de PAGAR, dentro del saldo: directo a Mercado Pago. */
-.fam-btn-pagar{display:block;width:100%;min-height:58px;margin:16px 0 0;border:0;border-radius:15px;
+.fam-btn-pagar{display:block;width:100%;min-height:58px;margin:16px 0 0;border:0;border-radius:999px;
   background:var(--fam-teal);color:#fff;font:inherit;font-size:20px;font-weight:800;letter-spacing:.01em;
   box-shadow:0 6px 16px rgba(8,125,142,.28);cursor:pointer;touch-action:manipulation}
 .fam-btn-pagar:active{transform:translateY(1px);box-shadow:0 3px 8px rgba(8,125,142,.28)}
@@ -794,7 +794,7 @@ a.fam-btn{display:flex;align-items:center;justify-content:center;text-decoration
   box-shadow:0 0 12px rgba(198,172,92,.45);transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
 .fam-temp-pie{font-size:12.5px;color:rgba(255,255,255,.7)}
 .fam-temp-listo{margin:0;font-size:13px;color:var(--tc-gold)}
-.fam-temp-jugar{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;border:0;border-radius:14px;cursor:pointer;
+.fam-temp-jugar{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;border:0;border-radius:999px;cursor:pointer;
   background:var(--tc-gold);color:var(--tc-night);font-family:var(--fam-display);font-size:22px;letter-spacing:.04em;text-transform:uppercase;
   box-shadow:0 6px 0 var(--tc-gold-ink),0 14px 26px -12px rgba(7,25,30,.65);transition:transform .1s,box-shadow .1s;-webkit-tap-highlight-color:transparent}
 .fam-temp-jugar span{font-size:17px}

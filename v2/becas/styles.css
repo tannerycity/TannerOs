@@ -108,9 +108,9 @@
 .bc-dato-ancho b{font-weight:650;font-size:13.5px;line-height:1.4}
 .bc-falta{font-style:normal;color:#b3302b;font-weight:800}
 .bc-acciones{display:grid;gap:8px}
-.bc-familia{display:flex;align-items:center;justify-content:center;gap:7px;min-height:50px;border-radius:14px;font-weight:950;font-size:15px;color:#fff;text-decoration:none;
+.bc-familia{display:flex;align-items:center;justify-content:center;gap:7px;min-height:50px;border-radius:999px;font-weight:950;font-size:15px;color:#fff;text-decoration:none;
   background:linear-gradient(180deg,#14a873,#0c7550);box-shadow:0 8px 18px rgba(12,117,80,.25)}
-.bc-expediente{display:flex;align-items:center;justify-content:center;min-height:46px;text-decoration:none;border-radius:14px}
+.bc-expediente{display:flex;align-items:center;justify-content:center;min-height:46px;text-decoration:none;border-radius:999px}
 .bc-sin-tel{margin:0;text-align:center;font-size:12.5px;color:var(--muted);font-weight:700}
 
 @media(min-width:720px){

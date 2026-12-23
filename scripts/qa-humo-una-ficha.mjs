@@ -246,7 +246,8 @@ async function lista() {
   await p.keyboard.press('Escape'); revisa('[lista] Escape cierra y el foco regresa', await p.isHidden('#tarjetaTanner') && await p.evaluate(() => document.activeElement?.dataset?.playerId) === 'p1');
   await p.click('.jcard[data-player-id="p2"]'); revisa('[lista] sin teléfono no ofrece WhatsApp', !/WhatsApp|Llamar/.test(await texto(p, '#tarjetaTanner'))); revisa('[lista] cabe', await cabe(p));
   await p.click('.tj-ver'); await p.waitForURL(/\/tanner\/\?id=p2/); revisa('[lista] "Ver todo y editar" abre a ese Tanner', true); await p.close();
-  const b = await abre({ url:'/jugadores/', espera:'[data-baja-ver]' }); await b.click('[data-baja-ver]'); await b.waitForURL(/\/tanner\/\?id=p1/); revisa('[lista] una baja reportada se revisa en la pantalla única', true); await b.close();
+  // 23/12/2026: los reportados viven en su tarjeta del tablero; la lista se abre al tocarla.
+  const b = await abre({ url:'/jugadores/', espera:'#verReportados' }); await b.click('#verReportados'); await b.waitForSelector('[data-baja-ver]', { state:'visible' }); await b.click('[data-baja-ver]'); await b.waitForURL(/\/tanner\/\?id=p1/); revisa('[lista] una baja reportada se revisa en la pantalla única', true); await b.close();
   const v = await abre({ url:'/jugadores/?player=p1' }); revisa('[ligas] una liga vieja llega a la pantalla única', /\/tanner\/\?id=p1/.test(v.url()), v.url()); await v.close();
 }
 

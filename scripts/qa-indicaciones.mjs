@@ -18,7 +18,7 @@ revisa('hasta 6', problemaConIndicaciones(['1', '2', '3', '4', '5', '6']) === nu
 revisa('hasta 240 letras cada una', problemaConIndicaciones(['x'.repeat(240)]) === null && /240/.test(problemaConIndicaciones(['x'.repeat(241)])));
 
 const pf = fs.readFileSync(new URL('../public-form.js', import.meta.url), 'utf8');
-const exito = pf.slice(pf.indexOf('async function showRegistrationSuccess'), pf.indexOf('async function showRegistrationSuccess') + 900);
+const exito = pf.slice(pf.indexOf('async function showRegistrationSuccess'), pf.indexOf('async function showRegistrationSuccess') + 2000);
 revisa('la pantalla de registro terminado las muestra, antes de la credencial',
   /bloqueDeIndicaciones\(publicContext\?\.registrationNotes\)/.test(exito) && exito.indexOf('bloqueDeIndicaciones') < exito.indexOf('wc-wrap'));
 const mig = fs.readdirSync(new URL('../supabase/migrations/', import.meta.url)).find(f => /_s4_indicaciones_al_registrarse\.sql$/.test(f));

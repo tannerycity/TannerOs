@@ -59,7 +59,7 @@ async function abre({ escribe = true, hash = '', pidio = false } = {}) {
       v2_my_modules: () => ['prospects', 'players', 'scouting'].map(c => ({ module_code: c, enabled: true, can_read: true, can_write: escribe })),
       v2_prospects: () => pros.map(x => ({ ...x })),
       v2_stale_prospects: () => [{ id: 'p6', days: 71 }, { id: 'p9', days: 35 }, { id: 'p3', days: 20 }],
-      v2_prospect_fichas: () => [{ id: 'p1', firstClassAt: pidio ? en(2) : null, whatsappAt: hace(0) }, { id: 'p2', firstClassAt: null, whatsappAt: null }],
+      v2_prospect_fichas: () => [{ id: 'p1', firstClassOn: pidio ? en(2).slice(0, 10) : null, whatsappAt: hace(0) }, { id: 'p2', firstClassOn: null, whatsappAt: null }],
       v2_prospect_messages: () => [{ id: 'p3', sent: 2 }],
       v2_visoria_followup: () => ({}), v2_player_categories: () => [], v2_scouting_reports: () => [],
       v2_prospect_signings: () => [{ id: 't1', at: hace(3), category: 'T11', position: 'Medio' }, { id: 't2', at: hace(40), category: 'T10', position: null }],

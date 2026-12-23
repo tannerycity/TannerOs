@@ -631,7 +631,7 @@ function renderProspectDetails(p){
   addDetail(box,'Pierna',footLabel[p.dominant_foot]||p.dominant_foot);addDetail(box,'Escuela',p.school_name);
   addDetail(box,'Tutor',p.guardian_name);addDetail(box,'WhatsApp',p.phone);addDetail(box,'Correo',p.email);
   addDetail(box,'Campaña',campaignName(p.source_campaign));
-  const fi=fichas.get(p.id);if(fi){if(fi.firstClassAt)addDetail(box,'Pidió su primera clase',fxDiaHora(fi.firstClassAt));addDetail(box,'Ficha por WhatsApp',fi.whatsappAt?'Tocó enviarla':'No la ha enviado');}
+  const fi=fichas.get(p.id);if(fi){if(fi.firstClassOn)addDetail(box,'Pidió su primera clase',fxDiaLargo(new Date(`${fi.firstClassOn}T12:00:00`)));addDetail(box,'Ficha por WhatsApp',fi.whatsappAt?'Tocó enviarla':'No la ha enviado');}
   addDetail(box,'Origen',p.source_channel||p.source);if(p.referral_name)addDetail(box,'Recomendó',p.referral_name);if(p.public_message)addDetail(box,'Mensaje',p.public_message);
   if(p.status==='not_continuing'&&p.loss_reason)addDetail(box,'Motivo',p.loss_reason);
   if(p.assigned_user_name)addDetail(box,'Responsable',p.assigned_user_name);
@@ -969,9 +969,10 @@ function fxAva(p,cls=''){return `<span class="fx-ava ${cls}">${p.photo_url?`<img
 // h163 · El día que la familia pidió al registrarse, y si tocó "Enviar mi
 // ficha por WhatsApp". Pedir no es confirmar: sigue en la lista por atender.
 let fichas=new Map();
-function fxPidio(p){const v=fichas.get(p.id)?.firstClassAt;return v&&new Date(v)>new Date()?v:null;}
+// Es una fecha sin hora: a mediodía, para que ninguna zona la mueva de día.
+function fxPidio(p){const v=fichas.get(p.id)?.firstClassOn;if(!v)return null;const d=new Date(`${v}T12:00:00`);return d>=new Date(new Date().setHours(0,0,0,0))?d:null;}
 function fxSinFicha(p){return fichas.has(p.id)&&!fichas.get(p.id).whatsappAt&&p.status==='new';}
-function fxDiaHora(v){return new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(v));}
+function fxDiaLargo(v){return new Intl.DateTimeFormat('es-MX',{weekday:'long',day:'numeric',month:'long'}).format(v).replace(',','');}
 function fxEstado(p){
   if(fxConFecha(p))return [fxPrueba(p)?'ok':'neutro',`${p.status==='trial_scheduled'?'Prueba':'Agendado'} · ${fxFecha(p.next_action_at,true)}`];
   if(p.status==='trial_completed')return ['ok','Ya hizo la prueba'];
@@ -984,7 +985,7 @@ function fxEstado(p){
 }
 function fxMensaje(p){
   const tutor=nombrePropio(p.guardian_name),nino=nombrePropio(p.first_name)||'tu hijo';
-  if(fxPidio(p)&&!fxConFecha(p))return `Hola${tutor?` ${tutor}`:''}, ¿cómo estás? Te saludamos de ${nombreDelClub(ctx)}. Recibimos el registro de ${nino} y te confirmamos su primera clase: ${fxDiaHora(fxPidio(p))}. ¿Nos vemos ahí?`;
+  if(fxPidio(p)&&!fxConFecha(p))return `Hola${tutor?` ${tutor}`:''}, ¿cómo estás? Te saludamos de ${nombreDelClub(ctx)}. Recibimos el registro de ${nino} y te confirmamos su primera clase el ${fxDiaLargo(fxPidio(p))}. ¿Nos vemos ahí?`;
   return `Hola${tutor?` ${tutor}`:''}, ¿cómo estás? Te saludamos de ${nombreDelClub(ctx)}. Recibimos el registro de ${nino} y nos encantaría que viniera a conocernos. ¿Te comparto los horarios y cómo funciona?`;
 }
 function fxFila(p){
@@ -1091,7 +1092,7 @@ function fxEmbudo(base){
   $('fxEmbudo').innerHTML=`<div class="fx-embudo-cab"><div class="fx-anillo" role="img" aria-label="${pct}% de los registrados fichó"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${r}" class="fondo"/><circle cx="50" cy="50" r="${r}" class="valor" style="stroke-dasharray:${(c*pct/100).toFixed(1)} ${c.toFixed(1)}"/></svg><b>${pct}<small>%</small></b></div><div><span class="fx-eti">LA TEMPORADA</span><p>De cada 10 niños que se registran, <b>${Math.round(pct/10)}</b> terminan siendo Tanners.</p></div></div>`
     +`<div class="fx-pasos">${pasos.map(([t,n,v,cls])=>`<button type="button" class="fx-paso ${cls}" data-fx-etapa="${v}"><span class="fx-paso-bar"><i style="width:${Math.max(4,fxPct(n,reg))}%"></i></span><span class="fx-paso-txt"><b>${n}</b>${t}</span><small>${reg?fxPct(n,reg)+'%':''}</small></button>`).join('')}</div>`;
   // Se mide desde que existe el botón: sólo cuentan los registros con ficha.
-  const conFicha=base.filter(p=>fichas.has(p.id)),mando=conFicha.filter(p=>fichas.get(p.id).whatsappAt).length,dia=conFicha.filter(p=>fichas.get(p.id).firstClassAt).length;
+  const conFicha=base.filter(p=>fichas.has(p.id)),mando=conFicha.filter(p=>fichas.get(p.id).whatsappAt).length,dia=conFicha.filter(p=>fichas.get(p.id).firstClassOn).length;
   if(conFicha.length)$('fxEmbudo').insertAdjacentHTML('beforeend',`<p id="fxFichas" class="fx-fichas"><b>${mando} de ${conFicha.length}</b> tocaron “Enviar mi ficha por WhatsApp” (${fxPct(mando,conFicha.length)}%) y <b>${dia}</b> pidieron día para su primera clase.</p>`);
 }
 function fxMesesGraf(base){

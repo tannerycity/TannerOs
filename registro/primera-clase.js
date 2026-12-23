@@ -1,34 +1,39 @@
-// El día de la primera clase (23/12/2026). Presidencia: "sí, que elijan el
-// día". Los días salen del horario de Formación (v2_public_trial_days), así
-// que un entrenamiento cancelado no aparece. Es lo que la familia pide: el
-// club lo confirma por WhatsApp.
-const TZ = 'America/Mexico_City';
-const parte = (iso, o) => new Intl.DateTimeFormat('es-MX', { timeZone: TZ, ...o }).format(new Date(iso));
-const hora = iso => parte(iso, { hour: 'numeric', minute: '2-digit', hour12: true });
-export const diaLargo = iso => `${parte(iso, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')}, ${hora(iso)}`;
+// El día de la primera clase (23/12/2026). Presidencia: "que siempre cada
+// semana sea lunes, martes y miércoles y ya nomás confirmar por WhatsApp".
+// Son los de la semana SIGUIENTE (de lunes a domingo) y salen del calendario,
+// no del horario publicado: nunca se queda sin días. La hora la da el club.
+const fecha = (dia, o) => new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', ...o }).format(new Date(`${dia}T12:00:00Z`));
+export const diaLargo = dia => fecha(dia, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
 
-export const bloqueDias = '<fieldset id="primeraClase" class="rg-dias span-2 hidden"><legend>¿Qué día vienes a tu primera clase? *</legend><div id="diasOpciones"></div><p>Te lo confirmamos por WhatsApp.</p></fieldset>';
+// "Hoy" es el de León, no el del teléfono ni el de UTC.
+export function diasPrimeraClase(ahora = new Date()) {
+  const hoy = new Date(`${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit' }).format(ahora)}T12:00:00Z`);
+  const alLunes = 8 - (hoy.getUTCDay() || 7); // lunes 7 … domingo 1
+  return [0, 1, 2].map(n => new Date(hoy.getTime() + (alLunes + n) * 864e5).toISOString().slice(0, 10));
+}
 
-// Sin día que ofrecer (visoría, academia, categoría sin horario) no se pregunta.
-export function montaDias(dias) {
-  const $ = id => document.getElementById(id), caja = $('primeraClase'), op = $('diasOpciones');
-  const lista = () => (/visor|informaci/i.test($('purpose').value) || !$('purpose').value || $('registrationType').value === 'general') ? [] : (dias?.[$('category').value] || []);
+export const bloqueDias = '<fieldset id="primeraClase" class="rg-dias span-2 hidden"><legend>¿Qué día vienes a tu primera clase? *</legend><div id="diasOpciones"></div><p>La hora te la confirmamos por WhatsApp.</p></fieldset>';
+
+// A visoría o por información no se pregunta.
+export function montaDias() {
+  const $ = id => document.getElementById(id), caja = $('primeraClase');
+  const aplica = () => $('purpose').value && !/visor|informaci/i.test($('purpose').value) && $('registrationType').value !== 'general';
+  const elegido = () => caja.querySelector('input:checked');
   let pintada = '';
   const pinta = () => {
-    const l = lista(), llave = l.join();
-    caja.classList.toggle('hidden', !l.length);
-    if (llave === pintada) return;
-    pintada = llave;
-    op.innerHTML = l.length ? l.map(iso => `<label><input type="radio" name="primeraClase" value="${iso}"><span><b>${parte(iso, { weekday: 'long' })}</b> ${parte(iso, { day: 'numeric', month: 'short' })}<small>${hora(iso)}</small></span></label>`).join('')
-      + '<label class="rg-dia-nose"><input type="radio" name="primeraClase" value=""><span>Todavía no sé</span></label>' : '';
+    caja.classList.toggle('hidden', !aplica());
+    const dias = diasPrimeraClase();
+    if (dias.join() === pintada) return;
+    pintada = dias.join();
+    $('diasOpciones').innerHTML = dias.map(d => `<label><input type="radio" name="primeraClase" value="${d}"><span><b>${fecha(d, { weekday: 'long' })}</b> ${fecha(d, { day: 'numeric', month: 'short' })}</span></label>`).join('')
+      + '<label class="rg-dia-nose"><input type="radio" name="primeraClase" value=""><span>Todavía no sé</span></label>';
   };
-  // La categoría también se elige sola con la fecha de nacimiento.
-  for (const id of ['purpose', 'registrationType', 'category', 'birthDate']) for (const ev of ['change', 'input']) $(id).addEventListener(ev, () => setTimeout(pinta));
+  for (const id of ['purpose', 'registrationType']) $(id).addEventListener('change', pinta);
   caja.addEventListener('change', () => caja.classList.remove('rg-falta'));
   pinta();
-  const elegido = () => caja.querySelector('input:checked');
   return {
-    falta: () => { const f = !caja.classList.contains('hidden') && !elegido(); caja.classList.toggle('rg-falta', f); return f; },
+    // Repinta antes de mandar: si dejó la página abierta y cambió la semana, vuelve a elegir.
+    falta: () => { pinta(); const f = !caja.classList.contains('hidden') && !elegido(); caja.classList.toggle('rg-falta', f); return f; },
     valor: () => (caja.classList.contains('hidden') ? null : elegido()?.value || null),
     caja
   };

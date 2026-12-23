@@ -55,3 +55,10 @@ h2{letter-spacing:-.022em}
 
 /* Consejo de foto: avisa, nunca bloquea (23/12/2026) */
 .photo-aviso{margin:0;padding:12px 14px;border-radius:12px;background:#fdf3d6;color:#4d3a05;font-size:14px;line-height:1.45}
+
+/* iPhone: la fecha trae un ancho propio y se salía de la página (23/12/2026).
+   Sin apariencia nativa respeta el 100%; el calendario sigue abriendo igual. */
+.form-grid>*{min-width:0}
+.form-grid>label{grid-template-columns:minmax(0,1fr)}
+.form-grid input[type=date]{-webkit-appearance:none;appearance:none;display:flex;align-items:center;box-sizing:border-box;width:100%;min-width:0;max-width:100%;text-align:left}
+.form-grid input[type=date]::-webkit-date-and-time-value{margin:0;text-align:left}

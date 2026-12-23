@@ -79,6 +79,17 @@ revisa('7. si la familia eligió otra a mano, cambiar la fecha no se la mueve', 
 await pg.selectOption('#category', '');
 await pg.fill('#birthDate', hace(8));
 revisa('7. con la categoría vacía, la vuelve a sugerir', (await pg.inputValue('#category')) === 'T10');
+// 11. Todo derecho. El iPhone le da a la fecha un ancho propio; aquí se imita
+// con una regla de la menor prioridad, que el CSS de la página debe vencer.
+await pg.addStyleTag({ content: ':where(input[type=date]){min-width:460px}' });
+for (const w of [320, 375, 390, 430]) {
+  await pg.setViewportSize({ width: w, height: 844 });
+  const m = await pg.evaluate(() => { const c = [...document.querySelectorAll('#regForm.form-grid>label>input,#regForm.form-grid>label>select,#regForm .phone-control')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect()); const u = f => [...new Set(c.map(r => Math.round(f(r))))].join(); return { izq: u(r => r.left), der: u(r => r.right), ancho: document.documentElement.scrollWidth, n: c.length }; });
+  revisa(`11. a ${w}px todos los campos empiezan y terminan igual`, m.n > 9 && !/,/.test(m.izq + m.der) && m.ancho <= w, m);
+}
+const altos = await pg.$$eval('#regForm>label>input:not([type=checkbox]),#regForm>label>select', x => [...new Set(x.filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().height)))]);
+revisa('11. y miden lo mismo de alto', altos.length === 1, altos);
+await pg.setViewportSize({ width: 390, height: 844 });
 revisa('9. cómo nos conociste llega sin elegir', (await pg.inputValue('#source')) === '');
 await pg.waitForSelector('#primeraClase:not(.hidden)', { timeout: 3000 }).catch(() => {});
 revisa('9. siempre lunes, martes y miércoles, sin horario publicado', /^lunes.*martes.*miércoles.*Todavía no sé$/s.test(await pg.textContent('#diasOpciones')) && (await pg.$$('#diasOpciones label')).length === 4, await pg.textContent('#diasOpciones'));

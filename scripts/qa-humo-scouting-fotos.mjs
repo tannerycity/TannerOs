@@ -96,6 +96,14 @@ const avatares = p => p.$$eval('.scout-avatar', a => a.map(x => ({ img: !!x.quer
   await p.waitForTimeout(800);
   const ll = await p.evaluate(() => window.__llamadas);
   revisa('[sólo ver] también ve la foto del viejo', (await avatares(p))[1]?.img);
+  // h164 · Tocar la foto la abre en grande con la original, sin abrir el reporte.
+  await p.waitForFunction(() => window.__fotosEnGrande);
+  await p.click('.sc2-fila[data-report-id="r-nuevo"] .scout-avatar img');
+  revisa('[foto] se abre en grande con su nombre', (await p.textContent('#fotoGrande p').catch(() => '')) === 'Joshua Hidrogo');
+  await p.waitForTimeout(400);
+  revisa('[foto] y pide la original', await p.evaluate(() => window.__llamadas.firma.some(f => /r-nuevo\/profile-\d+\.webp$/.test(f))));
+  await p.keyboard.press('Escape');
+  revisa('[foto] Escape la cierra', !(await p.$('#fotoGrande')));
   revisa('[sólo ver] pero no sube ni guarda nada', ll.upload.length === 0 && !ll.rpc.some(x => x.n === 'v2_set_scouting_photo'), JSON.stringify(ll.upload));
   await p.close();
 }

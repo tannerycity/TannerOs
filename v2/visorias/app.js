@@ -20,6 +20,7 @@
 import { createClient } from '/v2/supabase-client.js';
 import { usaFuncion } from '/v2/analitica-uso.js';
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
+import { fotoAttrs } from '/v2/foto-grande.js';
 import { nombreDelClub } from '/v2/club.js';
 import { edad, filtra, porAnio, porCanal, PIERNA, DECISIONES, ligaDe, textoParaCompartir, DECIDE, resumenDecisiones, faseDe, diasPara, fechaPoster, embudoDe, ordenaPorFase, FILTROS_HISTORICO, filtraHistorico, mensajeHistorico,
   ACCESO, motivo as dicho, estadoDe, resumenAcceso, ordenaPorAcceso, PARENTESCO, VERIFICACION, CAMPOS_LEGALES, SEGURO, APROBACIONES, faltante } from '/v2/visorias/visorias.js';
@@ -27,6 +28,7 @@ import { edad, filtra, porAnio, porCanal, PIERNA, DECISIONES, ligaDe, textoParaC
 const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
   { auth: { persistSession: true, autoRefreshToken: true } });
 const PHOTO_BUCKET = 'tanneros-prospect-photos';
+const fotoDe = x => fotoAttrs({ path: x.photoPath, bucket: PHOTO_BUCKET, nombre: `${x.firstName || ''} ${x.lastName || ''}`.trim() });
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const iniciales = x => `${(x.firstName || '?')[0]}${(x.lastName || '')[0] || ''}`.toUpperCase();
@@ -125,7 +127,7 @@ function fila(x) {
   } else if (fase === 'terminada') der = chipDecision(x);
   return `<article class="vs2-fila${x.arrivedAt ? ' llego' : ''}" data-id="${esc(x.id)}">
     <button type="button" class="vs2-fila-abre" data-abre-nino aria-label="Abrir a ${esc(`${x.firstName || ''} ${x.lastName || ''}`)}">
-      <span class="vs2-ava">${foto ? `<img src="${esc(foto)}" alt="" loading="lazy">` : esc(iniciales(x))}</span>
+      <span class="vs2-ava"${fotoDe(x)}>${foto ? `<img src="${esc(foto)}" alt="" loading="lazy">` : esc(iniciales(x))}</span>
       <span class="vs2-fila-txt"><b>${esc(`${x.firstName || ''} ${x.lastName || ''}`.trim())}</b><small>${esc([anio, pos, extra].filter(Boolean).join(' · '))}${noJuega ? ` · <i class="vs2-no">${esc((ACCESO[estadoDe(x)] || {}).t || '')}</i>` : ''}</small></span>
     </button>${der}</article>`;
 }
@@ -266,7 +268,7 @@ function pintaHistorico(soloLista) {
     const foto = fotos[x.photoThumbPath] || fotos[x.photoPath], d = DECIDE[x.decision];
     const et = d ? `<em class="vs2-et ${d.tono}">${esc(d.t)}</em>` : x.arrived ? '<em class="vs2-et azul">Sin decidir</em>' : '<em class="vs2-et neutro">No llegó</em>';
     const tel = String(x.phone || '').replace(/\D/g, '');
-    return `<article class="vs2-fila" data-hid="${esc(x.id)}"><span class="vs2-ava">${foto ? `<img src="${esc(foto)}" alt="" loading="lazy">` : esc(iniciales(x))}</span>
+    return `<article class="vs2-fila" data-hid="${esc(x.id)}"><span class="vs2-ava"${fotoDe(x)}>${foto ? `<img src="${esc(foto)}" alt="" loading="lazy">` : esc(iniciales(x))}</span>
       <span class="vs2-fila-txt"><b>${esc(`${x.firstName || ''} ${x.lastName || ''}`.trim())}</b><small>${esc([String(x.birthDate || '').slice(0, 4), x.campaign, x.score ? `${x.score}/5` : ''].filter(Boolean).join(' · '))}</small></span>
       ${et}${tel ? `<a class="vs2-wa" href="https://wa.me/${tel.length === 10 ? `52${tel}` : tel}?text=${encodeURIComponent(mensajeHistorico(x, club, abierta))}" target="_blank" rel="noopener" aria-label="Escribirle al papá de ${esc(x.firstName)} por WhatsApp">${ico('wa', 18)}</a>` : ''}</article>`;
   }).join('') : `<p class="vs-vacio">${base.length ? 'Nadie con ese filtro.' : 'Todavía no hay niños en el histórico.'}</p>`;
@@ -380,11 +382,16 @@ function hojaAcciones(x, k, st, a, wa) {
     puedeEliminar(x) ? fila('data-elimina', 'Borrar (si está repetido o fue prueba)', true) : ''].join('');
   return `<div class="vs-grupo">${otras}</div>${delicadas ? `<div class="vs-grupo">${delicadas}</div>` : ''}`;
 }
+// En la hoja del niño la foto es un botón: también se llega con teclado.
+function caraDeHoja(x) {
+  const foto = fotos[x.photoThumbPath] || fotos[x.photoPath], nombre = `${x.firstName || ''} ${x.lastName || ''}`.trim();
+  return foto ? `<button type="button" class="vs-ev-foto" aria-label="Ver en grande la foto de ${esc(nombre)}"${fotoDe(x)}><img src="${esc(foto)}" alt=""></button>` : '';
+}
 function verDatos(x) {
   const h = abreHoja('Ficha de visoría'), em = x.emergencia || {}, wa = String(x.phone || '').replace(/\D/g, '');
   const fila = (t, v) => v ? `<div><dt>${t}</dt><dd>${esc(v)}</dd></div>` : '';
   const k = x.access?.consentId, st = x.access?.consentStatus, a = estadoDe(x);
-  h.innerHTML = `<header class="vs-ev-cab"><div><h2>${esc(`${x.firstName} ${x.lastName}`)}</h2><p>${esc(x.folio || '')}</p></div><button type="button" class="vs-cierra" data-cierra aria-label="Cerrar">×</button></header>
+  h.innerHTML = `<header class="vs-ev-cab">${caraDeHoja(x)}<div><h2>${esc(`${x.firstName} ${x.lastName}`)}</h2><p>${esc(x.folio || '')}</p></div><button type="button" class="vs-cierra" data-cierra aria-label="Cerrar">×</button></header>
     <div class="vs-estado-acceso acc-${(ACCESO[a] || {}).tono}"><b>${esc((ACCESO[a] || {}).t || a)}</b>${x.access?.reason ? `<span>${esc(dicho(x.access.reason))}</span>` : ''}</div>
     ${hojaRapidas(x, k, a, wa)}
     <dl class="vs-datos">${fila('Papá, mamá o tutor', x.guardian)}${fila('Es su', PARENTESCO[x.relationship] || '')}${fila('WhatsApp', x.phone)}${fila('Correo', x.email)}
@@ -690,7 +697,7 @@ function pintaEvaluacion() {
   const h = $('vsHoja'); if (!h || !evalua) return; const { x, notas, decision } = evalua;
   const fila = (k, t) => `<div class="vs-ev-fila"><span>${t}</span><div>${[1, 2, 3, 4, 5].map(v => `<button type="button" data-campo="${k}" data-nota="${v}" aria-pressed="${notas[k] === v}">${v}</button>`).join('')}</div></div>`;
   const nota = h.querySelector('#vsNota')?.value || '';
-  h.innerHTML = `<header class="vs-ev-cab"><div><h2>${esc(`${x.firstName} ${x.lastName}`)}</h2><p>${esc(x.folio || '')} · ${edad(x.birthDate) ?? '—'} años</p></div><button type="button" class="vs-cierra" data-cierra aria-label="Cerrar">×</button></header>
+  h.innerHTML = `<header class="vs-ev-cab">${caraDeHoja(x)}<div><h2>${esc(`${x.firstName} ${x.lastName}`)}</h2><p>${esc(x.folio || '')} · ${edad(x.birthDate) ?? '—'} años</p></div><button type="button" class="vs-cierra" data-cierra aria-label="Cerrar">×</button></header>
     ${fila('technical', 'Técnica')}${fila('physical', 'Físico')}${fila('tactical', 'Táctica')}${fila('mental', 'Actitud')}
     <div class="vs-ev-decision">${DECISIONES.map(d => `<button type="button" data-decision="${d.k}" aria-pressed="${decision === d.k}">${d.t}</button>`).join('')}</div>
     <textarea id="vsNota" rows="3" maxlength="2000" placeholder="Nota (opcional)">${esc(nota)}</textarea>
@@ -849,7 +856,7 @@ function filaDecision(x) {
       `<button type="button" class="vs-dc-${v.tono}" data-decide="${kk}" aria-pressed="${k === kk}">${v.t}</button>`).join('')}</div>` : '';
   const prueba = k === 'prueba' && x.decision?.trialDate ? ` · ${esc(new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${x.decision.trialDate}T12:00:00Z`)))}` : '';
   return `<article class="vs-dc" data-id="${esc(x.id)}">
-    <div class="vs-dc-cab"><span class="vs-dc-foto">${foto ? `<img src="${esc(foto)}" alt="">` : esc(iniciales(x))}</span>
+    <div class="vs-dc-cab"><span class="vs-dc-foto"${fotoDe(x)}>${foto ? `<img src="${esc(foto)}" alt="">` : esc(iniciales(x))}</span>
       <div><b>${esc(`${x.firstName || ''} ${x.lastName || ''}`.trim())}</b><small>${esc([anio, x.position].filter(Boolean).join(' · '))}${anio || x.position ? ' · ' : ''}${eval_}</small></div>
       ${d ? `<em class="acc-${d.tono === 'neutro' ? 'aviso' : d.tono}">${esc(d.largo)}${prueba}</em>` : ''}</div>
     ${botones}

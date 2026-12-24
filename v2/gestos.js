@@ -5,5 +5,6 @@
 export function activaGestos(ctx) {
   const esTannery = !ctx?.organization_name || /tannery/i.test(String(ctx.organization_name));
   import('/v2/jalar.js').then((m) => m.jalarParaActualizar({ escudo: esTannery ? '/brand/crest-navy.png' : null })).catch(() => {});
+  import('/v2/foto-grande.js').then((m) => m.fotosEnGrande()).catch(() => {});
   import('/v2/segmento.js').then((m) => m.segmentos()).catch(() => {});
 }

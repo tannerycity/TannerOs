@@ -3,6 +3,7 @@
 // única pantalla del jugador (23/12/2026: "que no se repitan flujos").
 import { estadoDeImagen } from '/v2/permiso-de-imagen.js';
 import { nombreDelClub } from '/v2/club.js';
+import { fotoAttrs } from '/v2/foto-grande.js';
 
 export const pantallaDelTanner = (id, { evaluar = false } = {}) => `/tanner/?id=${encodeURIComponent(id)}${evaluar ? '&evaluar=1#deportivo' : ''}`;
 
@@ -26,7 +27,8 @@ export function montaTarjeta({ esc, ctx, nombre, puedeEvaluar, leFalta }) {
     const texto = encodeURIComponent(`Hola, le escribimos de ${nombreDelClub(ctx())} sobre ${p.first_name || 'su Tanner'}.`);
     regresa = `[data-player-id="${CSS.escape(p.id)}"]`;
     caja.innerHTML = `<button type="button" class="num-x tj-x" data-tj-cerrar aria-label="Cerrar">×</button>
-      <div class="tj-foto">${p._photoUrl ? `<img src="${esc(p._photoUrl)}" alt="">` : `<b aria-hidden="true">${esc(n.split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase())}</b>`}</div>
+      ${p._photoUrl ? `<button type="button" class="tj-foto" aria-label="Ver en grande la foto de ${esc(n)}"${fotoAttrs({ path: p.photo_path, bucket: p.photo_bucket, nombre: n })}><img src="${esc(p._photoUrl)}" alt=""></button>`
+        : `<div class="tj-foto"><b aria-hidden="true">${esc(n.split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase())}</b></div>`}
       <h3 id="tarjetaNombre">${esc(n)}</h3>
       <p class="tj-datos">${[p.category || 'Sin categoría', p.jersey_number ? `#${p.jersey_number}` : 'Sin número', p.player_position].filter(Boolean).map(esc).join(' · ')}</p>
       ${avisos.length ? `<ul class="tj-avisos">${avisos.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}

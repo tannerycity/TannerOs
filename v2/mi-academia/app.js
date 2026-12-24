@@ -1,6 +1,7 @@
 import {bootstrapProtectedShell,rpc,$,setShellHealth} from '/v2/shell.js';
 import { ligaPublica } from '/v2/club-publico.js';
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
+import { fotoAttrs } from '/v2/foto-grande.js';
 import {createClient} from '/v2/supabase-client.js';
 
 // La pantalla del profesor de academia. Deliberadamente no hay nada de dinero:
@@ -72,7 +73,7 @@ async function firmarFotos(lista){
 }
 
 function avatar(p,clase='ca-avatar'){
-  return p._foto?`<span class="${clase}"><img src="${esc(p._foto)}" alt="" loading="lazy" decoding="async"></span>`
+  return p._foto?`<span class="${clase}"${fotoAttrs({path:String(p.photoPath||'').replace(/-thumb(?=\.\w+$)/,''),bucket:p.photoBucket,nombre:p.name})}><img src="${esc(p._foto)}" alt="" loading="lazy" decoding="async"></span>`
                 :`<span class="${clase}">${esc(iniciales(p.name))}</span>`;
 }
 

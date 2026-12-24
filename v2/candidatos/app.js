@@ -12,6 +12,7 @@ import { ligaWhatsApp } from '/v2/pedido-mensajes.js';
 import { getSignedPhotoUrl } from '/v2/photo-cache.js';
 import { ligaPublica } from '/v2/club-publico.js';
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
+import { fotoAttrs } from '/v2/foto-grande.js';
 import { ESTADOS, CAMINO, FILTROS, etiquetaDe, filtra, cuenta, siguientePaso, MENSAJES, diasSinMoverse, fechaHora, notaConEntrevista } from '/v2/candidatos/candidatos.js';
 
 const boot = await bootstrapProtectedShell({ active: 'candidatos', title: 'Candidatos' });
@@ -83,7 +84,7 @@ function pinta() {
     const ficha = [['Edad', c.age ? `${c.age} años` : '—'], ['Experiencia', c.experience || '—'], ['Zona', c.city || '—']];
     const dias = diasSinMoverse(c), foto = fotos[c.photoThumbPath];
     return `<article class="cand" data-id="${esc(c.id)}">
-      <header class="cand-cab"><span class="cand-avatar" aria-hidden="true">${foto ? `<img src="${esc(foto)}" alt="">` : esc(iniciales(c.fullName))}</span>
+      <header class="cand-cab"><span class="cand-avatar" aria-hidden="true"${fotoAttrs({ path: c.photoPath, nombre: c.fullName })}>${foto ? `<img src="${esc(foto)}" alt="">` : esc(iniciales(c.fullName))}</span>
         <div><strong class="cand-nombre">${esc(c.fullName)}</strong><small>${esc(c.folio)} · ${esc(haceCuanto(c.createdAt))}</small></div>
         <span class="cand-estado cand-${esc(c.status)}">${esc(etiquetaDe(c.status))}</span></header>
       ${camino(c)}

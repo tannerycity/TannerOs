@@ -1,4 +1,5 @@
 import {supabase,rpc,money,$,PUSH_PUBLIC_KEY,urlBase64ToUint8Array} from '/v2/shell.js';
+import { rastreoHtml } from '/v2/rastreo-tano.js';
 import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto, separaPedidos, fechaDePedido, misionesDe, temporadaDe, LEER_CON_TANNER, versionParaNino } from '/v2/familias/inicio.js';
 import { instalaDelClub } from '/v2/vocabulario.js';
 import { aplicaColoresDeMarca } from '/v2/branding.js';
@@ -1599,41 +1600,8 @@ async function cargaMisPedidos(players){
     state.misPedidos=listas.flat().sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
   }
 }
-/* El rastreo con Tano (24/12/2026). Presidencia: "como cuando te entrega
-   Mercado Libre, que se va viendo el camioncito... Tano el Tanner manejando
-   rumbo a dejarte tu pedido... que los papás digan: no mames, está increíble".
-   Una escena: la carretera, el camión del club con Tano al volante y la
-   tienda del club al final. El camión avanza con cada paso; cuando llega,
-   se estaciona; entregado, Tano se baja a abrazarte. Sin movimiento si el
-   teléfono pide reducirlo. */
-const AVANCE_CAMION=[.04,.26,.5,1,1];
-function vozDeTano(o,a){
-  if(o.stage==='por_cobrar')return 'Tano ya tiene tu pedido en el camión: arranca en cuanto quede pagado.';
-  return ['Tano está revisando tallas, nombre y número.','Tano ya cargó tu pedido y sale el viernes con el proveedor.','Tano va en camino con el proveedor por tu pedido.','¡Tano ya llegó al club con tu pedido! Pasa por él.','¡Entregado! Tano te manda un abrazo.'][a.paso]||'';
-}
-const ICONO_PASO=[
-  '<path d="M4 7h16v12H4z"/><path d="M4 7l8 6 8-6"/>',
-  '<path d="M5 12l4 4 10-10"/>',
-  '<path d="M3 20V10l5 3V10l5 3V6h8v14z"/><path d="M7 17h2M12 17h2M17 17h1"/>',
-  '<path d="M4 10l2-5h12l2 5"/><path d="M5 10v9h14v-9"/><path d="M10 19v-5h4v5"/>',
-  '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'
-];
-function camionTano(){
-  return `<svg class="fam-camion" viewBox="0 0 150 80" aria-hidden="true">
-    <g class="fam-camion-humo"><circle cx="6" cy="62" r="4.4"/><circle cx="13" cy="56" r="3.2"/><circle cx="3" cy="52" r="2.6"/></g>
-    <g class="fam-camion-cuerpo">
-      <rect x="14" y="14" width="78" height="46" rx="8" class="caja"/>
-      <rect x="14" y="46" width="78" height="5" class="franja"/>
-      <image href="/brand/crest-gold.png" x="39" y="17" width="28" height="28"/>
-      <path d="M95 24h22c4 0 6.6 1.6 8.6 4.6L139 46v14H95z" class="cabina"/>
-      <path d="M99 28h17c2 0 3.6.9 4.7 2.6L129 44H99z" class="vidrio"/>
-      <image href="/brand/tano/tano-cabeza.webp" x="98" y="16" width="29" height="29" class="chofer"/>
-      <rect x="134" y="50" width="6" height="5" rx="1.4" class="faro"/>
-    </g>
-    <g class="fam-rueda" style="transform-origin:38px 62px"><circle cx="38" cy="62" r="10" class="llanta"/><circle cx="38" cy="62" r="3.8" class="rin"/><path d="M38 53v18M29 62h18" class="radio"/></g>
-    <g class="fam-rueda" style="transform-origin:120px 62px"><circle cx="120" cy="62" r="10" class="llanta"/><circle cx="120" cy="62" r="3.8" class="rin"/><path d="M120 53v18M111 62h18" class="radio"/></g>
-  </svg>`;
-}
+/* El rastreo con Tano: la escena vive en /v2/rastreo-tano.js (la comparte
+   la tienda para el aficionado sin cuenta). */
 /* Pagar desde el rastreo (24/12/2026, h143): donde el papá ve "Falta pagar"
    junto al camión, ahí mismo paga. Mercado Pago (tarjeta, OXXO, meses) si el
    club cobra en línea; si no, o si prefiere, transferencia y efectivo. */
@@ -1657,36 +1625,14 @@ function pagoDelRastreo(o,players){
     <details class="fam-track-otras"${enLinea?'':' open'}><summary>${enLinea?'Otras formas de pago':'Cómo pagar'}</summary>${otras}</details></div>`;
 }
 function pedidoCard(o,players){
-  const a=avanceDePedido(o), ultimo=PASOS_PEDIDO.length-1, entregado=a.paso===ultimo;
-  const estado=entregado?'entregado':a.paso===3?'llego':a.pagar?'pago':a.paso===0?'revision':'camino';
-  const quien=o.playerName||'';
+  const a=avanceDePedido(o),entregado=a.paso===PASOS_PEDIDO.length-1;
   const fecha=entregado&&o.deliveredAt?`Entregado el ${fechaDePedido(o.deliveredAt)}`:`Pedido el ${fechaDePedido(o.createdAt)}`;
-  const piezas=(o.items||[]);
-  return `<article class="fam-track" data-estado="${estado}" data-paso="${a.paso}">
-    <div class="fam-track-escena" style="--a:${AVANCE_CAMION[a.paso]??0}">
-      <div class="fam-track-top">
-        <span class="fam-track-folio">${esc([o.folio,quien].filter(Boolean).join(' · '))}</span>
-        <h3>${esc(a.titulo)}</h3>
-        <p>${esc(vozDeTano(o,a))}</p>
-      </div>
-      <div class="fam-track-mundo" aria-hidden="true">
-        <span class="fam-track-nube n1"></span><span class="fam-track-nube n2"></span>
-        <div class="fam-track-meta"><span class="fam-track-toldo"></span><img src="/brand/crest-gold.png" alt="" width="26" height="26"><small>Tienda Tanner</small></div>
-        <div class="fam-track-camino"><i></i></div>
-        ${entregado
-          ? `<div class="fam-track-fiesta"><img src="/brand/tano/tano-abrazo-chico.webp" alt="" width="132" height="90">${'<i></i>'.repeat(14)}</div>`
-          : `<div class="fam-track-camion">${camionTano()}</div>`}
-      </div>
-    </div>
-    <ol class="fam-track-pasos" aria-label="Avance del pedido">${PASOS_PEDIDO.map((t,i)=>{
-      const c=i<a.paso||entregado?'hecho':i===a.paso?'actual':'';
-      return `<li class="${c}"${i===a.paso?' aria-current="step"':''}><span><svg viewBox="0 0 24 24" aria-hidden="true">${ICONO_PASO[i]}</svg></span><em>${esc(t)}</em></li>`;}).join('')}</ol>
-    <div class="fam-track-cuerpo">
+  const piezas=o.items||[];
+  return rastreoHtml(o,{etiqueta:[o.folio,o.playerName].filter(Boolean).join(' · '),cuerpo:`
       ${a.detalle&&!entregado?`<p class="fam-track-txt">${esc(a.detalle)}</p>`:''}
       ${piezas.length?`<ul class="fam-track-piezas">${piezas.map(i=>`<li>${esc(piezaTexto(i))}</li>`).join('')}</ul>`:''}
       <p class="fam-track-pie"><span>${esc(fecha)}</span>${Number(o.total)>0?`<b>${money.format(Number(o.total))}</b>`:''}</p>
-      ${a.pagar?pagoDelRastreo(o,players):''}
-    </div></article>`;
+      ${a.pagar?pagoDelRastreo(o,players):''}`});
 }
 function historialHtml(historial){
   return `<details class="fam-hist"><summary><span>Historial</span><small>${historial.length} ${historial.length===1?'pedido entregado':'pedidos entregados'}</small></summary>

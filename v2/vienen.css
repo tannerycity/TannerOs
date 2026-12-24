@@ -1,0 +1,26 @@
+/* Vienen a su primera clase (h164): fotos grandes, se desliza a los lados. */
+.vn{margin:0 0 16px;padding:16px 0 16px;background:var(--tos-tarjeta);border-radius:20px;box-shadow:0 0 0 1px var(--tos-linea);min-width:0;overflow:hidden}
+.tos-welcome+.vn{margin-top:14px}
+.vn-cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:0 16px 12px}
+.vn-cab h2{margin:0;font-size:18px;line-height:1.2;color:var(--tos-tinta)}
+.vn-cab span{flex:none;font-size:13px;color:var(--tos-texto-suave)}
+.vn-riel{display:flex;gap:12px;overflow-x:auto;padding:2px 16px 4px;scrollbar-width:none}
+.vn-riel::-webkit-scrollbar{display:none}
+.vn-ficha{flex:0 0 128px;display:grid;gap:3px;justify-items:start;align-content:start;padding:0;border:0;background:none;color:var(--tos-tinta);font:inherit;text-align:left;cursor:pointer}
+.vn-foto{display:grid;place-items:center;width:128px;height:128px;border-radius:16px;overflow:hidden;background:var(--tos-noche);color:var(--tos-oro);font-size:40px;font-weight:800}
+.vn-foto img,.vn-grande img{width:100%;height:100%;object-fit:cover;display:block}
+.vn-dia{margin-top:6px;font-size:13px;color:var(--tos-texto-medio)}
+.vn-dia.ok{color:var(--tos-acento-texto)}
+.vn-ficha strong{font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+.vn-ficha small{font-size:13px;color:var(--tos-texto-suave)}
+.vn-ficha:focus-visible{outline:3px solid var(--tos-oro);outline-offset:3px;border-radius:16px}
+.vn-dialogo{width:min(360px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:0 0 18px;border:0;border-radius:22px;background:var(--tos-tarjeta);color:var(--tos-tinta);overflow:auto}
+.vn-dialogo::backdrop{background:rgba(7,25,30,.6)}
+.vn-grande{display:grid;place-items:center;aspect-ratio:1;background:var(--tos-noche);color:var(--tos-oro);font-size:80px;font-weight:800;overflow:hidden}
+.vn-dialogo h3{margin:16px 18px 8px;font-size:22px;line-height:1.15}
+.vn-dialogo dl{margin:0 18px}
+.vn-dialogo dl div{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-top:1px solid var(--tos-linea);font-size:15px}
+.vn-dialogo dt{color:var(--tos-texto-suave)}.vn-dialogo dd{margin:0;font-weight:700;text-align:right}
+.vn-pie{display:flex;gap:10px;margin:14px 18px 0}
+.vn-pie a,.vn-pie button{flex:1;display:grid;place-items:center;min-height:48px;border:0;border-radius:999px;background:var(--tos-fondo-2);color:var(--tos-tinta);font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.vn-pie a{background:var(--tos-noche);color:#fff}

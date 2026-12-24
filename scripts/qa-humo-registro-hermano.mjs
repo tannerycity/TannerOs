@@ -39,8 +39,10 @@ const FAKE = `export function createClient(){
     rpc:async(name,params)=>{(window.__llamadas=window.__llamadas||[]).push({name,params});
       if(name==='v2_public_context')return{data:{organizationId:'o1',organizationName:'Tannery City FC',categories:['T10','T12'],categoryAges:[{name:'T10',minAge:7,maxAge:10},{name:'T12',minAge:11,maxAge:12}],whatsappNumber:'524790000000'},error:null};
       if(name==='v2_public_register_enhanced'){const n=window.__llamadas.filter(l=>l.name===name).length;return{data:{id:'p'+n,folio:'TC-000'+n},error:null};}
+      if(name==='v2_public_class_times'){const m=await import('/registro/primera-clase.js');return{data:{[m.diasPrimeraClase()[0]]:'17:30'},error:null};}
+      if(name==='v2_public_ficha_liga')return{data:'ab12'.repeat(16),error:null};
       return{data:null,error:null};},
-    storage:{from(){return{upload:async()=>({data:{},error:null}),createSignedUrls:async()=>({data:[]})}}},
+    storage:{from(){return{upload:async(ruta,b)=>{(window.__subidas=window.__subidas||[]).push({ruta,tipo:b.type,peso:b.size,blob:b});return{data:{},error:null}},createSignedUrls:async()=>({data:[]})}}},
     from(){const q={select(){return q},eq(){return q},order(){return q},limit(){return q},then(r){r({data:[],error:null})}};return q},
     channel(){const c={on(){return c},subscribe(){return c}};return c},removeChannel(){}
   };
@@ -57,7 +59,7 @@ await pg.route('**/v2/supabase-client.js', r => r.fulfill({ status: 200, content
 await pg.goto(`${BASE}/registro/`, { waitUntil: 'domcontentloaded' });
 await pg.waitForSelector('#regForm', { timeout: 8000 });
 
-const FOTO = path.join(RAIZ, 'icon-512.png');
+const FOTO = process.env.QA_FOTO_NINO || path.join(RAIZ, 'icon-512.png');
 // Fechas relativas a hoy: 8 años y 2 meses (T10) y 11 años y 2 meses (T12).
 const hace = (anios) => { const d = new Date(); d.setFullYear(d.getFullYear() - anios); d.setMonth(d.getMonth() - 2); return d.toISOString().slice(0, 10); };
 async function llenaNino(nombre, fecha) {
@@ -102,7 +104,7 @@ await pg.waitForTimeout(50);
 revisa('9. en visoría no se pregunta el día', !(await pg.isVisible('#primeraClase')));
 await pg.selectOption('#purpose', { index: 1 });
 // Una foto negra y chica avisa, pero no detiene el registro (se manda abajo).
-await pg.setInputFiles('#photoUpload', { name: 'n.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAX+XDSwAAAABJRU5ErkJggg==', 'base64') });
+await pg.setInputFiles('#photoUpload', process.env.QA_FOTO_NINO || { name: 'n.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAX+XDSwAAAABJRU5ErkJggg==', 'base64') });
 await pg.waitForSelector('#photoAviso:not(.hidden)', { timeout: 3000 }).catch(() => {});
 revisa('10. la foto oscura avisa y deja seguir', /oscura/.test(await pg.textContent('#photoAviso')) && /puedes seguir/.test(await pg.textContent('#photoAviso')) && await pg.isEnabled('#regSubmit'));
 await pg.fill('#lastName', 'Pérez Luna');
@@ -115,7 +117,9 @@ await pg.fill('#referralName', 'Familia Ruiz');
 await pg.click('#regSubmit');
 await pg.waitForSelector('#formMessage:not(.hidden)', { timeout: 3000 }).catch(() => {});
 revisa('9. sin día elegido, lo pide y no se manda', /Día de tu primera clase/.test(await pg.textContent('#formMessage')) && !(await pg.evaluate(() => window.__llamadas.some(l => l.name === 'v2_public_register_enhanced'))));
+revisa('13. el día dice la hora de su categoría, y sin horario no inventa', /5:30 pm/.test(await pg.textContent('#diasOpciones label:nth-child(1)')) && !/pm|am/.test(await pg.textContent('#diasOpciones label:nth-child(2)')), await pg.textContent('#diasOpciones'));
 await pg.click('#diasOpciones label:first-child');
+await pg.check('#regImageConsent');
 await pg.click('#regSubmit');
 await pg.waitForSelector('#otroHijo', { timeout: 15000 }).catch(() => {});
 revisa('1. el primer registro se manda', (await pg.evaluate(() => (window.__llamadas || []).filter(l => l.name === 'v2_public_register_enhanced').length)) === 1);
@@ -123,16 +127,24 @@ revisa('1. la pantalla de éxito trae "Registrar a otro hijo"', await pg.isVisib
 revisa('1. el botón mide lo que un dedo', await pg.$eval('#otroHijo', b => b.getBoundingClientRect().height >= 44).catch(() => false));
 
 /* ---------- 8. La ficha por WhatsApp ---------- */
+await pg.waitForSelector('#enviarFicha:not([aria-disabled])', { timeout: 10000 }).catch(() => {});
 const ficha = new URL(await pg.getAttribute('#enviarFicha', 'href').catch(() => null) || 'https://x/');
 const txt = ficha.searchParams.get('text') || '';
 revisa('8. la ficha va al WhatsApp del club', ficha.host === 'wa.me' && ficha.pathname === '/524790000000', ficha.href);
-revisa('8. con los datos ya escritos y sin huecos', ['TC-0001', 'Mateo Pérez Luna', 'T10', 'Colegio Miraflores', 'Laura Luna', '4771234567'].every(x => txt.includes(x)) && !/undefined|null/.test(txt), txt);
-revisa('8. y pide la semana muestra', /agendar nuestra semana muestra/.test(txt), txt);
-
-revisa('8. trae el día de su primera clase', /Primera clase:?\*? ?lunes \d+ de/i.test(txt), txt);
+revisa('8. con los datos ya escritos y sin huecos', ['TC-0001', 'Mateo Pérez Luna', 'T10', 'Laura Luna', '4771234567'].every(x => txt.includes(x)) && !/undefined|null/.test(txt), txt);
+revisa('8. pide confirmar día y hora', /confirmar la primera clase de \*Mateo Pérez Luna\* el \*lunes \d+ de [a-z]+ a las 5:30 pm\*\. ¿Nos esperan\?/.test(txt), txt);
+const subida = await pg.evaluate(() => { const f = window.__subidas.filter(x => /ficha\.jpg$/.test(x.ruta)); return { n: f.length, ...f[0], blob: null }; });
+const conFoto = await pg.evaluate(() => window.__llamadas.some(l => l.name === 'v2_public_ficha_liga'));
+revisa('14. con permiso de imagen, la credencial va en la liga al final', subida.n === 1 && subida.ruta === 'organizations/o1/prospects/p1/ficha.jpg' && subida.tipo === 'image/jpeg' && subida.peso < 300000 && conFoto && txt.endsWith('/ficha/' + 'ab12'.repeat(16)), { ...subida, txt });
+if (process.env.QA_FOTO) { const b = await pg.evaluate(async () => { const f = window.__subidas.find(x => /ficha/.test(x.ruta)).blob; return [...new Uint8Array(await f.arrayBuffer())]; }); fs.writeFileSync(process.env.QA_FOTO + '-ficha.jpg', Buffer.from(b)); }
+const M = await pg.evaluate(async () => { const { mensajeFicha: m } = await import('/registro/ficha-whatsapp.js'); const { hora12 } = await import('/registro/primera-clase.js');
+  const d = { firstName: 'Leo', lastName: 'Ruiz', purpose: 'Clase muestra', firstClassOn: '2026-12-28' };
+  return { sinHora: m(d, 'C'), sinDia: m({ ...d, firstClassOn: null }, 'C'), visoria: m({ ...d, purpose: 'Visoría / captación' }, 'C'), info: m({ ...d, purpose: 'Información' }, 'C'), una: hora12('13:00', true), doce: hora12('12:00'), cero: hora12('00:00'), once: hora12('11:59') }; });
+revisa('15. sin hora la pregunta; sin día pregunta los dos; visoría e información, lo suyo', /28 de diciembre\*\. ¿A qué hora/.test(M.sinHora) && /¿Qué día y a qué hora/.test(M.sinDia) && /visoría/.test(M.visoria) && /más información/.test(M.info) && !/undefined|null|\/ficha\//.test(Object.values(M).join()), M);
+revisa('15. frontera de la hora', M.una === 'la 1:00 pm' && M.doce === '12:00 pm' && M.cero === '12:00 am' && M.once === '11:59 am', M);
 await pg.evaluate(() => document.getElementById('enviarFicha').addEventListener('click', e => e.preventDefault()));
 await pg.click('#enviarFicha');
-const llamo = await pg.evaluate(() => window.__llamadas.filter(l => /ficha/.test(l.name)));
+const llamo = await pg.evaluate(() => window.__llamadas.filter(l => /ficha/.test(l.name) && l.name !== 'v2_public_ficha_liga'));
 revisa('8. guarda el día pedido y mide el toque a WhatsApp', llamo.length === 2 && llamo[0].params.first_class_on === (await pg.evaluate(async () => (await import('/registro/primera-clase.js')).diasPrimeraClase()[0])) && llamo[1].name === 'v2_public_ficha_whatsapp' && llamo[1].params.prospect_id === 'p1', llamo);
 
 /* ---------- 2-4. El segundo formulario ---------- */

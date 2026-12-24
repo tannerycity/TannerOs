@@ -1,0 +1,28 @@
+/* Pretemporada (24/12/2026): el club como videojuego. Lo comparten la Oficina
+   del club y Primeros pasos. Solo tokens; sin emojis. */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.juego-marcador{display:grid;gap:12px;padding:16px;border-radius:20px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14)}
+.juego-nivel{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px}
+.juego-nivel-ico{display:grid;width:52px;height:52px;place-items:center;border-radius:16px;background:var(--tos-oro);color:var(--tos-noche);box-shadow:0 6px 0 color-mix(in srgb,var(--tos-oro) 55%,black)}
+.juego-nivel-ico svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.juego-nivel small{display:block;font-size:11px;font-weight:900;letter-spacing:.12em;color:var(--tos-oro-claro,var(--tos-oro))}
+.juego-nivel strong{display:block;font-size:clamp(22px,2.6vw,28px);line-height:1.05;letter-spacing:-.03em}
+.juego-puntos{text-align:right}
+.juego-puntos strong{font-size:24px;font-variant-numeric:tabular-nums}
+.juego-puntos small{color:rgba(255,255,255,.7)}
+.juego-barra{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.juego-barra i{height:14px;border-radius:999px;background:rgba(255,255,255,.16)}
+.juego-barra i[data-estado="hecho"]{background:var(--tos-oro);box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--tos-oro) 60%,black)}
+.juego-barra i[data-estado="siguiente"]{background:rgba(255,255,255,.16);outline:2px dashed var(--tos-oro);outline-offset:-2px;animation:juego-late 1.6s ease-in-out infinite}
+.juego-lema{margin:0;font-size:14px;color:rgba(255,255,255,.82)}
+.juego-boton{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px;min-height:72px;padding:12px 18px;border-radius:18px;background:var(--tos-oro);color:var(--tos-noche);text-decoration:none;box-shadow:0 6px 0 color-mix(in srgb,var(--tos-oro) 55%,black);transition:transform .12s ease,box-shadow .12s ease}
+.juego-boton:hover{transform:translateY(-1px)}
+.juego-boton:active{transform:translateY(5px);box-shadow:0 1px 0 color-mix(in srgb,var(--tos-oro) 55%,black)}
+.juego-boton-ico{display:grid;width:46px;height:46px;place-items:center;border-radius:50%;background:var(--tos-noche);color:var(--tos-oro)}
+.juego-boton-ico svg{width:20px;height:20px;margin-left:3px;fill:currentColor;stroke:none}
+.juego-boton small{display:block;font-size:11px;font-weight:900;letter-spacing:.12em;opacity:.75}
+.juego-boton strong{display:block;font-size:19px;line-height:1.15;letter-spacing:-.02em}
+.juego-ver{justify-self:center;color:rgba(255,255,255,.85);font-size:14px;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+@keyframes juego-late{0%,100%{opacity:1}50%{opacity:.45}}
+.juego-boton-solo{display:flex;justify-content:center;width:100%;border:0;font:inherit;font-size:18px;font-weight:900;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.juego-barra i[data-estado="siguiente"]{animation:none}.juego-boton{transition:none}}

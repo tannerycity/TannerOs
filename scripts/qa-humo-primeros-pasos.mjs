@@ -2,8 +2,9 @@
 // (/admin/club/#cobro) en Chromium, con Supabase falso.
 //
 // Presidencia, 10/10/2026: que la app guíe al dueño de un club nuevo. Revisa:
-//   · los pasos van numerados y en orden; el primero que falta dice
-//     "Siguiente" y su botón lleva a donde se resuelve;
+//   · los retos van numerados y en orden; el primero que falta es el único
+//     con botón grande y lleva a donde se resuelve (Pretemporada, 24/12/2026);
+//   · nivel, puntos, el trofeo al final y el festejo de campeón una sola vez;
 //   · la liga de registro del club se puede copiar y mandar por WhatsApp;
 //   · los datos de pago: una CLABE mal escrita no llega al servidor, una
 //     buena se guarda con banco, titular y métodos;
@@ -36,7 +37,7 @@ async function abre(ruta, { pasos } = {}) {
     let notas = ['Uniforme: playera negra, short negro y medias blancas.', 'Calzado: multitacos, no tachones.'];
     const R = {
       v2_my_context: () => [{ user_id: 'u1', display_name: 'Ana', organization_id: 'o9', organization_name: 'Halcones FC', organization_slug: 'halcones', role: 'Presidencia', is_owner: true }],
-      v2_my_navigation: () => ['admin', 'inicio', 'jugadores'].map(c => ({ module_code: c, enabled: true, can_read: true, can_write: true })),
+      v2_my_navigation: () => ['admin', 'inicio', 'jugadores', 'usuarios', 'taquilla'].map(c => ({ module_code: c, enabled: true, can_read: true, can_write: true })),
       v2_onboarding_readiness: () => pasos,
       v2_organization_settings: () => ({ name: 'Halcones FC', timezone: 'America/Mexico_City', locale: 'es-MX', currency: 'MXN' }),
       v2_club_config: () => ({ name: 'Halcones FC', whatsapp: '524771112233', passwordPrefix: 'HF', storeUrl: null, paymentInstructions: pago }),
@@ -66,37 +67,84 @@ const PASOS = { percent: 17, ready: 1, total: 6, checks: [
   { code: 'jugadores', label: 'Tus jugadores', status: 'blocker', detail: 'Trae tu lista de Excel.', href: '/jugadores/importar/', cta: 'Importar desde Excel' },
   { code: 'equipo', label: 'Tu equipo', status: 'warning', detail: 'Invita a tus profes.', href: '/usuarios/', cta: 'Invitar' }] };
 
-{ // Primeros pasos
+{ // Primeros pasos: camino de retos (Pretemporada, 24/12/2026)
   const p = await abre('/v2/admin/onboarding/', { pasos: PASOS });
-  await p.waitForSelector('#checkList .onboarding-check', { timeout: 5000 });
-  const pasos = await p.$$eval('#checkList .onboarding-check', as => as.map(a => ({ n: a.querySelector('.check-num').textContent, href: a.getAttribute('href'),
-    estado: a.querySelector('.check-status').textContent, cta: a.querySelector('.check-cta').textContent, sig: a.classList.contains('siguiente') })));
-  revisa('[pasos] seis, numerados y en orden', pasos.length === 6 && pasos.map(x => x.n).join('') === '123456', JSON.stringify(pasos.map(x => x.n)));
-  revisa('[pasos] el primero que falta es el siguiente, y sólo él', pasos[1].sig && pasos[1].estado === 'Siguiente' && pasos.filter(x => x.sig).length === 1, JSON.stringify(pasos));
-  revisa('[pasos] cada uno lleva a donde se resuelve', pasos[1].href === '/admin/centro-tanner/' && pasos[4].href === '/jugadores/importar/' && pasos[4].cta === 'Importar desde Excel');
-  revisa('[pasos] lo listo dice "Ver", no vuelve a pedir', pasos[0].cta === 'Ver' && pasos[0].estado === 'Listo');
-  revisa('[pasos] el avance', (await p.textContent('#readinessText')) === '1 de 6 pasos listos' && (await p.textContent('#readinessPercent')) === '17%');
+  await p.waitForSelector('#checkList .juego-reto', { timeout: 5000 });
+  const retos = await p.$$eval('#checkList .juego-reto:not(.juego-meta)', ls => ls.map(l => ({ estado: l.dataset.estado, nodo: l.querySelector('.juego-nodo').textContent.trim(),
+    etiqueta: l.querySelector('small').textContent, boton: l.querySelector('.juego-boton')?.getAttribute('href') || null,
+    cta: l.querySelector('.juego-boton strong, .juego-reto-ir, .juego-reto-ver')?.textContent || '',
+    liga: l.querySelector('a')?.getAttribute('href') || null })));
+  revisa('[retos] seis, numerados y en orden', retos.length === 6 && retos.slice(1).map(x => x.nodo).join('') === '23456', JSON.stringify(retos.map(x => x.nodo)));
+  revisa('[retos] el primero que falta es el siguiente, y sólo él', retos[1].estado === 'siguiente' && /SIGUIENTE/.test(retos[1].etiqueta) && retos.filter(x => x.estado === 'siguiente').length === 1, JSON.stringify(retos));
+  revisa('[retos] sólo el siguiente trae el botón grande "Jugar este reto"', retos[1].boton === '/admin/centro-tanner/' && retos[1].cta === 'Completar aviso' && (await p.$$('#checkList .juego-boton')).length === 1);
+  revisa('[retos] cada uno lleva a donde se resuelve', retos[4].liga === '/jugadores/importar/' && retos[4].cta === 'Importar desde Excel');
+  revisa('[retos] lo hecho dice "Ver", lleva palomita y suma 100 puntos', retos[0].estado === 'hecho' && retos[0].cta === 'Ver' && retos[0].nodo === '' && /\+100 PUNTOS/.test(retos[0].etiqueta));
+  revisa('[marcador] nivel, puntos y cuánto falta para subir', (await p.textContent('#heroNivel')) === 'PRETEMPORADA · NIVEL 1' && (await p.textContent('#readinessPuntos')) === '100'
+    && (await p.textContent('#readinessText')) === '1 de 6 retos · 2 retos para Fase de grupos', await p.textContent('#readinessText'));
+  revisa('[marcador] una barra por reto: 1 hecha y la siguiente marcada', JSON.stringify(await p.$$eval('#heroBarra i', is => is.map(i => i.dataset.estado))) === JSON.stringify(['hecho', 'siguiente', 'pendiente', 'pendiente', 'pendiente', 'pendiente']));
+  revisa('[meta] al final espera el trofeo, bloqueado', (await p.getAttribute('#checkList .juego-meta', 'data-estado')) === 'bloqueado');
+  revisa('[festejo] sin completar no hay festejo', await p.isHidden('#festejo'));
   const liga = await p.textContent('#ligaTexto');
   revisa('[liga] la liga de registro es la del club', /\/registro\/\?club=halcones$/.test(liga), liga);
   const wa = await p.getAttribute('#ligaWa', 'href');
   revisa('[liga] se manda por WhatsApp con el nombre del club', /^https:\/\/wa\.me\/\?text=/.test(wa) && /Halcones FC/.test(decodeURIComponent(wa)), wa);
   const fondo = await p.$eval('.onboarding-hero', e => getComputedStyle(e).backgroundImage + ' ' + getComputedStyle(e).backgroundColor);
   revisa('[encabezado] tiene fondo oscuro (el texto es blanco)', /gradient/.test(fondo), fondo);
-  revisa('[sin desborde] los pasos caben a 390px', !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
-  revisa('[encabezado] dice cuántos pasos son de verdad (no "Seis")', /^6 pasos/.test(await p.textContent('#heroPasos')), await p.textContent('#heroPasos'));
+  revisa('[sin desborde] los retos caben a 390px', !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
+  revisa('[encabezado] dice cuántos retos son de verdad', /Completa 6 retos/.test(await p.textContent('#heroPasos')), await p.textContent('#heroPasos'));
+  const alto = await p.$eval('#checkList .juego-boton', e => e.getBoundingClientRect().height);
+  revisa('[botón grande] el botón del reto mide al menos 64px de alto', alto >= 64, String(alto));
   if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA, fullPage: true });
   await p.close();
 }
 
-{ // h141: un paso sin liga, o con liga a esta misma pantalla, no es botón
-  const sinLiga = { ...PASOS, total: 7, checks: [...PASOS.checks,
+{ // Campeón: todo listo → trofeo desbloqueado y festejo una sola vez
+  const todo = { percent: 100, ready: 6, total: 6, checks: PASOS.checks.map(c => ({ ...c, status: 'ready' })) };
+  const p = await abre('/v2/admin/onboarding/', { pasos: todo });
+  await p.waitForSelector('#checkList .juego-reto', { timeout: 5000 });
+  revisa('[campeón] nivel 4 Campeón con 600 puntos', (await p.textContent('#heroNivel')) === 'CAMPEÓN · NIVEL 4' && (await p.textContent('#readinessPuntos')) === '600');
+  revisa('[campeón] el trofeo queda desbloqueado y no hay botón de reto', (await p.getAttribute('#checkList .juego-meta', 'data-estado')) === 'hecho' && (await p.$$('#checkList .juego-boton')).length === 0);
+  revisa('[festejo] sale la primera vez', await p.isVisible('#festejo') && /Campeones/.test(await p.textContent('#festejoTitulo')));
+  await p.click('#festejoCerrar');
+  revisa('[festejo] "A jugar" lo cierra', await p.isHidden('#festejo'));
+  await p.reload();
+  await p.waitForSelector('#checkList .juego-reto', { timeout: 5000 });
+  revisa('[festejo] no vuelve a salir al regresar', await p.isHidden('#festejo'));
+  await p.close();
+}
+
+{ // h141: un reto sin liga, o con liga a esta misma pantalla, no es botón
+  const sinLiga = { ...PASOS, total: 8, checks: [...PASOS.checks,
     { code: 'cutover', label: 'Despedir el sistema anterior', status: 'warning', detail: 'Lo cerramos contigo.', href: null, cta: null },
     { code: 'viejo', label: 'Liga a sí mismo', status: 'warning', detail: 'Antes era un ciclo.', href: '/admin/onboarding/', cta: 'Revisar' }] };
   const p = await abre('/v2/admin/onboarding/', { pasos: sinLiga });
-  await p.waitForSelector('#checkList .onboarding-check', { timeout: 5000 });
-  const ult = await p.$$eval('#checkList .onboarding-check', as => as.slice(-2).map(a => ({ tag: a.tagName, href: a.getAttribute('href'), cta: a.querySelector('.check-cta').textContent })));
-  revisa('[pasos] sin liga o hacia aquí mismo: no es liga ni tiene botón', ult.every(x => x.tag === 'DIV' && !x.href && !x.cta), JSON.stringify(ult));
-  revisa('[pasos] los demás siguen siendo ligas', (await p.$$eval('#checkList a.onboarding-check', as => as.length)) === 6);
+  await p.waitForSelector('#checkList .juego-reto', { timeout: 5000 });
+  const ult = await p.$$eval('#checkList .juego-reto:not(.juego-meta)', ls => ls.slice(-2).map(l => l.querySelectorAll('a').length));
+  revisa('[retos] sin liga o hacia aquí mismo: no tiene botón', ult.every(n => n === 0), JSON.stringify(ult));
+  revisa('[retos] los demás siguen llevando a su lugar', (await p.$$eval('#checkList .juego-reto:not(.juego-meta)', ls => ls.filter(l => l.querySelector('a')).length)) === 6);
+  await p.close();
+}
+
+{ // Oficina del club (/admin/): el marcador del juego y las fichas grandes
+  const p = await abre('/v2/admin/', { pasos: PASOS });
+  await p.waitForSelector('#marcador:not(.hidden)', { timeout: 6000 });
+  revisa('[oficina] marcador: nivel 1 Pretemporada con 100 puntos', (await p.textContent('#nivelNum')) === 'NIVEL 1' && (await p.textContent('#nivelNombre')) === 'Pretemporada' && (await p.textContent('#nivelPuntos')) === '100');
+  revisa('[oficina] dice cuánto falta para subir', /1 de 6 retos · 2 retos para Fase de grupos/.test(await p.textContent('#nivelLema')), await p.textContent('#nivelLema'));
+  revisa('[oficina] un solo botón grande con el siguiente reto', await p.isVisible('#retoBoton') && (await p.textContent('#retoNombre')) === 'Tu aviso de privacidad' && (await p.getAttribute('#retoBoton', 'href')) === '/admin/centro-tanner/');
+  const alto = await p.$eval('#retoBoton', e => e.getBoundingClientRect().height);
+  revisa('[oficina] el botón del reto mide al menos 64px', alto >= 64, String(alto));
+  const fichas = await p.$$eval('.oficina-ficha', fs => fs.map(f => ({ t: f.querySelector('strong').textContent, ok: f.classList.contains('ok'), falta: f.classList.contains('falta'), alto: f.getBoundingClientRect().height })));
+  revisa('[oficina] los vestidores son fichas grandes (más de 110px)', fichas.length >= 6 && fichas.every(f => f.alto >= 110), JSON.stringify(fichas.map(f => f.alto)));
+  revisa('[oficina] el escudo listo lleva palomita y el aviso pendiente se marca', fichas.find(f => f.t === 'Escudo y colores')?.ok && fichas.find(f => f.t === 'Aviso y documentos')?.falta, JSON.stringify(fichas));
+  revisa('[oficina] nada se sale a 390px', !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
+  await p.close();
+}
+{ // Oficina campeona: trofeo y sin botón de reto
+  const todo = { percent: 100, ready: 6, total: 6, checks: PASOS.checks.map(c => ({ ...c, status: 'ready' })) };
+  const p = await abre('/v2/admin/', { pasos: todo });
+  await p.waitForSelector('#marcador:not(.hidden)', { timeout: 6000 });
+  revisa('[oficina campeón] nivel 4 Campeón, 600 puntos y sin botón de reto', (await p.textContent('#nivelNombre')) === 'Campeón' && (await p.textContent('#nivelPuntos')) === '600' && await p.isHidden('#retoBoton'));
+  revisa('[oficina campeón] la barra completa', (await p.$$eval('#nivelBarra i[data-estado="hecho"]', is => is.length)) === 6);
   await p.close();
 }
 
@@ -140,4 +188,4 @@ let mal = 0;
 for (const r of revisiones) if (!r.ok) { mal++; console.error(` - ${r.nombre}${r.detalle ? ' :: ' + r.detalle : ''}`); }
 if (errores.length) { console.error('ERRORES DEL NAVEGADOR:'); errores.forEach(e => console.error('   ' + e)); }
 if (mal || errores.length) { console.error(`Primeros pasos humo FAILED · ${mal} de ${revisiones.length}, ${errores.length} errores`); process.exit(1); }
-console.log(`Primeros pasos humo OK · ${revisiones.length} revisiones: pasos en orden, el siguiente resaltado, liga de registro y datos para cobrar`);
+console.log(`Primeros pasos humo OK · ${revisiones.length} revisiones: camino de retos, botón grande, nivel y puntos, festejo de campeón, liga de registro y datos para cobrar`);

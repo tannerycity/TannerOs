@@ -21,6 +21,15 @@ const {ctx}=boot;
 const org=ctx.organization_id;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pesos=v=>money.format(Number(v||0));
+const SOLO_MES=d=>d?new Intl.DateTimeFormat('es-MX',{month:'long'}).format(new Date(`${String(d).slice(0,7)}-01T12:00:00`)):'';
+const DIA_UNO=d=>d?new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'long',year:'numeric'}).format(new Date(`${String(d).slice(0,7)}-01T12:00:00`)):'';
+/* El precio que viene va en grande: el de hoy queda chico abajo (24/12/2026). */
+function valorPrecio(k){
+  const prox=(k.upcoming||[])[0];
+  if(!prox)return k.price==null?'<span class="pq-sin">Sin precio</span>':`${esc(pesos(k.price))}/mes`;
+  const hoy=k.price==null?'paquete nuevo':`hoy ${pesos(k.price)}`;
+  return `<span class="pq-prox"><b>${esc(pesos(prox.fee))}/mes</b><small>desde ${esc(SOLO_MES(prox.from))} · ${esc(hoy)}</small></span>`;
+}
 const MES=d=>d?new Intl.DateTimeFormat('es-MX',{month:'long',year:'numeric'}).format(new Date(`${String(d).slice(0,7)}-01T12:00:00`)):'';
 const iniciales=n=>String(n||'').split(/\s+/).filter(Boolean).slice(0,2).map(s=>s[0]).join('').toUpperCase()||'T';
 const flecha='<span class="tan-fila-flecha" aria-hidden="true">›</span>';
@@ -87,13 +96,14 @@ function vistaPrecios(){
   if(!ks.length)return '<div class="tos-empty">Este club todavía no tiene paquetes.</div>';
   const tf=vistaTarifario(catalogo.tariff);
   const out=['tanner','baby','porteros'].map(a=>grupo(AUD[a],ks.filter(k=>k.audience===a).map(k=>{
-    const prox=(k.upcoming||[])[0];
     const beca=k.tariffScholarshipMin??k.scholarshipMin;
-    const sub=[detalle(k),`${k.players} Tanner${k.players===1?'':'s'}`,prox?`Desde ${MES(prox.from)}: ${pesos(prox.fee)}`:'',beca!=null?`Con beca, mínimo ${pesos(beca)}`:'',k.public===false?'No sale en /costos':''].filter(Boolean).join(' · ');
+    const sub=[detalle(k),`${k.players} Tanner${k.players===1?'':'s'}`,beca!=null?`Con beca, mínimo ${pesos(beca)}`:'',k.public===false?'No sale en /costos':''].filter(Boolean).join(' · ');
     return fila({ico:a==='porteros'?'shield':a==='baby'?'star':'users',tono:a==='porteros'?'azul':a==='baby'?'naranja':'verde',titulo:k.name,sub,
-      valor:k.price==null?'<span class="pq-sin">Sin precio</span>':`${esc(pesos(k.price))}/mes`,attrs:catalogo.canEdit?`data-precio="${esc(k.code)}"`:'',accion:!!catalogo.canEdit});
+      valor:valorPrecio(k),attrs:catalogo.canEdit?`data-precio="${esc(k.code)}"`:'',accion:!!catalogo.canEdit});
   }))).join('');
-  return (tf?tf.cab:'')+out+`<p class="tan-grupo-pie pq-nota">${catalogo.canEdit?'Toca un paquete para ponerle precio nuevo desde el mes que tú digas. ':''}El precio nuevo cuenta desde el cobro de ese mes; lo ya cobrado no cambia. Las becas se descuentan solas del precio y nunca salen en /costos.</p>`
+  const fechas=ks.flatMap(k=>(k.upcoming||[]).map(u=>String(u.from).slice(0,10))).sort();
+  const aviso=fechas.length?`<p class="pq-aviso" role="status">Los precios nuevos entran solos el <b>${esc(DIA_UNO(fechas[0]))}</b>. No tienes que hacer nada.</p>`:'';
+  return (tf?tf.cab:'')+aviso+out+`<p class="tan-grupo-pie pq-nota">${catalogo.canEdit?'Toca un paquete para ponerle precio nuevo desde el mes que tú digas. ':''}El precio nuevo cuenta desde el cobro de ese mes; lo ya cobrado no cambia. Las becas se descuentan solas del precio y nunca salen en /costos.</p>`
     +(tf?tf.familias+tf.inscripcion+tf.rg:'');
 }
 

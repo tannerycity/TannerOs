@@ -1,21 +1,96 @@
-/* Marketing · Resumen (24/12/2026). Sólo colores de /tokens.css. */
-.mk{display:grid;gap:14px;align-content:start;min-width:0}
-.mk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start}
-.mk-carta{display:grid;gap:12px;min-width:0;padding:16px;border-radius:20px;background:#fff;border:1px solid var(--tos-linea)}
-.mk-carta[hidden]{display:none}
-.mk-carta>header{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.mk-carta h2{margin:0;font-size:18px;color:var(--tos-noche)}
-.mk-carta>header a{display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:700;color:var(--tos-acento-texto);text-decoration:none}
-.mk-cifras{display:flex;gap:22px}
-.mk-cifras strong,.mk-redes strong{display:block;font-size:28px;line-height:1.1;color:var(--tos-noche);font-variant-numeric:tabular-nums}
-.mk-cifras span,.mk-redes span{font-size:13px;color:var(--tos-texto-suave)}
-.mk-carta ul{list-style:none;margin:10px 0 0;padding:0}
-.mk-carta li{border-top:1px solid var(--tos-linea)}
-.mk-carta li a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:8px 0;color:inherit;text-decoration:none}
-.mk-carta li span{min-width:0}
-.mk-carta li strong{display:block;font-size:15px;line-height:1.3;color:var(--tos-noche)}
-.mk-carta li small{display:block;margin-top:2px;font-size:13px;line-height:1.35;color:var(--tos-texto-suave)}
-.mk-carta li svg{flex:0 0 18px;width:18px;height:18px;fill:none;stroke:var(--tos-texto-suave);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.mk-redes{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.mk-redes small{display:block;margin-top:4px;font-size:13px;color:var(--tos-texto-medio);font-variant-numeric:tabular-nums}
-.mk-gris{margin:10px 0 0;font-size:14px;line-height:1.45;color:var(--tos-texto-suave)}
+/* Cómo vamos (24/12/2026). Sólo colores de /tokens.css: cada club, los suyos. */
+.mk{display:grid;gap:16px;align-content:start;min-width:0}
+.mk [hidden]{display:none!important}
+.mk h1,.mk h2,.mk .cv-lee strong,.cv-toca strong,.cv-seguidores strong,.cv-datos strong{font-family:var(--tos-font-titulo)!important;font-weight:800!important;letter-spacing:0!important;font-variant-numeric:tabular-nums}
+.mk svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mk :is(a,button,[tabindex]):focus-visible{outline:3px solid var(--tos-oro);outline-offset:3px}
+
+/* La noticia: grande, en el color del club, con Tano */
+.cv-hero{position:relative;isolation:isolate;display:grid;gap:14px;min-width:0;padding:20px 20px 18px;border-radius:28px;overflow:hidden;background:linear-gradient(165deg,var(--tos-marca-primario),var(--tos-boton-hondo));color:#fff}
+.cv-hero::after{content:"";position:absolute;z-index:-1;right:-70px;top:90px;width:280px;height:280px;background:var(--id-sello,none) center/contain no-repeat;opacity:.07}
+.cv-arriba{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;min-height:44px}
+.cv-arriba p{margin:0;font-size:16px;font-weight:600}
+.cv-seg{display:flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.14)}
+.cv-seg button{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:none;color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.cv-seg button[aria-pressed="true"]{background:#fff;color:var(--tos-noche)}
+.cv-frase{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:104px}
+.cv-frase h1{min-width:0;margin:0;font-size:clamp(36px,10.4vw,64px)!important;line-height:.96!important;text-transform:uppercase;color:#fff!important}
+.cv-tano{flex:none;width:92px}.cv-tano:empty{display:none}.cv-tano.festeja{width:136px;margin-right:-26px}
+.cv-tano img{display:block;width:100%;max-height:120px;object-fit:contain}
+.cv-lee{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;min-height:46px}
+.cv-lee strong{font-size:46px;line-height:1}
+.cv-lee span{font-size:15px;font-weight:600}
+.cv-pie{margin:10px 0 0;font-size:13px;line-height:1.45;color:rgba(255,255,255,.82)}
+.cv-pie a{display:inline-block;padding:6px 0;color:#fff;font-weight:700}
+
+/* Lo que me toca */
+.cv-toca{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:84px;padding:16px 20px;border-radius:24px;background:var(--tos-oro);color:var(--tos-noche);text-decoration:none}
+.cv-toca span{min-width:0}.cv-toca small{display:block;font-size:15px;font-weight:600}
+.cv-toca strong{display:block;font-size:27px;line-height:1.05;text-transform:uppercase;overflow-wrap:break-word}
+
+.cv-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.cv-carta{min-width:0;padding:18px 20px 20px;border-radius:28px;background:#fff;color:var(--tos-noche)}
+.cv-carta>div{display:grid;gap:14px;min-width:0}
+.cv-carta header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cv-carta h2{margin:0;font-size:28px!important;line-height:1.02!important;color:var(--tos-noche)}
+.cv-carta header a{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-right:-8px;border-radius:50%;color:var(--tos-texto-medio)}
+.cv-gris{margin:0;font-size:15px;line-height:1.45;color:var(--tos-texto-medio)}
+.cv-hero .cv-gris{color:#fff}
+.cv-carta ul{list-style:none;margin:0;padding:0}
+.cv-carta li{border-top:1px solid var(--tos-linea)}
+.cv-carta li a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:60px;padding:9px 0;color:inherit;text-decoration:none}
+.cv-carta li span{min-width:0}.cv-carta li strong{display:block;font-size:17px;line-height:1.3}
+.cv-carta li small{display:block;margin-top:2px;font-size:14px;line-height:1.35;color:var(--tos-texto-medio)}
+.cv-carta li svg{width:18px;height:18px;color:var(--tos-texto-suave)}
+
+.cv-seguidores{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.cv-seguidores>div{min-width:0;--serie:var(--tos-marca-primario)}.cv-seguidores>.tcp{--serie:var(--tos-marca-secundario)}
+.cv-seguidores span{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:700}
+.cv-seguidores span::before{content:"";width:14px;height:3px;border-radius:2px;background:var(--serie)}
+.cv-seguidores strong{display:block;font-size:42px;line-height:1.05}
+.cv-seguidores small{display:block;min-height:19px;font-size:14px;color:var(--tos-texto-medio)}
+
+.cv-partes{display:flex;gap:2px;height:14px}.cv-partes i{flex:0 1 0;min-width:10px;border-radius:4px}
+.cv-datos{display:flex;gap:22px}.cv-datos strong{display:block;font-size:38px;line-height:1.05}
+.cv-datos span{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--tos-texto-medio)}
+.cv-datos span::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
+.cv-partes i{background:var(--c)}
+.mk .hechas{--c:var(--tos-ok)}.mk .marcha{--c:var(--tos-oro)}.mk .libres{--c:var(--tos-linea-control)}
+
+/* Gráficas */
+.gr-cols{display:flex;align-items:flex-end;height:148px;margin-top:30px;border-bottom:1px solid var(--tos-linea-control)}
+.cv-hero .gr-cols{border-color:rgba(255,255,255,.4)}
+.gr-col{flex:1;display:flex;align-items:flex-end;justify-content:center;min-width:0;height:100%;min-height:0!important;padding:0;border:0;border-radius:6px;background:none;cursor:pointer}
+.gr-col i{position:relative;width:min(24px,64%);height:var(--h);border-radius:4px 4px 0 0;background:var(--atras);transform-origin:bottom;animation:gr-sube .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 35ms)}
+.gr-col b{position:absolute;left:50%;bottom:calc(100% + 4px);transform:translateX(-50%);font-size:13px;font-weight:700;font-style:normal;white-space:nowrap;color:var(--tos-noche)}.cv-hero .gr-col b{color:#fff}
+.gr-col.hoy i,.gr-col.vista i{background:var(--fuerte)}
+.gr-cols.viendo .gr-col.hoy:not(.vista) i{background:var(--atras)}
+.cv-hero{--fuerte:var(--tos-oro);--atras:rgba(255,255,255,.46)}
+.cv-carta{--fuerte:var(--tos-marca-primario);--atras:var(--tos-linea-control)}
+.cv-carta .gr-cols{height:104px}
+.gr-eje{display:flex;justify-content:space-between;gap:10px;margin-top:7px;font-size:13px;font-weight:600}
+.cv-carta .gr-eje{color:var(--tos-texto-medio)}
+.gr-linea{position:relative;height:84px;margin-top:8px;border-radius:8px;touch-action:pan-y;cursor:crosshair}
+.gr-linea svg{display:block;width:100%;height:100%;overflow:visible}
+.gr-linea .gr-trazo{stroke:var(--serie);stroke-width:2;vector-effect:non-scaling-stroke;fill:none}
+.gr-linea .gr-area{stroke:none;fill:var(--serie);opacity:.1}
+.gr-linea i{position:absolute;width:12px;height:12px;border:2px solid #fff;border-radius:50%;background:var(--serie);transform:translate(-50%,-50%)}
+.gr-linea s{position:absolute;top:0;bottom:0;width:1px;background:var(--tos-linea-control);opacity:0}.gr-linea.viendo s{opacity:1}
+.gr-pares{display:grid;gap:16px}.gr-pares span{font-size:16px;font-weight:700}
+.gr-barra{display:flex;align-items:center;gap:8px;height:24px;margin-top:4px}
+.gr-barra i{width:calc(var(--w) * .86);min-width:3px;height:18px;border-radius:0 4px 4px 0;background:var(--c);transform-origin:left;animation:gr-crece .5s cubic-bezier(.2,.8,.2,1) both}
+.gr-barra b{font-size:17px;font-weight:800}
+.mk .ahora{--c:var(--tos-marca-primario)}.mk .antes{--c:var(--tos-linea-control)}.gr-barra.antes b{font-weight:600;color:var(--tos-texto-medio)}
+.gr-leyenda{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0;font-size:14px;color:var(--tos-texto-medio)}
+.gr-leyenda span{display:flex;align-items:center;gap:7px}.gr-leyenda span::before{content:"";width:12px;height:12px;border-radius:3px;background:var(--c)}
+@keyframes gr-sube{from{transform:scaleY(0)}}@keyframes gr-crece{from{transform:scaleX(0)}}
+@media(prefers-reduced-motion:reduce){.gr-col i,.gr-barra i{animation:none}}
+
+@media(min-width:901px){
+  .cv-hero{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:40px;padding:28px 32px}
+  .cv-arriba{grid-column:1/-1}.cv-frase{flex-direction:column;align-items:flex-start;justify-content:space-between}
+  .cv-frase h1{font-size:60px!important}.cv-tano{width:120px}.cv-tano.festeja{width:220px;margin:0 0 -28px}.cv-tano img{max-height:170px}
+  .cv-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.cv-carta{grid-column:span 3;align-self:stretch}
+  .cv-carta:has(#cvLlegaron),.cv-carta:has(#cvSeguidores),.cv-carta:has(#cvGoogle){grid-column:span 2}
+}
+@media(min-width:901px) and (max-width:1240px){.cv-carta:is(:has(#cvLlegaron),:has(#cvSeguidores)){grid-column:span 3}.cv-carta:has(#cvGoogle){grid-column:span 6}}

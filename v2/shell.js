@@ -59,6 +59,7 @@ const ICONS={
   target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
   chevronRight:'<path d="m9 18 6-6-6-6"/>',
+  tendencia:'<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
   spark:'<path d="M12 2v4"/><path d="M12 18v4"/><path d="M2 12h4"/><path d="M18 12h4"/><circle cx="12" cy="12" r="3"/>',
   bag:'<path d="M6 8h12l1 13H5L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
   box:'<path d="m21 8-9 5-9-5 9-5 9 5Z"/><path d="m3 8 9 5 9-5v9l-9 5-9-5V8Z"/>',
@@ -486,16 +487,16 @@ function renderNavigation(nav,navigation,active,role){
      dice patrocinadores... que dijera marketing y luego ya te abre todo:
      patrocinadores, ideas... y las encuestas". Es un botón que se abre y
      enseña todas sus pantallas, no sólo la sección donde estás. La primera es
-     el Resumen del área. */
+     Cómo vamos ("no es un resumen, es el home de marketing"). */
   const cajaMarketing=items=>{
-    const todas=items.flatMap(item=>[{item,sub:false},...hijosDe(navigation,item).map(h=>({item:h,sub:true}))]);
+    const todas=items.flatMap(item=>[{item,sub:item.code==='marketing'},...hijosDe(navigation,item).map(h=>({item:h,sub:true}))]);
     const caja=document.createElement('details');caja.className='tos-nav-grupo tos-nav-section tos-nav-section-marketing';
     let recordado=false;try{recordado=localStorage.getItem(LLAVE_MARKETING)==='1';}catch{}
     const dentro=todas.some(({item})=>itemActive(item,active));caja.open=dentro||recordado;
     const resumen=document.createElement('summary');resumen.className='tos-nav-item tos-nav-grupo-boton';
     resumen.innerHTML=`<span class="tos-nav-icon">${shellIcon('megafono')}</span><span>Marketing</span><small>${todas.length}</small>`;
     caja.appendChild(resumen);
-    todas.forEach(({item,sub})=>{const a=liga(item,sub);if(item.code==='marketing'){a.lastElementChild.textContent='Resumen';a.classList.toggle('active',active==='marketing');}caja.appendChild(a);});
+    todas.forEach(({item,sub})=>{const a=liga(item,sub);if(item.code==='marketing'){a.lastElementChild.textContent='Cómo vamos';a.firstElementChild.innerHTML=shellIcon('tendencia');}caja.appendChild(a);});
     caja.addEventListener('toggle',()=>{try{localStorage.setItem(LLAVE_MARKETING,caja.open?'1':'0');}catch{}});
     return caja;
   };
@@ -553,7 +554,7 @@ function pintaPestanasSeccion(navigation,active){
   if(active==='formacion'){window.tosSeccionLigas=miembros.filter(it=>!itemActive(it,active)).map(it=>({label:etiquetaNav(navigation,it),href:destinoAcademias(navigation,it),code:it.code}));window.dispatchEvent(new Event('tos:seccion'));return;}
   const destino=document.querySelector('.tos-main>.tos-content')||document.querySelector('main.tos-content')||document.querySelector('main .app-wrap');if(!destino)return;
   const nav=document.createElement('nav');nav.id='tosSeccion';nav.className='tos-seccion';nav.setAttribute('aria-label',miembros[0].label);
-  nav.innerHTML=miembros.map(it=>`<a href="${destinoAcademias(navigation,it)}"${itemActive(it,active)?' aria-current="page"':''}>${it.code==='inicio'||it.code==='marketing'?'Resumen':escBell(etiquetaNav(navigation,it))}</a>`).join('');
+  nav.innerHTML=miembros.map(it=>`<a href="${destinoAcademias(navigation,it)}"${itemActive(it,active)?' aria-current="page"':''}>${it.code==='inicio'?'Resumen':it.code==='marketing'?'Cómo vamos':escBell(etiquetaNav(navigation,it))}</a>`).join('');
   destino.prepend(nav);
   // h141: en celular las pestañas se cortaban ("Familias en el por…") sin
   // pista de que había más. Desvanecido del lado que sigue y la activa a la vista.

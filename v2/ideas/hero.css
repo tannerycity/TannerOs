@@ -1,7 +1,7 @@
 /* Encabezado con la cara del club (Ideas y el inicio de Marketing). */
 .id-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:172px;padding:22px 20px;border-radius:24px;overflow:hidden;background:var(--tos-marca-primario);color:#fff}
 .id-hero>div:first-child{position:relative;z-index:1;min-width:0;max-width:54%}
-.id-hero h1{margin:0;font-family:var(--tos-font-titulo)!important;font-size:clamp(40px,11vw,64px)!important;font-weight:800!important;line-height:.95!important;letter-spacing:0!important;text-transform:uppercase;color:#fff!important;overflow-wrap:anywhere}
+.id-hero h1{margin:0;font-family:var(--tos-font-titulo)!important;font-size:min(clamp(40px,11vw,64px),calc(100vw / var(--letras,8)))!important;font-weight:800!important;line-height:.95!important;letter-spacing:0!important;text-transform:uppercase;color:#fff!important}
 .id-hero p{margin:8px 0 0;font-size:17px;line-height:1.35;color:#fff}
 .id-hero .id-btn{margin-top:14px;white-space:nowrap}
 .id-arte{position:absolute;right:14px;top:50%;width:104px;height:104px;transform:translateY(-50%)}

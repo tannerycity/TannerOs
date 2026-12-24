@@ -10,7 +10,7 @@
  */
 import { createClient } from '/v2/supabase-client.js';
 import { AREAS, TOPE_SUGERIDO, filtra, reparte, vence, progreso, tonoDeArea, iniciales, claveVistas, partesDeIdea, fechasRapidas, textoFecha, linkLimpio, linkDeIdea, sitioDelLink, equipoDeIdeas, primerNombre } from '/v2/ideas/ideas.js';
-import { ponArte, saludo } from '/v2/ideas/hero.js';
+import { ponArte, ponTitulo, saludo } from '/v2/ideas/hero.js';
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { fotoAttrs } from '/v2/foto-grande.js';
 import { BUCKET, subeFoto, quitaFoto } from '/v2/ideas/foto.js';
@@ -81,7 +81,7 @@ function pinta() {
   if (solo) vista = 'mias';
   const enMias = vista === 'mias';
   $('idHero').classList.toggle('hidden', !enMias); $('idCab').classList.toggle('hidden', enMias);
-  $('idHola').textContent = saludo(ctx.display_name, r.mias.length);
+  ponTitulo($('idHola'), saludo(ctx.display_name, r.mias.length, ctx.role));
   $('idHolaSub').textContent = r.mias.length ? (r.mias.some(i => vence(i.dueDate, hoy(), i.status) === 'vencida') ? 'Una ya venció. Empieza por esa.' : r.mias.length > 1 ? 'Empieza por la primera.' : 'Cuando la termines, márcala.')
     : solo ? 'Cuando te toque una idea, sale aquí.' : 'Toma una idea y hazla tuya.';
   $('idIr').classList.toggle('hidden', solo || r.mias.length > 0);

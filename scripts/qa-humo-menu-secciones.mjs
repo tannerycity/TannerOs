@@ -119,7 +119,7 @@ async function menu(rol, active, opts = '', { masRecordado = null } = {}) {
   // 24/12/2026: Encuestas se fue a Marketing.
   revisa('Inicio: Resumen, Club, Dirección y Cumpleaños', JSON.stringify(m.tabs) === '["Resumen","Club","Dirección","Cumpleaños"]' && m.actual === 'Resumen', JSON.stringify(m.tabs));
   revisa('Marketing es un botón que se abre, cerrado si no estás ahí', /^Marketing/.test(m.marketingBoton || '') && m.marketingAbierto === false, JSON.stringify([m.marketingBoton, m.marketingAbierto]));
-  revisa('y al abrirlo trae Resumen, Ideas, Patrocinadores, Métricas y Encuestas', JSON.stringify(m.marketing) === '["Resumen","Ideas","Patrocinadores","Métricas","Encuestas"]', JSON.stringify(m.marketing));
+  revisa('y al abrirlo trae Cómo vamos, Ideas, Patrocinadores, Métricas y Encuestas', JSON.stringify(m.marketing) === '["Cómo vamos","Ideas","Patrocinadores","Métricas","Encuestas"]', JSON.stringify(m.marketing));
   const s = await menu('Presidencia', 'scouting');
   revisa('Fichajes trae Scouting y Visorías', JSON.stringify(s.tabs) === '["Fichajes","Scouting","Visorías"]' && s.actual === 'Scouting' && s.activa.includes('Fichajes'), JSON.stringify(s));
   const pa = await menu('Presidencia', 'calendario');
@@ -128,13 +128,13 @@ async function menu(rol, active, opts = '', { masRecordado = null } = {}) {
   revisa('7. si la persona dejó "Más" abierto, se queda abierto', re.masAbierto === true);
   // 24/12/2026: "es entrar al área de marketing y ahí tiene patrocinadores, ideas y así".
   const mk = await menu('Presidencia', 'metricas');
-  const ORDEN = '["Resumen","Ideas","Patrocinadores","Métricas","Encuestas"]';
-  revisa('Marketing trae Resumen, Ideas, Patrocinadores, Métricas y Encuestas', JSON.stringify(mk.tabs) === ORDEN && mk.actual === 'Métricas' && !mk.masAbierto, JSON.stringify(mk));
+  const ORDEN = '["Cómo vamos","Ideas","Patrocinadores","Métricas","Encuestas"]';
+  revisa('Marketing trae Cómo vamos, Ideas, Patrocinadores, Métricas y Encuestas', JSON.stringify(mk.tabs) === ORDEN && mk.actual === 'Métricas' && !mk.masAbierto, JSON.stringify(mk));
   revisa('estando en Métricas, el botón Marketing ya viene abierto y sólo ella marcada', mk.marketingAbierto === true && JSON.stringify(mk.activa) === '["Métricas"]', JSON.stringify(mk.activa));
   const en = await menu('Presidencia', 'encuestas');
   revisa('Encuestas vive en Marketing: abre el botón y marca su pestaña', en.marketingAbierto === true && en.actual === 'Encuestas', JSON.stringify([en.marketingAbierto, en.tabs, en.actual]));
   const ma = await menu('Marketing', 'patrocinadores');
-  revisa('el rol Marketing entra por Marketing, no por Patrocinadores', /^Marketing/.test(ma.marketingBoton || '') && !ma.arriba.includes('Patrocinadores') && JSON.stringify(ma.tabs) === '["Resumen","Ideas","Patrocinadores","Métricas"]', JSON.stringify(ma));
+  revisa('el rol Marketing entra por Marketing, no por Patrocinadores', /^Marketing/.test(ma.marketingBoton || '') && !ma.arriba.includes('Patrocinadores') && JSON.stringify(ma.tabs) === '["Cómo vamos","Ideas","Patrocinadores","Métricas"]', JSON.stringify(ma));
   const sm = await menu('SoloMetricas', 'inicio');
   revisa('con Métricas y sin Patrocinadores: sale suelta en el menú', sm.arriba.includes('Métricas') && !sm.arriba.includes('Ideas') && !sm.arriba.includes('Marketing'), JSON.stringify(sm.arriba));
   const si = await menu('SoloIdeas', 'ideas');

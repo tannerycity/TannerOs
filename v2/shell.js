@@ -59,6 +59,7 @@ const ICONS={
   target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
   chevronRight:'<path d="m9 18 6-6-6-6"/>',
+  tendencia:'<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
   spark:'<path d="M12 2v4"/><path d="M12 18v4"/><path d="M2 12h4"/><path d="M18 12h4"/><circle cx="12" cy="12" r="3"/>',
   bag:'<path d="M6 8h12l1 13H5L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
   box:'<path d="m21 8-9 5-9-5 9-5 9 5Z"/><path d="m3 8 9 5 9-5v9l-9 5-9-5V8Z"/>',
@@ -77,7 +78,11 @@ const ICONS={
   chat:'<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.9-5.4A8.5 8.5 0 1 1 21 11.5Z"/>',
   book:'<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5V4.5Z"/><path d="M4 19a2.5 2.5 0 0 1 2.5-2.5H20"/>',
   star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
-  video:'<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3"/>'
+  video:'<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3"/>',
+  trophy:'<path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/>',
+  ball:'<circle cx="12" cy="12" r="9"/><path d="m12 7 3.8 2.8-1.5 4.4H9.7L8.2 9.8z"/><path d="M12 7V3.2"/><path d="m15.8 9.8 3.9-1.3"/><path d="m14.3 14.2 2.4 3.4"/><path d="m9.7 14.2-2.4 3.4"/><path d="M8.2 9.8 4.3 8.5"/>',
+  play:'<path d="M7 4.5v15l12-7.5z"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'
 };
 export const shellIcon=name=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]||ICONS.home}</svg>`;
 
@@ -486,16 +491,16 @@ function renderNavigation(nav,navigation,active,role){
      dice patrocinadores... que dijera marketing y luego ya te abre todo:
      patrocinadores, ideas... y las encuestas". Es un botón que se abre y
      enseña todas sus pantallas, no sólo la sección donde estás. La primera es
-     el Resumen del área. */
+     Cómo vamos ("no es un resumen, es el home de marketing"). */
   const cajaMarketing=items=>{
-    const todas=items.flatMap(item=>[{item,sub:false},...hijosDe(navigation,item).map(h=>({item:h,sub:true}))]);
+    const todas=items.flatMap(item=>[{item,sub:item.code==='marketing'},...hijosDe(navigation,item).map(h=>({item:h,sub:true}))]);
     const caja=document.createElement('details');caja.className='tos-nav-grupo tos-nav-section tos-nav-section-marketing';
     let recordado=false;try{recordado=localStorage.getItem(LLAVE_MARKETING)==='1';}catch{}
     const dentro=todas.some(({item})=>itemActive(item,active));caja.open=dentro||recordado;
     const resumen=document.createElement('summary');resumen.className='tos-nav-item tos-nav-grupo-boton';
     resumen.innerHTML=`<span class="tos-nav-icon">${shellIcon('megafono')}</span><span>Marketing</span><small>${todas.length}</small>`;
     caja.appendChild(resumen);
-    todas.forEach(({item,sub})=>{const a=liga(item,sub);if(item.code==='marketing'){a.lastElementChild.textContent='Resumen';a.classList.toggle('active',active==='marketing');}caja.appendChild(a);});
+    todas.forEach(({item,sub})=>{const a=liga(item,sub);if(item.code==='marketing'){a.lastElementChild.textContent='Cómo vamos';a.firstElementChild.innerHTML=shellIcon('tendencia');}caja.appendChild(a);});
     caja.addEventListener('toggle',()=>{try{localStorage.setItem(LLAVE_MARKETING,caja.open?'1':'0');}catch{}});
     return caja;
   };
@@ -553,7 +558,7 @@ function pintaPestanasSeccion(navigation,active){
   if(active==='formacion'){window.tosSeccionLigas=miembros.filter(it=>!itemActive(it,active)).map(it=>({label:etiquetaNav(navigation,it),href:destinoAcademias(navigation,it),code:it.code}));window.dispatchEvent(new Event('tos:seccion'));return;}
   const destino=document.querySelector('.tos-main>.tos-content')||document.querySelector('main.tos-content')||document.querySelector('main .app-wrap');if(!destino)return;
   const nav=document.createElement('nav');nav.id='tosSeccion';nav.className='tos-seccion';nav.setAttribute('aria-label',miembros[0].label);
-  nav.innerHTML=miembros.map(it=>`<a href="${destinoAcademias(navigation,it)}"${itemActive(it,active)?' aria-current="page"':''}>${it.code==='inicio'||it.code==='marketing'?'Resumen':escBell(etiquetaNav(navigation,it))}</a>`).join('');
+  nav.innerHTML=miembros.map(it=>`<a href="${destinoAcademias(navigation,it)}"${itemActive(it,active)?' aria-current="page"':''}>${it.code==='inicio'?'Resumen':it.code==='marketing'?'Cómo vamos':escBell(etiquetaNav(navigation,it))}</a>`).join('');
   destino.prepend(nav);
   // h141: en celular las pestañas se cortaban ("Familias en el por…") sin
   // pista de que había más. Desvanecido del lado que sigue y la activa a la vista.

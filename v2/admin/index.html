@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="/fonts.css">
   <link rel="stylesheet" href="/tokens.css">
   <link rel="stylesheet" href="/v2/styles.css">
-  <link rel="stylesheet" href="/v2/admin/styles.css?v=20260909a">
+  <link rel="stylesheet" href="/v2/admin/juego.css"><link rel="stylesheet" href="/v2/admin/styles.css?v=20260909a">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icon-180.png">
   <link rel="stylesheet" href="/icons.css?v=20260907a">
@@ -41,21 +41,28 @@
       </div>
     </header>
 
-    <!-- h141 · Oficina del club: la portada del club, no de un programa. -->
+    <!-- h141 · Oficina del club: la portada del club, no de un programa.
+         Pretemporada (24/12/2026): el marcador del club como videojuego. -->
     <section class="oficina-cab" aria-labelledby="clubTitulo">
-      <div id="clubEscudo" class="oficina-escudo" aria-hidden="true">T</div>
-      <div class="oficina-cab-txt">
-        <div class="eyebrow">OFICINA DEL CLUB</div>
-        <h1 id="clubTitulo">Tu club</h1>
-        <p id="clubDatos" class="oficina-datos"></p>
+      <div class="oficina-cab-top">
+        <div id="clubEscudo" class="oficina-escudo" aria-hidden="true">T</div>
+        <div class="oficina-cab-txt">
+          <div class="eyebrow">OFICINA DEL CLUB</div>
+          <h1 id="clubTitulo">Tu club</h1>
+          <p id="clubDatos" class="oficina-datos"></p>
+        </div>
       </div>
-      <a id="clubListo" class="oficina-listo hidden" href="/admin/onboarding/"></a>
-    </section>
-
-    <!-- Pendientes: sólo mientras falte algo. Con el club listo, no estorba. -->
-    <section id="pendientes" class="oficina-pendientes hidden" aria-labelledby="pendTitulo">
-      <div class="oficina-pend-cab"><h2 id="pendTitulo">Para dejar listo el club</h2><a id="pendTodos" href="/admin/onboarding/">Ver los pasos</a></div>
-      <div id="pendLista"></div>
+      <div id="marcador" class="juego-marcador hidden">
+        <div class="juego-nivel">
+          <span id="nivelIco" class="juego-nivel-ico" aria-hidden="true"></span>
+          <span><small id="nivelNum">NIVEL 1</small><strong id="nivelNombre">Pretemporada</strong></span>
+          <span class="juego-puntos"><strong id="nivelPuntos">0</strong><small>PUNTOS</small></span>
+        </div>
+        <div id="nivelBarra" class="juego-barra" role="img"></div>
+        <p id="nivelLema" class="juego-lema"></p>
+        <a id="retoBoton" class="juego-boton hidden" href="/admin/onboarding/"><span class="juego-boton-ico" aria-hidden="true"></span><span><small>SIGUIENTE RETO</small><strong id="retoNombre"></strong></span></a>
+        <a id="retosVer" class="juego-ver" href="/admin/onboarding/">Ver todos los retos</a>
+      </div>
     </section>
 
     <!-- Tu plan: cuántos jugadores incluye, cuántos tienes y qué falta del aviso. -->

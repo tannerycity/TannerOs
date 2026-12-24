@@ -113,7 +113,10 @@ export const navItems=[
   // de Partidos: desde el Calendario se crean partidos, entrenamientos y eventos.
   {code:'calendario',label:'Calendario',href:'/calendario/',group:'club',icon:'calendar'},
   {code:'centro_tanner',label:'Centro Tanner',href:'/admin/centro-tanner/',group:'club',icon:'book',dentroDe:'formacion'},
-  {code:'academias',label:'Academias',href:'/operacion/academias/',group:'club',icon:'academy',dentroDe:'formacion'},
+  // 24/12/2026 (Presidencia: "quiero eliminarlo de academia, es más revoltura"): los
+  // porteros se ven en Jugadores y Paquetes. Aquí sólo la ve el profesor de academia, para
+  // pasar lista; quien administra llega desde Paquetes → Porteros.
+  {code:'academias',label:'Academias',href:'/operacion/academias/',group:'club',icon:'academy',dentroDe:'formacion',soloProfe:true},
   // Formación (Metodología Tannery, 12/10/2026): el Formador planea su semana;
   // Dirección Deportiva publica la Semana Tanner. Lo ve quien tiene cualquiera de los dos.
   {code:'formacion',label:'Formación',href:'/formacion/',group:'club',icon:'book',lee:['formacion_direccion']},
@@ -185,8 +188,9 @@ function puedeEntrar(rows,active){const item=navItems.find(x=>x.code===active);i
 function itemReadable(rows,item){if(item.soloDueno&&!esDueno)return false;if(item.always)return true;return [item.code,...(item.aliases||[]),...(item.lee||[])].some(code=>moduleAccess(rows,code,false));}
 function itemActive(item,active){return item.code===active||(item.aliases||[]).includes(active);}
 const padreDe=item=>item?.dentroDe?navItems.find(x=>x.code===item.dentroDe):null;
-function itemEnMenu(rows,item,fuera=new Set()){if(item.fueraDelMenu||!itemReadable(rows,item))return false;const padre=padreDe(item);if(item.soloDentro&&!(padre&&itemReadable(rows,padre)))return false;return !(padre&&itemReadable(rows,padre)&&!fuera.has(padre.code));}
-const hijosDe=(rows,item)=>navItems.filter(x=>x.dentroDe===item.code&&itemReadable(rows,x));
+const escondida=(rows,item)=>Boolean(item.soloProfe&&moduleAccess(rows,item.code,true));
+function itemEnMenu(rows,item,fuera=new Set()){if(item.fueraDelMenu||escondida(rows,item)||!itemReadable(rows,item))return false;const padre=padreDe(item);if(item.soloDentro&&!(padre&&itemReadable(rows,padre)))return false;return !(padre&&itemReadable(rows,padre)&&!fuera.has(padre.code));}
+const hijosDe=(rows,item)=>navItems.filter(x=>x.dentroDe===item.code&&itemReadable(rows,x)&&!escondida(rows,x));
 // La sección donde estás: la pantalla misma o la sección que la contiene.
 function seccionDe(rows,active){const item=navItems.find(x=>itemActive(x,active));if(!item)return null;const padre=padreDe(item);return padre&&itemReadable(rows,padre)?padre:item;}
 export function seccionVisible(rows,active){const sec=seccionDe(rows,active);if(!sec)return [];const miembros=[sec,...hijosDe(rows,sec)].filter(x=>itemReadable(rows,x));return miembros.length>1?miembros:[];}

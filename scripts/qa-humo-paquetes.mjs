@@ -91,7 +91,7 @@ const texto = (p, s) => p.textContent(s).then(t => t.replace(/\s+/g, ' '));
   const t = await texto(p, '.pq-cuerpo');
   revisa('[porteros] resumen: 3 porteros, 2 con Alexis, 1 debe', /3\s*porteros/.test(t) && /2\s*con Alexis/.test(t) && /1\s*debe\b/.test(t), t.slice(0, 200));
   revisa('[porteros] con Alexis: su paquete y su saldo', /Iker Morales/.test(t) && /Porteros 4 días/.test(t) && /Maxi Aguirre/.test(t) && /Debe \$500\.00/.test(t), t);
-  revisa('[porteros] los que no están en la academia, aparte', /Porteros sin academia · 1/.test(t) && /Pepe Sin Academia/.test(t) && /No está con Alexis/.test(t), t);
+  revisa('[porteros] los que no entrenan con Alexis, aparte', /Sin Alexis · 1/.test(t) && /Pepe Sin Academia/.test(t) && /No está con Alexis/.test(t), t);
   revisa('[porteros] cada uno abre su estado de cuenta', await p.getAttribute('a.tan-fila[href*="g3"]', 'href') === '/tanner/?id=g3');
   revisa('[porteros] sin scroll horizontal', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await p.close();
@@ -100,7 +100,7 @@ const texto = (p, s) => p.textContent(s).then(t => t.replace(/\s+/g, ' '));
 {
   const p = await abre('/v2/paquetes/?ver=porteros', { academia:true });
   const t = await texto(p, '.pq-cuerpo');
-  revisa('[porteros] dice cuál es la academia y cuándo entrena', /Academia de porteros · Martes 5:00 a 6:00 pm/.test(t), t.slice(0, 260));
+  revisa('[porteros] dice cuándo entrena Alexis y lleva a su lista, sin hablar de academia', /Martes 5:00 a 6:00 pm · Horario y lista de Alexis/.test(t) && !/Academia de porteros/.test(t), t.slice(0, 260));
   revisa('[porteros] el que no está con Alexis trae "Inscribir con Alexis"; los que ya están, no', (await p.$$('[data-inscribe]')).length === 1 && await p.isVisible('[data-inscribe="g3"]'));
   revisa('[porteros] el botón mide lo que un dedo', await p.$eval('[data-inscribe="g3"]', b => b.getBoundingClientRect().height >= 44));
   await p.click('[data-inscribe="g3"]');

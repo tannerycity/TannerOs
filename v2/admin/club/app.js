@@ -98,7 +98,7 @@ if(ctx.role!=='Presidencia'){$('costos')?.remove();}
 else{
   // h142: con tarifario, los precios viven en Paquetes (una sola fuente) y aquí sólo se avisa.
   const tarifario=await rpc('v2_club_packages',{organization_id:org}).then(r=>r?.tariff).catch(()=>null);
-  if(tarifario){$('costos').innerHTML=`<div class="tos-panel-head"><div><h2>Precios</h2><p class="org-muted">Los precios del club salen de un solo lugar: el <b>${String(tarifario.name||'Tarifario').replace(/[&<>"']/g,'')}</b>. Ahí cambias mensualidades, precio con beca, paquetes de hermanos e inscripción, y así salen en <a href="/costos/" target="_blank" rel="noopener">/costos</a>.</p></div></div><a class="primary org-ir-tarifario" id="irTarifario" href="/paquetes/?ver=precios">Abrir el tarifario</a>`;}
+  if(tarifario){$('costos').innerHTML=`<div class="tos-panel-head"><div><h2>Precios</h2><p class="org-muted">Tus precios se editan en <b>Paquetes</b> (${String(tarifario.name||'Tarifario').replace(/[&<>"']/g,'')}). Lo que guardes ahí es lo que se cobra y lo que ven las familias en <a href="/costos/" target="_blank" rel="noopener">/costos</a>.</p></div></div><a class="primary org-ir-tarifario" id="irTarifario" href="/paquetes/?ver=precios">Ir a Paquetes</a>`;}
   else{try{const {montaCostos}=await import('/v2/admin/club/costos.js');await montaCostos({rpc,org,canWrite,$})();}
   catch(_){const el=$('costosMessage');el.textContent='No se pudieron cargar los costos. Recarga la página.';el.classList.remove('hidden');}}
 }

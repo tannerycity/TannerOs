@@ -34,7 +34,7 @@ const nav = await chromium.launch({ executablePath:process.env.CHROME_PATH || '/
 
 const PAQ = (canEdit) => ({ canEdit, packages:[
   { code:'tanner_4', name:'Tanner 4 días', audience:'tanner', days:4, goalkeeperDays:0, trainsWithCategory:true, price:800, nextPrice:800, upcoming:[{ fee:900, from:'2027-01-01' }], players:30, tariffScholarshipMin:800 },
-  { code:'tanner_2', name:'Tanner 2 días', audience:'tanner', days:2, goalkeeperDays:0, trainsWithCategory:true, price:null, nextPrice:null, upcoming:[], players:0 },
+  { code:'tanner_2', name:'Tanner 2 días', audience:'tanner', days:2, goalkeeperDays:0, trainsWithCategory:true, price:null, nextPrice:null, upcoming:[{ fee:850, from:'2027-01-01' }], players:0 },
   { code:'baby_3', name:'Baby 3 días', audience:'baby', days:3, goalkeeperDays:0, trainsWithCategory:true, price:550, nextPrice:550, upcoming:[], players:20 },
   { code:'baby_2', name:'Baby 2 días', audience:'baby', days:2, goalkeeperDays:0, trainsWithCategory:true, price:null, nextPrice:null, upcoming:[], players:0 },
   { code:'porteros_4', name:'Porteros 4 días', audience:'porteros', days:4, goalkeeperDays:2, trainsWithCategory:true, price:800, nextPrice:800, upcoming:[], players:2 },
@@ -120,8 +120,12 @@ const texto = (p, s) => p.textContent(s).then(t => t.replace(/\s+/g, ' '));
   revisa('[precios] por grupo: Tanners, Baby, Porteros, hermanos, inscripción y reglas', grupos.join('|') === 'Tanners|Baby Tanner y T6|Porteros|Paquetes de hermanos · 2|Inscripción|Reglas', grupos.join('|'));
   revisa('[tarifario] arriba dice cuál es, desde cuándo y lleva a /costos', /Tarifario 2027/.test(await texto(p, '.pq-tarifario')) && /enero de 2027/.test(await texto(p, '.pq-tarifario')) && await p.getAttribute('.pq-tarifario a', 'href') === '/costos/');
   const t = await texto(p, '.pq-cuerpo');
-  revisa('[precios] precio de hoy, el de enero y cuántos Tanners', /Tanner 4 días/.test(t) && /\$800\.00\/mes/.test(t) && /Desde enero de 2027: \$900\.00/.test(t) && /30 Tanners/.test(t), t.slice(0, 300));
-  revisa('[precios] los de 2 días dicen "Sin precio"', (t.match(/Sin precio/g) || []).length === 2);
+  const v4 = await texto(p, '[data-precio="tanner_4"] .tan-fila-valor');
+  revisa('[precios] el precio que viene en grande y el de hoy chico', /\$900\.00\/mes/.test(await texto(p, '[data-precio="tanner_4"] .pq-prox b')) && /desde enero · hoy \$800\.00/.test(await texto(p, '[data-precio="tanner_4"] .pq-prox small')) && /30 Tanners/.test(t), v4);
+  revisa('[precios] paquete nuevo con precio de enero ya no dice "Sin precio"', /\$850\.00\/mes/.test(await texto(p, '[data-precio="tanner_2"] .tan-fila-valor')) && /paquete nuevo/.test(await texto(p, '[data-precio="tanner_2"] .tan-fila-valor')));
+  revisa('[precios] sólo dice "Sin precio" el que de verdad no tiene', (t.match(/Sin precio/g) || []).length === 1 && /Sin precio/.test(await texto(p, '[data-precio="baby_2"] .tan-fila-valor')));
+  revisa('[precios] sin cambio programado sigue el precio de hoy', /^\$550\.00\/mes$/.test((await texto(p, '[data-precio="baby_3"] .tan-fila-valor')).trim()));
+  revisa('[aviso] arriba: entran solos el 1 de enero y no hay que hacer nada', /entran solos el 1 de enero de 2027/.test(await texto(p, '.pq-aviso')) && /No tienes que hacer nada/.test(await texto(p, '.pq-aviso')));
   revisa('[precios] porteros 2 días: no entrena con su categoría', /2 días con Alexis \(no entrena con su categoría\)/.test(t));
   revisa('[tarifario] el mínimo con beca se ve aquí (uso interno)', /Con beca, mínimo \$800\.00/.test(t) && /No sale en \/costos/.test(t));
   revisa('[tarifario] hermanos: qué llevan, cuánto sin paquete y su precio', /Tanner \+ Baby Tanner/.test(t) && /Baby 3 días \+ Tanner 4 días/.test(t) && /Sin paquete: \$1,800\.00/.test(t) && /\$1,500\.00\/mes/.test(t) && /2 × Tanner 4 días/.test(t), t);

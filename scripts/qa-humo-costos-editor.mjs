@@ -155,7 +155,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n ===
 { // 8. Con tarifario (h142): una sola fuente, aquí sólo se lleva a Paquetes
   const p = await abre({ tarifario: true });
   revisa('8. con tarifario no hay segundo editor de precios', !(await p.$('#costosCats')) && !(await p.$('#saveCostos')));
-  revisa('8. dice de dónde salen y lleva al tarifario', (await p.getAttribute('#irTarifario', 'href')) === '/paquetes/?ver=precios' && /Tarifario 2027/.test(await p.textContent('#costos')));
+  revisa('8. dice que se editan en Paquetes y lleva ahí', (await p.getAttribute('#irTarifario', 'href')) === '/paquetes/?ver=precios' && /se editan en Paquetes/.test(await p.textContent('#costos')) && /Ir a Paquetes/.test(await p.textContent('#irTarifario')) && /Tarifario 2027/.test(await p.textContent('#costos')));
   revisa('8. ni pide los costos capturados a mano', (await llamadas(p, 'v2_public_prices')).length === 0);
   await p.close();
 }

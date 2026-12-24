@@ -700,6 +700,55 @@ revisa('[liga] una liga que no existe abre la portada, sin error', await pg.eval
   await p5.close();
 }
 
+/* ===== Rastreo del aficionado (h144, 24/12/2026): la liga con Tano, sin cuenta ===== */
+{
+  const p6 = await nav.newPage({ viewport:{ width:390, height:844 } });
+  p6.on('pageerror', e => errs.push('rastreo: ' + e.message));
+  await p6.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
+  await p6.route('**/vendor/libphonenumber-js.mjs*', r => r.fulfill({ status:200, contentType:'text/javascript', body:'export function AsYouType(){return{input:v=>v}} export function getCountries(){return["MX"]} export function getCountryCallingCode(){return "52"} export function parsePhoneNumberFromString(v){return{isValid:()=>true,formatInternational:()=>v,number:v};}' }));
+  await p6.route(/\/v2\/supabase-client\.js(\?.*)?$/, r => r.fulfill({ status:200, contentType:'text/javascript', body:`
+    window.__rpc=[];window.__invoca=[];
+    const ped={id:'7f1c2b3a-0000-4000-8000-000000000abc',folio:'PED-2026-00040',createdAt:'2026-12-20T18:00:00Z',total:799,paid:0,falta:799,stage:'por_cobrar',nombre:'Ana',items:[{description:'Jersey Pink Cantera',quantity:1,talla:'M',nombre:'ANA',numero:'7'}]};
+    const camino={...ped,id:'7f1c2b3a-0000-4000-8000-000000000def',folio:'PED-2026-00041',paid:799,falta:0,stage:'con_proveedor'};
+    export function createClient(){return{
+      auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange(){return{data:{subscription:{unsubscribe(){}}}}}},
+      storage:{from:()=>({createSignedUrls:async(ps)=>({data:ps.map(p=>({path:p,signedUrl:'/qa-foto/x'})),error:null})})},
+      functions:{invoke:async(n,o)=>{window.__invoca.push({n,body:o.body});return{data:{url:'/qa-mp/checkout'},error:null};}},
+      rpc:async(n,p={})=>{
+        window.__rpc.push({n,p});
+        if(n==='v2_public_offerings')return{data:${JSON.stringify(OFERTA)},error:null};
+        if(n==='v2_public_payment_info')return{data:${JSON.stringify(PAGO)},error:null};
+        if(n==='v2_public_context')return{data:{organizationId:'org-qa',brand:'Club QA'},error:null};
+        if(n==='v2_public_order_track'){const o=[ped,camino].find(x=>x.id===p.order_id);return o?{data:o,error:null}:{data:null,error:{message:'Pedido no encontrado'}};}
+        if(n==='v2_public_order_find')return{data:p.folio.toUpperCase()==='PED-2026-00041'&&p.ultimos4==='1234'?camino.id:null,error:null};
+        return {data:null,error:null};}};}` }));
+  await p6.goto(BASE + '/pedido/#/rastreo/7f1c2b3a-0000-4000-8000-000000000abc', { waitUntil:'networkidle' });
+  await p6.waitForSelector('.fam-track', { timeout:6000 }).catch(() => {});
+  const t1 = (await p6.textContent('.st-rastreo').catch(() => '')).replace(/\s+/g, ' ');
+  revisa('[rastreo] la liga abre el pedido con Tano: folio, nombre y "Falta pagar"', /PED-2026-00040 · Ana/.test(t1) && /Falta pagar \$799/.test(t1) && !!(await p6.$('.fam-camion image[href*="tano-cabeza"]')), t1.slice(0, 200));
+  revisa('[rastreo] trae las piezas, el total y los 5 pasos', /Jersey Pink Cantera · Talla M · ANA · #7/.test(t1) && (await p6.$$('.fam-track-pasos li')).length === 5);
+  revisa('[rastreo] "Pagar $799" con Mercado Pago y otras formas (transferencia y Taquilla) plegadas', /Pagar \$799/.test(await p6.textContent('#pagarEnLinea').catch(() => '')) && /Otras formas de pago/.test(t1) && /Taquilla/.test(t1) && !(await p6.$eval('.st-rastreo-otras', d => d.open)));
+  revisa('[rastreo] sin datos personales (ni celular ni correo)', !/@|\+52|\b\d{10}\b/.test(t1));
+  revisa('[rastreo] guarda la liga: copiar y mandarla por WhatsApp', /Copiar liga/.test(t1) && /rastreo%2F7f1c2b3a|rastreo\/7f1c2b3a/.test(await p6.getAttribute('.st-rastreo-botones a', 'href')));
+  if (process.env.SHOTS) await p6.screenshot({ path: `${process.env.SHOTS}/rastreo-aficionado.png`, fullPage: true });
+  await p6.evaluate(() => { window.__invoca = new Proxy(window.__invoca, { get(t, k) { if (k === 'push') return x => { sessionStorage.setItem('qa.invoca', JSON.stringify(x)); return t.push(x); }; return t[k]; } }); });
+  await p6.click('#pagarEnLinea'); await p6.waitForURL(/qa-mp\/checkout/, { timeout: 4000 }).catch(() => {});
+  const inv = JSON.parse(await p6.evaluate(() => sessionStorage.getItem('qa.invoca')).catch(() => 'null') || 'null');
+  revisa('[rastreo] "Pagar" abre Mercado Pago con el id y el folio del pedido', /qa-mp\/checkout/.test(p6.url()) && inv?.body?.action === 'crear' && inv?.body?.orderId === '7f1c2b3a-0000-4000-8000-000000000abc' && inv?.body?.folio === 'PED-2026-00040', JSON.stringify(inv));
+  await p6.goto(BASE + '/pedido/#/rastreo/no-existe'); await p6.waitForTimeout(500);
+  revisa('[rastreo] una liga que no sirve lo dice y ofrece buscar', /No lo encontramos/.test(await p6.textContent('#content')) && !!(await p6.$('a[href="#/rastrear"]')));
+  await p6.goto(BASE + '/pedido/#/rastrear'); await p6.waitForSelector('#stRastrearForm', { timeout:4000 }).catch(() => {});
+  await p6.fill('#stRastrearFolio', 'PED-2026-00041'); await p6.fill('#stRastrearTel', '9999'); await p6.click('#stRastrearBtn'); await p6.waitForTimeout(300);
+  revisa('[rastrear] folio con otro celular: "No encontramos"', /No encontramos un pedido/.test(await p6.textContent('#stRastrearMsg')));
+  if (process.env.SHOTS) await p6.screenshot({ path: `${process.env.SHOTS}/rastrear-form.png` });
+  await p6.fill('#stRastrearTel', '1234'); await p6.click('#stRastrearBtn');
+  await p6.waitForSelector('.fam-track[data-estado="camino"]', { timeout:4000 }).catch(() => {});
+  revisa('[rastrear] folio + 4 dígitos abre su rastreo: Tano en camino', /rastreo\/7f1c2b3a-0000-4000-8000-000000000def/.test(p6.url()) && !!(await p6.$('.fam-track[data-estado="camino"]')) && !(await p6.$('#pagarEnLinea')));
+  if (process.env.SHOTS) await p6.screenshot({ path: `${process.env.SHOTS}/rastreo-camino.png` });
+  revisa('[rastreo] nada se sale a 390px', await p6.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await p6.close();
+}
+
 revisa('sin errores de consola', errs.length === 0, errs.join('\n   '));
 await nav.close(); srv.close();
 console.log(fallos

@@ -283,26 +283,26 @@ function renderImmediateHome(){
 async function renderAcademiaHome(){
   const hora=new Date().getHours();
   $('welcomeTitle').textContent=`${hora<12?'Buenos días':hora<19?'Buenas tardes':'Buenas noches'}, ${firstName()}`;
-  $('welcomeSubtitle').textContent='Tu academia, tus jugadores y el entrenamiento de hoy.';
+  $('welcomeSubtitle').textContent='Tu grupo y el entrenamiento de hoy.';
   ['attentionPanel','roleFocusPanel','cashPanel'].forEach(id=>$(id)?.classList.add('hidden'));
   $('homeKpis').innerHTML='';
-  $('quickActions').innerHTML='<a class="tos-quick-action primary" href="/mi-academia/">Abrir mi academia</a>';
-  $('agendaList').innerHTML='<div class="tos-empty">Cargando tu academia…</div>';
+  $('quickActions').innerHTML='<a class="tos-quick-action primary" href="/mi-academia/?lista=hoy">Pasar lista</a>';
+  $('agendaList').innerHTML='<div class="tos-empty">Cargando tu grupo…</div>';
 
   // El panel de agenda cambia de nombre: aquí no va la semana del club, va lo
   // suyo — el próximo entrenamiento y los cumpleaños de sus jugadores.
   const tituloAgenda=$('agendaList')?.closest('.tos-panel')?.querySelector('h2');
-  if(tituloAgenda)tituloAgenda.textContent='Lo que viene en tu academia';
+  if(tituloAgenda)tituloAgenda.textContent='Lo que viene en tu grupo';
 
   let d=null;
   try{d=await rpc('v2_coach_home',{organization_id:ctx.organization_id});}
   catch(error){
-    $('agendaList').innerHTML='<div class="tos-empty">No pudimos cargar tu academia en este momento.</div>';
+    $('agendaList').innerHTML='<div class="tos-empty">No pudimos cargar tu grupo en este momento.</div>';
     setShellHealth({state:'attention',label:'Datos parciales'});return;
   }
   if(!d?.academy){
-    $('agendaList').innerHTML='<div class="tos-empty">Todavía no tienes una academia asignada. Pídele a Presidencia que te asigne una.</div>';
-    setShellHealth({state:'ok',label:'Sin academia asignada'});return;
+    $('agendaList').innerHTML='<div class="tos-empty">Todavía no tienes un grupo asignado. Pídele a Presidencia que te asigne uno.</div>';
+    setShellHealth({state:'ok',label:'Sin grupo asignado'});return;
   }
 
   const fecha=new Intl.DateTimeFormat('es-MX',{weekday:'long',day:'numeric',month:'long'});
@@ -316,15 +316,15 @@ async function renderAcademiaHome(){
   const jugadores=(d.players||[]).length;
   const prox=d.nextSession;
 
-  $('welcomeSubtitle').textContent=`${d.academy.name} · ${jugadores} jugador${jugadores===1?'':'es'}`;
+  $('welcomeSubtitle').textContent=`${d.academy.type==='goalkeeper'?'Porteros':d.academy.name} · ${jugadores} en tu grupo`;
   $('homeKpis').innerHTML=
-    `<article class="tos-kpi"><span>Jugadores</span><strong>${jugadores}</strong><small>${escHome(d.academy.name)}</small></article>`+
-    `<article class="tos-kpi${d.pendingEvaluations>0?' attention':''}"><span>Por evaluar</span><strong>${d.pendingEvaluations||0}</strong><small>De tu academia</small></article>`+
+    `<article class="tos-kpi"><span>Jugadores</span><strong>${jugadores}</strong><small>En tu grupo</small></article>`+
+    `<article class="tos-kpi${d.pendingEvaluations>0?' attention':''}"><span>Por evaluar</span><strong>${d.pendingEvaluations||0}</strong><small>De tu grupo</small></article>`+
     `<article class="tos-kpi"><span>Cumpleaños</span><strong>${(d.birthdays||[]).length}</strong><small>Próximos 30 días</small></article>`;
 
   // La acción que el profe repite todos los días va primero y en grande.
   const acciones=[];
-  if(prox)acciones.push(`<a class="tos-quick-action primary" href="/mi-academia/">${prox.taken?'Revisar la lista':'Tomar asistencia'}</a>`);
+  acciones.push('<a class="tos-quick-action primary" href="/mi-academia/?lista=hoy">Pasar lista de hoy</a>');
   acciones.push('<a class="tos-quick-action" href="/mi-academia/">Mis jugadores</a>');
   acciones.push('<a class="tos-quick-action" href="/mi-academia/">Evaluaciones</a>');
   $('quickActions').innerHTML=acciones.join('');
@@ -338,7 +338,7 @@ async function renderAcademiaHome(){
   (d.birthdays||[]).slice(0,3).forEach(b=>agenda.push(
     `<div class="tos-list-row"><div><strong>${escHome(b.name)} cumple ${escHome(String(b.turns))}</strong>`+
     `<span>${escHome(dia.format(new Date(`${b.day}T12:00:00`)))}</span></div><b class="tos-cumple" title="Cumpleaños"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21h16"/><path d="M5 21v-7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7"/><path d="M5 16c2 1.5 4 1.5 7 0s5-1.5 7 0"/><path d="M12 12V8"/><path d="M12 5.5c.8-.8.8-1.7 0-2.5-.8.8-.8 1.7 0 2.5Z"/></svg></b></div>`));
-  $('agendaList').innerHTML=agenda.join('')||'<div class="tos-empty">Sin entrenamiento agendado. Agenda uno en tu academia.</div>';
+  $('agendaList').innerHTML=agenda.join('')||'<div class="tos-empty">Nada pendiente por ahora.</div>';
 
   setShellHealth(d.pendingEvaluations>0
     ? {state:'attention',label:`${d.pendingEvaluations} por evaluar`}

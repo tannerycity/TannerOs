@@ -42,6 +42,7 @@ import { esc, dinero as money, normalizaOfertaPublica } from '/v2/vitrina.js';
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { mockupJersey, coloresDePlayera } from '/v2/jersey-mockup.js';
 import { datosDePago, mensajeComprobante, ligaWhatsApp } from '/v2/pedido-mensajes.js';
+import { rastreoHtml, avanceDePedido, piezaTexto, PASOS_PEDIDO } from '/v2/rastreo-tano.js';
 import { lineasDeRecibo, reciboDe, guardaRecibo, buscaRecibo, leeRecibos, llaveRecibos, fechaCorta, textoParaMi, dibujaRecibo, primerNombre } from '/pedido/recibo.js';
 import { tablasPara, CONSEJO_TALLA, MEDIDAS_CONFIRMADAS } from '/v2/guia-tallas.js';
 import { bannersParaTienda, destinoDe, CADA_MS } from '/pedido/banners.js';
@@ -1036,6 +1037,7 @@ function renderTienda(clave = '') {
       <h2>Tienda Tanner</h2>
       <p class="st-asi-sub">Productos oficiales de ${esc(clubNombre)}</p>
       <p class="st-asi-lema">Una vez Tanner, siempre Tanner.</p>
+      <a class="st-asi-rastrea" href="#/rastrear">¿Ya pediste? Rastrea tu pedido ›</a>
     </section>
     ${marqueeHtml()}
     ${yaFamilia}`;
@@ -1770,6 +1772,8 @@ function ruta() {
   else if (a === 'k' && b) renderKit(decodeURIComponent(b));
   else if (a === 'pedido') renderCheckout();
   else if (a === 'mis-pedidos') renderMisPedidos();
+  else if (a === 'rastreo' && b) renderRastreo(decodeURIComponent(b));
+  else if (a === 'rastrear') renderRastrear();
   else if (a === 'recibo' && b) renderRecibo(decodeURIComponent(b));
   else renderTienda(a === 'c' ? decodeURIComponent(b || '') : '');
   armaCarrusel();
@@ -2032,6 +2036,8 @@ const LLAVE_RECIBOS = llaveRecibos(CLUB_KEY);
 const misRecibos = () => leeRecibos(lee(LLAVE_RECIBOS));
 function pintaMisPedidos() { const n = misRecibos().length, b = $('stMisPedidos'); if (b) b.hidden = !n; }
 const ligaDelRecibo = folio => `${location.origin}${location.pathname}${location.search}#/recibo/${encodeURIComponent(folio)}`;
+// La liga de rastreo (h144): abre el pedido desde cualquier celular, sin cuenta.
+const ligaDeRastreo = id => `${location.origin}${location.pathname}${location.search}#/rastreo/${encodeURIComponent(id)}`;
 
 function renderListo(result, nombre, lineas = []) {
   const folio = result?.folio || '';
@@ -2051,6 +2057,99 @@ function renderRecibo(folio) {
   }
   pintaRecibo(r, false);
 }
+/* ---------- Rastreo del aficionado (h144, 24/12/2026) ----------
+   Presidencia: "si alguien entra, que es un aficionado y no tiene portal...
+   ¿cómo le daría su seguimiento?... espero que de todo el mundo compren
+   playeras". La misma escena del portal (Tano manejando el camión del club)
+   con la liga de su pedido, y ahí mismo paga lo que falte. */
+async function renderRastreo(id) {
+  pintaBarra(false);
+  document.title = `Rastrea tu pedido · ${nombreTienda()}`;
+  $('content').innerHTML = '<section class="st-rastreo"><p class="muted">Buscando tu pedido…</p></section>';
+  let o;
+  try { o = await rpc('v2_public_order_track', { order_id: id }); }
+  catch (e) {
+    $('content').innerHTML = `<section class="st-rastreo"><p class="st-eyebrow">Rastrea tu pedido</p><h1 class="st-titulo">No lo encontramos</h1>
+      <p class="muted">La liga no es válida o el pedido ya no está. Búscalo con tu folio y tu celular.</p>
+      <a class="st-cta" href="#/rastrear">Buscar mi pedido</a></section>`;
+    return;
+  }
+  const a = avanceDePedido(o), entregado = a.paso === PASOS_PEDIDO.length - 1;
+  const falta = Math.max(0, Number(o.falta ?? (Number(o.total || 0) - Number(o.paid || 0))));
+  const pago = datosDePago(pagoInfo, o.folio);
+  const enLinea = !!(pagoInfo?.online && falta > 0 && !a.cancelado);
+  const wa = ligaWhatsApp(pagoInfo?.whatsapp, mensajeComprobante({ folio: o.folio, total: falta || o.total, nombre: o.nombre }));
+  const filas = pago.filas.map(([k, v]) => `<div class="pago-fila"><span>${esc(k)}</span><b>${esc(v)}</b>${/clabe|referencia/i.test(k) ? `<button type="button" class="pago-copiar" data-copiar="${esc(String(v).replace(/\s/g, ''))}">Copiar</button>` : ''}</div>`).join('');
+  const fecha = entregado && o.deliveredAt ? `Entregado el ${fechaCorta(o.deliveredAt)}` : `Pedido el ${fechaCorta(o.createdAt)}`;
+  const pagar = falta > 0 && !a.cancelado ? `<div class="st-rastreo-pago">
+      ${enLinea ? `<button type="button" class="primary pago-linea-btn" id="pagarEnLinea">Pagar ${money.format(falta)}</button>
+        <small class="st-rastreo-nota">Tarjeta de crédito o débito u OXXO · Mercado Pago. Al pagar, queda pagado solo.</small>
+        <p class="pago-linea-msg" id="pagoLineaMsg" role="alert" hidden></p>` : ''}
+      <details class="st-rastreo-otras"${enLinea ? '' : ' open'}><summary>${enLinea ? 'Otras formas de pago' : 'Cómo pagar'}</summary>
+        ${filas ? `<p class="muted">Transferencia SPEI. Pon tu folio como referencia:</p><div class="pago-filas">${filas}</div>` : ''}
+        <p class="muted">${esc(pago.otros || 'También puedes pagar en efectivo o con tarjeta en la Taquilla del club.')}</p>
+        ${wa ? `<a class="st-rastreo-wa" href="${esc(wa)}" target="_blank" rel="noopener">Mandar comprobante por WhatsApp</a>` : ''}
+      </details></div>` : '';
+  const liga = ligaDeRastreo(o.id);
+  $('content').innerHTML = `<section class="st-rastreo">
+    <p class="st-eyebrow">Rastrea tu pedido</p>
+    ${rastreoHtml(o, { etiqueta: [o.folio, o.nombre].filter(Boolean).join(' · '), cuerpo: `
+      ${a.detalle && !entregado ? `<p class="fam-track-txt">${esc(a.detalle)}</p>` : ''}
+      ${(o.items || []).length ? `<ul class="fam-track-piezas">${o.items.map(i => `<li>${esc(piezaTexto(i))}</li>`).join('')}</ul>` : ''}
+      <p class="fam-track-pie"><span>${esc(fecha)}</span><b>${money.format(Number(o.total || 0))}</b></p>
+      ${pagar}` })}
+    <div class="st-rastreo-liga">
+      <p><strong>Guarda esta liga</strong> y ábrela cuando quieras: aquí ves en qué paso va tu pedido.</p>
+      <div class="st-rastreo-botones">
+        <button type="button" class="st-recibo-btn" data-copiar="${esc(liga)}">Copiar liga</button>
+        <a class="st-recibo-btn" href="https://wa.me/?text=${encodeURIComponent(`Mi pedido ${o.folio} en la tienda de ${clubNombre || 'mi club'}. Rastréalo aquí: ${liga}`)}" target="_blank" rel="noopener">Mandármela por WhatsApp</a>
+      </div>
+    </div>
+    <a class="st-sigue-portal" href="/familias/">¿Tienes cuenta en el club? Ve todos tus pedidos en tu portal de familia</a>
+    <a class="st-volver" href="#/">‹ Seguir comprando</a>
+  </section>`;
+  $('pagarEnLinea')?.addEventListener('click', () => pagaEnLinea({ id: o.id, folio: o.folio }));
+  $('content').querySelectorAll('[data-copiar]').forEach(btn => btn.addEventListener('click', async e => {
+    const b = e.currentTarget, antes = b.textContent;
+    try { await navigator.clipboard.writeText(b.dataset.copiar); b.textContent = 'Copiado'; }
+    catch { b.textContent = 'Mantén presionado para copiar'; }
+    setTimeout(() => { b.textContent = antes; }, 2200);
+  }));
+  window.scrollTo(0, 0);
+}
+/* Buscar el pedido sin la liga: folio + los últimos 4 dígitos del celular. */
+function renderRastrear() {
+  pintaBarra(false);
+  document.title = `Rastrear mi pedido · ${nombreTienda()}`;
+  $('content').innerHTML = `<section class="st-rastreo st-rastrear">
+    <img class="st-rastrear-tano" src="/brand/tano/tano-cabeza.webp" alt="" width="88" height="88">
+    <p class="st-eyebrow">Tienda oficial</p><h1 class="st-titulo">Rastrear mi pedido</h1>
+    <p class="muted">Con el folio de tu recibo (por ejemplo PED-2026-00012) y los últimos 4 dígitos del celular con que pediste.</p>
+    <form id="stRastrearForm" class="st-rastrear-form" novalidate>
+      <label class="st-campo"><span>Folio</span><input id="stRastrearFolio" autocomplete="off" autocapitalize="characters" maxlength="30" placeholder="PED-2026-00012" required></label>
+      <label class="st-campo"><span>Últimos 4 dígitos de tu celular</span><input id="stRastrearTel" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="1234" required></label>
+      <p class="pago-linea-msg" id="stRastrearMsg" role="alert" hidden></p>
+      <button type="submit" class="primary" id="stRastrearBtn">Ver mi pedido</button>
+    </form>
+    <a class="st-volver" href="#/">‹ Seguir comprando</a></section>`;
+  $('stRastrearForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const folio = $('stRastrearFolio').value.trim(), tel = $('stRastrearTel').value.replace(/\D/g, '');
+    const msg = $('stRastrearMsg'), btn = $('stRastrearBtn');
+    if (!folio || tel.length !== 4) { msg.textContent = 'Escribe tu folio y los últimos 4 dígitos de tu celular.'; msg.hidden = false; return; }
+    btn.disabled = true; btn.textContent = 'Buscando…'; msg.hidden = true;
+    try {
+      const id = await rpc('v2_public_order_find', { club_key: CLUB_KEY, folio, ultimos4: tel });
+      if (!id) throw new Error('No encontramos un pedido con ese folio y ese celular. Revisa tu recibo.');
+      location.hash = `#/rastreo/${encodeURIComponent(id)}`;
+    } catch (err) {
+      msg.textContent = /Too many/i.test(err?.message || '') ? 'Demasiados intentos. Espera un rato o escríbenos por WhatsApp.' : (err?.message || 'No se pudo buscar.');
+      msg.hidden = false; btn.disabled = false; btn.textContent = 'Ver mi pedido';
+    }
+  });
+  window.scrollTo(0, 0);
+}
+
 function renderMisPedidos() {
   pintaBarra(false);
   const lista = misRecibos();
@@ -2062,6 +2161,7 @@ function renderMisPedidos() {
       <span class="st-mis-folio">${esc(r.folio)}</span><span class="st-mis-dato">${esc(fechaCorta(r.fecha))} · ${(r.lineas || []).reduce((a, l) => a + Number(l.cantidad || 1), 0) || ''} ${(r.lineas || []).length ? 'piezas' : ''}</span>
       <b>${money.format(Number(r.total || 0))}</b></a></li>`).join('')}</ul>`
       : '<p class="muted">Todavía no hay pedidos guardados en este celular.</p>'}
+    <a class="st-tano-sigue" href="#/rastrear"><img src="/brand/tano/tano-cabeza.webp" alt="" width="52" height="52"><span><strong>Rastrear un pedido</strong><small>Con tu folio y los últimos 4 dígitos de tu celular, desde cualquier celular.</small></span><b aria-hidden="true">›</b></a>
     <a class="st-sigue-portal" href="/familias/">¿Tienes cuenta? Sigue tus pedidos paso a paso en tu portal de familia</a>
     <a class="st-volver" href="#/">‹ Seguir comprando</a></section>`;
   window.scrollTo(0, 0);
@@ -2091,6 +2191,7 @@ function pintaRecibo(recibo, nuevo) {
       <button type="button" class="st-recibo-btn" data-recibo-whats><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/></svg>Mandármelo por WhatsApp</button>
       <p class="st-recibo-nota">${nuevo ? 'También quedó guardado en este celular: ábrelo cuando quieras desde <b>Mis pedidos</b>, arriba a la derecha.' : 'Guardado en este celular, en Mis pedidos.'}</p>
     </div>` : ''}
+    ${recibo.id ? `<a class="st-tano-sigue" href="#/rastreo/${esc(encodeURIComponent(recibo.id))}"><img src="/brand/tano/tano-cabeza.webp" alt="" width="52" height="52"><span><strong>Sigue tu pedido con Tano</strong><small>Ve en qué paso va, desde cualquier celular. Guarda la liga.</small></span><b aria-hidden="true">›</b></a>` : ''}
     ${enLinea ? `<section class="pago-card pago-linea" aria-label="Pagar ahora">
       <h3>Paga ahora y queda confirmado</h3>
       <p class="muted">Tarjeta de crédito o débito, OXXO o tu cuenta de Mercado Pago. Al pagar, tu pedido queda pagado solo: no tienes que mandar comprobante.</p>
@@ -2127,7 +2228,7 @@ function pintaRecibo(recibo, nuevo) {
   }));
   $('content').querySelector('[data-recibo-imagen]')?.addEventListener('click', e => guardaImagenRecibo(recibo, pago, e.currentTarget));
   $('content').querySelector('[data-recibo-whats]')?.addEventListener('click', () => {
-    const texto = textoParaMi({ recibo, pago, liga: ligaDelRecibo(folio), club: clubNombre || 'Tannery City' });
+    const texto = textoParaMi({ recibo, pago, liga: recibo.id ? ligaDeRastreo(recibo.id) : ligaDelRecibo(folio), club: clubNombre || 'Tannery City' });
     window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
   });
   document.title = `${nuevo ? 'Pedido recibido' : `Pedido ${folio}`} · ${nombreTienda()}`;

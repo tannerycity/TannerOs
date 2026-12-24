@@ -446,7 +446,10 @@ function ensureProductionCss(){if(document.getElementById('tosProductionCss'))re
 // Roles con barra lateral simplificada: sin encabezados de sección y sin ítems que no usan a diario.
 // Taquilla ve solo Inicio (implícito), Taquilla, Pedidos, Calendario y Programas — nada de Finanzas,
 // aunque técnicamente tenga lectura de cobranza (la necesita solo para el buscador de Tanners en Cobrar).
-const SIMPLE_SIDEBAR_ROLES={Taquilla:{exclude:['finanzas']}};
+// El profesor de academia pasa lista en su pantalla: "Asistencia" (la de las
+// categorías, que no le tocan) sólo lo confundía con otra igual.
+const SIMPLE_SIDEBAR_ROLES={Taquilla:{exclude:['finanzas']},Academia:{exclude:['asistencia']}};
+const etiquetaNav=(navigation,item)=>item.code==='academias'&&!moduleAccess(navigation,'academias',true)?'Pasar lista':item.label;
 // El profesor de academia entra a SU academia, no al panel administrativo:
 // mismo permiso de módulo, distinta puerta. Se decide por poder escribir, que es
 // lo que distingue a quien administra academias de quien solo da clase en una.
@@ -476,7 +479,7 @@ const LLAVE_MAS='tos:nav-mas';
 function renderNavigation(nav,navigation,active,role){
   if(!nav)return;nav.innerHTML='';
   const sec=seccionDe(navigation,active);
-  const liga=(item,sub=false)=>{const a=document.createElement('a');a.href=destinoAcademias(navigation,item);a.className=`tos-nav-item${sub?' tos-nav-sub':''} ${itemActive(item,active)||(!sub&&sec?.code===item.code)?'active':''}`;a.dataset.module=item.code;a.innerHTML=`<span class="tos-nav-icon">${shellIcon(item.icon)}</span><span>${escBell(item.label)}</span>`;a.addEventListener('click',()=>document.body.classList.remove('tos-nav-open'));return a;};
+  const liga=(item,sub=false)=>{const a=document.createElement('a');a.href=destinoAcademias(navigation,item);a.className=`tos-nav-item${sub?' tos-nav-sub':''} ${itemActive(item,active)||(!sub&&sec?.code===item.code)?'active':''}`;a.dataset.module=item.code;a.innerHTML=`<span class="tos-nav-icon">${shellIcon(item.icon)}</span><span>${escBell(etiquetaNav(navigation,item))}</span>`;a.addEventListener('click',()=>document.body.classList.remove('tos-nav-open'));return a;};
   // Cada sección con sus pantallas debajo, sólo la sección donde estás.
   const pinta=(section,item)=>{section.appendChild(liga(item));if(sec?.code===item.code)hijosDe(navigation,item).forEach(h=>section.appendChild(liga(h,true)));};
   const simple=SIMPLE_SIDEBAR_ROLES[role];
@@ -527,10 +530,10 @@ function pintaPestanasSeccion(navigation,active){
   // Jugadas · Más). Dos menús confunden y la barra salía cortada. En la pantalla
   // de Formación no se pinta; sus hermanas (Centro Tanner, Academias,
   // Programas) salen en su "Más". En las hermanas sí sale, para volver.
-  if(active==='formacion'){window.tosSeccionLigas=miembros.filter(it=>!itemActive(it,active)).map(it=>({label:it.label,href:destinoAcademias(navigation,it),code:it.code}));window.dispatchEvent(new Event('tos:seccion'));return;}
+  if(active==='formacion'){window.tosSeccionLigas=miembros.filter(it=>!itemActive(it,active)).map(it=>({label:etiquetaNav(navigation,it),href:destinoAcademias(navigation,it),code:it.code}));window.dispatchEvent(new Event('tos:seccion'));return;}
   const destino=document.querySelector('.tos-main>.tos-content')||document.querySelector('main.tos-content')||document.querySelector('main .app-wrap');if(!destino)return;
   const nav=document.createElement('nav');nav.id='tosSeccion';nav.className='tos-seccion';nav.setAttribute('aria-label',miembros[0].label);
-  nav.innerHTML=miembros.map(it=>`<a href="${destinoAcademias(navigation,it)}"${itemActive(it,active)?' aria-current="page"':''}>${it.code==='inicio'||it.code==='marketing'?'Resumen':escBell(it.label)}</a>`).join('');
+  nav.innerHTML=miembros.map(it=>`<a href="${destinoAcademias(navigation,it)}"${itemActive(it,active)?' aria-current="page"':''}>${it.code==='inicio'||it.code==='marketing'?'Resumen':escBell(etiquetaNav(navigation,it))}</a>`).join('');
   destino.prepend(nav);
   // h141: en celular las pestañas se cortaban ("Familias en el por…") sin
   // pista de que había más. Desvanecido del lado que sigue y la activa a la vista.
@@ -782,7 +785,7 @@ const ACCIONES_RAPIDAS={
   // Evaluar (11/11/2026): cada tres meses; abre Jugadores en los que faltan.
   evaluar:{label:'Evaluar Tanners',sub:'Los que te faltan en la evaluación de la temporada',href:'/jugadores/?ver=evaluacion',icon:'star',modulos:['jugadores']},
   convocatoria:{label:'Partido',sub:'Convocados, goles y quién jugó',href:'/partidos/',icon:'list',modulos:['convocatoria','callups']},
-  miAcademia:{label:'Tomar asistencia',sub:'Mi academia',href:'/mi-academia/',icon:'check',siempre:true},
+  miAcademia:{label:'Pasar lista',sub:'Tu grupo de hoy',href:'/mi-academia/?lista=hoy',icon:'check',siempre:true},
   scouting:{label:'Scouting',sub:'Visorías y prospectos',href:'/scouting/',icon:'search',modulos:['scouting']},
   mensaje:{label:'Mensaje',sub:'Escribir al equipo',href:'/mensajes/',icon:'chat',siempre:true},
   // La idea se anota desde cualquier pantalla (24/12/2026): un campo y listo.
@@ -808,7 +811,9 @@ const RUTAS_SIN_BOTON=['/taquilla','/captura','/v2/captura','/v2/taquilla','/adm
   // La cuenta del Tanner ya trae todo a la vista y el botón tapaba "Renovar" (22/12/2026).
   '/tanner','/v2/tanner',
   // Ideas trae su propio botón +, que abre directo el campo (24/12/2026).
-  '/ideas','/v2/ideas'];
+  '/ideas','/v2/ideas',
+  // Pasar lista: el botón tapaba "Guardar lista" (24/12/2026).
+  '/mi-academia','/v2/mi-academia'];
 export function accionesRapidas(ctx,navigation){
   const rol=ctx?.is_owner?'Presidencia':ctx?.role;
   // El registro es página pública: su liga lleva el club de quien la abre.

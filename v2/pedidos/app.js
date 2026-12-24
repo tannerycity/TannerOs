@@ -279,7 +279,7 @@ const COMO={grupo:'en el grupo',persona:'en persona',familia:'por la familia'};
    liga, como antes. */
 const ligasConf={};
 function pideLigaConf(id){if(!canWrite||!id||id in ligasConf)return;ligasConf[id]=null;rpc('v2_order_confirm_link',{organization_id:ctx.organization_id,order_id:id}).then(r=>{if(r?.token)ligasConf[id]=`${location.origin}/tienda/#/confirma/${r.token}`;}).catch(()=>{});}
-const conLigaConf=(texto,id)=>ligasConf[id]?`${texto}\n\nConfírmalo aquí con un toque (o dinos qué cambiar):\n${ligasConf[id]}`:texto;
+const conLigaConf=(texto,id)=>`${ligasConf[id]?`${texto}\n\nConfírmalo aquí con un toque (o dinos qué cambiar):\n${ligasConf[id]}`:texto}\n\nSigue tu pedido aquí: ${ligaRastreo(id)}`;
 const hayConfirmacion=()=>Object.values(etapas).some(e=>e&&typeof e==='object'&&'confirmado' in e);
 const confDe=o=>etapas[o.id]?.confirmado||null;
 const diaConf=v=>{const t=v?new Date(v):null;return t&&Number.isFinite(t.getTime())?new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short'}).format(t):'';};
@@ -784,8 +784,11 @@ async function accionDeLiga(o,ev){
 /* En "Entregar", cada pedido trae sus dos botones a la vista: avisar por
    WhatsApp y Entregado. Sin abrir el pedido (29/10/2026). */
 function ligaAviso(d){const quien=tablero[d.id]?.playerName||'tu pedido';
-  const texto=`Hola, ya llegó el pedido ${d.folio} de ${quien} a la tienda de ${clubCfg?.name||ctx.organization_name||'el club'}. Puedes pasar por él cuando gustes. Recuerda que tienes 30 días para recogerlo; después el club ya no se hace responsable de la prenda.`;
+  const texto=`Hola, ya llegó el pedido ${d.folio} de ${quien} a la tienda de ${clubCfg?.name||ctx.organization_name||'el club'}. Puedes pasar por él cuando gustes. Recuerda que tienes 30 días para recogerlo; después el club ya no se hace responsable de la prenda.\n\nSigue tu pedido con Tano: ${ligaRastreo(d.id)}`;
   return `${waLink(d.customer_phone)}?text=${encodeURIComponent(texto)}`;}
+/* La liga de rastreo del pedido (h144): la familia o el aficionado ve en qué
+   paso va, con Tano, desde cualquier celular y sin cuenta. */
+const ligaRastreo=id=>`${location.origin}/tienda/#/rastreo/${encodeURIComponent(id)}`;
 function accionesDeFila(o){
   if(vigente(o)&&o.status==='delivered')return '<div class="t-fila-acc"><button type="button" class="t-fila-btn" data-recibo>Recibo de entrega</button></div>';
   if(!vigente(o)||etapaDe(o)!=='para_entregar')return '';

@@ -2,18 +2,22 @@ import {bootstrapProtectedShell,rpc,$,setShellHealth} from '/v2/shell.js';
 import { ligaPublica } from '/v2/club-publico.js';
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { fotoAttrs } from '/v2/foto-grande.js';
+import { estadoDeHoy, bloqueDe, mismoDia } from '/v2/mi-academia/horario.js';
 import {createClient} from '/v2/supabase-client.js';
 
 // La pantalla del profesor de academia. Deliberadamente no hay nada de dinero:
 // ni cuotas, ni adeudos, ni cobros. La RPC que la alimenta tampoco los devuelve,
 // así que no hay forma de que se cuelen por un descuido de la vista.
 const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true}});
-const boot=await bootstrapProtectedShell({active:'academias',title:'Mi academia'});
+const boot=await bootstrapProtectedShell({active:'academias',title:'Mi grupo'});
 if(!boot)throw new Error('No access');
 const {ctx}=boot;
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const state={data:null,vista:'inicio',academyId:null,jugador:null,sesion:null,marcas:{}};
+const state={data:null,vista:'inicio',academyId:null,jugador:null,lista:null,marcas:{},aviso:''};
+const esPorteros=()=>state.data?.academy?.type==='goalkeeper';
+// "Porteros" y no "academia" (24/12/2026): así le dicen todos en el club.
+const grupo=()=>esPorteros()?'Porteros':state.data?.academy?.name||'Mi grupo';
 
 const fFecha=new Intl.DateTimeFormat('es-MX',{weekday:'long',day:'numeric',month:'long'});
 const fHora=new Intl.DateTimeFormat('es-MX',{hour:'numeric',minute:'2-digit'});
@@ -64,7 +68,7 @@ function opcionesSelect(items,value=''){return items.map(x=>`<option${x===value?
 async function firmarFotos(lista){
   try{
     const porBucket={};
-    (lista||[]).forEach(p=>{if(p.photoThumbPath){const b=p.photoBucket||'tanneros-private';(porBucket[b]=porBucket[b]||[]).push(p.photoThumbPath);}});
+    (lista||[]).forEach(p=>{if(!p.photoThumbPath&&/-?thumb/.test(p.photoPath||''))p.photoThumbPath=p.photoPath;if(p.photoThumbPath){const b=p.photoBucket||'tanneros-private';(porBucket[b]=porBucket[b]||[]).push(p.photoThumbPath);}});
     for(const b of Object.keys(porBucket)){
       const mapa=await getSignedPhotoUrls(supabase,b,porBucket[b]);
       (lista||[]).forEach(p=>{if(p.photoThumbPath&&(p.photoBucket||'tanneros-private')===b&&mapa[p.photoThumbPath])p._foto=mapa[p.photoThumbPath];});
@@ -89,22 +93,35 @@ async function cargar(academyId=null){
 }
 
 // === Inicio ===
+const check='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const tache='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+const dibujo={
+  gente:'<path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>',
+  dias:'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  estrella:'<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/>'};
+const icono=n=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${dibujo[n]}</svg>`;
+
 function vistaInicio(){
-  const d=state.data,a=d.academy,prox=d.nextSession;
+  const d=state.data,a=d.academy,n=d.players.length,h=estadoDeHoy({horario:d.schedule,sesiones:d.sessions});
   const nombre=(ctx.display_name||'').split(' ')[0]||'profe';
-  const jugadores=d.players.length;
   const cambia=d.academies.length>1
     ? `<div class="ca-switch">${d.academies.map(x=>`<button type="button" class="ca-switch-b${x.id===a.id?' on':''}" data-academia="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div>`
     : '';
-  const proxCard=prox
-    ? `<div class="ca-next"><div><span class="ca-next-when">${esc(cuando(prox.startsAt))}</span>
-        <strong>${esc(hora(prox.startsAt))}${prox.endsAt?` – ${esc(hora(prox.endsAt))}`:''}</strong>
-        ${prox.location?`<small>${esc(prox.location)}</small>`:''}</div>
-        <button class="ca-cta" type="button" data-lista="${esc(prox.id)}">${prox.taken?'Revisar lista':'Tomar asistencia'}</button></div>`
-    : `<div class="ca-next ca-next-vacio"><div><span class="ca-next-when">Sin entrenamiento programado</span>
-        <small>Agenda uno para poder tomar lista.</small></div>
-        <button class="ca-cta" type="button" data-nuevo="1">Agendar entrenamiento</button></div>`;
-
+  const ini=h.sesion?new Date(h.sesion.startsAt):bloqueDe(d.schedule,new Date()).inicio;
+  const caras=`<div class="ca-caras" aria-hidden="true">${d.players.slice(0,6).map(p=>`<span>${p._foto?`<img src="${esc(p._foto)}" alt="">`:esc(iniciales(p.name))}</span>`).join('')}${n>6?`<span class="ca-caras-mas">+${n-6}</span>`:''}</div>`;
+  const total=n;
+  const hero=h.hecha
+    ? `<section class="ca-hoy ca-hoy-lista"><span class="ca-hoy-sello">${check}</span><span class="ca-hoy-ceja">Lista de hoy guardada</span>
+        <strong>Vinieron ${h.sesion.present} de ${total}</strong>
+        ${h.sigue?`<p>Siguiente: ${esc(cuando(h.sigue).toLowerCase())}, ${esc(hora(h.sigue))}</p>`:''}
+        <button class="ca-cta ca-cta-full ca-cta-suave" type="button" data-hoy="1">Corregir la lista</button></section>`
+    : h.toca
+    ? `<section class="ca-hoy"><span class="ca-hoy-ceja">Hoy entrenan</span><strong>${esc(hora(ini))}</strong>
+        <p>${n} ${esPorteros()?(n===1?'portero':'porteros'):(n===1?'jugador':'jugadores')}${(h.sesion?.location||a.location)?` · ${esc(h.sesion?.location||a.location)}`:''}</p>${caras}
+        <button class="ca-cta ca-cta-full" type="button" data-hoy="1"${n?'':' disabled'}>Pasar lista</button></section>`
+    : `<section class="ca-hoy ca-hoy-descanso"><span class="ca-hoy-ceja">${h.sigue?'Siguiente entrenamiento':'Hoy no hay entrenamiento'}</span>
+        <strong>${h.sigue?esc(cuando(h.sigue)):'Sin horario'}</strong>${h.sigue?`<p>${esc(hora(h.sigue))}${a.location?` · ${esc(a.location)}`:''}</p>`:''}${caras}
+        <button class="ca-cta ca-cta-full ca-cta-suave" type="button" data-hoy="1"${n?'':' disabled'}>Hoy sí entrenamos: pasar lista</button></section>`;
   const cumples=d.birthdays.length
     ? `<section class="ca-card"><h2>Cumpleaños</h2>${d.birthdays.map(b=>
         `<div class="ca-line"><span>${esc(b.name)}</span><b>${esc(corta(b.day))} · ${esc(String(b.turns))} años</b></div>`).join('')}</section>`
@@ -113,20 +130,17 @@ function vistaInicio(){
     ? `<section class="ca-card"><h2>Anuncios</h2>${d.announcements.slice(0,4).map(an=>
         `<div class="ca-anuncio"><strong>${esc(an.title)}</strong>${an.body?`<span>${esc(an.body)}</span>`:''}</div>`).join('')}</section>`
     : '';
-
-  return `<header class="ca-hero">
-      <span class="ca-eyebrow">${esc(a.name)}</span>
-      <h1>${esc(saludo())}, ${esc(nombre)}.</h1>
-      <p>${jugadores} jugador${jugadores===1?'':'es'} en tu academia.</p>
-      ${cambia}
-    </header>
-    ${proxCard}
-    <nav class="ca-acciones">
-      <button type="button" data-ir="jugadores"><b>Mis jugadores</b><small>${jugadores}</small></button>
-      <button type="button" data-ir="calendario"><b>Calendario</b><small>${d.sessions.length} sesiones</small></button>
-      <button type="button" data-ir="evaluaciones"><b>Evaluaciones</b><small>${d.pendingEvaluations} por hacer</small></button>
-      <button type="button" data-compartir="1"><b>Compartir inscripción</b><small>Copiar link</small></button>
+  const fila=(ir,ico,tit,sub)=>`<button type="button" data-ir="${ir}"><i>${icono(ico)}</i><span><b>${tit}</b><small>${sub}</small></span><em aria-hidden="true">›</em></button>`;
+  const falta=d.players.filter(pendiente).length;
+  return `<header class="ca-hero"><h1>${esc(saludo())}, ${esc(nombre)}</h1>${cambia}</header>
+    ${state.aviso?`<p class="ca-aviso" role="status">${esc(state.aviso)}</p>`:''}
+    ${hero}
+    <nav class="ca-menu" aria-label="${esc(grupo())}">
+      ${fila('jugadores','gente',esPorteros()?'Mis porteros':'Mis jugadores',`${n} en el grupo`)}
+      ${fila('calendario','dias','Listas anteriores','Revisa, corrige o pasa la de otro día')}
+      ${fila('evaluaciones','estrella','Evaluaciones',falta?`Te faltan ${falta}`:'Al día')}
     </nav>
+    ${esPorteros()?'':'<button type="button" class="ca-link" data-compartir="1">Compartir link de inscripción</button>'}
     ${cumples}${anuncios}`;
 }
 
@@ -140,7 +154,7 @@ function tarjetaJugador(p){
 }
 function vistaJugadores(){
   const d=state.data;
-  return `${cabecera('Mis jugadores',`${d.players.length} en ${d.academy.name}`)}
+  return `${cabecera(esPorteros()?'Mis porteros':'Mis jugadores',`${d.players.length} en el grupo`)}
     <div class="ca-lista">${d.players.map(tarjetaJugador).join('')||'<div class="tos-empty">Todavía no hay jugadores inscritos.</div>'}</div>`;
 }
 function vistaEvaluaciones(){
@@ -175,7 +189,7 @@ function vistaJugador(){
   const e=edad(p.birthDate);
   const pie={right:'Derecha',left:'Izquierda',both:'Ambas'}[p.dominantFoot]||'Por definir';
   const dato=(k,v)=>`<article><span>${esc(k)}</span><strong>${esc(v??'—')}</strong></article>`;
-  return `${cabecera(p.name,state.data.academy.name)}
+  return `${cabecera(p.name,grupo())}
     <div class="ca-perfil">${avatar(p,'ca-avatar ca-avatar-xl')}
       <div class="ca-perfil-datos">
         ${dato('Categoría',p.category)}${dato('Edad',e!=null?`${e} años`:null)}
@@ -190,34 +204,49 @@ function vistaJugador(){
     </section>`;
 }
 
-// === Asistencia ===
+// === Pasar lista ===
+// Todos llegan en "Vino": un toque cambia a "Faltó" y otro lo regresa. Tarde y
+// Justificado, que casi no se usan, viven en los tres puntos.
+const MARCA={present:'Vino',late:'Tarde',excused:'Justificado',absent:'Faltó'};
+function filaLista(p){
+  const v=state.marcas[p.id]||'',abierta=state.lista.abierta===p.id;
+  return `<li class="ls-fila" data-estado="${v||'sin'}"><div class="ls-linea">
+      <button type="button" class="ls-toque" data-toca="${esc(p.id)}" aria-label="${esc(p.name)}: ${v?MARCA[v]:'sin marcar'}. Toca para cambiar">
+        <span class="ls-cara">${p._foto?`<img src="${esc(p._foto)}" alt="" decoding="async">`:esc(iniciales(p.name))}</span>
+        <span class="ls-nombre"><strong>${esc(p.name)}</strong>${p.category?`<small>${esc(p.category)}</small>`:''}</span>
+        <span class="ls-estado">${v==='absent'?tache:v?check:''}<b>${v?MARCA[v]:'Sin marcar'}</b></span></button>
+      <button type="button" class="ls-mas" data-mas="${esc(p.id)}" aria-expanded="${abierta}" aria-label="Más opciones de ${esc(p.name)}">⋯</button></div>
+    ${abierta?`<div class="ls-otras">${['late','excused'].map(k=>`<button type="button" data-pon="${esc(p.id)}" data-valor="${k}"${v===k?' aria-pressed="true"':''}>${k==='late'?'Llegó tarde':'Falta justificada'}</button>`).join('')}</div>`:''}</li>`;
+}
+function resumenLista(){
+  const v=(state.roster||[]).map(p=>state.marcas[p.id]),c=k=>v.filter(x=>x===k).length;
+  const vino=c('present')+c('late'),no=c('absent')+c('excused'),sin=v.filter(x=>!x).length;
+  return `<b>${vino}</b> ${vino===1?'vino':'vinieron'} · <b>${no}</b> ${no===1?'faltó':'faltaron'}${sin?` · <b>${sin}</b> sin marcar`:''}`;
+}
 function vistaAsistencia(){
-  const d=state.data,s=d.sessions.find(x=>x.id===state.sesion);
-  const roster=state.roster||[];
-  const opciones=[['present','Vino'],['late','Tarde'],['excused','Justificado'],['absent','Faltó']];
-  return `${cabecera('Tomar asistencia',s?`${cuando(s.startsAt)} · ${hora(s.startsAt)}`:'')}
-    <div class="ca-lista ca-lista-asis">${roster.map(p=>`
-      <div class="ca-asis"><div class="ca-asis-top">${avatar(p,'ca-avatar ca-avatar-sm')}<strong>${esc(p.name)}</strong></div>
-        <div class="ca-marcas">${opciones.map(([v,l])=>
-          `<button type="button" class="ca-marca${state.marcas[p.id]===v?' on':''}" data-marca="${esc(p.id)}" data-valor="${v}">${l}</button>`).join('')}</div>
-      </div>`).join('')||'<div class="tos-empty">No hay jugadores inscritos para este entrenamiento.</div>'}</div>
-    <div id="asisMsg" class="inline-message hidden"></div>
-    ${roster.length?`<button class="ca-cta ca-cta-full ca-guardar" type="button" id="guardarAsis">Guardar asistencia</button>`:''}`;
+  const l=state.lista,r=state.roster||[];
+  return `${cabecera(mismoDia(l.inicio,new Date())?'Lista de hoy':cuando(l.inicio),`${grupo()} · ${hora(l.inicio)}`)}
+    ${r.length?`<p class="ls-guia">Toca sólo a quien <b>faltó</b>.</p><ul class="ls-lista">${r.map(filaLista).join('')}</ul>
+      <div class="ls-pie"><p id="lsResumen" role="status">${resumenLista()}</p><div id="asisMsg" class="inline-message hidden" role="alert"></div>
+      <button class="ca-cta ca-cta-full" type="button" id="guardarAsis">Guardar lista</button></div>`
+      :'<div class="tos-empty">Todavía no hay nadie en este grupo.</div>'}`;
 }
 
-// === Calendario ===
+// === Listas anteriores ===
 function vistaCalendario(){
-  const d=state.data,hoy=new Date();
-  const prox=d.sessions.filter(s=>new Date(s.startsAt)>=hoy).sort((a,b)=>new Date(a.startsAt)-new Date(b.startsAt));
-  const pasadas=d.sessions.filter(s=>new Date(s.startsAt)<hoy);
-  const fila=s=>`<div class="ca-ses"><div><strong>${esc(cuando(s.startsAt))}</strong>
-      <span>${esc(hora(s.startsAt))}${s.endsAt?` – ${esc(hora(s.endsAt))}`:''}${s.location?` · ${esc(s.location)}`:''}</span></div>
-      <button type="button" class="ca-mini" data-lista="${esc(s.id)}">${s.taken?`${s.present} presentes`:'Tomar lista'}</button></div>`;
-  return `${cabecera('Calendario',d.academy.name)}
-    <button class="ca-cta ca-cta-full" type="button" data-nuevo="1">Agendar entrenamiento</button>
-    <h2 class="ca-sub">Próximos</h2>
-    <div class="ca-lista">${prox.map(fila).join('')||'<div class="tos-empty">No hay entrenamientos agendados.</div>'}</div>
-    ${pasadas.length?`<h2 class="ca-sub">Anteriores</h2><div class="ca-lista">${pasadas.map(fila).join('')}</div>`:''}`;
+  const d=state.data,hoy=new Date(),p=x=>String(x).padStart(2,'0');
+  const iso=f=>`${f.getFullYear()}-${p(f.getMonth()+1)}-${p(f.getDate())}`;
+  const vivas=d.sessions.filter(s=>s.status!=='cancelled');
+  const prox=vivas.filter(s=>new Date(s.startsAt)>hoy&&!mismoDia(s.startsAt,hoy)).sort((a,b)=>new Date(a.startsAt)-new Date(b.startsAt));
+  const pasadas=vivas.filter(s=>!prox.includes(s));
+  const fila=(s,abre)=>`<div class="ca-ses"><div><strong>${esc(cuando(s.startsAt))}</strong>
+      <span>${esc(hora(s.startsAt))}${s.taken?` · ${s.present===1?'vino 1':`vinieron ${s.present}`}`:''}</span></div>
+      ${abre?`<button type="button" class="ca-mini" data-lista="${esc(s.id)}">${s.taken?'Corregir':'Pasar lista'}</button>`:''}</div>`;
+  return `${cabecera('Listas anteriores',grupo())}
+    <form class="ca-card ca-otrodia" id="otroDia"><label>¿Te faltó pasar lista un día?<input type="date" id="otroDiaFecha" max="${iso(hoy)}" value="${iso(hoy)}" required></label>
+      <button class="ca-mini" type="submit">Abrir lista</button></form>
+    ${prox.length?`<h2 class="ca-sub">Próximos</h2><div class="ca-lista">${prox.map(s=>fila(s,false)).join('')}</div>`:''}
+    <h2 class="ca-sub">Anteriores</h2><div class="ca-lista">${pasadas.map(s=>fila(s,true)).join('')||'<div class="tos-empty">Aquí van a quedar tus listas.</div>'}</div>`;
 }
 
 function cabecera(titulo,sub=''){
@@ -228,7 +257,7 @@ function cabecera(titulo,sub=''){
 function render(){
   const d=state.data;
   if(!d||!d.academy){
-    $('coachBody').innerHTML='<div class="tos-empty">No tienes ninguna academia asignada. Pídele a Presidencia que te asigne una.</div>';
+    $('coachBody').innerHTML='<div class="tos-empty">Todavía no tienes un grupo asignado. Pídele a Presidencia que te asigne uno.</div>';
     return;
   }
   const vistas={inicio:vistaInicio,jugadores:vistaJugadores,jugador:vistaJugador,
@@ -242,59 +271,73 @@ function render(){
 
 function enganchar(){
   const b=$('coachBody');
-  b.querySelectorAll('[data-ir]').forEach(x=>x.addEventListener('click',()=>{state.vista=x.dataset.ir;render();window.scrollTo({top:0});}));
+  b.querySelectorAll('[data-ir]').forEach(x=>x.addEventListener('click',()=>{state.vista=x.dataset.ir;state.aviso='';render();window.scrollTo({top:0});}));
   b.querySelectorAll('[data-academia]').forEach(x=>x.addEventListener('click',()=>cargar(x.dataset.academia)));
   b.querySelectorAll('[data-jugador]').forEach(x=>x.addEventListener('click',()=>{state.jugador=x.dataset.jugador;state.vista='jugador';render();window.scrollTo({top:0});}));
   b.querySelectorAll('[data-evaluar]').forEach(x=>x.addEventListener('click',()=>{state.jugador=x.dataset.evaluar;state.vista='jugador';render();window.scrollTo({top:0});}));
   b.querySelectorAll('[data-lista]').forEach(x=>x.addEventListener('click',()=>abrirLista(x.dataset.lista)));
-  b.querySelectorAll('[data-nuevo]').forEach(x=>x.addEventListener('click',agendar));
+  b.querySelectorAll('[data-hoy]').forEach(x=>x.addEventListener('click',()=>abrirDia(new Date(),x)));
+  $('otroDia')?.addEventListener('submit',e=>{e.preventDefault();const v=$('otroDiaFecha').value;if(v)abrirDia(new Date(`${v}T12:00:00`),e.submitter);});
   b.querySelectorAll('[data-compartir]').forEach(x=>x.addEventListener('click',compartir));
-  b.querySelectorAll('[data-marca]').forEach(x=>x.addEventListener('click',()=>{
-    const id=x.dataset.marca;
-    state.marcas[id]=x.dataset.valor;
-    b.querySelectorAll(`[data-marca="${CSS.escape(id)}"]`).forEach(o=>o.classList.toggle('on',o===x));
-    $('asisMsg')?.classList.add('hidden');
-  }));
+  b.querySelectorAll('[data-toca]').forEach(x=>x.addEventListener('click',()=>{const id=x.dataset.toca,v=state.marcas[id];
+    ponMarca(id,v==='present'||v==='late'?'absent':'present');}));
+  b.querySelectorAll('[data-mas]').forEach(x=>x.addEventListener('click',()=>{const id=x.dataset.mas,l=state.lista;l.abierta=l.abierta===id?null:id;repinta(id,'data-mas');}));
+  b.querySelectorAll('[data-pon]').forEach(x=>x.addEventListener('click',()=>ponMarca(x.dataset.pon,x.dataset.valor)));
   $('guardarAsis')?.addEventListener('click',guardarAsistencia);
   const evalForm=$('evalForm');evalForm?.addEventListener('submit',guardarEvaluacion);evalForm?.addEventListener('input',()=>guardarBorradorLocal(state.data.players.find(p=>p.id===state.jugador),evalForm));$('saveDraft')?.addEventListener('click',()=>guardarBorradorLocal(state.data.players.find(p=>p.id===state.jugador),evalForm));$('evPower')?.addEventListener('change',e=>$('powerOtherWrap')?.classList.toggle('hidden',e.target.value!=='Otro'));$('evStrength')?.addEventListener('change',e=>$('evStrengthOther')?.classList.toggle('hidden',e.target.value!=='Otro'));$('evPriority')?.addEventListener('change',e=>$('evPriorityOther')?.classList.toggle('hidden',e.target.value!=='Otro'));
 }
 
+// Se repinta sin mover la pantalla ni perder el foco.
+function repinta(id,attr='data-toca'){const y=window.scrollY;render();window.scrollTo({top:y});$('coachBody').querySelector(`[${attr}="${CSS.escape(id)}"]`)?.focus({preventScroll:true});}
+function ponMarca(id,v){state.marcas[id]=v;state.lista.abierta=null;repinta(id);}
+
+// Abre la lista de un día. Si ese día no tiene entrenamiento NO se crea aquí:
+// se crea al guardar, para no dejar entrenamientos vacíos si se arrepiente.
+async function abrirDia(dia,boton){
+  if(boton)boton.disabled=true;
+  const s=sesionDe(dia);
+  if(s){await abrirLista(s.id);if(boton)boton.disabled=false;return;}
+  state.lista={id:null,...bloqueDe(state.data.schedule,dia),abierta:null};
+  state.roster=state.data.players;state.marcas=Object.fromEntries(state.roster.map(p=>[p.id,'present']));
+  state.vista='asistencia';state.aviso='';render();window.scrollTo({top:0});
+}
+function sesionDe(dia){const x=(state.data.sessions||[]).filter(s=>s.status!=='cancelled'&&mismoDia(s.startsAt,dia));return x.find(s=>!s.taken)||x[0]||null;}
+
 async function abrirLista(sessionId){
-  state.sesion=sessionId;state.marcas={};
+  const s=state.data.sessions.find(x=>x.id===sessionId);
   try{
-    // La miniatura llega aparte (v2_attendance_roster_thumbs): la lista no la
-    // trae. Si esa llamada falla, la lista sale igual, con iniciales.
-    const [filasRaw,minis]=await Promise.all([
-      rpc('v2_attendance_roster',{organization_id:ctx.organization_id,session_id:sessionId}),
-      rpc('v2_attendance_roster_thumbs',{organization_id:ctx.organization_id,session_id:sessionId}).catch(()=>[])
-    ]);
-    const filas=filasRaw||[];
-    const miniDe=new Map((Array.isArray(minis)?minis:[]).map(m=>[m.playerId,m]));
-    state.roster=filas.map(r=>{const m=miniDe.get(r.player_id);return {id:r.player_id,name:r.player_name,photoThumbPath:r.photo_thumb_path||m?.thumb||null,photoBucket:m?.bucket||r.photo_bucket};});
-    filas.forEach(r=>{if(r.status)state.marcas[r.player_id]=r.status;});
-    await firmarFotos(state.roster);
-  }catch(e){await tosAlert({kicker:'ASISTENCIA',title:'No se pudo abrir la lista',message:String(e?.message||e)});return;}
-  state.vista='asistencia';render();window.scrollTo({top:0});
+    const filas=await rpc('v2_attendance_roster',{organization_id:ctx.organization_id,session_id:sessionId})||[];
+    // La foto y la categoría ya vinieron con el grupo; la lista sólo trae nombres.
+    const de=new Map(state.data.players.map(p=>[p.id,p]));
+    state.roster=filas.map(r=>({...(de.get(r.player_id)||{}),id:r.player_id,name:r.player_name}));
+    state.marcas={};
+    // Ya guardada: se respeta tal cual. Sin guardar: todos en "Vino".
+    filas.forEach(r=>{const v=r.status||(s?.taken?null:'present');if(v)state.marcas[r.player_id]=v;});
+  }catch(e){await tosAlert({kicker:'ASISTENCIA',title:'No se pudo abrir la lista',message:'Revisa tu señal e inténtalo otra vez.'});return;}
+  state.lista={id:sessionId,inicio:new Date(s.startsAt),fin:s.endsAt?new Date(s.endsAt):null,abierta:null};
+  state.vista='asistencia';state.aviso='';render();window.scrollTo({top:0});
 }
 
 async function guardarAsistencia(){
-  const btn=$('guardarAsis'),caja=$('asisMsg');
-  const registros=(state.roster||[]).filter(p=>state.marcas[p.id])
-    .map(p=>({player_id:p.id,status:state.marcas[p.id]}));
-  if(!registros.length){
-    caja.textContent='Marca al menos a un jugador antes de guardar.';
-    caja.dataset.type='error';caja.classList.remove('hidden');return;
-  }
-  btn.disabled=true;caja.classList.add('hidden');
+  const btn=$('guardarAsis'),caja=$('asisMsg'),l=state.lista;
+  const registros=(state.roster||[]).filter(p=>state.marcas[p.id]).map(p=>({player_id:p.id,status:state.marcas[p.id]}));
+  btn.disabled=true;btn.textContent='Guardando…';caja.classList.add('hidden');
   try{
-    await rpc('v2_save_attendance',{organization_id:ctx.organization_id,session_id:state.sesion,records:registros});
-    await cargar(state.academyId);
-    state.vista='inicio';render();
-    await tosAlert({kicker:'ASISTENCIA',title:'Lista guardada',message:`${registros.length} jugador${registros.length===1?'':'es'} registrado${registros.length===1?'':'s'}.`});
+    if(!l.id){
+      // ¿El otro profe ya la abrió, o el intento anterior sí llegó? Se usa ésa.
+      state.data.sessions=(await rpc('v2_coach_home',{organization_id:ctx.organization_id,academy_id:state.academyId}))?.sessions||[];
+      const ya=sesionDe(l.inicio);
+      if(ya?.taken){caja.textContent='Alguien más ya guardó la lista de este día. Ábrela desde Listas anteriores para corregirla.';caja.dataset.type='error';caja.classList.remove('hidden');btn.disabled=false;btn.textContent='Guardar lista';return;}
+      l.id=ya?.id||await rpc('v2_create_academy_session',{organization_id:ctx.organization_id,academy_id:state.academyId,
+        starts_at:l.inicio.toISOString(),ends_at:l.fin.toISOString(),title:null,location:state.data.academy.location||null,session_type:'training'});
+    }
+    await rpc('v2_save_attendance',{organization_id:ctx.organization_id,session_id:l.id,records:registros});
   }catch(e){
-    caja.textContent=String(e?.message||e);caja.dataset.type='error';caja.classList.remove('hidden');
-    btn.disabled=false;
+    caja.textContent=/not in session roster/i.test(e?.message||'')?'El grupo cambió mientras pasabas lista. Regresa y ábrela otra vez.':'No se guardó. Revisa tu señal y toca Guardar otra vez; tus marcas siguen aquí.';
+    caja.dataset.type='error';caja.classList.remove('hidden');btn.disabled=false;btn.textContent='Guardar lista';return;
   }
+  state.vista='inicio';state.aviso=mismoDia(l.inicio,new Date())?'':`Guardada la lista: ${cuando(l.inicio).toLowerCase()}.`;
+  await cargar(state.academyId);window.scrollTo({top:0});
 }
 
 async function guardarEvaluacion(e){
@@ -310,35 +353,6 @@ async function guardarEvaluacion(e){
   catch(err){caja.textContent=String(err?.message||err);caja.dataset.type='error';caja.classList.remove('hidden');btn.disabled=false;}
 }
 
-async function agendar(){
-  const cuando=await tosPrompt({kicker:'CALENDARIO',title:'¿Cuándo es el entrenamiento?',
-    message:state.data.academy.name,hint:'Escribe la fecha y la hora, por ejemplo 2026-09-12 17:00',
-    value:sugerencia(),placeholder:'2026-09-12 17:00',required:true,
-    requiredText:'Escribe la fecha y la hora.',maxlength:20,confirmText:'Continuar'});
-  if(cuando===null)return;
-  const inicio=new Date(cuando.replace(' ','T'));
-  if(Number.isNaN(inicio.getTime())){
-    await tosAlert({kicker:'CALENDARIO',title:'No entendí la fecha',message:'Usa el formato 2026-09-12 17:00.'});
-    return;
-  }
-  const lugar=await tosPrompt({kicker:'CALENDARIO',title:'¿Dónde?',
-    value:state.data.nextSession?.location||'',placeholder:'Cancha 2',maxlength:120,confirmText:'Agendar'});
-  if(lugar===null)return;
-  try{
-    await rpc('v2_create_academy_session',{organization_id:ctx.organization_id,academy_id:state.academyId,
-      starts_at:inicio.toISOString(),ends_at:new Date(inicio.getTime()+60*60*1000).toISOString(),
-      title:null,location:lugar||null,session_type:'training'});
-    await cargar(state.academyId);
-    state.vista='calendario';render();
-  }catch(e){await tosAlert({kicker:'CALENDARIO',title:'No se pudo agendar',message:String(e?.message||e)});}
-}
-// La próxima hora en punto, para no escribir la fecha desde cero.
-function sugerencia(){
-  const d=new Date();d.setHours(d.getHours()+1,0,0,0);
-  const p=n=>String(n).padStart(2,'0');
-  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:00`;
-}
-
 async function compartir(){
   const url=ligaPublica('/academias/',ctx,{academia:state.data.academy.slug});
   try{
@@ -351,5 +365,7 @@ async function compartir(){
 }
 
 await cargar();
+// Desde el Inicio: directo a la lista de hoy.
+if(new URLSearchParams(location.search).get('lista')==='hoy'&&state.data?.players?.length)await abrirDia(new Date());
 const jugadorSolicitado=new URLSearchParams(location.search).get('player');
 if(jugadorSolicitado&&state.data?.players?.some(p=>String(p.id)===jugadorSolicitado)){state.jugador=jugadorSolicitado;state.vista='jugador';render();}

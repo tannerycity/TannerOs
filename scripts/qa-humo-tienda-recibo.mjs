@@ -110,7 +110,9 @@ nav.newPage = opts => ctx.newPage(opts);
   revisa('2. "Guardar imagen" baja un PNG con la marca', d.suggestedFilename() === 'pedido-ped-2026-00014.png' && png.slice(1, 4).toString() === 'PNG' && ancho === 1080 && alto >= 1350 && png.length > 30000, `${d.suggestedFilename()} ${ancho}x${alto} ${png.length}`);
   await pg.click('[data-recibo-whats]');
   const wa = decodeURIComponent((await pg.evaluate(() => window.__abiertas)).find(u => /wa\.me\/\?text=/.test(u)) || '');
-  revisa('3. "Mandármelo por WhatsApp" lleva folio, total, CLABE y la liga del recibo', /PED-2026-00014/.test(wa) && /\$200/.test(wa) && /167210000079567650/.test(wa) && /#\/recibo\/PED-2026-00014/.test(wa), wa);
+  // h144: la liga es la de rastreo (abre el pedido desde cualquier celular, con Tano).
+  revisa('3. "Mandármelo por WhatsApp" lleva folio, total, CLABE y la liga de rastreo', /PED-2026-00014/.test(wa) && /\$200/.test(wa) && /167210000079567650/.test(wa) && /#\/rastreo\/o-web/.test(wa), wa);
+  revisa('3b. el recibo invita a seguir el pedido con Tano', await pg.getAttribute('.st-tano-sigue', 'href') === '#/rastreo/o-web');
   revisa('4. "Mis pedidos" aparece en la cabecera', !(await pg.evaluate(() => document.getElementById('stMisPedidos').hidden)));
   const guardado = await pg.evaluate(() => Object.entries(localStorage).find(([k]) => k.startsWith('tiendaMisPedidos:'))?.[1] || '');
   revisa('4. se guarda en el teléfono sin teléfono ni correo', /PED-2026-00014/.test(guardado) && !/4771234567|@/.test(guardado), guardado.slice(0, 200));

@@ -97,6 +97,18 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
       // Mi pedido (22/10/2026): ya llegó a la tienda.
       v2_portal_orders: [{ id:'o1', folio:'PED-2026-00008', total:1299, paid:1299, stage:'para_entregar', items:[
         { description:'Jersey Lechuguilla', quantity:1, talla:'10', nombre:'JULIÁN', numero:'17', manga:'corta' }] }],
+      // Mis pedidos (24/12/2026, h142): el de arriba en camino, uno recién
+      // entregado (sale en Inicio como "Entregado") y uno viejo (sólo historial).
+      v2_portal_my_orders: [
+        // h143: uno que pidió en la tienda con su celular, sin Tanner, por pagar.
+        { id:'o4', folio:'PED-2026-00012', createdAt:new Date(Date.now() - 864e5).toISOString(), total:550, paid:0, stage:'por_cobrar', items:[
+          { description:'The Tanner Cap', quantity:1, talla:'Universal' }] },
+        { id:'o1', folio:'PED-2026-00008', createdAt:new Date(Date.now() - 20 * 864e5).toISOString(), total:1299, paid:1299, stage:'para_entregar', playerName:'Mateo', items:[
+          { description:'Jersey Lechuguilla', quantity:1, talla:'10', nombre:'JULIÁN', numero:'17', manga:'corta' }] },
+        { id:'o2', folio:'PED-2026-00005', createdAt:new Date(Date.now() - 40 * 864e5).toISOString(), deliveredAt:new Date(Date.now() - 2 * 864e5).toISOString(), total:550, paid:550, stage:'entregado', items:[
+          { description:'The Tanner Cap', quantity:1, talla:'Universal' }] },
+        { id:'o3', folio:'PED-2026-00001', createdAt:new Date(Date.now() - 120 * 864e5).toISOString(), deliveredAt:new Date(Date.now() - 90 * 864e5).toISOString(), total:2350, paid:2350, stage:'entregado', playerName:'Mateo', items:[
+          { description:'Kit Tanner - Completo', quantity:1 }] }],
       // Comprar otra vez (13/10/2026): un jersey que sigue y una pieza que ya no.
       v2_portal_last_order: { folio:'FAM-QA-0', createdAt:'2026-01-10T12:00:00Z', items:[
         { productId:'prod-jersey', quantity:1, talla:'12', nombre:'MATI', numero:'9', manga:'larga' },
@@ -375,7 +387,8 @@ await pagina.waitForSelector('[data-ir-tienda]', { timeout: 6000 });
 await pagina.click('[data-ir-tienda]');
 await pagina.waitForSelector('.fam-uni', { timeout: 6000 });
 const uniTxt = (await pagina.textContent('.fam-uni')).replace(/\s+/g, ' ');
-revisa('[uniforme] la tarjeta del uniforme va primero', await pagina.$eval('#famBody', b => b.firstElementChild?.classList.contains('fam-uni')));
+// Mis pedidos (h142) va arriba de todo; luego, el uniforme.
+revisa('[uniforme] la tarjeta del uniforme va primero (después de Mis pedidos)', await pagina.$eval('#famBody', b => { const x = b.firstElementChild; return x?.classList.contains('fam-uni') || (x?.id === 'famMisPedidos' && x.nextElementSibling?.classList.contains('fam-uni')); }));
 revisa('[uniforme] sin uniforme: "Arma el uniforme de Gianluca"', /Arma el uniforme de Gianluca/.test(uniTxt), uniTxt.slice(0, 200));
 revisa('[uniforme] sí/no, sin semáforo ni conteo de playeras', !(await pagina.$('.fam-uni-meta')) && !(await pagina.$('.fam-uni[data-color]')));
 revisa('[uniforme] ya no hay "Apartar rápido" ni carrito dentro del portal',
@@ -455,11 +468,30 @@ await pagina.waitForSelector('#appView:not(.hidden)', { timeout: 8000 });
 // Desde la fase 2 (18/10/2026) el portal abre en Inicio.
 revisa('un ?tab= desconocido abre en Inicio',
   await pagina.getAttribute('.fam-nav-item[data-tab="inicio"]', 'aria-current') === 'page');
-await pagina.waitForSelector('.fam-pedido', { timeout: 5000 }).catch(() => {});
-const miPedido = (await pagina.textContent('.fam-pedido').catch(() => '')).replace(/\s+/g, ' ');
+await pagina.waitForSelector('.fam-track', { timeout: 5000 }).catch(() => {});
+const miPedido = (await pagina.$$eval('.fam-track', ts => ts.find(t => /00008/.test(t.textContent))?.textContent || '').catch(() => '')).replace(/\s+/g, ' ');
 revisa('Inicio dice en qué paso va el pedido', /¡Ya llegó! Pasa por él/.test(miPedido) && /PED-2026-00008/.test(miPedido) && /JULIÁN · #17/.test(miPedido), miPedido);
-revisa('y marca el paso actual', await pagina.textContent('.fam-pasos [aria-current="step"] em').catch(() => '') === 'Listo');
+revisa('y marca el paso actual', await pagina.$$eval('.fam-track', ts => ts.find(t => /00008/.test(t.textContent))?.querySelector('.fam-track-pasos [aria-current="step"] em')?.textContent).catch(() => '') === 'Listo');
 if (process.env.SHOTS) await (await pagina.$('.fam-pedidos')).screenshot({ path: `${process.env.SHOTS}/mi-pedido.png` });
+// Mis pedidos (24/12/2026, h142): en Inicio lo que va en curso y lo recién
+// entregado; el pedido viejo sólo en el historial de la Tienda.
+const enInicio = (await pagina.$$eval('.fam-pedidos .fam-track', a => a.map(x => x.textContent.replace(/\s+/g, ' '))));
+revisa('[mis pedidos] Inicio: el por pagar, el que llegó y el recién entregado', enInicio.length === 3 && /PED-2026-00012/.test(enInicio[0]) && /PED-2026-00008/.test(enInicio[1]) && /Entregado/.test(enInicio[2]) && /PED-2026-00005/.test(enInicio[2]), JSON.stringify(enInicio));
+// h143: se paga ahí mismo, aunque el pedido no tenga Tanner.
+const pago = await pagina.$eval('.fam-pedidos .fam-track', t => ({ boton: t.querySelector('[data-pagar-linea]')?.textContent.trim(), folio: t.querySelector('[data-pagar-linea]')?.dataset.pagarLinea, player: t.querySelector('[data-pagar-linea]')?.dataset.player, otras: t.querySelector('.fam-track-otras')?.textContent.replace(/\s+/g, ' ') }));
+revisa('[pagar] club sin cobro en línea: sin botón de Mercado Pago, "Cómo pagar" abierto con efectivo en Taquilla', !pago.boton && /Cómo pagar/.test(pago.otras || '') && /Taquilla/.test(pago.otras || '') && /PED-2026-00012/.test(pago.otras || ''), JSON.stringify(pago));
+// El rastreo con Tano: en la tienda del club, el camión estacionado con Tano al volante; entregado, Tano se baja a abrazar.
+revisa('[tano] el que llegó: camión estacionado con Tano al volante', await pagina.$$eval('.fam-pedidos .fam-track', ts => ts[1]).then(() => true) && await pagina.$$eval('.fam-pedidos .fam-track', ([, t]) => t.dataset.estado === 'llego' && !!t.querySelector('.fam-camion image[href*="tano-cabeza"]') && t.querySelector('.fam-track-pasos li.actual em')?.textContent === 'Listo'));
+revisa('[tano] el entregado: Tano se baja y los 5 pasos hechos', await pagina.$$eval('.fam-pedidos .fam-track', ts => { const t = ts[2]; return t?.dataset.estado === 'entregado' && !t.querySelector('.fam-camion') && !!t.querySelector('.fam-track-fiesta img[src*="tano-abrazo"]') && t.querySelectorAll('.fam-track-pasos li.hecho').length === 5; }));
+revisa('[mis pedidos] Inicio no trae el pedido viejo y ofrece el historial', !enInicio.some(t => /00001/.test(t)) && !!(await pagina.$('[data-ver-historial]')));
+await pagina.click('[data-ver-historial]');
+await pagina.waitForSelector('.fam-hist', { timeout: 5000 }).catch(() => {});
+const hist = (await pagina.textContent('.fam-hist').catch(() => '')).replace(/\s+/g, ' ');
+revisa('[mis pedidos] Tienda: historial con los dos entregados, lo más nuevo primero', /2 pedidos entregados/.test(hist) && hist.indexOf('00005') > -1 && hist.indexOf('00005') < hist.indexOf('00001') && /\$2,350/.test(hist), hist.slice(0, 220));
+await pagina.click('.fam-hist > summary');
+if (process.env.SHOTS) await (await pagina.$('#famMisPedidos')).screenshot({ path: `${process.env.SHOTS}/mis-pedidos-historial.png` });
+await pagina.click('.fam-nav-item[data-tab="inicio"]');
+await pagina.waitForSelector('.fam-track', { timeout: 5000 }).catch(() => {});
 await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=gafete', { waitUntil: 'networkidle' });
 await pagina.waitForSelector('.fam-nav-item[data-sub="gafete"][aria-current="page"]', { timeout: 8000 }).catch(() => {});
 revisa('la liga vieja ?tab=gafete abre Parking, marcado en la barra',
@@ -567,6 +599,11 @@ await pagina.goto('http://127.0.0.1:4601/v2/familias/?enlinea=1', { waitUntil: '
 await pagina.waitForSelector('.fam-pend[data-tipo="pago"]', { timeout: 6000 }).catch(() => {});
 const pagoInicio = await pagina.$$eval('.fam-pend[data-tipo="pago"] button, .fam-pend[data-tipo="pago"] a', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
 revisa('[un lugar] Inicio: un solo botón "Pagar $1,800.00", sin CLABE ni comprobante', JSON.stringify(pagoInicio) === '["Pagar $1,800.00"]', JSON.stringify(pagoInicio));
+// h143: con Mercado Pago, el pedido por pagar se paga desde el rastreo de Tano.
+await pagina.waitForSelector('.fam-track [data-pagar-linea]', { timeout: 6000 }).catch(() => {});
+const pagoTano = await pagina.$eval('.fam-pedidos .fam-track', t => ({ boton: t.querySelector('[data-pagar-linea]')?.textContent.trim(), folio: t.querySelector('[data-pagar-linea]')?.dataset.pagarLinea, player: t.querySelector('[data-pagar-linea]')?.dataset.player, otras: t.querySelector('.fam-track-otras')?.textContent.replace(/\s+/g, ' '), abierto: t.querySelector('.fam-track-otras')?.open })).catch(() => ({}));
+revisa('[pagar] con Mercado Pago: "Pagar $550" en el rastreo, con su folio y un Tanner de la familia', /Pagar \$550/.test(pagoTano.boton || '') && pagoTano.folio === 'PED-2026-00012' && !!pagoTano.player, JSON.stringify(pagoTano));
+revisa('[pagar] y "Otras formas de pago" plegado, con efectivo en Taquilla', pagoTano.abierto === false && /Otras formas de pago/.test(pagoTano.otras || '') && /Taquilla/.test(pagoTano.otras || ''), JSON.stringify(pagoTano));
 await pagina.click('.fam-pend[data-tipo="pago"] [data-ir-pagar]');
 await pagina.waitForSelector('#famSaldo .fam-btn-pagar', { timeout: 6000 }).catch(() => {});
 revisa('[un lugar] el botón de Inicio lleva a Cuenta › Pagos, al botón grande', await pagina.getAttribute('.fam-nav-item[data-tab="cuenta"]', 'aria-current') === 'page' && await pagina.getAttribute('[data-cuenta="pagos"]', 'aria-selected') === 'true' && await pagina.isVisible('#famSaldo .fam-btn-pagar'));

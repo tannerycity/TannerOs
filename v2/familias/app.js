@@ -1,5 +1,6 @@
 import {supabase,rpc,money,$,PUSH_PUBLIC_KEY,urlBase64ToUint8Array} from '/v2/shell.js';
-import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto, misionesDe, temporadaDe, LEER_CON_TANNER, versionParaNino } from '/v2/familias/inicio.js';
+import { rastreoHtml } from '/v2/rastreo-tano.js';
+import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto, separaPedidos, fechaDePedido, misionesDe, temporadaDe, LEER_CON_TANNER, versionParaNino } from '/v2/familias/inicio.js';
 import { instalaDelClub } from '/v2/vocabulario.js';
 import { aplicaColoresDeMarca } from '/v2/branding.js';
 import { filasImagenHtml, cableaPermisos, imagenPendiente } from '/v2/familias/permisos-imagen.js';
@@ -269,7 +270,7 @@ function enLineaBlock(info){
   return `<div class="fam-pago-linea">
     ${elegir}
     ${pedidos.map(x=>boton(`Pagar pedido ${esc(x.folio)} · ${money.format(Number(x.falta))}`,x.folio)).join('')}
-    <small class="fam-hint">Tarjeta, OXXO o meses sin intereses.</small>
+    <small class="fam-hint">Tarjeta de crédito o débito u OXXO.</small>
   </div>`;
 }
 // El botón grande (h113): en el saldo, directo a Mercado Pago con todo lo que debe.
@@ -277,7 +278,7 @@ function botonPagar(info){
   const cuenta=Number(info?.cuenta||0);
   if(!info?.enabled||cuenta<=0.004)return '';
   return `<button type="button" class="fam-btn-pagar" data-pagar-linea="">Pagar ${money.format(cuenta)}</button>
-    <small class="fam-pagar-nota">Tarjeta, OXXO o meses sin intereses · Mercado Pago</small>`;
+    <small class="fam-pagar-nota">Tarjeta de crédito o débito u OXXO · Mercado Pago</small>`;
 }
 function comoPagarBlock(p,saldo,info){
   const org=state.home?.organization||{},t=org.transfer||{};
@@ -403,7 +404,7 @@ function familiaBlock(f){
     +(f.credito>0.004?`<li class="fam-familia-favor"><span>Saldo a favor<small>ya descontado</small></span><b>−${money.format(f.credito)}</b></li>`:'');
   const nombres=listaNombres((f.hijos||[]).map(h=>String(h.nombre||'').split(/\s+/)[0]));
   const boton=f.enabled?`<button type="button" class="fam-btn-pagar" data-pagar-linea="" data-familia>Pagar ${money.format(f.pagar)}</button>
-    <small class="fam-pagar-nota">Un solo pago por ${esc(nombres)} · Tarjeta, OXXO o meses sin intereses</small>`:'';
+    <small class="fam-pagar-nota">Un solo pago por ${esc(nombres)} · Tarjeta de crédito o débito u OXXO</small>`:'';
   return `<section class="fam-balance fam-familia" id="famSaldo" data-state="due"><div class="fam-balance-top"><span>Saldo de la familia</span></div>
     <strong>${money.format(f.pagar)}</strong><small>${esc(nombres)} pagan juntos</small>
     <ul class="fam-familia-lista">${filas}</ul>${boton}</section>`;
@@ -1296,10 +1297,13 @@ async function renderTienda(){
   const kitUni=kitDelUniforme(kits);
   const op=jugador&&kitUni?opcionesUniforme(jugador,kitUni,ultimo,productos):null;
   const aTienda=ligaTienda==='/tienda';
-  $('famBody').innerHTML=`${tarjetaUniforme(jugador,uni,kitUni,op,ultimo,ligaTienda)}<div id="famPreventasTienda" class="fam-pv-caja"></div>${vitrina}${bloqueOtraVez}`;
+  await cargaMisPedidos(state.home?.players||[]);
+  if(state.tab!=='tienda')return;
+  $('famBody').innerHTML=`${misPedidosBlock(state.home?.players||[],{completo:true})}${tarjetaUniforme(jugador,uni,kitUni,op,ultimo,ligaTienda)}<div id="famPreventasTienda" class="fam-pv-caja"></div>${vitrina}${bloqueOtraVez}`;
   pintaPreventas($('famPreventasTienda'),depsPreventa());
   pintaFotos(rows);
   const cuerpo=$('famBody');
+  if($('famMisPedidos'))cableaComoPagar((state.home?.players||[])[0],$('famMisPedidos'));
   const repinta=()=>renderTienda();
   if(jugador&&kitUni&&op){
     const id=jugador.id;
@@ -1580,17 +1584,67 @@ function pintaGloboAvisos(){
   if(b){b.textContent=String(n);b.classList.toggle('hidden',!n);}
 }
 /* Mi pedido (22/10/2026): cada pedido de sus hijos con el paso en que va. */
-function misPedidosBlock(players){
-  const filas=players.flatMap(p=>((state.pedidos||{})[p.id]||[]).map(o=>({p,o})));
-  if(!filas.length)return '';
-  return `<section class="fam-card fam-pedidos"><div class="fam-card-head"><h2>${filas.length===1?'Tu pedido':'Tus pedidos'}</h2><span>Tienda del club</span></div>${filas.map(({p,o})=>{
-    const a=avanceDePedido(o);
-    return `<article class="fam-pedido" data-paso="${a.paso}"><header><strong>${esc(a.titulo)}</strong><small>${esc(o.folio||'')} · ${esc(String(p.first_name||'').split(/\s+/)[0])}</small></header>
-      <ol class="fam-pasos" aria-label="Avance del pedido">${PASOS_PEDIDO.map((t,i)=>`<li class="${i<a.paso?'hecho':i===a.paso?'actual':''}"${i===a.paso?' aria-current="step"':''}><span aria-hidden="true"></span><em>${esc(t)}</em></li>`).join('')}</ol>
-      ${a.detalle?`<p class="fam-pedido-txt">${esc(a.detalle)}</p>`:''}
-      <ul class="fam-pedido-piezas">${(o.items||[]).map(i=>`<li>${esc(piezaTexto(i))}</li>`).join('')}</ul>
-      ${a.pagar?`<button type="button" class="fam-btn" data-pagar-pedido="${esc(p.id)}">Ver cómo pagar</button>`:''}</article>`;
-  }).join('')}</section>`;
+/* Mis pedidos (24/12/2026, h142). Presidencia: "que en su portal vea este es
+   tu pedido... el seguimiento... cuando le pongamos entregado, ya le aparezca
+   ahí que se le entregó... y tenga un historial de mis pedidos". Salen todos
+   los de la familia: los de sus Tanners, los suyos y los que pidió en la
+   tienda con su celular. Si el servidor todavía no trae h142, se arma con lo
+   de antes (por Tanner) para que nada se rompa durante el despliegue. */
+async function cargaMisPedidos(players){
+  if(Array.isArray(state.misPedidos))return;
+  const p0=players[0];
+  const linea=p0&&!(p0.id in (state.enLinea||{}))?rpc('v2_portal_online_payment',{player_id:p0.id}).then(r=>{state.enLinea[p0.id]=r;}).catch(()=>{state.enLinea[p0.id]=null;}):null;
+  try{const [r]=await Promise.all([rpc('v2_portal_my_orders'),linea]);state.misPedidos=Array.isArray(r)?r:[];}
+  catch(e){
+    const listas=await Promise.all(players.map(p=>rpc('v2_portal_orders',{player_id:p.id}).then(r=>(Array.isArray(r)?r:[]).map(o=>({...o,playerId:p.id,playerName:String(p.first_name||'').split(/\s+/)[0]}))).catch(()=>[])));
+    state.misPedidos=listas.flat().sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+  }
+}
+/* El rastreo con Tano: la escena vive en /v2/rastreo-tano.js (la comparte
+   la tienda para el aficionado sin cuenta). */
+/* Pagar desde el rastreo (24/12/2026, h143): donde el papá ve "Falta pagar"
+   junto al camión, ahí mismo paga. Mercado Pago (tarjeta, OXXO, meses) si el
+   club cobra en línea; si no, o si prefiere, transferencia y efectivo. */
+const cobraEnLinea=()=>Object.values(state.enLinea||{}).some(x=>x?.enabled);
+function pagoDelRastreo(o,players){
+  const falta=Math.max(0,Number(o.total||0)-Number(o.paid||0));
+  const pid=o.playerId||players[0]?.id||'';
+  const org=state.home?.organization||{},t=org.transfer||{};
+  const enLinea=cobraEnLinea()&&falta>0&&pid;
+  const wa=org.whatsapp?`https://wa.me/${org.whatsapp}?text=${encodeURIComponent(`Hola, te mando el comprobante de mi pedido ${o.folio||''}${falta>0?` por ${money.format(falta)}`:''}.`)}`:'';
+  const otras=`<div class="fam-track-otras-in">
+      ${t.clabe?`<div class="fam-track-forma"><strong>Transferencia</strong>
+        <div class="fam-pago-clabe"><span><small>CLABE${t.bank?` · ${esc(t.bank)}`:''}</small><b>${esc(clabeConEspacios(t.clabe))}</b></span><button type="button" class="fam-copiar" data-copiar-clabe="${esc(t.clabe)}">Copiar</button></div>
+        <small>Pon tu folio <b>${esc(o.folio||'')}</b> como referencia${t.holder?` · A nombre de ${esc(t.holder)}`:''}.</small>
+        ${wa?`<a class="fam-link" href="${esc(wa)}" target="_blank" rel="noopener">Mandar comprobante por WhatsApp</a>`:''}</div>`:''}
+      <div class="fam-track-forma"><strong>Efectivo o tarjeta en Taquilla</strong><small>Pasa a la Taquilla del club con tu folio <b>${esc(o.folio||'')}</b>.</small></div>
+    </div>`;
+  return `<div class="fam-track-pago">
+    ${enLinea?`<button type="button" class="fam-btn-pagar fam-track-pagar" data-pagar-linea="${esc(o.folio||'')}" data-player="${esc(pid)}">Pagar ${money.format(falta)}</button>
+      <small class="fam-pagar-nota">Tarjeta de crédito o débito u OXXO · Mercado Pago</small>`:''}
+    <details class="fam-track-otras"${enLinea?'':' open'}><summary>${enLinea?'Otras formas de pago':'Cómo pagar'}</summary>${otras}</details></div>`;
+}
+function pedidoCard(o,players){
+  const a=avanceDePedido(o),entregado=a.paso===PASOS_PEDIDO.length-1;
+  const fecha=entregado&&o.deliveredAt?`Entregado el ${fechaDePedido(o.deliveredAt)}`:`Pedido el ${fechaDePedido(o.createdAt)}`;
+  const piezas=o.items||[];
+  return rastreoHtml(o,{etiqueta:[o.folio,o.playerName].filter(Boolean).join(' · '),cuerpo:`
+      ${a.detalle&&!entregado?`<p class="fam-track-txt">${esc(a.detalle)}</p>`:''}
+      ${piezas.length?`<ul class="fam-track-piezas">${piezas.map(i=>`<li>${esc(piezaTexto(i))}</li>`).join('')}</ul>`:''}
+      <p class="fam-track-pie"><span>${esc(fecha)}</span>${Number(o.total)>0?`<b>${money.format(Number(o.total))}</b>`:''}</p>
+      ${a.pagar?pagoDelRastreo(o,players):''}`});
+}
+function historialHtml(historial){
+  return `<details class="fam-hist"><summary><span>Historial</span><small>${historial.length} ${historial.length===1?'pedido entregado':'pedidos entregados'}</small></summary>
+    <ul class="fam-hist-lista">${historial.map(o=>`<li><details><summary><span><strong>${esc(o.folio||'Pedido')}</strong><small>Entregado${o.deliveredAt?` el ${esc(fechaDePedido(o.deliveredAt))}`:''}${o.playerName?` · ${esc(o.playerName)}`:''}</small></span>${Number(o.total)>0?`<b>${money.format(Number(o.total))}</b>`:''}</summary>
+      <ul class="fam-pedido-piezas">${(o.items||[]).map(i=>`<li>${esc(piezaTexto(i))}</li>`).join('')}</ul></details></li>`).join('')}</ul></details>`;
+}
+// En Inicio: sólo lo que va en curso, con liga al historial. En Tienda: todo.
+function misPedidosBlock(players,{completo=false}={}){
+  const {enCurso,historial}=separaPedidos(state.misPedidos||[]);
+  if(!enCurso.length&&!(completo&&historial.length))return '';
+  const cab=`<div class="fam-card-head"><h2>${completo?'Mis pedidos':enCurso.length===1?'Tu pedido':'Tus pedidos'}</h2>${!completo&&historial.length?'<button type="button" class="fam-link" data-ver-historial>Ver historial</button>':enCurso.length?`<span>${enCurso.length} en curso</span>`:''}</div>`;
+  return `<section class="fam-card fam-pedidos" id="famMisPedidos">${cab}${enCurso.map(o=>pedidoCard(o,players)).join('')}${completo&&!enCurso.length?'<p class="fam-muted fam-sin">Nada en camino. Aquí verás tu próximo pedido paso a paso.</p>':''}${completo&&historial.length?historialHtml(historial):''}</section>`;
 }
 async function renderInicio(){
   const players=state.home?.players||[];
@@ -1602,7 +1656,7 @@ async function renderInicio(){
     state.calendar?Promise.resolve():rpc('v2_portal_calendar',{from_at:desde.toISOString(),to_at:hasta.toISOString()}).then(r=>{state.calendar=r||[];}).catch(()=>{state.calendar=[];}),
     ...players.map(p=>state.statements[p.id]?null:rpc('v2_portal_statement',{player_id:p.id}).then(r=>{state.statements[p.id]=r;}).catch(()=>{})),
     ...players.map(p=>state.paperwork[p.id]?null:rpc('v2_portal_paperwork',{player_id:p.id}).then(r=>{state.paperwork[p.id]=r||{};}).catch(()=>{state.paperwork[p.id]={};})),
-    ...players.map(p=>(state.pedidos||={})[p.id]?null:rpc('v2_portal_orders',{player_id:p.id}).then(r=>{state.pedidos[p.id]=Array.isArray(r)?r:[];}).catch(()=>{state.pedidos[p.id]=[];})),
+    cargaMisPedidos(players),
     ...players.map(cargaSemana),
     ...players.map(p=>(p.id in state.progress)?null:rpc('v2_portal_progress',{player_id:p.id}).then(r=>{state.progress[p.id]=r||{};}).catch(()=>{})),
     // Pagar con tarjeta (h112): si falla, queda la transferencia.
@@ -1640,6 +1694,7 @@ async function renderInicio(){
     ${nTramites?temporadaBlock(players):''}
     ${becasInicioBlock()}
     ${pendCard}
+    ${misPedidosBlock(players)}
     <div id="famLive"></div>
     ${prox?`<section class="fam-card fam-prox"><div class="fam-card-head"><h2>Lo próximo</h2><button type="button" class="fam-link" data-ir-club>Ver calendario</button></div>
       <div class="fam-prox-ev"><span class="fam-prox-cuando">${esc(cuandoEs(prox.starts_at))}</span><strong>${esc(prox.title||'Entrenamiento')}</strong><small>${esc([prox.location,prox.category].filter(Boolean).join(' · '))}</small></div></section>`:''}
@@ -1648,13 +1703,14 @@ async function renderInicio(){
     ${valorSemanaBlock()}
     <section class="fam-card fam-avisos" id="famAvisos"><div class="fam-card-head"><h2>Avisos del club</h2><span>${avisosSinLeer(avisos)?`${avisosSinLeer(avisos)} nuevo${avisosSinLeer(avisos)===1?'':'s'}`:''}</span></div>${avisosHtml}</section>
     <div id="famPush"></div>
-    ${misPedidosBlock(players)}
 `;
   body.querySelectorAll('[data-pend]').forEach(b=>b.addEventListener('click',()=>{const x=pend[Number(b.dataset.pend)];irA(x.tab,x.ancla,x.player);}));
   body.querySelectorAll('[data-hijo],[data-ficha]').forEach(b=>b.addEventListener('click',()=>irA('progreso',null,b.dataset.hijo||b.dataset.ficha)));
   body.querySelectorAll('[data-pagar-pedido]').forEach(b=>b.addEventListener('click',()=>irA('cuenta',null,b.dataset.pagarPedido)));
+  if($('famMisPedidos'))cableaComoPagar(players[0],$('famMisPedidos'));
   body.querySelector('[data-ir-club]')?.addEventListener('click',()=>{state.clubSub='calendario';irA('club');});
   body.querySelector('[data-ir-tienda]')?.addEventListener('click',()=>irA('tienda'));
+  body.querySelector('[data-ver-historial]')?.addEventListener('click',()=>irA('tienda','famMisPedidos'));
   body.querySelector('[data-ir-becas]')?.addEventListener('click',()=>irA('cuenta','famBecas',players[0]?.id));
   cableaAdn(body);
   body.querySelector('[data-ver-avisos]')?.addEventListener('click',()=>{state.verTodosAvisos=true;renderInicio();});

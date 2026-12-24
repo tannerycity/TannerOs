@@ -16,6 +16,7 @@ import {preparaCobro,ligaDeCobro} from '/v2/cobranza-whatsapp.js';
 import {conLigaDePago} from '/v2/liga-de-pago.js';
 import {resumenCobranza,filtraCobranza,textoEstado} from '/v2/taquilla/cobranza.js';
 import {pegaSelector} from '/v2/beneficiarios.js';
+import {ordenaCategorias,textoBoton,fechaDe,conceptoSugerido,OTRA} from '/v2/taquilla/pagar.js';
 
 const boot=await bootstrapProtectedShell({active:'taquilla',title:'Taquilla'});
 if(!boot)throw new Error('No access');
@@ -104,8 +105,60 @@ function resetExpenseForm(){
   $('expenseForm').reset();if($('expenseWho'))$('expenseWho').dataset.libre='';
   $('expenseDate').value=isoToday();
   $('expenseCategoryOtherWrap')?.classList.add('hidden');
+  pagoDia='hoy';pagoConceptoAuto='';
   message('expenseMessage');
+  pintaPago();
 }
+/* Pagar paso a paso (24/12/2026): el monto en grande, las categorías y el
+   método como botones, y un botón que dice exactamente qué se va a pagar.
+   Los <select> de siempre siguen ahí, ocultos: postExpense no cambia. */
+let pagoDia='hoy',pagoConceptoAuto='';
+const ICONOS_PAGO={
+  'Nómina profesores':'<circle cx="12" cy="7" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/>',
+  'Profesor de porteros':'<path d="M7 21v-7a2 2 0 0 1 4 0V6a1.5 1.5 0 0 1 3 0v6"/><path d="M14 8a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7"/>',
+  'Utilería':'<path d="M12 3 6 20h12L12 3z"/><path d="M8.5 13h7"/>',
+  'Renta cancha':'<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.5"/>',
+  'Proveedor':'<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/>',
+  'Merchandising':'<path d="M8 4 4 7l2 3 2-1v11h8V9l2 1 2-3-4-3c-.6 1.2-2 2-4 2s-3.4-.8-4-2z"/>'
+};
+const iconoPago=c=>`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS_PAGO[c]||'<circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/>'}</svg>`;
+function armaCategoriasPago(){
+  const sel=$('expenseCategory'),caja=$('expenseCats');if(!sel||!caja||caja.dataset.listo)return;
+  caja.dataset.listo='1';
+  const {frecuentes,mas}=ordenaCategorias([...sel.options].map(o=>o.value).filter(Boolean));
+  const tile=(c,extra='')=>`<button type="button" class="pago-cat${extra}" role="radio" aria-checked="false" data-cat="${esc(c)}">${iconoPago(c)}<span>${esc(c)}</span></button>`;
+  caja.innerHTML=frecuentes.map(c=>tile(c)).join('')+mas.map(c=>tile(c,' pago-cat-mas')).join('')
+    +`<button type="button" class="pago-cat pago-cat-mas" role="radio" aria-checked="false" data-cat="${OTRA}">${iconoPago('')}<span>Otra…</span></button>`;
+  caja.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>{
+    sel.value=b.dataset.cat;
+    $('expenseCategoryOtherWrap')?.classList.toggle('hidden',b.dataset.cat!==OTRA);
+    if(b.dataset.cat===OTRA)setTimeout(()=>$('expenseCategoryOther')?.focus(),30);
+    // Un "para qué" sugerido si no se ha escrito nada (o si lo puso el sistema).
+    const con=$('expenseConcept');
+    if(con&&(!con.value.trim()||con.value===pagoConceptoAuto)){pagoConceptoAuto=conceptoSugerido(b.dataset.cat,$('expenseDate').value);con.value=pagoConceptoAuto;}
+    pintaPago();
+  }));
+}
+function pintaPago(){
+  armaCategoriasPago();
+  const sel=$('expenseCategory'),caja=$('expenseCats');if(!sel||!caja)return;
+  const cat=sel.value,abierto=$('expenseMasCats')?.getAttribute('aria-expanded')==='true';
+  caja.querySelectorAll('[data-cat]').forEach(b=>{const on=b.dataset.cat===cat&&!!cat;b.setAttribute('aria-checked',String(on));b.classList.toggle('pago-visible',abierto||on||!b.classList.contains('pago-cat-mas'));});
+  const met=$('expenseMethod').value;
+  document.querySelectorAll('#expenseMethods [data-met]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.met===met)));
+  document.querySelectorAll('#expenseDias [data-dia]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.dia===pagoDia)));
+  $('expenseDate').classList.toggle('hidden',pagoDia!=='otro');
+  const r=textoBoton({monto:$('expenseAmount').value,categoria:cat,otra:$('expenseCategoryOther')?.value,concepto:$('expenseConcept').value});
+  $('expenseBotonTxt').textContent=r.texto;$('saveExpense').classList.toggle('pago-listo',r.listo);
+}
+$('expenseMasCats')?.addEventListener('click',e=>{const b=e.currentTarget,ab=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',String(ab));b.textContent=ab?'Menos categorías':'Más categorías';pintaPago();});
+document.querySelectorAll('#expenseMethods [data-met]').forEach(b=>b.addEventListener('click',()=>{$('expenseMethod').value=b.dataset.met;pintaPago();}));
+document.querySelectorAll('#expenseDias [data-dia]').forEach(b=>b.addEventListener('click',()=>{
+  pagoDia=b.dataset.dia;const f=fechaDe(pagoDia,isoToday());if(f)$('expenseDate').value=f;
+  pintaPago();if(pagoDia==='otro'){const d=$('expenseDate');d.focus();try{d.showPicker?.();}catch{}}
+}));
+['expenseAmount','expenseConcept','expenseCategoryOther'].forEach(id=>$(id)?.addEventListener('input',pintaPago));
+$('expenseAmount')?.addEventListener('blur',()=>setTimeout(pintaPago,0));
 
 function uniqueCategories(type){
   const rows=(snapshot?.movements||[]).filter(m=>m.type===type&&m.category&&m.status==='posted');

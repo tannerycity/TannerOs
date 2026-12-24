@@ -477,10 +477,45 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
   await p.click('#openExpense');
   revisa('[pagar] sin "Referencia" ni "¿Quién pagó?" a mano', !(await p.$('#expenseReference')) && !(await p.isVisible('#expensePaidBy')));
 
+  // Pagar paso a paso (24/12/2026): "no me gusta cómo se ve el 0.00".
+  const tamPagar = p.viewportSize(); await p.setViewportSize({ width:390, height:844 });
+  await foto(p, 'pagar-vacio');
+  revisa('[pagar] el monto va en grande, sin "0.00"', await p.getAttribute('#expenseAmount', 'placeholder') === '0' && await p.$eval('#expenseAmount', e => parseFloat(getComputedStyle(e).fontSize) >= 48));
+  revisa('[pagar] 4 preguntas con su número', JSON.stringify(await p.$$eval('#expenseForm .pago-num', e => e.map(x => x.textContent))) === '["1","2","3","4"]');
+  revisa('[pagar] 6 categorías a la vista, las más usadas primero', JSON.stringify(await p.$$eval('#expenseCats .pago-cat.pago-visible span', e => e.map(x => x.textContent))) === '["Nómina profesores","Profesor de porteros","Utilería","Renta cancha","Proveedor","Merchandising"]');
+  revisa('[pagar] cada categoría mide 88 px o más', (await p.$$eval('#expenseCats .pago-cat.pago-visible', e => e.map(x => x.getBoundingClientRect().height))).every(h => h >= 88));
+  revisa('[pagar] sin monto, el botón dice qué falta', (await texto(p, '#saveExpense')) === 'Escribe cuánto pagaste' && !(await p.$eval('#saveExpense', b => b.classList.contains('pago-listo'))));
+  await p.click('#expenseMasCats');
+  { const nv = await p.$$eval('#expenseCats .pago-cat.pago-visible', e => e.length), nop = await p.$$eval('#expenseCategory option', e => e.filter(o => o.value).length); revisa('[pagar] "Más categorías" muestra todas y "Otra…"', nv === nop && nv > 6 && /Otra…/.test(await texto(p, '#expenseCats')), nv + ' de ' + nop); }
+  await p.click('#expenseMasCats');
+  await p.fill('#expenseAmount', '800');
+  revisa('[pagar] con monto pide qué se pagó', (await texto(p, '#saveExpense')) === '$800.00 · elige qué pagaste');
+  await p.click('#expenseCats [data-cat="Nómina profesores"]');
+  revisa('[pagar] tocar una categoría la marca y sugiere el para qué', await p.$eval('#expenseCats [data-cat="Nómina profesores"]', b => b.getAttribute('aria-checked')) === 'true' && /^Nómina · /.test(await p.inputValue('#expenseConcept')) && await p.inputValue('#expenseCategory') === 'Nómina profesores');
+  revisa('[pagar] listo: el botón dice exactamente qué se paga', (await texto(p, '#saveExpense')) === 'Pagar $800.00 · Nómina profesores' && await p.$eval('#saveExpense', b => b.classList.contains('pago-listo')));
+  await p.click('#expenseMethods [data-met="transfer"]');
+  revisa('[pagar] el método es un botón y cambia el de siempre', await p.inputValue('#expenseMethod') === 'transfer' && await p.$eval('#expenseMethods [data-met="transfer"]', b => b.getAttribute('aria-checked')) === 'true');
+  const hoyF = await p.inputValue('#expenseDate');
+  await p.click('#expenseDias [data-dia="ayer"]');
+  const ayerF = await p.inputValue('#expenseDate');
+  revisa('[pagar] "Ayer" pone la fecha de un día antes y sin calendario', ayerF < hoyF && (Date.parse(hoyF) - Date.parse(ayerF)) === 864e5 && await p.isHidden('#expenseDate'), `${hoyF} ${ayerF}`);
+  await p.click('#expenseDias [data-dia="otro"]');
+  revisa('[pagar] "Otro día" muestra el calendario', await p.isVisible('#expenseDate'));
+  await p.click('#expenseDias [data-dia="hoy"]');
+  revisa('[pagar] "Hoy" regresa a hoy', await p.inputValue('#expenseDate') === hoyF);
+  await foto(p, 'pagar-listo');
+  await p.$eval('#expenseConcept', e => e.scrollIntoView({ block:'center' }));
+  await foto(p, 'pagar-listo-abajo');
+  revisa('[pagar] en el teléfono nada se sale', await p.$eval('#expenseModal', m => m.scrollWidth <= m.clientWidth + 1));
+  await p.setViewportSize(tamPagar);
+  await p.click('#expenseModal [data-close]');
+  await p.click('#openExpense');
+  revisa('[pagar] al volver a abrir empieza limpio: efectivo, hoy, sin categoría', await p.inputValue('#expenseAmount') === '' && await p.inputValue('#expenseMethod') === 'cash' && !(await p.$('#expenseCats [aria-checked="true"]')) && (await texto(p, '#saveExpense')) === 'Escribe cuánto pagaste');
+
   // Deshacer en lugar de "¿Seguro?" (19/11/2026, h95).
   const antes = await p.evaluate(() => window.__confirmos || 0);
   await p.fill('#expenseAmount', '250');
-  await p.selectOption('#expenseCategory', { index: 1 });
+  await p.click('#expenseCats [data-cat="Nómina profesores"]');
   if (await p.isVisible('#expenseCategoryOther')) await p.fill('#expenseCategoryOther', 'Papelería');
   await p.fill('#expenseConcept', 'Garrafones');
   await p.click('#saveExpense');
@@ -513,7 +548,7 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
   // Presidencia: "se queda siempre... no lo podemos quitar".
   await p.click('#openExpense');
   await p.fill('#expenseAmount', '90');
-  await p.selectOption('#expenseCategory', { index: 1 });
+  await p.click('#expenseCats [data-cat="Nómina profesores"]');
   if (await p.isVisible('#expenseCategoryOther')) await p.fill('#expenseCategoryOther', 'Papelería');
   await p.fill('#expenseConcept', 'Hielo');
   await p.click('#saveExpense');

@@ -1,0 +1,42 @@
+/* PAGAR EN TAQUILLA: la lógica de la pantalla nueva (24/12/2026).
+ * Valores frontera del monto, el texto del botón, Hoy/Ayer y el orden de las
+ * categorías. */
+import assert from 'node:assert/strict';
+import { ordenaCategorias, montoValido, textoBoton, fechaDe, conceptoSugerido, OTRA } from '../v2/taquilla/pagar.js';
+
+let n = 0; const t = (nombre, f) => { f(); n++; };
+
+t('monto: vacío, cero, negativo y letras no sirven', () => {
+  for (const v of ['', '   ', '0', '0.00', '-1', 'abc', '1.234']) assert.equal(montoValido(v), null, v);
+});
+t('monto: frontera 0.01 sí, 0.001 no', () => { assert.equal(montoValido('0.01'), 0.01); assert.equal(montoValido('0.001'), null); });
+t('monto: con $, comas de miles y coma decimal', () => {
+  assert.equal(montoValido('$1,500'), 1500); assert.equal(montoValido('649,50'), 649.5); assert.equal(montoValido('800'), 800);
+});
+t('botón: sin monto pide el monto', () => assert.deepEqual(textoBoton({ monto:'' }), { listo:false, texto:'Escribe cuánto pagaste' }));
+t('botón: con monto y sin categoría pide qué', () => assert.equal(textoBoton({ monto:'800' }).texto, '$800.00 · elige qué pagaste'));
+t('botón: sin para qué lo pide', () => assert.equal(textoBoton({ monto:'800', categoria:'Utilería' }).texto, '$800.00 · di para qué fue'));
+t('botón: completo dice exactamente qué se paga', () => assert.deepEqual(textoBoton({ monto:'800', categoria:'Nómina profesores', concepto:'Nómina' }), { listo:true, texto:'Pagar $800.00 · Nómina profesores' }));
+t('botón: "Otra" usa lo escrito y vacía no deja', () => {
+  assert.equal(textoBoton({ monto:'50', categoria:OTRA, otra:'  ', concepto:'x' }).listo, false);
+  assert.equal(textoBoton({ monto:'50', categoria:OTRA, otra:'Hielo', concepto:'x' }).texto, 'Pagar $50.00 · Hielo');
+});
+t('botón: concepto de puros espacios no cuenta', () => assert.equal(textoBoton({ monto:'1', categoria:'Utilería', concepto:'   ' }).listo, false));
+t('fechas: hoy, ayer y cambios de mes y de año', () => {
+  assert.equal(fechaDe('hoy', '2026-12-24'), '2026-12-24');
+  assert.equal(fechaDe('ayer', '2026-12-24'), '2026-12-23');
+  assert.equal(fechaDe('ayer', '2026-12-01'), '2026-11-30');
+  assert.equal(fechaDe('ayer', '2027-01-01'), '2026-12-31');
+  assert.equal(fechaDe('ayer', '2028-03-01'), '2028-02-29');
+  assert.equal(fechaDe('otro', '2026-12-24'), null);
+});
+t('categorías: las frecuentes primero, sin inventar ni "Otra"', () => {
+  const r = ordenaCategorias(['', 'Nómina profesores', 'Árbitros', 'Utilería', OTRA, 'Marketing']);
+  assert.deepEqual(r, { frecuentes:['Nómina profesores', 'Utilería'], mas:['Árbitros', 'Marketing'] });
+});
+t('para qué sugerido: nómina con el mes; otras nada', () => {
+  assert.equal(conceptoSugerido('Nómina profesores', '2026-12-24'), 'Nómina · diciembre');
+  assert.equal(conceptoSugerido('Renta cancha', '2027-01-03'), 'Renta de cancha · enero');
+  assert.equal(conceptoSugerido('Utilería', '2026-12-24'), '');
+});
+console.log(`qa-pagar: ${n}/${n} pruebas`);

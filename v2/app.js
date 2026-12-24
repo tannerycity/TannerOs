@@ -43,7 +43,6 @@ const moduleLinks=[
   {codes:['taquilla'],label:'Taquilla',href:'/taquilla/'},
   {codes:['prospectos'],label:'Fichajes',href:'/prospectos/'},
   {codes:['scouting'],label:'Scouting',href:'/scouting/'},
-  {codes:['academias'],label:'Academias',href:'/operacion/academias/'},
   {codes:['tienda'],label:'Tienda',href:'/pedidos/'},
   {codes:['tienda'],label:'Catálogo',href:'/catalogo/'},
   {codes:['cursosVerano'],label:'Programas',href:'/operacion/programas/'},

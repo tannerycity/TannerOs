@@ -1,8 +1,8 @@
 {
-  "migraciones": 746,
-  "bytes": 5111903,
-  "huella": "f60ad199cfb68b7c2875200f72bf0b50",
+  "migraciones": 747,
+  "bytes": 5113507,
+  "huella": "3e9ea98de7befd0abc76e19c739f1301",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
-  "ultima": "20261224171011_h167_ideas_para_cualquier_equipo.sql",
+  "ultima": "20261224172434_h166_paquete_de_porteros_pone_posicion.sql",
   "verificadoContraLaBase": "2026-12-24"
 }

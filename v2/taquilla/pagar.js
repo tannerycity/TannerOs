@@ -11,7 +11,7 @@ import { leeMonto } from '../dinero.js';
 export const CATEGORIAS_FRECUENTES = ['Nómina profesores', 'Profesor de porteros', 'Utilería', 'Renta cancha', 'Proveedor', 'Merchandising'];
 // Otro ingreso (lo que no es de un Tanner ni de la tienda): lo más cobrado.
 // Uniforme y Tienda no van aquí: se cobran en Tienda para que quede el pedido.
-export const INGRESOS_FRECUENTES = ['Torneo', 'Academia · Academia de porteros', 'Arbitraje', 'Patrocinio', 'Renta de cancha', 'Curso de Verano'];
+export const INGRESOS_FRECUENTES = ['Torneo', 'Arbitraje', 'Patrocinio', 'Renta de cancha', 'Curso de Verano'];
 export const OTRA = '__otra__';
 
 // Separa las categorías del catálogo en las de siempre y "más". Las que no

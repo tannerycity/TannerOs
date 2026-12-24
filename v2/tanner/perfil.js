@@ -23,7 +23,7 @@ const DOCUMENTOS = [['birth_certificate', 'Acta de nacimiento'], ['curp', 'CURP'
 const PIERNA = [['', 'Por definir'], ['right', 'Derecha'], ['left', 'Izquierda'], ['both', 'Ambas']];
 const SEXO = [['', 'Por definir'], ['M', 'Niño'], ['F', 'Niña']];
 const SANGRE = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
-const POSICIONES = ['Portero', 'Defensa', 'Medio defensivo', 'Medio ofensivo', 'Delantero'];
+const POSICIONES = ['Portero', 'Defensa', 'Mediocampista', 'Medio defensivo', 'Medio ofensivo', 'Delantero'];
 const RELACIONES = ['Mamá', 'Papá', 'Tutor', 'Tutora', 'Abuela', 'Abuelo', 'Tía', 'Tío'];
 // Campo de la hoja → cómo viene en el expediente y cómo lo pide el guardado.
 const CAMPOS = {

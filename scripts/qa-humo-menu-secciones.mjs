@@ -50,6 +50,7 @@ const ROLES = {
   Presidencia:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Presidencia', is_owner:true, display_name:'Mich' }, nav:TODO },
   Formadores:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Formadores', display_name:'Profe' }, nav:mods(['asistencia','partidos']) },
   // El Formador real: lo que hoy le da su rol (revisado en Usuarios, 19/11/2026).
+  ProfeAcademia:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Academia', display_name:'Profe' }, nav:[...mods(['asistencia','calendario']), { module_code:'academias', enabled:true, can_read:true, can_write:false }] },
   Profe:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Formadores', display_name:'Profe' }, nav:mods(['club','jugadores','asistencia','callups','calendario','academias','scouting','formacion','utileria','centro_tanner']) },
   Marketing:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Marketing', display_name:'Mkt' }, nav:mods(['patrocinadores','metricas','ideas','calendario','catalogo','tienda','centro_tanner']) },
   SoloMetricas:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Operaciones', display_name:'Zul' }, nav:mods(['metricas','tienda']) },
@@ -141,6 +142,11 @@ async function menu(rol, active, opts = '', { masRecordado = null } = {}) {
   revisa('4. el Formador sin Jugadores conserva Asistencia suelta', m.arriba.includes('Asistencia') && m.arriba.includes('Partidos') && !m.arriba.includes('Jugadores'), JSON.stringify(m.arriba));
   revisa('5. sección de una pantalla: sin pestañas', m.tabs.length === 0, JSON.stringify(m.tabs));
   revisa('7. con 7 o menos entradas no hay "Más"', !m.hayMas);
+  // 24/12/2026: Academias le estorba a quien administra; el profesor de academia (sólo lectura) la conserva.
+  const al = await menu('ProfeAcademia', 'asistencia');
+  revisa('8. el profesor de academia conserva su entrada a pasar lista', al.arriba.includes('Academias'), JSON.stringify(al.arriba));
+  const jf = await menu('Presidencia', 'centro_tanner');
+  revisa('8. Presidencia ya no ve Academias en Formación', jf.tabs.includes('Centro Tanner') && !jf.tabs.includes('Academias') && !jf.arriba.includes('Academias'), JSON.stringify(jf));
   const pr = await menu('Profe', 'asistencia');
   revisa('7. el Formador real: arriba Inicio, Mensajes, Calendario, Jugadores, Partidos, Formación', JSON.stringify(pr.principal) === '["Inicio","Mensajes","Calendario","Jugadores","Partidos","Formación"]', JSON.stringify(pr.principal));
   revisa('7. y en "Más" Staff, Scouting, Visorías y Utilería', JSON.stringify(pr.mas) === '["Staff","Scouting","Visorías","Utilería"]', JSON.stringify(pr.mas));

@@ -1,4 +1,3 @@
--- PENDIENTE de aplicar en la base: se mueve a supabase/migrations al publicar.
 -- h169 · Presidencia (24/12/2026): "terminar de definir sus datos, y ya es un
 -- Tanner". A quien se registró sin fecha de nacimiento la base no lo dejaba
 -- inscribir y no había dónde ponerla. Sólo llena lo que está vacío: lo que la

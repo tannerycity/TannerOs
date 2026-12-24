@@ -187,6 +187,11 @@ const alcanza = (p, s) => p.evaluate(s => { const e = document.querySelector(s),
   revisa(await p.isHidden('#convertMessage'), 'el aviso se queda después de contestar');
   revisa((await ops(p)).join() === 'porteros_4' && await p.isHidden('#fpPosCampo'), 'portero no enseña sólo sus paquetes');
   await p.click('[data-portero="no"]'); await p.click('[data-paq="tanner_4"]'); await p.selectOption('#convertPosition', 'Mediocampista');
+  revisa(await p.$$eval('#fpNivel i', i => i.length === 3 && i.every(x => x.classList.contains('lleno'))), 'la barra no se llena al contestar todo');
+  revisa(await p.$$eval('#fpPortero button, #convertPaqs button', b => b.length === 4 && b.every(x => x.getBoundingClientRect().height >= 110)), 'las fichas para elegir no son grandes');
+  await p.click('#convertJerseySug [data-num]:nth-of-type(2)');
+  revisa((await p.textContent('#fpCamisaNum')) === (await p.inputValue('#convertJersey')) && (await p.textContent('#fpCamisaNom')) === 'BRUNO', 'la camiseta no enseña su número y nombre');
+  await p.waitForTimeout(600); await foto(p, 'f2b-camiseta');
   revisa(await alcanza(p, '#convertProspect') && /Todo listo/.test(await texto(p, '#fpTeFalta')), 'el botón final no se alcanza o no dice que ya está');
   const chico = await p.$$eval('#conversionSection button', b => b.filter(x => x.offsetParent && x.getBoundingClientRect().height < 44).map(x => x.textContent));
   revisa(!chico.length, `botones de menos de 44 px: ${chico}`);
@@ -196,6 +201,7 @@ const alcanza = (p, s) => p.evaluate(s => { const e = document.querySelector(s),
   await p.click('#convertProspect'); await p.click('.tosdlg-ok'); await p.waitForSelector('.fp-heroe');
   const [c] = await llamadas(p, 'v2_convert_prospect_with_package');
   revisa(c?.player_position === 'Mediocampista' && c.package_code === 'tanner_4' && (await llamadas(p, 'v2_complete_prospect')).length === 0, `inscribe mal: ${JSON.stringify(c)}`);
+  if (CAPTURAS) await p.waitForTimeout(500);
   await foto(p, 'f3-listo');
   await p.click('[data-fp-otro]'); revisa(await p.isHidden('#prospectDrawer'), 'no regresa a Fichajes');
   await p.close();

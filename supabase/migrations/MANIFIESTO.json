@@ -1,8 +1,8 @@
 {
-  "migraciones": 749,
-  "bytes": 5095195,
-  "huella": "7aea5eeb570f3c327cc17b953f53854b",
+  "migraciones": 750,
+  "bytes": 5098657,
+  "huella": "c823153ac17d9172e919af06bc22ed2f",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
-  "ultima": "20261224173916_h168_el_profe_recibe_su_horario.sql",
+  "ultima": "20261224184257_h169_completar_prospecto.sql",
   "verificadoContraLaBase": "2026-12-24"
 }

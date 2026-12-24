@@ -733,14 +733,24 @@ function fpBoton(){const k=fichaje?.packages?.length?paquetesDeCategoria().find(
   const marca=(id,ok)=>$(id).classList.toggle('listo',!!ok);
   marca('fpFalta',nace&&pie);marca('fpCatBox',$('convertCategory').value);marca('fpPorteroBox',portero!==null);marca('convertPaqBox',k);
   const f=[!nace&&'cuándo nació',con&&!$('convertCategory').value&&'su categoría',q&&portero===null&&'si es portero',con&&!k&&'cuántos días viene'].filter(Boolean);
-  $('fpTeFalta').textContent=f.length?`Falta: ${f.join(', ')}`:'Todo listo para inscribirlo';$('fpTeFalta').classList.toggle('ok',!f.length);}
+  $('fpTeFalta').textContent=f.length?`Falta: ${f.join(', ')}`:'Todo listo para inscribirlo';$('fpTeFalta').classList.toggle('ok',!f.length);
+  // La barra de arriba se llena con cada respuesta; al completarse, el botón se enciende.
+  const c=fpTarjetas(),n=c.filter(x=>x.classList.contains('listo')).length,barra=$('fpNivel');barra.setAttribute('aria-valuemax',c.length);barra.setAttribute('aria-valuenow',n);barra.innerHTML=c.map((_,i)=>`<i class="${i<n?'lleno':''}"></i>`).join('');
+  $('convertProspect').classList.toggle('prendido',con&&!f.length);fpCamiseta();}
+const fpTarjetas=()=>['fpFalta','fpCatBox','fpPorteroBox','convertPaqBox'].map($).filter(x=>!x.classList.contains('hidden'));
+function fpCamiseta(){const n=$('convertJersey').value.trim();$('fpCamisaNum').textContent=n||'?';$('fpCamisaNom').textContent=current?primerNombre(current).slice(0,11).toLocaleUpperCase('es-MX'):'';}
+// Contestas y te lleva a lo que sigue: nadie tiene que buscar.
+function fpAvanza(desde){navigator.vibrate?.(12);const c=fpTarjetas(),sig=c.find(x=>!x.classList.contains('listo'))||$('convertJersey').closest('.fp-tarjeta');
+  if(sig.id!==desde)sig.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});}
+function fpFiesta(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;navigator.vibrate?.([20,60,40]);const h=$('fpListo').querySelector('.fp-heroe');
+  h.insertAdjacentHTML('beforeend',`<div class="fp-confeti" aria-hidden="true">${Array.from({length:28},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i%7)*.09}s;--g:${(i%2?1:-1)*(200+i*23)}deg"></i>`).join('')}</div>`);setTimeout(()=>h.querySelector('.fp-confeti')?.remove(),3200);}
 function fpListo(p,id,detalle){
   const ficha=`/tanner/?id=${encodeURIComponent(id)}`,nino=primerNombre(p),tutor=nombrePropio(p.guardian_name),wa=waUrl(p.phone);
   const hola=`Hola${tutor?` ${tutor}`:''}, ¡bienvenidos a ${nombreDelClub(ctx)}! ${nino} ya quedó inscrito. Cualquier duda, aquí estamos.`;
   $('fpListo').innerHTML=`<div class="fp-heroe">${esTannery({name:ctx.organization_name})?'<img class="fp-escudo" src="/brand/crest-gold.png" alt="">':''}<span class="fp-foto">${p.photo_url?`<img src="${esc(p.photo_url)}" alt="">`:esc(initials(p))}</span><h2 tabindex="-1">${esc(nino)} ya es Tanner</h2><p>${esc(detalle)}</p></div>
     <section class="fp-tarjeta"><h3>¿Qué sigue?</h3><div class="fp-sigue"><a href="${ficha}">Ver su cuenta y cobrar<i aria-hidden="true">›</i></a>${wa?`<a href="${esc(`${wa}${wa.includes('?')?'&':'?'}text=${encodeURIComponent(hola)}`)}" target="_blank" rel="noopener noreferrer">Dar la bienvenida por WhatsApp<i aria-hidden="true">›</i></a>`:''}</div></section>
     <footer class="fp-pie"><button type="button" class="fp-claro" data-fp-otro>Regresar a Fichajes</button><a class="fp-oro" href="${ficha}">Ver su ficha</a></footer>`;
-  fpPaso('listo');$('fpListo').querySelector('h2').focus({preventScroll:true});
+  fpPaso('listo');fpFiesta();$('fpListo').querySelector('h2').focus({preventScroll:true});
 }
 function prepareConversion(p){
   const allowed=ctx.canPlayersWrite&&ctx.canProspectsWrite&&p.status!=='converted';
@@ -772,10 +782,10 @@ async function pintaSugeridosNumero(){
     if(seq!==sugeridosSeq)return;
     const libres=libresDe(taken,5);
     if(!libres.length){box.textContent='No hay libres del 1 al 99: toca Ver todos.';return;}
-    if(!campo.value.trim()||campo.value===numAuto){campo.value=libres[0];numAuto=libres[0];}
+    if(!campo.value.trim()||campo.value===numAuto){campo.value=libres[0];numAuto=libres[0];}fpCamiseta();
     pintaChipsDorsal(box,{libres,actual:campo.value.trim(),
       etiqueta:numAuto&&campo.value===numAuto?`Libres en ${cat} · va el #${numAuto}:`:`Libres en ${cat}:`,
-      onPick:n=>{campo.value=n;numAuto='';box.querySelectorAll('[data-num]').forEach(x=>x.classList.toggle('activo',x.dataset.num===n));
+      onPick:n=>{campo.value=n;numAuto='';fpCamiseta();box.querySelectorAll('[data-num]').forEach(x=>x.classList.toggle('activo',x.dataset.num===n));
         const et=box.querySelector('span');if(et)et.textContent=`Libres en ${cat}:`;}});
   }catch(_){if(seq===sugeridosSeq)box.textContent='';}
 }
@@ -783,7 +793,7 @@ async function eligeNumeroFichaje(){
   const cat=categoriaParaFichar();
   if(!cat){msg('convertMessage','Elige primero la categoría: los números se reparten por categoría.');return;}
   const n=await elegirDorsal({rpc,organizationId:ctx.organization_id,category:cat,nombre:(current?.first_name||'').split(/\s+/)[0],actual:$('convertJersey').value});
-  if(n){$('convertJersey').value=n;numAuto='';$('convertJerseySug')?.querySelectorAll('[data-num]').forEach(x=>x.classList.toggle('activo',x.dataset.num===n));}
+  if(n){$('convertJersey').value=n;numAuto='';fpCamiseta();$('convertJerseySug')?.querySelectorAll('[data-num]').forEach(x=>x.classList.toggle('activo',x.dataset.num===n));}
 }
 // Semana muestra (TC-016): solo 1 vez por jugador. Se detecta en el cliente
 // porque la lista completa de prospectos ya está cargada — mismo teléfono,
@@ -911,7 +921,7 @@ function pintaPaquetes(){
   if(!ops.some(k=>k.code===paqElegido))paqElegido='';
   // Con categoría y puesto ya decididos basta "2 días"; si se repiten, el nombre completo.
   const dias=ops.every(k=>k.days)&&new Set(ops.map(k=>k.days)).size===ops.length;
-  $('convertPaqs').innerHTML=ops.length?ops.map(k=>`<button type="button" role="radio" class="conv-paq-op" aria-checked="${k.code===paqElegido}" aria-label="${esc(k.name)}, ${k.price==null?'sin precio':`${pesosMx(k.price)} al mes`}" data-paq="${esc(k.code)}"><b>${dias?`${k.days} días`:esc(k.name)}</b><span>${k.price==null?'Sin precio':`${pesosMx(k.price)} al mes`}</span></button>`).join('')
+  $('convertPaqs').innerHTML=ops.length?ops.map(k=>`<button type="button" role="radio" class="conv-paq-op" aria-checked="${k.code===paqElegido}" aria-label="${esc(k.name)}, ${k.price==null?'sin precio':`${pesosMx(k.price)} al mes`}" data-paq="${esc(k.code)}"><b>${dias?`<em>${k.days}</em> días`:esc(k.name)}</b><span>${k.price==null?'Sin precio':`${pesosMx(k.price)} al mes`}</span></button>`).join('')
     :`<p class="fp-nota">${!$('convertCategory').value?'Elige primero su categoría.':portero===null?'Dime primero si es portero.':'No hay paquetes para esta categoría. Agrégalos en Paquetes.'}</p>`;
   const k=ops.find(x=>x.code===paqElegido);
   const luego=k?fichaje.sigue?.precios.get(k.code):null;
@@ -1016,14 +1026,14 @@ document.querySelectorAll('.kpi-card').forEach(btn=>btn.addEventListener('click'
 }));
 $('refreshProspects').addEventListener('click',loadProspects);
 $('closeProspect').addEventListener('click',closeProspect);$('prospectBackdrop').addEventListener('click',closeProspect);
-$('convertPickJersey')?.addEventListener('click',eligeNumeroFichaje);$('convertJersey')?.addEventListener('input',()=>{numAuto='';});$('convertCategory')?.addEventListener('change',()=>{catAMano=true;$('fpCatPor').textContent='';pintaSugeridosNumero();pintaPaquetes();});$('convertPaqs')?.addEventListener('click',e=>{const b=e.target.closest('[data-paq]');if(!b)return;paqElegido=b.dataset.paq;msg('convertMessage');pintaPaquetes();});$('convertBeca')?.addEventListener('change',pintaPaquetes);$('convertBecaFee').addEventListener('input',fpBoton);$('convertDate')?.addEventListener('change',async()=>{if(!fichaje?.packages?.length)return;fichaje=null;await preparaPaquetes();});$('saveFollowup').addEventListener('click',saveFollowup);$('convertProspect').addEventListener('click',convertProspect);
+$('convertPickJersey')?.addEventListener('click',eligeNumeroFichaje);$('convertJersey')?.addEventListener('input',()=>{numAuto='';fpCamiseta();});$('convertCategory')?.addEventListener('change',()=>{catAMano=true;$('fpCatPor').textContent='';pintaSugeridosNumero();pintaPaquetes();});$('convertPaqs')?.addEventListener('click',e=>{const b=e.target.closest('[data-paq]');if(!b)return;paqElegido=b.dataset.paq;msg('convertMessage');pintaPaquetes();fpAvanza('convertPaqBox');});$('convertBeca')?.addEventListener('change',pintaPaquetes);$('convertBecaFee').addEventListener('input',fpBoton);$('convertDate')?.addEventListener('change',async()=>{if(!fichaje?.packages?.length)return;fichaje=null;await preparaPaquetes();});$('saveFollowup').addEventListener('click',saveFollowup);$('convertProspect').addEventListener('click',convertProspect);
 $('openReport').addEventListener('click',openReport);$('closeReport').addEventListener('click',closeReport);$('reportBackdrop').addEventListener('click',closeReport);
 $('fpEtapas').addEventListener('click',e=>{const b=e.target.closest('[data-etapa]');if(b)fpEligeEtapa(b.dataset.etapa);});
 $('fpNoSigue').addEventListener('click',()=>fpEligeEtapa('not_continuing'));$('fpPend').addEventListener('click',e=>{if(e.target.closest('[data-pend]'))fpPaso('inscribir');});
 $('fpNotaBtn').addEventListener('click',()=>{$('fpNota').classList.remove('hidden');$('fpNotaBtn').classList.add('hidden');toggleLossReasonField();$('prospectNotes').focus();});
 $('irInscribir').addEventListener('click',()=>fpPaso('inscribir'));$('fpAtras').addEventListener('click',()=>fpPaso('ver'));
-$('fpPortero').addEventListener('click',e=>{const b=e.target.closest('[data-portero]');if(!b)return;portero=b.dataset.portero==='si';msg('convertMessage');pintaPaquetes();});
-$('fpPierna').addEventListener('click',e=>{const b=e.target.closest('[data-pierna]');if(b){pierna=b.dataset.pierna;fpPintaPierna();fpBoton();}});
+$('fpPortero').addEventListener('click',e=>{const b=e.target.closest('[data-portero]');if(!b)return;portero=b.dataset.portero==='si';msg('convertMessage');pintaPaquetes();fpAvanza('fpPorteroBox');});
+$('fpPierna').addEventListener('click',e=>{const b=e.target.closest('[data-pierna]');if(b){pierna=b.dataset.pierna;fpPintaPierna();fpBoton();fpAvanza('fpFalta');}});
 fechaNacimiento($('fpNace'));$('fpNace').addEventListener('change',()=>{msg('convertMessage');if(current&&!catAMano){fpCategoria(current);pintaSugeridosNumero();pintaPaquetes();}});
 $('fpListo').addEventListener('click',e=>{if(e.target.closest('[data-fp-otro]'))closeProspect();});
 $('lossReasonSelect')?.addEventListener('change',()=>{$('lossReasonCustom').classList.toggle('hidden',$('lossReasonSelect').value!=='custom');});

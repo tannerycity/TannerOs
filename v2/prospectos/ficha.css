@@ -108,3 +108,40 @@
 .fp-heroe{position:relative;overflow:hidden;border-bottom:4px solid var(--tos-oro)}.fp-heroe>:not(.fp-escudo){position:relative}
 .fp-heroe .fp-escudo{width:230px;right:-50px;bottom:-50px}.fp-heroe h2{font-size:38px}
 .fp-oro{font-weight:800}
+
+/* Como videojuego (24/12/2026: "botones más grandes... y que sea fácil"):
+   fichas grandes para elegir, barra que se llena y su camiseta en vivo. */
+.fp-nivel{display:none;gap:5px;margin-top:9px}
+.prospect-drawer[data-paso="inscribir"] .fp-nivel{display:flex}
+.fp-nivel i{flex:1;height:8px;border-radius:5px;background:rgba(255,255,255,.18);transition:background .25s}
+.fp-nivel i.lleno{background:var(--tos-oro);box-shadow:0 0 10px color-mix(in srgb,var(--tos-oro) 60%,transparent)}
+.prospect-drawer[data-paso="inscribir"] .fp-quien h2{font-size:24px}
+#fpPortero button,#convertPaqs .conv-paq-op,.fp-ops.tres button{border-width:2px;border-bottom-width:6px;border-radius:20px;transition:transform .1s}
+#fpPortero button{justify-items:center;gap:8px;min-height:128px;font-size:18px;font-weight:800;text-align:center}
+#fpPortero svg{width:56px;height:56px;fill:none;stroke:currentColor;stroke-width:2.600;stroke-linejoin:round;stroke-linecap:round}
+#convertPaqs .conv-paq-op{justify-items:center;min-height:124px;text-align:center}
+#convertPaqs .conv-paq-op b{font-family:var(--tos-font-titulo);font-size:24px;font-weight:800}
+#convertPaqs .conv-paq-op em{font-family:var(--tos-font-cartel);font-style:normal;font-weight:400;font-size:52px;line-height:1.1}
+#convertPaqs .conv-paq-op span{font-size:16px;font-weight:700}
+.fp-ops.tres button{min-height:64px;font-size:16px}
+.fp-ops [aria-checked="true"]{border-color:var(--tos-oro)!important}
+#fpPortero [aria-checked="true"] svg,#convertPaqs [aria-checked="true"] em{color:var(--tos-oro-claro)}
+#fpPortero button:active,#convertPaqs .conv-paq-op:active,.fp-ops.tres button:active,.fp-oro:active{transform:translateY(3px)}
+.fp-tarjeta h3{font-size:23px}
+.fp-camisa{display:grid;place-items:center;padding:14px;border-radius:18px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--tos-acento) 45%,var(--tos-noche)),var(--tos-noche) 75%)}
+.fp-camisa svg{width:190px;max-width:70%}
+.fp-camisa .tela{fill:var(--tos-boton-hondo);stroke:var(--tos-oro);stroke-width:3;stroke-linejoin:round}.fp-camisa .vivo{fill:none;stroke:var(--tos-oro);stroke-width:5;stroke-linecap:round}
+.fp-camisa text{fill:#fff;font-family:var(--tos-font-titulo);font-weight:800;font-size:17px;letter-spacing:.06em}
+.fp-camisa #fpCamisaNum{fill:var(--tos-oro-claro);font-family:var(--tos-font-cartel);font-weight:400;font-size:64px;letter-spacing:0}
+.prospect-drawer .num-sugeridos button{min-height:56px;font-size:18px;font-weight:800}
+.fp-oro{min-height:66px;border-radius:20px;font-family:var(--tos-font-titulo);font-size:25px;letter-spacing:.01em;box-shadow:0 5px 0 color-mix(in srgb,var(--tos-oro) 62%,#000)}
+.fp-oro:active{box-shadow:0 2px 0 color-mix(in srgb,var(--tos-oro) 62%,#000)}
+.fp-pie{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.fp-sigue a{min-height:60px;font-size:17px}
+.fp-confeti{position:absolute!important;inset:0;pointer-events:none}
+.fp-confeti i{position:absolute;top:-16px;width:9px;height:15px;border-radius:2px;background:var(--tos-oro);animation:fpCae 2s ease-in forwards}
+.fp-confeti i:nth-child(3n){background:var(--tos-acento)}.fp-confeti i:nth-child(3n+1){background:#fff}
+@keyframes fpCae{to{transform:translateY(360px) rotate(var(--g));opacity:0}}
+@media(prefers-reduced-motion:no-preference){.fp-oro.prendido{animation:fpLate 1.600s ease-in-out 3}.fp-foto{animation:fpEntra .5s cubic-bezier(.2,1.5,.4,1)}}
+@keyframes fpLate{50%{filter:brightness(1.12)}}
+@keyframes fpEntra{from{transform:scale(.5);opacity:0}}

@@ -51,6 +51,8 @@ const ROLES = {
   Formadores:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Formadores', display_name:'Profe' }, nav:mods(['asistencia','partidos']) },
   // El Formador real: lo que hoy le da su rol (revisado en Usuarios, 19/11/2026).
   Profe:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Formadores', display_name:'Profe' }, nav:mods(['club','jugadores','asistencia','callups','calendario','academias','scouting','formacion','utileria','centro_tanner']) },
+  Marketing:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Marketing', display_name:'Mkt' }, nav:mods(['patrocinadores','metricas','calendario','catalogo','tienda','centro_tanner']) },
+  SoloMetricas:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Operaciones', display_name:'Zul' }, nav:mods(['metricas','tienda']) },
   Taquilla:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Taquilla', display_name:'iPad' }, nav:mods(['taquilla','finanzas','contabilidad','estacionamiento']) }
 };
 const FAKE = `export function createClient(){return{auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange(){return{data:{subscription:{unsubscribe(){}}}}},signOut:async()=>({})},
@@ -96,10 +98,10 @@ async function menu(rol, active, opts = '', { masRecordado = null } = {}) {
   // Calendario (30/11/2026): "que exista el calendario en esta barra".
   // Dinero (18/12/2026): todo el dinero en una pantalla, arriba junto a
   // Taquilla; Contabilidad vive dentro de Dinero (sale como su pestaña).
-  const principal = ['Inicio','Mensajes','Calendario','Jugadores','Taquilla','Dinero','Tienda','Fichajes','Métricas'];
+  const principal = ['Inicio','Mensajes','Calendario','Jugadores','Taquilla','Dinero','Tienda','Fichajes'];
   const mas = ['Partidos','Formación','Staff','Patrocinadores','Utilería','Administración'];
-  revisa('1. Presidencia: arriba sólo sus 9 (con Calendario y Dinero), en el orden de lo que más usa', JSON.stringify(m.principal) === JSON.stringify(principal), JSON.stringify(m.principal));
-  revisa('7. lo demás vive en "Más" (no se pierde nada: 15 en total)', JSON.stringify(m.mas) === JSON.stringify(mas) && m.arriba.length === 15 && m.masCuenta === '6', JSON.stringify(m));
+  revisa('1. Presidencia: arriba sólo sus 8 (con Calendario y Dinero), en el orden de lo que más usa', JSON.stringify(m.principal) === JSON.stringify(principal), JSON.stringify(m.principal));
+  revisa('7. lo demás vive en "Más" (no se pierde nada: 14 en total; Métricas vive en Patrocinadores)', JSON.stringify(m.mas) === JSON.stringify(mas) && m.arriba.length === 14 && m.masCuenta === '6', JSON.stringify(m));
   revisa('7. estando en Asistencia (arriba), "Más" sigue cerrado', m.masAbierto === false);
   revisa('7. "Más" mide lo que un dedo', m.masAlto >= 44, String(m.masAlto));
   revisa('2. en Asistencia, Jugadores queda marcada', m.activa.includes('Jugadores') && m.activa.includes('Asistencia'), JSON.stringify(m.activa));
@@ -116,6 +118,13 @@ async function menu(rol, active, opts = '', { masRecordado = null } = {}) {
   revisa('7. Calendario va arriba en la barra: estando ahí, "Más" sigue cerrado y Calendario queda marcado', !pa.masAbierto && pa.principal.includes('Calendario') && pa.activa.includes('Calendario'), JSON.stringify(pa));
   const re = await menu('Presidencia', 'taquilla', '', { masRecordado:'1' });
   revisa('7. si la persona dejó "Más" abierto, se queda abierto', re.masAbierto === true);
+  // 24/12/2026: "en marketing, aparte de patrocinadores e ideas, métricas".
+  const mk = await menu('Presidencia', 'metricas');
+  revisa('Marketing trae Patrocinadores, Métricas e Ideas', JSON.stringify(mk.tabs) === '["Patrocinadores","Métricas","Ideas"]' && mk.actual === 'Métricas' && mk.masAbierto, JSON.stringify(mk));
+  const ma = await menu('Marketing', 'patrocinadores');
+  revisa('el rol Marketing abre Métricas desde Patrocinadores', JSON.stringify(ma.tabs) === '["Patrocinadores","Métricas","Ideas"]', JSON.stringify(ma));
+  const sm = await menu('SoloMetricas', 'inicio');
+  revisa('con Métricas y sin Patrocinadores: sale suelta en el menú', sm.arriba.includes('Métricas') && !sm.arriba.includes('Ideas'), JSON.stringify(sm.arriba));
   const st = await menu('Presidencia', 'candidatos');
   revisa('Staff trae Candidatos', JSON.stringify(st.tabs) === '["Staff","Candidatos"]', JSON.stringify(st.tabs));
   const ad = await menu('Presidencia', 'usuarios');

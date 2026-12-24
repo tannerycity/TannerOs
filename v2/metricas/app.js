@@ -11,7 +11,9 @@
  * vuelve a revisar cada número (si dice Not authorized, la sección se va).
  * Arriba, un selector deslizante para ver todo o una sola sección.
  * 18/12/2026: Dinero y Cobranza se fueron a /dinero/ ("que no se me dupliquen
- * pantallas ni información"). Aquí queda Crecimiento. */
+ * pantallas ni información"). Aquí queda Crecimiento.
+ * 24/12/2026: es pestaña de Marketing y abre con las redes del club y de TCP
+ * lado a lado. */
 import { bootstrapProtectedShell, moduleAccess, $ } from '/v2/shell.js';
 // Desde el 18/12/2026 el dinero y la cobranza viven en /dinero/ (una sola
 // pantalla, sin duplicar números). Las ligas viejas llegan allá.
@@ -32,7 +34,7 @@ const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin a
 const veCrecimiento = moduleAccess(navigation, 'metricas');
 const montar = [];
 const recargas = [];
-if (veCrecimiento) montar.push(import('/v2/metricas/crecimiento.js').then(async (m) => ({ k: 'crecimiento', ok: await m.montaCrecimiento({ org, nombre: ctx.organization_name }), recarga: m.recargaCrecimiento })));
+if (veCrecimiento) montar.push(import('/v2/metricas/crecimiento.js').then(async (m) => ({ k: 'crecimiento', ok: await m.montaCrecimiento({ org, nombre: ctx.organization_name, veAudiencia: moduleAccess(navigation, 'patrocinadores') }), recarga: m.recargaCrecimiento })));
 
 const resultados = (await Promise.allSettled(montar)).map((r) => r.status === 'fulfilled' ? r.value : null).filter(Boolean);
 const disponibles = SECCIONES.filter((s) => resultados.some((r) => r.k === s.k && r.ok));

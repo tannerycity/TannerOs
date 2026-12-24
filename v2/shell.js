@@ -150,7 +150,10 @@ export const navItems=[
   // Métricas (02/11/2026, h58): redes, Google, web y prospectos para decidir.
   // Módulo por persona (Usuarios > persona > Métricas); así se le dio a Zul.
   // Desde el 18/12/2026 el dinero vive en Dinero: Métricas es sólo crecimiento.
-  {code:'metricas',label:'Métricas',href:'/metricas/',group:'main',icon:'chart'},
+  // 24/12/2026 (Presidencia: "en marketing, aparte de patrocinadores e ideas,
+  // métricas"): es pestaña de Patrocinadores. Quien tiene Métricas sin
+  // Patrocinadores la sigue viendo suelta en el menú.
+  {code:'metricas',label:'Métricas',href:'/metricas/',group:'marketing',icon:'chart',dentroDe:'patrocinadores'},
   // Ideas (11/11/2026, Presidencia: "sácala del menú, déjala en marketing"): ya
   // no sale suelta; es una pestaña de Patrocinadores para quien ve marketing.
   {code:'ideas',label:'Ideas',href:'/ideas/',group:'marketing',icon:'bulb',always:true,dentroDe:'patrocinadores',soloDentro:true},
@@ -453,7 +456,7 @@ function destinoAcademias(navigation,item){
    permiso: lo que no está arriba sigue en "Más" y en el buscador. La lista es
    fija a propósito (un menú que se reacomoda solo obliga a buscar cada vez). */
 export const MENU_PRINCIPAL={
-  Presidencia:['inicio','mensajes','calendario','jugadores','taquilla','dinero','tienda','prospectos','metricas'],
+  Presidencia:['inicio','mensajes','calendario','jugadores','taquilla','dinero','tienda','prospectos'],
   Operaciones:['inicio','mensajes','calendario','taquilla','tienda','jugadores','utileria'],
   Formadores:['inicio','mensajes','calendario','jugadores','asistencia','partidos','formacion'],
   Contabilidad:['inicio','mensajes','dinero','taquilla'],

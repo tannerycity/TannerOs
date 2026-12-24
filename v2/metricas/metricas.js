@@ -57,7 +57,7 @@ export function cambio(actual, anterior, diasAnterior, diasPeriodo) {
 
 const KPIS = [
   { k: 'seguidores_ig', t: 'Seguidores en Instagram', fuente: 'instagram', metrica: 'seguidores', tipo: 'ultimo', grupo: 'redes' },
-  { k: 'alcance_ig', t: 'Alcance en Instagram', ayuda: 'Cuentas que vieron algo tuyo', fuente: 'instagram', metrica: 'alcance', tipo: 'suma', grupo: 'redes' },
+  { k: 'alcance_ig', t: 'Alcance en Instagram', ayuda: 'Suma del alcance de cada día: quien te ve dos días cuenta dos veces', fuente: 'instagram', metrica: 'alcance', tipo: 'suma', grupo: 'redes' },
   { k: 'nuevos_ig', t: 'Seguidores nuevos en Instagram', fuente: 'instagram', metrica: 'nuevos_seguidores', tipo: 'suma', grupo: 'redes' },
   { k: 'seguidores_fb', t: 'Seguidores en Facebook', fuente: 'facebook', metrica: 'seguidores', tipo: 'ultimo', grupo: 'redes' },
   { k: 'vistas_fb', t: 'Visualizaciones en Facebook', ayuda: 'Veces que se vio tu contenido', fuente: 'facebook', metrica: 'visualizaciones', tipo: 'suma', grupo: 'redes' },
@@ -70,7 +70,7 @@ const KPIS = [
   { k: 'leads_ads', t: 'Prospectos por anuncios', fuente: 'meta_ads', metrica: 'leads', tipo: 'suma', grupo: 'ads' }
 ];
 export const GRUPOS = Object.freeze([
-  { k: 'redes', t: 'Redes sociales', sub: 'Quién te ve y quién te sigue' },
+  { k: 'redes', t: 'Redes, día a día', sub: 'La tendencia de cada indicador' },
   { k: 'google', t: 'Google', sub: 'Cuando te buscan' },
   { k: 'web', t: 'Sitio web', sub: 'Quién entra y quién escribe' },
   { k: 'ads', t: 'Anuncios', sub: 'Lo pagado en Meta' }
@@ -101,6 +101,43 @@ export function indicadores(datos, negocio, r) {
     return { ...x, valor, diasConDato: s.dias, anterior: a.valor, cambio: cambio(valor, a.valor, a.dias, r.dias),
       serie: serie(filas, x.fuente, negocio, x.metrica, r.desde, r.hasta), fuenteEstado: fuente };
   });
+}
+
+/* Redes de los dos negocios, lado a lado (24/12/2026). Seguidores: el último
+ * valor y cuánto cambió desde antes del periodo (o desde el primer día medido,
+ * diciendo cuál). TikTok no tiene lectura automática: usa el último dato
+ * capturado en Audiencia, con su fecha. Sin dato queda null, nunca 0. */
+const REDES = [
+  { k: 'instagram', t: 'Instagram', filas: ['seguidores_ig', 'nuevos_ig', 'alcance_ig'] },
+  { k: 'facebook', t: 'Facebook', filas: ['seguidores_fb', 'vistas_fb', 'interacciones_fb'] }
+];
+const NOMBRE_FILA = { seguidores_ig: 'Seguidores', nuevos_ig: 'Seguidores nuevos', alcance_ig: 'Alcance', seguidores_fb: 'Seguidores', vistas_fb: 'Visualizaciones', interacciones_fb: 'Interacciones' };
+const TIKTOK = [['seguidores_total', 'Seguidores'], ['visualizaciones', 'Visualizaciones'], ['interacciones', 'Interacciones']];
+const ENTIDAD_DE = { club: 'TC', tcp: 'TCP' };
+export function comparaRedes(datos, r, manuales = []) {
+  const negocios = NEGOCIOS.filter(n => (datos.cuentas || []).some(c => ['instagram', 'facebook'].includes(c.fuente) && c.negocio === n.k)).map(n => n.k);
+  const kpis = Object.fromEntries(negocios.map(n => [n, indicadores(datos, n, r)]));
+  const celda = (n, k) => {
+    const x = kpis[n].find(y => y.k === k); if (!x || x.valor == null) return { valor: null };
+    if (x.tipo !== 'ultimo') return { valor: x.valor, cambio: x.cambio };
+    const previos = de(datos.filas || [], x.fuente, n, x.metrica).filter(f => f.dia < x.dia).sort((a, b) => a.dia < b.dia ? -1 : 1);
+    const base = ultimo(datos.filas || [], x.fuente, n, x.metrica, r.antesHasta) || (previos[0] && { valor: Number(previos[0].valor), dia: previos[0].dia });
+    return { valor: x.valor, dia: x.dia, diferencia: base ? x.valor - base.valor : null, desde: base?.dia ?? null };
+  };
+  const tiktok = (n, metrica) => {
+    const u = manuales.filter(m => m.entity === ENTIDAD_DE[n] && m.channel === 'TikTok' && m.metric === metrica && ['CONFIRMADO', 'APROXIMADO'].includes(m.validation))
+      .sort((a, b) => String(a.periodEnd) < String(b.periodEnd) ? -1 : 1).at(-1);
+    return u ? { valor: Number(u.value), capturado: String(u.periodEnd).slice(0, 10) } : { valor: null };
+  };
+  const redes = REDES.map(red => ({ k: red.k, t: red.t, filas: red.filas.map(k => ({ k, t: NOMBRE_FILA[k], celdas: negocios.map(n => celda(n, k)) })) }));
+  const tk = TIKTOK.map(([m, t]) => ({ k: `tiktok_${m}`, t, celdas: negocios.map(n => tiktok(n, m)) })).filter(f => f.celdas.some(c => c.valor != null));
+  if (tk.length) redes.push({ k: 'tiktok', t: 'TikTok', filas: tk });
+  // Total de seguidores: suma de cuentas, no de personas (hay quien sigue varias).
+  const totales = negocios.map((n, i) => {
+    const partes = redes.map(red => ({ red: red.t, valor: red.filas.find(f => /^(seguidores|tiktok_seguidores)/.test(f.k))?.celdas[i].valor ?? null })).filter(p => p.valor != null);
+    return { valor: partes.length ? partes.reduce((s, p) => s + p.valor, 0) : null, redes: partes.map(p => p.red) };
+  });
+  return { negocios, totales, redes, sinTikTok: !tk.length };
 }
 
 /* Posición promedio en Google: suma ponderada entre impresiones. */

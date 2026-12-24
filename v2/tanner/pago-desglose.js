@@ -1,7 +1,6 @@
-/* ¿De qué es este pago? (24/12/2026). Presidencia: "cuando veo los pagos no
-   veo de qué es, si es de mensualidad, de inscripción". Sale de
-   v2_player_payment_details: a qué cargos se aplicó cada peso (`covers`) y lo
-   que sobró, que queda como saldo a favor. Lógica pura, con pruebas. */
+/* Las partes de un pago (24/12/2026), para "Arreglar pago › Era de otro mes":
+   a qué cargos se aplicó cada peso (`covers` de v2_player_payment_details) y
+   el cargo de la cuenta que corresponde a cada parte. Lógica pura, con pruebas. */
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const TIPO = { monthly_fee: 'Mensualidad', late_fee: 'Recargo', academy_fee: 'Academia', registration: 'Inscripción',
   uniform: 'Uniforme', parking_pass: 'Gafete' };
@@ -28,16 +27,6 @@ export function desglosePago(det) {
   const resto = cent(det.amount) - lineas.reduce((s, l) => s + cent(l.monto), 0);
   if (resto > 0 && det.inAccount !== false) lineas.push({ tipo: 'favor', titulo: 'Saldo a favor', monto: resto / 100 });
   return lineas;
-}
-
-// Para el renglón de Movimientos: "Mensualidad dic + Recargo oct".
-export function resumenPago(det) {
-  const l = desglosePago(det);
-  if (!l.length) return String(det?.concept || '').trim();
-  // Lo más grande primero; el saldo a favor siempre al final.
-  const orden = l.slice().sort((a, b) => (a.tipo === 'favor') - (b.tipo === 'favor') || b.monto - a.monto);
-  if (orden.length <= 2) return orden.map(x => x.titulo).join(' + ');
-  return `${orden[0].titulo} + ${orden.length - 1} más`;
 }
 
 /* El cargo de la cuenta al que corresponde un renglón del desglose, para poder

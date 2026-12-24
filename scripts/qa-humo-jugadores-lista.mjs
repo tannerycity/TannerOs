@@ -64,7 +64,7 @@ const JUG_H96 = [
 ];
 const JUGADORES = [
   { id:'p1', first_name:'Marcelo', last_name:'Pedroza Ortiz', status:'active', status_value:'active', category:'T10', jersey_number:'7', player_position:'Portero', docs_missing:1, data_consent:true, image_consent:false, image_consent_status:'no_autoriza' },
-  { id:'p2', first_name:'Ana', last_name:'Luna', status:'active', status_value:'active', category:'T10', jersey_number:'10', player_position:'Delantera', docs_missing:0, data_consent:true, image_consent:true, image_consent_status:'autoriza' },
+  { id:'p2', first_name:'Ana', last_name:'Luna', status:'active', status_value:'active', category:'T10', jersey_number:'10', player_position:'Delantera', photo_path:'a/p2.jpg', photo_thumb_path:'a/p2-thumb.jpg', photo_bucket:'tanneros-private', docs_missing:0, data_consent:true, image_consent:true, image_consent_status:'autoriza' },
   { id:'p3', first_name:'Iker', last_name:'Flores', status:'active', status_value:'active', category:'T12', jersey_number:'4', docs_missing:0, data_consent:true, image_consent:true, image_consent_status:'autoriza', needs_review:true }
 ];
 
@@ -97,7 +97,7 @@ async function abre(rol, ctx, jug = JUGADORES, ruta = '/v2/jugadores/') {
   await p.route('https://wa.me/**', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>wa</p>' }));
   await p.route('**/v2/supabase-client.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export function createClient(){ return window.__fakeSupabase; }' }));
   await p.route('**/v2/photo-cache.js', r => r.fulfill({ status: 200, contentType: 'text/javascript',
-    body: 'export async function getSignedPhotoUrls(){return {};}export async function getSignedPhotoUrl(){return null;}export async function getRawSignedPhotoUrl(){return null;}export async function clearPhotoCache(){}export function forgetPhoto(){}' }));
+    body: 'const px=c=>"data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="90"><rect width="60" height="90" fill="${c}"/></svg>`);export async function getSignedPhotoUrls(s,b,r){return Object.fromEntries((r||[]).map(x=>[x,px("teal")]));}export async function getSignedPhotoUrl(s,b,r){return /thumb/.test(r)?px("teal"):px("navy");}export async function getRawSignedPhotoUrl(){return null;}export async function clearPhotoCache(){}export function forgetPhoto(){}' }));
   await p.goto(`${BASE}${ruta}`, { waitUntil: 'domcontentloaded' });
   await p.waitForSelector('#playerList .jcard', { timeout: 8000 });
   await p.waitForTimeout(300);
@@ -155,6 +155,11 @@ const abierto = (p, id) => p.$eval(`.jrow[data-player-id="${id}"]`, b => b.paren
   await p.goto(`${BASE}/v2/jugadores/`, { waitUntil: 'domcontentloaded' }); await p.waitForSelector('#playerList .jrow', { timeout: 8000 });
   await p.click('.jrow[data-player-id="p2"]');
   revisa('5. un toque normal abre su vista rápida, que lleva a su pantalla', await p.getAttribute('#tarjetaTanner .tj-ver', 'href').catch(() => null) === '/tanner/?id=p2');
+  // h164 · La foto de la vista rápida se ve en grande, con la original.
+  await p.click('#tarjetaTanner .tj-foto');
+  const enGrande = await p.waitForFunction(() => /navy/.test(document.querySelector('#fotoGrande img')?.src || ''), null, { timeout: 5000 }).then(() => true, () => false);
+  await p.keyboard.press('Escape');
+  revisa('5b. tocar la foto la abre en grande y Escape regresa a la vista rápida', enGrande && !(await p.$('#fotoGrande')) && !!(await p.$('#tarjetaTanner .tj-ver')));
   await p.goto(`${BASE}/v2/jugadores/`, { waitUntil: 'domcontentloaded' }); await p.waitForSelector('#playerList .jrow', { timeout: 8000 });
   await p.click('[data-vista-jug="tarjetas"]');
   revisa('3. "Tarjetas" vuelve a las tarjetas con foto', (await p.$$('#playerList .jrow')).length === 0 && (await p.$$('#playerList .jcard')).length === 3);

@@ -45,7 +45,7 @@ async function abre({ ancho = 390, canAdjust = true, mods = TODO, ruta = '/v2/ta
       v2_player_account_statement:{ canAdjust, player:{ id:'p1', first_name:'Iñaki', last_name:'Carpio', status:'active', category:'T12', jersey_number:5, base_monthly_fee:800, photo_path:foto ? 'a.jpg' : null, guardians:[{ name:'Laura', phone:'4771234567', primary:true }] },
         summary:{ closed_credit:cierre, closed_on:'2026-08-01', balance:saldo, credit_available:0, by_type:[] }, ledger, documents:[{ type:'curp', received:false }], orders:[], academies:[] },
       // ¿De qué es cada pago? (24/12/2026): el pago p-de cubre recargo, mensualidad y deja saldo a favor.
-      v2_player_payment_details:[{ id:'p-de', date:'2026-12-01', amount:800, inAccount:true, concept:'Abono', covers:[
+      v2_player_payment_details:[{ id:'p-de', date:'2026-12-01', amount:800, inAccount:true, type:'mensualidad', concept:'Mensualidad', covers:[
         { type:'late_fee', amount:100, period:'2026-10-01', concept:'Recargo · Mensualidad 2026-10' },
         { type:'monthly_fee', amount:500, period:'2026-12-01', concept:'Mensualidad 2026-12' }] }],
       v2_player_collection:{ canCollect:true, canAgree:canAdjust, canNote:true, today:'2026-12-22', charges:[], orders:[], notes:[] }
@@ -270,19 +270,18 @@ async function deQueEs() {
   const p = await abre({ ledger:[pago, viejo, cargoDe('c-ins','registration',null,1000,0), cargoDe('c-dic','monthly_fee','2026-12-01',0,500), cargoDe('c-rec','late_fee','2026-10-01',0,100)] });
   await p.click('[data-tan-tab="movimientos"]');
   const fila = await texto(p, '[data-mov="p-de"]');
-  revisa('[de qué es] el renglón dice de qué es el pago, lo más grande primero', /Pago · Mensualidad dic \+ 2 más/.test(fila), fila);
+  revisa('[de qué es] el renglón dice de qué es el pago, la mensualidad primero', /Pago · Mensualidad.*dic.*y 1 más/i.test(fila), fila);
   revisa('[de qué es] un pago sin detalle sigue como "Pago recibido"', /Pago recibido/.test(await texto(p, '[data-mov="p-viejo"]')));
-  await p.click('[data-mov="p-de"]'); await p.waitForSelector('#presSheet .pago-de');
-  const l = await p.$$eval('#presSheet .pago-de li', e => e.map(x => [x.dataset.tono, x.textContent.replace(/\s+/g, ' ').trim()]));
-  revisa('[de qué es] la hoja lo desglosa: recargo oct, mensualidad dic y $200 a favor, sin botones adentro',
-    JSON.stringify(l) === JSON.stringify([['recargo','Recargo oct$100.00'],['mes','Mensualidad dic$500.00'],['favor','Saldo a favor$200.00']]) && !(await p.$('#presSheet .pago-de button')), JSON.stringify(l));
+  await p.click('[data-mov="p-de"]'); await p.waitForSelector('#presSheet .mov-que');
+  const d = await texto(p, '#presSheet .mov-que');
+  revisa('[de qué es] la hoja dice qué fue y qué cubrió: recargo, mensualidad y $200 sin usar', /Qué fue ?Mensualidad/.test(d) && /\$500\.00/.test(d) && /\$100\.00/.test(d) && /Quedó sin usar \$200\.00/.test(d), d);
   revisa('[de qué es] el desglose suma el pago', /\$800\.00/.test(await texto(p, '.mov-cifra')));
   revisa('[arreglar] un solo botón grande para corregir', (await p.$$('#presSheet [data-arreglar]')).length === 1 && !(await p.$('#presSheet [data-pres]')) && (await p.$eval('#presSheet [data-arreglar]', e => e.getBoundingClientRect().height)) >= 60);
   if (process.env.FOTOS) await p.screenshot({ path:`${process.env.FOTOS}/pago-de-que-es.png` });
   // 1 ¿Qué está mal?
   await p.click('#presSheet [data-arreglar]'); await p.waitForSelector('#presSheet [data-arreglar-que]');
   const ops = await p.$$eval('#presSheet [data-arreglar-que]', e => e.map(x => x.dataset.arreglarQue));
-  revisa('[arreglar] paso 1: tres respuestas grandes, la de eliminar al final', JSON.stringify(ops) === '["otra","fecha","eliminar"]' && /¿Qué está mal\?/.test(await texto(p, '#presSheet'))
+  revisa('[arreglar] paso 1: cuatro respuestas grandes, la de eliminar al final', JSON.stringify(ops) === '["tipo","otra","fecha","eliminar"]' && /¿Qué está mal\?/.test(await texto(p, '#presSheet'))
     && (await p.$$eval('#presSheet [data-arreglar-que]', e => Math.min(...e.map(x => x.getBoundingClientRect().height)))) >= 64, JSON.stringify(ops));
   revisa('[arreglar] nada se guardó todavía', !(await llamadas(p, 'v2_move_payment')).length && !(await llamadas(p, 'v2_correct_tanner_payment')).length);
   if (process.env.FOTOS) await p.screenshot({ path:`${process.env.FOTOS}/pago-arreglar-1.png` });

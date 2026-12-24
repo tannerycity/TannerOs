@@ -260,7 +260,9 @@ export default function comprobar() {
   // ficha (armar, repartir, cobrar a la familia, deshacer) se prueba en navegador.
   // Sube a 97 por qa-humo-fecha-nacimiento.mjs (23/12/2026): las tres listas de
   // la fecha de nacimiento, en Chromium. La corre navegador-qa.
-  const MAX_EXCLUIDAS = 97;
+  // Sube a 98 por qa-humo-pagos-y-fotos.mjs (24/12/2026): qué fue cada pago y la
+  // foto en grande, en Chromium. La corre navegador-qa.
+  const MAX_EXCLUIDAS = 98;
   if (excluidas.length > MAX_EXCLUIDAS)
     errors.push(`Suites: hay ${excluidas.length} excluidas y el tope son ${MAX_EXCLUIDAS}. `
       + 'Excluir una suite es ocultarla: arregla lo que falla o sube el tope a proposito.');

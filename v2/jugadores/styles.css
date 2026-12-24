@@ -463,7 +463,7 @@
 /* Vista rápida de un Tanner (tarjeta.js). */
 .tj-card{position:relative;display:grid;gap:10px;justify-items:center;width:min(380px,calc(100vw - 32px));padding:26px 22px 22px;text-align:center}
 .tj-x{position:absolute;top:12px;right:12px;width:44px;height:44px}
-.tj-foto{width:132px;height:132px;border-radius:32px;overflow:hidden;display:grid;place-items:center;background:var(--tos-oro);color:var(--tos-noche)}
+.tj-foto{border:0;padding:0;width:132px;height:132px;border-radius:32px;overflow:hidden;display:grid;place-items:center;background:var(--tos-oro);color:var(--tos-noche)}
 .tj-foto img{width:100%;height:100%;object-fit:cover}
 .tj-foto b{font-family:var(--tos-font-titulo);font-size:48px}
 .tj-card h3{margin:4px 0 0;font-size:24px;line-height:1.15;overflow-wrap:anywhere}

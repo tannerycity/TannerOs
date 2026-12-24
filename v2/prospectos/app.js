@@ -2,6 +2,7 @@ import { createClient } from '/v2/supabase-client.js';
 import { porMedio, porRecomendador, recomendoA } from '/v2/prospectos/origen.js';
 import { nombreDelClub } from '/v2/club.js';
 import { getSignedPhotoUrls, getSignedPhotoUrl, getRawSignedPhotoUrl, forgetPhoto } from '/v2/photo-cache.js';
+import { fotoAttrs } from '/v2/foto-grande.js';
 import { elegirDorsal, tableroDorsales, libresDe, pintaChipsDorsal } from '/v2/dorsal.js';
 import { encodeVariant, THUMB_MAX_SIDE, THUMB_MAX_BYTES, UPLOAD_CACHE_CONTROL } from '/v2/image-encode.js';
 
@@ -12,6 +13,7 @@ const supabase=createClient(
 );
 
 const PHOTO_BUCKET='tanneros-prospect-photos';
+const fotoDe=p=>fotoAttrs({path:p.photo_path,bucket:PHOTO_BUCKET,nombre:nameOf(p)});
 const $=id=>document.getElementById(id);
 let ctx=null,prospects=[],filtered=[],current=null,moduleRows=[],categories=[],activeView='pipeline',viewMode='list';
 const KANBAN_STAGES=[
@@ -326,7 +328,7 @@ function buildKanbanCard(p){
   card.dataset.id=p.id;
   const photoHtml=p.photo_url?`<img src="${p.photo_url}" alt="">`:`<span>${initials(p)}</span>`;
   const flag=forgotten(p)?`<span class="lead-badge danger">${safeHtml(forgottenLabel(p))}</span>`:needsContact(p)?'<span class="lead-badge alert">Sin contactar</span>':overdue(p)?'<span class="lead-badge danger">Vencido</span>':'<span></span>';
-  card.innerHTML=`<div class="kanban-card-top"><span class="kanban-avatar">${photoHtml}</span><div class="kanban-card-name"><strong>${safeHtml(nameOf(p)||'Sin nombre')}</strong><small>${safeHtml(p.category_interest||'Categoría por definir')}</small></div></div><div class="kanban-card-meta">${flag}<small>${p.next_action_at?fmtDateTime(p.next_action_at):fmtDate(p.created_at)}</small></div>`;
+  card.innerHTML=`<div class="kanban-card-top"><span class="kanban-avatar"${fotoDe(p)}>${photoHtml}</span><div class="kanban-card-name"><strong>${safeHtml(nameOf(p)||'Sin nombre')}</strong><small>${safeHtml(p.category_interest||'Categoría por definir')}</small></div></div><div class="kanban-card-meta">${flag}<small>${p.next_action_at?fmtDateTime(p.next_action_at):fmtDate(p.created_at)}</small></div>`;
   card.addEventListener('click',()=>{if(card.dataset.dragged==='1'){card.dataset.dragged='0';return;}openProspect(p);});
   if(ctx.canProspectsWrite){
     const moveBtn=document.createElement('button');moveBtn.type='button';moveBtn.className='kanban-move-btn';moveBtn.textContent='⇄';moveBtn.setAttribute('aria-label',`Mover a ${nameOf(p)||'prospecto'} de etapa`);
@@ -579,7 +581,7 @@ function renderList(){
   for(const p of filtered){
     const card=document.createElement('article');card.className=`prospect-row st-${p.status} ${overdue(p)||forgotten(p)?'overdue':''} ${needsContact(p)?'new-lead':''}`;
     const clickArea=document.createElement('button');clickArea.type='button';clickArea.className='prospect-open';
-    const photo=document.createElement('span');photo.className=`prospect-card-photo ${p.photo_url?'has-photo':''}`;if(p.photo_url){const image=document.createElement('img');image.src=p.photo_url;image.alt=`Foto de ${nameOf(p)}`;photo.appendChild(image);}else{const mark=document.createElement('span'),missing=document.createElement('small');mark.textContent=initials(p);missing.textContent=p.photo_path?'':'Sin foto';photo.append(mark,missing);}
+    const photo=document.createElement('span');photo.className=`prospect-card-photo ${p.photo_url?'has-photo':''}`;if(p.photo_url){const image=document.createElement('img');image.src=p.photo_url;image.alt=`Foto de ${nameOf(p)}`;photo.appendChild(image);Object.assign(photo.dataset,{fotoGrande:p.photo_path||'',fotoBucket:PHOTO_BUCKET,fotoNombre:nameOf(p)});}else{const mark=document.createElement('span'),missing=document.createElement('small');mark.textContent=initials(p);missing.textContent=p.photo_path?'':'Sin foto';photo.append(mark,missing);}
     const main=document.createElement('div');main.className='prospect-main';
     const strong=document.createElement('strong');strong.textContent=nameOf(p)||'Sin nombre';
     const sporting=document.createElement('div');sporting.className='prospect-sporting';
@@ -616,7 +618,7 @@ function renderList(){
 }
 
 function addDetail(container,label,value){const item=document.createElement('div');item.className='detail-item';const l=document.createElement('span');l.textContent=label;const v=document.createElement('strong');v.textContent=value||'—';item.append(l,v);container.appendChild(item);}
-async function renderProspectPhoto(p){const box=$('prospectPhotoBox');box.innerHTML='';
+async function renderProspectPhoto(p){const box=$('prospectPhotoBox');box.innerHTML='';Object.assign(box.dataset,{fotoGrande:p.photo_path||'',fotoBucket:PHOTO_BUCKET,fotoNombre:nameOf(p)});
   // Primero la miniatura (15 KB) para que se vea al instante; luego la grande.
   const pinta=u=>{if(current!==p||!u)return;let img=box.querySelector('img');if(!img){box.innerHTML='';img=document.createElement('img');img.alt=`Foto de ${nameOf(p)}`;box.appendChild(img);}img.src=u;};
   if(p.photo_path){const mark=document.createElement('strong'),label=document.createElement('small');mark.textContent=initials(p);label.textContent='Cargando foto…';box.append(mark,label);
@@ -965,7 +967,7 @@ function fxOrigen(p){
 }
 function fxAnio(p){return p.birth_date?String(p.birth_date).slice(0,4):'';}
 function fxSub(p,extra){const a=ageOf(p);return [p.category_interest||fxAnio(p),a!=null?`${a} años`:'',fxOrigen(p),extra].filter(Boolean).join(' · ');}
-function fxAva(p,cls=''){return `<span class="fx-ava ${cls}">${p.photo_url?`<img src="${fxEsc(p.photo_url)}" alt="">`:fxEsc(initials(p))}</span>`;}
+function fxAva(p,cls=''){return `<span class="fx-ava ${cls}"${fotoDe(p)}>${p.photo_url?`<img src="${fxEsc(p.photo_url)}" alt="">`:fxEsc(initials(p))}</span>`;}
 // h163 · El día que la familia pidió al registrarse, y si tocó "Enviar mi
 // ficha por WhatsApp". Pedir no es confirmar: sigue en la lista por atender.
 let fichas=new Map();

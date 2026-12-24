@@ -5,6 +5,7 @@
 // marco —abrir, cerrar, avisar, no mandar dos veces— es el de perfil.js.
 import { estadoDeImagen } from '/v2/permiso-de-imagen.js';
 import { nombreDelClub } from '/v2/club.js';
+import { fotoAttrs } from '/v2/foto-grande.js';
 import { errorDeFoto, guardaFoto, subeFoto } from '/v2/tanner/foto.js';
 
 const AVISO_VIGENTE = '2026-08-19-v1';
@@ -117,7 +118,7 @@ export function hojasDeGestion({ rpc, supabase, org, playerId, esc, money, fmtDa
     foto: {
       lee: () => fotoGrande(),
       pinta: (j, pf, src, h) => { h.src = src; const puede = h.permisos.cancha;
-        return { titulo: 'Foto', boton: null, cuerpo: `${src ? `<img class="pf-foto" src="${esc(src)}" alt="Foto de ${esc(nombreDe(j))}">` : '<p class="pres-nota">Todavía no tiene foto.</p>'}
+        return { titulo: 'Foto', boton: null, cuerpo: `${src ? `<img class="pf-foto"${fotoAttrs({ nombre: nombreDe(j) })} src="${esc(src)}" alt="Foto de ${esc(nombreDe(j))}">` : '<p class="pres-nota">Todavía no tiene foto.</p>'}
           ${puede ? `<label class="pf-archivo pres-primary">${src ? 'Tomar otra foto' : 'Tomar foto'}<input type="file" accept="image/*" capture="environment" data-pf-foto></label><label class="pf-archivo">Elegir de la galería<input type="file" accept="image/*" data-pf-foto></label><p class="pres-nota">Vertical, clara y de frente. Se guarda de forma privada.</p>` : ''}
           ${src ? '<button type="button" class="pf-liga" data-pf-bajar>Guardar foto en este equipo</button>' : ''}` }; },
       archivo: (file, h) => ({ hacer: () => subeFoto({ supabase, org, playerId, player: h.perfil.player, file }), dice: () => 'Foto actualizada.', amable: errorDeFoto }),

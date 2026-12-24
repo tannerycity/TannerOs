@@ -1,5 +1,6 @@
 import { createClient } from '/v2/supabase-client.js';
 import { getSignedPhotoUrl, getSignedPhotoUrls } from '/v2/photo-cache.js';
+import { fotoAttrs } from '/v2/foto-grande.js';
 import { nombreDelClub } from '/v2/club.js';
 import { fechaNacimiento } from '/v2/fecha-nacimiento.js';
 import { encodeVariant, THUMB_MAX_SIDE, THUMB_MAX_BYTES, FULL_MAX_SIDE, FULL_MAX_BYTES, UPLOAD_CACHE_CONTROL} from '/v2/image-encode.js';
@@ -91,7 +92,7 @@ async function reparaMiniaturas(){
   }
 }
 function setPhotoPreview(file){pendingPhoto=file||null;if(pendingPreviewUrl)URL.revokeObjectURL(pendingPreviewUrl);pendingPreviewUrl=file?URL.createObjectURL(file):null;const box=$('scoutPhotoPreview');box.innerHTML=pendingPreviewUrl?`<img src="${safe(pendingPreviewUrl)}" alt="Vista previa del jugador">`:'<span class="tos-icon tos-icon-camera" aria-hidden="true"></span><strong>Agregar foto</strong><small>Cámara o galería</small>';}
-async function renderDetailPhoto(r){const box=$('detailPhoto');if(!box)return;if(!r.photo_url&&r.photo_path){try{r.photo_url=await getSignedPhotoUrl(supabase,PHOTO_BUCKET,r.photo_path);}catch{r.photo_url=null;}}box.innerHTML=r.photo_url?`<img src="${safe(r.photo_url)}" alt="Foto de ${safe(r.observed_name||'jugador')}">`:`<span>${safe(initials(r.observed_name))}</span>`;$('changeScoutPhoto').disabled=!canWrite;}
+async function renderDetailPhoto(r){const box=$('detailPhoto');if(!box)return;if(!r.photo_url&&r.photo_path){try{r.photo_url=await getSignedPhotoUrl(supabase,PHOTO_BUCKET,r.photo_path);}catch{r.photo_url=null;}}box.innerHTML=r.photo_url?`<img src="${safe(r.photo_url)}" alt="Foto de ${safe(r.observed_name||'jugador')}">`:`<span>${safe(initials(r.observed_name))}</span>`;Object.assign(box.dataset,{fotoGrande:r.photo_path||'',fotoBucket:PHOTO_BUCKET,fotoNombre:r.observed_name||''});if(canWrite)box.dataset.fotoCambiar='#changeScoutPhoto';else delete box.dataset.fotoCambiar;$('changeScoutPhoto').disabled=!canWrite&&!r.photo_url;}
 function toast(text){const el=$('scoutToast');if(!el)return;el.textContent=text;el.classList.add('visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('visible'),3200);}
 
 async function boot(){
@@ -167,7 +168,7 @@ const masReciente=(a,b)=>new Date(b.observed_at||b.created_at||0)-new Date(a.obs
 function fila(r){
   const avg=promedio(r),[txt,tono]=etiqueta(r),anio=String(r.birth_date||'').slice(0,4);
   const sub=[r.player_position,r.category||anio,r.observed_location].filter(Boolean).join(' · ')||'Completar datos';
-  return `<button type="button" class="sc2-fila" data-report-id="${safe(r.id)}"><span class="scout-avatar sc2-ava">${r.photo_thumb_url?`<img src="${safe(r.photo_thumb_url)}" alt="Foto de ${safe(r.observed_name||'jugador')}">`:safe(initials(r.observed_name))}</span>
+  return `<button type="button" class="sc2-fila" data-report-id="${safe(r.id)}"><span class="scout-avatar sc2-ava"${fotoAttrs({path:r.photo_path,bucket:PHOTO_BUCKET,nombre:r.observed_name})}>${r.photo_thumb_url?`<img src="${safe(r.photo_thumb_url)}" alt="Foto de ${safe(r.observed_name||'jugador')}">`:safe(initials(r.observed_name))}</span>
     <span class="sc2-fila-txt"><b>${safe(r.observed_name||'Sin nombre')}</b><small>${safe(sub)}</small><em class="sc2-et ${tono}">${safe(txt)}</em></span>
     <span class="sc2-cal${avg!=null&&avg>=7?' alta':''}">${avg==null?'—':avg.toFixed(1)}</span></button>`;
 }

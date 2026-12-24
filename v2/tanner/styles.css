@@ -123,6 +123,21 @@ button.tan-mov:hover{background:var(--tos-fondo-frio)}
 .mov-cifra[data-kind="payment"] strong{color:var(--tos-ok)}
 .mov-cifra span{font-size:14px;color:var(--tos-texto-medio)}
 #movQuien{padding:12px 14px;border-radius:14px;background:var(--tos-fondo)}
+.mov-que{display:grid;gap:10px;margin:0;padding:14px 16px;border-radius:14px;background:var(--tos-relleno)}
+.mov-que div{display:flex;justify-content:space-between;gap:16px;font-size:15px}
+.mov-que dt{color:var(--tos-texto-medio)}
+.mov-que dd{display:grid;gap:4px;margin:0;font-weight:700;color:var(--tos-tinta);text-align:right;overflow-wrap:anywhere}
+.mov-que dd small{font-size:13px;font-weight:400;color:var(--tos-texto-medio)}
+.mov-que dd span{font-weight:400}
+.mov-cambios{font-size:14px;color:var(--tos-texto-medio)}
+.mov-cambios strong{color:var(--tos-tinta)}
+.mov-cambios ul{display:grid;gap:8px;margin:6px 0 0;padding:0;list-style:none}
+.mov-cambios li span{display:block}
+.mov-que-fue{display:grid;gap:8px}
+.mov-que-fue>span{font-weight:700;font-size:14px}
+.mov-tipos{display:flex;flex-wrap:wrap;gap:8px}
+.mov-tipos button{min-height:44px;padding:0 16px;border:1px solid var(--tos-linea-control);border-radius:999px;background:var(--tos-papel,#fff);color:var(--tos-tinta);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.mov-tipos button[aria-checked="true"]{border-color:var(--tos-boton);background:var(--tos-boton);color:#fff}
 #movQuien .tan-audit-detalle{margin:0;font-size:13px}
 .tan-dot{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:0 0 32px;background:var(--tos-peligro-suave);color:#b4443a}
 .tan-mov[data-kind="payment"] .tan-dot{background:var(--tos-ok-suave);color:var(--tos-ok)}
@@ -629,25 +644,6 @@ button.tan-face:focus-visible{outline:3px solid var(--tos-oro);outline-offset:3p
 #famTotal{scroll-margin-bottom:160px}
 .flujo-opcion :is(.fam-nino-precio,.fam-nino-txt,.fam-precio-txt) small{grid-column:auto}
 .flujo-opcion :is(.fam-nino-precio,.fam-precio) b{grid-row:auto;grid-column:auto}
-/* ¿De qué es este pago? (24/12/2026) */
-.pago-de{margin:0 0 12px;padding:14px 16px;border-radius:16px;background:var(--tos-superficie-2,#f4f6f6)}
-.pago-de p{margin:0 0 10px;font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--tos-texto-tenue)}
-.pago-de ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
-.pago-de li{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border-radius:12px;background:var(--tos-superficie,#fff);font-size:16px;font-weight:600}
-.pago-de li::before{content:"";flex:0 0 10px;height:10px;border-radius:50%;background:#7a8a8a}
-.pago-de li span{flex:1}
-.pago-de li b{font-variant-numeric:tabular-nums}
-.pago-de li[data-tono="mes"]::before{background:#0f7c86}
-.pago-de li[data-tono="recargo"]::before{background:#c98a14}
-.pago-de li[data-tono="ins"]::before{background:#2f8a4e}
-.pago-de li[data-tono="aca"]::before{background:#4b54b0}
-.pago-de li[data-tono="favor"]{background:#eaf6ee}
-.pago-de li[data-tono="favor"]::before{background:var(--tos-ok)}
-.pago-de small{display:block;margin-top:10px;font-size:13px;color:var(--tos-texto-tenue)}
-.pago-de-cambiar{min-height:36px;padding:0 12px;border:1.5px solid var(--tos-acento);border-radius:999px;background:transparent;color:var(--tos-acento);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
-.pago-de-cambiar:focus-visible,.pago-eliminar:focus-visible{outline:3px solid var(--tos-acento);outline-offset:2px}
-.pago-eliminar{display:grid;gap:2px;width:100%;min-height:60px;margin-top:10px;padding:10px 16px;border:1.5px solid var(--tos-peligro);border-radius:16px;background:transparent;color:var(--tos-peligro);font:inherit;font-size:16px;font-weight:700;text-align:left;cursor:pointer}
-.pago-eliminar small{font-size:13px;font-weight:500;color:var(--tos-texto-tenue)}
 /* Arreglar pago, paso a paso (24/12/2026) */
 .pago-arreglar{display:grid;gap:2px;width:100%;min-height:64px;margin-top:4px;padding:12px 18px;border:0;border-radius:18px;background:var(--tos-tinta,#0b2a33);color:#fff;font:inherit;font-size:17px;font-weight:700;text-align:center;cursor:pointer}
 .pago-arreglar small{font-size:13px;font-weight:500;opacity:.8}

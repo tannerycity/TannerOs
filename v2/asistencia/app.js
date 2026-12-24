@@ -296,6 +296,7 @@ function abrirOpciones(p){
   const full=nameOf(p);
   $('statusName').textContent=full;
   $('statusCode').textContent=p.code||p.player_code||'Tanner';
+  Object.assign($('statusFace').dataset,{fotoGrande:p.photo_path||'',fotoBucket:p.photo_bucket||'tanneros-private',fotoNombre:full});
   $('statusFace').innerHTML=p._photoUrl?`<img src="${esc(p._photoUrl)}" alt="">`:esc(iniciales(full));
   $('statusSheet').querySelectorAll('[data-s]').forEach(b=>{const on=b.dataset.s===statusOf(p);b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));});
   const rep=bajaReportados.has(p.player_id);

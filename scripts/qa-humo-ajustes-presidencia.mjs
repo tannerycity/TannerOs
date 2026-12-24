@@ -142,7 +142,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
     enRenglones.push(...await p.$$eval('#presSheet [data-pres]', els => els.map(e => e.dataset.pres + ':' + (e.dataset.charge || e.dataset.payment))));
     await p.keyboard.press('Escape');
   }
-  revisa('[pres] al tocarlo: "Cambiar monto" en cada cargo; "Editar" y "Eliminar" en el pago', JSON.stringify(enRenglones) === JSON.stringify(['ajustar:c-oct','ajustar:c-tor','editar:pay-1','corregir:pay-1','ajustar:c-sep']), JSON.stringify(enRenglones));
+  revisa('[pres] al tocarlo: "Cambiar monto" en cada cargo; el pago se arregla con un solo botón', JSON.stringify(enRenglones) === JSON.stringify(['ajustar:c-oct','ajustar:c-tor','ajustar:c-sep']), JSON.stringify(enRenglones));
 
   // Ajustar desde el renglón del torneo
   await p.click('[data-mov="c-tor"]'); await p.click('#presSheet [data-charge="c-tor"]');
@@ -205,7 +205,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
   // Editar el pago: fecha, método y referencia (08/11/2026).
   // La hoja anterior a veces sigue en su animación de salida y tapa la fila
   // (CI); se toca la fila directo y se espera a que abra la hoja.
-  await p.$eval('[data-mov="pay-1"]', el => el.click()); await p.$eval('#presSheet [data-payment="pay-1"]', el => el.click());
+  await p.$eval('[data-mov="pay-1"]', el => el.click()); await p.$eval('#presSheet [data-arreglar="pay-1"]', el => el.click()); await p.$eval('#presSheet [data-arreglar-que="fecha"]', el => el.click());
   await p.waitForSelector('#presSheet:not(.hidden)');
   revisa('[editar] trae la fecha y el método del pago', await p.inputValue('#presFecha') === '2026-09-05' && /true/.test(await p.getAttribute('[data-metodo-ed="cash"]', 'aria-checked')));
   if (process.env.SHOTS) await p.screenshot({ path:`${process.env.SHOTS}/tanner-editar-pago.png` });
@@ -230,7 +230,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
   // Revertir sigue ahí, abajo de Editar.
   // La hoja anterior a veces sigue en su animación de salida y tapa la fila
   // (CI); se toca la fila directo y se espera a que abra la hoja.
-  await p.$eval('[data-mov="pay-1"]', el => el.click()); await p.$eval('#presSheet [data-payment="pay-1"]', el => el.click());
+  await p.$eval('[data-mov="pay-1"]', el => el.click()); await p.$eval('#presSheet [data-arreglar="pay-1"]', el => el.click()); await p.$eval('#presSheet [data-arreglar-que="fecha"]', el => el.click());
   await p.waitForSelector('#presSheet:not(.hidden)');
   await p.click('[data-revertir]');
   for (let i = 0; i < 3; i++) {

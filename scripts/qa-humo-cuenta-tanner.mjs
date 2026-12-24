@@ -254,7 +254,7 @@ async function detalle() {
   await p.click('[data-tan-tab="movimientos"]'); await p.click('[data-mov="p-1"]');
   await p.waitForFunction(() => !/Buscando/.test(document.querySelector('#movQuien')?.textContent || 'Buscando'), null, { timeout:4000 });
   revisa('[detalle] el pago enseña monto, método y pregunta quién lo cobró', /\$500\.00/.test(await texto(p, '.mov-cifra')) && /Efectivo/.test(await texto(p, '.mov-cifra')) && (await llamadas(p, 'v2_movement_audit'))[0]?.movement_id === 'p-1', await texto(p, '#presSheet'));
-  await p.click('#presSheet [data-pres="editar"]'); await p.waitForSelector('#presSheet #presFecha'); await p.keyboard.press('Escape');
+  await p.click('#presSheet [data-arreglar]'); await p.click('#presSheet [data-arreglar-que="fecha"]'); await p.waitForSelector('#presSheet #presFecha'); await p.keyboard.press('Escape');
   revisa('[detalle] al cerrar, el foco regresa al movimiento', await p.evaluate(() => document.activeElement.dataset.mov) === 'p-1');
   await p.click('[data-mov="c-1"]');
   revisa('[detalle] un cargo no pregunta quién cobró', !(await p.$('#movQuien')) && await p.isVisible('#presSheet [data-pres="ajustar"]')); await p.close();
@@ -274,23 +274,41 @@ async function deQueEs() {
   revisa('[de qué es] un pago sin detalle sigue como "Pago recibido"', /Pago recibido/.test(await texto(p, '[data-mov="p-viejo"]')));
   await p.click('[data-mov="p-de"]'); await p.waitForSelector('#presSheet .pago-de');
   const l = await p.$$eval('#presSheet .pago-de li', e => e.map(x => [x.dataset.tono, x.textContent.replace(/\s+/g, ' ').trim()]));
-  revisa('[de qué es] la hoja lo desglosa: recargo oct, mensualidad dic y $200 a favor',
-    JSON.stringify(l) === JSON.stringify([['recargo','Recargo oct$100.00Cambiar'],['mes','Mensualidad dic$500.00Cambiar'],['favor','Saldo a favor$200.00Aplicar']]), JSON.stringify(l));
+  revisa('[de qué es] la hoja lo desglosa: recargo oct, mensualidad dic y $200 a favor, sin botones adentro',
+    JSON.stringify(l) === JSON.stringify([['recargo','Recargo oct$100.00'],['mes','Mensualidad dic$500.00'],['favor','Saldo a favor$200.00']]) && !(await p.$('#presSheet .pago-de button')), JSON.stringify(l));
   revisa('[de qué es] el desglose suma el pago', /\$800\.00/.test(await texto(p, '.mov-cifra')));
+  revisa('[arreglar] un solo botón grande para corregir', (await p.$$('#presSheet [data-arreglar]')).length === 1 && !(await p.$('#presSheet [data-pres]')) && (await p.$eval('#presSheet [data-arreglar]', e => e.getBoundingClientRect().height)) >= 60);
   if (process.env.FOTOS) await p.screenshot({ path:`${process.env.FOTOS}/pago-de-que-es.png` });
-  // ¿Se capturó mal? Cambiar y Eliminar desde la misma hoja.
-  const cambiar = await p.$$eval('#presSheet .pago-de li', e => e.map(x => x.querySelector('button')?.textContent || ''));
-  revisa('[cambiar] cada cargo tiene "Cambiar" y el saldo a favor "Aplicar" (debe la inscripción)', JSON.stringify(cambiar) === JSON.stringify(['Cambiar','Cambiar','Aplicar']), JSON.stringify(cambiar));
-  revisa('[eliminar] "Eliminar pago" está a la vista, en rojo', await p.isVisible('#presSheet .pago-eliminar') && /Eliminar pago/.test(await texto(p, '#presSheet .pago-eliminar')));
-  await p.click('#presSheet [data-mover-pago][data-desde="c-dic"]'); await p.waitForSelector('#presSheet .flujo-destino');
-  revisa('[cambiar] "Cambiar" abre Mover pago con ese cargo y su monto', /Mover pago/.test(await texto(p, '#presTitle')) && /Mensualidad dic/.test(await texto(p, '#presSheet')) && /\$500\.00/.test(await texto(p, '#presSheet')), await texto(p, '#presSheet'));
-  revisa('[cambiar] y ofrece a dónde: lo que sí debe', JSON.stringify(await p.$$eval('#presSheet .flujo-destino', e => e.map(x => x.dataset.hacia))) === '["c-ins"]');
+  // 1 ¿Qué está mal?
+  await p.click('#presSheet [data-arreglar]'); await p.waitForSelector('#presSheet [data-arreglar-que]');
+  const ops = await p.$$eval('#presSheet [data-arreglar-que]', e => e.map(x => x.dataset.arreglarQue));
+  revisa('[arreglar] paso 1: tres respuestas grandes, la de eliminar al final', JSON.stringify(ops) === '["otra","fecha","eliminar"]' && /¿Qué está mal\?/.test(await texto(p, '#presSheet'))
+    && (await p.$$eval('#presSheet [data-arreglar-que]', e => Math.min(...e.map(x => x.getBoundingClientRect().height)))) >= 64, JSON.stringify(ops));
+  revisa('[arreglar] nada se guardó todavía', !(await llamadas(p, 'v2_move_payment')).length && !(await llamadas(p, 'v2_correct_tanner_payment')).length);
+  if (process.env.FOTOS) await p.screenshot({ path:`${process.env.FOTOS}/pago-arreglar-1.png` });
+  // 2 ¿Qué parte? (cubrió recargo y mensualidad)
+  await p.click('#presSheet [data-arreglar-que="otra"]'); await p.waitForSelector('#presSheet [data-arreglar-linea]');
+  revisa('[arreglar] paso 2: ¿qué parte está mal?, con lo que cubrió', JSON.stringify(await p.$$eval('#presSheet [data-arreglar-linea]', e => e.map(x => x.dataset.arreglarLinea))) === '["c-rec","c-dic"]');
+  if (process.env.FOTOS) await p.screenshot({ path:`${process.env.FOTOS}/pago-arreglar-2.png` });
+  await p.click('#presSheet .flujo-atras'); await p.waitForSelector('#presSheet [data-arreglar-que]');
+  revisa('[arreglar] "Atrás" regresa a la primera pregunta', /¿Qué está mal\?/.test(await texto(p, '#presSheet')));
+  await p.click('#presSheet [data-arreglar-que="otra"]'); await p.click('#presSheet [data-arreglar-linea="c-dic"]'); await p.waitForSelector('#presSheet .flujo-destino');
+  revisa('[arreglar] y sigue en Mover pago con esa parte: a dónde va', /Mover pago/.test(await texto(p, '#presTitle')) && /Mensualidad dic/.test(await texto(p, '#presSheet')) && /\$500\.00/.test(await texto(p, '#presSheet')), await texto(p, '#presSheet'));
+  revisa('[arreglar] los destinos son lo que sí debe', JSON.stringify(await p.$$eval('#presSheet .flujo-destino', e => e.map(x => x.dataset.hacia))) === '["c-ins"]');
   await p.keyboard.press('Escape');
-  await p.click('[data-mov="p-de"]'); await p.click('#presSheet .pago-eliminar');
-  revisa('[eliminar] pide motivo y avisa que queda en el historial', /Eliminar pago/.test(await texto(p, '#presTitle')) && /No se borra del historial/.test(await texto(p, '#presSheet')));
+  // Este pago no existió: por qué → confirmar en rojo.
+  await p.click('[data-mov="p-de"]'); await p.click('#presSheet [data-arreglar]'); await p.click('#presSheet [data-arreglar-que="eliminar"]');
+  await p.waitForSelector('#presSheet [data-motivo-chip]');
+  revisa('[eliminar] paso 1: ¿por qué se elimina?, con respuestas de un toque', /¿Por qué se elimina\?/.test(await texto(p, '#presSheet')) && (await p.$$('#presSheet [data-motivo-chip]')).length === 4);
+  await p.click('#presSheet [data-motivo-chip="Se registró dos veces"]'); await p.waitForSelector('#presSheet .flujo-resumen-eliminar');
+  revisa('[eliminar] paso 2: confirma en rojo, con el monto y que no se borra del historial', /Sí, eliminar \$800\.00/.test(await texto(p, '#presForm')) && /No se borra del historial/.test(await texto(p, '#presSheet'))
+    && await p.$eval('#presForm .flujo-peligro', e => getComputedStyle(e).backgroundColor) !== 'rgba(0, 0, 0, 0)');
   if (process.env.FOTOS) await p.screenshot({ path:`${process.env.FOTOS}/pago-eliminar.png` });
-  await p.keyboard.press('Escape');
-  revisa('[de qué es] se pide una sola vez, con la ficha', (await llamadas(p, 'v2_player_payment_details')).length === 1);
+  const pedidas = (await llamadas(p, 'v2_player_payment_details')).length;
+  await p.click('#presForm .flujo-peligro'); await p.waitForSelector('#presSheet.hidden', { state:'attached', timeout:5000 }).catch(() => {});
+  const el = (await llamadas(p, 'v2_correct_tanner_payment'))[0] || {};
+  revisa('[eliminar] manda el pago y el motivo elegido', el.payment_id === 'p-de' && el.reason === 'Se registró dos veces', JSON.stringify(el));
+  revisa('[de qué es] se pide una sola vez al abrir la ficha (y otra al guardar, para refrescar)', pedidas === 1 && (await llamadas(p, 'v2_player_payment_details')).length === 2);
   await p.close();
   const q = await abre({ mods:['jugadores'], ledger:[pago] }).catch(() => null);
   if (q) { revisa('[de qué es] sin permiso de dinero no se pide', !(await llamadas(q, 'v2_player_payment_details')).length); await q.close(); }

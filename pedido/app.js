@@ -2083,7 +2083,7 @@ async function renderRastreo(id) {
   const fecha = entregado && o.deliveredAt ? `Entregado el ${fechaCorta(o.deliveredAt)}` : `Pedido el ${fechaCorta(o.createdAt)}`;
   const pagar = falta > 0 && !a.cancelado ? `<div class="st-rastreo-pago">
       ${enLinea ? `<button type="button" class="primary pago-linea-btn" id="pagarEnLinea">Pagar ${money.format(falta)}</button>
-        <small class="st-rastreo-nota">Tarjeta, OXXO o meses sin intereses · Mercado Pago. Al pagar, queda pagado solo.</small>
+        <small class="st-rastreo-nota">Tarjeta de crédito o débito u OXXO · Mercado Pago. Al pagar, queda pagado solo.</small>
         <p class="pago-linea-msg" id="pagoLineaMsg" role="alert" hidden></p>` : ''}
       <details class="st-rastreo-otras"${enLinea ? '' : ' open'}><summary>${enLinea ? 'Otras formas de pago' : 'Cómo pagar'}</summary>
         ${filas ? `<p class="muted">Transferencia SPEI. Pon tu folio como referencia:</p><div class="pago-filas">${filas}</div>` : ''}

@@ -270,7 +270,7 @@ function enLineaBlock(info){
   return `<div class="fam-pago-linea">
     ${elegir}
     ${pedidos.map(x=>boton(`Pagar pedido ${esc(x.folio)} · ${money.format(Number(x.falta))}`,x.folio)).join('')}
-    <small class="fam-hint">Tarjeta, OXXO o meses sin intereses.</small>
+    <small class="fam-hint">Tarjeta de crédito o débito u OXXO.</small>
   </div>`;
 }
 // El botón grande (h113): en el saldo, directo a Mercado Pago con todo lo que debe.
@@ -278,7 +278,7 @@ function botonPagar(info){
   const cuenta=Number(info?.cuenta||0);
   if(!info?.enabled||cuenta<=0.004)return '';
   return `<button type="button" class="fam-btn-pagar" data-pagar-linea="">Pagar ${money.format(cuenta)}</button>
-    <small class="fam-pagar-nota">Tarjeta, OXXO o meses sin intereses · Mercado Pago</small>`;
+    <small class="fam-pagar-nota">Tarjeta de crédito o débito u OXXO · Mercado Pago</small>`;
 }
 function comoPagarBlock(p,saldo,info){
   const org=state.home?.organization||{},t=org.transfer||{};
@@ -404,7 +404,7 @@ function familiaBlock(f){
     +(f.credito>0.004?`<li class="fam-familia-favor"><span>Saldo a favor<small>ya descontado</small></span><b>−${money.format(f.credito)}</b></li>`:'');
   const nombres=listaNombres((f.hijos||[]).map(h=>String(h.nombre||'').split(/\s+/)[0]));
   const boton=f.enabled?`<button type="button" class="fam-btn-pagar" data-pagar-linea="" data-familia>Pagar ${money.format(f.pagar)}</button>
-    <small class="fam-pagar-nota">Un solo pago por ${esc(nombres)} · Tarjeta, OXXO o meses sin intereses</small>`:'';
+    <small class="fam-pagar-nota">Un solo pago por ${esc(nombres)} · Tarjeta de crédito o débito u OXXO</small>`:'';
   return `<section class="fam-balance fam-familia" id="famSaldo" data-state="due"><div class="fam-balance-top"><span>Saldo de la familia</span></div>
     <strong>${money.format(f.pagar)}</strong><small>${esc(nombres)} pagan juntos</small>
     <ul class="fam-familia-lista">${filas}</ul>${boton}</section>`;
@@ -1621,7 +1621,7 @@ function pagoDelRastreo(o,players){
     </div>`;
   return `<div class="fam-track-pago">
     ${enLinea?`<button type="button" class="fam-btn-pagar fam-track-pagar" data-pagar-linea="${esc(o.folio||'')}" data-player="${esc(pid)}">Pagar ${money.format(falta)}</button>
-      <small class="fam-pagar-nota">Tarjeta, OXXO o meses sin intereses · Mercado Pago</small>`:''}
+      <small class="fam-pagar-nota">Tarjeta de crédito o débito u OXXO · Mercado Pago</small>`:''}
     <details class="fam-track-otras"${enLinea?'':' open'}><summary>${enLinea?'Otras formas de pago':'Cómo pagar'}</summary>${otras}</details></div>`;
 }
 function pedidoCard(o,players){

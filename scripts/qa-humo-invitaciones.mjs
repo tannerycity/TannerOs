@@ -154,7 +154,14 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   await p.waitForSelector('#loginView:not(.hidden)', { timeout: 6000 });
   await p.waitForFunction(() => /Tannery City FC/.test(document.querySelector('[data-club]')?.textContent || ''), null, { timeout: 4000 }).catch(() => {});
   if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-login.png'), fullPage: true });
-  revisa('[login] dice el club y pide "Tu teléfono o correo"', /Tannery City FC/.test(await p.textContent('#loginView')) && /Tu teléfono o correo/.test(await p.textContent("#loginForm")));
+  // 24/12/2026: "todos son nuevos... déjalo más fácil". Abre en "Es mi primera vez".
+  revisa('[primera vez] la pantalla abre en "Es mi primera vez", con 3 pasos', await p.isVisible('#modoNuevo') && await p.isHidden('#loginForm') && (await p.$$('.fam-primera-pasos li')).length === 3 && await p.getAttribute('.fam-modo [data-modo="nuevo"]', 'aria-selected') === 'true');
+  await p.fill('#telNuevo', '477 555 0101');
+  const pide = await p.getAttribute('#pideLiga', 'href');
+  revisa('[primera vez] el botón grande pide su acceso por WhatsApp, con su celular', await p.isVisible('#pideLiga') && pide.startsWith('https://wa.me/524792651338') && /primera%20vez/.test(pide) && /477%20555%200101/.test(pide), pide);
+  if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace('.png', '-primera-vez.png'), fullPage: true });
+  await p.click('.fam-modo [data-modo="entrar"]');
+  revisa('[login] dice el club y pide "Tu teléfono o correo"', /Tannery City FC/.test(await p.textContent('#loginView')) && /Tu teléfono o correo/.test(await p.textContent("#loginForm")) && await p.isVisible('#loginForm'));
   await p.fill('#email', '477 123 4567'); await p.fill('#password', 'mala');
   await p.click('[data-ver="password"]');
   revisa('[login] "Ver" enseña la contraseña', (await p.getAttribute('#password', 'type')) === 'text');
@@ -165,7 +172,8 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   await p.click('#olvide');
   const wa = await p.getAttribute('#ayudaWa', 'href');
   revisa('[olvidé] WhatsApp al club con su teléfono', await p.isVisible('#ayudaAcceso') && wa.startsWith('https://wa.me/524792651338') && /477%20123%204567/.test(wa), wa);
-  revisa('[primera vez] "Pedirla" abre WhatsApp al club', (await p.getAttribute('#pideLiga', 'href')).startsWith('https://wa.me/524792651338'));
+  await p.click('#modoEntrar [data-modo="nuevo"]');
+  revisa('[primera vez] desde "Entrar" se regresa a pedir el acceso', await p.isVisible('#modoNuevo') && await p.isHidden('#loginForm'));
   revisa('[login] cabe a 390px', await cabe(p));
   await p.close();
 }
@@ -208,7 +216,7 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
 { // Entrar con el correo: el servidor dice con qué cuenta (sólo si la contraseña es buena)
   const p = await abre('/v2/familias/index.html');
   await p.waitForSelector('#loginView:not(.hidden)', { timeout: 6000 });
-  await p.fill('#email', ' Adriana@Correo.mx '); await p.fill('#password', 'Buena-1850');
+  await p.click('.fam-modo [data-modo="entrar"]'); await p.fill('#email', ' Adriana@Correo.mx '); await p.fill('#password', 'Buena-1850');
   await p.click('#loginSubmit');
   await p.waitForSelector('#appView:not(.hidden)', { timeout: 6000 }).catch(() => {});
   revisa('[correo] pregunta al servidor con lo que escribió', (await llamadas(p, 'v2_public_family_login'))[0]?.identificador === ' Adriana@Correo.mx ');

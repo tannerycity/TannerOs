@@ -23,7 +23,7 @@ export function desglosePago(det) {
     .map(c => {
       const nombre = TIPO[c.type] || String(c.concept || 'Otro cargo').replace(/\s*·?\s*\d{4}-\d{2}$/, '');
       const mes = mesDe(c.period, anio);
-      return { tipo: c.type || 'other', titulo: mes ? `${nombre} ${mes}` : nombre, monto: cent(c.amount) / 100 };
+      return { tipo: c.type || 'other', titulo: mes ? `${nombre} ${mes}` : nombre, monto: cent(c.amount) / 100, periodo: c.period || null, concepto: c.concept || '' };
     });
   const resto = cent(det.amount) - lineas.reduce((s, l) => s + cent(l.monto), 0);
   if (resto > 0 && det.inAccount !== false) lineas.push({ tipo: 'favor', titulo: 'Saldo a favor', monto: resto / 100 });
@@ -38,4 +38,18 @@ export function resumenPago(det) {
   const orden = l.slice().sort((a, b) => (a.tipo === 'favor') - (b.tipo === 'favor') || b.monto - a.monto);
   if (orden.length <= 2) return orden.map(x => x.titulo).join(' + ');
   return `${orden[0].titulo} + ${orden.length - 1} más`;
+}
+
+/* El cargo de la cuenta al que corresponde un renglón del desglose, para poder
+   "Cambiar de qué es" (mover el pago). Se busca por tipo y mes; en un cargo
+   suelto, también por concepto. Si hay duda (ninguno o más de uno), null: no
+   se ofrece cambiarlo antes que mover el equivocado. */
+export function cargoDeLinea(linea, ledger) {
+  if (!linea || linea.tipo === 'favor') return null;
+  const mes = String(linea.periodo || '').slice(0, 7);
+  const base = String(linea.concepto || '').replace(/\s*·?\s*\d{4}-\d{2}$/, '').trim();
+  const c = (ledger || []).filter(m => m.kind === 'charge' && m.id && m.subtype === linea.tipo && m.status !== 'cancelled'
+    && String(m.period || '').slice(0, 7) === mes
+    && (linea.tipo !== 'other' || String(m.concept || '').trim() === base));
+  return c.length === 1 ? c[0].id : null;
 }

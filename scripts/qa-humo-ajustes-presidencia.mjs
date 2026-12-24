@@ -142,7 +142,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
     enRenglones.push(...await p.$$eval('#presSheet [data-pres]', els => els.map(e => e.dataset.pres + ':' + (e.dataset.charge || e.dataset.payment))));
     await p.keyboard.press('Escape');
   }
-  revisa('[pres] al tocarlo: "Cambiar monto" en cada cargo y "Editar pago" en el pago', JSON.stringify(enRenglones) === JSON.stringify(['ajustar:c-oct','ajustar:c-tor','editar:pay-1','ajustar:c-sep']), JSON.stringify(enRenglones));
+  revisa('[pres] al tocarlo: "Cambiar monto" en cada cargo; "Editar" y "Eliminar" en el pago', JSON.stringify(enRenglones) === JSON.stringify(['ajustar:c-oct','ajustar:c-tor','editar:pay-1','corregir:pay-1','ajustar:c-sep']), JSON.stringify(enRenglones));
 
   // Ajustar desde el renglón del torneo
   await p.click('[data-mov="c-tor"]'); await p.click('#presSheet [data-charge="c-tor"]');

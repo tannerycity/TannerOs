@@ -266,7 +266,8 @@ async function detalle() {
 async function deQueEs() {
   const pago = { id:'p-de', date:'2026-12-01', kind:'payment', amount:-800, method:'cash', status:'posted', running_balance:-200 };
   const viejo = { id:'p-viejo', date:'2026-11-01', kind:'payment', amount:-500, method:'cash', status:'posted', running_balance:0 };
-  const p = await abre({ ledger:[pago, viejo] });
+  const cargoDe = (id, subtype, period, saldo, pagado) => ({ id, kind:'charge', subtype, period, date:period, amount:saldo + pagado, charge_balance:saldo, allocated:pagado, status:saldo ? 'pending' : 'paid', running_balance:0 });
+  const p = await abre({ ledger:[pago, viejo, cargoDe('c-ins','registration',null,1000,0), cargoDe('c-dic','monthly_fee','2026-12-01',0,500), cargoDe('c-rec','late_fee','2026-10-01',0,100)] });
   await p.click('[data-tan-tab="movimientos"]');
   const fila = await texto(p, '[data-mov="p-de"]');
   revisa('[de qué es] el renglón dice de qué es el pago, lo más grande primero', /Pago · Mensualidad dic \+ 2 más/.test(fila), fila);
@@ -274,9 +275,21 @@ async function deQueEs() {
   await p.click('[data-mov="p-de"]'); await p.waitForSelector('#presSheet .pago-de');
   const l = await p.$$eval('#presSheet .pago-de li', e => e.map(x => [x.dataset.tono, x.textContent.replace(/\s+/g, ' ').trim()]));
   revisa('[de qué es] la hoja lo desglosa: recargo oct, mensualidad dic y $200 a favor',
-    JSON.stringify(l) === JSON.stringify([['recargo','Recargo oct$100.00'],['mes','Mensualidad dic$500.00'],['favor','Saldo a favor$200.00']]), JSON.stringify(l));
+    JSON.stringify(l) === JSON.stringify([['recargo','Recargo oct$100.00Cambiar'],['mes','Mensualidad dic$500.00Cambiar'],['favor','Saldo a favor$200.00Aplicar']]), JSON.stringify(l));
   revisa('[de qué es] el desglose suma el pago', /\$800\.00/.test(await texto(p, '.mov-cifra')));
   if (process.env.FOTOS) await p.screenshot({ path:`${process.env.FOTOS}/pago-de-que-es.png` });
+  // ¿Se capturó mal? Cambiar y Eliminar desde la misma hoja.
+  const cambiar = await p.$$eval('#presSheet .pago-de li', e => e.map(x => x.querySelector('button')?.textContent || ''));
+  revisa('[cambiar] cada cargo tiene "Cambiar" y el saldo a favor "Aplicar" (debe la inscripción)', JSON.stringify(cambiar) === JSON.stringify(['Cambiar','Cambiar','Aplicar']), JSON.stringify(cambiar));
+  revisa('[eliminar] "Eliminar pago" está a la vista, en rojo', await p.isVisible('#presSheet .pago-eliminar') && /Eliminar pago/.test(await texto(p, '#presSheet .pago-eliminar')));
+  await p.click('#presSheet [data-mover-pago][data-desde="c-dic"]'); await p.waitForSelector('#presSheet .flujo-destino');
+  revisa('[cambiar] "Cambiar" abre Mover pago con ese cargo y su monto', /Mover pago/.test(await texto(p, '#presTitle')) && /Mensualidad dic/.test(await texto(p, '#presSheet')) && /\$500\.00/.test(await texto(p, '#presSheet')), await texto(p, '#presSheet'));
+  revisa('[cambiar] y ofrece a dónde: lo que sí debe', JSON.stringify(await p.$$eval('#presSheet .flujo-destino', e => e.map(x => x.dataset.hacia))) === '["c-ins"]');
+  await p.keyboard.press('Escape');
+  await p.click('[data-mov="p-de"]'); await p.click('#presSheet .pago-eliminar');
+  revisa('[eliminar] pide motivo y avisa que queda en el historial', /Eliminar pago/.test(await texto(p, '#presTitle')) && /No se borra del historial/.test(await texto(p, '#presSheet')));
+  if (process.env.FOTOS) await p.screenshot({ path:`${process.env.FOTOS}/pago-eliminar.png` });
+  await p.keyboard.press('Escape');
   revisa('[de qué es] se pide una sola vez, con la ficha', (await llamadas(p, 'v2_player_payment_details')).length === 1);
   await p.close();
   const q = await abre({ mods:['jugadores'], ledger:[pago] }).catch(() => null);

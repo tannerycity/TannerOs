@@ -643,3 +643,8 @@ button.tan-face:focus-visible{outline:3px solid var(--tos-oro);outline-offset:3p
 .pago-de li[data-tono="aca"]::before{background:#4b54b0}
 .pago-de li[data-tono="favor"]{background:#eaf6ee}
 .pago-de li[data-tono="favor"]::before{background:var(--tos-ok)}
+.pago-de small{display:block;margin-top:10px;font-size:13px;color:var(--tos-texto-tenue)}
+.pago-de-cambiar{min-height:36px;padding:0 12px;border:1.5px solid var(--tos-acento);border-radius:999px;background:transparent;color:var(--tos-acento);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.pago-de-cambiar:focus-visible,.pago-eliminar:focus-visible{outline:3px solid var(--tos-acento);outline-offset:2px}
+.pago-eliminar{display:grid;gap:2px;width:100%;min-height:60px;margin-top:10px;padding:10px 16px;border:1.5px solid var(--tos-peligro);border-radius:16px;background:transparent;color:var(--tos-peligro);font:inherit;font-size:16px;font-weight:700;text-align:left;cursor:pointer}
+.pago-eliminar small{font-size:13px;font-weight:500;color:var(--tos-texto-tenue)}

@@ -8,7 +8,7 @@ import {montaCorte} from '/v2/tanner/corte.js';
 import {seccionParches} from '/v2/parches/parches.js';
 import {amable as amableFicha,montaPerfil} from '/v2/tanner/perfil.js';
 import {montaDeportivo} from '/v2/tanner/deportivo.js';
-import {desglosePago,resumenPago} from '/v2/tanner/pago-desglose.js';
+import {desglosePago,resumenPago,cargoDeLinea} from '/v2/tanner/pago-desglose.js';
 import {debe as seDebe,resumenMes,estadoCargo,seleccionRapida,totalSeleccion,maximoMover,validaMover,MOTIVOS_CONDONAR,MOTIVOS_MOVER} from '/v2/tanner/mes.js';
 import {repartoMayorCompleto,repartoIgual,sumaPartes,ahorro,validaReparto,nombreSugerido,deudaFamilia,ordenMayorPrimero} from '/v2/tanner/familia.js';
 
@@ -267,9 +267,19 @@ function ledgerBlock(data){
 
 /* En la hoja del pago: a qué se fue cada peso, con su color por tipo. */
 const TONO_PAGO={monthly_fee:'mes',late_fee:'recargo',registration:'ins',academy_fee:'aca',favor:'favor'};
+/* Y si se capturó mal (24/12/2026): cada renglón se cambia ahí mismo. "Cambiar"
+   abre Mover pago (v2_move_payment) con ese cargo ya elegido; el saldo a favor
+   se aplica a lo que debe. Todo queda en Cambios al saldo con motivo. */
 function aQueSeAplico(det){
   const l=desglosePago(det);if(!l.length)return '';
-  return `<div class="pago-de"><p>¿De qué es este pago?</p><ul>${l.map(x=>`<li data-tono="${TONO_PAGO[x.tipo]||'otro'}"><span>${esc(x.titulo)}</span><b>${money.format(x.monto)}</b></li>`).join('')}</ul></div>`;
+  const puede=!!ultimo?.canAdjust,debe=cargosAbiertos().some(c=>seDebe(c.saldo));
+  const boton=x=>{
+    if(!puede)return '';
+    if(x.tipo==='favor')return debe?`<button type="button" class="pago-de-cambiar" data-pres="favor">Aplicar</button>`:'';
+    const id=cargoDeLinea(x,ultimo.ledger);
+    return id?`<button type="button" class="pago-de-cambiar" data-mover-pago="${esc(det.id)}" data-desde="${esc(id)}" data-cubre="${x.monto}" data-fecha="${esc(String(det.date||''))}" data-texto="${esc(x.titulo)}" aria-label="Cambiar ${esc(x.titulo)}">Cambiar</button>`:'';
+  };
+  return `<div class="pago-de"><p>¿De qué es este pago?</p><ul>${l.map(x=>`<li data-tono="${TONO_PAGO[x.tipo]||'otro'}"><span>${esc(x.titulo)}</span><b>${money.format(x.monto)}</b>${boton(x)}</li>`).join('')}</ul>${puede?'<small>¿Se capturó mal? Toca <b>Cambiar</b> y elige de qué era.</small>':''}</div>`;
 }
 
 // Sólo quien puede ver el libro puede preguntar por su autor. A quien no, ni
@@ -768,12 +778,12 @@ function pintarHoja(){
       <label>Referencia<input id="presRef" type="text" maxlength="80" placeholder="Opcional" value="${esc(hoja.referencia||'')}"></label>
       <p class="pres-nota">Si con la fecha buena pagó a tiempo, el recargo se quita solo. La fecha cambia en todo el cobro (mismo folio).</p>
       ${motivo}${err}${boton('Guardar cambios')}
-      <button type="button" class="pres-link-peligro" data-revertir>Revertir este pago</button></form>`;
+      <button type="button" class="pres-link-peligro" data-revertir>Eliminar este pago</button></form>`;
   }else if(hoja.tipo==='corregir'){
     const pago=(ultimo?.ledger||[]).find(m=>m.id===hoja.payment)||{};
-    html=cab('Corregir pago',`${fmtDate(pago.date)} · ${money.format(Math.abs(Number(pago.amount||0)))}`)+`<form id="presForm" class="pres-form">
-      <p class="pres-nota">El pago se revierte y lo que cubría vuelve a quedar pendiente. Sale de la caja del día. Si el dinero sí entró pero se capturó mal, vuelve a registrarlo bien en Taquilla.</p>
-      ${motivo}${err}${boton('Revertir este pago')}</form>`;
+    html=cab('Eliminar pago',`${fmtDate(pago.date)} · ${money.format(Math.abs(Number(pago.amount||0)))}`)+`<form id="presForm" class="pres-form">
+      <p class="pres-nota">El pago se quita y lo que cubría vuelve a quedar pendiente. Sale de la caja del día. <b>No se borra del historial</b>: queda en Cambios al saldo con quién, cuándo y por qué. Si el dinero sí entró pero se capturó mal, mejor usa <b>Cambiar</b> en «¿De qué es este pago?».</p>
+      ${motivo}${err}${boton('Sí, eliminar este pago')}</form>`;
   }else if(hoja.tipo==='paquete'){
     const ops=paq?.options||[];
     const elegido=ops.find(o=>o.code===hoja.codigo);
@@ -813,7 +823,8 @@ function pintarHoja(){
     const {monto,cargo,titulo,detalle}=leeMovimiento(m,ultimo.player);
     const acc=!ultimo.canAdjust?''
       :cargo?accion({icono:'settings',titulo:'Cambiar monto',sub:'Subirlo, bajarlo o quitarlo, con motivo',attrs:`data-pres="ajustar" data-charge="${esc(hoja.mov)}"`})
-      :accion({icono:'settings',titulo:'Editar pago',sub:'Fecha, método o revertirlo',attrs:`data-pres="editar" data-payment="${esc(hoja.mov)}"`});
+      :accion({icono:'settings',titulo:'Editar fecha o método',sub:'Si pagó otro día o de otra forma',attrs:`data-pres="editar" data-payment="${esc(hoja.mov)}"`})
+        +`<button type="button" class="pago-eliminar" data-pres="corregir" data-payment="${esc(hoja.mov)}">Eliminar pago<small>Lo que cubría vuelve a quedar pendiente. Queda registrado quién y por qué.</small></button>`;
     // En la hoja el desglose ya dice de qué es: el título se queda corto.
     html=cab(cargo?titulo:'Pago recibido',nombre)+`<div class="tan-ajustes"><div class="mov-cifra" data-kind="${cargo?'charge':'payment'}"><strong>${cargo?'+':'−'}${money.format(Math.abs(monto))}</strong><span>${detalle}</span></div>${cargo?'':aQueSeAplico(pagosDe[m.id])}${!cargo&&puedeAuditar?'<div id="movQuien"><span class="tan-audit-detalle">Buscando quién lo cobró…</span></div>':''}${acc}</div>`;
   }else if(hoja.tipo==='mes'){
@@ -1333,6 +1344,11 @@ document.addEventListener('click',e=>{
   else if(t==='editar')abrirHoja('editar',{payment:b.dataset.payment});
   else if(t==='favor')abrirHoja('favor');
   else if(t==='condonar')abrirHoja('condonar',{regreso:'[data-ajustes]'});
+});
+// Desde la hoja de un pago: "Cambiar" un renglón abre Mover pago con ese cargo.
+document.addEventListener('click',e=>{
+  const b=e.target.closest?.('#presSheet [data-mover-pago]');if(!b||!ultimo?.canAdjust)return;
+  abrirHoja('mover',{pago:b.dataset.moverPago,desde:b.dataset.desde,cubre:Number(b.dataset.cubre),fecha:b.dataset.fecha,desdeTexto:b.dataset.texto,regreso:`[data-mov="${b.dataset.moverPago}"]`});
 });
 // El mes: se abre su detalle; desde ahí se condona, se mueve un pago o se cobra.
 document.addEventListener('click',e=>{

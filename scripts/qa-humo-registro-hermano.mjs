@@ -90,6 +90,10 @@ for (const w of [320, 375, 390, 430]) {
 const altos = await pg.$$eval('#regForm>label>input:not([type=checkbox]):not(.fn-real),#regForm>label>select,#regForm .fn select', x => [...new Set(x.filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().height)))]);
 revisa('11. y miden lo mismo de alto', altos.length === 1, altos);
 await pg.setViewportSize({ width: 390, height: 844 });
+const ops = id => pg.$$eval(`#${id} option`, x => x.map(o => o.textContent).join('|'));
+revisa('12. sólo jugador o portero', (await ops('registrationType')) === 'Elige una opción|Jugador|Portero', await ops('registrationType'));
+revisa('12. T8 sale entre T6 y T10, una sola vez', /T8\|T10/.test(await ops('category')) && (await ops('category')).split('T8').length === 2, await ops('category'));
+revisa('12. a los 8 años se sigue sugiriendo T10', (await pg.inputValue('#category')) === 'T10');
 revisa('9. cómo nos conociste llega sin elegir', (await pg.inputValue('#source')) === '');
 await pg.waitForSelector('#primeraClase:not(.hidden)', { timeout: 3000 }).catch(() => {});
 revisa('9. siempre lunes, martes y miércoles, sin horario publicado', /^lunes.*martes.*miércoles.*Todavía no sé$/s.test(await pg.textContent('#diasOpciones')) && (await pg.$$('#diasOpciones label')).length === 4, await pg.textContent('#diasOpciones'));

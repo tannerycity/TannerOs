@@ -459,10 +459,31 @@ a.fam-btn{display:flex;align-items:center;justify-content:center;text-decoration
 .fam-pasos span{position:relative;z-index:1;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--tos-linea)}
 .fam-pasos li.hecho span{background:var(--fam-teal,var(--tos-acento));border-color:var(--fam-teal,var(--tos-acento-texto))}
 .fam-pasos li.actual span{border-color:var(--fam-teal,var(--tos-acento-texto));box-shadow:0 0 0 4px rgba(8,125,142,.18)}
-.fam-pasos em{font-style:normal;font-size:12px;font-weight:700;color:var(--tos-texto-suave);line-height:1.2}
+.fam-pasos em{font-style:normal;font-size:10.5px;font-weight:700;color:var(--tos-texto-suave);line-height:1.2;letter-spacing:-.01em;overflow-wrap:normal;word-break:normal;hyphens:none}
+.fam-pasos li.hecho:last-child span::after{content:"";position:absolute;left:3px;top:0;width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.fam-pasos li.hecho:last-child em{color:var(--tos-ok)}
 .fam-pasos li.actual em{color:var(--tos-noche)}
 .fam-pedido-txt{margin:0;font-size:13.5px;color:var(--tos-texto-medio)}
 .fam-pedido-piezas{margin:0;padding-left:18px;font-size:13px;color:var(--tos-texto-medio);display:grid;gap:2px}
+.fam-pedido[data-paso="4"]{background:#fff}
+.fam-pedido[data-paso="4"] header strong{color:var(--tos-ok)}
+.fam-pedido-pie{margin:0;display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--tos-texto-suave)}
+.fam-pedido-pie b{color:var(--tos-noche);font-size:14px}
+/* Historial de pedidos (24/12/2026, h142). */
+.fam-hist{border-top:1px solid var(--tos-relleno);padding-top:4px}
+.fam-hist>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;cursor:pointer;list-style:none;font-weight:800;color:var(--tos-noche)}
+.fam-hist>summary::-webkit-details-marker,.fam-hist-lista summary::-webkit-details-marker{display:none}
+.fam-hist>summary small{font-weight:600;color:var(--tos-texto-suave);font-size:12.5px}
+.fam-hist>summary::after{content:"›";font-size:20px;line-height:1;color:var(--tos-texto-suave);transition:transform .2s}
+.fam-hist[open]>summary::after{transform:rotate(90deg)}
+.fam-hist-lista{list-style:none;margin:0;padding:0;display:grid}
+.fam-hist-lista>li{border-top:1px solid var(--tos-relleno)}
+.fam-hist-lista summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;cursor:pointer;list-style:none}
+.fam-hist-lista summary span{display:grid;gap:2px}
+.fam-hist-lista summary strong{font-size:14px;color:var(--tos-noche)}
+.fam-hist-lista summary small{font-size:12.5px;color:var(--tos-texto-suave)}
+.fam-hist-lista summary b{font-size:14px;color:var(--tos-noche)}
+.fam-hist-lista .fam-pedido-piezas{padding:0 0 12px 18px}
 
 /* Premio por puntualidad (08/11/2026). */
 .fam-punt{border-color:#cfe2e5}

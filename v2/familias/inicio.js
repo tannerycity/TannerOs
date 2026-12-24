@@ -82,6 +82,25 @@ export function avanceDePedido(p = {}) {
     default: return { paso: 0, titulo: 'Recibido', detalle: '' };
   }
 }
+/* Mis pedidos (24/12/2026, h142): "este es tu pedido... el seguimiento... ya
+   entregado... y un historial". En curso: lo que no se ha entregado, más lo
+   entregado en los últimos 7 días (para que vea el "Entregado" cuando el club
+   lo marca). Historial: todo lo entregado, lo más reciente primero. */
+export const DIAS_RECIEN_ENTREGADO = 7;
+export function separaPedidos(lista = [], ahora = new Date()) {
+  const corte = ahora.getTime() - DIAS_RECIEN_ENTREGADO * 864e5;
+  const pedidos = Array.isArray(lista) ? lista.filter(Boolean) : [];
+  const entregado = o => o.stage === 'entregado';
+  const cuando = o => new Date(o.deliveredAt || o.createdAt || 0).getTime();
+  return {
+    enCurso: pedidos.filter(o => !entregado(o) || cuando(o) >= corte),
+    historial: pedidos.filter(entregado).sort((a, b) => cuando(b) - cuando(a))
+  };
+}
+export function fechaDePedido(iso) {
+  const d = new Date(iso || '');
+  return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }).format(d).replace('.', '');
+}
 export function piezaTexto(i = {}) {
   const extra = [i.talla ? `Talla ${i.talla}` : null, i.manga === 'larga' ? 'manga larga' : null, i.nombre, i.numero ? `#${i.numero}` : null].filter(Boolean).join(' · ');
   return `${Number(i.quantity || 1) > 1 ? `${i.quantity} × ` : ''}${i.description || 'Pieza'}${extra ? ` · ${extra}` : ''}`;

@@ -1,5 +1,5 @@
 import {supabase,rpc,money,$,PUSH_PUBLIC_KEY,urlBase64ToUint8Array} from '/v2/shell.js';
-import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto, misionesDe, temporadaDe, LEER_CON_TANNER, versionParaNino } from '/v2/familias/inicio.js';
+import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto, separaPedidos, fechaDePedido, misionesDe, temporadaDe, LEER_CON_TANNER, versionParaNino } from '/v2/familias/inicio.js';
 import { instalaDelClub } from '/v2/vocabulario.js';
 import { aplicaColoresDeMarca } from '/v2/branding.js';
 import { filasImagenHtml, cableaPermisos, imagenPendiente } from '/v2/familias/permisos-imagen.js';
@@ -1296,10 +1296,13 @@ async function renderTienda(){
   const kitUni=kitDelUniforme(kits);
   const op=jugador&&kitUni?opcionesUniforme(jugador,kitUni,ultimo,productos):null;
   const aTienda=ligaTienda==='/tienda';
-  $('famBody').innerHTML=`${tarjetaUniforme(jugador,uni,kitUni,op,ultimo,ligaTienda)}<div id="famPreventasTienda" class="fam-pv-caja"></div>${vitrina}${bloqueOtraVez}`;
+  await cargaMisPedidos(state.home?.players||[]);
+  if(state.tab!=='tienda')return;
+  $('famBody').innerHTML=`${misPedidosBlock(state.home?.players||[],{completo:true})}${tarjetaUniforme(jugador,uni,kitUni,op,ultimo,ligaTienda)}<div id="famPreventasTienda" class="fam-pv-caja"></div>${vitrina}${bloqueOtraVez}`;
   pintaPreventas($('famPreventasTienda'),depsPreventa());
   pintaFotos(rows);
   const cuerpo=$('famBody');
+  cuerpo.querySelectorAll('[data-pagar-pedido]').forEach(b=>b.addEventListener('click',()=>irA('cuenta',null,b.dataset.pagarPedido)));
   const repinta=()=>renderTienda();
   if(jugador&&kitUni&&op){
     const id=jugador.id;
@@ -1580,17 +1583,42 @@ function pintaGloboAvisos(){
   if(b){b.textContent=String(n);b.classList.toggle('hidden',!n);}
 }
 /* Mi pedido (22/10/2026): cada pedido de sus hijos con el paso en que va. */
-function misPedidosBlock(players){
-  const filas=players.flatMap(p=>((state.pedidos||{})[p.id]||[]).map(o=>({p,o})));
-  if(!filas.length)return '';
-  return `<section class="fam-card fam-pedidos"><div class="fam-card-head"><h2>${filas.length===1?'Tu pedido':'Tus pedidos'}</h2><span>Tienda del club</span></div>${filas.map(({p,o})=>{
-    const a=avanceDePedido(o);
-    return `<article class="fam-pedido" data-paso="${a.paso}"><header><strong>${esc(a.titulo)}</strong><small>${esc(o.folio||'')} · ${esc(String(p.first_name||'').split(/\s+/)[0])}</small></header>
-      <ol class="fam-pasos" aria-label="Avance del pedido">${PASOS_PEDIDO.map((t,i)=>`<li class="${i<a.paso?'hecho':i===a.paso?'actual':''}"${i===a.paso?' aria-current="step"':''}><span aria-hidden="true"></span><em>${esc(t)}</em></li>`).join('')}</ol>
-      ${a.detalle?`<p class="fam-pedido-txt">${esc(a.detalle)}</p>`:''}
-      <ul class="fam-pedido-piezas">${(o.items||[]).map(i=>`<li>${esc(piezaTexto(i))}</li>`).join('')}</ul>
-      ${a.pagar?`<button type="button" class="fam-btn" data-pagar-pedido="${esc(p.id)}">Ver cómo pagar</button>`:''}</article>`;
-  }).join('')}</section>`;
+/* Mis pedidos (24/12/2026, h142). Presidencia: "que en su portal vea este es
+   tu pedido... el seguimiento... cuando le pongamos entregado, ya le aparezca
+   ahí que se le entregó... y tenga un historial de mis pedidos". Salen todos
+   los de la familia: los de sus Tanners, los suyos y los que pidió en la
+   tienda con su celular. Si el servidor todavía no trae h142, se arma con lo
+   de antes (por Tanner) para que nada se rompa durante el despliegue. */
+async function cargaMisPedidos(players){
+  if(Array.isArray(state.misPedidos))return;
+  try{const r=await rpc('v2_portal_my_orders');state.misPedidos=Array.isArray(r)?r:[];}
+  catch(e){
+    const listas=await Promise.all(players.map(p=>rpc('v2_portal_orders',{player_id:p.id}).then(r=>(Array.isArray(r)?r:[]).map(o=>({...o,playerId:p.id,playerName:String(p.first_name||'').split(/\s+/)[0]}))).catch(()=>[])));
+    state.misPedidos=listas.flat().sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+  }
+}
+function pedidoCard(o,players){
+  const a=avanceDePedido(o);
+  const quien=o.playerName||'';
+  const fecha=o.stage==='entregado'&&o.deliveredAt?`Entregado el ${fechaDePedido(o.deliveredAt)}`:`Pedido el ${fechaDePedido(o.createdAt)}`;
+  return `<article class="fam-pedido" data-paso="${a.paso}"><header><strong>${esc(a.titulo)}</strong><small>${esc([o.folio,quien].filter(Boolean).join(' · '))}</small></header>
+    <ol class="fam-pasos" aria-label="Avance del pedido">${PASOS_PEDIDO.map((t,i)=>`<li class="${i<a.paso||a.paso===PASOS_PEDIDO.length-1?'hecho':i===a.paso?'actual':''}"${i===a.paso?' aria-current="step"':''}><span aria-hidden="true"></span><em>${esc(t)}</em></li>`).join('')}</ol>
+    ${a.detalle?`<p class="fam-pedido-txt">${esc(a.detalle)}</p>`:''}
+    <ul class="fam-pedido-piezas">${(o.items||[]).map(i=>`<li>${esc(piezaTexto(i))}</li>`).join('')}</ul>
+    <p class="fam-pedido-pie"><span>${esc(fecha)}</span>${Number(o.total)>0?`<b>${money.format(Number(o.total))}</b>`:''}</p>
+    ${a.pagar?`<button type="button" class="fam-btn" data-pagar-pedido="${esc(o.playerId||players[0]?.id||'')}">Ver cómo pagar</button>`:''}</article>`;
+}
+function historialHtml(historial){
+  return `<details class="fam-hist"><summary><span>Historial</span><small>${historial.length} ${historial.length===1?'pedido entregado':'pedidos entregados'}</small></summary>
+    <ul class="fam-hist-lista">${historial.map(o=>`<li><details><summary><span><strong>${esc(o.folio||'Pedido')}</strong><small>Entregado${o.deliveredAt?` el ${esc(fechaDePedido(o.deliveredAt))}`:''}${o.playerName?` · ${esc(o.playerName)}`:''}</small></span>${Number(o.total)>0?`<b>${money.format(Number(o.total))}</b>`:''}</summary>
+      <ul class="fam-pedido-piezas">${(o.items||[]).map(i=>`<li>${esc(piezaTexto(i))}</li>`).join('')}</ul></details></li>`).join('')}</ul></details>`;
+}
+// En Inicio: sólo lo que va en curso, con liga al historial. En Tienda: todo.
+function misPedidosBlock(players,{completo=false}={}){
+  const {enCurso,historial}=separaPedidos(state.misPedidos||[]);
+  if(!enCurso.length&&!(completo&&historial.length))return '';
+  const cab=`<div class="fam-card-head"><h2>${completo?'Mis pedidos':enCurso.length===1?'Tu pedido':'Tus pedidos'}</h2>${!completo&&historial.length?'<button type="button" class="fam-link" data-ver-historial>Ver historial</button>':enCurso.length?`<span>${enCurso.length} en curso</span>`:''}</div>`;
+  return `<section class="fam-card fam-pedidos" id="famMisPedidos">${cab}${enCurso.map(o=>pedidoCard(o,players)).join('')}${completo&&!enCurso.length?'<p class="fam-muted fam-sin">Nada en camino. Aquí verás tu próximo pedido paso a paso.</p>':''}${completo&&historial.length?historialHtml(historial):''}</section>`;
 }
 async function renderInicio(){
   const players=state.home?.players||[];
@@ -1602,7 +1630,7 @@ async function renderInicio(){
     state.calendar?Promise.resolve():rpc('v2_portal_calendar',{from_at:desde.toISOString(),to_at:hasta.toISOString()}).then(r=>{state.calendar=r||[];}).catch(()=>{state.calendar=[];}),
     ...players.map(p=>state.statements[p.id]?null:rpc('v2_portal_statement',{player_id:p.id}).then(r=>{state.statements[p.id]=r;}).catch(()=>{})),
     ...players.map(p=>state.paperwork[p.id]?null:rpc('v2_portal_paperwork',{player_id:p.id}).then(r=>{state.paperwork[p.id]=r||{};}).catch(()=>{state.paperwork[p.id]={};})),
-    ...players.map(p=>(state.pedidos||={})[p.id]?null:rpc('v2_portal_orders',{player_id:p.id}).then(r=>{state.pedidos[p.id]=Array.isArray(r)?r:[];}).catch(()=>{state.pedidos[p.id]=[];})),
+    cargaMisPedidos(players),
     ...players.map(cargaSemana),
     ...players.map(p=>(p.id in state.progress)?null:rpc('v2_portal_progress',{player_id:p.id}).then(r=>{state.progress[p.id]=r||{};}).catch(()=>{})),
     // Pagar con tarjeta (h112): si falla, queda la transferencia.
@@ -1640,6 +1668,7 @@ async function renderInicio(){
     ${nTramites?temporadaBlock(players):''}
     ${becasInicioBlock()}
     ${pendCard}
+    ${misPedidosBlock(players)}
     <div id="famLive"></div>
     ${prox?`<section class="fam-card fam-prox"><div class="fam-card-head"><h2>Lo próximo</h2><button type="button" class="fam-link" data-ir-club>Ver calendario</button></div>
       <div class="fam-prox-ev"><span class="fam-prox-cuando">${esc(cuandoEs(prox.starts_at))}</span><strong>${esc(prox.title||'Entrenamiento')}</strong><small>${esc([prox.location,prox.category].filter(Boolean).join(' · '))}</small></div></section>`:''}
@@ -1648,13 +1677,13 @@ async function renderInicio(){
     ${valorSemanaBlock()}
     <section class="fam-card fam-avisos" id="famAvisos"><div class="fam-card-head"><h2>Avisos del club</h2><span>${avisosSinLeer(avisos)?`${avisosSinLeer(avisos)} nuevo${avisosSinLeer(avisos)===1?'':'s'}`:''}</span></div>${avisosHtml}</section>
     <div id="famPush"></div>
-    ${misPedidosBlock(players)}
 `;
   body.querySelectorAll('[data-pend]').forEach(b=>b.addEventListener('click',()=>{const x=pend[Number(b.dataset.pend)];irA(x.tab,x.ancla,x.player);}));
   body.querySelectorAll('[data-hijo],[data-ficha]').forEach(b=>b.addEventListener('click',()=>irA('progreso',null,b.dataset.hijo||b.dataset.ficha)));
   body.querySelectorAll('[data-pagar-pedido]').forEach(b=>b.addEventListener('click',()=>irA('cuenta',null,b.dataset.pagarPedido)));
   body.querySelector('[data-ir-club]')?.addEventListener('click',()=>{state.clubSub='calendario';irA('club');});
   body.querySelector('[data-ir-tienda]')?.addEventListener('click',()=>irA('tienda'));
+  body.querySelector('[data-ver-historial]')?.addEventListener('click',()=>irA('tienda','famMisPedidos'));
   body.querySelector('[data-ir-becas]')?.addEventListener('click',()=>irA('cuenta','famBecas',players[0]?.id));
   cableaAdn(body);
   body.querySelector('[data-ver-avisos]')?.addEventListener('click',()=>{state.verTodosAvisos=true;renderInicio();});

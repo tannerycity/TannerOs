@@ -97,6 +97,15 @@ await pagina.route('**/v2/shell.js', route => route.fulfill({
       // Mi pedido (22/10/2026): ya llegó a la tienda.
       v2_portal_orders: [{ id:'o1', folio:'PED-2026-00008', total:1299, paid:1299, stage:'para_entregar', items:[
         { description:'Jersey Lechuguilla', quantity:1, talla:'10', nombre:'JULIÁN', numero:'17', manga:'corta' }] }],
+      // Mis pedidos (24/12/2026, h142): el de arriba en camino, uno recién
+      // entregado (sale en Inicio como "Entregado") y uno viejo (sólo historial).
+      v2_portal_my_orders: [
+        { id:'o1', folio:'PED-2026-00008', createdAt:new Date(Date.now() - 20 * 864e5).toISOString(), total:1299, paid:1299, stage:'para_entregar', playerName:'Mateo', items:[
+          { description:'Jersey Lechuguilla', quantity:1, talla:'10', nombre:'JULIÁN', numero:'17', manga:'corta' }] },
+        { id:'o2', folio:'PED-2026-00005', createdAt:new Date(Date.now() - 40 * 864e5).toISOString(), deliveredAt:new Date(Date.now() - 2 * 864e5).toISOString(), total:550, paid:550, stage:'entregado', items:[
+          { description:'The Tanner Cap', quantity:1, talla:'Universal' }] },
+        { id:'o3', folio:'PED-2026-00001', createdAt:new Date(Date.now() - 120 * 864e5).toISOString(), deliveredAt:new Date(Date.now() - 90 * 864e5).toISOString(), total:2350, paid:2350, stage:'entregado', playerName:'Mateo', items:[
+          { description:'Kit Tanner - Completo', quantity:1 }] }],
       // Comprar otra vez (13/10/2026): un jersey que sigue y una pieza que ya no.
       v2_portal_last_order: { folio:'FAM-QA-0', createdAt:'2026-01-10T12:00:00Z', items:[
         { productId:'prod-jersey', quantity:1, talla:'12', nombre:'MATI', numero:'9', manga:'larga' },
@@ -375,7 +384,8 @@ await pagina.waitForSelector('[data-ir-tienda]', { timeout: 6000 });
 await pagina.click('[data-ir-tienda]');
 await pagina.waitForSelector('.fam-uni', { timeout: 6000 });
 const uniTxt = (await pagina.textContent('.fam-uni')).replace(/\s+/g, ' ');
-revisa('[uniforme] la tarjeta del uniforme va primero', await pagina.$eval('#famBody', b => b.firstElementChild?.classList.contains('fam-uni')));
+// Mis pedidos (h142) va arriba de todo; luego, el uniforme.
+revisa('[uniforme] la tarjeta del uniforme va primero (después de Mis pedidos)', await pagina.$eval('#famBody', b => { const x = b.firstElementChild; return x?.classList.contains('fam-uni') || (x?.id === 'famMisPedidos' && x.nextElementSibling?.classList.contains('fam-uni')); }));
 revisa('[uniforme] sin uniforme: "Arma el uniforme de Gianluca"', /Arma el uniforme de Gianluca/.test(uniTxt), uniTxt.slice(0, 200));
 revisa('[uniforme] sí/no, sin semáforo ni conteo de playeras', !(await pagina.$('.fam-uni-meta')) && !(await pagina.$('.fam-uni[data-color]')));
 revisa('[uniforme] ya no hay "Apartar rápido" ni carrito dentro del portal',
@@ -460,6 +470,19 @@ const miPedido = (await pagina.textContent('.fam-pedido').catch(() => '')).repla
 revisa('Inicio dice en qué paso va el pedido', /¡Ya llegó! Pasa por él/.test(miPedido) && /PED-2026-00008/.test(miPedido) && /JULIÁN · #17/.test(miPedido), miPedido);
 revisa('y marca el paso actual', await pagina.textContent('.fam-pasos [aria-current="step"] em').catch(() => '') === 'Listo');
 if (process.env.SHOTS) await (await pagina.$('.fam-pedidos')).screenshot({ path: `${process.env.SHOTS}/mi-pedido.png` });
+// Mis pedidos (24/12/2026, h142): en Inicio lo que va en curso y lo recién
+// entregado; el pedido viejo sólo en el historial de la Tienda.
+const enInicio = (await pagina.$$eval('.fam-pedidos .fam-pedido', a => a.map(x => x.textContent.replace(/\s+/g, ' '))));
+revisa('[mis pedidos] Inicio: el que va en camino y el recién entregado', enInicio.length === 2 && /PED-2026-00008/.test(enInicio[0]) && /Entregado/.test(enInicio[1]) && /PED-2026-00005/.test(enInicio[1]), JSON.stringify(enInicio));
+revisa('[mis pedidos] Inicio no trae el pedido viejo y ofrece el historial', !enInicio.some(t => /00001/.test(t)) && !!(await pagina.$('[data-ver-historial]')));
+await pagina.click('[data-ver-historial]');
+await pagina.waitForSelector('.fam-hist', { timeout: 5000 }).catch(() => {});
+const hist = (await pagina.textContent('.fam-hist').catch(() => '')).replace(/\s+/g, ' ');
+revisa('[mis pedidos] Tienda: historial con los dos entregados, lo más nuevo primero', /2 pedidos entregados/.test(hist) && hist.indexOf('00005') > -1 && hist.indexOf('00005') < hist.indexOf('00001') && /\$2,350/.test(hist), hist.slice(0, 220));
+await pagina.click('.fam-hist > summary');
+if (process.env.SHOTS) await (await pagina.$('#famMisPedidos')).screenshot({ path: `${process.env.SHOTS}/mis-pedidos-historial.png` });
+await pagina.click('.fam-nav-item[data-tab="inicio"]');
+await pagina.waitForSelector('.fam-pedido', { timeout: 5000 }).catch(() => {});
 await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=gafete', { waitUntil: 'networkidle' });
 await pagina.waitForSelector('.fam-nav-item[data-sub="gafete"][aria-current="page"]', { timeout: 8000 }).catch(() => {});
 revisa('la liga vieja ?tab=gafete abre Parking, marcado en la barra',

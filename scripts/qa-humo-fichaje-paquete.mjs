@@ -196,7 +196,7 @@ const alcanza = (p, s) => p.evaluate(s => { const e = document.querySelector(s),
   revisa(await p.$$eval('#fpNivel i', i => i.length === 4 && i.every(x => x.classList.contains('lleno'))), 'la barra no se llena al contestar todo');
   revisa(await p.$$eval('#fpPortero button, #convertPaqs button', b => b.length === 4 && b.every(x => x.getBoundingClientRect().height >= 110)), 'las fichas para elegir no son grandes');
   const nums = await p.$$eval('#convertJerseySug [data-num]', b => b.map(x => x.dataset.num));
-  revisa(nums.length === 96 && !nums.includes('7') && !nums.includes('10') && !nums.includes('3'), `números que no debían salir: ${nums.length}`);
+  revisa(nums.length === 98 && nums.slice(-2).join() === '7,10' && !nums.includes('3') && !/premio/i.test(await texto(p, '#fpNumBox')), `números que no debían salir: ${nums.length}`);
   revisa(/¡El 8 es suyo!/.test(await texto(p, '#fpNumTxt')), 'Presidencia no lo da directo');
   revisa((await p.textContent('#fpCamisaNum')) === '8' && (await p.inputValue('#convertJersey')) === '8' && (await p.textContent('#fpCamisaNom')) === 'BRUNO', 'la camiseta no enseña su número y nombre');
   await p.waitForTimeout(600); await foto(p, 'f2b-camiseta');
@@ -227,10 +227,10 @@ const alcanza = (p, s) => p.evaluate(s => { const e = document.querySelector(s),
   await p.close();
 }
 
-{ // Quien no es Presidencia: sin premios y queda por aprobar.
+{ // Quien no es Presidencia: no le salen el 7 ni el 10 y queda por aprobar.
   const p = await abre({ pres: false, nino: { ...T8, registration_type: 'player' } });
   await p.click('[data-paq="tanner_4"]'); await p.waitForSelector('#convertJerseySug [data-num]');
-  revisa(!(await p.$('[data-premio]')), 'enseña los números premio a quien no es Presidencia');
+  revisa(!(await p.$('#convertJerseySug [data-num="7"], #convertJerseySug [data-num="10"]')), 'enseña el 7 o el 10 a quien no es Presidencia');
   await p.click('#convertJerseySug [data-num="22"]');
   revisa(/Falta aprobación del club/.test(await texto(p, '#fpNumTxt')), 'no avisa que falta aprobación');
   await p.waitForTimeout(400); await foto(p, 'f5-aprobacion');

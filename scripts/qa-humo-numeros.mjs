@@ -98,8 +98,8 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n ===
   await p.click('#bfPickNumber');
   await p.waitForSelector('.dorsal-sug', { timeout:4000 });
   const sug = await p.$$eval('.dorsal-sug', b => b.map(x => x.textContent));
-  revisa('[hoja] sugiere los libres más bajos', JSON.stringify(sug) === '["3","4","5","6","8","7","10"]', JSON.stringify(sug));
-  revisa('[hoja] la cancha va del 1 al 99 con 3 ocupados y sin los premios', (await p.$$('.dorsal-num')).length === 97 && (await p.$$('.dorsal-num.ocupado')).length === 3);
+  revisa('[hoja] sugiere los libres más bajos', JSON.stringify(sug) === '["3","4","5","6","8"]', JSON.stringify(sug));
+  revisa('[hoja] la cancha va del 1 al 99 con 3 ocupados y los apartados hasta el final', (await p.$$eval('.dorsal-num', b => b.length === 99 && b.slice(-2).map(x => x.textContent).join() === '7,10')) && (await p.$$('.dorsal-num.ocupado')).length === 3);
   await p.click('.dorsal-num[data-n="14"]', { force:true });
   revisa('[hoja] un ocupado no se elige y dice quién lo trae', /El #14 ya es de Erick García/.test(await p.innerText('.dorsal-quien')) && await p.isVisible('.dorsal-hoja'));
   // Valores límite (hallazgo de QA 08/10/2026): "014" es el 14 y el 0 no es número.
@@ -141,11 +141,11 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n ===
   await p.click('#irInscribir', { timeout:4000 });
   await p.waitForFunction(() => document.querySelectorAll('#convertJerseySug button').length > 0, null, { timeout:4000 }).catch(()=>{});
   const chips = await p.$$eval('#convertJerseySug button', b => b.map(x => x.textContent));
-  revisa('[fichar] salen TODOS los libres, sin ocupados ni premios', chips.length === 95 && chips.slice(0, 5).join() === '3,4,5,6,8' && !chips.includes('10') && !chips.includes('14') && chips.at(-1) === 'Dar un número premio', JSON.stringify([chips.length, chips.slice(0, 6), chips.at(-1)]));
+  revisa('[fichar] salen TODOS los libres, sin ocupados y los apartados al final', chips.length === 96 && chips.slice(0, 5).join() === '3,4,5,6,8' && !chips.includes('14') && chips.slice(-2).join() === '7,10', JSON.stringify([chips.length, chips.slice(0, 6), chips.at(-1)]));
   revisa('[fichar] no trae número puesto: se escoge', (await p.inputValue('#convertJersey')) === '');
   await p.click('#convertJerseySug button:nth-of-type(2)');
   revisa('[fichar] un toque llena el número', (await p.inputValue('#convertJersey')) === '4');
-  await p.click('[data-premio]'); await p.click('#convertJerseySug .premio[data-num="10"]');
+  await p.click('#convertJerseySug [data-num="10"]');
   revisa('[fichar] Presidencia sí puede dar el 10', (await p.inputValue('#convertJersey')) === '10');
   revisa('[fichar] no guarda nada antes de fichar', (await llamadas(p, 'v2_assign_jersey')).length === 0);
   await p.close();

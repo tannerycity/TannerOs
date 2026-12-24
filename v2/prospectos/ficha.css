@@ -152,8 +152,6 @@
 .fp-numeros button{min-height:58px;padding:0;border:2px solid var(--tos-linea);border-bottom-width:5px;border-radius:16px;background:#fff;color:var(--tos-noche);font-family:var(--tos-font-cartel);font-size:25px;cursor:pointer;transition:transform .1s}
 .fp-numeros button:active{transform:translateY(3px)}
 .fp-numeros [aria-pressed="true"]{background:var(--tos-noche);border-color:var(--tos-oro);color:var(--tos-oro-claro)}
-.fp-numeros .premio:not([aria-pressed="true"]){border-color:var(--tos-oro);background:var(--tos-oro)}
-.fp-numeros .ver-premio{grid-column:1/-1;min-height:52px;border:2px dashed var(--tos-oro);font-family:var(--tos-font-texto);font-size:15px;font-weight:750}
 @media(prefers-reduced-motion:no-preference){.fp-camisa.salta svg{animation:fpEntra .4s cubic-bezier(.2,1.6,.4,1)}}
 .fx-numeros{display:grid;gap:10px;margin-bottom:18px;padding:16px;border-radius:22px;background:var(--tos-noche);color:#fff}.fx-numeros.hidden{display:none}
 .fx-numeros h2{margin:0;font-family:var(--tos-font-titulo);font-size:23px;font-weight:800;color:#fff}

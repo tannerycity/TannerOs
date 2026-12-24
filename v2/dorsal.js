@@ -58,7 +58,7 @@ export function estilos() {
   document.head.appendChild(s);
 }
 
-/* Números premio (Presidencia, 24/12/2026): el 7 y el 10 no se ofrecen; sólo
+/* Números apartados (Presidencia, 24/12/2026): el 7 y el 10 no se ofrecen; sólo
    Presidencia los da. Los define cada club y los cuida la base. */
 let reservados = new Set();
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -127,8 +127,7 @@ export function elegirDorsal({ rpc, organizationId, category, nombre = '', actua
         ${suggested.length ? `<p class="dorsal-titulo">Sugeridos</p><div class="dorsal-sugeridos">${suggested.map(n => `<button type="button" class="dorsal-sug" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
         <p class="dorsal-titulo">Todos · ${taken.length} ocupados</p>
         <p class="dorsal-quien" aria-live="polite">Toca un número gris para ver quién lo trae.</p>
-        <div class="dorsal-grid">${celdas}</div>
-        ${canReserved && reserved.some(n => !dueno.has(n) && n !== act) ? `<p class="dorsal-titulo">Números premio · sólo los das tú</p><div class="dorsal-sugeridos">${reserved.filter(n => !dueno.has(n) && n !== act).map(n => `<button type="button" class="dorsal-sug" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
+        <div class="dorsal-grid">${celdas}${canReserved ? reserved.filter(n => !dueno.has(n) && n !== act).map(n => `<button type="button" class="dorsal-num" data-n="${esc(n)}">${esc(n)}</button>`).join('') : ''}</div>
         <div class="dorsal-otro"><input type="text" inputmode="numeric" maxlength="3" placeholder="Otro (100 o más)"><button type="button">Usar</button></div>
         <p class="dorsal-aviso" aria-live="polite"></p>`;
       const quien = cuerpo.querySelector('.dorsal-quien'), aviso = cuerpo.querySelector('.dorsal-aviso');
@@ -143,7 +142,7 @@ export function elegirDorsal({ rpc, organizationId, category, nombre = '', actua
         const crudo = otro.value.trim(), n = crudo.replace(/^0+/, '');
         if (!/^[0-9]{1,3}$/.test(crudo) || !n) { aviso.textContent = 'El número va del 1 al 999.'; return; }
         if (dueno.has(n) && n !== act) { aviso.textContent = `El #${n} ya es de ${dueno.get(n)}.`; return; }
-        if (reserved.includes(n) && !canReserved && n !== act) { aviso.textContent = `El ${n} es número premio: sólo lo da Presidencia.`; return; }
+        if (reserved.includes(n) && !canReserved && n !== act) { aviso.textContent = `El ${n} sólo lo asigna Presidencia.`; return; }
         listo(n);
       };
       cuerpo.querySelector('.dorsal-otro button').addEventListener('click', usar);

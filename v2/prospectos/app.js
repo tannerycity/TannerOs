@@ -769,13 +769,13 @@ function prepareConversion(p){
 function categoriaParaFichar(){const sel=$('convertCategory');return sel&&sel.value?(sel.options[sel.selectedIndex]?.textContent||''):'';}
 let sugeridosSeq=0;
 /* El número se escoge como en un videojuego: salen TODOS los libres, se toca
-   uno y ya trae su camiseta. El 7 y el 10 (premio) no salen; Presidencia los
-   destapa. Lo que elige otra persona queda por aprobar (24/12/2026). */
-let tablero=null,verPremio=false;
+   uno y ya trae su camiseta. El 7 y el 10 no se ofrecen; a Presidencia le
+   salen hasta el final, sin anunciarlos. Lo que elige otra persona queda por aprobar (24/12/2026). */
+let tablero=null;
 async function pintaSugeridosNumero(){
   const box=$('convertJerseySug');if(!box)return;
   const cat=categoriaParaFichar(),seq=++sugeridosSeq,campo=$('convertJersey');
-  tablero=null;verPremio=false;fpCamiseta();
+  tablero=null;fpCamiseta();
   if(!cat){box.innerHTML='<p class="fp-nota">Elige su categoría para ver los números libres.</p>';return;}
   box.innerHTML='<p class="fp-nota">Buscando libres…</p>';
   try{const t=await tableroDorsales({rpc,organizationId:ctx.organization_id,category:cat});if(seq!==sugeridosSeq)return;tablero={cat,...t};
@@ -784,13 +784,12 @@ async function pintaSugeridosNumero(){
   catch(_){if(seq===sugeridosSeq)box.innerHTML='<p class="fp-nota">No se pudieron revisar los números. Se lo pones después en su ficha.</p>';}
 }
 function pintaNumeros(){
-  const t=tablero;if(!t)return;const v=$('convertJersey').value,b=(n,x='')=>`<button type="button" class="${x}" data-num="${esc(n)}" aria-pressed="${n===v}">${esc(n)}</button>`;
-  const duenos=new Set(t.taken.map(x=>String(x.number))),premio=t.canReserved?t.reserved.filter(n=>!duenos.has(n)):[];if(premio.includes(v))verPremio=true;
-  $('convertJerseySug').innerHTML=libresDe(t.taken,99).map(n=>b(n)).join('')+(premio.length?verPremio?premio.map(n=>b(n,'premio')).join(''):'<button type="button" class="ver-premio" data-premio>Dar un número premio</button>':'');
+  const t=tablero;if(!t)return;const v=$('convertJersey').value,b=n=>`<button type="button" data-num="${esc(n)}" aria-pressed="${n===v}">${esc(n)}</button>`;
+  const duenos=new Set(t.taken.map(x=>String(x.number))),apartados=t.canReserved?t.reserved.filter(n=>!duenos.has(n)):[];
+  $('convertJerseySug').innerHTML=[...libresDe(t.taken,99),...apartados].map(b).join('');
   fpCamiseta();
 }
 function fpEligeNumero(e){
-  if(e.target.closest('[data-premio]')){verPremio=true;pintaNumeros();$('convertJerseySug').querySelector('.premio')?.focus();return;}
   const x=e.target.closest('[data-num]');if(!x)return;const campo=$('convertJersey');campo.value=campo.value===x.dataset.num?'':x.dataset.num;
   $('convertJerseySug').querySelectorAll('[data-num]').forEach(y=>y.setAttribute('aria-pressed',String(y.dataset.num===campo.value)));fpBoton();
   if(!campo.value)return;navigator.vibrate?.(18);const c=$('fpNumBox').querySelector('.fp-camisa');c.classList.remove('salta');void c.offsetWidth;c.classList.add('salta');

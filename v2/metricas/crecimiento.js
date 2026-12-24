@@ -4,7 +4,8 @@
  * "La quiero con métricas y todo... también quiero que la vea Zul... que la
  * veas y puedas tomar decisiones."
  *
- * Arriba, qué negocio (Club o TCP) y qué periodo (7, 28 o 90 días). Luego:
+ * Primero, las redes del club y de TCP lado a lado (24/12/2026). Después, a
+ * detalle: qué negocio (Club o TCP) en el periodo elegido (7, 28 o 90 días):
  *   1. Para decidir: hasta cuatro recomendaciones, de reglas fijas.
  *   2. El embudo: de quién te ve en redes a quién se inscribe, y dónde se
  *      pierde la pista (lo que todavía no se mide).
@@ -16,9 +17,9 @@
  * Sólo agregados: ningún nombre ni dato de personas.
  */
 import { rpc, $ } from '/v2/shell.js';
-import { PERIODOS, NEGOCIOS, GRUPOS, rango, hoyMexico, indicadores, embudo, recomendaciones, posicionGoogle, tasaFacebook, estadoFuente, suma, cambio } from '/v2/metricas/metricas.js';
+import { PERIODOS, NEGOCIOS, GRUPOS, rango, hoyMexico, indicadores, embudo, recomendaciones, posicionGoogle, tasaFacebook, estadoFuente, suma, cambio, comparaRedes } from '/v2/metricas/metricas.js';
 
-let org = null, orgNombre = '', sinPermiso = false;
+let org = null, orgNombre = '', sinPermiso = false, veAudiencia = false, manuales = [];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => new Intl.NumberFormat('es-MX').format(Math.round(n));
 const pesos = n => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(n);
@@ -85,8 +86,29 @@ function tarjeta({ titulo, ayuda, valor, texto, cambioHtml = '', extra = '', spa
   </article>`;
 }
 
+/* Las redes de los dos negocios en una tabla: cuántos nos siguen y qué cambió. */
+function pintaRedes() {
+  const c = comparaRedes(datos, r, manuales), nombre = n => n === 'tcp' ? 'TCP' : (orgNombre || 'Club');
+  $('metRedesSub').textContent = `${fechaCorta(r.desde)} al ${fechaCorta(r.hasta)}`;
+  if (!c.negocios.length) { $('metRedes').innerHTML = '<p class="met-vacio">Todavía no hay cuentas de Instagram o Facebook conectadas.</p>'; return; }
+  const detalle = x => {
+    if (x.capturado) return `<small>Capturado al ${esc(fechaCorta(x.capturado))}</small>`;
+    if (x.diferencia != null) return `<small class="met-dif ${x.diferencia > 0 ? 'sube' : x.diferencia < 0 ? 'baja' : ''}">${x.diferencia > 0 ? '+' : x.diferencia < 0 ? '−' : ''}${x.diferencia ? num(Math.abs(x.diferencia)) : 'Sin cambio'} desde el ${esc(fechaCorta(x.desde))}</small>`;
+    return x.cambio != null ? chipCambio(x.cambio) : '';
+  };
+  const n = c.negocios.length;
+  $('metRedes').innerHTML = `<div class="met-redes-caja"><table class="met-tabla"><caption class="met-oculto">Redes sociales por negocio</caption>
+    <thead><tr><td></td>${c.negocios.map(k => `<th scope="col">${esc(nombre(k))}</th>`).join('')}</tr></thead>
+    <tbody><tr class="met-total"><th scope="row">Seguidores en total</th>${c.totales.map(t => `<td><strong>${t.valor == null ? 'Sin medir' : num(t.valor)}</strong><small>${esc(t.redes.join(' + '))}</small></td>`).join('')}</tr></tbody>
+    ${c.redes.map(red => `<tbody data-red="${red.k}"><tr class="met-red"><th scope="rowgroup" colspan="${n + 1}">${esc(red.t)}</th></tr>
+      ${red.filas.map(f => `<tr data-fila="${f.k}"><th scope="row">${esc(f.t)}</th>${f.celdas.map(x => `<td><b${x.valor == null ? ' class="sin"' : ''}>${x.valor == null ? 'Sin medir' : num(x.valor)}</b>${x.valor == null ? '' : detalle(x)}</td>`).join('')}</tr>`).join('')}</tbody>`).join('')}
+  </table></div>
+  <p class="met-nota">El total suma cuentas, no personas: alguien puede seguir varias. El alcance suma el de cada día.${c.sinTikTok ? ' TikTok no se lee solo.' : ''}${veAudiencia ? ` <a class="met-ir" href="/patrocinadores/?vista=audiencia">${c.sinTikTok ? 'Capturar TikTok' : 'Actualizar TikTok'}</a>` : ''}</p>`;
+}
+
 function pinta() {
   r = rango(dias, hoyMexico());
+  pintaRedes();
   const kpis = indicadores(datos, negocio, r);
   const nombreNegocio = negocio === 'tcp' ? 'TCP' : (orgNombre || 'El club');
   // Recomendaciones.
@@ -154,6 +176,8 @@ async function carga() {
       rpc('v2_bi_tablero', { organization_id: org, desde: r.desde, hasta: r.hasta }).catch(() => null)
     ]);
     pinta();
+    // Lo capturado a mano (TikTok) llega después: si falla, lo demás ya se ve.
+    if (veAudiencia) rpc('v2_sponsor_admin', { organization_id: org }).then(x => { manuales = Array.isArray(x?.socialMetrics) ? x.socialMetrics : []; pintaRedes(); }).catch(() => {});
   } catch (e) {
     if (/not authorized/i.test(e?.message || '')) { sinPermiso = true; return; }
     msg('No se pudieron cargar las métricas. Intenta de nuevo en un momento.');
@@ -173,7 +197,8 @@ document.addEventListener('pointermove', e => {
   tip.textContent = `${fechaCorta(p[0])}: ${num(p[1])}`; tip.style.left = `${(p[2] / 240) * 100}%`; tip.hidden = false;
 });
 /* Lo monta Métricas. Regresa false si la cuenta no tiene el permiso. */
-export async function montaCrecimiento({ org: o, nombre = '' }) {
+export async function montaCrecimiento({ org: o, nombre = '', veAudiencia: ve = false }) {
+  veAudiencia = ve;
   orgNombre = nombre;
   org = o;
   pintaControles();

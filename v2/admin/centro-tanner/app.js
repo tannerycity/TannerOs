@@ -1,4 +1,6 @@
 import {createClient} from '/v2/supabase-client.js';
+import {montaMision} from '/v2/admin/mision.js';
+import {huecosDe,rellena,problemaDeHueco} from '/v2/admin/centro-tanner/huecos.js';
 import { ligaPublica } from '/v2/club-publico.js';
 
 const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true}});
@@ -320,6 +322,35 @@ function renderFeedback(panel){
   </tbody></table><p class="ct-row-meta" style="margin-top:10px">Lo que la gente marca como "No sirvió" es la mejor pista de qué política reescribir primero.</p>`:'<div class="ct-empty">Todavía no hay votos de familias en el sitio público.</div>';
 }
 
+/* Misión "Aviso y documentos" (24/12/2026): si al aviso le faltan datos del
+   club ([PENDIENTE: …]), se preguntan uno por uno y se rellenan en todos los
+   documentos que los traen. Sin huecos, la pantalla queda como siempre. */
+const ESCUDO_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/></svg>';
+function misionAviso(){
+  if(!canWrite)return;
+  const huecos=huecosDe(data.documents);if(!huecos.length)return;
+  const resp={};
+  const pasos=huecos.map((h,i)=>{
+    const id=`hueco${i}`;
+    return {id,titulo:h.tipo==='email'?'¿A qué correo escriben las familias?':/calle|domicilio|direcci/i.test(h.texto)?'¿Dónde está tu club?':`Escribe: ${h.texto}`,
+      ayuda:h.tipo==='email'?'Sale en el aviso de privacidad: es a donde piden sus datos o que los borres.':'Sale en el aviso de privacidad tal como lo escribas.',
+      icono:h.tipo==='email'?'chat':'shield',
+      nodos:()=>{let l=document.getElementById(id);if(!l){l=document.createElement('label');l.id=id;l.innerHTML=`<span></span><input type="${h.tipo==='email'?'email':'text'}" maxlength="300" autocomplete="${h.tipo==='email'?'email':'street-address'}">`;l.querySelector('span').textContent=h.texto.charAt(0).toUpperCase()+h.texto.slice(1);l.querySelector('input').addEventListener('input',e=>{resp[h.texto]=e.target.value;});}return [l];},
+      listo:()=>!problemaDeHueco(h,resp[h.texto]),resumen:()=>String(resp[h.texto]||'Falta'),
+      valida:()=>problemaDeHueco(h,resp[h.texto])};
+  });
+  const caja=montaMision({iconoDe:()=>ESCUDO_SVG,raiz:$('ctPanel').parentElement,original:$('ctPanel'),titulo:'Aviso de privacidad',icono:'shield',pasos,
+    guardar:async()=>{
+      for(const h of huecos){const p=problemaDeHueco(h,resp[h.texto]);if(p)return `${h.texto}: ${p}`;}
+      try{
+        for(const d of data.documents.filter(d=>huecos.some(h=>h.docs.includes(d.code)))){
+          await rpc('v2_centro_tanner_document_upsert',{organization_id:orgId,code:d.code,title:d.title,body:rellena(d.body,resp),required:!!d.required,effective_date:d.effectiveDate||null,bump_version:false});
+        }
+        await loadAll();renderPanel();return true;
+      }catch(err){return err.message||'No se pudo guardar.';}
+    }});
+  if(caja){$('ctTabs')?.classList.add('mision-oculto');document.querySelector('.ct-hero,.tos-welcome')?.classList.add('mision-oculto');}
+}
 async function boot(){
   const {data:{session}}=await supabase.auth.getSession();if(!session){location.href='/';return;}
   const contexts=await rpc('v2_my_context');
@@ -332,7 +363,7 @@ async function boot(){
   if(!mod?.enabled||!mod?.can_read){$('deniedText').textContent='Tu llave no abre Centro Tanner.';show('deniedView');return;}
   canWrite=!!mod.can_write;
   try{await loadAll();}catch(e){$('deniedText').textContent=e.message||'No se pudo cargar Centro Tanner.';show('deniedView');return;}
-  renderPanel();show('view');
+  renderPanel();show('view');misionAviso();
 }
 
 boot().catch(error=>{$('deniedText').textContent=error.message||'No pudimos abrir Centro Tanner.';show('deniedView');});

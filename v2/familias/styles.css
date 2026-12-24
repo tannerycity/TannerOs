@@ -1578,3 +1578,19 @@ button.fam-profile-photo:focus-visible{outline:3px solid var(--tc-gold);outline-
 .fam-beca-cuota p{margin:4px 0 10px;font-size:12.5px;line-height:1.45;color:var(--fam-muted)}
 .fam-beca-acepto{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.4;min-height:44px;cursor:pointer}
 .fam-beca-acepto input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--tc-gold)}
+
+/* Primera vez primero (24/12/2026): casi todas las familias son nuevas. */
+.fam-modo{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 18px;border-radius:14px;background:var(--fam-bg)}
+.fam-modo button{min-height:42px;border:0;border-radius:11px;background:transparent;font:inherit;font-size:13.5px;font-weight:700;color:var(--fam-muted);cursor:pointer}
+.fam-modo button[aria-selected="true"]{background:#fff;color:var(--fam-ink);box-shadow:0 1px 3px rgba(7,25,30,.12)}
+.fam-primera-pasos{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:12px}
+.fam-primera-pasos li{display:flex;align-items:flex-start;gap:12px}
+.fam-primera-pasos li>span{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--fam-gold);color:#fff;font-weight:800;font-size:14px}
+.fam-primera-pasos b{display:block;font-size:15px;color:var(--fam-ink)}
+.fam-primera-pasos small{display:block;font-size:13px;color:var(--fam-muted);margin-top:2px}
+.fam-tel-nuevo{margin-bottom:4px}
+.fam-primera-wa{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;min-height:54px;border-radius:15px;background:#25d366;color:#06321a;font-size:16px;font-weight:800;text-decoration:none}
+.fam-primera-wa svg{flex:none}
+.fam-primera{display:block;background:none;border-radius:0;padding:0}
+.fam-sinwa{margin:12px 0 0!important;padding:12px;border-radius:12px;background:var(--fam-bg);font-size:13.5px!important;text-align:center}
+.fam-ya{display:flex;justify-content:center;width:100%;margin-top:14px;text-align:center}

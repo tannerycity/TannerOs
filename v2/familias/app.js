@@ -76,6 +76,7 @@ const IR_A=(()=>{const v=new URLSearchParams(location.search).get('ir');return [
 const TAB_INICIAL=IR_A?'inicio':VUELTA_PAGO?'cuenta':['inicio','cuenta','progreso','tienda','club'].includes(TAB_PEDIDA)?TAB_PEDIDA:['calendario','gafete','guia','adn'].includes(TAB_PEDIDA)?'club':'inicio';
 const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:['gafete','guia','adn'].includes(TAB_PEDIDA)?TAB_PEDIDA:'calendario',expediente:{},cuentaSub:'pagos',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},enLinea:{},familia:undefined,semanas:{},progress:{},paperwork:{},scholarships:{},tannerPorTanner:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},uniformes:{},uniOp:{},recompra:null};
 
+const YA_ENTRO='tos:familias-ya-entro';
 function show(id){['loginView','passwordView','inviteView','appView'].forEach(v=>$(v)?.classList.toggle('hidden',v!==id));}
 function msg(id,text='',type='error'){
   const box=$(id);if(!box)return;
@@ -142,6 +143,7 @@ async function handleLogin(event){
     const email=await correoDeLaCuenta($('email').value,password);
     const {error}=await supabase.auth.signInWithPassword({email,password});
     if(error)throw error;
+    try{localStorage.setItem(YA_ENTRO,'1');}catch(_){/* modo privado */}
     // Si llegó desde la tienda ("Entra y tu Tanner aparece solo"), regresa a
     // ella ya con su cuenta. Sólo a la tienda de este mismo sitio.
     const volver=new URLSearchParams(location.search).get('volver')||'';
@@ -2607,10 +2609,11 @@ async function cargaClub(){
 }
 const waClub=texto=>{const n=String(clubPublico?.whatsappNumber||'').replace(/\D/g,'');return n.length>=11?`https://wa.me/${n}?text=${encodeURIComponent(texto)}`:'';};
 function pintaAyudaAcceso(){
-  const tel=String($('email')?.value||'').trim();
-  const pedir=waClub(`Hola, soy familia del club. Necesito mi liga para entrar al portal de familias.${tel?` Mi teléfono es ${tel}.`:''}`);
+  const tel=String($('email')?.value||'').trim(),telNuevo=String($('telNuevo')?.value||'').trim()||tel;
+  const pedir=waClub(`Hola, soy familia del club y es mi primera vez. ¿Me mandan mi liga para entrar al portal de familias?${telNuevo?` Mi celular es ${telNuevo}.`:''}`);
   const olvide=waClub(`Hola, olvidé mi contraseña del portal de familias.${tel?` Mi teléfono es ${tel}.`:''} ¿Me mandan una liga nueva?`);
   const a=$('pideLiga');if(a){a.href=pedir||'#';a.classList.toggle('hidden',!pedir);}
+  $('sinWa')?.classList.toggle('hidden',Boolean(pedir));
   const b=$('ayudaWa');if(b){b.href=olvide||'#';b.classList.toggle('hidden',!olvide);}
 }
 async function muestraInvitacion(){
@@ -2729,6 +2732,21 @@ $('email')?.addEventListener('change',pintaAyudaAcceso);
 cargaClub().then(pintaAyudaAcceso);
 
 $('loginForm')?.addEventListener('submit',handleLogin);
+/* Primera vez primero (24/12/2026). Presidencia: "mucha gente es nueva... todos
+   son nuevos... lo pones como si fuera un sistema... déjalo más fácil". La
+   pantalla abre en "Es mi primera vez" (3 pasos y WhatsApp); quien ya entró
+   una vez en este celular llega directo a "Ya tengo contraseña". */
+function ponModo(m){
+  const nuevo=m!=='entrar';
+  $('modoNuevo')?.classList.toggle('hidden',!nuevo);$('modoEntrar')?.classList.toggle('hidden',nuevo);
+  document.querySelectorAll('.fam-modo [data-modo]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.modo===(nuevo?'nuevo':'entrar'))));
+  if($('authTitulo'))$('authTitulo').textContent=nuevo?'Bienvenida, familia Tanner':'Entra a tu portal';
+  if($('authSub'))$('authSub').textContent=nuevo?'Aquí ves los pagos, la asistencia y cómo va tu Tanner, la tienda y los avisos del club.':'Con el celular que diste al inscribir y tu contraseña.';
+  if(!nuevo)setTimeout(()=>$('email')?.focus(),0);
+}
+document.querySelectorAll('#loginView [data-modo]').forEach(b=>b.addEventListener('click',()=>ponModo(b.dataset.modo)));
+$('telNuevo')?.addEventListener('input',pintaAyudaAcceso);
+{let ya=false;try{ya=localStorage.getItem(YA_ENTRO)==='1';}catch(_){ya=false;}ponModo(ya?'entrar':'nuevo');}
 $('passwordForm')?.addEventListener('submit',handlePassword);
 $('signOut')?.addEventListener('click',async()=>{await clearPhotoCache();await supabase.auth.signOut();location.reload();});
 document.querySelectorAll('.fam-nav-item').forEach(b=>b.addEventListener('click',()=>{

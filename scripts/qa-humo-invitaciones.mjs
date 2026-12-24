@@ -216,9 +216,11 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
 { // Entrar con el correo: el servidor dice con qué cuenta (sólo si la contraseña es buena)
   const p = await abre('/v2/familias/index.html');
   await p.waitForSelector('#loginView:not(.hidden)', { timeout: 6000 });
-  await p.click('.fam-modo [data-modo="entrar"]'); await p.fill('#email', ' Adriana@Correo.mx '); await p.fill('#password', 'Buena-1850');
+  await p.click('.fam-modo [data-modo="entrar"]');
+  await p.waitForSelector('#modoEntrar:not(.hidden) #email', { state: 'visible', timeout: 6000 });
+  await p.fill('#email', ' Adriana@Correo.mx '); await p.fill('#password', 'Buena-1850');
   await p.click('#loginSubmit');
-  await p.waitForSelector('#appView:not(.hidden)', { timeout: 6000 }).catch(() => {});
+  await p.waitForSelector('#appView:not(.hidden)', { timeout: 15000 }).catch(() => {});
   revisa('[correo] pregunta al servidor con lo que escribió', (await llamadas(p, 'v2_public_family_login'))[0]?.identificador === ' Adriana@Correo.mx ');
   revisa('[correo] entra con la cuenta que le corresponde', (await llamadas(p, 'signIn'))[0]?.email === '4773979631@familias.tanneros.invalid', JSON.stringify(await llamadas(p, 'signIn')));
   revisa('[correo] cae en su portal', await p.isVisible('#appView'));

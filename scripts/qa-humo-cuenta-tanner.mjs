@@ -44,6 +44,10 @@ async function abre({ ancho = 390, canAdjust = true, mods = TODO, ruta = '/v2/ta
       v2_my_navigation:mods.map(c => ({ module_code:c, enabled:true, can_read:true, can_write:true })),
       v2_player_account_statement:{ canAdjust, player:{ id:'p1', first_name:'Iñaki', last_name:'Carpio', status:'active', category:'T12', jersey_number:5, base_monthly_fee:800, photo_path:foto ? 'a.jpg' : null, guardians:[{ name:'Laura', phone:'4771234567', primary:true }] },
         summary:{ closed_credit:cierre, closed_on:'2026-08-01', balance:saldo, credit_available:0, by_type:[] }, ledger, documents:[{ type:'curp', received:false }], orders:[], academies:[] },
+      // ¿De qué es cada pago? (24/12/2026): el pago p-de cubre recargo, mensualidad y deja saldo a favor.
+      v2_player_payment_details:[{ id:'p-de', date:'2026-12-01', amount:800, inAccount:true, concept:'Abono', covers:[
+        { type:'late_fee', amount:100, period:'2026-10-01', concept:'Recargo · Mensualidad 2026-10' },
+        { type:'monthly_fee', amount:500, period:'2026-12-01', concept:'Mensualidad 2026-12' }] }],
       v2_player_collection:{ canCollect:true, canAgree:canAdjust, canNote:true, today:'2026-12-22', charges:[], orders:[], notes:[] }
     };
     window.__fakeSupabase = {
@@ -259,6 +263,26 @@ async function detalle() {
   revisa('[detalle] sin permiso de caja no se pregunta quién cobró', !(await q.$('#movQuien')) && !(await llamadas(q, 'v2_movement_audit')).length); await q.close();
 }
 
+async function deQueEs() {
+  const pago = { id:'p-de', date:'2026-12-01', kind:'payment', amount:-800, method:'cash', status:'posted', running_balance:-200 };
+  const viejo = { id:'p-viejo', date:'2026-11-01', kind:'payment', amount:-500, method:'cash', status:'posted', running_balance:0 };
+  const p = await abre({ ledger:[pago, viejo] });
+  await p.click('[data-tan-tab="movimientos"]');
+  const fila = await texto(p, '[data-mov="p-de"]');
+  revisa('[de qué es] el renglón dice de qué es el pago, lo más grande primero', /Pago · Mensualidad dic \+ 2 más/.test(fila), fila);
+  revisa('[de qué es] un pago sin detalle sigue como "Pago recibido"', /Pago recibido/.test(await texto(p, '[data-mov="p-viejo"]')));
+  await p.click('[data-mov="p-de"]'); await p.waitForSelector('#presSheet .pago-de');
+  const l = await p.$$eval('#presSheet .pago-de li', e => e.map(x => [x.dataset.tono, x.textContent.replace(/\s+/g, ' ').trim()]));
+  revisa('[de qué es] la hoja lo desglosa: recargo oct, mensualidad dic y $200 a favor',
+    JSON.stringify(l) === JSON.stringify([['recargo','Recargo oct$100.00'],['mes','Mensualidad dic$500.00'],['favor','Saldo a favor$200.00']]), JSON.stringify(l));
+  revisa('[de qué es] el desglose suma el pago', /\$800\.00/.test(await texto(p, '.mov-cifra')));
+  if (process.env.FOTOS) await p.screenshot({ path:`${process.env.FOTOS}/pago-de-que-es.png` });
+  revisa('[de qué es] se pide una sola vez, con la ficha', (await llamadas(p, 'v2_player_payment_details')).length === 1);
+  await p.close();
+  const q = await abre({ mods:['jugadores'], ledger:[pago] }).catch(() => null);
+  if (q) { revisa('[de qué es] sin permiso de dinero no se pide', !(await llamadas(q, 'v2_player_payment_details')).length); await q.close(); }
+}
+
 async function corteContable() {
   // Como en la base: el pago de julio dejó $500 a favor que el club cerró.
   const pago = { id:'p-jul', date:'2026-07-05', kind:'payment', amount:-500, status:'posted', running_balance:-500 };
@@ -292,7 +316,7 @@ async function metricas() {
   revisa('[métricas] con la respuesta vieja de la base no truena', /\$30,688/.test(await arma(base))); await p.close();
 }
 
-await Promise.all([ajustar(), detalle(), corteContable(), metricas(), pestanas(), diseno(), corteFeliz(), corteFallas(), corteReglas()]);
+await Promise.all([ajustar(), detalle(), deQueEs(), corteContable(), metricas(), pestanas(), diseno(), corteFeliz(), corteFallas(), corteReglas()]);
 await nav.close(); srv.close();
 const mal = revisiones.filter(r => !r.ok);
 mal.forEach(r => console.error(` - ${r.n}${r.d ? ' :: ' + r.d : ''}`)); errores.forEach(e => console.error('   pageerror: ' + e));

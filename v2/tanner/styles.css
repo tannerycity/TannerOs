@@ -629,3 +629,17 @@ button.tan-face:focus-visible{outline:3px solid var(--tos-oro);outline-offset:3p
 #famTotal{scroll-margin-bottom:160px}
 .flujo-opcion :is(.fam-nino-precio,.fam-nino-txt,.fam-precio-txt) small{grid-column:auto}
 .flujo-opcion :is(.fam-nino-precio,.fam-precio) b{grid-row:auto;grid-column:auto}
+/* ¿De qué es este pago? (24/12/2026) */
+.pago-de{margin:0 0 12px;padding:14px 16px;border-radius:16px;background:var(--tos-superficie-2,#f4f6f6)}
+.pago-de p{margin:0 0 10px;font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--tos-texto-tenue)}
+.pago-de ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.pago-de li{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border-radius:12px;background:var(--tos-superficie,#fff);font-size:16px;font-weight:600}
+.pago-de li::before{content:"";flex:0 0 10px;height:10px;border-radius:50%;background:#7a8a8a}
+.pago-de li span{flex:1}
+.pago-de li b{font-variant-numeric:tabular-nums}
+.pago-de li[data-tono="mes"]::before{background:#0f7c86}
+.pago-de li[data-tono="recargo"]::before{background:#c98a14}
+.pago-de li[data-tono="ins"]::before{background:#2f8a4e}
+.pago-de li[data-tono="aca"]::before{background:#4b54b0}
+.pago-de li[data-tono="favor"]{background:#eaf6ee}
+.pago-de li[data-tono="favor"]::before{background:var(--tos-ok)}

@@ -8,6 +8,7 @@ import {montaCorte} from '/v2/tanner/corte.js';
 import {seccionParches} from '/v2/parches/parches.js';
 import {amable as amableFicha,montaPerfil} from '/v2/tanner/perfil.js';
 import {montaDeportivo} from '/v2/tanner/deportivo.js';
+import {desglosePago,resumenPago} from '/v2/tanner/pago-desglose.js';
 import {debe as seDebe,resumenMes,estadoCargo,seleccionRapida,totalSeleccion,maximoMover,validaMover,MOTIVOS_CONDONAR,MOTIVOS_MOVER} from '/v2/tanner/mes.js';
 import {repartoMayorCompleto,repartoIgual,sumaPartes,ahorro,validaReparto,nombreSugerido,deudaFamilia,ordenMayorPrimero} from '/v2/tanner/familia.js';
 
@@ -30,6 +31,8 @@ let perfil=null;
 let historia=null,becas=[],solicitudes=[];
 // Su familia (h159): con quién paga junto y cuánto le toca a cada uno.
 let familia=null;
+// ¿De qué es cada pago? (a qué cargos se aplicó), por id de pago.
+let pagosDe={};
 const puedeCobrar=()=>!!cobro?.canCollect;
 const cobranza=montaCobranza({rpc,org:ctx.organization_id,playerId,money,esc,shellIcon,
   datos:()=>({estado:ultimo,cobro}),recarga:()=>render(),avisar:t=>avisar(t),club:()=>nombreDelClub(ctx)});
@@ -242,7 +245,8 @@ function historial(data){
 // Un movimiento en palabras: lo mismo en el renglón que en su detalle.
 function leeMovimiento(m,jugador){
   const monto=Number(m.amount||0),cargo=m.kind==='charge';
-  const titulo=cargo?tituloCargo(m):'Pago recibido';
+  const de=cargo?'':resumenPago(pagosDe[m.id]);
+  const titulo=cargo?tituloCargo(m):de?`Pago · ${de}`:'Pago recibido';
   const detalle=cargo
     ? `${fmtDate(m.date)}${m.charge_balance>0?` · quedan ${money.format(Number(m.charge_balance))}`:m.status==='waived'?' · ya no se cobra':' · liquidado'}${proporcional(m,jugador)}`
     : `${fmtDate(m.date)}${m.method?` · ${esc(METODO_PAGO[m.method]||m.method)}`:''}${m.reference&&m.reference!==METODO_PAGO[m.method]?` · ${esc(m.reference)}`:''}${folioDe(m)}`;
@@ -259,6 +263,13 @@ function ledgerBlock(data){
     return id?`<button type="button" ${tipo} data-mov="${esc(id)}" aria-haspopup="dialog">${cuerpo}${shellIcon('chevronRight')}</button>`:`<div ${tipo}>${cuerpo}</div>`;
   }).join('');
   return `<section class="tan-section"><div class="tan-section-head"><h2>Movimientos</h2><span>${rows.filter(m=>m.kind!=='closing').length} en total</span></div><div class="tan-ledger">${html}</div></section>`;
+}
+
+/* En la hoja del pago: a qué se fue cada peso, con su color por tipo. */
+const TONO_PAGO={monthly_fee:'mes',late_fee:'recargo',registration:'ins',academy_fee:'aca',favor:'favor'};
+function aQueSeAplico(det){
+  const l=desglosePago(det);if(!l.length)return '';
+  return `<div class="pago-de"><p>¿De qué es este pago?</p><ul>${l.map(x=>`<li data-tono="${TONO_PAGO[x.tipo]||'otro'}"><span>${esc(x.titulo)}</span><b>${money.format(x.monto)}</b></li>`).join('')}</ul></div>`;
 }
 
 // Sólo quien puede ver el libro puede preguntar por su autor. A quien no, ni
@@ -620,6 +631,7 @@ async function render(){
     let docs;
     // La familia (h159) llega junto con lo demás; si falla, no sale la tarjeta.
     const pFam=pide('v2_family_group',puedeDinero);
+    const pPagos=pide('v2_player_payment_details',puedeDinero,[]);
     // Lo que no es la cuenta puede fallar: se ve lo demás, sin esa parte.
     [data,cobro,perfil,paq,punt,historia,becas,solicitudes,docs]=await Promise.all([cuenta,pide('v2_player_collection',puedeDinero),
       jug?rpc('v2_player_profile',{organization_id:ctx.organization_id,player_id:playerId}).catch(e=>{if(!puedeDinero)throw e;return null;}):null,
@@ -629,6 +641,7 @@ async function render(){
       pide('v2_punctuality_status',puedeDinero),pide('v2_player_story',jug),
       pide('v2_player_benefits',jug&&puedeDinero,[]),pide('v2_benefit_requests',jug&&puedeDinero,[]),pide('v2_player_documents',jug&&!puedeDinero,[]),permisosFicha]);
     familia=await pFam;
+    pagosDe=Object.fromEntries((await pPagos||[]).map(x=>[x.id,x]));
     becas=(becas||[]).filter(b=>b.active);solicitudes=solicitudes||[];
     if(!data&&perfil?.player){data=desdeExpediente(perfil,docs||[]);PESTANAS=TODAS.slice(2);pestana=deLaLiga();}
   }catch(error){
@@ -801,7 +814,8 @@ function pintarHoja(){
     const acc=!ultimo.canAdjust?''
       :cargo?accion({icono:'settings',titulo:'Cambiar monto',sub:'Subirlo, bajarlo o quitarlo, con motivo',attrs:`data-pres="ajustar" data-charge="${esc(hoja.mov)}"`})
       :accion({icono:'settings',titulo:'Editar pago',sub:'Fecha, método o revertirlo',attrs:`data-pres="editar" data-payment="${esc(hoja.mov)}"`});
-    html=cab(titulo,nombre)+`<div class="tan-ajustes"><div class="mov-cifra" data-kind="${cargo?'charge':'payment'}"><strong>${cargo?'+':'−'}${money.format(Math.abs(monto))}</strong><span>${detalle}</span></div>${!cargo&&puedeAuditar?'<div id="movQuien"><span class="tan-audit-detalle">Buscando quién lo cobró…</span></div>':''}${acc}</div>`;
+    // En la hoja el desglose ya dice de qué es: el título se queda corto.
+    html=cab(cargo?titulo:'Pago recibido',nombre)+`<div class="tan-ajustes"><div class="mov-cifra" data-kind="${cargo?'charge':'payment'}"><strong>${cargo?'+':'−'}${money.format(Math.abs(monto))}</strong><span>${detalle}</span></div>${cargo?'':aQueSeAplico(pagosDe[m.id])}${!cargo&&puedeAuditar?'<div id="movQuien"><span class="tan-audit-detalle">Buscando quién lo cobró…</span></div>':''}${acc}</div>`;
   }else if(hoja.tipo==='mes'){
     html=cab(mesLargo(hoja.mes),nombre)+hojaMes();
   }else if(hoja.tipo==='condonar'){

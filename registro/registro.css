@@ -109,3 +109,5 @@ body.reg{--rg-noche:color-mix(in srgb,var(--tos-marca-primario) 58%,#000);--rg-c
   .reg .page{padding-top:40px}
 }
 @media(max-width:640px){.reg .form-grid{grid-template-columns:minmax(0,1fr)}.reg .span-2{grid-column:auto}}
+.rg-dias small:empty{display:none}
+.reg .enviar-ficha[aria-disabled=true]{opacity:.65;cursor:progress}

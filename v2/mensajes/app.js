@@ -260,6 +260,7 @@ function destinoAviso(a){
   if(s==='staff')return {href:'/candidatos/',label:'Ver postulación'};
   if(s==='formacion')return {href:'/formacion/',label:'Abrir Formación'};
   if(s==='plataforma')return {href:'/admin/',label:'Ver plataforma'};
+  if(s==='registro')return {href:'/#vienen',label:'Ver su foto'};
   if(s.startsWith('prospect'))return {href:'/prospectos/',label:'Abrir Fichajes'};
   if(s.startsWith('sponsor'))return {href:'/patrocinadores/',label:'Ver patrocinios'};
   return null;

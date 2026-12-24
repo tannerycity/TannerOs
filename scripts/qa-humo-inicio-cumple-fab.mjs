@@ -21,6 +21,7 @@
  *     números del club al final.
  */
 import { chromium } from 'playwright-core';
+import { casosVienen } from './casos-vienen.mjs';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 
 const RAIZ = path.resolve(new URL('..', import.meta.url).pathname);
@@ -57,7 +58,7 @@ const revisiones = []; const errores = [];
 function revisa(nombre, ok, detalle = '') { revisiones.push({ nombre, ok, detalle }); }
 const navegador = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
 
-async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {}, navMas = [] } = {}) {
+async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {}, navMas = [], hash = '' } = {}) {
   const cfg = { ...ROLES[rol], nav: [...ROLES[rol].nav, ...nav(navMas)] };
   const pagina = await navegador.newPage({ viewport: { width: ancho, height: 844 } });
   pagina.on('pageerror', e => errores.push(`[${rol}] pageerror: ${e.message}`));
@@ -100,7 +101,7 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
     body:['export async function getSignedPhotoUrls(_s,b,paths){ window.__firmadas=(window.__firmadas||[]).concat(paths); const m={}; for(const x of paths) m[x]="/icon-512.png"; return m; }','export async function getSignedPhotoUrl(){ return null; }',
           'export async function getRawSignedPhotoUrl(){ return null; }','export async function clearPhotoCache(){}','export function forgetPhoto(){}'].join('\n') }));
   await pagina.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
-  await pagina.goto('http://127.0.0.1:4751/?vestidor', { waitUntil: 'domcontentloaded' });
+  await pagina.goto('http://127.0.0.1:4751/?vestidor' + hash, { waitUntil: 'domcontentloaded' });
   // Desde el 08/12/2026 la entrada nunca abre el vestidor sola (ni con ?vestidor):
   // con sesión, hay que tocar "Entrar al vestidor", como lo hace el staff.
   await (await pagina.waitForSelector('#abreStaff[data-con-sesion="1"]', { timeout: 8000 })).click();
@@ -558,6 +559,7 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   revisa('[h146] el 22 dic (ventana cerrada) ya no hay cierre del 31 dic: nada pendiente', !r.cerr[0].includes('valoraciones') && r.cerr[1].urgente === false, JSON.stringify(r.cerr));
   await p.close();
 }
+await casosVienen({ abre, revisa, foto: process.env.QA_FOTO });
 await navegador.close(); srv.close();
 let mal = 0;
 for (const r of revisiones) { if (!r.ok) { mal++; console.error(` - ${r.nombre}${r.detalle ? ' :: ' + r.detalle : ''}`); } }

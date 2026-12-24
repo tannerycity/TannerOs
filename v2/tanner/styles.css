@@ -123,6 +123,21 @@ button.tan-mov:hover{background:var(--tos-fondo-frio)}
 .mov-cifra[data-kind="payment"] strong{color:var(--tos-ok)}
 .mov-cifra span{font-size:14px;color:var(--tos-texto-medio)}
 #movQuien{padding:12px 14px;border-radius:14px;background:var(--tos-fondo)}
+.mov-que{display:grid;gap:10px;margin:0;padding:14px 16px;border-radius:14px;background:var(--tos-relleno)}
+.mov-que div{display:flex;justify-content:space-between;gap:16px;font-size:15px}
+.mov-que dt{color:var(--tos-texto-medio)}
+.mov-que dd{display:grid;gap:4px;margin:0;font-weight:700;color:var(--tos-tinta);text-align:right;overflow-wrap:anywhere}
+.mov-que dd small{font-size:13px;font-weight:400;color:var(--tos-texto-medio)}
+.mov-que dd span{font-weight:400}
+.mov-cambios{font-size:14px;color:var(--tos-texto-medio)}
+.mov-cambios strong{color:var(--tos-tinta)}
+.mov-cambios ul{display:grid;gap:8px;margin:6px 0 0;padding:0;list-style:none}
+.mov-cambios li span{display:block}
+.mov-que-fue{display:grid;gap:8px}
+.mov-que-fue>span{font-weight:700;font-size:14px}
+.mov-tipos{display:flex;flex-wrap:wrap;gap:8px}
+.mov-tipos button{min-height:44px;padding:0 16px;border:1px solid var(--tos-linea-control);border-radius:999px;background:var(--tos-papel,#fff);color:var(--tos-tinta);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.mov-tipos button[aria-checked="true"]{border-color:var(--tos-boton);background:var(--tos-boton);color:#fff}
 #movQuien .tan-audit-detalle{margin:0;font-size:13px}
 .tan-dot{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:0 0 32px;background:var(--tos-peligro-suave);color:#b4443a}
 .tan-mov[data-kind="payment"] .tan-dot{background:var(--tos-ok-suave);color:var(--tos-ok)}

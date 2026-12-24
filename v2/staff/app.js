@@ -11,6 +11,7 @@
  */
 import { bootstrapProtectedShell, rpc, supabase, $, setShellHealth } from '/v2/shell.js';
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
+import { fotoAttrs } from '/v2/foto-grande.js';
 import { encodeAmbas, UPLOAD_CACHE_CONTROL } from '/v2/image-encode.js';
 
 const boot = await bootstrapProtectedShell({ active: 'staff', title: 'Staff' });
@@ -48,7 +49,7 @@ async function carga() {
   if (rutas.length) { try { fotos = await getSignedPhotoUrls(supabase, BUCKET, rutas) || {}; pinta(); } catch (_) { /* se quedan las iniciales */ } }
 }
 
-const cara = (m, clase = '') => `<span class="st-cara ${clase}" aria-hidden="true">${fotos[m.photoThumbPath] ? `<img src="${esc(fotos[m.photoThumbPath])}" alt="">` : esc(iniciales(m.fullName))}</span>`;
+const cara = (m, clase = '', grande = false) => `<span class="st-cara ${clase}" aria-hidden="true"${grande ? fotoAttrs({ path: m.photoPath, bucket: BUCKET, nombre: m.fullName }) : ''}>${fotos[m.photoThumbPath] ? `<img src="${esc(fotos[m.photoThumbPath])}" alt="">` : esc(iniciales(m.fullName))}</span>`;
 const cats = m => (m.categories || []).map(c => `<span class="st-cat">${esc(c.name)}</span>`).join('');
 const cartaPendiente = m => datos.canEdit && m.active && m.level === 'formador' && m.backgroundCheck !== 'entregada';
 
@@ -106,7 +107,7 @@ function verFicha(m) {
   abierta = m;
   const jefe = (datos.members || []).find(x => x.id === m.reportsTo);
   if (!datos.canEdit) {
-    abreHoja(m.fullName, `<div class="st-ficha-cab">${cara(m, 'grande')}<div><strong>${esc(m.fullName)}</strong><span>${esc(m.title)}</span></div></div>
+    abreHoja(m.fullName, `<div class="st-ficha-cab">${cara(m, 'grande', true)}<div><strong>${esc(m.fullName)}</strong><span>${esc(m.title)}</span></div></div>
       ${(m.categories || []).length ? `<p class="st-dato"><b>Categorías</b><span class="st-cats">${cats(m)}</span></p>` : ''}
       ${jefe ? `<p class="st-dato"><b>Reporta a</b><span>${esc(jefe.fullName)}</span></p>` : ''}`);
     return;

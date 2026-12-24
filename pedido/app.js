@@ -36,7 +36,7 @@ import { AsYouType, getCountries, getCountryCallingCode, parsePhoneNumberFromStr
   from '/vendor/libphonenumber-js.mjs';
 import { textoHasta, recargoDe, recargoPersDe, extraEstampadoKit, jerseysDeKit, llevaEstampado, llevaManga as tieneManga, precioDeProducto, precioDeEtiqueta, precioNinoDe, sugerenciasDeKit, textoSugerencia, quitaUnaPieza, preparaLinea, preparaKit, tiersDeKit, ranurasDeKit, ranuraElegida, nombreCorto, precioDeKit, aceptaPersonalizacion, llevaManga,
          tallasDe, tallaUnica, agregaAlCarrito, quitaDelCarrito, totalDelCarrito, piezasDelCarrito,
-         admiteVariasTallas, preparaLineasPorTalla, cambiaCantidadDeTalla }
+         admiteVariasTallas, preparaLineasPorTalla, cambiaCantidadDeTalla, ahorroDeKit }
   from '/v2/tienda.js';
 import { esc, dinero as money, normalizaOfertaPublica } from '/v2/vitrina.js';
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
@@ -635,6 +635,7 @@ function tarjeta({ tipo, item }) {
     return `<a class="st-card kit" href="#/k/${esc(item.id)}" data-kit="${esc(item.id)}">${corazon(`k:${item.id}`, item.name)}${medioKit(item)}
       <div class="st-card-txt"><span class="st-tag">Uniforme completo</span><strong>${esc(item.name)}</strong>
       <span class="st-precio">${pr.desde ? '<small>Desde</small> ' : ''}${money.format(pr.monto)}</span>${item.ofertaHasta ? `<span class="st-oferta">Oferta · ${esc(textoHasta(item.ofertaHasta))}</span>` : ''}
+      ${(a => a ? `<span class="st-ahorro">Ahorras hasta ${money.format(a)}</span>` : '')(ahorroDeKit(item, catalogo.products))}
       <span class="st-sub">${n} ${n === 1 ? 'pieza' : 'piezas'}</span><span class="st-card-agrega" aria-hidden="true">Armar kit</span></div></a>`;
   }
   return `<a class="st-card" href="#/p/${esc(item.id)}" data-prod="${esc(item.id)}">${corazon(`p:${item.id}`, item.name)}${medioProducto(item)}
@@ -879,15 +880,21 @@ function pintaResultados() {
   const caja = $('stSecciones'); if (!caja) return;
   const lista = seccionesFiltradas(), total = lista.reduce((n, s) => n + s.items.length, 0);
   const chips = chipsDe(filtros, { dinero: dineroCorto }), activa = vista.clave;
-  $('stFiltrosBarra').innerHTML = `<div class="st-fbarra-fila">
+  const barra = $('stFiltrosBarra');
+  if (barra) barra.innerHTML = `<div class="st-fbarra-fila">
       <button type="button" class="st-filtros-btn" data-filtros-abre aria-controls="stFiltros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Filtros${chips.length ? ` <b>${chips.length}</b>` : ''}</button>
       <span class="st-fconteo" aria-live="polite">${total} ${total === 1 ? 'resultado' : 'resultados'}</span></div>
     ${chips.length ? `<ul class="st-chips" aria-label="Filtros activos">${chips.map(c => `<li><button type="button" class="st-chip" data-chip-tipo="${c.tipo}" data-chip-valor="${esc(c.valor)}" aria-label="Quitar ${esc(c.texto)}">${esc(c.texto)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></li>`).join('')}
       <li><button type="button" class="st-chip-limpia" data-f-limpia>Limpiar todo</button></li></ul>` : ''}`;
   const ver = $('stFiltrosVer'); if (ver) ver.textContent = `Ver ${total} ${total === 1 ? 'resultado' : 'resultados'}`;
+  /* En el inicio cada categoría es una fila que se desliza (máximo 6) con
+     "Ver todo": una vitrina, no el inventario (24/12/2026). La cuadrícula
+     completa vive en cada categoría. */
+  const inicio = !activa, conCab = !activa || lista.length > 1;
   caja.innerHTML = lista.length ? lista.map(s => `<section class="st-seccion" data-seccion="${esc(s.clave)}">
-      ${activa ? '' : `<div class="st-seccion-cab"><h2>${esc(s.etiqueta)}</h2>${s.items.length > 4 && !hayFiltros(filtros) ? `<a href="#/c/${esc(s.clave)}">Ver todo</a>` : ''}</div>`}
-      <div class="st-grid${s.clave === 'kits' && !hayFiltros(filtros) ? ' kits' : ''}">${s.items.map(tarjeta).join('')}</div></section>`).join('')
+      ${conCab ? `<div class="st-seccion-cab"><h2>${esc(s.etiqueta)}</h2>${(inicio || s.items.length > 4) && !hayFiltros(filtros) && s.clave !== activa ? `<a href="#/c/${esc(s.clave)}">Ver todo ›</a>` : ''}</div>` : ''}
+      ${inicio ? `<div class="st-rail${s.clave === 'kits' ? ' kits' : ''}">${s.items.slice(0, 6).map(tarjeta).join('')}</div>`
+        : `<div class="st-grid${s.clave === 'kits' && !hayFiltros(filtros) ? ' kits' : ''}">${s.items.map(tarjeta).join('')}</div>`}</section>`).join('')
     : `<div class="st-sin-res"><strong>Nada con esos filtros</strong><p>Prueba con otra talla, otro color o un rango de precio más amplio.</p><button type="button" class="st-cta" data-f-limpia>Quitar filtros</button></div>`;
   firmaFotos(caja);
 }
@@ -950,10 +957,36 @@ function armaMarquee() {
   document.fonts?.ready.then(fija);
 }
 
+/* Dos puertas (24/12/2026): la tienda tiene dos clientes. El papá Tanner
+   busca el uniforme (kit, talla, nombre y número) y la afición busca orgullo
+   (gorra, oversized, jersey de colección). Cada puerta abre sus categorías;
+   el jersey va en las dos. Una puerta sin nada que vender no sale. */
+const PUERTAS = [
+  { clave: 'uniforme', titulo: 'Uniforme oficial', sub: 'Kits, jerseys y shorts con su nombre y número', cats: ['kits', 'jersey', 'shorts', 'pants', 'socks'] },
+  { clave: 'aficion', titulo: 'Para la afición', sub: 'Gorras, oversized, chamarras y más', cats: ['casual', 'gorras', 'outerwear', 'jersey', 'accesorios', 'mascaras', 'calcomanias'] }
+];
+const seccionesDePuerta = pu => pu.cats.map(c => secciones.find(s => s.clave === c)).filter(s => s?.items.length);
+// La foto de la puerta: la primera pieza de sus categorías que sí tiene foto.
+function fotoDePuerta(pu) {
+  for (const s of seccionesDePuerta(pu)) for (const { tipo, item } of s.items) {
+    // Una sola foto (no el collage del kit): se lee mejor como fondo.
+    if (tipo !== 'kit' && (item.photoThumbPath || item.photoPath)) return medio(item.photoThumbPath || item.photoPath, item.photoBucket, '', 'st-puerta-foto');
+  }
+  return '';
+}
+function puertasHtml() {
+  const hay = PUERTAS.filter(pu => seccionesDePuerta(pu).length);
+  if (hay.length < 2) return '';
+  return `<nav class="st-puertas" aria-label="¿Qué buscas?">${hay.map(pu => `<a class="st-puerta" href="#/c/${pu.clave}" data-puerta="${pu.clave}">
+    ${fotoDePuerta(pu)}<span class="st-puerta-txt"><strong>${esc(pu.titulo)}</strong><small>${esc(pu.sub)}</small><b>Ver todo ›</b></span></a>`).join('')}</nav>`;
+}
+
 function renderTienda(clave = '') {
-  const activa = secciones.some(s => s.clave === clave) ? clave : '';
-  const visibles = activa ? secciones.filter(s => s.clave === activa) : secciones;
-  document.title = activa ? `${etiquetaDe(activa)} · ${nombreTienda()}` : nombreTienda();
+  const puerta = PUERTAS.find(pu => pu.clave === clave && seccionesDePuerta(pu).length);
+  const activa = puerta || secciones.some(s => s.clave === clave) ? clave : '';
+  const visibles = puerta ? seccionesDePuerta(puerta) : activa ? secciones.filter(s => s.clave === activa) : secciones;
+  const tituloActiva = puerta ? puerta.titulo : etiquetaDe(activa);
+  document.title = activa ? `${tituloActiva} · ${nombreTienda()}` : nombreTienda();
   if (!secciones.length) {
     $('content').innerHTML = `<div class="empty-state"><h2>La tienda está vacía</h2>
       <p class="muted">Todavía no hay nada publicado. Escríbenos y te decimos qué sigue.</p></div>`;
@@ -972,18 +1005,19 @@ function renderTienda(clave = '') {
       <a href="#/"${activa ? '' : ' class="activa" aria-current="page"'}>Todo</a>
       ${secciones.map(s => `<a href="#/c/${esc(s.clave)}" data-cat="${esc(s.clave)}"${s.clave === activa ? ' class="activa" aria-current="page"' : ''}>${esc(s.etiqueta)}</a>`).join('')}
     </nav>`;
-  const catalogoHtml = `<div class="st-catalogo">
+  // En el inicio no hay filtros (nadie filtra en la entrada): sólo en cada categoría.
+  const catalogoHtml = activa ? `<div class="st-catalogo">
       <aside class="st-filtros" id="stFiltros" aria-label="Filtros"></aside>
       <div class="st-resultados"><div class="st-fbarra" id="stFiltrosBarra"></div><div id="stSecciones"></div></div>
-    </div>`;
+    </div>` : '<div class="st-catalogo inicio"><div id="stSecciones"></div></div>';
   const yaFamilia = familia ? '' : `<a class="ya-familia" href="/familias/?tab=tienda">
       <span><strong>¿Ya eres familia Tanner?</strong><small>Entra y tus datos y tu Tanner ya van cargados.</small></span><b>Entrar</b></a>`;
   $('content').innerHTML = activa
     ? `${franjaHtml()}${corteHtml()}
     <section class="st-hero">
-      ${migas([{ texto: 'Inicio', href: '#/' }, { texto: etiquetaDe(activa) }])}
+      ${migas([{ texto: 'Inicio', href: '#/' }, { texto: tituloActiva }])}
       <p class="st-eyebrow">${esc(clubNombre)}</p>
-      <h1>${esc(etiquetaDe(activa))}</h1>
+      <h1>${esc(tituloActiva)}</h1>${puerta ? `<p>${esc(puerta.sub)}</p>` : ''}
       ${chip}
     </section>
     ${cats}${catalogoHtml}${yaFamilia}`
@@ -992,6 +1026,7 @@ function renderTienda(clave = '') {
     ${cats}
     ${carruselHtml()}
     ${corteHtml()}${chip}
+    ${puertasHtml()}
     ${masPedidoHtml()}
     ${catalogoHtml}
     <section class="st-hero portada st-asi">
@@ -1116,6 +1151,7 @@ function renderKit(id) {
         <p class="st-eyebrow">Uniforme completo · ${ranuras.length} piezas</p>
         <div class="st-pdp-tit"><h1>${esc(k.name)}</h1>${compartir(`k:${k.id}`, k.name)}${corazon(`k:${k.id}`, k.name)}</div>
         <p class="st-pdp-precio" id="stPrecioKit">${e.tier ? money.format(precioDeKit(k, e.tier)) : `${pr.desde ? '<small>Desde</small> ' : ''}${money.format(pr.monto)}`}</p>
+        ${(a => a ? `<p class="st-ahorro grande">Ahorras hasta ${money.format(a)} vs. comprar las piezas por separado</p>` : '')(ahorroDeKit(k, catalogo.products))}
         <p class="st-extras" id="stExtrasKit"${notaExtrasKit(k, e) ? '' : ' hidden'}>${notaExtrasKit(k, e)}</p>
         ${tiers.length > 1 ? `<section class="st-bloque${e.falta === 'tier' ? ' falta' : ''}" id="stBloqueTier"><div class="st-bloque-cab"><h2>¿Para quién es?</h2></div>
           <div class="st-segmento" role="radiogroup" aria-label="Para quién es">${tiers.map(t => `<button type="button" role="radio" aria-checked="${e.tier === t}" data-tier="${esc(t)}"${e.tier === t ? ' class="activa"' : ''}>

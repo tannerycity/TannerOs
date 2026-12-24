@@ -137,6 +137,18 @@ revisa('un producto sin foto sale con el escudo, no con un hueco', (await pg.$('
 revisa('dice el tiempo de entrega', /3 a 4 semanas/.test(await pg.innerText('.st-corte')));
 revisa('ofrece entrar a quien ya es familia', (await pg.getAttribute('.ya-familia', 'href')) === '/familias/?tab=tienda');
 await cabe('la tienda');
+// Vitrina del inicio (24/12/2026): dos puertas, filas por categoría, sin filtros en la entrada.
+revisa('[vitrina] dos puertas: Uniforme oficial y Para la afición', JSON.stringify(await pg.$$eval('.st-puerta', a => a.map(x => x.getAttribute('href')))) === '["#/c/uniforme","#/c/aficion"]');
+revisa('[vitrina] en el inicio no hay filtros', !(await pg.$('#stFiltros')) && !(await pg.$('.st-filtros-btn')));
+revisa('[vitrina] cada categoría es una fila de máximo 6 con "Ver todo"', (await pg.$$eval('#stSecciones .st-seccion', s => s.every(x => x.querySelector('.st-rail') && x.querySelectorAll('.st-card').length <= 6 && /Ver todo/.test(x.querySelector('.st-seccion-cab a')?.textContent || '')))));
+revisa('[vitrina] un kit que no ahorra no presume ahorro', !(await pg.$('[data-kit="k-completo"] .st-ahorro')));
+await pg.click('.st-puerta[data-puerta="aficion"]');
+await pg.waitForSelector('.st-hero h1', { timeout: 4000 });
+const afi = await pg.$$eval('.st-seccion', s => s.map(x => x.dataset.seccion));
+revisa('[vitrina] "Para la afición" abre sus categorías, con el jersey y sus filtros', /Para la afición/.test(await pg.textContent('.st-hero h1')) && afi.includes('gorras') && afi.includes('jersey') && !afi.includes('kits') && !!(await pg.$('.st-filtros-btn')), JSON.stringify(afi));
+if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/puerta-aficion.png` });
+await pg.goto(BASE + '/pedido/#/');
+await pg.waitForSelector('.st-puerta', { timeout: 4000 });
 
 /* ===== 2. Una categoría ===== */
 await pg.click('.st-cats a[data-cat="jersey"]');

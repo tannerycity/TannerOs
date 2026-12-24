@@ -219,3 +219,29 @@
   .st-rail .st-card { flex-basis: 23%; }
   .st-body .st-grid.kits .st-card { flex-basis: auto; }
 }
+
+/* Vitrina del inicio (24/12/2026): dos puertas, filas por categoría y el
+   ahorro de los kits. */
+.st-catalogo.inicio { display: block; margin-top: 0; }
+.st-rail.kits .st-card { flex-basis: 72%; }
+.st-puertas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.st-puerta { position: relative; display: block; min-height: 168px; overflow: hidden; border-radius: 18px; background: var(--st-navy); color: #fff; text-decoration: none; isolation: isolate; }
+.st-puerta .st-puerta-foto { position: absolute; inset: 0; z-index: -2; margin: 0; border-radius: 0; aspect-ratio: auto; height: 100%; background: var(--st-navy); }
+.st-puerta .st-puerta-foto img { width: 100%; height: 100%; object-fit: cover; }
+.st-puerta::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(7, 25, 30, .08) 25%, rgba(7, 25, 30, .88) 100%); }
+.st-puerta-txt { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 3px; padding: 12px; }
+.st-puerta-txt strong { font-family: var(--st-titulo); font-size: 22px; line-height: 1; text-transform: uppercase; letter-spacing: .01em; }
+.st-puerta-txt small { font-size: 12px; line-height: 1.3; color: rgba(255, 255, 255, .85); }
+.st-puerta-txt b { margin-top: 4px; font-size: 12.5px; color: var(--st-oro); }
+.st-puerta:focus-visible { outline: 3px solid var(--st-oro); outline-offset: 2px; }
+.st-ahorro { justify-self: start; display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 99px; background: var(--st-navy); color: var(--st-oro); font-size: 11.5px; font-weight: 800; }
+.st-ahorro.grande { margin: 8px 0 0; padding: 5px 12px; font-size: 13px; border-radius: 12px; }
+@media (min-width: 760px) {
+  .st-puertas { gap: 16px; margin-top: 18px; }
+  .st-puerta { min-height: 240px; border-radius: 22px; }
+  .st-puerta-txt { padding: 22px 24px; }
+  .st-puerta-txt strong { font-size: 34px; }
+  .st-puerta-txt small { font-size: 14px; }
+  .st-rail { margin: 0; padding: 0 0 6px; gap: 18px; }
+  .st-rail .st-card, .st-rail.kits .st-card { flex-basis: calc((100% - 54px) / 4); }
+}

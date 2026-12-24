@@ -250,6 +250,9 @@ const llamadas = (pg, n) => pg.evaluate(x => window.__rpc.filter(r => r.n === x)
   await pg.waitForSelector('.t-aviso-lista', { timeout:3000 }).catch(() => {});
   const avisos = await pg.$$eval('.t-aviso-lista [data-avisado]', as => as.map(a => [a.dataset.avisado, a.getAttribute('href').slice(0, 26)]));
   revisa('5. la lista trae a cada familia con su WhatsApp', avisos.some(([id, h]) => id === 'o-viejo' && h === 'https://wa.me/524779876543'), JSON.stringify(avisos));
+  // h144: el aviso lleva la liga de rastreo con Tano.
+  const hrefViejo = decodeURIComponent(await pg.getAttribute('.t-aviso-lista [data-avisado="o-viejo"]', 'href'));
+  revisa('5. el aviso de "ya llegó" lleva la liga para seguir su pedido con Tano', /Sigue tu pedido con Tano: http:\/\/[^ ]+\/tienda\/#\/rastreo\/o-viejo/.test(hrefViejo), hrefViejo.slice(-120));
   await pg.evaluate(() => { document.querySelectorAll('.t-aviso-lista [data-avisado]').forEach(a => a.removeAttribute('target')); document.querySelector('.t-aviso-lista [data-avisado]')?.addEventListener('click', e => e.preventDefault()); });
   await pg.click('.t-aviso-lista [data-avisado]');
   revisa('5. al tocar Avisar queda "Avisado"', /Avisado/.test(await pg.textContent('.t-aviso-lista li')));

@@ -138,7 +138,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n ===
   const p = await abre('/v2/prospectos/#todos');
   await p.waitForSelector('#prospectList .prospect-row', { timeout:8000 });
   await p.click('#prospectList .prospect-row >> text=Ver ficha');
-  await p.waitForSelector('#conversionSection:not(.hidden)', { timeout:4000 });
+  await p.click('#irInscribir', { timeout:4000 });
   await p.waitForFunction(() => document.querySelectorAll('#convertJerseySug button').length > 0, null, { timeout:4000 }).catch(()=>{});
   const chips = await p.$$eval('#convertJerseySug button', b => b.map(x => x.textContent));
   revisa('[fichar] con la categoría de su registro ya salen los libres', JSON.stringify(chips) === '["#3","#4","#5","#6","#7"]', JSON.stringify(chips));
@@ -197,7 +197,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n ===
   const p = await abre('/v2/prospectos/#todos', { __tableros:{ T10:TABLERO, T12:{ category:'T12', taken:[{ number:'1', name:'X' },{ number:'2', name:'Y' },{ number:'3', name:'Z' }] } } });
   await p.waitForSelector('#prospectList .prospect-row', { timeout:8000 });
   await p.click('#prospectList .prospect-row >> text=Ver ficha');
-  await p.waitForSelector('#conversionSection:not(.hidden)', { timeout:4000 });
+  await p.click('#irInscribir', { timeout:4000 });
   await p.waitForFunction(() => document.querySelectorAll('#convertJerseySug [data-num]').length > 0, null, { timeout:4000 }).catch(()=>{});
   revisa('[B] el primer libre ya va en el campo', (await p.inputValue('#convertJersey')) === '3', await p.inputValue('#convertJersey'));
   revisa('[B] marcado y dicho', await p.$eval('#convertJerseySug [data-num="3"]', b => b.classList.contains('activo')) && /va el #3/.test(await p.innerText('#convertJerseySug')));

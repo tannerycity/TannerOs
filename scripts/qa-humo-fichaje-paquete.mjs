@@ -10,6 +10,9 @@
  *      del precio, con motivo; manda paquete, beca y motivo.
  *   4. Quien no es Presidencia no ve "Con beca".
  *   5. Un club sin paquetes sigue con la cuota escrita de antes.
+ *   6. La ficha en tres pasos (24/12/2026): lo conoces, lo inscribes, ya es
+ *      Tanner. Portero o jugador, categoría por edad si la suya ya no existe,
+ *      y los datos que faltan se piden ahí mismo.
  *   Hermética: nada sale de 127.0.0.1.
  */
 import { chromium } from 'playwright-core';
@@ -39,14 +42,14 @@ const PAQS = { canScholarship: true,
     { code: 'baby_3', name: 'Baby 3 días', audience: 'baby', days: 3, price: 700, scholarshipMin: 500 },
     { code: 'porteros_4', name: 'Porteros 4 días', audience: 'porteros', days: 4, price: 1100, scholarshipMin: null }] };
 
-async function abre({ pres = true, paquetes = true } = {}) {
-  const p = await nav.newPage({ viewport: { width: 390, height: 844 } });
+async function abre({ pres = true, paquetes = true, nino = {}, inscribir = true } = {}) {
+  const p = await nav.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: CAPTURAS ? 2 : 1 });
   p.on('pageerror', e => errores.push(`pageerror: ${e.message}`));
-  await p.addInitScript(({ pres, paq }) => {
+  await p.addInitScript(({ pres, paq, nino }) => {
     window.__rpc = [];
     const hace = d => new Date(Date.now() - d * 864e5).toISOString();
     const pros = [{ id: 'p5', first_name: 'Santi', last_name: 'Prueba', registration_type: 'player', guardian_name: 'Mamá Santi', phone: '4770000005',
-      status: 'trial_completed', created_at: hace(3), birth_date: '2014-03-01', category_interest: 'T12' }];
+      status: 'trial_completed', created_at: hace(3), birth_date: '2014-03-01', dominant_foot: 'right', source_channel: 'Instagram', purpose: 'Clase muestra', category_interest: 'T12', ...nino }];
     const R = {
       v2_my_context: () => [{ user_id: 'u1', display_name: 'Mich', organization_id: 'o1', organization_name: 'Tannery City FC', role: pres ? 'Presidencia' : 'Operaciones', is_owner: pres }],
       v2_my_navigation: () => ['prospectos', 'inicio'].map(c => ({ module_code: c, enabled: true, can_read: true, can_write: true })),
@@ -54,8 +57,9 @@ async function abre({ pres = true, paquetes = true } = {}) {
       v2_prospects: () => pros.map(x => ({ ...x })),
       v2_stale_prospects: () => [], v2_prospect_messages: () => [], v2_visoria_followup: () => ({}), v2_scouting_reports: () => [],
       v2_prospect_signings: () => [],
-      v2_player_categories: () => paq.categories.map(c => ({ id: c.id, name: c.name })),
-      v2_fichaje_paquetes: () => paquetes(),
+      v2_player_categories: () => paq.categories.map(c => ({ id: c.id, name: c.name, min_age: c.id === 'c6' ? 5 : 7, max_age: c.id === 'c6' ? 6 : 18 })),
+      v2_update_prospect_followup: x => { Object.assign(pros[0], { status: x.status, next_action_at: x.next_action_at, notes: x.notes }); return null; },
+      v2_fichaje_paquetes: x => { const q = paquetes(), d = new Date(); const sig = !x.joined_at.startsWith(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`); return { ...q, packages: q.packages.map(k => sig && k.code === 'tanner_2' ? { ...k, price: 900 } : k) }; },
       v2_convert_prospect_with_package: () => 'jugador-nuevo-1', v2_convert_prospect_to_player: () => 'jugador-viejo-1'
     };
     function paquetes() { return { ...paq, canScholarship: pres && paq.canScholarship }; }
@@ -66,14 +70,15 @@ async function abre({ pres = true, paquetes = true } = {}) {
       storage: { from: () => ({ createSignedUrls: async () => ({ data: [], error: null }), createSignedUrl: async () => ({ data: null, error: null }) }) },
       channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {}
     };
-  }, { pres, paq: paquetes ? PAQS : { canScholarship: false, categories: PAQS.categories, packages: [] } });
+  }, { pres, nino, paq: paquetes ? PAQS : { canScholarship: false, categories: PAQS.categories, packages: [] } });
   await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await p.route('**/v2/supabase-client.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export function createClient(){ return window.__fakeSupabase; }' }));
   await p.route('**/v2/photo-cache.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export async function getSignedPhotoUrls(){return {};}export async function getSignedPhotoUrl(){return null;}export async function getRawSignedPhotoUrl(){return null;}export async function clearPhotoCache(){}export function forgetPhoto(){}' }));
   await p.goto(BASE + '/v2/prospectos/');
   await p.waitForSelector('.fx-fila[data-fx-id="p5"] .fx-abre', { timeout: 8000 });
   await p.click('.fx-fila[data-fx-id="p5"] .fx-abre');
-  await p.waitForSelector('#conversionSection:not(.hidden)', { timeout: 5000 });
+  await p.waitForSelector('#irInscribir', { state: 'visible', timeout: 5000 });
+  if (inscribir) await p.click('#irInscribir');
   await p.waitForTimeout(300);
   return p;
 }
@@ -85,14 +90,14 @@ const ops = p => p.$$eval('#convertPaqs [data-paq]', b => b.map(x => x.dataset.p
 {
   const p = await abre();
   revisa(await p.isVisible('#convertPaqBox') && await p.isHidden('#convertFeeLabel'), 'con paquetes todavía pide escribir la cuota');
-  revisa(/sale del tarifario/.test(await texto(p, '#convertHint')), 'el texto no dice que la cuota sale del tarifario');
   revisa((await p.inputValue('#convertCategory')) === 'c12', 'no trae la categoría que pidió la familia');
-  revisa((await ops(p)).join() === 'tanner_4,tanner_2,porteros_4', `paquetes de T12: ${(await ops(p)).join()}`);
-  revisa(/Tanner 2 días\s*\$850 al mes/.test(await texto(p, '#convertPaqs')), 'cada paquete no dice su precio');
+  revisa((await ops(p)).join() === 'tanner_4,tanner_2', `paquetes de T12: ${(await ops(p)).join()}`);
+  revisa(/2 días\s*\$850 al mes/.test(await texto(p, '#convertPaqs')), 'cada paquete no dice su precio');
   await p.click('#convertProspect');
-  revisa(/Elige su paquete/.test(await texto(p, '#convertMessage')) && (await llamadas(p, 'v2_convert_prospect_with_package')).length === 0, 'deja fichar sin paquete');
+  revisa(/Elige cuántos días viene/.test(await texto(p, '#convertMessage')) && (await llamadas(p, 'v2_convert_prospect_with_package')).length === 0, 'deja fichar sin paquete');
   await p.click('[data-paq="tanner_2"]');
-  revisa((await p.getAttribute('[data-paq="tanner_2"]', 'aria-checked')) === 'true' && /Cuota: \$850 al mes · con beca, mínimo \$600/.test(await texto(p, '#convertPaqTxt')), 'elegir el paquete no dice la cuota');
+  revisa((await p.getAttribute('[data-paq="tanner_2"]', 'aria-checked')) === 'true' && /Inscribir · \$850 al mes/.test(await texto(p, '#convertProspect')), 'elegir el paquete no dice la cuota');
+  revisa(/Desde \S+ paga \$900 al mes/.test(await texto(p, '#convertPaqTxt')), 'no avisa que el mes que sigue cambia el precio');
   revisa(await p.isVisible('#convertBecaSwitch') && await p.isHidden('#convertBecaBox'), 'Presidencia no ve "Con beca"');
   await p.check('#convertBeca');
   revisa(await p.isVisible('#convertBecaBox') && (await p.getAttribute('#convertBecaFee', 'placeholder')) === 'Mínimo 600', 'la beca no dice el mínimo');
@@ -112,7 +117,8 @@ const ops = p => p.$$eval('#convertPaqs [data-paq]', b => b.map(x => x.dataset.p
   const [c] = await llamadas(p, 'v2_convert_prospect_with_package');
   revisa(c && c.package_code === 'tanner_2' && c.category_id === 'c12' && c.scholarship_fee === 600 && c.scholarship_reason === 'Apoyo familiar autorizado' && c.prospect_id === 'p5', `manda mal el fichaje: ${JSON.stringify(c)}`);
   revisa((await llamadas(p, 'v2_convert_prospect_to_player')).length === 0, 'usa el fichaje viejo (cuota escrita)');
-  revisa(/Tanner creado con Tanner 2 días · \$600 al mes/.test(await texto(p, '#convertMessage')), 'no avisa con qué paquete quedó');
+  revisa(/Santi ya es Tanner/.test(await texto(p, '#fpListo')) && /Tanner 2 días · \$600 al mes/.test(await texto(p, '#fpListo')), 'no avisa con qué paquete quedó');
+  revisa((await p.getAttribute('#fpListo .fp-pie a', 'href')) === '/tanner/?id=jugador-nuevo-1', 'no lleva a la ficha del nuevo Tanner');
   await p.close();
 }
 /* 2. Cambiar de categoría cambia los paquetes */
@@ -120,7 +126,7 @@ const ops = p => p.$$eval('#convertPaqs [data-paq]', b => b.map(x => x.dataset.p
   const p = await abre();
   await p.click('[data-paq="tanner_4"]');
   await p.selectOption('#convertCategory', 'c6');
-  revisa((await ops(p)).join() === 'baby_3,porteros_4', `paquetes de T6: ${(await ops(p)).join()}`);
+  revisa((await ops(p)).join() === 'baby_3', `paquetes de T6: ${(await ops(p)).join()}`);
   revisa((await p.$$eval('#convertPaqs [aria-checked="true"]', b => b.length)) === 0, 'se queda elegido un paquete de otra categoría');
   await p.click('[data-paq="baby_3"]'); await p.click('#convertProspect');
   await p.waitForSelector('.tosdlg-backdrop', { timeout: 3000 }).catch(() => {});
@@ -149,6 +155,60 @@ const ops = p => p.$$eval('#convertPaqs [data-paq]', b => b.map(x => x.dataset.p
   await p.close();
 }
 
+/* 6. La ficha en tres pasos */
+const T8 = { first_name: 'Bruno', last_name: 'Ávila', guardian_name: 'Laura Medina', registration_type: 'general', category_interest: 'T8', birth_date: `${new Date().getFullYear() - 8}-01-01` };
+const foto = async (p, x) => { if (CAPTURAS) { await p.waitForTimeout(300); await p.screenshot({ path: `${CAPTURAS}/${x}.png` }); } };
+const alcanza = (p, s) => p.evaluate(s => { const e = document.querySelector(s), r = e.getBoundingClientRect(), x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.bottom <= innerHeight && e.contains(x); }, s);
+{
+  const p = await abre({ inscribir: false, nino: T8 });
+  revisa(/8 años · T12/.test(await texto(p, '#prospectMeta')) && /Laura Medina/.test(await texto(p, '#fpFamilia')) && /Instagram/.test(await texto(p, '#fpFamilia')), 'la portada no dice edad, tutor y de dónde viene');
+  revisa(await p.isHidden('#prospectDetails') && await p.isHidden('#conversionSection'), 'la portada sigue enseñando todos los cuadritos o el formulario');
+  revisa(await p.$eval('#prospectPhotoBox', b => { const r = b.getBoundingClientRect(); return Math.abs(r.width - r.height) < 1; }), 'la foto sale ovalada');
+  revisa(await alcanza(p, '#irInscribir'), 'el botón Inscribir no se alcanza sin bajar');
+  await foto(p, 'f1-ver');
+  await p.click('[data-etapa="contacted"]'); await p.waitForTimeout(200);
+  let s = (await llamadas(p, 'v2_update_prospect_followup')).at(-1);
+  revisa(s?.status === 'contacted' && (await p.getAttribute('[data-etapa="contacted"]', 'aria-pressed')) === 'true', `un toque no guarda cómo va: ${JSON.stringify(s)}`);
+  await p.click('[data-etapa="not_continuing"]');
+  revisa(await p.isVisible('#lossReasonSelect') && await p.isVisible('#saveFollowup') && (await llamadas(p, 'v2_update_prospect_followup')).length === 1, 'No continúa guarda sin pedir el motivo');
+  await p.click('[data-etapa="trial_scheduled"]');
+  revisa(await p.isVisible('#nextAction') && await p.isHidden('#lossReasonSelect'), 'Clase agendada no pide el día');
+  await p.click('#irInscribir');
+  revisa((await p.inputValue('#convertCategory')) === 'c12' && /por su edad/.test(await texto(p, '#fpCatPor')), 'T8 ya no existe y no toma la categoría de su edad');
+  revisa((await ops(p)).length === 0 && /si es portero/.test(await texto(p, '#convertPaqs')), 'enseña paquetes antes de saber si es portero');
+  await p.click('#convertProspect');
+  revisa(/portero o jugador/.test(await texto(p, '#convertMessage')), 'no pregunta si es portero');
+  await p.click('[data-portero="si"]');
+  revisa(await p.isHidden('#convertMessage'), 'el aviso se queda después de contestar');
+  revisa((await ops(p)).join() === 'porteros_4' && await p.isHidden('#fpPosCampo'), 'portero no enseña sólo sus paquetes');
+  await p.click('[data-portero="no"]'); await p.click('[data-paq="tanner_4"]'); await p.selectOption('#convertPosition', 'Mediocampista');
+  revisa(await alcanza(p, '#convertProspect'), 'el botón final no se alcanza');
+  const chico = await p.$$eval('#conversionSection button', b => b.filter(x => x.offsetParent && x.getBoundingClientRect().height < 44).map(x => x.textContent));
+  revisa(!chico.length, `botones de menos de 44 px: ${chico}`);
+  await p.evaluate(() => { document.querySelector('#prospectDrawer').scrollTop = 0; }); await foto(p, 'f2-inscribir');
+  await p.click('#fpAtras'); await p.click('#irInscribir');
+  revisa((await p.getAttribute('[data-paq="tanner_4"]', 'aria-checked')) === 'true', 'regresar borra lo que ya había elegido');
+  await p.click('#convertProspect'); await p.click('.tosdlg-ok'); await p.waitForSelector('.fp-heroe');
+  const [c] = await llamadas(p, 'v2_convert_prospect_with_package');
+  revisa(c?.player_position === 'Mediocampista' && c.package_code === 'tanner_4' && (await llamadas(p, 'v2_complete_prospect')).length === 0, `inscribe mal: ${JSON.stringify(c)}`);
+  await foto(p, 'f3-listo');
+  await p.click('[data-fp-otro]'); revisa(await p.isHidden('#prospectDrawer'), 'no regresa a Fichajes');
+  await p.close();
+}
+{
+  const p = await abre({ nino: { ...T8, birth_date: null, dominant_foot: null, registration_type: 'goalkeeper' } });
+  revisa(/dos datos/.test(await texto(p, '#fpFalta')) && (await p.getAttribute('[data-portero="si"]', 'aria-checked')) === 'true', 'no pide lo que falta o no trae que es portero');
+  await p.click('#convertProspect');
+  revisa(/Falta cuándo nació/.test(await texto(p, '#convertMessage')) && (await llamadas(p, 'v2_convert_prospect_with_package')).length === 0, 'inscribe sin fecha de nacimiento');
+  await p.selectOption('.fn-anio', String(new Date().getFullYear() - 6)); await p.selectOption('.fn-mes', { index: 1 }); await p.selectOption('.fn-dia', { index: 1 });
+  revisa((await p.inputValue('#convertCategory')) === 'c6', `al poner su fecha no elige categoría: ${await p.inputValue('#convertCategory')}`);
+  await p.click('[data-pierna="left"]'); await foto(p, 'f4-falta'); await p.click('[data-paq="porteros_4"]'); await p.click('#convertProspect'); await p.click('.tosdlg-ok'); await p.waitForSelector('.fp-heroe');
+  const orden = await p.evaluate(() => window.__rpc.map(x => x.n).filter(x => /complete|convert/.test(x)).join());
+  const [d] = await llamadas(p, 'v2_complete_prospect'), [c] = await llamadas(p, 'v2_convert_prospect_with_package');
+  revisa(orden === 'v2_complete_prospect,v2_convert_prospect_with_package' && d.dominant_foot === 'left' && /-01-01$/.test(d.birth_date) && c.player_position === 'Portero', `datos que faltan: ${orden} ${JSON.stringify(d)}`);
+  await p.close();
+}
+
 await nav.close(); srv.close();
 if (errores.length) { console.error(errores.map(e => ' - ' + e).join('\n')); console.error(`Fichaje con paquete FAILED · ${errores.length} de ${n}`); process.exit(1); }
-console.log(`Fichaje con paquete OK · ${n} revisiones: paquete por categoría, cuota del tarifario, beca con mínimo y club sin paquetes`);
+console.log(`Fichaje con paquete OK · ${n} revisiones: paquete por categoría, cuota del tarifario, beca con mínimo, club sin paquetes y la ficha en tres pasos`);

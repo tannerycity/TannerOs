@@ -1,0 +1,21 @@
+/* Marketing · Resumen (24/12/2026). Sólo colores de /tokens.css. */
+.mk{display:grid;gap:14px;align-content:start;min-width:0}
+.mk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start}
+.mk-carta{display:grid;gap:12px;min-width:0;padding:16px;border-radius:20px;background:#fff;border:1px solid var(--tos-linea)}
+.mk-carta[hidden]{display:none}
+.mk-carta>header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mk-carta h2{margin:0;font-size:18px;color:var(--tos-noche)}
+.mk-carta>header a{display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:700;color:var(--tos-acento-texto);text-decoration:none}
+.mk-cifras{display:flex;gap:22px}
+.mk-cifras strong,.mk-redes strong{display:block;font-size:28px;line-height:1.1;color:var(--tos-noche);font-variant-numeric:tabular-nums}
+.mk-cifras span,.mk-redes span{font-size:13px;color:var(--tos-texto-suave)}
+.mk-carta ul{list-style:none;margin:10px 0 0;padding:0}
+.mk-carta li{border-top:1px solid var(--tos-linea)}
+.mk-carta li a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:8px 0;color:inherit;text-decoration:none}
+.mk-carta li span{min-width:0}
+.mk-carta li strong{display:block;font-size:15px;line-height:1.3;color:var(--tos-noche)}
+.mk-carta li small{display:block;margin-top:2px;font-size:13px;line-height:1.35;color:var(--tos-texto-suave)}
+.mk-carta li svg{flex:0 0 18px;width:18px;height:18px;fill:none;stroke:var(--tos-texto-suave);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mk-redes{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.mk-redes small{display:block;margin-top:4px;font-size:13px;color:var(--tos-texto-medio);font-variant-numeric:tabular-nums}
+.mk-gris{margin:10px 0 0;font-size:14px;line-height:1.45;color:var(--tos-texto-suave)}

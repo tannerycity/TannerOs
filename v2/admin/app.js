@@ -2,6 +2,7 @@ import {createClient} from '/v2/supabase-client.js';
 import {textoDelPlan,textoDelCobro} from '/v2/admin/plan.js';
 import {shellIcon} from '/v2/shell.js';
 import {brandingAssetUrl} from '/v2/branding.js';
+import {marcadorDe,textoSubir} from '/v2/admin/juego.js';
 
 const supabase=createClient(
   'https://pacnegivzgxpanphrnwp.supabase.co',
@@ -18,18 +19,18 @@ const $=id=>document.getElementById(id);
    enseña su estado vivo a la derecha. */
 const VESTIDORES=[
   {clave:'identidad',titulo:'Identidad',sub:'Así se ve el club',filas:[
-    {name:'Escudo y colores',detail:'Escudo, colores y nombre de la app.',href:'/admin/branding/',icon:'shield',check:'escudo'},
-    {name:'Datos del club',detail:'Nombre, WhatsApp y liga de la tienda.',href:'/admin/club/#club',icon:'settings'}]},
+    {name:'Escudo y colores',detail:'Escudo, colores y nombre de la app.',corto:'Cómo se ve el club',href:'/admin/branding/',icon:'shield',check:'escudo'},
+    {name:'Datos del club',detail:'Nombre, WhatsApp y liga de la tienda.',corto:'Nombre y WhatsApp',href:'/admin/club/#club',icon:'settings'}]},
   {clave:'taquilla',titulo:'Taquilla',sub:'Así se cobra',filas:[
-    {name:'Tarifario',detail:'Precios, becas, hermanos e inscripción: lo que cobra el club y lo que ven las familias.',href:'/paquetes/?ver=precios',icon:'ledger',modulo:'taquilla',tarifario:'si'},
-    {name:'Datos para que te paguen',detail:'Banco, CLABE y formas de pago.',href:'/admin/club/#cobro',icon:'cashier',check:'cobro'},
-    {name:'Cuotas por categoría',detail:'La mensualidad que se le cobra a cada categoría.',href:'/taquilla/?ver=montos',icon:'wallet',check:'cuotas',modulo:'taquilla',tarifario:'no'}]},
+    {name:'Tarifario',detail:'Precios, becas, hermanos e inscripción: lo que cobra el club y lo que ven las familias.',corto:'Precios y becas',href:'/paquetes/?ver=precios',icon:'ledger',modulo:'taquilla',tarifario:'si'},
+    {name:'Datos de pago',detail:'Banco, CLABE y formas de pago.',corto:'Banco y CLABE',href:'/admin/club/#cobro',icon:'cashier',check:'cobro'},
+    {name:'Cuotas por categoría',detail:'La mensualidad que se le cobra a cada categoría.',corto:'Mensualidad',href:'/taquilla/?ver=montos',icon:'wallet',check:'cuotas',modulo:'taquilla',tarifario:'no'}]},
   {clave:'vestidor',titulo:'Vestidor',sub:'Quién entra y a qué',filas:[
-    {name:'Staff y permisos',detail:'Llaves para profes, taquilla y dirección.',href:'/usuarios/',icon:'userCog',check:'equipo',modulo:'usuarios'},
-    {name:'Familias en el portal',detail:'Los papás ven a su Tanner, sus pagos y avisos.',href:'/invitaciones/',icon:'users',modulo:'usuarios'}]},
+    {name:'Staff y permisos',detail:'Llaves para profes, taquilla y dirección.',corto:'Llaves del equipo',href:'/usuarios/',icon:'userCog',check:'equipo',modulo:'usuarios'},
+    {name:'Familias en el portal',detail:'Los papás ven a su Tanner, sus pagos y avisos.',corto:'Acceso de los papás',href:'/invitaciones/',icon:'users',modulo:'usuarios'}]},
   {clave:'reglamento',titulo:'Reglamento',sub:'Las reglas del club',filas:[
-    {name:'Aviso de privacidad y documentos',detail:'Lo que aceptan las familias al registrarse.',href:'/admin/centro-tanner/',icon:'book',check:'aviso'},
-    {name:'Indicaciones al registrarse',detail:'Uniforme, calzado y cómo llegar al primer entrenamiento.',href:'/admin/club/#indicaciones',icon:'list'}]}
+    {name:'Aviso y documentos',detail:'Lo que aceptan las familias al registrarse.',corto:'Lo que firman',href:'/admin/centro-tanner/',icon:'book',check:'aviso'},
+    {name:'Indicaciones',detail:'Uniforme, calzado y cómo llegar al primer entrenamiento.',corto:'Primer día',href:'/admin/club/#indicaciones',icon:'list'}]}
 ];
 const CUARTO=[
   {name:'Puertas disponibles',detail:'Qué áreas están activas en TannerOS.',href:'/modulos/',icon:'box'},
@@ -52,16 +53,23 @@ function show(id){['loadingView','deniedView','view'].forEach(view=>$(view)?.cla
 function safe(value){return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
 async function rpc(name,params={}){const {data,error}=await supabase.rpc(name,params);if(error)throw error;return data;}
 
-// El estado vivo de un renglón: "Listo" o lo que falta, sacado del paso.
+// El estado vivo de una ficha: palomita si ya quedó, "!" si falta.
 function estadoDe(check){
-  if(!check)return '<span aria-hidden="true"></span>';
-  if(check.status==='ready')return '<span class="oficina-estado ok">Listo</span>';
-  return `<span class="oficina-estado ${check.status==='blocker'?'falta':'pendiente'}">${check.status==='blocker'?'Falta':'Pendiente'}</span>`;
+  if(!check)return '';
+  if(check.status==='ready')return `<span class="oficina-estado ok" title="Listo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr">Listo</span></span>`;
+  return `<span class="oficina-estado ${check.status==='blocker'?'falta':'pendiente'}"><b aria-hidden="true">!</b><span class="sr">${check.status==='blocker'?'Falta':'Pendiente'}</span></span>`;
 }
+// Renglón de lista: lo usa el Cuarto de máquinas (lo técnico, sin juego).
 function fila(item,check){
   const detalle=check&&check.detail?check.detail:item.detail;
   return `<a class="oficina-fila" href="${safe(item.href)}"><span class="oficina-ico" aria-hidden="true">${shellIcon(item.icon)}</span>`
-    +`<span class="oficina-txt"><strong>${safe(item.name)}</strong><small>${safe(detalle)}</small></span>${estadoDe(check)}<span class="settings-arrow" aria-hidden="true"></span></a>`;
+    +`<span class="oficina-txt"><strong>${safe(item.name)}</strong><small>${safe(detalle)}</small></span><span aria-hidden="true"></span><span class="settings-arrow" aria-hidden="true"></span></a>`;
+}
+// Ficha grande, como el menú de un videojuego: ícono, nombre y su estado.
+function ficha(item,check){
+  const tono=!check?'':check.status==='ready'?' ok':' falta';
+  return `<a class="oficina-ficha${tono}" href="${safe(item.href)}">${estadoDe(check)}<span class="oficina-ficha-ico" aria-hidden="true">${shellIcon(item.icon)}</span>`
+    +`<strong>${safe(item.name)}</strong><small>${safe(item.corto||item.detail)}</small></a>`;
 }
 
 function renderVestidores({puede,checks,conPlan}){
@@ -72,11 +80,11 @@ function renderVestidores({puede,checks,conPlan}){
   const conTarifario=porCodigo.get('cuotas')?.mode==='tarifario';
   const grupos=VESTIDORES.map(g=>{
     const filas=g.filas.filter(puede).filter(f=>f.tarifario!=='no'||!conTarifario)
-      .map(f=>f.tarifario!=='si'?f:conTarifario?{...f,check:'cuotas'}:{...f,href:'/admin/club/#costos',detail:'Lo que ven los papás en la calculadora de costos.',soloPresidencia:true}).filter(puede);
-    if(g.clave==='identidad'&&conPlan)filas.push({name:'Tu plan con TannerOS',detail:'Plan, complementos, pagos, facturas y descarga de tus datos.',href:'/admin/suscripcion/',icon:'ledger'});
+      .map(f=>f.tarifario!=='si'?f:conTarifario?{...f,check:'cuotas'}:{...f,href:'/admin/club/#costos',detail:'Lo que ven los papás en la calculadora de costos.',corto:'Lo que ven los papás',soloPresidencia:true}).filter(puede);
+    if(g.clave==='identidad'&&conPlan)filas.push({name:'Tu plan',detail:'Plan, complementos, pagos, facturas y descarga de tus datos.',corto:'Pagos y facturas',href:'/admin/suscripcion/',icon:'ledger'});
     if(!filas.length)return '';
     return `<section class="oficina-grupo" aria-labelledby="g-${g.clave}"><div class="oficina-grupo-cab"><h2 id="g-${g.clave}">${safe(g.titulo)}</h2><span>${safe(g.sub)}</span></div>`
-      +`<div class="oficina-lista">${filas.map(f=>fila(f,f.check?porCodigo.get(f.check):null)).join('')}</div></section>`;
+      +`<div class="oficina-fichas">${filas.map(f=>ficha(f,f.check?porCodigo.get(f.check):null)).join('')}</div></section>`;
   }).join('');
   $('vestidores').innerHTML=grupos;
 }
@@ -102,25 +110,29 @@ function renderCabecera(ctx,branding,data){
   if(data?.summary)datos.push(`${n(s.players)} ${n(s.players)===1?(branding?.playerNoun?.singular||'jugador'):sustantivo}`,`${n(s.members)} en el staff`);
   datos.push(ctx.is_owner?'Presidencia':(ctx.role||'Integrante'));
   $('clubDatos').textContent=datos.join(' · ');
-  const listo=$('clubListo');
-  if(data&&Number(data.total)>0){
-    const completo=Number(data.ready)>=Number(data.total);
-    listo.textContent=completo?'Club listo':`${Number(data.ready)} de ${Number(data.total)} listos`;
-    listo.dataset.estado=completo?'ok':'pendiente';listo.classList.remove('hidden');
-  }
 }
 
-// Lo que falta, en orden: primero lo obligatorio. Máximo tres; el resto vive
-// en Primeros pasos. Con todo listo, la sección desaparece.
-function renderPendientes(data){
-  const checks=Array.isArray(data?.checks)?data.checks:[],orden={blocker:0,warning:1};
-  const faltan=checks.filter(c=>c.status!=='ready').sort((a,b)=>(orden[a.status]??2)-(orden[b.status]??2));
-  $('pendientes').classList.toggle('hidden',!faltan.length);if(!faltan.length)return;
-  $('pendTodos').textContent=faltan.length>3?`Ver los ${faltan.length}`:'Ver los pasos';
-  $('pendLista').innerHTML=faltan.slice(0,3).map(c=>{
-    const liga=c.href?`<a class="oficina-pend-cta" href="${safe(c.href)}">${safe(c.cta||'Resolver')}</a>`:'';
-    return `<div class="oficina-pend" data-estado="${safe(c.status)}"><span class="oficina-pend-punto" aria-hidden="true"></span><span class="oficina-txt"><strong>${safe(c.label)}</strong><small>${safe(c.detail||'')}</small></span>${liga}</div>`;
-  }).join('');
+// El marcador: nivel, puntos, una barra por reto y un solo botón grande
+// con el siguiente reto. Campeón: trofeo y la barra completa en oro.
+function renderMarcador(data){
+  const m=marcadorDe(data?.checks);
+  if(!m.total)return;
+  $('nivelIco').innerHTML=shellIcon(m.campeon?'trophy':'ball');
+  $('nivelNum').textContent=`NIVEL ${m.nivel}`;$('nivelNombre').textContent=m.nombre;
+  $('nivelPuntos').textContent=m.puntos.toLocaleString('es-MX');
+  const barra=$('nivelBarra');
+  barra.innerHTML=m.retos.map(r=>`<i data-estado="${r.estado}"></i>`).join('');
+  barra.setAttribute('aria-label',`${m.hechos} de ${m.total} retos completados`);
+  $('nivelLema').textContent=m.campeon?`${m.lema} ${m.hechos} de ${m.total} retos completados.`:`${m.hechos} de ${m.total} retos · ${textoSubir(m)}.`;
+  const boton=$('retoBoton');
+  if(m.siguiente){
+    boton.href=m.siguiente.href||'/admin/onboarding/';
+    boton.querySelector('.juego-boton-ico').innerHTML=shellIcon('play');
+    $('retoNombre').textContent=m.siguiente.label;boton.classList.remove('hidden');
+    $('retosVer').textContent='Ver todos los retos';
+  }else $('retosVer').textContent='Ver tu camino de campeón';
+  const cab=document.querySelector('.oficina-cab');cab.dataset.campeon=m.campeon?'si':'no';
+  $('marcador').classList.remove('hidden');
 }
 
 // Tu plan: sólo para clubes con plan de venta (Tannery tiene uno interno).
@@ -157,7 +169,7 @@ async function boot(){
     rpc('v2_branding',{organization_id:ctx.organization_id}).catch(()=>null),
     soyDePlataforma()]);
   renderCabecera(ctx,branding,readiness);
-  renderPendientes(readiness);
+  renderMarcador(readiness);
   renderVestidores({puede,checks:readiness?.checks,conPlan:Boolean(plan?.forSale)});
   renderCuarto({puede,conPlataforma});
   try{renderPlan(plan);}catch(_){}

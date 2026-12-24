@@ -1,6 +1,7 @@
 import { createClient } from '/v2/supabase-client.js';
 import { porMedio, porRecomendador, recomendoA } from '/v2/prospectos/origen.js';
 import { nombreDelClub } from '/v2/club.js';
+import { esTannery } from '/v2/plataforma.js';
 import { getSignedPhotoUrls, getSignedPhotoUrl, getRawSignedPhotoUrl, forgetPhoto } from '/v2/photo-cache.js';
 import { fotoAttrs } from '/v2/foto-grande.js';
 import { elegirDorsal, tableroDorsales, libresDe, pintaChipsDorsal } from '/v2/dorsal.js';
@@ -671,14 +672,27 @@ function currentLossReasonValue(){
      ver       → quién es, cómo va y su familia
      inscribir → sólo lo que falta decidir
      listo     → ya es Tanner y qué sigue */
-const FP_ETAPAS=[['new','Por contactar'],['contacted','Ya hablamos'],['trial_scheduled','Clase agendada'],['trial_completed','Ya vino'],['not_continuing','No continúa']];
+// Un camino, no un estatus: cada paso se marca con un toque.
+const FP_ETAPAS=[['new','Se registró'],['contacted','Ya hablamos'],['trial_scheduled','Clase agendada'],['trial_completed','Ya vino']];
 const POSICIONES=['Portero','Defensa','Mediocampista','Medio defensivo','Medio ofensivo','Delantero'];
 let portero=null,pierna='',catAMano=false;
 const primerNombre=p=>fxNombre(p).split(/\s+/)[0];
 function fpPaso(paso){$('prospectDrawer').dataset.paso=paso;$('prospectDrawer').scrollTop=0;
   $('prospectName').textContent=current?(paso==='inscribir'?`Inscribir a ${primerNombre(current)}`:fxNombre(current)):'';$('prospectName').focus({preventScroll:true});}
-function fpPintaEtapas(){const v=$('prospectStatus').value;
-  $('fpEtapas').innerHTML=FP_ETAPAS.map(([k,l])=>`<button type="button" data-etapa="${k}" aria-pressed="${k===v}"${ctx?.canProspectsWrite?'':' disabled'}>${l}</button>`).join('');}
+function fpPintaEtapas(){const v=$('prospectStatus').value,va=FP_ETAPAS.findIndex(([k])=>k===v),puede=!!ctx?.canProspectsWrite;
+  $('fpEtapas').innerHTML=FP_ETAPAS.map(([k,l],i)=>`<button type="button" data-etapa="${k}" aria-pressed="${k===v}" class="${i<=va?'hecho':''}"${puede?'':' disabled'}><i aria-hidden="true">${i<=va?'✓':i+1}</i>${l}</button>`).join('');
+  $('fpNoSigue').setAttribute('aria-pressed',String(v==='not_continuing'));$('fpNoSigue').classList.toggle('hidden',!puede);
+  const cita=$('nextAction').value?new Date($('nextAction').value):null;
+  $('fpSigue').textContent={new:'Sigue: escríbele a su familia.',contacted:'Sigue: agenda su clase.',trial_scheduled:cita?`Viene el ${fxDiaLargo(cita)}.`:'Falta ponerle día a su clase.',trial_completed:'Ya vino a entrenar. Sólo falta inscribirlo.',not_continuing:'No continúa.'}[v]||'';}
+/* Lo que falta para inscribirlo, dicho antes de que lo descubra a medias. */
+function fpPendientes(p){
+  const faltan=[!p.birth_date&&'cuándo nació',!p.dominant_foot&&'su pierna'].filter(Boolean),c=categories.find(x=>x.id===$('convertCategory').value);
+  const filas=[['Sus datos',faltan.length?`Falta ${faltan.join(' y ')}`:'Completos',!faltan.length],['Su categoría',c?`${c.name}, ${$('fpCatPor').textContent}`:'Falta elegirla',!!c]];
+  filas.push(fichaje?.packages?.length?['Su paquete',portero===null?'Falta si es portero y cuántos días viene':`Falta cuántos días viene${portero?' · es portero':''}`,false]:['Su cuota','Se pone al inscribirlo',false]);
+  const n=filas.filter(f=>!f[2]).length;
+  $('fpListaT').textContent=n===1?'Le falta 1 cosa para ser Tanner':`Le faltan ${n} cosas para ser Tanner`;
+  $('fpPend').innerHTML=filas.map(([a,b,ok])=>`<button type="button" class="${ok?'ok':'falta'}" data-pend><i aria-hidden="true">${ok?'✓':'!'}</i><span><b>${esc(a)}</b><small>${esc(b)}</small></span><em aria-hidden="true">›</em></button>`).join('');
+}
 function fpEligeEtapa(k){
   const sel=$('prospectStatus');if(sel.value===k)return;
   sel.value=k;msg('followupMessage');
@@ -713,11 +727,17 @@ async function fpCompleta(){const p=current,n=!p.birth_date?$('fpNace').value:''
   await rpc('v2_complete_prospect',{organization_id:ctx.organization_id,prospect_id:p.id,birth_date:n||null,dominant_foot:f||null});if(n)p.birth_date=n;if(f)p.dominant_foot=f;}
 function fpFaltaNacer(){if(current.birth_date||$('fpNace').value)return false;msg('convertMessage','Falta cuándo nació: sin eso no se puede inscribir.');$('fpFalta').scrollIntoView({block:'start'});return true;}
 function fpBoton(){const k=fichaje?.packages?.length?paquetesDeCategoria().find(x=>x.code===paqElegido):null,b=$('convertBeca').checked&&$('convertBecaFee').value!==''?Number($('convertBecaFee').value):null;
-  $('convertProspect').textContent=k&&k.price!=null?`Inscribir · ${pesosMx(b??k.price)} al mes`:'Inscribir';}
+  $('convertProspect').textContent=k&&k.price!=null?`Inscribir · ${pesosMx(b??k.price)} al mes`:'Inscribir';
+  // Palomita en lo contestado y, junto al botón, lo que todavía falta.
+  const con=!!fichaje?.packages?.length,nace=!!(current?.birth_date||$('fpNace').value),pie=!!(current?.dominant_foot||pierna),q=!$('fpPorteroBox').classList.contains('hidden');
+  const marca=(id,ok)=>$(id).classList.toggle('listo',!!ok);
+  marca('fpFalta',nace&&pie);marca('fpCatBox',$('convertCategory').value);marca('fpPorteroBox',portero!==null);marca('convertPaqBox',k);
+  const f=[!nace&&'cuándo nació',con&&!$('convertCategory').value&&'su categoría',q&&portero===null&&'si es portero',con&&!k&&'cuántos días viene'].filter(Boolean);
+  $('fpTeFalta').textContent=f.length?`Falta: ${f.join(', ')}`:'Todo listo para inscribirlo';$('fpTeFalta').classList.toggle('ok',!f.length);}
 function fpListo(p,id,detalle){
   const ficha=`/tanner/?id=${encodeURIComponent(id)}`,nino=primerNombre(p),tutor=nombrePropio(p.guardian_name),wa=waUrl(p.phone);
   const hola=`Hola${tutor?` ${tutor}`:''}, ¡bienvenidos a ${nombreDelClub(ctx)}! ${nino} ya quedó inscrito. Cualquier duda, aquí estamos.`;
-  $('fpListo').innerHTML=`<div class="fp-heroe"><span class="fp-foto">${p.photo_url?`<img src="${esc(p.photo_url)}" alt="">`:esc(initials(p))}</span><h2 tabindex="-1">${esc(nino)} ya es Tanner</h2><p>${esc(detalle)}</p></div>
+  $('fpListo').innerHTML=`<div class="fp-heroe">${esTannery({name:ctx.organization_name})?'<img class="fp-escudo" src="/brand/crest-gold.png" alt="">':''}<span class="fp-foto">${p.photo_url?`<img src="${esc(p.photo_url)}" alt="">`:esc(initials(p))}</span><h2 tabindex="-1">${esc(nino)} ya es Tanner</h2><p>${esc(detalle)}</p></div>
     <section class="fp-tarjeta"><h3>¿Qué sigue?</h3><div class="fp-sigue"><a href="${ficha}">Ver su cuenta y cobrar<i aria-hidden="true">›</i></a>${wa?`<a href="${esc(`${wa}${wa.includes('?')?'&':'?'}text=${encodeURIComponent(hola)}`)}" target="_blank" rel="noopener noreferrer">Dar la bienvenida por WhatsApp<i aria-hidden="true">›</i></a>`:''}</div></section>
     <footer class="fp-pie"><button type="button" class="fp-claro" data-fp-otro>Regresar a Fichajes</button><a class="fp-oro" href="${ficha}">Ver su ficha</a></footer>`;
   fpPaso('listo');$('fpListo').querySelector('h2').focus({preventScroll:true});
@@ -725,12 +745,12 @@ function fpListo(p,id,detalle){
 function prepareConversion(p){
   const allowed=ctx.canPlayersWrite&&ctx.canProspectsWrite&&p.status!=='converted';
   $('conversionSection').classList.toggle('hidden',!allowed);$('irInscribir').classList.toggle('hidden',!allowed);$('irInscribir').textContent=`Inscribir a ${primerNombre(p)}`;
-  msg('convertMessage');if(!allowed)return;
+  msg('convertMessage');$('fpLista').classList.toggle('hidden',!allowed);if(!allowed)return;
   $('fpNace').max=todayLocal();$('fpNace').value='';pierna='';catAMano=false;fpPintaPierna();fpFaltan(p);
   renderConvertCategories();fpCategoria(p);
   $('convertFee').value='';$('convertDate').value=todayLocal();$('convertJersey').value='';numAuto='';$('convertPosition').value='';
   portero=p.registration_type==='goalkeeper'?true:p.registration_type==='player'?false:null;
-  pintaSugeridosNumero();paqElegido='';$('convertBeca').checked=false;$('convertBecaFee').value='';$('convertBecaReason').value='';preparaPaquetes();
+  pintaSugeridosNumero();paqElegido='';$('convertBeca').checked=false;$('convertBecaFee').value='';$('convertBecaReason').value='';fpPendientes(p);preparaPaquetes().then(()=>{if(current===p)fpPendientes(p);});
 }
 /* Número al fichar (08/10/2026): debajo del campo salen los libres de la
    categoría elegida, a un toque; "Elegir" abre la cancha completa. Antes era
@@ -784,8 +804,8 @@ function renderMuestraAviso(p){
   box.classList.remove('hidden');
 }
 async function openProspect(p){
-  current=p;{const a=ageOf(p);$('prospectMeta').textContent=[a==null?'':`${a} ${a===1?'año':'años'}`,(categories.find(c=>c.name===p.category_interest)||categoriaPorEdad(p.birth_date))?.name,p.registration_type==='goalkeeper'?'Portero':'',p.dominant_foot==='both'?'Las dos piernas':footLabel[p.dominant_foot]||''].filter(Boolean).join(' · ')||'Sin datos todavía';}
-  $('fpTodo').open=false;$('fpNota').classList.toggle('hidden',!p.notes);$('fpNotaBtn').classList.toggle('hidden',!!p.notes||!ctx.canProspectsWrite);
+  current=p;{const a=ageOf(p);$('prospectMeta').textContent=[a==null?'':`${a} ${a===1?'año':'años'}`,p.registration_type==='goalkeeper'?'Portero':'',p.dominant_foot==='both'?'Las dos piernas':footLabel[p.dominant_foot]||''].filter(Boolean).join(' · ')||'Sin datos todavía';}
+  $('fpCat').textContent=(categories.find(c=>c.name===p.category_interest)||categoriaPorEdad(p.birth_date))?.name||'';$('fpEscudo').classList.toggle('hidden',!esTannery({name:ctx.organization_name}));$('fpTodo').open=false;$('fpNota').classList.toggle('hidden',!p.notes);$('fpNotaBtn').classList.toggle('hidden',!!p.notes||!ctx.canProspectsWrite);
   renderMuestraAviso(p);
   $('prospectStatus').value=p.status||'new';$('nextAction').value=p.next_action_at?localDateTimeValue(p.next_action_at):'';$('prospectNotes').value=p.notes||'';
   setLossReasonValue(p.loss_reason||null);toggleLossReasonField();
@@ -999,10 +1019,11 @@ $('closeProspect').addEventListener('click',closeProspect);$('prospectBackdrop')
 $('convertPickJersey')?.addEventListener('click',eligeNumeroFichaje);$('convertJersey')?.addEventListener('input',()=>{numAuto='';});$('convertCategory')?.addEventListener('change',()=>{catAMano=true;$('fpCatPor').textContent='';pintaSugeridosNumero();pintaPaquetes();});$('convertPaqs')?.addEventListener('click',e=>{const b=e.target.closest('[data-paq]');if(!b)return;paqElegido=b.dataset.paq;msg('convertMessage');pintaPaquetes();});$('convertBeca')?.addEventListener('change',pintaPaquetes);$('convertBecaFee').addEventListener('input',fpBoton);$('convertDate')?.addEventListener('change',async()=>{if(!fichaje?.packages?.length)return;fichaje=null;await preparaPaquetes();});$('saveFollowup').addEventListener('click',saveFollowup);$('convertProspect').addEventListener('click',convertProspect);
 $('openReport').addEventListener('click',openReport);$('closeReport').addEventListener('click',closeReport);$('reportBackdrop').addEventListener('click',closeReport);
 $('fpEtapas').addEventListener('click',e=>{const b=e.target.closest('[data-etapa]');if(b)fpEligeEtapa(b.dataset.etapa);});
+$('fpNoSigue').addEventListener('click',()=>fpEligeEtapa('not_continuing'));$('fpPend').addEventListener('click',e=>{if(e.target.closest('[data-pend]'))fpPaso('inscribir');});
 $('fpNotaBtn').addEventListener('click',()=>{$('fpNota').classList.remove('hidden');$('fpNotaBtn').classList.add('hidden');toggleLossReasonField();$('prospectNotes').focus();});
 $('irInscribir').addEventListener('click',()=>fpPaso('inscribir'));$('fpAtras').addEventListener('click',()=>fpPaso('ver'));
 $('fpPortero').addEventListener('click',e=>{const b=e.target.closest('[data-portero]');if(!b)return;portero=b.dataset.portero==='si';msg('convertMessage');pintaPaquetes();});
-$('fpPierna').addEventListener('click',e=>{const b=e.target.closest('[data-pierna]');if(b){pierna=b.dataset.pierna;fpPintaPierna();}});
+$('fpPierna').addEventListener('click',e=>{const b=e.target.closest('[data-pierna]');if(b){pierna=b.dataset.pierna;fpPintaPierna();fpBoton();}});
 fechaNacimiento($('fpNace'));$('fpNace').addEventListener('change',()=>{msg('convertMessage');if(current&&!catAMano){fpCategoria(current);pintaSugeridosNumero();pintaPaquetes();}});
 $('fpListo').addEventListener('click',e=>{if(e.target.closest('[data-fp-otro]'))closeProspect();});
 $('lossReasonSelect')?.addEventListener('change',()=>{$('lossReasonCustom').classList.toggle('hidden',$('lossReasonSelect').value!=='custom');});

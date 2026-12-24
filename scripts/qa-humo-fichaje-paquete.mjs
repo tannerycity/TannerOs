@@ -161,10 +161,14 @@ const foto = async (p, x) => { if (CAPTURAS) { await p.waitForTimeout(300); awai
 const alcanza = (p, s) => p.evaluate(s => { const e = document.querySelector(s), r = e.getBoundingClientRect(), x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.bottom <= innerHeight && e.contains(x); }, s);
 {
   const p = await abre({ inscribir: false, nino: T8 });
-  revisa(/8 años · T12/.test(await texto(p, '#prospectMeta')) && /Laura Medina/.test(await texto(p, '#fpFamilia')) && /Instagram/.test(await texto(p, '#fpFamilia')), 'la portada no dice edad, tutor y de dónde viene');
+  revisa(/8 años/.test(await texto(p, '#prospectMeta')) && (await texto(p, '#fpCat')).trim() === 'T12' && /Laura Medina/.test(await texto(p, '#fpFamilia')) && /Instagram/.test(await texto(p, '#fpFamilia')), 'la portada no dice edad, tutor y de dónde viene');
   revisa(await p.isHidden('#prospectDetails') && await p.isHidden('#conversionSection'), 'la portada sigue enseñando todos los cuadritos o el formulario');
-  revisa(await p.$eval('#prospectPhotoBox', b => { const r = b.getBoundingClientRect(); return Math.abs(r.width - r.height) < 1; }), 'la foto sale ovalada');
+  revisa(/Le falta 1 cosa para ser Tanner/.test(await texto(p, '#fpLista')) && /T12, por su edad/.test(await texto(p, '#fpPend')) && /si es portero/.test(await texto(p, '#fpPend')), `la portada no dice qué falta: ${await texto(p, '#fpLista')}`);
+  revisa(await p.isVisible('.fp-escudo'), 'no sale el escudo del club');
   revisa(await alcanza(p, '#irInscribir'), 'el botón Inscribir no se alcanza sin bajar');
+  const g = await p.evaluate(() => { const c = document.querySelector('.fp-cab').getBoundingClientRect(), n = document.querySelector('#prospectName').getBoundingClientRect(), y = [...document.querySelectorAll('#fpEtapas button')].map(b => Math.round(b.getBoundingClientRect().top)); return { cabe: n.top >= c.top && n.bottom <= c.bottom, filas: new Set(y).size, ancho: document.querySelector('#prospectDrawer').scrollWidth <= innerWidth }; });
+  revisa(g.cabe && g.filas === 1 && g.ancho, `la estampa se corta, el camino se parte o se desborda: ${JSON.stringify(g)}`);
+  if (CAPTURAS) await p.evaluate(async () => { const b = document.querySelector('#prospectPhotoBox'), i = new Image(); i.src = '/brand/tano/foto-ejemplo.webp'; b.replaceChildren(i); await i.decode().catch(() => {}); });
   await foto(p, 'f1-ver');
   await p.click('[data-etapa="contacted"]'); await p.waitForTimeout(200);
   let s = (await llamadas(p, 'v2_update_prospect_followup')).at(-1);
@@ -178,11 +182,12 @@ const alcanza = (p, s) => p.evaluate(s => { const e = document.querySelector(s),
   revisa((await ops(p)).length === 0 && /si es portero/.test(await texto(p, '#convertPaqs')), 'enseña paquetes antes de saber si es portero');
   await p.click('#convertProspect');
   revisa(/portero o jugador/.test(await texto(p, '#convertMessage')), 'no pregunta si es portero');
+  revisa(/Falta: si es portero, cuántos días viene/.test(await texto(p, '#fpTeFalta')), 'junto al botón no dice qué falta');
   await p.click('[data-portero="si"]');
   revisa(await p.isHidden('#convertMessage'), 'el aviso se queda después de contestar');
   revisa((await ops(p)).join() === 'porteros_4' && await p.isHidden('#fpPosCampo'), 'portero no enseña sólo sus paquetes');
   await p.click('[data-portero="no"]'); await p.click('[data-paq="tanner_4"]'); await p.selectOption('#convertPosition', 'Mediocampista');
-  revisa(await alcanza(p, '#convertProspect'), 'el botón final no se alcanza');
+  revisa(await alcanza(p, '#convertProspect') && /Todo listo/.test(await texto(p, '#fpTeFalta')), 'el botón final no se alcanza o no dice que ya está');
   const chico = await p.$$eval('#conversionSection button', b => b.filter(x => x.offsetParent && x.getBoundingClientRect().height < 44).map(x => x.textContent));
   revisa(!chico.length, `botones de menos de 44 px: ${chico}`);
   await p.evaluate(() => { document.querySelector('#prospectDrawer').scrollTop = 0; }); await foto(p, 'f2-inscribir');

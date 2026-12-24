@@ -13,7 +13,7 @@
 .fp-quien{flex:1;min-width:0}
 .fp-quien h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.12;overflow-wrap:anywhere;outline:0}
 .fp-quien p{margin:3px 0 0;font-size:15px;color:var(--tos-texto-medio)}
-.prospect-drawer #closeProspect{flex:0 0 44px;width:44px;height:44px;min-height:44px;margin:0;padding:0}
+.prospect-drawer #closeProspect.secondary.mini{flex:0 0 44px;width:44px;height:44px;min-height:44px;margin:0;padding:0}
 .fp-ver,.fp-inscribe,.fp-listo{flex:1;display:flex;flex-direction:column;gap:12px;padding:4px 18px 0}
 .fp-tarjeta{display:grid;gap:11px;padding:16px;border:1px solid var(--tos-relleno);border-radius:22px;background:#fff}
 .fp-tarjeta h3{margin:0;font-size:16px;font-weight:800}
@@ -28,7 +28,6 @@
 .fp-ops [aria-checked="true"] span{color:var(--tos-oro-claro)}
 .fp-ops button:disabled{opacity:.65;cursor:default}
 .fp-ops>.fp-nota{grid-column:1/-1}
-#fpEtapas button:last-child{grid-column:1/-1;text-align:center;min-height:44px}
 .fp-campo{display:grid;gap:7px;font-size:14px;font-weight:700;min-width:0}
 .prospect-drawer .fp-campo :is(input,select,textarea){width:100%;min-width:0;font-size:16px;font-weight:500;border:1.5px solid var(--tos-linea);border-radius:14px;background:#fff;color:var(--tos-noche)}
 .prospect-drawer .fp-campo :is(input,select){height:50px;padding:0 13px}.prospect-drawer .fp-campo textarea{padding:12px 13px}
@@ -62,7 +61,50 @@
 .fp-heroe{display:grid;justify-items:center;gap:6px;padding:34px 20px 28px;border-radius:26px;color:#fff;text-align:center;background:radial-gradient(120% 90% at 100% 0,color-mix(in srgb,var(--tos-acento) 55%,transparent),transparent 62%),var(--tos-noche)}
 .fp-foto{display:grid;place-items:center;width:116px;height:116px;margin-bottom:8px;border:4px solid var(--tos-oro);border-radius:50%;overflow:hidden;background:var(--tos-boton-hondo);font-size:34px;font-weight:800}
 .fp-foto img{width:100%;height:100%;object-fit:cover;object-position:center top}
-.fp-heroe h2{margin:0;font-size:29px;font-weight:850;letter-spacing:-.02em;outline:0}.fp-heroe p{margin:0;font-size:15px;color:#d3e0e2}
+.fp-heroe h2{margin:0;font-size:29px;font-weight:850;letter-spacing:-.02em;outline:0}.fp-heroe p{margin:0;text-wrap:balance;font-size:15px;color:#d3e0e2}
 .fp-sigue a{min-height:48px;color:var(--tos-noche);font-weight:700;text-decoration:none}.fp-sigue i{font-style:normal;font-size:22px;color:var(--tos-texto-suave)}
 .prospect-drawer :focus-visible{outline:3px solid var(--tos-acento);outline-offset:2px}
 @media(max-width:760px){.player-drawer.prospect-drawer{width:100vw;height:100vh;height:100dvh}}
+
+/* Estilo club (24/12/2026: "que se vea como todo un club de fútbol"): arriba va
+   su estampa de jugador; abajo, el camino al equipo y lo que le falta. */
+.fp-cab{flex:0 0 auto;overflow:hidden;background:radial-gradient(110% 120% at 100% 0,color-mix(in srgb,var(--tos-acento) 50%,transparent),transparent 60%),var(--tos-noche);color:#fff;border-bottom:4px solid var(--tos-oro)}
+.fp-escudo{position:absolute;right:-26px;bottom:-34px;width:176px;opacity:.13;pointer-events:none}
+.fp-cab>:not(.fp-escudo){position:relative}
+.fp-quien h2,.fp-heroe h2{font-family:var(--tos-font-titulo);font-weight:800;text-transform:uppercase;letter-spacing:.005em;line-height:.98;color:#fff}
+.fp-quien h2{font-size:27px}.fp-quien p{color:#c9d8db}
+.fp-dorsal{display:none;font-family:var(--tos-font-cartel);font-weight:400;font-size:34px;line-height:1.05;color:var(--tos-oro-claro)}
+.fp-atras,.prospect-drawer .fp-cab #closeProspect.secondary.mini{border:1px solid rgba(255,255,255,.22)!important;background:rgba(255,255,255,.12)!important;color:#fff!important}
+.prospect-drawer .fp-cab #closeProspect.secondary.mini::after{color:#fff}
+.prospect-drawer[data-paso="ver"] .fp-cab{position:relative;align-items:flex-end;gap:16px;padding-bottom:20px}
+.prospect-drawer[data-paso="ver"] .fp-cab .prospect-photo{flex-basis:122px;width:122px;height:154px;border-radius:18px;border:3px solid var(--tos-oro);font-size:40px}
+.prospect-drawer[data-paso="ver"] .fp-dorsal{display:block}.prospect-drawer[data-paso="ver"] .fp-dorsal:empty{display:none}
+.prospect-drawer[data-paso="ver"] .fp-quien h2{font-size:35px}
+.prospect-drawer[data-paso="ver"] .fp-cab #closeProspect.secondary.mini{position:absolute;right:16px;top:max(16px,env(safe-area-inset-top))}
+.fp-ver,.fp-inscribe{padding-top:16px}
+.fp-tarjeta h3,.fp-cat>span{font-family:var(--tos-font-titulo);font-size:21px;font-weight:800;line-height:1.1}
+.fp-cat small{font-family:var(--tos-font-texto)}
+.fp-camino{display:grid;grid-template-columns:repeat(4,1fr);position:relative}
+.fp-camino button{position:relative;display:grid;justify-items:center;align-content:start;gap:7px;min-height:72px;padding:0 2px;border:0;background:none;font:inherit;font-size:13px;font-weight:600;line-height:1.2;color:var(--tos-texto-medio);cursor:pointer}
+.fp-camino button+button::before{content:"";position:absolute;top:16px;right:50%;width:100%;height:3px;background:var(--tos-linea)}
+.fp-camino button.hecho+button.hecho::before{background:var(--tos-oro)}
+.fp-camino i{position:relative;z-index:1;display:grid;place-items:center;width:35px;height:35px;border:2px solid var(--tos-linea);border-radius:50%;background:#fff;font-style:normal;font-size:15px;font-weight:800}
+.fp-camino .hecho{color:var(--tos-noche)}.fp-camino .hecho i{border-color:var(--tos-oro);background:var(--tos-oro);color:var(--tos-noche)}
+.fp-camino [aria-pressed="true"]{font-weight:800}.fp-camino [aria-pressed="true"] i{box-shadow:0 0 0 4px color-mix(in srgb,var(--tos-oro) 28%,transparent)}
+.fp-sig{margin:0;font-size:15px;font-weight:600}.fp-sig:empty{display:none}
+.fp-ligas{display:flex;justify-content:space-between;gap:12px;margin-bottom:-8px}
+.fp-liga.gris{margin-left:auto;color:var(--tos-texto-medio);font-weight:600}.fp-liga.gris[aria-pressed="true"]{color:var(--tos-noche);font-weight:800}
+.fp-pend{display:grid}
+.fp-pend button{display:flex;align-items:center;gap:13px;min-height:58px;padding:9px 0;border:0;border-top:1px solid var(--tos-fondo-2);background:none;font:inherit;text-align:left;color:var(--tos-noche);cursor:pointer}
+.fp-pend button:first-child{border-top:0}
+.fp-pend i{flex:0 0 32px;height:32px;display:grid;place-items:center;border-radius:50%;font-style:normal;font-weight:800;background:var(--tos-noche);color:var(--tos-oro-claro)}
+.fp-pend .ok i{background:var(--tos-oro);color:var(--tos-noche)}
+.fp-pend span{flex:1;min-width:0}.fp-pend b,.fp-pend small{display:block}.fp-pend b{font-size:16px}.fp-pend small{margin-top:1px;font-size:14px;color:var(--tos-texto-medio)}
+.fp-pend em{font-style:normal;font-size:22px;color:var(--tos-texto-suave)}.fp-pend .ok em{visibility:hidden}
+.fp-inscribe .fp-tarjeta{position:relative}
+.fp-inscribe .fp-tarjeta.listo:not(#fpCatBox)::after{content:"✓";position:absolute;top:13px;right:14px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--tos-oro);color:var(--tos-noche);font-size:14px;font-weight:800}
+.fp-tefalta{margin:0;text-align:center;font-size:14.5px;font-weight:650;color:var(--tos-noche)}
+.inline-message:not(.hidden)+.fp-tefalta{display:none}
+.fp-heroe{position:relative;overflow:hidden;border-bottom:4px solid var(--tos-oro)}.fp-heroe>:not(.fp-escudo){position:relative}
+.fp-heroe .fp-escudo{width:230px;right:-50px;bottom:-50px}.fp-heroe h2{font-size:38px}
+.fp-oro{font-weight:800}

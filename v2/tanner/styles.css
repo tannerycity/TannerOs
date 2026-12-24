@@ -644,3 +644,14 @@ button.tan-face:focus-visible{outline:3px solid var(--tos-oro);outline-offset:3p
 #famTotal{scroll-margin-bottom:160px}
 .flujo-opcion :is(.fam-nino-precio,.fam-nino-txt,.fam-precio-txt) small{grid-column:auto}
 .flujo-opcion :is(.fam-nino-precio,.fam-precio) b{grid-row:auto;grid-column:auto}
+/* Arreglar pago, paso a paso (24/12/2026) */
+.pago-arreglar{display:grid;gap:2px;width:100%;min-height:64px;margin-top:4px;padding:12px 18px;border:0;border-radius:18px;background:var(--tos-tinta,#0b2a33);color:#fff;font:inherit;font-size:17px;font-weight:700;text-align:center;cursor:pointer}
+.pago-arreglar small{font-size:13px;font-weight:500;opacity:.8}
+.pago-arreglar:focus-visible{outline:3px solid var(--tos-acento);outline-offset:3px}
+.arreglar-op{display:grid!important;grid-template-columns:48px 1fr;grid-template-rows:auto auto;column-gap:14px;align-items:center;text-align:left;min-height:84px}
+.arreglar-op .arreglar-ico{grid-row:1/3;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--tos-superficie-2,#eef2f2);color:var(--tos-acento)}
+.arreglar-op .arreglar-ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}
+.arreglar-op strong{grid-column:2;grid-row:1;align-self:end}.arreglar-op small{grid-column:2;grid-row:2;align-self:start}
+.arreglar-peligro strong{color:var(--tos-peligro)}
+.arreglar-peligro .arreglar-ico{background:#fbeceb;color:var(--tos-peligro)}
+.flujo-sigue.flujo-peligro{background:var(--tos-peligro)!important;border-color:var(--tos-peligro)!important}

@@ -113,7 +113,10 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(l => l.n ===
 const texto = (p, s) => p.textContent(s).then(t => t.replace(/\s+/g, ' '));
 const edita = async (p, id) => {
   await p.$eval(`[data-mov="${id}"]`, e => e.click());
-  await p.$eval(`#presSheet [data-payment="${id}"]`, e => e.click());
+  // Desde el 24/12/2026 se llega por "Arreglar este pago › Era de otra cosa"
+  // (o "Otro día o forma de pago" si el pago no se puede reclasificar).
+  await p.$eval(`#presSheet [data-arreglar="${id}"]`, e => e.click());
+  await p.$eval('#presSheet [data-arreglar-que="tipo"], #presSheet [data-arreglar-que="fecha"]', e => e.click());
   await p.waitForSelector('#presForm');
 };
 for (const ancho of [360, 1280]) {

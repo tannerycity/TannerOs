@@ -44,6 +44,10 @@ async function abre({ ancho = 390, canAdjust = true, mods = TODO, ruta = '/v2/ta
       v2_my_navigation:mods.map(c => ({ module_code:c, enabled:true, can_read:true, can_write:true })),
       v2_player_account_statement:{ canAdjust, player:{ id:'p1', first_name:'Iñaki', last_name:'Carpio', status:'active', category:'T12', jersey_number:5, base_monthly_fee:800, photo_path:foto ? 'a.jpg' : null, guardians:[{ name:'Laura', phone:'4771234567', primary:true }] },
         summary:{ closed_credit:cierre, closed_on:'2026-08-01', balance:saldo, credit_available:0, by_type:[] }, ledger, documents:[{ type:'curp', received:false }], orders:[], academies:[] },
+      // ¿De qué es cada pago? (24/12/2026): el pago p-de cubre recargo, mensualidad y deja saldo a favor.
+      v2_player_payment_details:[{ id:'p-de', date:'2026-12-01', amount:800, inAccount:true, type:'mensualidad', concept:'Mensualidad', covers:[
+        { type:'late_fee', amount:100, period:'2026-10-01', concept:'Recargo · Mensualidad 2026-10' },
+        { type:'monthly_fee', amount:500, period:'2026-12-01', concept:'Mensualidad 2026-12' }] }],
       v2_player_collection:{ canCollect:true, canAgree:canAdjust, canNote:true, today:'2026-12-22', charges:[], orders:[], notes:[] }
     };
     window.__fakeSupabase = {
@@ -250,13 +254,69 @@ async function detalle() {
   await p.click('[data-tan-tab="movimientos"]'); await p.click('[data-mov="p-1"]');
   await p.waitForFunction(() => !/Buscando/.test(document.querySelector('#movQuien')?.textContent || 'Buscando'), null, { timeout:4000 });
   revisa('[detalle] el pago enseña monto, método y pregunta quién lo cobró', /\$500\.00/.test(await texto(p, '.mov-cifra')) && /Efectivo/.test(await texto(p, '.mov-cifra')) && (await llamadas(p, 'v2_movement_audit'))[0]?.movement_id === 'p-1', await texto(p, '#presSheet'));
-  await p.click('#presSheet [data-pres="editar"]'); await p.waitForSelector('#presSheet #presFecha'); await p.keyboard.press('Escape');
+  await p.click('#presSheet [data-arreglar]'); await p.click('#presSheet [data-arreglar-que="fecha"]'); await p.waitForSelector('#presSheet #presFecha'); await p.keyboard.press('Escape');
   revisa('[detalle] al cerrar, el foco regresa al movimiento', await p.evaluate(() => document.activeElement.dataset.mov) === 'p-1');
   await p.click('[data-mov="c-1"]');
   revisa('[detalle] un cargo no pregunta quién cobró', !(await p.$('#movQuien')) && await p.isVisible('#presSheet [data-pres="ajustar"]')); await p.close();
   const q = await abre({ mods:['cobranza'], ledger:[pago] });
   await q.click('[data-tan-tab="movimientos"]'); await q.click('[data-mov="p-1"]');
   revisa('[detalle] sin permiso de caja no se pregunta quién cobró', !(await q.$('#movQuien')) && !(await llamadas(q, 'v2_movement_audit')).length); await q.close();
+}
+
+async function deQueEs() {
+  const pago = { id:'p-de', date:'2026-12-01', kind:'payment', amount:-800, method:'cash', status:'posted', running_balance:-200 };
+  const viejo = { id:'p-viejo', date:'2026-11-01', kind:'payment', amount:-500, method:'cash', status:'posted', running_balance:0 };
+  const cargoDe = (id, subtype, period, saldo, pagado) => ({ id, kind:'charge', subtype, period, date:period, amount:saldo + pagado, charge_balance:saldo, allocated:pagado, status:saldo ? 'pending' : 'paid', running_balance:0 });
+  const p = await abre({ ledger:[pago, viejo, cargoDe('c-ins','registration',null,1000,0), cargoDe('c-dic','monthly_fee','2026-12-01',0,500), cargoDe('c-rec','late_fee','2026-10-01',0,100)] });
+  await p.click('[data-tan-tab="movimientos"]');
+  const fila = await texto(p, '[data-mov="p-de"]');
+  revisa('[de qué es] el renglón dice de qué es el pago, la mensualidad primero', /Pago · Mensualidad.*dic.*y 1 más/i.test(fila), fila);
+  revisa('[de qué es] un pago sin detalle sigue como "Pago recibido"', /Pago recibido/.test(await texto(p, '[data-mov="p-viejo"]')));
+  await p.click('[data-mov="p-de"]'); await p.waitForSelector('#presSheet .mov-que');
+  const d = await texto(p, '#presSheet .mov-que');
+  revisa('[de qué es] la hoja dice qué fue y qué cubrió: recargo, mensualidad y $200 sin usar', /Qué fue ?Mensualidad/.test(d) && /\$500\.00/.test(d) && /\$100\.00/.test(d) && /Quedó sin usar \$200\.00/.test(d), d);
+  revisa('[de qué es] el desglose suma el pago', /\$800\.00/.test(await texto(p, '.mov-cifra')));
+  revisa('[arreglar] un solo botón grande para corregir', (await p.$$('#presSheet [data-arreglar]')).length === 1 && !(await p.$('#presSheet [data-pres]')) && (await p.$eval('#presSheet [data-arreglar]', e => e.getBoundingClientRect().height)) >= 60);
+  if (process.env.FOTOS) await p.screenshot({ path:`${process.env.FOTOS}/pago-de-que-es.png` });
+  // 1 ¿Qué está mal?
+  await p.click('#presSheet [data-arreglar]'); await p.waitForSelector('#presSheet [data-arreglar-que]');
+  const ops = await p.$$eval('#presSheet [data-arreglar-que]', e => e.map(x => x.dataset.arreglarQue));
+  revisa('[arreglar] paso 1: cuatro respuestas grandes, la de eliminar al final', JSON.stringify(ops) === '["tipo","otra","fecha","eliminar"]' && /¿Qué está mal\?/.test(await texto(p, '#presSheet'))
+    && (await p.$$eval('#presSheet [data-arreglar-que]', e => Math.min(...e.map(x => x.getBoundingClientRect().height)))) >= 64, JSON.stringify(ops));
+  revisa('[arreglar] nada se guardó todavía', !(await llamadas(p, 'v2_move_payment')).length && !(await llamadas(p, 'v2_correct_tanner_payment')).length);
+  if (process.env.FOTOS) await p.screenshot({ path:`${process.env.FOTOS}/pago-arreglar-1.png` });
+  // 2 ¿Qué parte? (cubrió recargo y mensualidad)
+  await p.click('#presSheet [data-arreglar-que="otra"]'); await p.waitForSelector('#presSheet [data-arreglar-linea]');
+  revisa('[arreglar] paso 2: ¿qué parte está mal?, con lo que cubrió', JSON.stringify(await p.$$eval('#presSheet [data-arreglar-linea]', e => e.map(x => x.dataset.arreglarLinea))) === '["c-rec","c-dic"]');
+  if (process.env.FOTOS) await p.screenshot({ path:`${process.env.FOTOS}/pago-arreglar-2.png` });
+  await p.click('#presSheet .flujo-atras'); await p.waitForSelector('#presSheet [data-arreglar-que]');
+  revisa('[arreglar] "Atrás" regresa a la primera pregunta', /¿Qué está mal\?/.test(await texto(p, '#presSheet')));
+  await p.click('#presSheet [data-arreglar-que="otra"]'); await p.click('#presSheet [data-arreglar-linea="c-dic"]'); await p.waitForSelector('#presSheet .flujo-destino');
+  revisa('[arreglar] y sigue en Mover pago con esa parte: a dónde va', /Mover pago/.test(await texto(p, '#presTitle')) && /Mensualidad dic/.test(await texto(p, '#presSheet')) && /\$500\.00/.test(await texto(p, '#presSheet')), await texto(p, '#presSheet'));
+  await p.click('#presSheet [data-arreglar]'); await p.waitForSelector('#presSheet [data-arreglar-que]');
+  revisa('[arreglar] desde Mover pago, "Atrás" regresa a ¿Qué está mal?', /¿Qué está mal\?/.test(await texto(p, '#presSheet')));
+  await p.click('#presSheet [data-arreglar-que="otra"]'); await p.click('#presSheet [data-arreglar-linea="c-dic"]'); await p.waitForSelector('#presSheet .flujo-destino');
+  revisa('[arreglar] los destinos son lo que sí debe', JSON.stringify(await p.$$eval('#presSheet .flujo-destino', e => e.map(x => x.dataset.hacia))) === '["c-ins"]');
+  await p.keyboard.press('Escape');
+  // Este pago no existió: por qué → confirmar en rojo.
+  await p.click('[data-mov="p-de"]'); await p.click('#presSheet [data-arreglar]'); await p.click('#presSheet [data-arreglar-que="eliminar"]');
+  await p.waitForSelector('#presSheet [data-motivo-chip]');
+  revisa('[eliminar] paso 1: ¿por qué se elimina?, con respuestas de un toque', /¿Por qué se elimina\?/.test(await texto(p, '#presSheet')) && (await p.$$('#presSheet [data-motivo-chip]')).length === 4);
+  await p.click('#presSheet [data-arreglar]'); await p.waitForSelector('#presSheet [data-arreglar-que]');
+  revisa('[eliminar] "Atrás" en el primer paso regresa a ¿Qué está mal?', /¿Qué está mal\?/.test(await texto(p, '#presSheet')));
+  await p.click('#presSheet [data-arreglar-que="eliminar"]'); await p.waitForSelector('#presSheet [data-motivo-chip]');
+  await p.click('#presSheet [data-motivo-chip="Se registró dos veces"]'); await p.waitForSelector('#presSheet .flujo-resumen-eliminar');
+  revisa('[eliminar] paso 2: confirma en rojo, con el monto y que no se borra del historial', /Sí, eliminar \$800\.00/.test(await texto(p, '#presForm')) && /No se borra del historial/.test(await texto(p, '#presSheet'))
+    && await p.$eval('#presForm .flujo-peligro', e => getComputedStyle(e).backgroundColor) !== 'rgba(0, 0, 0, 0)');
+  if (process.env.FOTOS) await p.screenshot({ path:`${process.env.FOTOS}/pago-eliminar.png` });
+  const pedidas = (await llamadas(p, 'v2_player_payment_details')).length;
+  await p.click('#presForm .flujo-peligro'); await p.waitForSelector('#presSheet.hidden', { state:'attached', timeout:5000 }).catch(() => {});
+  const el = (await llamadas(p, 'v2_correct_tanner_payment'))[0] || {};
+  revisa('[eliminar] manda el pago y el motivo elegido', el.payment_id === 'p-de' && el.reason === 'Se registró dos veces', JSON.stringify(el));
+  revisa('[de qué es] se pide una sola vez al abrir la ficha (y otra al guardar, para refrescar)', pedidas === 1 && (await llamadas(p, 'v2_player_payment_details')).length === 2);
+  await p.close();
+  const q = await abre({ mods:['jugadores'], ledger:[pago] }).catch(() => null);
+  if (q) { revisa('[de qué es] sin permiso de dinero no se pide', !(await llamadas(q, 'v2_player_payment_details')).length); await q.close(); }
 }
 
 async function corteContable() {
@@ -292,7 +352,7 @@ async function metricas() {
   revisa('[métricas] con la respuesta vieja de la base no truena', /\$30,688/.test(await arma(base))); await p.close();
 }
 
-await Promise.all([ajustar(), detalle(), corteContable(), metricas(), pestanas(), diseno(), corteFeliz(), corteFallas(), corteReglas()]);
+await Promise.all([ajustar(), detalle(), deQueEs(), corteContable(), metricas(), pestanas(), diseno(), corteFeliz(), corteFallas(), corteReglas()]);
 await nav.close(); srv.close();
 const mal = revisiones.filter(r => !r.ok);
 mal.forEach(r => console.error(` - ${r.n}${r.d ? ' :: ' + r.d : ''}`)); errores.forEach(e => console.error('   pageerror: ' + e));

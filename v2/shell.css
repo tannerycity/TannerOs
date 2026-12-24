@@ -388,3 +388,10 @@ body.tos-body,body:has(>.tos-layout){margin:0}
 .tos-sesion-cerrada strong{display:block;font-size:15px}
 .tos-sesion-cerrada small{display:block;font-size:12px;opacity:.82;line-height:1.4}
 .tos-sesion-cerrada a{flex:none;padding:10px 14px;border-radius:999px;background:#c6ac5c;color:#0b2a33;font-weight:800;text-decoration:none}
+
+/* Marketing como botón que se abre (24/12/2026). */
+.tos-nav-grupo>summary{list-style:none;cursor:pointer}
+.tos-nav-grupo>summary::-webkit-details-marker{display:none}
+.tos-nav-grupo>summary small{margin-left:auto;min-width:24px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.1);font-size:12px;font-weight:800;text-align:center}
+.tos-nav-grupo>summary:after{content:"";width:8px;height:8px;margin-left:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .15s}
+.tos-nav-grupo[open]>summary:after{transform:rotate(-135deg) translateY(-2px)}

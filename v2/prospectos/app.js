@@ -6,6 +6,8 @@ import { getSignedPhotoUrls, getSignedPhotoUrl, getRawSignedPhotoUrl, forgetPhot
 import { fotoAttrs } from '/v2/foto-grande.js';
 import { elegirDorsal, tableroDorsales, libresDe } from '/v2/dorsal.js';
 import { fechaNacimiento } from '/v2/fecha-nacimiento.js';
+import { telefonoBonito } from '/v2/contacto.js';
+import { montaCita, diaCorto, diaLargo, horaBonita } from '/v2/prospectos/cita.js';
 import { encodeVariant, THUMB_MAX_SIDE, THUMB_MAX_BYTES, UPLOAD_CACHE_CONTROL } from '/v2/image-encode.js';
 
 const supabase=createClient(
@@ -620,7 +622,6 @@ function renderList(){
   }
 }
 
-function addDetail(container,label,value){const item=document.createElement('div');item.className='detail-item';const l=document.createElement('span');l.textContent=label;const v=document.createElement('strong');v.textContent=value||'—';item.append(l,v);container.appendChild(item);}
 async function renderProspectPhoto(p){const box=$('prospectPhotoBox');box.innerHTML='';Object.assign(box.dataset,{fotoGrande:p.photo_path||'',fotoBucket:PHOTO_BUCKET,fotoNombre:nameOf(p)});
   // Primero la miniatura (15 KB) para que se vea al instante; luego la grande.
   const pinta=u=>{if(current!==p||!u)return;let img=box.querySelector('img');if(!img){box.innerHTML='';img=document.createElement('img');img.alt=`Foto de ${nameOf(p)}`;box.appendChild(img);}img.src=u;};
@@ -629,32 +630,44 @@ async function renderProspectPhoto(p){const box=$('prospectPhotoBox');box.innerH
   let url=null;if(p.photo_path){try{url=await getSignedPhotoUrl(supabase,PHOTO_BUCKET,p.photo_path);}catch(_){url=null;}}
   if(current!==p)return;
   if(url){pinta(url);return;}if(box.querySelector('img'))return;box.innerHTML='';if(!url){const mark=document.createElement('strong'),label=document.createElement('small');mark.textContent=initials(p);label.textContent='Sin fotografía';box.append(mark,label);return;}const img=document.createElement('img');img.src=url;img.alt=`Foto de ${nameOf(p)}`;box.appendChild(img);}
+/* Su ficha de jugador (24/12/2026: "dámela como su ficha... que no parezca
+   sistema"): cuatro datos grandes y abajo sólo lo que sí se sabe. */
 function renderProspectDetails(p){
-  const box=$('prospectDetails');box.innerHTML='';
-  const age=ageOf(p);addDetail(box,'Categoría',p.category_interest);addDetail(box,'Edad',age==null?null:`${age} años`);
-  addDetail(box,'Perfil',typeLabel[p.registration_type]||'Registro');addDetail(box,'¿A qué viene?',p.purpose);
-  addDetail(box,'Pierna',footLabel[p.dominant_foot]||p.dominant_foot);addDetail(box,'Escuela',p.school_name);
-  addDetail(box,'Tutor',p.guardian_name);addDetail(box,'WhatsApp',p.phone);addDetail(box,'Correo',p.email);
-  addDetail(box,'Campaña',campaignName(p.source_campaign));addDetail(box,'Se registró',fmtDate(p.created_at));
-  const fi=fichas.get(p.id);if(fi){if(fi.firstClassOn)addDetail(box,'Pidió su primera clase',fxDiaLargo(new Date(`${fi.firstClassOn}T12:00:00`)));addDetail(box,'Ficha por WhatsApp',fi.whatsappAt?'Tocó enviarla':'No la ha enviado');}
-  addDetail(box,'Origen',p.source_channel||p.source);if(p.referral_name)addDetail(box,'Recomendó',p.referral_name);if(p.public_message)addDetail(box,'Mensaje',p.public_message);
-  if(p.status==='not_continuing'&&p.loss_reason)addDetail(box,'Motivo',p.loss_reason);
-  if(p.assigned_user_name)addDetail(box,'Responsable',p.assigned_user_name);
-  const badges=$('consentBadges');badges.innerHTML='';
-  const data=document.createElement('span');data.className=`consent-badge ${p.data_consent?'ok':'warn'}`;data.textContent=p.data_consent?'Datos autorizados':'Consentimiento pendiente';
-  const image=document.createElement('span');image.className=`consent-badge ${p.image_consent?'ok':'neutral'}`;image.textContent=p.image_consent?'Imagen autorizada':'Imagen solo control interno';
-  const version=document.createElement('span');version.className='consent-badge neutral';version.textContent=p.privacy_notice_version?`Aviso ${p.privacy_notice_version}`:'Registro anterior';
-  badges.append(data,image,version);
+  const age=ageOf(p),cat=(categories.find(c=>c.name===p.category_interest)||categoriaPorEdad(p.birth_date))?.name||p.category_interest;
+  const pie={right:'Derecha',left:'Zurda',both:'Las dos'}[p.dominant_foot],es={player:'Jugador',goalkeeper:'Portero'}[p.registration_type];
+  $('prospectDetails').innerHTML=[['Edad',age],['Categoría',cat],['Pierna',pie],['Es',es]].map(([a,b])=>`<div><dt>${a}</dt><dd${b==null||b===''?' class="falta"':''}>${esc(b==null||b===''?'Falta':b)}</dd></div>`).join('');
+  const l=[];
+  if(p.birth_date)l.push(['Nació',new Intl.DateTimeFormat('es-MX',{dateStyle:'long'}).format(new Date(`${p.birth_date}T12:00:00`))]);
+  if(p.school_name)l.push(['Escuela',p.school_name]);
+  if(p.public_message)l.push(['Nos escribió',p.public_message]);
+  if(p.email)l.push(['Correo',p.email]);
+  if(p.created_at)l.push(['Se registró',new Intl.DateTimeFormat('es-MX',{dateStyle:'long'}).format(new Date(p.created_at))]);
+  if(p.source_campaign&&!/^registro_general/i.test(p.source_campaign))l.push(['Llegó por',campaignName(p.source_campaign)]);
+  if(p.status==='not_continuing'&&p.loss_reason)l.push(['No continuó por',p.loss_reason]);
+  if(p.assigned_user_name)l.push(['Le da seguimiento',p.assigned_user_name]);
+  l.push(['Guardar sus datos',p.data_consent?'Autorizado':'Falta su permiso'],['Publicar sus fotos',p.image_consent?'Autorizado':'No autorizado']);
+  $('fpDatos').innerHTML=l.map(([a,b])=>`<p><span>${esc(a)}</span><b>${esc(b)}</b></p>`).join('');
 }
 // h140d · En la ficha, el mismo botón único de la lista: sin "mensaje 1 de 3" ni etapas.
-function renderDrawerActions(p){const wrap=$('drawerQuickActions');wrap.innerHTML='';const wa=waUrl(p.phone);if(wa){const a=document.createElement('a');a.className='whatsapp-action drawer-wa drawer-contactar';a.href=`${wa}${wa.includes('?')?'&':'?'}text=${encodeURIComponent(fxMensaje(p))}`;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Contactar por WhatsApp';wrap.appendChild(a);}}
+function renderDrawerActions(p){const wrap=$('drawerQuickActions');wrap.innerHTML='';const wa=waUrl(p.phone);if(wa){const a=document.createElement('a');a.className='whatsapp-action drawer-wa drawer-contactar';a.href=`${wa}${wa.includes('?')?'&':'?'}text=${encodeURIComponent(fxMensaje(p))}`;a.target='_blank';a.rel='noopener noreferrer';a.textContent='WhatsApp';a.setAttribute('aria-label',`Escribirle por WhatsApp a la familia de ${primerNombre(p)}`);wrap.appendChild(a);}}
 const KNOWN_LOSS_REASONS=['Precio / costo','Distancia / ubicación','Se fue a otro club','Horarios no le acomodan','No contestó / se enfrió'];
+const citaGuardada=()=>current?.status==='trial_scheduled'&&current.next_action_at?localDateTimeValue(current.next_action_at):'';
+let cambiaCita=false;const cita=montaCita($('fpCal'),$('nextAction'),()=>fpPintaCita());
+function abreCita(){
+  const c=categories.find(x=>x.name===current.category_interest)||categoriaPorEdad(current.birth_date),p=current;
+  cita.abre({nombre:c?.name||'',pidio:fichas.get(p.id)?.firstClassOn||'',horario:()=>ctx.organization_slug?rpc('v2_public_class_times',{club_key:ctx.organization_slug,category:c?.name||p.category_interest||'',birth_date:p.birth_date||null}):null});
+}
+// Con la cita guardada basta decirla; el calendario sale para ponerla o cambiarla.
+function fpPintaCita(){
+  const agenda=$('prospectStatus').value==='trial_scheduled',abierto=agenda&&!!ctx?.canProspectsWrite&&(cambiaCita||!citaGuardada());
+  $('fpFecha').classList.toggle('hidden',!abierto);$('fpCambia').classList.toggle('hidden',!agenda||abierto||!ctx?.canProspectsWrite);
+  $('saveFollowup').classList.toggle('hidden',!abierto&&$('prospectStatus').value!=='not_continuing'&&$('fpNota').classList.contains('hidden'));
+  $('saveFollowup').textContent=abierto&&$('nextAction').value?`Agendar el ${diaCorto($('nextAction').value.slice(0,10))}`:'Guardar';
+  fpPintaEtapas();return abierto;
+}
 function toggleLossReasonField(){
-  const show=$('prospectStatus').value==='not_continuing';
-  $('lossReasonField')?.classList.toggle('hidden',!show);
-  $('fpFecha').classList.toggle('hidden',$('prospectStatus').value!=='trial_scheduled');
-  $('saveFollowup').classList.toggle('hidden',!show&&$('prospectStatus').value!=='trial_scheduled'&&$('fpNota').classList.contains('hidden'));
-  fpPintaEtapas();
+  $('lossReasonField')?.classList.toggle('hidden',$('prospectStatus').value!=='not_continuing');
+  if(fpPintaCita()){if(!$('fpCal').childElementCount)abreCita();}else cita.cierra();
 }
 function setLossReasonValue(reason){
   const sel=$('lossReasonSelect'),custom=$('lossReasonCustom');if(!sel||!custom)return;
@@ -683,8 +696,8 @@ function fpPaso(paso){$('prospectDrawer').dataset.paso=paso;$('prospectDrawer').
 function fpPintaEtapas(){const v=$('prospectStatus').value,va=FP_ETAPAS.findIndex(([k])=>k===v),puede=!!ctx?.canProspectsWrite;
   $('fpEtapas').innerHTML=FP_ETAPAS.map(([k,l],i)=>`<button type="button" data-etapa="${k}" aria-pressed="${k===v}" class="${i<=va?'hecho':''}"${puede?'':' disabled'}><i aria-hidden="true">${i<=va?'✓':i+1}</i>${l}</button>`).join('');
   $('fpNoSigue').setAttribute('aria-pressed',String(v==='not_continuing'));$('fpNoSigue').classList.toggle('hidden',!puede);
-  const cita=$('nextAction').value?new Date($('nextAction').value):null;
-  $('fpSigue').textContent={new:'Sigue: escríbele a su familia.',contacted:'Sigue: agenda su clase.',trial_scheduled:cita?`Viene el ${fxDiaLargo(cita)}.`:'Falta ponerle día a su clase.',trial_completed:'Ya vino a entrenar. Sólo falta inscribirlo.',not_continuing:'No continúa.'}[v]||'';}
+  const g=citaGuardada(),dia=g?`${diaLargo(g.slice(0,10))}, ${horaBonita(g.slice(11,16))}`:'';
+  $('fpSigue').textContent={new:'Sigue: escríbele a su familia.',contacted:'Sigue: agenda su clase.',trial_scheduled:!g||cambiaCita?'¿Qué día viene?':new Date(g)<new Date()?`Su clase era el ${dia}. ¿Ya vino?`:`Viene el ${dia}.`,trial_completed:'Ya vino a entrenar. Sólo falta inscribirlo.',not_continuing:'No continúa.'}[v]||'';}
 /* Lo que falta para inscribirlo, dicho antes de que lo descubra a medias. */
 function fpPendientes(p){
   const faltan=[!p.birth_date&&'cuándo nació',!p.dominant_foot&&'su pierna'].filter(Boolean),c=categories.find(x=>x.id===$('convertCategory').value);
@@ -697,13 +710,15 @@ function fpPendientes(p){
 function fpEligeEtapa(k){
   const sel=$('prospectStatus');if(sel.value===k)return;
   sel.value=k;msg('followupMessage');
+  // Un día sugerido que nadie guardó no se va con otra etapa.
+  cambiaCita=false;cita.cierra();$('nextAction').value=current.next_action_at?localDateTimeValue(current.next_action_at):'';
   // La cita ya pasó: que no se quede como pendiente vencido.
   if(k==='trial_completed'&&$('nextAction').value&&new Date($('nextAction').value)<new Date())$('nextAction').value='';
   toggleLossReasonField();
-  if(k==='trial_scheduled')$('nextAction').focus();else if(k==='not_continuing')$('lossReasonSelect').focus();else saveFollowup();
+  if(k==='trial_scheduled')$('saveFollowup').scrollIntoView({behavior:'smooth',block:'center'});else if(k==='not_continuing')$('lossReasonSelect').focus();else saveFollowup();
 }
 function fpFamilia(p){
-  const wa=waUrl(p.phone),l=[[p.guardian_name||'Sin nombre',p.phone||'Sin teléfono',wa]];
+  const wa=waUrl(p.phone),l=[[p.guardian_name||'Sin nombre',telefonoBonito(p.phone)||'Sin teléfono',wa]];
   if(p.purpose)l.push(['Viene a',p.purpose]);
   const f=fichas.get(p.id)?.firstClassOn;if(f)l.push(['Pidió venir',fxDiaLargo(new Date(`${f}T12:00:00`))]);
   l.push(p.referral_name?['Lo recomendó',p.referral_name]:['Nos conoció por',sourceName(p.source_channel||p.source)]);
@@ -755,7 +770,7 @@ function fpListo(p,id,detalle){
 }
 function prepareConversion(p){
   const allowed=ctx.canPlayersWrite&&ctx.canProspectsWrite&&p.status!=='converted';
-  $('conversionSection').classList.toggle('hidden',!allowed);$('irInscribir').classList.toggle('hidden',!allowed);$('irInscribir').textContent=`Inscribir a ${primerNombre(p)}`;
+  $('conversionSection').classList.toggle('hidden',!allowed);$('irInscribir').classList.toggle('hidden',!allowed);$('irInscribir').setAttribute('aria-label',`Inscribir a ${primerNombre(p)}`);
   msg('convertMessage');$('fpLista').classList.toggle('hidden',!allowed);if(!allowed)return;
   $('fpNace').max=todayLocal();$('fpNace').value='';pierna='';catAMano=false;fpPintaPierna();fpFaltan(p);
   renderConvertCategories();fpCategoria(p);
@@ -829,21 +844,20 @@ function renderMuestraAviso(p){
 }
 async function openProspect(p){
   current=p;{const a=ageOf(p);$('prospectMeta').textContent=[a==null?'':`${a} ${a===1?'año':'años'}`,p.registration_type==='goalkeeper'?'Portero':'',p.dominant_foot==='both'?'Las dos piernas':footLabel[p.dominant_foot]||''].filter(Boolean).join(' · ')||'Sin datos todavía';}
-  $('fpCat').textContent=(categories.find(c=>c.name===p.category_interest)||categoriaPorEdad(p.birth_date))?.name||'';$('fpEscudo').classList.toggle('hidden',!esTannery({name:ctx.organization_name}));$('fpTodo').open=false;$('fpNota').classList.toggle('hidden',!p.notes);$('fpNotaBtn').classList.toggle('hidden',!!p.notes||!ctx.canProspectsWrite);
+  $('fpCat').textContent=(categories.find(c=>c.name===p.category_interest)||categoriaPorEdad(p.birth_date))?.name||'';$('fpEscudo').classList.toggle('hidden',!esTannery({name:ctx.organization_name}));cambiaCita=false;cita.cierra();$('fpNota').classList.toggle('hidden',!p.notes);$('fpNotaBtn').classList.toggle('hidden',!!p.notes||!ctx.canProspectsWrite);
   renderMuestraAviso(p);
   $('prospectStatus').value=p.status||'new';$('nextAction').value=p.next_action_at?localDateTimeValue(p.next_action_at):'';$('prospectNotes').value=p.notes||'';
   setLossReasonValue(p.loss_reason||null);toggleLossReasonField();
   $('saveFollowup').disabled=!ctx.canProspectsWrite;msg('followupMessage');renderProspectDetails(p);renderDrawerActions(p);fpFamilia(p);prepareConversion(p);
   $('fpSeguimiento').classList.toggle('hidden',p.status==='converted');
   {const id=fichajesFecha.get(p.id)?.playerId;$('fpVerFicha').classList.toggle('hidden',!id);if(id)$('fpVerFicha').href=`/tanner/?id=${encodeURIComponent(id)}`;}
-  const scoutingLink=$('openProspectScouting');if(scoutingLink){const params=new URLSearchParams({prospect:p.id,name:nameOf(p),category:p.category_interest||'',type:p.registration_type||''});scoutingLink.href=`/scouting/?${params}`;scoutingLink.classList.toggle('hidden',!ctx.canScoutingWrite);}
   $('deleteProspectSection')?.classList.toggle('hidden',!ctx.is_owner);$('deleteProspectConfirm')?.classList.add('hidden');$('deleteProspect')?.classList.remove('hidden');msg('deleteProspectMessage');
   // "Le das click a los fichajes y algunos no abren" (08/12/2026): la ficha
   // esperaba a bajar la foto COMPLETA (hasta 3.4 MB) y el historial de scouting
   // antes de abrirse; con la red lenta parecía que no pasaba nada, y si algo
   // fallaba no se abría nunca. Ahora se abre al instante y eso llega después.
   $('prospectBackdrop').classList.remove('hidden');$('prospectDrawer').classList.remove('hidden');$('prospectDrawer').setAttribute('aria-hidden','false');fpPaso('ver');
-  await Promise.allSettled([renderProspectPhoto(p),loadScoutingHistory(p)]);
+  await renderProspectPhoto(p).catch(()=>{});
 }
 function closeProspect(){current=null;$('prospectBackdrop').classList.add('hidden');$('prospectDrawer').classList.add('hidden');$('prospectDrawer').setAttribute('aria-hidden','true');}
 
@@ -903,7 +917,7 @@ async function saveFollowup(){
   const status=$('prospectStatus').value,lossReason=currentLossReasonValue();
   if(status==='not_continuing'&&!lossReason){msg('followupMessage','Selecciona el motivo por el que no continúa.');return;}
   const btn=$('saveFollowup');btn.disabled=true;
-  try{const id=current.id;await rpc('v2_update_prospect_followup',{organization_id:ctx.organization_id,prospect_id:id,status,next_action_at:$('nextAction').value?new Date($('nextAction').value).toISOString():null,notes:$('prospectNotes').value.trim()||null,loss_reason:status==='not_continuing'?lossReason:null});msg('followupMessage','Guardado.','success');await loadProspects();if(current?.id!==id)return;current=prospects.find(p=>p.id===id)||current;renderDrawerActions(current);renderProspectDetails(current);toggleLossReasonField();if(status!=='not_continuing'&&status!=='trial_scheduled'&&!$('prospectNotes').value.trim())$('saveFollowup').classList.add('hidden');}catch(e){if(current)$('prospectStatus').value=current.status;toggleLossReasonField();msg('followupMessage',friendly(e));}finally{btn.disabled=!ctx.canProspectsWrite;}
+  try{const id=current.id;await rpc('v2_update_prospect_followup',{organization_id:ctx.organization_id,prospect_id:id,status,next_action_at:$('nextAction').value?new Date($('nextAction').value).toISOString():null,notes:$('prospectNotes').value.trim()||null,loss_reason:status==='not_continuing'?lossReason:null});msg('followupMessage','Guardado.','success');await loadProspects();if(current?.id!==id)return;current=prospects.find(p=>p.id===id)||current;cambiaCita=false;renderDrawerActions(current);renderProspectDetails(current);toggleLossReasonField();if(status!=='not_continuing'&&!$('prospectNotes').value.trim())$('saveFollowup').classList.add('hidden');}catch(e){if(current)$('prospectStatus').value=current.status;toggleLossReasonField();msg('followupMessage',friendly(e));}finally{btn.disabled=!ctx.canProspectsWrite;}
 }
 /* Fichaje con paquete (h143, 21/12/2026). Presidencia: "fichaje con paquete".
    Con el Tarifario 2027 como fuente única, un Tanner nace con su paquete
@@ -969,8 +983,6 @@ async function convertConPaquete(){
     fpListo(quien,id,[cat,num?`Número ${num}${tablero?.canReserved?'':' (falta aprobación del club)'}`:'',k.name,`${pesosMx(cuota)} al mes`].filter(Boolean).join(' · '));loadProspects().catch(()=>{});}
   catch(e){msg('convertMessage',friendly(e));}finally{btn.disabled=false;fpBoton();}
 }
-async function loadScoutingHistory(p=current){const box=$('scoutingHistory');box.innerHTML='';if(!ctx.canScoutingRead){box.innerHTML='<div class="empty">Sin acceso a Scouting.</div>';return;}if(!p)return;box.innerHTML='<div class="empty">Cargando evaluaciones…</div>';let rows;try{rows=await rpc('v2_scouting_reports',{organization_id:ctx.organization_id,prospect_id:p.id});}catch(_){if(current===p)box.innerHTML='<div class="empty">No se pudieron cargar las evaluaciones. Cierra y vuelve a abrir la ficha.</div>';return;}if(current!==p)return;box.innerHTML='';if(!rows?.length){box.innerHTML='<div class="empty">Aún no tiene evaluaciones deportivas.</div>';return;}for(const r of rows){const values=[r.technical_score,r.physical_score,r.tactical_score,r.mental_score].filter(v=>v!=null).map(Number);const avg=values.length?values.reduce((a,b)=>a+b,0)/values.length:0;const card=document.createElement('article');card.className='scout-card';const left=document.createElement('div'),right=document.createElement('div');const when=document.createElement('strong');when.textContent=fmtDateTime(r.observed_at);const where=document.createElement('span');where.textContent=`${r.observed_location||'Sin lugar'} · ${r.player_position||'Sin posición'}`;left.append(when,where);const score=document.createElement('b');score.textContent=avg?avg.toFixed(1):'—';const verdict=document.createElement('span');verdict.textContent=r.verdict||'Sin veredicto';right.append(score,verdict);card.append(left,right);box.appendChild(card);}}
-
 function mountCaptureUx(){
   const link=document.createElement('link');link.rel='stylesheet';link.href='/v2/prospectos/ux.css?v=20260905e';document.head.appendChild(link);
   const filters=document.querySelector('.campaign-filters'),head=document.querySelector('.campaign-panel-head');
@@ -1044,6 +1056,7 @@ $('convertJerseySug').addEventListener('click',fpEligeNumero);$('fxNumeros').add
 $('openReport').addEventListener('click',openReport);$('closeReport').addEventListener('click',closeReport);$('reportBackdrop').addEventListener('click',closeReport);
 $('fpEtapas').addEventListener('click',e=>{const b=e.target.closest('[data-etapa]');if(b)fpEligeEtapa(b.dataset.etapa);});
 $('fpNoSigue').addEventListener('click',()=>fpEligeEtapa('not_continuing'));$('fpPend').addEventListener('click',e=>{if(e.target.closest('[data-pend]'))fpPaso('inscribir');});
+$('fpCambia').addEventListener('click',()=>{cambiaCita=true;toggleLossReasonField();});
 $('fpNotaBtn').addEventListener('click',()=>{$('fpNota').classList.remove('hidden');$('fpNotaBtn').classList.add('hidden');toggleLossReasonField();$('prospectNotes').focus();});
 $('irInscribir').addEventListener('click',()=>fpPaso('inscribir'));$('fpAtras').addEventListener('click',()=>fpPaso('ver'));
 $('fpPortero').addEventListener('click',e=>{const b=e.target.closest('[data-portero]');if(!b)return;portero=b.dataset.portero==='si';msg('convertMessage');pintaPaquetes();fpAvanza('fpPorteroBox');});

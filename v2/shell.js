@@ -794,6 +794,8 @@ function ensureBackButton(){
    Estacionamiento, levantar pedido), ni para cuentas de familia. */
 const ACCIONES_RAPIDAS={
   registrar:{label:'Registrar jugador',sub:'Formulario de nuevo ingreso',href:'/registro/jugadores/',publica:true,icon:'userPlus',modulos:['prospectos','jugadores'],escribe:true},
+  // Cualquier profe apunta al que llega a la cancha (24/12/2026); cae en Fichajes.
+  ninoNuevo:{label:'Llegó un niño nuevo',sub:'Apúntalo en un minuto',href:'/nuevo/',icon:'userPlus',modulos:['asistencia','scouting','prospectos'],escribe:true},
   captacion:{label:'Fichajes',sub:'Los que quieren entrar al club',href:'/prospectos/',icon:'target',modulos:['prospectos']},
   cobrar:{label:'Cobrar',sub:'Entra dinero al club',href:'/taquilla/?action=cobrar',icon:'moneyIn',modulos:['taquilla','cobranza'],escribe:true},
   pagar:{label:'Pagar',sub:'Sale dinero del club',href:'/taquilla/?action=pagar',icon:'moneyOut',modulos:['taquilla','contabilidad'],escribe:true},
@@ -819,9 +821,10 @@ const ACCIONES_POR_ROL={
   Operaciones:['registrar','cobrar','pagar','gafete','tienda','captacion','mensaje','cotizar','idea'],
   Contabilidad:['cobrar','pagar','conciliar','caja','cotizar','idea'],
   Taquilla:['cobrar','pagar','gafete','tienda','cotizar','idea'],
-  Formadores:['asistencia','convocatoria','evaluar','mensaje','cotizar','idea'],
-  Academia:['miAcademia','mensaje','cotizar','idea'],
-  Scouting:['registrar','scouting','captacion','cotizar','idea'],
+  Formadores:['asistencia','ninoNuevo','convocatoria','evaluar','mensaje','cotizar','idea'],
+  Academia:['miAcademia','ninoNuevo','mensaje','cotizar','idea'],
+  'Dirección deportiva':['ninoNuevo','asistencia','convocatoria','mensaje'],
+  Scouting:['ninoNuevo','scouting','captacion','cotizar','idea'],
   Marketing:['idea','cotizar']
 };
 // Estacionamiento ya tiene botón (19/10/2026): Nuevo gafete y Pendientes.
@@ -833,7 +836,7 @@ const RUTAS_SIN_BOTON=['/taquilla','/captura','/v2/captura','/v2/taquilla','/adm
   // Ideas trae su propio botón +, que abre directo el campo (24/12/2026).
   '/ideas','/v2/ideas',
   // Pasar lista: el botón tapaba "Guardar lista" (24/12/2026).
-  '/mi-academia','/v2/mi-academia'];
+  '/mi-academia','/v2/mi-academia','/nuevo','/v2/nuevo'];
 export function accionesRapidas(ctx,navigation){
   const rol=ctx?.is_owner?'Presidencia':ctx?.role;
   // El registro es página pública: su liga lleva el club de quien la abre.

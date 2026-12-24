@@ -51,12 +51,13 @@ async function abre({ pres = true, paquetes = true, nino = {}, inscribir = true,
     const pros = [{ id: 'p5', first_name: 'Santi', last_name: 'Prueba', registration_type: 'player', guardian_name: 'Mamá Santi', phone: '4770000005',
       status: 'trial_completed', created_at: hace(3), birth_date: '2014-03-01', dominant_foot: 'right', source_channel: 'Instagram', purpose: 'Clase muestra', category_interest: 'T12', ...nino }];
     const R = {
-      v2_my_context: () => [{ user_id: 'u1', display_name: 'Mich', organization_id: 'o1', organization_name: 'Tannery City FC', role: pres ? 'Presidencia' : 'Operaciones', is_owner: pres }],
+      v2_my_context: () => [{ user_id: 'u1', display_name: 'Mich', organization_id: 'o1', organization_name: 'Tannery City FC', organization_slug: 'tannery-city-fc', role: pres ? 'Presidencia' : 'Operaciones', is_owner: pres }],
       v2_my_navigation: () => ['prospectos', 'inicio'].map(c => ({ module_code: c, enabled: true, can_read: true, can_write: true })),
       v2_my_modules: () => ['prospects', 'players', 'scouting'].map(c => ({ module_code: c, enabled: true, can_read: true, can_write: true })),
       v2_prospects: () => pros.map(x => ({ ...x })),
       v2_stale_prospects: () => [], v2_prospect_messages: () => [], v2_visoria_followup: () => ({}), v2_scouting_reports: () => [],
       v2_prospect_signings: () => [],
+      v2_public_class_times: () => { const d = new Date(), k = n => { const x = new Date(d); x.setDate(x.getDate() - (x.getDay() + 6) % 7 + 7 + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; }; return { [k(0)]: '17:30', [k(2)]: '17:00', [k(4)]: '17:00' }; },
       v2_player_categories: () => paq.categories.map(c => ({ id: c.id, name: c.name, min_age: c.id === 'c6' ? 5 : 7, max_age: c.id === 'c6' ? 6 : 18 })),
       v2_update_prospect_followup: x => { Object.assign(pros[0], { status: x.status, next_action_at: x.next_action_at, notes: x.notes }); return null; },
       v2_fichaje_paquetes: x => { const q = paquetes(), d = new Date(); const sig = !x.joined_at.startsWith(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`); return { ...q, packages: q.packages.map(k => sig && k.code === 'tanner_2' ? { ...k, price: 900 } : k) }; },
@@ -164,7 +165,7 @@ const alcanza = (p, s) => p.evaluate(s => { const e = document.querySelector(s),
 {
   const p = await abre({ inscribir: false, nino: T8 });
   revisa(/8 años/.test(await texto(p, '#prospectMeta')) && (await texto(p, '#fpCat')).trim() === 'T12' && /Laura Medina/.test(await texto(p, '#fpFamilia')) && /Instagram/.test(await texto(p, '#fpFamilia')), 'la portada no dice edad, tutor y de dónde viene');
-  revisa(await p.isHidden('#prospectDetails') && await p.isHidden('#conversionSection'), 'la portada sigue enseñando todos los cuadritos o el formulario');
+  revisa(await p.isHidden('#conversionSection') && (await p.$$eval('#prospectDetails dd', d => d.map(x => x.textContent).join())) === '8,T12,Derecha,Falta' && !/—|Scouting|Aviso 20/.test(await texto(p, '.fp-ver')), `su ficha no se lee como ficha: ${await texto(p, '#fpTodo')}`);
   revisa(/Le falta 1 cosa para ser Tanner/.test(await texto(p, '#fpLista')) && /T12, por su edad/.test(await texto(p, '#fpPend')) && /jugador o portero/.test(await texto(p, '#fpPend')), `la portada no dice qué falta: ${await texto(p, '#fpLista')}`);
   revisa(await p.isVisible('.fp-escudo'), 'no sale el escudo del club');
   revisa(await alcanza(p, '#irInscribir'), 'el botón Inscribir no se alcanza sin bajar');
@@ -178,7 +179,25 @@ const alcanza = (p, s) => p.evaluate(s => { const e = document.querySelector(s),
   await p.click('[data-etapa="not_continuing"]');
   revisa(await p.isVisible('#lossReasonSelect') && await p.isVisible('#saveFollowup') && (await llamadas(p, 'v2_update_prospect_followup')).length === 1, 'No continúa guarda sin pedir el motivo');
   await p.click('[data-etapa="trial_scheduled"]');
-  revisa(await p.isVisible('#nextAction') && await p.isHidden('#lossReasonSelect'), 'Clase agendada no pide el día');
+  await p.waitForTimeout(150);
+  const L = await p.evaluate(() => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7 + 7); const k = n => { const x = new Date(d); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; }; return [k(0), k(2), k(3)]; });
+  revisa(await p.isHidden('#lossReasonSelect') && (await p.getAttribute(`#fpCal [data-dia="${L[0]}"]`, 'aria-pressed')) === 'true' && (await p.inputValue('#nextAction')) === `${L[0]}T17:30`, `no trae puesto el siguiente lunes a la hora de su clase: ${await p.inputValue('#nextAction')}`);
+  revisa(/¿Qué día viene\?/.test(await texto(p, '#fpSigue')) && /Agendar el lunes/.test(await texto(p, '#saveFollowup')) && (await llamadas(p, 'v2_update_prospect_followup')).length === 1, 'da por hecha una cita que nadie guardó');
+  revisa(await p.$$eval('#fpCal button, #fpCal select', b => b.every(x => x.getBoundingClientRect().height >= 44)) && await p.evaluate(() => document.querySelector('#prospectDrawer').scrollWidth <= innerWidth), 'el calendario tiene botones chicos o se desborda');
+  await foto(p, 'f1-calendario');
+  await p.click(`#fpCal [data-dia="${L[2]}"]`);
+  revisa(/ese día no entrena T12/.test(await texto(p, '#fpCal')), 'no avisa que ese día no hay clase');
+  await p.click(`#fpCal [data-dia="${L[1]}"]`);
+  revisa((await p.inputValue('#nextAction')) === `${L[1]}T17:00` && /Ese día entrena T12/.test(await texto(p, '#fpCal')), 'un toque no cambia el día y su hora');
+  await p.selectOption('#fpCal select', '18:00'); await p.click('#saveFollowup'); await p.waitForTimeout(250);
+  s = (await llamadas(p, 'v2_update_prospect_followup')).at(-1);
+  revisa(s.status === 'trial_scheduled' && s.next_action_at === await p.evaluate(k => new Date(`${k}T18:00`).toISOString(), L[1]), `guarda mal la cita: ${JSON.stringify(s)}`);
+  revisa(/Viene el miércoles .*6:00 p\. m\./.test(await texto(p, '#fpSigue')) && await p.isHidden('#fpCal') && await p.isVisible('#fpCambia'), `ya guardada, no la dice: ${await texto(p, '#fpSigue')}`);
+  await p.click('#fpCambia');
+  revisa((await p.getAttribute(`#fpCal [data-dia="${L[1]}"]`, 'aria-pressed')) === 'true' && (await p.inputValue('#fpCal select')) === '18:00', 'al cambiarla no trae la que ya tenía');
+  await p.click('#fpCal [data-mueve="14"]');
+  revisa(await p.isEnabled('#fpCal [data-mueve="-14"]') && (await p.inputValue('#nextAction')) === `${L[1]}T18:00`, 'avanzar de semana cambia el día solo');
+  await p.evaluate(() => document.querySelector('#fpTodo').scrollIntoView()); await foto(p, 'f1-ficha');
   await p.click('#irInscribir');
   revisa((await p.inputValue('#convertCategory')) === 'c12' && /por su edad/.test(await texto(p, '#fpCatPor')), 'T8 ya no existe y no toma la categoría de su edad');
   revisa((await ops(p)).length === 0 && /jugador o portero/.test(await texto(p, '#convertPaqs')), 'enseña paquetes antes de saber si es portero');

@@ -21,6 +21,7 @@ const routeContract={
   '/jugadores/':'v2/jugadores/index.html',
   '/asistencia/':'v2/asistencia/index.html',
   '/becas/':'v2/becas/index.html',
+  '/nuevo/':'v2/nuevo/index.html',
   '/ideas/':'v2/ideas/index.html',
   '/marketing/':'v2/marketing/index.html',
   '/cambios/':'v2/cambios/index.html',

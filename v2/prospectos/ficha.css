@@ -46,10 +46,7 @@
 .fp-lineas p:first-child,.fp-sigue a:first-child{border-top:0;padding-top:0}
 .fp-lineas span{color:var(--tos-texto-medio)}.fp-lineas b{text-align:right;overflow-wrap:anywhere}
 .fp-lineas .fp-tutor span{color:var(--tos-noche);font-weight:800}.fp-lineas .fp-tutor b{font-weight:500;color:var(--tos-texto-medio);white-space:nowrap}
-.fp-todo summary{min-height:44px;display:flex;align-items:center;border-top:1px solid var(--tos-fondo-2);font-size:15px;font-weight:750;color:var(--tos-acento-texto);cursor:pointer}
-.fp-todo .prospect-details{grid-template-columns:1fr 1fr!important}
-.fp-todo .detail-item span{text-transform:none;letter-spacing:0;font-weight:600}
-.fp-todo .prospect-danger{margin:14px 0 0!important}
+.fp-ficha .prospect-danger{margin:14px 0 0!important}
 .fp-liga{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:transparent;font:inherit;font-size:15px;font-weight:750;color:var(--tos-acento-texto);text-decoration:none;cursor:pointer;justify-self:start}
 .fp-pie{position:sticky;bottom:0;z-index:5;margin:auto -18px 0;display:grid;gap:10px;padding:22px 18px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--tos-fondo) 20px)}
 .fp-pie .drawer-quick-actions{display:grid;margin:0}.fp-pie .drawer-quick-actions:empty{display:none}
@@ -159,3 +156,33 @@
 .fx-numeros article b{grid-area:1/1;font-family:var(--tos-font-cartel);font-weight:400;font-size:32px;color:var(--tos-oro-claro)}
 .fx-numeros span{grid-area:1/1/2/3;padding-left:62px;font-size:16px;font-weight:700}.fx-numeros small{display:block;font-size:14px;font-weight:500;color:#c9d8db}
 .fx-numeros button{min-height:46px;padding:0 16px;border:1px solid rgba(255,255,255,.35);border-radius:14px;background:transparent;color:#fff;font:inherit;font-size:15px;font-weight:750;cursor:pointer}.fx-numeros .si{border-color:var(--tos-oro);background:var(--tos-oro);color:var(--tos-noche)}
+
+/* El día de su clase: dos semanas a la vista, un toque para cambiar. */
+#fpCal{display:grid;gap:12px}
+.ci-mes{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ci-mes b{font-family:var(--tos-font-titulo);font-size:20px;font-weight:800}.ci-mes b::first-letter{text-transform:uppercase}
+.ci-mes button{width:46px;height:44px;border:2px solid var(--tos-linea);border-radius:14px;background:#fff;color:var(--tos-noche);font-size:24px;line-height:1;cursor:pointer}.ci-mes button:disabled{opacity:.3;cursor:default}
+.ci-dias{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.ci-dias i{font-style:normal;font-size:14px;font-weight:700;color:var(--tos-texto-medio)}
+.ci-dias button{position:relative;min-width:0;height:54px;padding:0;border:2px solid var(--tos-linea);border-bottom-width:4px;border-radius:14px;background:#fff;color:var(--tos-noche);font-family:var(--tos-font-cartel);font-size:21px;cursor:pointer;transition:transform .1s}
+.ci-dias button:active{transform:translateY(2px)}
+.ci-dias button:disabled{border-color:transparent;background:none;color:var(--tos-texto-tenue);opacity:.55;cursor:default}
+.ci-dias .clase::after{content:"";position:absolute;left:50%;bottom:4px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--tos-oro)}
+.ci-dias [aria-pressed="true"]{background:var(--tos-noche);border-color:var(--tos-oro);color:var(--tos-oro-claro)}
+#fpFecha{scroll-margin-bottom:190px}
+.ci-hora span{white-space:nowrap}
+.ci-hora{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:16px;font-weight:700}
+.ci-hora select{flex:0 1 190px;width:auto;min-width:0;height:50px;padding:0 12px;border:2px solid var(--tos-linea);border-radius:14px;background:#fff;color:var(--tos-noche);font:inherit;font-size:17px}
+.ci-pidio{min-height:46px;border:2px solid var(--tos-oro);border-radius:14px;background:#fff;color:var(--tos-noche);font:inherit;font-size:15px;font-weight:750;cursor:pointer}
+
+/* Su ficha de jugador: cuatro datos grandes, como estampa. */
+.fp-stats{display:grid;grid-template-columns:repeat(4,1fr);margin:0;padding:16px 4px;border-radius:18px;border-bottom:4px solid var(--tos-oro);background:radial-gradient(110% 120% at 100% 0,color-mix(in srgb,var(--tos-acento) 50%,transparent),transparent 60%),var(--tos-noche);color:#fff;text-align:center}
+.fp-stats div{min-width:0;padding:0 4px}.fp-stats div+div{border-left:1px solid rgba(255,255,255,.16)}
+.fp-stats dt{font-size:13px;font-weight:600;color:#c9d8db}
+.fp-stats dd{margin:5px 0 0;font-family:var(--tos-font-titulo);font-size:22px;font-weight:800;line-height:1.05;color:var(--tos-oro-claro);overflow-wrap:anywhere}
+.fp-stats .falta{color:#fff;opacity:.75}
+.fp-ficha .fp-lineas p{align-items:baseline}
+/* Abajo, un solo renglón: escribirle o inscribirlo. */
+.fp-ver .fp-pie{grid-template-columns:1fr}
+.fp-ver .fp-pie:has(.drawer-contactar):has(.fp-oro:not(.hidden)){grid-template-columns:minmax(118px,1fr) 1.8fr}
+.fp-ver .fp-pie .drawer-contactar{min-height:66px;border-width:2px;border-radius:20px;font-size:17px}

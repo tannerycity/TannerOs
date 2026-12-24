@@ -140,6 +140,7 @@ function vistaInicio(){
       ${fila('calendario','dias','Listas anteriores','Revisa, corrige o pasa la de otro día')}
       ${fila('evaluaciones','estrella','Evaluaciones',falta?`Te faltan ${falta}`:'Al día')}
     </nav>
+    <a class="ca-nuevo" href="/nuevo/${esPorteros()?'?portero=1':''}"><b>Llegó un niño nuevo</b><span aria-hidden="true">+</span></a>
     ${esPorteros()?'':'<button type="button" class="ca-link" data-compartir="1">Compartir link de inscripción</button>'}
     ${cumples}${anuncios}`;
 }

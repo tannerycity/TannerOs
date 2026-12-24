@@ -85,6 +85,7 @@
     {"source":"/asistencia","destination":"/v2/asistencia/index.html"},{"source":"/asistencia/","destination":"/v2/asistencia/index.html"},
     {"source":"/becas","destination":"/v2/becas/index.html"},{"source":"/becas/","destination":"/v2/becas/index.html"},
     {"source":"/marketing","destination":"/v2/marketing/index.html"},{"source":"/marketing/","destination":"/v2/marketing/index.html"},
+    {"source":"/nuevo","destination":"/v2/nuevo/index.html"},{"source":"/nuevo/","destination":"/v2/nuevo/index.html"},
     {"source":"/ideas","destination":"/v2/ideas/index.html"},{"source":"/ideas/","destination":"/v2/ideas/index.html"},
     {"source":"/cambios","destination":"/v2/cambios/index.html"},{"source":"/cambios/","destination":"/v2/cambios/index.html"},
     {"source":"/visorias","destination":"/v2/visorias/index.html"},{"source":"/visorias/","destination":"/v2/visorias/index.html"},
@@ -129,7 +130,7 @@
       {"key":"Cross-Origin-Opener-Policy","value":"same-origin-allow-popups"},
       {"key":"Content-Security-Policy","value":"default-src 'self'; script-src 'self' https://connect.facebook.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' blob: https://*.supabase.co wss://*.supabase.co https://www.facebook.com https://connect.facebook.net https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.google.com https://live.tannerycity.com; font-src 'self' data:; media-src 'self' blob: https://live.tannerycity.com; object-src 'none'; frame-src 'self' https://www.youtube-nocookie.com; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; worker-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests"}
     ]},
-    {"source": "/(v2|familias|tanner|club|direccion|taquilla|dinero|contabilidad|finanzas|jugadores|asistencia|becas|partidos|calendario|admin|operacion|formacion|prospectos|candidatos|staff|cumpleanos|paquetes|encuestas|metricas|marketing|scouting|visorias|pedidos|catalogo|preventas|utileria|estacionamiento|patrocinadores|ideas|usuarios|invitaciones|cambios|qa|convocatoria|mensajes|mi-academia|porteros|deportivo|modulos|produccion|captura|costos|live|ver)(/.*)?", "headers": [{"key": "X-Robots-Tag", "value": "noindex, nofollow"}]},
+    {"source": "/(v2|familias|tanner|club|direccion|taquilla|dinero|contabilidad|finanzas|jugadores|asistencia|becas|partidos|calendario|admin|operacion|formacion|prospectos|candidatos|staff|cumpleanos|paquetes|encuestas|metricas|marketing|scouting|visorias|pedidos|catalogo|preventas|utileria|estacionamiento|patrocinadores|ideas|usuarios|invitaciones|cambios|qa|convocatoria|mensajes|mi-academia|nuevo|porteros|deportivo|modulos|produccion|captura|costos|live|ver)(/.*)?", "headers": [{"key": "X-Robots-Tag", "value": "noindex, nofollow"}]},
     {"source":"/","headers":[{"key":"Cache-Control","value":"no-cache, no-store, must-revalidate"}]},
     {"source":"/index.html","headers":[{"key":"Cache-Control","value":"no-cache, no-store, must-revalidate"}]},
     {"source":"/v2/(.*)","headers":[{"key":"Cache-Control","value":"no-cache, must-revalidate"}]},

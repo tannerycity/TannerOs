@@ -331,3 +331,13 @@ a{color:inherit}
   .hs-triangle-bottom{gap:70px}
 }
 .bk-banner-eyebrow.ct-becas-viva{color:var(--tos-oro)}
+/* Cotizador (24/12/2026): "que te metas al Centro Tanner y tenga un botón de
+   ¿quieres saber cuánto vas a pagar?... no como principal". Tarjeta clara y
+   chica, debajo de los banners. */
+.ct-cotiza{display:flex;align-items:center;gap:14px;margin-top:18px;padding:14px 16px;border-radius:16px;background:#fff;border:1px solid #e4ebe9;color:inherit;text-decoration:none}
+.ct-cotiza:hover{border-color:var(--ct-gold)}
+.ct-cotiza-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#fdf6e6;color:#8a6d3b;font-weight:900;font-size:20px}
+.ct-cotiza-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ct-cotiza-txt strong{font-size:15.5px}
+.ct-cotiza-txt small{font-size:13px;color:#5f7076}
+.ct-cotiza-ir{flex:none;font-size:22px;color:#9aa8ac}

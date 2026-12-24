@@ -132,7 +132,6 @@ export const navItems=[
   // Encuestas (15/10/2026): cómo se la pasan papás y visitantes en cada evento.
   // Desde h14 es módulo: Presidencia siempre; a otra persona se le da en
   // Usuarios > persona > Encuestas (así se le dio a Zul).
-  {code:'encuestas',label:'Encuestas',href:'/encuestas/',group:'club',icon:'chat',lee:['direccion'],dentroDe:'inicio'},
   {code:'scouting',label:'Scouting',href:'/scouting/',group:'club',icon:'search',dentroDe:'prospectos'},
   {code:'visorias',label:'Visorías',href:'/visorias/',group:'club',icon:'star',lee:['scouting','prospectos'],dentroDe:'prospectos'},
   // Tanner LIVE (23/11/2026, h101): entrenamientos en vivo, privados. Es
@@ -162,6 +161,8 @@ export const navItems=[
   // Módulo por persona (Usuarios > persona > Métricas). Quien la tiene sin
   // Patrocinadores la sigue viendo suelta en el menú.
   {code:'metricas',label:'Métricas',href:'/metricas/',group:'marketing',icon:'chart',dentroDe:'marketing'},
+  // 24/12/2026, Presidencia: "lo de las encuestas... ahí en marketing".
+  {code:'encuestas',label:'Encuestas',href:'/encuestas/',group:'marketing',icon:'chat',lee:['direccion'],dentroDe:'marketing'},
   {code:'usuarios',label:'Usuarios',href:'/usuarios/',group:'admin',icon:'userCog',dentroDe:'admin'},
   // Familias en el portal (18/10/2026): invitar por WhatsApp con liga personal.
   // No es módulo: la ve quien maneja Usuarios (y Presidencia).
@@ -476,12 +477,30 @@ export const MENU_PRINCIPAL={
 // Con 7 o menos entradas no hace falta esconder nada.
 const MAX_SIN_MAS=7;
 const LLAVE_MAS='tos:nav-mas';
+const LLAVE_MARKETING='tos:nav-marketing';
 function renderNavigation(nav,navigation,active,role){
   if(!nav)return;nav.innerHTML='';
   const sec=seccionDe(navigation,active);
   const liga=(item,sub=false)=>{const a=document.createElement('a');a.href=destinoAcademias(navigation,item);a.className=`tos-nav-item${sub?' tos-nav-sub':''} ${itemActive(item,active)||(!sub&&sec?.code===item.code)?'active':''}`;a.dataset.module=item.code;a.innerHTML=`<span class="tos-nav-icon">${shellIcon(item.icon)}</span><span>${escBell(etiquetaNav(navigation,item))}</span>`;a.addEventListener('click',()=>document.body.classList.remove('tos-nav-open'));return a;};
+  /* Marketing (24/12/2026). Presidencia: "dice marketing y luego solo abre y
+     dice patrocinadores... que dijera marketing y luego ya te abre todo:
+     patrocinadores, ideas... y las encuestas". Es un botón que se abre y
+     enseña todas sus pantallas, no sólo la sección donde estás. La primera es
+     el Resumen del área. */
+  const cajaMarketing=items=>{
+    const todas=items.flatMap(item=>[{item,sub:false},...hijosDe(navigation,item).map(h=>({item:h,sub:true}))]);
+    const caja=document.createElement('details');caja.className='tos-nav-grupo tos-nav-section tos-nav-section-marketing';
+    let recordado=false;try{recordado=localStorage.getItem(LLAVE_MARKETING)==='1';}catch{}
+    const dentro=todas.some(({item})=>itemActive(item,active));caja.open=dentro||recordado;
+    const resumen=document.createElement('summary');resumen.className='tos-nav-item tos-nav-grupo-boton';
+    resumen.innerHTML=`<span class="tos-nav-icon">${shellIcon('megafono')}</span><span>Marketing</span><small>${todas.length}</small>`;
+    caja.appendChild(resumen);
+    todas.forEach(({item,sub})=>{const a=liga(item,sub);if(item.code==='marketing'){a.lastElementChild.textContent='Resumen';a.classList.toggle('active',active==='marketing');}caja.appendChild(a);});
+    caja.addEventListener('toggle',()=>{try{localStorage.setItem(LLAVE_MARKETING,caja.open?'1':'0');}catch{}});
+    return caja;
+  };
   // Cada sección con sus pantallas debajo, sólo la sección donde estás.
-  const pinta=(section,item)=>{section.appendChild(liga(item));if(sec?.code===item.code)hijosDe(navigation,item).forEach(h=>section.appendChild(liga(h,true)));};
+  const pinta=(section,item)=>{if(item.code==='marketing'&&hijosDe(navigation,item).length){section.appendChild(cajaMarketing([item]));return;}section.appendChild(liga(item));if(sec?.code===item.code)hijosDe(navigation,item).forEach(h=>section.appendChild(liga(h,true)));};
   const simple=SIMPLE_SIDEBAR_ROLES[role];
   if(simple){
     const exclude=new Set(simple.exclude||[]);
@@ -496,6 +515,7 @@ function renderNavigation(nav,navigation,active,role){
   const resto=visibles.filter(x=>!arriba.includes(x));
   const porGrupo=(destino,items)=>['main','club','finance','marketing','ops','admin'].forEach(group=>{
     const delGrupo=items.filter(item=>item.group===group);if(!delGrupo.length)return;
+    if(group==='marketing'&&(delGrupo.length>1||hijosDe(navigation,delGrupo[0]).length)){destino.appendChild(cajaMarketing(delGrupo));return;}
     const section=document.createElement('div');section.className=`tos-nav-section tos-nav-section-${group}`;
     if(groupLabels[group]){const title=document.createElement('div');title.className='tos-nav-section-label';title.textContent=groupLabels[group];section.appendChild(title);}
     delGrupo.forEach(item=>pinta(section,item));

@@ -132,6 +132,11 @@ async function renderHome() {
       <div><span class="bk-banner-eyebrow">COMUNIDAD · TANNERY COMPARTE</span><strong>Tannery Comparte</strong><p>Cuando un Tanner crece, no crece solo: compartimos uniformes, casacas, balones y horas de entrenamiento.</p></div>
       <span class="bk-banner-cta">Conoce cómo compartimos →</span>
     </a>` : ''}
+    ${esTanneryCity ? `<a class="ct-cotiza" href="/costos/" id="ctCotiza">
+      <span class="ct-cotiza-ic" aria-hidden="true">$</span>
+      <span class="ct-cotiza-txt"><strong>¿Quieres saber cuánto vas a pagar?</strong><small>Calcula tu mensualidad en 3 toques.</small></span>
+      <span class="ct-cotiza-ir" aria-hidden="true">›</span>
+    </a>` : ''}
     <section class="ct-section" id="ctFaqSection"><h2 class="ct-section-title">Preguntas frecuentes</h2><div id="ctFaqList" class="ct-faq-list"><div class="ct-loading">Cargando…</div></div></section>
     <section class="ct-section"><h2 class="ct-section-title">Explorar por tema</h2><div id="ctThemeGrid" class="ct-theme-grid"></div></section>
     <section class="ct-section"><h2 class="ct-section-title">Documentos oficiales</h2><div id="ctDocList" class="ct-doc-list"><div class="ct-loading">Cargando…</div></div></section>

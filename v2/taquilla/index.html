@@ -267,18 +267,36 @@
           <label class="wide">Referencia <span class="opt">· opcional</span><input id="gafeteReference" type="text" placeholder="Transferencia, terminal, nota..."></label>
         </div>
       </div>
-      <div id="generalFields" class="cashier-form-grid hidden">
-        <div class="tsearch wide" id="generalPlayerBox"><span class="tsearch-label">Ligar a Tanner <span class="opt">· opcional, para trazabilidad</span></span><div class="tsearch-field"><input type="text" id="generalPlayerSearch" placeholder="Escribe cualquier nombre del Tanner…" autocomplete="off"><button type="button" class="tsearch-clear hidden" id="generalPlayerClear" aria-label="Quitar">×</button><div class="tsearch-results hidden" id="generalPlayerResults"></div></div><input type="hidden" id="generalPlayer" value=""></div>
-        <label>Monto<input id="generalAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></label>
-        <label>Fecha<input id="generalDate" type="date"></label>
-        <label>Método<select id="generalMethod"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option></select></label>
-        <label>Categoría<select id="generalCategory"><option value="">Selecciona…</option><option>Academia · Academia de porteros</option><option>Uniforme</option><option>Tienda</option><option>Torneo</option><option>Arbitraje</option><option>Renta de cancha</option><option>Estacionamiento</option><option>Patrocinio</option><option>Curso de Verano</option><option value="__otra__">Otra…</option></select></label>
-        <label class="wide cat-other hidden" id="generalCategoryOtherWrap">Especifica la categoría<input id="generalCategoryOther" type="text" placeholder="Escribe la categoría"></label>
+      <!-- Otro ingreso con el mismo diseño que Pagar (24/12/2026). -->
+      <div id="generalFields" class="pago-flujo hidden">
+        <section class="pago-bloque pago-hero">
+          <label class="pago-q" for="generalAmount"><span class="pago-num">1</span>¿Cuánto cobraste?</label>
+          <div class="pago-monto"><span aria-hidden="true">$</span><input id="generalAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Monto"></div>
+        </section>
+        <section class="pago-bloque">
+          <p class="pago-q"><span class="pago-num">2</span>¿Qué cobraste?</p>
+          <div class="pago-cats" id="generalCats" role="radiogroup" aria-label="Categoría"></div>
+          <button type="button" class="pago-mas" id="generalMasCats" aria-expanded="false">Más categorías</button>
+          <select id="generalCategory" class="pago-oculto" tabindex="-1" aria-hidden="true"><option value="">Selecciona…</option><option>Academia · Academia de porteros</option><option>Uniforme</option><option>Tienda</option><option>Torneo</option><option>Arbitraje</option><option>Renta de cancha</option><option>Estacionamiento</option><option>Patrocinio</option><option>Curso de Verano</option><option value="__otra__">Otra…</option></select>
+          <label class="pago-campo cat-other hidden" id="generalCategoryOtherWrap">¿Cuál?<input id="generalCategoryOther" type="text" placeholder="Escribe la categoría"></label>
         <p id="generalGafeteAviso" class="wide tienda-aviso hidden">El gafete se cobra en la pestaña <b>Estacionamiento</b>: así queda pagado, con folio y entregado. <button type="button" id="irAGafete">Cobrarlo ahí</button></p>
         <p id="generalTiendaAviso" class="wide tienda-aviso hidden">¿Es de un pedido de uniforme? Cóbralo en <button type="button" id="irATienda">Tienda / uniformes</button> para que queden la talla, el saldo del anticipo y la entrega.</p>
-        <label class="wide">Concepto<input id="generalConcept" type="text" placeholder="Qué se cobró"></label>
-        <label>Quién pagó<input id="generalPayer" type="text" placeholder="Opcional"></label>
-        <label>Referencia<input id="generalReference" type="text" placeholder="Opcional"></label>
+        </section>
+        <section class="pago-bloque">
+          <p class="pago-q"><span class="pago-num">3</span>¿Cómo y cuándo?</p>
+          <select id="generalMethod"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option></select>
+          <div class="pago-seg pago-dias" id="generalDias" role="radiogroup" aria-label="Día">
+            <button type="button" data-dia="hoy" aria-checked="true" role="radio">Hoy</button><button type="button" data-dia="ayer" aria-checked="false" role="radio">Ayer</button><button type="button" data-dia="otro" aria-checked="false" role="radio">Otro día</button>
+          </div>
+          <input id="generalDate" type="date" class="pago-fecha hidden" aria-label="Fecha">
+        </section>
+        <section class="pago-bloque">
+          <p class="pago-q"><span class="pago-num">4</span>¿De quién y para qué?</p>
+          <label class="pago-campo">Para qué<input id="generalConcept" type="text" placeholder="Ej. Inscripción a la Copa"></label>
+          <label class="pago-campo">¿Quién pagó? <small>opcional</small><input id="generalPayer" type="text" placeholder="Nombre"></label>
+        <div class="tsearch" id="generalPlayerBox"><span class="tsearch-label">Ligar a Tanner <span class="opt">· opcional, para trazabilidad</span></span><div class="tsearch-field"><input type="text" id="generalPlayerSearch" placeholder="Escribe cualquier nombre del Tanner…" autocomplete="off"><button type="button" class="tsearch-clear hidden" id="generalPlayerClear" aria-label="Quitar">×</button><div class="tsearch-results hidden" id="generalPlayerResults"></div></div><input type="hidden" id="generalPlayer" value=""></div>
+          <label class="pago-campo">Referencia <small>opcional</small><input id="generalReference" type="text" placeholder="Transferencia, terminal…"></label>
+        </section>
       </div>
       <div id="collectMessage" class="cashier-message hidden"></div>
       <button id="saveCollect" class="cashier-submit collect" type="submit">Registrar cobro</button>
@@ -307,10 +325,7 @@
       </section>
       <section class="pago-bloque">
         <p class="pago-q"><span class="pago-num">3</span>¿Cómo y cuándo?</p>
-        <div class="pago-seg" id="expenseMethods" role="radiogroup" aria-label="Método">
-          <button type="button" data-met="cash" aria-checked="true" role="radio">Efectivo</button><button type="button" data-met="transfer" aria-checked="false" role="radio">Transferencia</button><button type="button" data-met="card" aria-checked="false" role="radio">Tarjeta</button>
-        </div>
-        <select id="expenseMethod" class="pago-oculto" tabindex="-1" aria-hidden="true"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option></select>
+        <select id="expenseMethod"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option></select>
         <div class="pago-seg pago-dias" id="expenseDias" role="radiogroup" aria-label="Día">
           <button type="button" data-dia="hoy" aria-checked="true" role="radio">Hoy</button><button type="button" data-dia="ayer" aria-checked="false" role="radio">Ayer</button><button type="button" data-dia="otro" aria-checked="false" role="radio">Otro día</button>
         </div>

@@ -2,7 +2,7 @@
  * Valores frontera del monto, el texto del botón, Hoy/Ayer y el orden de las
  * categorías. */
 import assert from 'node:assert/strict';
-import { ordenaCategorias, montoValido, textoBoton, fechaDe, conceptoSugerido, OTRA } from '../v2/taquilla/pagar.js';
+import { ordenaCategorias, montoValido, textoBoton, fechaDe, conceptoSugerido, OTRA, INGRESOS_FRECUENTES } from '../v2/taquilla/pagar.js';
 
 let n = 0; const t = (nombre, f) => { f(); n++; };
 
@@ -38,5 +38,14 @@ t('para qué sugerido: nómina con el mes; otras nada', () => {
   assert.equal(conceptoSugerido('Nómina profesores', '2026-12-24'), 'Nómina · diciembre');
   assert.equal(conceptoSugerido('Renta cancha', '2027-01-03'), 'Renta de cancha · enero');
   assert.equal(conceptoSugerido('Utilería', '2026-12-24'), '');
+});
+t('cobrar: el mismo botón con "Cobrar" y "cobraste"', () => {
+  assert.equal(textoBoton({ monto:'', verbo:'Cobrar' }).texto, 'Escribe cuánto cobraste');
+  assert.equal(textoBoton({ monto:'450', verbo:'Cobrar' }).texto, '$450.00 · elige qué cobraste');
+  assert.deepEqual(textoBoton({ monto:'450', categoria:'Torneo', concepto:'Copa', verbo:'Cobrar' }), { listo:true, texto:'Cobrar $450.00 · Torneo' });
+});
+t('cobrar: las categorías de ingreso frecuentes primero', () => {
+  const r = ordenaCategorias(['Tienda', 'Torneo', 'Uniforme', 'Estacionamiento', OTRA], INGRESOS_FRECUENTES);
+  assert.deepEqual(r, { frecuentes:['Torneo'], mas:['Tienda', 'Uniforme', 'Estacionamiento'] });
 });
 console.log(`qa-pagar: ${n}/${n} pruebas`);

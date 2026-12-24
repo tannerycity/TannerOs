@@ -465,15 +465,18 @@ await pagina.waitForSelector('#appView:not(.hidden)', { timeout: 8000 });
 // Desde la fase 2 (18/10/2026) el portal abre en Inicio.
 revisa('un ?tab= desconocido abre en Inicio',
   await pagina.getAttribute('.fam-nav-item[data-tab="inicio"]', 'aria-current') === 'page');
-await pagina.waitForSelector('.fam-pedido', { timeout: 5000 }).catch(() => {});
-const miPedido = (await pagina.textContent('.fam-pedido').catch(() => '')).replace(/\s+/g, ' ');
+await pagina.waitForSelector('.fam-track', { timeout: 5000 }).catch(() => {});
+const miPedido = (await pagina.textContent('.fam-track').catch(() => '')).replace(/\s+/g, ' ');
 revisa('Inicio dice en qué paso va el pedido', /¡Ya llegó! Pasa por él/.test(miPedido) && /PED-2026-00008/.test(miPedido) && /JULIÁN · #17/.test(miPedido), miPedido);
-revisa('y marca el paso actual', await pagina.textContent('.fam-pasos [aria-current="step"] em').catch(() => '') === 'Listo');
+revisa('y marca el paso actual', await pagina.textContent('.fam-track-pasos [aria-current="step"] em').catch(() => '') === 'Listo');
 if (process.env.SHOTS) await (await pagina.$('.fam-pedidos')).screenshot({ path: `${process.env.SHOTS}/mi-pedido.png` });
 // Mis pedidos (24/12/2026, h142): en Inicio lo que va en curso y lo recién
 // entregado; el pedido viejo sólo en el historial de la Tienda.
-const enInicio = (await pagina.$$eval('.fam-pedidos .fam-pedido', a => a.map(x => x.textContent.replace(/\s+/g, ' '))));
+const enInicio = (await pagina.$$eval('.fam-pedidos .fam-track', a => a.map(x => x.textContent.replace(/\s+/g, ' '))));
 revisa('[mis pedidos] Inicio: el que va en camino y el recién entregado', enInicio.length === 2 && /PED-2026-00008/.test(enInicio[0]) && /Entregado/.test(enInicio[1]) && /PED-2026-00005/.test(enInicio[1]), JSON.stringify(enInicio));
+// El rastreo con Tano: en la tienda del club, el camión estacionado con Tano al volante; entregado, Tano se baja a abrazar.
+revisa('[tano] el que llegó: camión estacionado con Tano al volante', await pagina.$eval('.fam-pedidos .fam-track', t => t.dataset.estado === 'llego' && !!t.querySelector('.fam-camion image[href*="tano-cabeza"]') && t.querySelector('.fam-track-pasos li.actual em')?.textContent === 'Listo'));
+revisa('[tano] el entregado: Tano se baja y los 5 pasos hechos', await pagina.$$eval('.fam-pedidos .fam-track', ts => { const t = ts[1]; return t?.dataset.estado === 'entregado' && !t.querySelector('.fam-camion') && !!t.querySelector('.fam-track-fiesta img[src*="tano-abrazo"]') && t.querySelectorAll('.fam-track-pasos li.hecho').length === 5; }));
 revisa('[mis pedidos] Inicio no trae el pedido viejo y ofrece el historial', !enInicio.some(t => /00001/.test(t)) && !!(await pagina.$('[data-ver-historial]')));
 await pagina.click('[data-ver-historial]');
 await pagina.waitForSelector('.fam-hist', { timeout: 5000 }).catch(() => {});
@@ -482,7 +485,7 @@ revisa('[mis pedidos] Tienda: historial con los dos entregados, lo más nuevo pr
 await pagina.click('.fam-hist > summary');
 if (process.env.SHOTS) await (await pagina.$('#famMisPedidos')).screenshot({ path: `${process.env.SHOTS}/mis-pedidos-historial.png` });
 await pagina.click('.fam-nav-item[data-tab="inicio"]');
-await pagina.waitForSelector('.fam-pedido', { timeout: 5000 }).catch(() => {});
+await pagina.waitForSelector('.fam-track', { timeout: 5000 }).catch(() => {});
 await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=gafete', { waitUntil: 'networkidle' });
 await pagina.waitForSelector('.fam-nav-item[data-sub="gafete"][aria-current="page"]', { timeout: 8000 }).catch(() => {});
 revisa('la liga vieja ?tab=gafete abre Parking, marcado en la barra',

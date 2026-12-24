@@ -21,8 +21,8 @@
  * Y lo del 09/10/2026 ("le picas, números disponibles, este, este, pum"):
  *   A. Levantar pedido: un Tanner sin número trae sus libres en chips; un toque
  *      llena el pedido y su expediente. Si otro lo tomó, se avisa y se recalcula.
- *   B. Fichar: el primer libre ya va puesto; cambiar de categoría lo cambia,
- *      pero lo que eligió alguien no se pisa.
+ *   B. Fichar: se escoge de todos los libres; al cambiar de categoría se conserva
+ *      si allá también está libre.
  *   C. Jugadores: "N Tanners sin número · Asignar" abre a todos por categoría;
  *      asignar uno lo quita de los chips de los demás y baja el contador.
  */
@@ -43,7 +43,7 @@ const revisiones = [], errores = [];
 const revisa = (n, ok, d='') => revisiones.push({ nombre:n, ok, detalle:d });
 const nav = await chromium.launch({ executablePath:process.env.CHROME_PATH||'/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args:['--no-sandbox'] });
 
-const TABLERO = { category:'T10', taken:[{ number:'1', name:'Oscar Ortega' },{ number:'2', name:'Dario Montalvo' },{ number:'14', name:'Erick García' }], suggested:['3','4','5','6','7','8'] };
+const TABLERO = { category:'T10', taken:[{ number:'1', name:'Oscar Ortega' },{ number:'2', name:'Dario Montalvo' },{ number:'14', name:'Erick García' }], suggested:['3','4','5','6','7','8'], reserved:['7','10'], canReserved:true };
 
 async function abre(url, extra = {}) {
   const p = await nav.newPage({ viewport:{ width:390, height:844 } });
@@ -98,8 +98,8 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n ===
   await p.click('#bfPickNumber');
   await p.waitForSelector('.dorsal-sug', { timeout:4000 });
   const sug = await p.$$eval('.dorsal-sug', b => b.map(x => x.textContent));
-  revisa('[hoja] sugiere los libres más bajos', JSON.stringify(sug) === '["3","4","5","6","7","8"]', JSON.stringify(sug));
-  revisa('[hoja] la cancha va del 1 al 99 con 3 ocupados', (await p.$$('.dorsal-num')).length === 99 && (await p.$$('.dorsal-num.ocupado')).length === 3);
+  revisa('[hoja] sugiere los libres más bajos', JSON.stringify(sug) === '["3","4","5","6","8","7","10"]', JSON.stringify(sug));
+  revisa('[hoja] la cancha va del 1 al 99 con 3 ocupados y sin los premios', (await p.$$('.dorsal-num')).length === 97 && (await p.$$('.dorsal-num.ocupado')).length === 3);
   await p.click('.dorsal-num[data-n="14"]', { force:true });
   revisa('[hoja] un ocupado no se elige y dice quién lo trae', /El #14 ya es de Erick García/.test(await p.innerText('.dorsal-quien')) && await p.isVisible('.dorsal-hoja'));
   // Valores límite (hallazgo de QA 08/10/2026): "014" es el 14 y el 0 no es número.
@@ -141,13 +141,12 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n ===
   await p.click('#irInscribir', { timeout:4000 });
   await p.waitForFunction(() => document.querySelectorAll('#convertJerseySug button').length > 0, null, { timeout:4000 }).catch(()=>{});
   const chips = await p.$$eval('#convertJerseySug button', b => b.map(x => x.textContent));
-  revisa('[fichar] con la categoría de su registro ya salen los libres', JSON.stringify(chips) === '["#3","#4","#5","#6","#7"]', JSON.stringify(chips));
+  revisa('[fichar] salen TODOS los libres, sin ocupados ni premios', chips.length === 95 && chips.slice(0, 5).join() === '3,4,5,6,8' && !chips.includes('10') && !chips.includes('14') && chips.at(-1) === 'Dar un número premio', JSON.stringify([chips.length, chips.slice(0, 6), chips.at(-1)]));
+  revisa('[fichar] no trae número puesto: se escoge', (await p.inputValue('#convertJersey')) === '');
   await p.click('#convertJerseySug button:nth-of-type(2)');
   revisa('[fichar] un toque llena el número', (await p.inputValue('#convertJersey')) === '4');
-  await p.click('#convertPickJersey');
-  await p.waitForSelector('.dorsal-sug', { timeout:4000 });
-  await p.click('.dorsal-num[data-n="9"]');
-  revisa('[fichar] "Elegir" abre la cancha y llena el número', (await p.inputValue('#convertJersey')) === '9');
+  await p.click('[data-premio]'); await p.click('#convertJerseySug .premio[data-num="10"]');
+  revisa('[fichar] Presidencia sí puede dar el 10', (await p.inputValue('#convertJersey')) === '10');
   revisa('[fichar] no guarda nada antes de fichar', (await llamadas(p, 'v2_assign_jersey')).length === 0);
   await p.close();
 }
@@ -160,7 +159,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n ===
   await p.click('#bundleGrid .pick-card');
   await p.waitForSelector('#bfNumberChips [data-num]', { timeout:4000 }).catch(()=>{});
   const chips = await p.$$eval('#bfNumberChips [data-num]', b => b.map(x => x.textContent));
-  revisa('[A] sin número, sus libres salen ahí mismo', JSON.stringify(chips) === '["#3","#4","#5","#6","#7"]', JSON.stringify(chips));
+  revisa('[A] sin número, sus libres salen ahí mismo', JSON.stringify(chips) === '["#3","#4","#5","#6","#8"]', JSON.stringify(chips));
   revisa('[A] y "Otro" para la cancha completa', (await p.$('#bfNumberChips [data-otro]')) !== null);
   await p.click('#bfNumberChips [data-num="5"]');
   await p.waitForTimeout(250);
@@ -192,22 +191,21 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n ===
   await p.close();
 }
 
-/* ---------- B. Fichar: el primer libre ya va puesto ---------- */
+/* ---------- B. Fichar: se escoge de todos los libres ---------- */
 {
   const p = await abre('/v2/prospectos/#todos', { __tableros:{ T10:TABLERO, T12:{ category:'T12', taken:[{ number:'1', name:'X' },{ number:'2', name:'Y' },{ number:'3', name:'Z' }] } } });
   await p.waitForSelector('#prospectList .prospect-row', { timeout:8000 });
   await p.click('#prospectList .prospect-row >> text=Ver ficha');
   await p.click('#irInscribir', { timeout:4000 });
   await p.waitForFunction(() => document.querySelectorAll('#convertJerseySug [data-num]').length > 0, null, { timeout:4000 }).catch(()=>{});
-  revisa('[B] el primer libre ya va en el campo', (await p.inputValue('#convertJersey')) === '3', await p.inputValue('#convertJersey'));
-  revisa('[B] marcado y dicho', await p.$eval('#convertJerseySug [data-num="3"]', b => b.classList.contains('activo')) && /va el #3/.test(await p.innerText('#convertJerseySug')));
-  await p.selectOption('#convertCategory', 'c12');
-  await p.waitForFunction(() => document.querySelector('#convertJersey').value === '4', null, { timeout:4000 }).catch(()=>{});
-  revisa('[B] cambiar de categoría cambia el sugerido', (await p.inputValue('#convertJersey')) === '4', await p.inputValue('#convertJersey'));
   await p.click('#convertJerseySug [data-num="6"]');
+  await p.selectOption('#convertCategory', 'c12');
+  await p.waitForSelector('#convertJerseySug [data-num="14"]', { timeout:4000 }).catch(()=>{});
+  revisa('[B] cambiar de categoría conserva su número si allá está libre', (await p.inputValue('#convertJersey')) === '6' && !(await p.$('#convertJerseySug [data-num="3"]')), await p.inputValue('#convertJersey'));
+  await p.click('#convertJerseySug [data-num="14"]');
   await p.selectOption('#convertCategory', 'c10');
-  await p.waitForTimeout(400);
-  revisa('[B] pero lo que alguien eligió no se pisa', (await p.inputValue('#convertJersey')) === '6', await p.inputValue('#convertJersey'));
+  await p.waitForSelector('#convertJerseySug [data-num="3"]', { timeout:4000 }).catch(()=>{});
+  revisa('[B] y lo suelta si allá ya es de otro', (await p.inputValue('#convertJersey')) === '', await p.inputValue('#convertJersey'));
   await p.close();
 }
 
@@ -239,7 +237,7 @@ const PLANTEL = {
   const asig = await llamadas(p, 'v2_assign_jersey');
   revisa('[C] un toque lo asigna', asig.length === 1 && asig[0].player_id === 'p1' && asig[0].number === '3', JSON.stringify(asig));
   revisa('[C] la fila dice "Listo: #3"', /Listo: #3/.test(await p.innerText('.sinnum-fila[data-id="p1"]')));
-  revisa('[C] el #3 sale de los chips del otro de T10', JSON.stringify(await chipsDe('p4')) === '["4","5","6","7"]', JSON.stringify(await chipsDe('p4')));
+  revisa('[C] el #3 sale de los chips del otro de T10', JSON.stringify(await chipsDe('p4')) === '["4","5","6","8"]', JSON.stringify(await chipsDe('p4')));
   revisa('[C] pero no de otra categoría', JSON.stringify(await chipsDe('p5')) === '["2","3","4","5"]');
   revisa('[C] el contador baja', /2 Tanners sin número/.test(await p.innerText('#sinNumero')), await p.innerText('#sinNumero'));
   const antes = (await llamadas(p, 'v2_players')).length;
@@ -348,4 +346,4 @@ let mal = 0;
 for (const r of revisiones) if (!r.ok) { mal++; console.error(` - ${r.nombre}${r.detalle ? ' :: ' + r.detalle : ''}`); }
 if (errores.length) { console.error('ERRORES DEL NAVEGADOR:'); errores.forEach(e => console.error('   ' + e)); }
 if (mal || errores.length) { console.error(`Números humo FAILED · ${mal} de ${revisiones.length}, ${errores.length} errores`); process.exit(1); }
-console.log(`Números humo OK · ${revisiones.length} revisiones: chips de libres en el pedido, fichar con el número ya puesto, y los sin número de un jalón`);
+console.log(`Números humo OK · ${revisiones.length} revisiones: chips de libres en el pedido, fichar escogiendo entre todos los libres, y los sin número de un jalón`);

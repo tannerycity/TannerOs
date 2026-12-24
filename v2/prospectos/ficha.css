@@ -145,3 +145,19 @@
 @media(prefers-reduced-motion:no-preference){.fp-oro.prendido{animation:fpLate 1.600s ease-in-out 3}.fp-foto{animation:fpEntra .5s cubic-bezier(.2,1.5,.4,1)}}
 @keyframes fpLate{50%{filter:brightness(1.12)}}
 @keyframes fpEntra{from{transform:scale(.5);opacity:0}}
+
+/* Escoger número: todos los libres, grandes, y su camiseta arriba. */
+#fpNumBox{scroll-margin-top:112px}.fp-numtxt{margin:0;text-align:center;font-size:16px;font-weight:700}
+.fp-numeros{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}.fp-numeros .fp-nota{grid-column:1/-1}
+.fp-numeros button{min-height:58px;padding:0;border:2px solid var(--tos-linea);border-bottom-width:5px;border-radius:16px;background:#fff;color:var(--tos-noche);font-family:var(--tos-font-cartel);font-size:25px;cursor:pointer;transition:transform .1s}
+.fp-numeros button:active{transform:translateY(3px)}
+.fp-numeros [aria-pressed="true"]{background:var(--tos-noche);border-color:var(--tos-oro);color:var(--tos-oro-claro)}
+.fp-numeros .premio:not([aria-pressed="true"]){border-color:var(--tos-oro);background:var(--tos-oro)}
+.fp-numeros .ver-premio{grid-column:1/-1;min-height:52px;border:2px dashed var(--tos-oro);font-family:var(--tos-font-texto);font-size:15px;font-weight:750}
+@media(prefers-reduced-motion:no-preference){.fp-camisa.salta svg{animation:fpEntra .4s cubic-bezier(.2,1.6,.4,1)}}
+.fx-numeros{display:grid;gap:10px;margin-bottom:18px;padding:16px;border-radius:22px;background:var(--tos-noche);color:#fff}.fx-numeros.hidden{display:none}
+.fx-numeros h2{margin:0;font-family:var(--tos-font-titulo);font-size:23px;font-weight:800;color:#fff}
+.fx-numeros article{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:12px 10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.16)}
+.fx-numeros article b{grid-area:1/1;font-family:var(--tos-font-cartel);font-weight:400;font-size:32px;color:var(--tos-oro-claro)}
+.fx-numeros span{grid-area:1/1/2/3;padding-left:62px;font-size:16px;font-weight:700}.fx-numeros small{display:block;font-size:14px;font-weight:500;color:#c9d8db}
+.fx-numeros button{min-height:46px;padding:0 16px;border:1px solid rgba(255,255,255,.35);border-radius:14px;background:transparent;color:#fff;font:inherit;font-size:15px;font-weight:750;cursor:pointer}.fx-numeros .si{border-color:var(--tos-oro);background:var(--tos-oro);color:var(--tos-noche)}

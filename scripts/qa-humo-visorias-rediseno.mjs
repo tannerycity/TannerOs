@@ -35,7 +35,7 @@ const hoy = new Intl.DateTimeFormat('en-CA', { timeZone:'America/Mexico_City' })
 const FECHA = { previa:'2099-01-10', dia:hoy, terminada:'2026-11-20' };
 const ok = { status:'AUTORIZADO' };
 const NINOS = [
-  { id:'p1', folio:'TC-1', firstName:'Aarón', lastName:'Collazo', birthDate:'2014-11-14', position:'Medio', signed:true, access:ok, arrivedAt:null, evaluations:0 },
+  { id:'p1', photoPath:'v/p1.jpg', photoThumbPath:'v/p1-thumb.jpg', folio:'TC-1', firstName:'Aarón', lastName:'Collazo', birthDate:'2014-11-14', position:'Medio', signed:true, access:ok, arrivedAt:null, evaluations:0 },
   { id:'p2', folio:'TC-2', firstName:'Iker', lastName:'Soto', birthDate:'2015-02-01', signed:true, access:ok, arrivedAt:null, evaluations:0 },
   { id:'p3', folio:'TC-3', firstName:'Mateo', lastName:'Ruiz', birthDate:'2016-05-05', signed:false, access:{ status:'SIN_CONSENTIMIENTO' }, arrivedAt:null, evaluations:0 },
   { id:'p4', folio:'TC-4', firstName:'Leo', lastName:'Paz', birthDate:'2016-06-05', signed:true, access:ok, arrivedAt:null, evaluations:0 }
@@ -84,6 +84,7 @@ async function abre(modo) {
   await pg.addInitScript(() => { try { localStorage.setItem('sb-pacnegivzgxpanphrnwp-auth-token', '{}'); } catch {} });
   await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await pg.route(/\/v2\/supabase-client\.js(\?.*)?$/, r => r.fulfill({ status:200, contentType:'text/javascript', body:CLIENTE(modo) }));
+  await pg.route(/\/v2\/photo-cache\.js(\?.*)?$/, r => r.fulfill({ status:200, contentType:'text/javascript', body:'const px=c=>"data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="90"><rect width="60" height="90" fill="${c}"/></svg>`);const de=r=>/thumb/.test(r)?px("teal"):px("navy");export async function getSignedPhotoUrls(s,b,r){return Object.fromEntries((r||[]).map(x=>[x,de(x)]));}export async function getSignedPhotoUrl(s,b,r){return de(r);}export async function getRawSignedPhotoUrl(s,b,r){return de(r);}export async function clearPhotoCache(){}export function forgetPhoto(){}' }));
   await pg.goto(`${BASE}/v2/visorias/`);
   await pg.waitForSelector('#vsCampana .vs2-poster');
   await pg.waitForSelector('#vsLista .vs2-fila, #vsVacio:not(.hidden)');
@@ -92,6 +93,19 @@ async function abre(modo) {
 const rpcs = pg => pg.evaluate(() => window.__rpc);
 const sinDesborde = async (pg, m) => revisa(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${m}: se sale de la pantalla a 390px`);
 const foto = async (pg, nombre) => { if (CAPTURAS) await pg.screenshot({ path:`${CAPTURAS}/${nombre}.png`, fullPage:true }); };
+
+// 0. La foto en grande (h164): se abre desde la lista sin abrir la hoja del niño.
+{
+  const pg = await abre('previa');
+  await pg.waitForSelector('#vsLista .vs2-ava img');
+  await pg.waitForFunction(() => window.__fotosEnGrande);
+  await pg.click('#vsLista .vs2-ava img');
+  const llega = await pg.waitForFunction(() => /navy/.test(document.querySelector('#fotoGrande img')?.src || ''), null, { timeout:5000 }).then(() => true, () => false);
+  revisa(llega && (await pg.textContent('#fotoGrande p')) === 'Aarón Collazo', 'foto: en la lista no se abre en grande con su nombre');
+  await pg.keyboard.press('Escape');
+  revisa(!(await pg.$('#fotoGrande')) && !(await pg.$('.vs-ev-cab')), 'foto: Escape no regresa a la lista tal cual');
+  await pg.close();
+}
 
 // 1. Previa.
 {

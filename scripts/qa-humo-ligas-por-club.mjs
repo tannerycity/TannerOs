@@ -139,6 +139,12 @@ const textoCentro = await pg.evaluate(() => document.querySelector('#ctContent')
 revisa('[centro] dice el club y no Tannery', /León Norte/i.test(textoCentro) && !/Tannery/i.test(textoCentro), textoCentro.slice(0, 200));
 const ligasCentro = await pg.$$eval('a[href^="/centro-tanner"]', as => as.map(a => a.getAttribute('href')));
 revisa('[centro] navegar se lleva el club', ligasCentro.length > 0 && ligasCentro.every(h => /club=leon-norte/.test(h)), ligasCentro.join(' '));
+// 24/12/2026: el cotizador es el de Tannery; otro club no lo ve en su Centro Tanner.
+revisa('[centro] otro club no ve el cotizador de Tannery', !(await pg.$('#ctCotiza')));
+limpia();
+await pg.goto(BASE + '/centro-tanner/', { waitUntil:'networkidle' });
+await pg.waitForTimeout(300);
+revisa('[centro] en Tannery sale "¿Quieres saber cuánto vas a pagar?" y lleva al cotizador', /cuánto vas a pagar/.test(await pg.textContent('#ctCotiza').catch(() => '')) && (await pg.getAttribute('#ctCotiza', 'href')) === '/costos/');
 
 /* ===== Aviso de privacidad ===== */
 limpia();

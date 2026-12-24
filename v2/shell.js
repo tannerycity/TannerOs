@@ -131,7 +131,6 @@ export const navItems=[
   // Encuestas (15/10/2026): cómo se la pasan papás y visitantes en cada evento.
   // Desde h14 es módulo: Presidencia siempre; a otra persona se le da en
   // Usuarios > persona > Encuestas (así se le dio a Zul).
-  {code:'encuestas',label:'Encuestas',href:'/encuestas/',group:'club',icon:'chat',lee:['direccion'],dentroDe:'inicio'},
   {code:'scouting',label:'Scouting',href:'/scouting/',group:'club',icon:'search',dentroDe:'prospectos'},
   {code:'visorias',label:'Visorías',href:'/visorias/',group:'club',icon:'star',lee:['scouting','prospectos'],dentroDe:'prospectos'},
   // Tanner LIVE (23/11/2026, h101): entrenamientos en vivo, privados. Es
@@ -160,6 +159,8 @@ export const navItems=[
   // Ideas (11/11/2026, Presidencia: "sácala del menú, déjala en marketing"): ya
   // no sale suelta; es una pestaña de Patrocinadores para quien ve marketing.
   {code:'ideas',label:'Ideas',href:'/ideas/',group:'marketing',icon:'bulb',always:true,dentroDe:'patrocinadores',soloDentro:true},
+  // 24/12/2026, Presidencia: "lo de las encuestas... ahí en marketing".
+  {code:'encuestas',label:'Encuestas',href:'/encuestas/',group:'marketing',icon:'chat',lee:['direccion'],dentroDe:'patrocinadores'},
   {code:'usuarios',label:'Usuarios',href:'/usuarios/',group:'admin',icon:'userCog',dentroDe:'admin'},
   // Familias en el portal (18/10/2026): invitar por WhatsApp con liga personal.
   // No es módulo: la ve quien maneja Usuarios (y Presidencia).
@@ -474,6 +475,7 @@ export const MENU_PRINCIPAL={
 // Con 7 o menos entradas no hace falta esconder nada.
 const MAX_SIN_MAS=7;
 const LLAVE_MAS='tos:nav-mas';
+const LLAVE_MARKETING='tos:nav-marketing';
 function renderNavigation(nav,navigation,active,role){
   if(!nav)return;nav.innerHTML='';
   const sec=seccionDe(navigation,active);
@@ -494,6 +496,24 @@ function renderNavigation(nav,navigation,active,role){
   const resto=visibles.filter(x=>!arriba.includes(x));
   const porGrupo=(destino,items)=>['main','club','finance','marketing','ops','admin'].forEach(group=>{
     const delGrupo=items.filter(item=>item.group===group);if(!delGrupo.length)return;
+    /* Marketing (24/12/2026). Presidencia: "dice marketing y luego solo abre y
+       dice patrocinadores... que dijera marketing y luego ya te abre todo:
+       patrocinadores, ideas... y las encuestas". Es un botón que se abre y
+       enseña todas sus pantallas, no sólo la sección donde estás. */
+    if(group==='marketing'){
+      const todas=delGrupo.flatMap(item=>[{item,sub:false},...hijosDe(navigation,item).map(h=>({item:h,sub:true}))]);
+      if(todas.length>1){
+        const caja=document.createElement('details');caja.className='tos-nav-grupo tos-nav-section tos-nav-section-marketing';
+        let recordado=false;try{recordado=localStorage.getItem(LLAVE_MARKETING)==='1';}catch{}
+        caja.open=todas.some(({item})=>itemActive(item,active))||recordado;
+        const resumen=document.createElement('summary');resumen.className='tos-nav-item tos-nav-grupo-boton';
+        resumen.innerHTML=`<span class="tos-nav-icon">${shellIcon('spark')}</span><span>${groupLabels[group]}</span><small>${todas.length}</small>`;
+        caja.appendChild(resumen);
+        todas.forEach(({item,sub})=>caja.appendChild(liga(item,sub)));
+        caja.addEventListener('toggle',()=>{try{localStorage.setItem(LLAVE_MARKETING,caja.open?'1':'0');}catch{}});
+        destino.appendChild(caja);return;
+      }
+    }
     const section=document.createElement('div');section.className=`tos-nav-section tos-nav-section-${group}`;
     if(groupLabels[group]){const title=document.createElement('div');title.className='tos-nav-section-label';title.textContent=groupLabels[group];section.appendChild(title);}
     delGrupo.forEach(item=>pinta(section,item));

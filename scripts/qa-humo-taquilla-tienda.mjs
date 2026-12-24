@@ -206,7 +206,7 @@ async function abre(puedeTienda, ruta = '/v2/taquilla/', veCobranza = true) {
   const { pg } = await abre(true);
   await pg.click('#openCollect'); await pg.click('.cobrar-que [data-que="otro"]');
   await pg.click('.cashier-tabs [data-mode="general"]');
-  await pg.selectOption('#generalCategory', 'Uniforme');
+  await pg.click('#generalMasCats'); await pg.click('#generalCats [data-cat="Uniforme"]');
   revisa('elegir Uniforme en Otro ingreso avisa', await pg.isVisible('#generalTiendaAviso'));
   await pg.click('#irATienda'); await pg.waitForTimeout(300);
   revisa('y el aviso lleva a Tienda / uniformes', await pg.isVisible('#tiendaFields'));
@@ -279,7 +279,7 @@ async function abre(puedeTienda, ruta = '/v2/taquilla/', veCobranza = true) {
   if (process.env.QA_GAFETE) await pg.screenshot({ path: process.env.QA_GAFETE });
   const boton = await pg.textContent('#saveCollect');
   revisa('elegida la solicitud, el botón dice cuánto y que entrega', /Cobrar \$200(\.00)? y entregar/.test(boton), boton);
-  await pg.selectOption('#gafeteMethod', 'transfer');
+  await pg.click('#gafeteMethods [data-met="transfer"]');
   await pg.fill('#gafeteCollectedBy', 'Zul');
   await pg.click('#saveCollect'); await pg.waitForTimeout(400);
   const env = await pg.evaluate(() => window.__rpc.filter(c => c.name === 'v2_parking_express').map(c => c.params));
@@ -306,7 +306,7 @@ async function abre(puedeTienda, ruta = '/v2/taquilla/', veCobranza = true) {
   // Otro ingreso · Estacionamiento manda a la pestaña correcta.
   await pg.click('#openCollect'); await pg.click('.cobrar-que [data-que="otro"]');
   await pg.click('.cashier-tabs [data-mode="general"]');
-  await pg.selectOption('#generalCategory', 'Estacionamiento');
+  await pg.click('#generalMasCats'); await pg.click('#generalCats [data-cat="Estacionamiento"]');
   revisa('"Otro ingreso · Estacionamiento" avisa que el gafete no se enteraría', await pg.isVisible('#generalGafeteAviso'));
   await pg.click('#irAGafete');
   revisa('y "Cobrarlo ahí" lleva a la pestaña Estacionamiento', await pg.isVisible('#gafeteFields'));
@@ -320,7 +320,7 @@ async function abre(puedeTienda, ruta = '/v2/taquilla/', veCobranza = true) {
   await pg.click('#openCollect'); await pg.click('.cobrar-que [data-que="otro"]');
   revisa('quien no escribe en Tienda no ve la pestaña', !(await pg.isVisible('#tabTienda')));
   await pg.click('.cashier-tabs [data-mode="general"]');
-  await pg.selectOption('#generalCategory', 'Uniforme');
+  await pg.click('#generalMasCats'); await pg.click('#generalCats [data-cat="Uniforme"]');
   revisa('ni el aviso que manda a ella', !(await pg.isVisible('#generalTiendaAviso')));
   revisa('quien no escribe en Estacionamiento no ve esa pestaña', !(await pg.isVisible('#tabGafete')));
   await pg.close();

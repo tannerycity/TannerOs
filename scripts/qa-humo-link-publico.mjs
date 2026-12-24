@@ -134,7 +134,8 @@ await pg.waitForFunction(() => document.querySelector('[data-prod="p-jersey"] im
 revisa('la tarjeta enseña la foto del producto', !!(await pg.getAttribute('[data-prod="p-jersey"] img', 'src').catch(() => null)));
 revisa('las tarjetas piden la miniatura, no la foto completa', firmas.length > 0 && firmas.every(f => /-thumb\.webp$/.test(f)), JSON.stringify(firmas));
 revisa('un producto sin foto sale con el escudo, no con un hueco', (await pg.$('[data-prod="p-hoodie"] .st-media.vacia')) !== null);
-revisa('dice el tiempo de entrega', /3 a 4 semanas/.test(await pg.innerText('.st-corte')));
+// Sin foquito ni aviso del viernes en la entrada (24/12/2026): sólo al hacer el pedido.
+revisa('la entrada ya no trae el aviso del viernes', !(await pg.$('.st-corte')) && !(await pg.$('.st-corte-punto')));
 revisa('ofrece entrar a quien ya es familia', (await pg.getAttribute('.ya-familia', 'href')) === '/familias/?tab=tienda');
 await cabe('la tienda');
 // Vitrina del inicio (24/12/2026): dos puertas, filas por categoría, sin filtros en la entrada.

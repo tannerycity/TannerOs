@@ -668,7 +668,9 @@ function corteHtml() {
   const faltan = (5 - hoy.getDay() + 7) % 7, v = new Date(hoy); v.setDate(hoy.getDate() + faltan);
   const dia = faltan === 0 ? 'hoy viernes' : faltan === 1 ? 'mañana viernes' : `el viernes ${new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short' }).format(v).replace('.', '')}`;
   // Portada que vende (24/12/2026): el corte y la entrega en una sola línea.
-  return `<p class="st-corte"><span class="st-corte-punto" aria-hidden="true"></span><span>Pide antes de <b>${dia}</b>${pagoInfo?.delivery ? ` · recíbelo en ${esc(pagoInfo.delivery)}` : ' y entra en el siguiente envío'}</span></p>`;
+  // Sólo al final, al hacer el pedido, y sin foquito (24/12/2026): "no me
+  // gustan los foquitos de estilo sistema... ponlo hasta el final".
+  return `<p class="st-corte">Pide antes de <b>${dia}</b>${pagoInfo?.delivery ? ` y recíbelo en ${esc(pagoInfo.delivery)}` : ' y entra en el siguiente envío'}.</p>`;
 }
 /* Portada de campaña (11/11/2026): la imagen de portada y el lema que el club
    subió en su marca (Ajustes › Marca) visten la portada de la tienda. Sin
@@ -1013,7 +1015,7 @@ function renderTienda(clave = '') {
   const yaFamilia = familia ? '' : `<a class="ya-familia" href="/familias/?tab=tienda">
       <span><strong>¿Ya eres familia Tanner?</strong><small>Entra y tus datos y tu Tanner ya van cargados.</small></span><b>Entrar</b></a>`;
   $('content').innerHTML = activa
-    ? `${franjaHtml()}${corteHtml()}
+    ? `${franjaHtml()}
     <section class="st-hero">
       ${migas([{ texto: 'Inicio', href: '#/' }, { texto: tituloActiva }])}
       <p class="st-eyebrow">${esc(clubNombre)}</p>
@@ -1025,7 +1027,7 @@ function renderTienda(clave = '') {
     <h1 class="sr-only">Tienda oficial ${esc(clubNombre)}</h1>
     ${cats}
     ${carruselHtml()}
-    ${corteHtml()}${chip}
+    ${chip}
     ${puertasHtml()}
     ${masPedidoHtml()}
     ${catalogoHtml}

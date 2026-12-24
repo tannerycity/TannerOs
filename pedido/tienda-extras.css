@@ -198,7 +198,7 @@
 .st-body .st-bn-txt p { font-size: 14px; }
 .st-body .st-bn-cta { min-height: 38px; margin-top: 6px; padding: 0 18px; font-size: 14px; background: var(--st-oro); color: var(--st-navy); }
 .st-body .st-bn-puntos { bottom: 12px; }
-.st-body .st-corte { margin: 10px 0 0; padding: 8px 12px; font-size: 13px; }
+.st-body .st-corte { display: block; margin: 8px 0 0; padding: 0; background: none; border: 0; box-shadow: none; text-align: center; font-size: 13px; color: var(--st-ink-2, #5b6b70); }
 .st-mas-pedidos { margin-top: 22px; }
 .st-rail { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 0 16px 6px; scrollbar-width: none; }
 .st-rail::-webkit-scrollbar { display: none; }

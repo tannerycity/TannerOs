@@ -69,6 +69,7 @@ const ICONS={
   settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.88-.34A1.7 1.7 0 0 0 14 20.9V21h-4v-.08A1.7 1.7 0 0 0 9 19.36a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.63 15 1.7 1.7 0 0 0 3.08 14H3v-4h.08A1.7 1.7 0 0 0 4.64 9a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.63 1.7 1.7 0 0 0 10 3.08V3h4v.08A1.7 1.7 0 0 0 15 4.64a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.37 9 1.7 1.7 0 0 0 20.92 10H21v4h-.08A1.7 1.7 0 0 0 19.4 15Z"/>',
   bug:'<path d="M8 2h8"/><rect x="6" y="5" width="12" height="15" rx="6"/><path d="M3 9h3"/><path d="M18 9h3"/><path d="M3 15h3"/><path d="M18 15h3"/>',
   plus:'<path d="M12 5v14"/><path d="M5 12h14"/>',
+  megafono:'<path d="M3 10v4h3l9 5V5l-9 5H3Z"/><path d="M18.5 9a4 4 0 0 1 0 6"/><path d="M7 14.5V20h3v-4"/>',
   bulb:'<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z"/>',
   userPlus:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M19 8v6"/><path d="M16 11h6"/>',
   moneyIn:'<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><rect x="4" y="17" width="16" height="4" rx="1"/>',
@@ -151,20 +152,21 @@ export const navItems=[
   {code:'preventas',label:'Preventas',href:'/preventas/',group:'ops',icon:'spark',lee:['catalogo','tienda','contabilidad','finanzas'],dentroDe:'tienda'},
   {code:'utileria',label:'Utilería',href:'/utileria/',group:'ops',icon:'box'},
   {code:'estacionamiento',label:'Estacionamiento',href:'/estacionamiento/',group:'finance',icon:'car',dentroDe:'taquilla'},
-  // Marketing (22/10/2026): Patrocinadores y el banco de Ideas, juntos.
-  {code:'patrocinadores',label:'Patrocinadores',href:'/patrocinadores/',group:'marketing',icon:'briefcase'},
+  // Marketing (24/12/2026, Presidencia: "más bien es entrar al área de
+  // marketing y ahí tiene patrocinadores, ideas y así"): una sola entrada con
+  // el nombre del área. No es módulo: la ve quien ve Patrocinadores.
+  {code:'marketing',label:'Marketing',href:'/marketing/',group:'marketing',icon:'megafono',lee:['patrocinadores']},
+  // Ideas: módulo por rol o por persona (Usuarios > persona > Ideas, h167), para
+  // que cada club arme su equipo. Quien la tiene sin Patrocinadores la ve suelta.
+  // A quien le asignan una, el aviso lo lleva a las suyas.
+  {code:'ideas',label:'Ideas',href:'/ideas/',group:'marketing',icon:'bulb',dentroDe:'marketing'},
+  {code:'patrocinadores',label:'Patrocinadores',href:'/patrocinadores/',group:'marketing',icon:'briefcase',dentroDe:'marketing'},
   // Métricas (02/11/2026, h58): redes, Google, web y prospectos para decidir.
-  // Módulo por persona (Usuarios > persona > Métricas); así se le dio a Zul.
-  // Desde el 18/12/2026 el dinero vive en Dinero: Métricas es sólo crecimiento.
-  // 24/12/2026 (Presidencia: "en marketing, aparte de patrocinadores e ideas,
-  // métricas"): es pestaña de Patrocinadores. Quien tiene Métricas sin
+  // Módulo por persona (Usuarios > persona > Métricas). Quien la tiene sin
   // Patrocinadores la sigue viendo suelta en el menú.
-  {code:'metricas',label:'Métricas',href:'/metricas/',group:'marketing',icon:'chart',dentroDe:'patrocinadores'},
-  // Ideas (11/11/2026, Presidencia: "sácala del menú, déjala en marketing"): ya
-  // no sale suelta; es una pestaña de Patrocinadores para quien ve marketing.
-  {code:'ideas',label:'Ideas',href:'/ideas/',group:'marketing',icon:'bulb',always:true,dentroDe:'patrocinadores',soloDentro:true},
+  {code:'metricas',label:'Métricas',href:'/metricas/',group:'marketing',icon:'chart',dentroDe:'marketing'},
   // 24/12/2026, Presidencia: "lo de las encuestas... ahí en marketing".
-  {code:'encuestas',label:'Encuestas',href:'/encuestas/',group:'marketing',icon:'chat',lee:['direccion'],dentroDe:'patrocinadores'},
+  {code:'encuestas',label:'Encuestas',href:'/encuestas/',group:'marketing',icon:'chat',lee:['direccion'],dentroDe:'marketing'},
   {code:'usuarios',label:'Usuarios',href:'/usuarios/',group:'admin',icon:'userCog',dentroDe:'admin'},
   // Familias en el portal (18/10/2026): invitar por WhatsApp con liga personal.
   // No es módulo: la ve quien maneja Usuarios (y Presidencia).
@@ -175,7 +177,7 @@ export const navItems=[
   // QA y Cambios (11/11/2026): herramientas internas, sólo Presidencia.
   {code:'qa',label:'QA',href:'/qa/',group:'admin',icon:'bug',dentroDe:'admin',soloDueno:true,cuarto:true}
 ];
-const groupLabels={main:'',club:'Club',finance:'Finanzas',marketing:'Marketing',ops:'Operación',admin:'Administración'};
+const groupLabels={main:'',club:'Club',finance:'Finanzas',marketing:'',ops:'Operación',admin:'Administración'};
 
 export async function rpc(name,params={}){
   const {data,error}=await supabase.rpc(name,params);
@@ -468,13 +470,13 @@ function destinoAcademias(navigation,item){
    permiso: lo que no está arriba sigue en "Más" y en el buscador. La lista es
    fija a propósito (un menú que se reacomoda solo obliga a buscar cada vez). */
 export const MENU_PRINCIPAL={
-  Presidencia:['inicio','mensajes','calendario','jugadores','taquilla','dinero','tienda','prospectos'],
+  Presidencia:['inicio','mensajes','calendario','jugadores','taquilla','dinero','tienda','prospectos','marketing'],
   Operaciones:['inicio','mensajes','calendario','taquilla','tienda','jugadores','utileria'],
   Formadores:['inicio','mensajes','calendario','jugadores','asistencia','partidos','formacion'],
   Contabilidad:['inicio','mensajes','dinero','taquilla'],
   Academia:['inicio','mensajes','academias','asistencia'],
   Scouting:['inicio','mensajes','prospectos','scouting','visorias'],
-  Marketing:['inicio','mensajes','patrocinadores','metricas']
+  Marketing:['inicio','mensajes','marketing']
 };
 // Con 7 o menos entradas no hace falta esconder nada.
 const MAX_SIN_MAS=7;
@@ -484,8 +486,25 @@ function renderNavigation(nav,navigation,active,role){
   if(!nav)return;nav.innerHTML='';
   const sec=seccionDe(navigation,active);
   const liga=(item,sub=false)=>{const a=document.createElement('a');a.href=destinoAcademias(navigation,item);a.className=`tos-nav-item${sub?' tos-nav-sub':''} ${itemActive(item,active)||(!sub&&sec?.code===item.code)?'active':''}`;a.dataset.module=item.code;a.innerHTML=`<span class="tos-nav-icon">${shellIcon(item.icon)}</span><span>${escBell(etiquetaNav(navigation,item))}</span>`;a.addEventListener('click',()=>document.body.classList.remove('tos-nav-open'));return a;};
+  /* Marketing (24/12/2026). Presidencia: "dice marketing y luego solo abre y
+     dice patrocinadores... que dijera marketing y luego ya te abre todo:
+     patrocinadores, ideas... y las encuestas". Es un botón que se abre y
+     enseña todas sus pantallas, no sólo la sección donde estás. La primera es
+     el Resumen del área. */
+  const cajaMarketing=items=>{
+    const todas=items.flatMap(item=>[{item,sub:false},...hijosDe(navigation,item).map(h=>({item:h,sub:true}))]);
+    const caja=document.createElement('details');caja.className='tos-nav-grupo tos-nav-section tos-nav-section-marketing';
+    let recordado=false;try{recordado=localStorage.getItem(LLAVE_MARKETING)==='1';}catch{}
+    const dentro=todas.some(({item})=>itemActive(item,active));caja.open=dentro||recordado;
+    const resumen=document.createElement('summary');resumen.className='tos-nav-item tos-nav-grupo-boton';
+    resumen.innerHTML=`<span class="tos-nav-icon">${shellIcon('megafono')}</span><span>Marketing</span><small>${todas.length}</small>`;
+    caja.appendChild(resumen);
+    todas.forEach(({item,sub})=>{const a=liga(item,sub);if(item.code==='marketing'){a.lastElementChild.textContent='Resumen';a.classList.toggle('active',active==='marketing');}caja.appendChild(a);});
+    caja.addEventListener('toggle',()=>{try{localStorage.setItem(LLAVE_MARKETING,caja.open?'1':'0');}catch{}});
+    return caja;
+  };
   // Cada sección con sus pantallas debajo, sólo la sección donde estás.
-  const pinta=(section,item)=>{section.appendChild(liga(item));if(sec?.code===item.code)hijosDe(navigation,item).forEach(h=>section.appendChild(liga(h,true)));};
+  const pinta=(section,item)=>{if(item.code==='marketing'&&hijosDe(navigation,item).length){section.appendChild(cajaMarketing([item]));return;}section.appendChild(liga(item));if(sec?.code===item.code)hijosDe(navigation,item).forEach(h=>section.appendChild(liga(h,true)));};
   const simple=SIMPLE_SIDEBAR_ROLES[role];
   if(simple){
     const exclude=new Set(simple.exclude||[]);
@@ -500,24 +519,7 @@ function renderNavigation(nav,navigation,active,role){
   const resto=visibles.filter(x=>!arriba.includes(x));
   const porGrupo=(destino,items)=>['main','club','finance','marketing','ops','admin'].forEach(group=>{
     const delGrupo=items.filter(item=>item.group===group);if(!delGrupo.length)return;
-    /* Marketing (24/12/2026). Presidencia: "dice marketing y luego solo abre y
-       dice patrocinadores... que dijera marketing y luego ya te abre todo:
-       patrocinadores, ideas... y las encuestas". Es un botón que se abre y
-       enseña todas sus pantallas, no sólo la sección donde estás. */
-    if(group==='marketing'){
-      const todas=delGrupo.flatMap(item=>[{item,sub:false},...hijosDe(navigation,item).map(h=>({item:h,sub:true}))]);
-      if(todas.length>1){
-        const caja=document.createElement('details');caja.className='tos-nav-grupo tos-nav-section tos-nav-section-marketing';
-        let recordado=false;try{recordado=localStorage.getItem(LLAVE_MARKETING)==='1';}catch{}
-        caja.open=todas.some(({item})=>itemActive(item,active))||recordado;
-        const resumen=document.createElement('summary');resumen.className='tos-nav-item tos-nav-grupo-boton';
-        resumen.innerHTML=`<span class="tos-nav-icon">${shellIcon('spark')}</span><span>${groupLabels[group]}</span><small>${todas.length}</small>`;
-        caja.appendChild(resumen);
-        todas.forEach(({item,sub})=>caja.appendChild(liga(item,sub)));
-        caja.addEventListener('toggle',()=>{try{localStorage.setItem(LLAVE_MARKETING,caja.open?'1':'0');}catch{}});
-        destino.appendChild(caja);return;
-      }
-    }
+    if(group==='marketing'&&(delGrupo.length>1||hijosDe(navigation,delGrupo[0]).length)){destino.appendChild(cajaMarketing(delGrupo));return;}
     const section=document.createElement('div');section.className=`tos-nav-section tos-nav-section-${group}`;
     if(groupLabels[group]){const title=document.createElement('div');title.className='tos-nav-section-label';title.textContent=groupLabels[group];section.appendChild(title);}
     delGrupo.forEach(item=>pinta(section,item));
@@ -555,14 +557,15 @@ function pintaPestanasSeccion(navigation,active){
   if(active==='formacion'){window.tosSeccionLigas=miembros.filter(it=>!itemActive(it,active)).map(it=>({label:etiquetaNav(navigation,it),href:destinoAcademias(navigation,it),code:it.code}));window.dispatchEvent(new Event('tos:seccion'));return;}
   const destino=document.querySelector('.tos-main>.tos-content')||document.querySelector('main.tos-content')||document.querySelector('main .app-wrap');if(!destino)return;
   const nav=document.createElement('nav');nav.id='tosSeccion';nav.className='tos-seccion';nav.setAttribute('aria-label',miembros[0].label);
-  nav.innerHTML=miembros.map(it=>`<a href="${destinoAcademias(navigation,it)}"${itemActive(it,active)?' aria-current="page"':''}>${it.code==='inicio'?'Resumen':escBell(etiquetaNav(navigation,it))}</a>`).join('');
+  nav.innerHTML=miembros.map(it=>`<a href="${destinoAcademias(navigation,it)}"${itemActive(it,active)?' aria-current="page"':''}>${it.code==='inicio'||it.code==='marketing'?'Resumen':escBell(etiquetaNav(navigation,it))}</a>`).join('');
   destino.prepend(nav);
   // h141: en celular las pestañas se cortaban ("Familias en el por…") sin
   // pista de que había más. Desvanecido del lado que sigue y la activa a la vista.
   const orilla=()=>{const resto=nav.scrollWidth-nav.clientWidth-nav.scrollLeft;nav.dataset.mas=resto>2?(nav.scrollLeft>2?'ambos':'derecha'):(nav.scrollLeft>2?'izquierda':'');};
   nav.addEventListener('scroll',orilla,{passive:true});window.addEventListener('resize',orilla,{passive:true});
   const actual=nav.querySelector('[aria-current="page"]');if(actual&&nav.scrollWidth>nav.clientWidth)nav.scrollLeft=Math.max(0,actual.offsetLeft-nav.clientWidth/2+actual.offsetWidth/2);
-  orilla();
+  // Con la letra ya cargada las pestañas miden más: se vuelve a revisar.
+  orilla();document.fonts?.ready?.then(orilla);
 }
 function wireMobileNav(){if(document.documentElement.dataset.tosMobileNavWired==='1')return;document.documentElement.dataset.tosMobileNavWired='1';$('shellMenuToggle')?.addEventListener('click',()=>document.body.classList.toggle('tos-nav-open'));$('shellNavBackdrop')?.addEventListener('click',()=>document.body.classList.remove('tos-nav-open'));}
 function wireRouteMemory(){if(document.documentElement.dataset.tosRouteMemoryWired==='1')return;document.documentElement.dataset.tosRouteMemoryWired='1';document.addEventListener('click',event=>{const link=event.target.closest?.('a[href]');if(!link||event.defaultPrevented||link.target==='_blank')return;try{const target=new URL(link.href,location.origin),here=new URL(location.href);if(target.origin!==location.origin||target.pathname===here.pathname&&target.search===here.search)return;sessionStorage.setItem(`tos:return:${target.pathname}`,here.pathname+here.search+here.hash);}catch{}},{capture:true});}
@@ -809,18 +812,21 @@ const ACCIONES_RAPIDAS={
   miAcademia:{label:'Pasar lista',sub:'Tu grupo de hoy',href:'/mi-academia/?lista=hoy',icon:'check',siempre:true},
   scouting:{label:'Scouting',sub:'Visorías y prospectos',href:'/scouting/',icon:'search',modulos:['scouting']},
   mensaje:{label:'Mensaje',sub:'Escribir al equipo',href:'/mensajes/',icon:'chat',siempre:true},
+  // La idea se anota desde cualquier pantalla (24/12/2026): un campo y listo.
+  idea:{label:'Nueva idea',sub:'Al banco de ideas',href:'/ideas/?nueva=1',icon:'bulb',modulos:['ideas'],escribe:true},
   // Cualquiera del club cotiza a una familia nueva (21/10/2026): los precios
   // de Costos son de Tannery, así que en otro club no sale.
   cotizar:{label:'Cotizar',sub:'Cuánto paga una familia nueva',href:'/costos/?para=familia',icon:'wallet',siempre:true,soloTannery:true}
 };
 const ACCIONES_POR_ROL={
-  Presidencia:['registrar','captacion','cobrar','pagar','tienda','gafete','cotizar'],
-  Operaciones:['registrar','cobrar','pagar','gafete','tienda','captacion','mensaje','cotizar'],
-  Contabilidad:['cobrar','pagar','conciliar','caja','cotizar'],
-  Taquilla:['cobrar','pagar','gafete','tienda','cotizar'],
-  Formadores:['asistencia','convocatoria','evaluar','mensaje','cotizar'],
-  Academia:['miAcademia','mensaje','cotizar'],
-  Scouting:['registrar','scouting','captacion','cotizar']
+  Presidencia:['registrar','captacion','cobrar','pagar','tienda','gafete','cotizar','idea'],
+  Operaciones:['registrar','cobrar','pagar','gafete','tienda','captacion','mensaje','cotizar','idea'],
+  Contabilidad:['cobrar','pagar','conciliar','caja','cotizar','idea'],
+  Taquilla:['cobrar','pagar','gafete','tienda','cotizar','idea'],
+  Formadores:['asistencia','convocatoria','evaluar','mensaje','cotizar','idea'],
+  Academia:['miAcademia','mensaje','cotizar','idea'],
+  Scouting:['registrar','scouting','captacion','cotizar','idea'],
+  Marketing:['idea','cotizar']
 };
 // Estacionamiento ya tiene botón (19/10/2026): Nuevo gafete y Pendientes.
 // Administración (h141, 21/12/2026): ahí no hay nada que crear rápido y el
@@ -828,6 +834,8 @@ const ACCIONES_POR_ROL={
 const RUTAS_SIN_BOTON=['/taquilla','/captura','/v2/captura','/v2/taquilla','/admin','/v2/admin',
   // La cuenta del Tanner ya trae todo a la vista y el botón tapaba "Renovar" (22/12/2026).
   '/tanner','/v2/tanner',
+  // Ideas trae su propio botón +, que abre directo el campo (24/12/2026).
+  '/ideas','/v2/ideas',
   // Pasar lista: el botón tapaba "Guardar lista" (24/12/2026).
   '/mi-academia','/v2/mi-academia'];
 export function accionesRapidas(ctx,navigation){

@@ -45,15 +45,16 @@ const BASE = `http://127.0.0.1:${srv.address().port}`;
 
 const mods = list => list.map(c => ({ module_code:c, enabled:true, can_read:true, can_write:true }));
 const TODO = mods(['direccion','club','finanzas','taquilla','contabilidad','jugadores','asistencia','partidos','calendario','centro_tanner',
-  'academias','formacion','prospectos','scouting','cursosVerano','tienda','catalogo','utileria','estacionamiento','patrocinadores','usuarios','admin','qa','encuestas','metricas']);
+  'academias','formacion','prospectos','scouting','cursosVerano','tienda','catalogo','utileria','estacionamiento','patrocinadores','usuarios','admin','qa','encuestas','metricas','ideas']);
 const ROLES = {
   Presidencia:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Presidencia', is_owner:true, display_name:'Mich' }, nav:TODO },
   Formadores:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Formadores', display_name:'Profe' }, nav:mods(['asistencia','partidos']) },
   // El Formador real: lo que hoy le da su rol (revisado en Usuarios, 19/11/2026).
   ProfeAcademia:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Academia', display_name:'Profe' }, nav:[...mods(['asistencia','calendario']), { module_code:'academias', enabled:true, can_read:true, can_write:false }] },
   Profe:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Formadores', display_name:'Profe' }, nav:mods(['club','jugadores','asistencia','callups','calendario','academias','scouting','formacion','utileria','centro_tanner']) },
-  Marketing:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Marketing', display_name:'Mkt' }, nav:mods(['patrocinadores','metricas','calendario','catalogo','tienda','centro_tanner']) },
+  Marketing:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Marketing', display_name:'Mkt' }, nav:mods(['patrocinadores','metricas','ideas','calendario','catalogo','tienda','centro_tanner']) },
   SoloMetricas:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Operaciones', display_name:'Zul' }, nav:mods(['metricas','tienda']) },
+  SoloIdeas:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Dirección deportiva', display_name:'Dir' }, nav:mods(['asistencia','ideas']) },
   Taquilla:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Taquilla', display_name:'iPad' }, nav:mods(['taquilla','finanzas','contabilidad','estacionamiento']) }
 };
 const FAKE = `export function createClient(){return{auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange(){return{data:{subscription:{unsubscribe(){}}}}},signOut:async()=>({})},
@@ -74,8 +75,8 @@ async function menu(rol, active, opts = '', { masRecordado = null } = {}) {
   await pg.goto(`${BASE}/prueba.html?active=${active}${opts}`, { waitUntil:'domcontentloaded' });
   await pg.waitForFunction(() => window.__listo, null, { timeout:8000 }).catch(() => {});
   const r = await pg.evaluate(() => ({
-    arriba: [...document.querySelectorAll('#sidebarNav a.tos-nav-item:not(.tos-nav-sub)')].map(a => a.textContent.trim()),
-    principal: [...document.querySelectorAll('#sidebarNav .tos-nav-section-principal a.tos-nav-item:not(.tos-nav-sub)')].map(a => a.textContent.trim()),
+    arriba: [...document.querySelectorAll('#sidebarNav a.tos-nav-item:not(.tos-nav-sub),#sidebarNav .tos-nav-grupo>summary')].filter(a => a.matches('summary') || !a.closest('.tos-nav-grupo')).map(a => (a.matches('summary') ? a.children[1] : a).textContent.trim()),
+    principal: [...document.querySelectorAll('#sidebarNav .tos-nav-section-principal a.tos-nav-item:not(.tos-nav-sub),#sidebarNav .tos-nav-section-principal .tos-nav-grupo>summary')].filter(a => a.matches('summary') || !a.closest('.tos-nav-grupo')).map(a => (a.matches('summary') ? a.children[1] : a).textContent.trim()),
     mas: [...document.querySelectorAll('#sidebarNav .tos-nav-mas a.tos-nav-item:not(.tos-nav-sub)')].map(a => a.textContent.trim()),
     hayMas: !!document.querySelector('#sidebarNav .tos-nav-mas'),
     masAbierto: !!document.querySelector('#sidebarNav .tos-nav-mas')?.open,
@@ -102,10 +103,10 @@ async function menu(rol, active, opts = '', { masRecordado = null } = {}) {
   // Calendario (30/11/2026): "que exista el calendario en esta barra".
   // Dinero (18/12/2026): todo el dinero en una pantalla, arriba junto a
   // Taquilla; Contabilidad vive dentro de Dinero (sale como su pestaña).
-  const principal = ['Inicio','Mensajes','Calendario','Jugadores','Taquilla','Dinero','Tienda','Fichajes'];
-  const mas = ['Partidos','Formación','Staff','Patrocinadores','Utilería','Administración'];
-  revisa('1. Presidencia: arriba sólo sus 8 (con Calendario y Dinero), en el orden de lo que más usa', JSON.stringify(m.principal) === JSON.stringify(principal), JSON.stringify(m.principal));
-  revisa('7. lo demás vive en "Más" (no se pierde nada: 14 en total; Métricas vive en Patrocinadores)', JSON.stringify(m.mas) === JSON.stringify(mas) && m.arriba.length === 14 && m.masCuenta === '6', JSON.stringify(m));
+  const principal = ['Inicio','Mensajes','Calendario','Jugadores','Taquilla','Dinero','Tienda','Fichajes','Marketing'];
+  const mas = ['Partidos','Formación','Staff','Utilería','Administración'];
+  revisa('1. Presidencia: arriba sólo sus 9 (con Calendario, Dinero y Marketing), en el orden de lo que más usa', JSON.stringify(m.principal) === JSON.stringify(principal), JSON.stringify(m.principal));
+  revisa('7. lo demás vive en "Más" (no se pierde nada: 14 en total; Ideas, Patrocinadores, Métricas y Encuestas viven en Marketing)', JSON.stringify(m.mas) === JSON.stringify(mas) && m.arriba.length === 14 && m.masCuenta === '5', JSON.stringify(m));
   revisa('7. estando en Asistencia (arriba), "Más" sigue cerrado', m.masAbierto === false);
   revisa('7. "Más" mide lo que un dedo', m.masAlto >= 44, String(m.masAlto));
   revisa('2. en Asistencia, Jugadores queda marcada', m.activa.includes('Jugadores') && m.activa.includes('Asistencia'), JSON.stringify(m.activa));
@@ -118,23 +119,26 @@ async function menu(rol, active, opts = '', { masRecordado = null } = {}) {
   // 24/12/2026: Encuestas se fue a Marketing.
   revisa('Inicio: Resumen, Club, Dirección y Cumpleaños', JSON.stringify(m.tabs) === '["Resumen","Club","Dirección","Cumpleaños"]' && m.actual === 'Resumen', JSON.stringify(m.tabs));
   revisa('Marketing es un botón que se abre, cerrado si no estás ahí', /^Marketing/.test(m.marketingBoton || '') && m.marketingAbierto === false, JSON.stringify([m.marketingBoton, m.marketingAbierto]));
-  revisa('y al abrirlo trae Patrocinadores, Métricas, Ideas y Encuestas', JSON.stringify(m.marketing) === '["Patrocinadores","Métricas","Ideas","Encuestas"]', JSON.stringify(m.marketing));
+  revisa('y al abrirlo trae Resumen, Ideas, Patrocinadores, Métricas y Encuestas', JSON.stringify(m.marketing) === '["Resumen","Ideas","Patrocinadores","Métricas","Encuestas"]', JSON.stringify(m.marketing));
   const s = await menu('Presidencia', 'scouting');
   revisa('Fichajes trae Scouting y Visorías', JSON.stringify(s.tabs) === '["Fichajes","Scouting","Visorías"]' && s.actual === 'Scouting' && s.activa.includes('Fichajes'), JSON.stringify(s));
   const pa = await menu('Presidencia', 'calendario');
   revisa('7. Calendario va arriba en la barra: estando ahí, "Más" sigue cerrado y Calendario queda marcado', !pa.masAbierto && pa.principal.includes('Calendario') && pa.activa.includes('Calendario'), JSON.stringify(pa));
   const re = await menu('Presidencia', 'taquilla', '', { masRecordado:'1' });
   revisa('7. si la persona dejó "Más" abierto, se queda abierto', re.masAbierto === true);
-  // 24/12/2026: "en marketing, aparte de patrocinadores e ideas, métricas".
+  // 24/12/2026: "es entrar al área de marketing y ahí tiene patrocinadores, ideas y así".
   const mk = await menu('Presidencia', 'metricas');
-  revisa('Marketing trae Patrocinadores, Métricas, Ideas y Encuestas', JSON.stringify(mk.tabs) === '["Patrocinadores","Métricas","Ideas","Encuestas"]' && mk.actual === 'Métricas' && mk.masAbierto, JSON.stringify(mk));
-  revisa('estando en Métricas, el botón Marketing ya viene abierto', mk.marketingAbierto === true);
+  const ORDEN = '["Resumen","Ideas","Patrocinadores","Métricas","Encuestas"]';
+  revisa('Marketing trae Resumen, Ideas, Patrocinadores, Métricas y Encuestas', JSON.stringify(mk.tabs) === ORDEN && mk.actual === 'Métricas' && !mk.masAbierto, JSON.stringify(mk));
+  revisa('estando en Métricas, el botón Marketing ya viene abierto y sólo ella marcada', mk.marketingAbierto === true && JSON.stringify(mk.activa) === '["Métricas"]', JSON.stringify(mk.activa));
   const en = await menu('Presidencia', 'encuestas');
   revisa('Encuestas vive en Marketing: abre el botón y marca su pestaña', en.marketingAbierto === true && en.actual === 'Encuestas', JSON.stringify([en.marketingAbierto, en.tabs, en.actual]));
   const ma = await menu('Marketing', 'patrocinadores');
-  revisa('el rol Marketing abre Métricas desde Patrocinadores', JSON.stringify(ma.tabs) === '["Patrocinadores","Métricas","Ideas"]', JSON.stringify(ma));
+  revisa('el rol Marketing entra por Marketing, no por Patrocinadores', /^Marketing/.test(ma.marketingBoton || '') && !ma.arriba.includes('Patrocinadores') && JSON.stringify(ma.tabs) === '["Resumen","Ideas","Patrocinadores","Métricas"]', JSON.stringify(ma));
   const sm = await menu('SoloMetricas', 'inicio');
-  revisa('con Métricas y sin Patrocinadores: sale suelta en el menú', sm.arriba.includes('Métricas') && !sm.arriba.includes('Ideas'), JSON.stringify(sm.arriba));
+  revisa('con Métricas y sin Patrocinadores: sale suelta en el menú', sm.arriba.includes('Métricas') && !sm.arriba.includes('Ideas') && !sm.arriba.includes('Marketing'), JSON.stringify(sm.arriba));
+  const si = await menu('SoloIdeas', 'ideas');
+  revisa('con Ideas y sin Patrocinadores: sale suelta, sin Marketing', si.arriba.includes('Ideas') && !si.arriba.includes('Marketing') && !si.arriba.includes('Patrocinadores') && !si.arriba.includes('Métricas'), JSON.stringify(si.arriba));
   const st = await menu('Presidencia', 'candidatos');
   revisa('Staff trae Candidatos', JSON.stringify(st.tabs) === '["Staff","Candidatos"]', JSON.stringify(st.tabs));
   const ad = await menu('Presidencia', 'usuarios');

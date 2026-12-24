@@ -3,7 +3,7 @@
  * idea, filtros, fechas de un toque, links, nombres del equipo y pendientes. */
 import assert from 'node:assert/strict';
 import { AREAS, filtra, reparte, vence, progreso, tonoDeArea, iniciales, avisosDeIdeas, partesDeIdea, fechasRapidas, textoFecha, linkLimpio, linkDeIdea, sitioDelLink, equipoDeIdeas, primerNombre } from '../v2/ideas/ideas.js';
-import { resumenIdeas, resumenMarcas } from '../v2/marketing/marketing.js';
+import { resumenIdeas, resumenMarcas, semanas, titular, seguidores, llegaron, masDias } from '../v2/marketing/marketing.js';
 
 let corridas = 0, fallos = 0;
 const prueba = (n, f) => { corridas++; try { f(); } catch (e) { fallos++; console.error(` - ${n}: ${e.message}`); } };
@@ -75,6 +75,18 @@ prueba('cada área con texto blanco legible (4.5:1)', () => {
 prueba('resumen: lo mío aparte; en la tarjeta, lo de los demás y luego lo que no tiene dueño', () => {
   const r = resumenIdeas(IDEAS, 'zul'); assert.equal(r.mias, 1); assert.equal(r.primera.id, 'b'); assert.equal(r.marcha, 2); assert.deepEqual(r.primeras.map(i => i.id), ['a', 'c']);
   assert.equal(resumenIdeas(null, 'zul').primera, null);
+});
+const dias = (n, v, m = 'alcance', f = 'instagram') => Array.from({ length: n }, (_, i) => ({ fuente: f, negocio: 'club', metrica: m, dia: masDias('2026-12-22', -i), valor: v(i) }));
+prueba('Cómo vamos: semanas que terminan en el último día medido; una con hueco queda sin dato', () => {
+  const s = semanas({ filas: dias(21, i => i < 7 ? 20 : 10) }, 'instagram', 'club', 'alcance');
+  assert.deepEqual(s.map(x => x.valor), [70, 70, 140]); assert.equal(s.at(-1).hasta, '2026-12-22'); assert.equal(titular(s, 'el club').t, 'A el club lo vieron más del doble');
+  const h = semanas({ filas: dias(21, () => 10).filter((_, i) => i < 7 || i > 9) }, 'instagram', 'club', 'alcance'); assert.equal(h.at(-2).valor, null); assert.ok(!/%/.test(titular(h, 'X').t)); assert.deepEqual(semanas({}, 'a', 'b', 'c'), []);
+});
+prueba('Cómo vamos: seguidores no brincan cuando una red empieza a medirse después', () => {
+  const r = seguidores({ filas: [...dias(40, () => 100, 'seguidores'), ...dias(10, i => 50 - i, 'seguidores', 'facebook')] }, 'club'); assert.equal(r.total, 150); assert.equal(r.diferencia, 9); assert.equal(r.serie.length, 10);
+});
+prueba('Cómo vamos: prospectos de 28 días contra los 28 anteriores', () => {
+  const r = llegaron({ prospectos: [{ dia: '2026-12-24', n: 4 }, { dia: '2026-11-27', n: 1 }, { dia: '2026-11-26', n: 13 }, { dia: '2026-10-29', n: 9 }] }, '2026-12-24'); assert.deepEqual([r.filas[0].ahora, r.filas[0].antes], [5, 13]); assert.equal(r.titulo, 'Llegan menos prospectos');
 });
 prueba('resumen: una marca con varios avisos cuenta una vez', () => {
   const r = resumenMarcas({ sponsors: [{ id: 'm', name: 'Marca', stage: 'active' }], agreements: [{ id: 'a', sponsorId: 'm', status: 'active', endsOn: '2026-12-01', monetaryValue: 1000 }] }, '2026-12-24');

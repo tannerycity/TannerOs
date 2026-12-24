@@ -22,8 +22,14 @@ export function ponArte(raiz = document) {
   };
   window.addEventListener('tanneros:branding', pinta); pinta(); return pinta;
 }
-export function saludo(nombre, n) {
-  const quien = primerNombre(nombre), pre = quien ? `${quien}, ` : '';
+// Una cuenta compartida se llama como su rol ("Presidencia") o como el aparato: no es el nombre de nadie.
+export const quienEs = (nombre, rol = '') => { const n = String(nombre || '').trim(); return !n || n.toLowerCase() === String(rol || '').trim().toLowerCase() || /^(ipad|iphone|tablet|taquilla|presidencia)$/i.test(n) ? '' : primerNombre(n); };
+export function saludo(nombre, n, rol = '') {
+  const quien = quienEs(nombre, rol), pre = quien ? `${quien}, ` : '';
   const t = n === 0 ? `${pre}vas al día` : n === 1 ? `${pre}te toca 1` : `${pre}te tocan ${n}`;
   return t[0].toUpperCase() + t.slice(1);
+}
+// El título se achica con la palabra más larga: un nombre nunca se parte a la mitad.
+export function ponTitulo(el, texto) {
+  el.textContent = texto; el.style.setProperty('--letras', Math.max(6, ...texto.split(/\s+/).map(p => p.length)));
 }

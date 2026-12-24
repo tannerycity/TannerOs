@@ -17,7 +17,7 @@
    Lo arma Producción y también la Tienda al mandar el corte del viernes, y se
    comparte por WhatsApp Business desde el teléfono. Sin pantalla: recibe la
    hoja (v2_production_batch_sheet) y las fotos ya listas, y regresa el PDF. */
-import { hojaPorProducto, hojaProveedor, nombreDeArchivoHoja } from '/v2/produccion/hoja.js';
+import { hojaPorProducto, hojaProveedor, nombreDeArchivoHoja, resumenDelCorte } from '/v2/produccion/hoja.js';
 import { coloresDePlayera } from '/v2/jersey-mockup.js';
 
 const C = { marca: [11, 61, 74], oro: [198, 172, 92], tinta: [11, 20, 24], gris: [110, 123, 128], suave: [244, 246, 245],
@@ -82,21 +82,11 @@ const COLS = [
   { k: 'tallaJersey', t: 'PLAYERA', w: 52, centro: true, grupo: 'TALLAS' },
   { k: 'tallaShort', t: 'SHORT', w: 48, centro: true, grupo: 'TALLAS' },
   { k: 'producto', t: 'PRODUCTO', w: 214 },
-  { k: 'comentarios', t: 'COMENTARIOS', w: 104 },
-  { k: 'pago', t: 'PAGO', w: 62, centro: true }
+  { k: 'comentarios', t: 'COMENTARIOS', w: 166 }
 ];
-/* PAGO en vez de un cuadro para palomear (11/11/2026). Presidencia: "que
-   dijera pagado, no pagado, para darle seguimiento". Sólo la palabra, sin
-   montos: el PDF puede llegar al proveedor. `pagos` es { folio: true|false };
-   sin dato (envíos viejos) se deja en blanco. */
-function etiquetaPago(doc, x, y, w, pagado) {
-  if (pagado === undefined || pagado === null) return;
-  const t = pagado ? 'PAGADO' : 'PENDIENTE', ww = w - 10;
-  doc.setFillColor(...(pagado ? C.okSuave : C.debeSuave)); doc.roundedRect(x + 5, y + 3.5, ww, 11, 5.5, 5.5, 'F');
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(6.8); doc.setTextColor(...(pagado ? C.ok : C.debe));
-  doc.text(t, x + w / 2, y + 11.3, { align: 'center' });
-  doc.setTextColor(...C.tinta);
-}
+/* Sin PAGO (24/12/2026). Presidencia: "quítale el estado de pagado, eso solo
+   lo vemos nosotros interno". El PDF va al proveedor: ni precios, ni costos,
+   ni quién pagó. El pagado/pendiente vive en la pantalla de Pedidos. */
 /* Cuántas por talla de playera, en una línea bajo el título del diseño: el
    proveedor corta por talla. */
 function porTalla(renglones) {
@@ -104,7 +94,7 @@ function porTalla(renglones) {
   renglones.forEach(r => { const t = String(r.tallaJersey || 'Sin talla').trim(); m.set(t, (m.get(t) || 0) + 1); });
   return [...m].map(([t, n]) => `${t}: ${n}`).join('   ');
 }
-export async function hojaPdf({ sheet, orgName, fotos = {}, pagos = null, jsPDF = null }) {
+export async function hojaPdf({ sheet, orgName, fotos = {}, jsPDF = null }) {
   const Doc = jsPDF || (await import('/vendor/jspdf.mjs')).jsPDF;
   const doc = new Doc({ unit: 'pt', format: 'letter', orientation: 'landscape' });
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 28;
@@ -126,11 +116,43 @@ export async function hojaPdf({ sheet, orgName, fotos = {}, pagos = null, jsPDF 
   };
   let y = encabezado();
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...C.gris);
-  const pagoDe = r => (pagos && r.folio && Object.prototype.hasOwnProperty.call(pagos, r.folio)) ? !!pagos[r.folio] : undefined;
-  const todos = h.disenos.flatMap(d => d.renglones), conPago = todos.filter(r => pagoDe(r) !== undefined);
-  const nPag = conPago.filter(r => pagoDe(r)).length, nPen = conPago.length - nPag;
-  doc.text(`UNIFORME = jersey, short y medias.   JERSEY = sólo el jersey.${conPago.length ? `   PAGO: ${nPag} ${nPag === 1 ? 'pagada' : 'pagadas'} · ${nPen} ${nPen === 1 ? 'pendiente' : 'pendientes'}.` : ''}`, M, y); y += 14;
+  doc.text('UNIFORME = jersey, short y medias.   JERSEY = sólo el jersey.', M, y); y += 14;
   if (b.notes) { const n = doc.splitTextToSize(`Notas: ${String(b.notes)}`, W - 2 * M); doc.setTextColor(...C.alerta); doc.text(n, M, y); y += n.length * 11 + 4; }
+
+  // Página 1: el resumen del corte. Cuántas de cada prenda por talla, en
+  // grande, para cuadrar antes de cortar. Luego, el detalle pieza por pieza.
+  const res = resumenDelCorte(h);
+  if (res.filas.length) {
+    y += 6;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(...C.tinta); doc.text('RESUMEN DEL CORTE', M, y + 14);
+    doc.setFontSize(11); doc.setTextColor(...C.marca); doc.text(`${res.piezas} ${res.piezas === 1 ? 'pieza' : 'piezas'} en total`, W - M, y + 14, { align: 'right' });
+    y += 26;
+    const wPrenda = 230, wTotal = 70, xTallas = M + wPrenda, wTallas = W - 2 * M - wPrenda - wTotal, ALTOR = 30;
+    doc.setFillColor(...C.marca); doc.rect(M, y, W - 2 * M, 22, 'F');
+    doc.setFontSize(8); doc.setTextColor(...C.blanco);
+    doc.text('PRENDA', M + 8, y + 14.5); doc.text('POR TALLA', xTallas + 8, y + 14.5); doc.text('TOTAL', W - M - wTotal / 2, y + 14.5, { align: 'center' });
+    y += 22;
+    res.filas.forEach((f, i) => {
+      if (y + ALTOR > H - 34) { doc.addPage(); y = encabezado(); }
+      if (i % 2) { doc.setFillColor(...C.suave); doc.rect(M, y, W - 2 * M, ALTOR, 'F'); }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...C.tinta);
+      doc.text(doc.splitTextToSize(f.prenda, wPrenda - 12)[0], M + 8, y + 19);
+      let x = xTallas + 8;
+      for (const t of f.tallas) {
+        const w = pastilla(doc, `${t.talla}: ${t.cantidad}`, x, y + 19.5, { tam: 9.5 }) + 6;
+        if (x + w > xTallas + wTallas) break;
+        x += w;
+      }
+      if (!f.tallas.length) { doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...C.gris); doc.text('Una por uniforme', xTallas + 8, y + 19); }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(...C.marca);
+      doc.text(String(f.total), W - M - wTotal / 2, y + 20, { align: 'center' });
+      doc.setDrawColor(...C.linea); doc.setLineWidth(.4); doc.line(M, y + ALTOR, W - M, y + ALTOR);
+      y += ALTOR;
+    });
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...C.gris);
+    doc.text('En las páginas siguientes, el detalle pieza por pieza: nombre, número, talla y comentarios.', M, y + 16);
+    doc.addPage(); y = encabezado();
+  }
 
   const cabezaTabla = () => {
     doc.setFillColor(...C.marca); doc.rect(M, y, anchoTabla, 28, 'F');
@@ -180,12 +202,11 @@ export async function hojaPdf({ sheet, orgName, fotos = {}, pagos = null, jsPDF 
       if (i % 2) { doc.setFillColor(...C.suave); doc.rect(M, y, anchoTabla, ALTO, 'F'); }
       doc.setTextColor(...C.tinta); let x = M;
       const v = { id: i + 1, nombre: String(r.nombre || '').toUpperCase(), numero: r.numero, tallaJersey: r.tallaJersey, tallaShort: r.tallaShort,
-        producto: r.producto, comentarios: r.comentarios, pago: '' };
+        producto: r.producto, comentarios: r.comentarios };
       for (const c of COLS) {
         if (c.k === 'comentarios' && /manga larga/i.test(v.comentarios || '')) doc.setTextColor(...C.alerta);
         celda(v[c.k], c, x, c.k === 'nombre' || c.k === 'numero' || (c.k === 'producto' && r.uniforme));
         doc.setTextColor(...C.tinta);
-        if (c.k === 'pago') etiquetaPago(doc, x, y, c.w, pagoDe(r));
         x += c.w;
       }
       rejilla(y, y + ALTO);

@@ -354,3 +354,26 @@ export function hojaProveedor(items = []) {
   const playeras = disenos.reduce((n, t) => n + t.renglones.length, 0);
   return { disenos, sueltas: sueltasTabla, playeras, uniformes: disenos.reduce((n, t) => n + t.renglones.filter(r => r.uniforme).length, 0) };
 }
+
+/* El resumen del corte (24/12/2026). Presidencia: "cuando tienen que mandar a
+   producir no saben si se mandó bien, si las cantidades están bien". La
+   primera página del PDF: cuántas piezas de cada prenda por talla, para que
+   el club y el proveedor cuadren de un vistazo. Sin precios ni pagos. */
+export function resumenDelCorte(h) {
+  const filas = [];
+  const cuenta = (prenda, lista) => {
+    const m = new Map();
+    for (const t of lista) { const k = String(t || '').trim() || 'Sin talla'; m.set(k, (m.get(k) || 0) + 1); }
+    const tallas = [...m.entries()].sort((a, b) => ordenDeTalla(a[0], b[0])).map(([talla, cantidad]) => ({ talla, cantidad }));
+    if (tallas.length) filas.push({ prenda, tallas, total: tallas.reduce((n, t) => n + t.cantidad, 0) });
+  };
+  for (const d of h?.disenos || []) cuenta(d.titulo, d.renglones.map(r => r.tallaJersey));
+  const deUniforme = (h?.disenos || []).flatMap(d => d.renglones.filter(r => r.uniforme));
+  cuenta('SHORT DE UNIFORME', deUniforme.map(r => r.tallaShort));
+  if (deUniforme.length) filas.push({ prenda: 'MEDIAS DE UNIFORME', tallas: [], total: deUniforme.length });
+  for (const s of h?.sueltas || []) {
+    const total = s.tallas.reduce((n, t) => n + t.cantidad, 0);
+    if (total) filas.push({ prenda: String(s.prenda).toUpperCase(), tallas: s.tallas, total });
+  }
+  return { filas, piezas: filas.reduce((n, f) => n + f.total, 0) };
+}

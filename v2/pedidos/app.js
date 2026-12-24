@@ -7,6 +7,8 @@ import { hojaPdf, nombreDelPdf, compartePdf, descargaPdf, cargaFotos } from '/v2
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { abreEntrega, muestraRecibo } from '/v2/pedidos/entrega.js';
 import { nombreDelClub } from '/v2/club.js';
+import { semaforoDelCorte } from '/v2/pedidos/semaforo.js';
+import { hojaProveedor, resumenDelCorte } from '/v2/produccion/hoja.js';
 const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id);let ctx=null,orders=[],envios=[],garantias=[],canPagar=false,current=null,canWrite=false,canManage=false,canCorrect=false,canViewFinance=true,metricsRun=0;const details=new Map();
 /* Pedidos que llegaron por el link o el portal y nadie ha confirmado todavía
@@ -247,6 +249,7 @@ function filteredOrders(){const status=$('statusFilter').value,q=busqueda();cons
 function renderKpis(){const rows=orders.filter(vigente);const pon=(id,n)=>{const e=$(id);if(e)e.textContent=n;};pon('kpiOrders',rows.length);pon('kpiPending',rows.filter(o=>['pending_payment','partial_payment'].includes(o.status)).length);pon('kpiProduction',rows.filter(o=>o.status==='in_production').length);pon('kpiReady',rows.filter(o=>o.status==='ready').length);}
 function textoMangaCorto(m){return m==='larga'?'Larga':m==='corta'?'Corta':'';}
 const esJersey=d=>/jersey|playera|uniforme/i.test(d||'');
+const itemsDe=o=>tablero[o.id]?.items||[];
 const iniciales=n=>String(n||'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
 /* Cómo llegó el pedido y quién del club lo atendió, en palabras. */
 const ORIGEN={public_form:'Compró en línea',portal_familias:'Compró desde su portal',internal_capture:'Se levantó en el club',legacy_import:'Del sistema anterior'};
@@ -358,7 +361,7 @@ async function verBorrador(btn){
     const sheet=await rpc('v2_orders_sheet',{organization_id:ctx.organization_id,order_ids:lista.map(o=>o.id)});
     const prov=($('heroProv')?.value||proveedor()).trim();if(sheet?.batch)sheet.batch.supplierName=prov||null;
     const fotos=await cargaFotos(supabase,sheet).catch(()=>({}));
-    const doc=await hojaPdf({sheet,orgName:ctx.organization_name,fotos,pagos:pagosPorFolio()});
+    const doc=await hojaPdf({sheet,orgName:ctx.organization_name,fotos});
     await hojaDelPdf({doc,nombre:`Pedido-proveedor-${new Date().toISOString().slice(0,10)}.pdf`,texto:`Pedido al proveedor · ${ctx.organization_name||''}`,kicker:'PDF PARA EL PROVEEDOR',title:'El PDF está listo',message:`${lista.length} ${lista.length===1?'pedido':'pedidos'} · ${piezasDe(lista)} piezas. Todavía no se manda nada: cuando esté bien, toca «Mandar».`});
   }catch(e){await window.tosAlert({kicker:'PDF',title:'No se pudo armar el PDF',message:e.message||String(e)});}
   finally{btn.disabled=false;btn.textContent=txt;}
@@ -508,11 +511,15 @@ function pintaEtapa(){
     const aviso=porConfirmar?`<button type="button" class="t-falta-conf" data-ir-paso="@por_validar">Faltan ${porConfirmar} por confirmar con la familia</button>`:'';
     if(!lista.length&&!gar.length)html=conf?nadaPorHacer('Nada por pedir','Cuando confirmes un pedido con la familia, aparece aquí, pagado o no.').replace(/<\/div>$/,`${aviso}</div>`):nadaPorHacer('Nada por mandar','Cuando un pedido esté revisado y pagado, aparece aquí.');
     else{const prov=proveedor(),nombres=lista.map(o=>tablero[o.id]?.playerName||o.customer_name||'Sin nombre');
-      const chips=nombres.length?`<ul class="t-chips">${nombres.slice(0,8).map((n,k)=>conf&&saldoDe(lista[k])>0.005?`<li class="debe" title="Debe ${esc(money.format(saldoDe(lista[k])))}">${esc(n)} · debe</li>`:`<li>${esc(n)}</li>`).join('')}${nombres.length>8?`<li class="mas">+${nombres.length-8}</li>`:''}</ul>`:'';
+      // El semáforo (24/12/2026): en rojo, el que trae algo que el taller no puede hacer.
+      const sem=semaforoDelCorte(lista,itemsDe),faltaDe=new Map(sem.conFaltas.map(x=>[x.pedido.id,x.faltas]));
+      const orden=[...lista.keys()].sort((a,b)=>(faltaDe.has(lista[b].id)?1:0)-(faltaDe.has(lista[a].id)?1:0));
+      const chips=nombres.length?`${lista.length?`<p class="t-semaforo${sem.todoListo?' ok':''}">${sem.todoListo?`<b>Todo listo</b> · ${lista.length} ${lista.length===1?'pedido completo':'pedidos completos'}`:`<b>${sem.conFaltas.length} con faltantes</b> · ${sem.listos.length} ${sem.listos.length===1?'listo':'listos'}`}</p>`:''}<ul class="t-chips">${orden.slice(0,8).map(k=>{const n=nombres[k],o=lista[k],f=faltaDe.get(o.id);
+        return f?`<li class="falta"><button type="button" data-abre-falta="${esc(o.id)}" title="${esc(f.join(' · '))}">${esc(n)} · ${esc(f[0].replace(/^Falta /,'falta '))}</button></li>`:conf&&saldoDe(o)>0.005?`<li class="debe" title="Debe ${esc(money.format(saldoDe(o)))}">${esc(n)} · debe</li>`:`<li>${esc(n)}</li>`;}).join('')}${nombres.length>8?`<li class="mas">+${nombres.length-8}</li>`:''}</ul>`:'';
       const repos=gar.length?`<div class="t-garantias"><b>${gar.length===1?'Va 1 reposición por garantía':`Van ${gar.length} reposiciones por garantía`}</b>${gar.map(g=>`<span>${esc(g.folio)} · ${esc(g.reason||'')}</span>`).join('')}</div>`:'';
       const campo=(!prov||editaProv)?`<label class="t-prov-campo"><span>¿A quién se lo mandas?</span><input id="heroProv" maxlength="80" value="${esc(prov)}" placeholder="Ej. Tremor" autocomplete="off" enterkeyhint="send"></label>`:`<p class="t-prov">Proveedor: <b>${esc(prov)}</b> <button type="button" class="t-link-mini" data-cambia-prov>Cambiar</button></p>`;
       const boton=canManage?`<button type="button" class="t-grande verde" data-mandar>${prov&&!editaProv?`Mandar a ${esc(prov)}`:'Mandar al proveedor'}</button><p class="t-ahora-pie">${lista.length?'Se arma el PDF y lo mandas por WhatsApp.':'Queda registrado con el proveedor.'}</p>`:'<p class="t-ahora-pie">Sólo quien administra la Tienda puede mandarlo.</p>';
-      const titulo=lista.length?`${lista.length} ${conf?(lista.length===1?'pedido por pedir':'pedidos por pedir'):(lista.length===1?'pedido listo':'pedidos listos')} · ${piezasDe(lista)} piezas`:`${gar.length} ${gar.length===1?'reposición':'reposiciones'} por garantía`;
+      const titulo=lista.length?`${lista.length} ${conf||!sem.todoListo?(lista.length===1?'pedido por pedir':'pedidos por pedir'):(lista.length===1?'pedido listo':'pedidos listos')} · ${piezasDe(lista)} piezas`:`${gar.length} ${gar.length===1?'reposición':'reposiciones'} por garantía`;
       const deben=lista.filter(o=>saldoDe(o)>0.005),pagados=lista.length-deben.length;
       const sub=!lista.length?'Piezas que salieron mal y se vuelven a hacer.':conf?`Todos confirmados con la familia · ${pagados} ${pagados===1?'pagado':'pagados'}${deben.length?` · ${deben.length} ${deben.length===1?'debe':'deben'} ${money.format(deben.reduce((n,o)=>n+saldoDe(o),0))}`:''}`:'Todos pagados y revisados.';
       const borrador=conf&&lista.length?'<button type="button" class="envio-sec t-borrador" data-borrador>Ver el PDF para el proveedor</button>':'';
@@ -545,6 +552,7 @@ function cierraEnvio(){envio=null;$('envioHoja')?.remove();$('envioFondo')?.remo
 function pintaEnvio(){
   const h=$('envioHoja');if(!h||!envio)return;
   const cierra='<button type="button" class="pres-close" data-envio-cierra aria-label="Cerrar">×</button>';
+  if(envio.revisa){h.innerHTML=revisionFinal();return;}
   if(envio.enviando){h.innerHTML=`<div class="envio-listo"><span class="envio-gira" aria-hidden="true"></span><h2>Mandando a ${esc(envio.prov)}…</h2><p>${envio.lista.length?`Armando el PDF con ${envio.lista.length} ${envio.lista.length===1?'pedido':'pedidos'}.`:'Registrando la reposición.'}</p></div>`;return;}
   if(envio.listo){const b=envio.listo,ng=envio.gar.length,repo=ng?`${ng===1?'1 reposición':`${ng} reposiciones`} por garantía`:'';
     h.innerHTML=`<div class="envio-tope">${cierra}</div><div class="envio-listo"><div class="envio-palomita">${PALOMITA}</div><h2>Listo, va con ${esc(envio.prov)}</h2>
@@ -563,7 +571,10 @@ function mandarAlProveedor(){
   const inp=$('heroProv'),prov=(inp?inp.value:proveedor()).trim();
   if(!prov){inp?.classList.add('falta');inp?.focus();return;}
   try{localStorage.setItem('tos-proveedor',prov);}catch{}editaProv=false;
-  envio={lista,gar,prov,enviando:false,error:'',listo:null,doc:null,nombre:''};
+  // Revisión final (24/12/2026): antes de crear el envío, el semáforo y las
+  // cantidades por talla. Lo que trae faltantes se queda para el siguiente corte.
+  const sem=semaforoDelCorte(lista,itemsDe);
+  envio={lista:sem.listos.map(x=>x.pedido),todos:lista,faltan:sem.conFaltas,gar,prov,revisa:lista.length>0,revisado:false,resumen:null,enviando:false,error:'',listo:null,doc:null,nombre:''};
   document.body.insertAdjacentHTML('beforeend','<div id="envioFondo" class="pres-backdrop"></div><section id="envioHoja" class="pres-sheet envio-hoja" role="dialog" aria-modal="true" aria-label="Mandar al proveedor"></section>');
   document.body.style.overflow='hidden';
   $('envioFondo').addEventListener('click',()=>{if(!envio?.enviando)cierraEnvio();});
@@ -571,11 +582,38 @@ function mandarAlProveedor(){
     if(!envio)return;
     if(e.target.closest('[data-envio-cierra]')){if(!envio.enviando)cierraEnvio();return;}
     if(e.target.closest('[data-envio-manda]'))return mandaEnvio();
+    const fa=e.target.closest('[data-abre-falta]');if(fa){const o=orders.find(x=>x.id===fa.dataset.abreFalta);cierraEnvio();if(o)openOrder(o);return;}
+    if(e.target.closest('[data-envio-confirma]')){if(!envio.revisado||(!envio.lista.length&&!envio.gar.length))return;envio.revisa=false;return mandaEnvio();}
     // Compartir necesita un toque fresco: por eso es un botón aquí, no después de esperar.
     if(e.target.closest('[data-envio-wa]')){try{const como=await compartePdf(envio.doc,envio.nombre,`Pedido ${envio.listo?.folio||''} · ${ctx.organization_name||''}`);if(como==='descargado'){envio.error='En la compu se descarga: adjúntalo en WhatsApp Web o Business.';pintaEnvio();}}catch(err){envio.error=err.message||'No se pudo compartir.';pintaEnvio();}return;}
     if(e.target.closest('[data-envio-pdf]')){if(envio.doc)descargaPdf(envio.doc,envio.nombre);return;}
   });
-  mandaEnvio();
+  $('envioHoja').addEventListener('change',e=>{if(e.target.id==='envioRevisado'&&envio){envio.revisado=e.target.checked;const b=$('envioHoja').querySelector('[data-envio-confirma]');if(b)b.disabled=!envio.revisado||(!envio.lista.length&&!envio.gar.length);}});
+  if(envio.revisa){pintaEnvio();cuentaElCorte();}else mandaEnvio();
+}
+/* Las cantidades del corte, como las verá el proveedor en la primera página. */
+async function cuentaElCorte(){
+  if(!envio?.lista.length){if(envio)envio.resumen={filas:[],piezas:0};pintaEnvio();return;}
+  try{const sheet=await rpc('v2_orders_sheet',{organization_id:ctx.organization_id,order_ids:envio.lista.map(o=>o.id)});if(!envio)return;envio.resumen=resumenDelCorte(hojaProveedor(sheet?.items||[]));}
+  catch{if(envio)envio.resumen={filas:[],piezas:piezasDe(envio.lista),sinDetalle:true};}
+  if(envio?.revisa)pintaEnvio();
+}
+function revisionFinal(){
+  const e=envio,r=e.resumen,nL=e.lista.length,nF=e.faltan.length;
+  const cierra='<button type="button" class="pres-close" data-envio-cierra aria-label="Cerrar">×</button>';
+  const faltas=nF?`<div class="rev-faltas"><p class="rev-faltas-tit"><b>${nF} ${nF===1?'pedido no va':'pedidos no van'}</b> en este corte: les falta algo. Arréglalo y entra al siguiente.</p>
+    <ul>${e.faltan.map(({pedido:o,faltas:f})=>`<li><span><b>${esc(tablero[o.id]?.playerName||o.customer_name||o.folio||'Pedido')}</b><small>${esc(f.join(' · '))}</small></span><button type="button" class="t-link-mini" data-abre-falta="${esc(o.id)}">Arreglar</button></li>`).join('')}</ul></div>`:'';
+  const tabla=!nL?'':!r?'<p class="rev-cargando">Contando piezas por talla…</p>':r.sinDetalle?`<p class="rev-cargando">${r.piezas} piezas. No se pudo armar el detalle por talla; revísalo en el PDF.</p>`:
+    `<div class="rev-tabla">${r.filas.map(f=>`<div class="rev-fila"><b>${esc(f.prenda)}</b><span>${f.tallas.length?f.tallas.map(t=>`<i>${esc(t.talla)}: ${t.cantidad}</i>`).join(''):'<em>Una por uniforme</em>'}</span><strong>${f.total}</strong></div>`).join('')}
+      <div class="rev-fila rev-total"><b>Total</b><span></span><strong>${r.piezas}</strong></div></div>`;
+  const listo=nL||e.gar.length,piezas=r&&!r.sinDetalle?r.piezas:piezasDe(e.lista);
+  const textoBoton=!listo?'Arregla los faltantes para mandar':!nL?`Mandar ${e.gar.length===1?'la reposición':'las reposiciones'} a ${e.prov}`:nF?`Mandar ${nL===1?'el listo':`los ${nL} listos`} a ${e.prov}`:`Mandar a ${e.prov} · ${piezas} piezas`;
+  return `<div class="envio-tope">${cierra}</div>
+    <div class="rev-cabeza"><small>Corte del viernes</small><h2>Revisión final</h2><p>${nL?`${nL} ${nL===1?'pedido':'pedidos'} para <b>${esc(e.prov)}</b>`:'Ningún pedido completo todavía'}${e.gar.length?` · ${e.gar.length} ${e.gar.length===1?'reposición':'reposiciones'} por garantía`:''}</p></div>
+    ${faltas}${tabla}
+    ${listo?`<label class="rev-check"><input type="checkbox" id="envioRevisado"${e.revisado?' checked':''}><span>Revisé las cantidades: <b>todo cuadra</b></span></label>`:''}
+    <button type="button" class="pres-primary envio-btn" data-envio-confirma${!listo||!e.revisado?' disabled':''}>${esc(textoBoton)}</button>
+    <p class="rev-nota">El PDF para el proveedor no lleva precios, costos ni quién pagó.</p>`;
 }
 async function mandaEnvio(){
   if(!envio||envio.enviando)return;
@@ -588,7 +626,7 @@ async function mandaEnvio(){
     if(!envio.batchId){const r=await rpc('v2_create_production_batch',{organization_id:ctx.organization_id,order_ids:envio.lista.map(o=>o.id),supplier_name:envio.prov,notes:null});envio.batchId=r?.id||r?.batchId||r?.batch_id||r;usaFuncion('pedido_enviado_proveedor');}
     const sheet=await rpc('v2_production_batch_sheet',{organization_id:ctx.organization_id,batch_id:envio.batchId});
     const fotos=await cargaFotos(supabase,sheet).catch(()=>({}));
-    envio.doc=await hojaPdf({sheet,orgName:ctx.organization_name,fotos,pagos:pagosPorFolio()});envio.nombre=nombreDelPdf(sheet);
+    envio.doc=await hojaPdf({sheet,orgName:ctx.organization_name,fotos});envio.nombre=nombreDelPdf(sheet);
     envio.listo={id:envio.batchId,folio:sheet?.batch?.folio||''};envio.enviando=false;
     $('statusFilter').value='@con_proveedor';await load();pintaEnvio();
   }catch(e){if(!envio)return;envio.enviando=false;envio.error=e.message||String(e);if(envio.batchId||envio.repoId)await load().catch(()=>{});pintaEnvio();}
@@ -597,8 +635,6 @@ async function mandaEnvio(){
    pedidos no encuentro el PDF... hacerlo más fácil". Si hay pedidos por
    pedir, arma ese PDF (borrador, no manda nada); si no, el del último corte
    que se mandó. */
-/* Pagado o pendiente por folio, para la columna PAGO del PDF. */
-function pagosPorFolio(){const m={};orders.forEach(o=>{if(o.folio)m[o.folio]=saldoDe(o)<=0.005;});return m;}
 async function pdfProveedor(){
   if(orders.some(o=>vigente(o)&&etapaDe(o)==='para_proveedor'))return verBorrador(null);
   const ultimo=envios.filter(e=>e.batch_type==='orders'&&e.status!=='cancelled').sort((a,b)=>String(b.submitted_on||b.created_at||'').localeCompare(String(a.submitted_on||a.created_at||'')))[0];
@@ -634,7 +670,7 @@ async function compartirCorte(batchId,recien){
   try{
     const sheet=await rpc('v2_production_batch_sheet',{organization_id:ctx.organization_id,batch_id:batchId});
     const fotos=await cargaFotos(supabase,sheet).catch(()=>({}));
-    const doc=await hojaPdf({sheet,orgName:ctx.organization_name,fotos,pagos:pagosPorFolio()});
+    const doc=await hojaPdf({sheet,orgName:ctx.organization_name,fotos});
     const nombre=nombreDelPdf(sheet),texto=`Hoja de producción ${sheet?.batch?.folio||''} · ${ctx.organization_name||''}`;
     // Compartir necesita un toque fresco (el teléfono no deja compartir
     // después de esperar a la base y al PDF): por eso se pregunta aquí.
@@ -667,6 +703,7 @@ async function yaLlego(batchId,btn){
 $('tEtapa')?.addEventListener('click',e=>{
   if(e.target.closest('[data-avisa-todas]')){avisaATodas();return;}
   const m=e.target.closest('[data-mandar]');if(m){mandarAlProveedor();return;}
+  const fa=e.target.closest('[data-abre-falta]');if(fa){const o=orders.find(x=>x.id===fa.dataset.abreFalta);if(o)openOrder(o);return;}
   if(e.target.closest('[data-cambia-prov]')){editaProv=true;pintaEtapa();$('heroProv')?.select();return;}
   if(e.target.closest('[data-revisa]')){const o=filteredOrders()[0];if(o)openOrder(o);return;}
   const ir=e.target.closest('[data-ir-paso]');if(ir){ponVista('pasos',false);$('statusFilter').value=ir.dataset.irPaso;render();renderReviewBanner();return;}

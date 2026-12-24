@@ -103,7 +103,7 @@ const CLIENTE = (pagoFalla, prod = '') => `
   window.__rpc=[]; window.__abiertas=[];
   window.open=(u)=>{window.__abiertas.push(u);return null;};
   let revisados=new Set(),asignados=new Set(),ligado=null;
-  const TAB=${JSON.stringify(TABLERO)};
+  const TAB=${JSON.stringify(TABLERO)};window.__TAB=TAB;
   export function createClient(){return{
     auth:{getSession:async()=>({data:{session:{user:{id:'u1'},access_token:'x'}}}),
       onAuthStateChange(){return{data:{subscription:{unsubscribe(){}}}}}},
@@ -164,6 +164,9 @@ const CLIENTE = (pagoFalla, prod = '') => `
       if(n==='v2_orders_pipeline')return ok({'o-nuevo':{stage:'para_proveedor',missing:[]},'o-viejo':{stage:'para_entregar',missing:[],batch:{id:'b0',folio:'C-0001',status:'received',submittedOn:'2026-10-10'}},'o-tercero':{stage:'con_proveedor',missing:[],batch:{id:'b1',folio:'C-0002',status:'submitted',submittedOn:'2026-10-17'}}});
       if(n==='v2_create_production_batch')return ok('b2');
       if(n==='v2_production_batch_sheet')return ok({batch:{id:p.batch_id,folio:'C-0003',submittedOn:'2026-10-24'},items:[]});
+      if(n==='v2_orders_sheet'){const J=(d,t,x)=>({description:d,productName:d,categoria:'jersey',talla:t,quantity:1,manga:'corta',...x});
+        return ok({batch:{id:null,folio:'BORRADOR'},items:[J('Jersey "Pink Cantera" - Away Edition','M',{nombrePers:'LEO',numero:'7',kitKey:'k1'}),{description:'Short',productName:'Short',categoria:'shorts',talla:'M',quantity:1,kitKey:'k1'},{description:'Par de calcetas',productName:'Par de calcetas',categoria:'socks',talla:'Universal',quantity:1,kitKey:'k1'},
+          J('Jersey "Pink Cantera" - Away Edition','L'),J('Jersey "Lechuguilla Edition"','10',{quantity:2}),J('Jersey "Black Edition"','S',{nombrePers:'ANA',numero:'10'})]});}
       if(n==='v2_receive_production_batch')return ok(null);
       if(n==='v2_order_step_back')return ok({orderId:p.order_id,from:'ready',to:'paid'});
       if(n==='v2_can_correct')return ok(true);
@@ -209,7 +212,7 @@ const llamadas = (pg, n) => pg.evaluate(x => window.__rpc.filter(r => r.n === x)
   revisa('1. abre en el paso que pide algo', (await pg.inputValue('#statusFilter')) === '@para_proveedor' && await pg.isVisible('#tSeg [data-f="@para_proveedor"].activo'));
   const ahora = (await pg.textContent('#tEtapa')).replace(/\s+/g, ' ');
   if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/etapas-proveedor.png`, fullPage: true });
-  revisa('2. la tarjeta dice el paso, qué va y quiénes', /Paso 3 de 5/.test(ahora) && /1 pedido listo · 2 piezas/.test(ahora) && /Leo Ávila/.test(ahora), ahora);
+  revisa('2. la tarjeta dice el paso, qué va y quiénes', /Paso 3 de 5/.test(ahora) && /1 pedido por pedir · 2 piezas/.test(ahora) && /Leo Ávila/.test(ahora), ahora);
   revisa('2. sin palabras internas (corte, lote)', !/corte|lote/i.test(ahora + await pg.textContent('#tSeg')));
   revisa('2. cada pedido dice si ya pagó', (await pg.textContent('.order-row[data-order-id="o-nuevo"]')).includes('Pagado'));
   await pg.click('[data-mandar]');
@@ -217,7 +220,28 @@ const llamadas = (pg, n) => pg.evaluate(x => window.__rpc.filter(r => r.n === x)
   revisa('3. sin proveedor no se manda y marca el campo', (await llamadas(pg, 'v2_create_production_batch')).length === 0 && await pg.isVisible('#heroProv.falta') && !(await pg.$('#envioHoja')));
   await pg.fill('#heroProv', 'Uniformes León');
   revisa('3. el botón grande dice a quién', (await pg.textContent('[data-mandar]')).trim() === 'Mandar a Uniformes León');
+  // El semáforo (24/12/2026): Leo pidió el jersey Away sin manga.
+  const chip = (await pg.textContent('#tEtapa')).replace(/\s+/g, ' ');
+  revisa('3a. el semáforo marca en rojo lo que falta', /1 con faltantes/.test(chip) && await pg.isVisible('#tEtapa li.falta [data-abre-falta="o-nuevo"]') && /falta la manga del jersey Away/.test(chip), chip);
   await pg.click('[data-mandar]');
+  await pg.waitForSelector('#envioHoja .rev-cabeza', { timeout:4000 });
+  const rev1 = (await pg.textContent('#envioHoja')).replace(/\s+/g, ' ');
+  revisa('3a. Revisión final antes de mandar: no manda nada todavía', /Revisión final/.test(rev1) && (await llamadas(pg, 'v2_create_production_batch')).length === 0, rev1);
+  revisa('3a. lo que tiene faltantes no va y dice qué falta', /1 pedido no va/.test(rev1) && /Falta la manga del jersey Away/.test(rev1) && await pg.isDisabled('[data-envio-confirma]') && /Arregla los faltantes para mandar/.test(rev1), rev1);
+  if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/corte-faltantes.png` });
+  await pg.click('#envioHoja .pres-close'); await pg.waitForTimeout(150);
+  // Se arregla la manga y ya va.
+  await pg.evaluate(() => { window.__TAB['o-nuevo'].items[1].manga = 'corta'; });
+  await pg.click('[data-mandar]');
+  await pg.waitForSelector('#envioHoja .rev-tabla, #envioHoja .rev-cargando', { timeout:4000 });
+  await pg.waitForTimeout(300);
+  const rev2 = (await pg.textContent('#envioHoja')).replace(/\s+/g, ' ');
+  revisa('3b. la revisión cuenta por talla, como la primera página del PDF', /JERSEY "PINK CANTERA" - AWAY EDITION/.test(rev2) && /M: 1/.test(rev2) && /SHORT DE UNIFORME/.test(rev2) && /Total ?7/.test(rev2), rev2);
+  revisa('3b. todo listo: sin faltantes y el botón espera la palomita', !/no va/.test(rev2) && await pg.isDisabled('[data-envio-confirma]') && /Revisé las cantidades/.test(rev2), rev2);
+  await pg.check('#envioRevisado');
+  revisa('3b. con la palomita, "Mandar a Uniformes León"', !(await pg.isDisabled('[data-envio-confirma]')) && /Mandar a Uniformes León/.test(await pg.textContent('[data-envio-confirma]')));
+  if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/corte-revision.png` });
+  await pg.click('[data-envio-confirma]');
   await pg.waitForSelector('[data-envio-wa]', { timeout:4000 });
   const c = (await llamadas(pg, 'v2_create_production_batch'))[0];
   revisa('3. un toque manda esos pedidos con su proveedor', JSON.stringify(c?.order_ids) === '["o-nuevo"]' && c?.supplier_name === 'Uniformes León', JSON.stringify(c));
@@ -316,7 +340,10 @@ const llamadas = (pg, n) => pg.evaluate(x => window.__rpc.filter(r => r.n === x)
   const mandar = (await pg.textContent('#tEtapa')).replace(/\s+/g, ' ');
   revisa('6. Mandar dice que va la reposición', /Va 1 reposición por garantía/.test(mandar) && /G-0001 · Número mal impreso/.test(mandar), mandar);
   await pg.fill('#heroProv', 'Tremor');
+  await pg.evaluate(() => { window.__TAB['o-nuevo'].items[1].manga = 'corta'; });
   await pg.click('[data-mandar]');
+  await pg.waitForSelector('#envioRevisado', { timeout:4000 }).catch(() => {});
+  if (await pg.$('#envioRevisado')) { await pg.check('#envioRevisado'); await pg.click('[data-envio-confirma]'); }
   await pg.waitForSelector('[data-envio-wa]', { timeout:4000 });
   const repo = (await llamadas(pg, 'v2_create_warranty_replacement_batch'))[0];
   revisa('6. un toque manda pedidos y reposición', JSON.stringify(repo?.warranty_ids) === '["g1"]' && repo?.supplier_name === 'Tremor' && (await llamadas(pg, 'v2_create_production_batch')).length === 1, JSON.stringify(repo));

@@ -97,6 +97,7 @@ const FAKE = `
       if(n==='v2_my_context')return ok([{organization_id:'o1',organization_name:'Tannery City FC',role:'Operaciones'}]);
       if(n==='v2_my_modules')return ok([{module_code:'sponsors',enabled:true,can_read:true,can_write:true}]);
       if(n==='v2_sponsor_admin')return ok(window.__extraPagos?{...D,payments:D.payments.concat(window.__extraPagos)}:D);
+      if(n==='v2_bi_serie')return window.__serie?ok(window.__serie):{data:null,error:{message:'Not authorized'}};
       if(n==='v2_set_sponsor_logo')return ok({id:p.sponsor_id,logoPath:p.logo_path,logoBucket:'tanneros-private'});
       if(n==='v2_set_sponsor_item_fulfillment'){const i=D.agreementItems.find(x=>x.id===p.item_id);if(i)i.fulfilled=p.fulfilled;return ok(true);}
       if(n==='v2_sponsor_funded_players'||n==='v2_club_people'||n==='v2_billing_players')return ok([]);
@@ -365,6 +366,21 @@ const txt = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' ').
   const tarjeta = (await pg.textContent('#routeList .brand-card[data-sponsor-id="s-trapo"]').catch(() => '')).replace(/\s+/g, ' ');
   revisa('23. con los $15,000 pagados, la tarjeta dice "Pagado completo" y no "Atrasado"', /Pagado completo/.test(tarjeta) && !/Atrasado|atrasado/.test(tarjeta), tarjeta);
   revisa('sin errores con el pago completo', errs.length === 0, errs.join(' | '));
+  await pg.close();
+}
+// Audiencia (24/12/2026): los seguidores salen de la lectura diaria y ?vista=audiencia la abre.
+{
+  const pg = await nav.newPage({ viewport:{ width:390, height:900 } }), errs = []; pg.on('pageerror', e => errs.push(e.message));
+  const hoy = new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 10);
+  await pg.addInitScript(d => { window.__serie = { filas:[{ fuente:'instagram', negocio:'tcp', metrica:'seguidores', dia:d, valor:358 }] }; }, hoy);
+  await pg.route(/^https?:\/\/(?!127)/, r => r.abort());
+  await pg.route('**/v2/supabase-client.js', r => r.fulfill({ contentType:'text/javascript', body:FAKE }));
+  await pg.route('**/v2/branding-auto.js', r => r.fulfill({ contentType:'text/javascript', body:'' }));
+  await pg.goto(`${BASE}/patrocinadores/?vista=audiencia`, { waitUntil:'networkidle' });
+  await pg.waitForSelector('#audienceView:not(.hidden)', { timeout:8000 }).catch(() => {});
+  const dato = await pg.$$eval('#audienceList li', xs => xs.map(x => x.innerText.replace(/\s+/g, ' ')).find(t => /Lectura diaria/.test(t)) || '');
+  revisa('Audiencia: seguidores de la lectura diaria, sin botón de Editar', /Seguidores 358/.test(dato) && !/Editar/.test(dato), dato);
+  revisa('Audiencia: sin errores', !errs.length, errs.join(' | '));
   await pg.close();
 }
 await nav.close(); srv.close();

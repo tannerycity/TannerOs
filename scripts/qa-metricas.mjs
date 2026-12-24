@@ -4,7 +4,9 @@
 // el último valor; posición de Google ponderada; la tasa de Facebook; el
 // embudo dice dónde se pierde la pista; las recomendaciones salen de reglas y
 // son cuatro como máximo.
-import { rango, hoyMexico, suma, ultimo, serie, cambio, indicadores, posicionGoogle, tasaFacebook, embudo, recomendaciones, estadoFuente } from '../v2/metricas/metricas.js';
+import { rango, hoyMexico, suma, ultimo, serie, cambio, indicadores, posicionGoogle, tasaFacebook, embudo, recomendaciones, estadoFuente, comparaRedes } from '../v2/metricas/metricas.js';
+import { audienciaAlDia } from '../v2/patrocinadores/audiencia.js';
+import { ultimasMetricas } from '../v2/patrocinadores/propuesta.js';
 
 let fallas = 0, n = 0;
 const revisa = (t, ok, d = '') => { n++; if (!ok) { fallas++; console.error(`MAL ${t}${d ? ` · ${d}` : ''}`); } };
@@ -65,6 +67,23 @@ revisa('club sin Facebook flojo: no se inventa la alerta (10% de interacción)',
 const sinPros = recomendaciones({ ...D, prospectos: [] }, 'club', r, kc);
 revisa('sin prospectos en el periodo: alerta de prospectos', sinPros.some(i => i.tono === 'alerta' && /Ningún prospecto/.test(i.titulo)));
 revisa('ninguna recomendación promete datos de personas', ![...iC, ...iT].some(i => /@|\d{10}/.test(i.texto)));
+
+// Redes lado a lado y Audiencia al día (24/12/2026).
+{
+  const fila = (metrica, dia, valor, fuente = 'instagram', negocio = 'tcp') => ({ fuente, negocio, metrica, dia, valor });
+  const filas = [fila('seguidores', '2026-10-27', 360), fila('seguidores', '2026-11-02', 358), fila('alcance', '2026-11-01', 99)];
+  for (let d = Date.parse('2026-10-05T12:00:00Z'), i = 0; i < 28; i++) filas.push(fila('visualizaciones', new Date(d + i * 864e5).toISOString().slice(0, 10), 10, 'facebook'));
+  const c = comparaRedes({ filas, cuentas: [{ fuente: 'instagram', negocio: 'tcp' }] }, rango(28, '2026-11-02'));
+  const s = c.redes[0].filas[0].celdas[0];
+  revisa('redes: sin dato anterior al periodo, compara contra el primer día medido y dice cuál', c.negocios.join() === 'tcp' && s.valor === 358 && s.diferencia === -2 && s.desde === '2026-10-27', JSON.stringify(s));
+  const mano = [{ id: 'm1', entity: 'TCP', channel: 'Instagram', metric: 'seguidores_total', value: 425, periodEnd: '2026-10-23' }, { id: 'm2', entity: 'TCP', channel: 'Instagram', metric: 'seguidores_leon', value: 88, periodEnd: '2026-10-23' }];
+  const a = audienciaAlDia(mano, { filas }, '2026-11-02'), u = ultimasMetricas(a);
+  revisa('audiencia: el dato diario le gana a la captura vieja y lo demás se conserva', u.find(m => m.metric === 'seguidores_total').value === 358 && u.some(m => m.id === 'm2'), JSON.stringify(u));
+  revisa('audiencia: Facebook suma 28 días completos', a.find(m => m.metric === 'visualizaciones')?.value === 280);
+  revisa('audiencia: con huecos no se presume un total', !audienciaAlDia([], { filas: filas.slice(0, 15) }, '2026-11-02').some(m => m.metric === 'visualizaciones'));
+  revisa('audiencia: el alcance sumado no llega a las marcas', !a.some(m => m.metric === 'alcance'));
+  revisa('audiencia: sin permiso de Métricas queda lo capturado', audienciaAlDia(mano, null, '2026-11-02').length === 2);
+}
 
 console.log(fallas ? `Métricas: ${fallas} de ${n} fallaron` : `Métricas OK · ${n} revisiones: periodo honesto, sin ceros inventados, comparación sólo con datos completos, embudo y recomendaciones`);
 process.exit(fallas ? 1 : 0);

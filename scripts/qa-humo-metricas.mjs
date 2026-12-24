@@ -60,12 +60,13 @@ async function abre(opts = {}) {
   const errs = [], fuera = [];
   p.on('pageerror', e => errs.push(`pageerror: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(`console: ${m.text()}`); });
-  await p.addInitScript(({ opts, ORG, SERIE, KPIS }) => {
+  await p.addInitScript(({ opts, ORG, SERIE, KPIS, HOY }) => {
     window.__llamadas = [];
     const R = {
       v2_my_context: () => [{ user_id: 'u1', display_name: opts.rol ? 'Zul' : 'Mich', organization_id: ORG, organization_name: 'Tannery City FC', organization_slug: 'tannery-city-fc', role: opts.rol || 'Presidencia', is_owner: !opts.rol }],
       v2_my_navigation: () => (opts.sinModulo ? ['inicio', 'tienda'] : opts.sinPermiso ? ['inicio', 'tienda', 'metricas'] : opts.rol ? ['inicio', 'tienda', 'metricas'] : ['inicio', 'direccion', 'metricas', 'patrocinadores', 'usuarios']).map(c => ({ module_code: c, enabled: true, can_read: true, can_write: !opts.rol })),
       v2_bi_serie: () => { if (opts.sinPermiso) throw new Error('Not authorized'); return JSON.parse(JSON.stringify(SERIE)); },
+      v2_sponsor_admin: () => ({ socialMetrics: opts.tiktok ? [{ entity: 'TC', channel: 'TikTok', metric: 'seguidores_total', value: 150, validation: 'CONFIRMADO', periodEnd: HOY }] : [] }),
       v2_bi_tablero: () => { if (opts.sinPermiso) throw new Error('Not authorized'); return { kpis: JSON.parse(JSON.stringify(KPIS)).filter(k => !(opts.rol && k.kpi === 'cobrado')) }; }
     };
     window.__fakeSupabase = {
@@ -74,7 +75,7 @@ async function abre(opts = {}) {
       from: () => ({ select() { return this; }, eq() { return this; }, then(r) { return Promise.resolve({ data: [], error: null }).then(r); } }),
       storage: { from: () => ({}) }, channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {}
     };
-  }, { opts, ORG, SERIE, KPIS: KPIS_PRES });
+  }, { opts, ORG, SERIE, KPIS: KPIS_PRES, HOY });
   await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => { fuera.push(r.request().url()); return r.abort(); });
   await p.route('**/v2/supabase-client.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export function createClient(){ return window.__fakeSupabase; }' }));
   await p.goto(BASE + '/v2/metricas/index.html', { waitUntil: 'domcontentloaded' });
@@ -92,6 +93,18 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n ===
   if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/metricas-club.png`, fullPage: true });
   // 18/12/2026: el dinero vive en /dinero/. Métricas es sólo Crecimiento, sin selector y sin pedir números de dinero.
   revisa('[una hoja] sólo Crecimiento: sin Dinero ni Cobranza, sin selector', await p.$eval('#secCrecimiento', e => !e.hidden) && !(await p.$('#secDinero')) && !(await p.$('#secCobranza')) && await p.$eval('#metSecciones', e => e.hidden) && (await llamadas(p, 'v2_finance_analytics')).length === 0);
+  // 24/12/2026: las redes del club y de TCP lado a lado, antes que todo.
+  const fila = async (pg, k) => (await textos(pg, `#metRedes tr[data-fila="${k}"]`))[0] || '';
+  revisa('0. redes: el total de cada negocio suma sus redes', /1,452.*787/.test((await textos(p, '#metRedes .met-total'))[0] || ''), (await textos(p, '#metRedes .met-total'))[0]);
+  revisa('0. redes: Instagram y Facebook, club y TCP en la misma fila', /992.*360/.test(await fila(p, 'seguidores_ig')) && /1,750.*392/.test(await fila(p, 'vistas_fb')), await fila(p, 'vistas_fb'));
+  revisa('0. redes: con un solo día medido no se inventa el crecimiento', !/desde el/.test(await fila(p, 'seguidores_ig')), await fila(p, 'seguidores_ig'));
+  revisa('0. redes: lo que no hay dice "Sin medir"', /Sin medir/.test(await fila(p, 'nuevos_ig')), await fila(p, 'nuevos_ig'));
+  revisa('0. TikTok sin datos: no hay fila y la liga lleva a capturarlo', !(await p.$('#metRedes [data-red="tiktok"]')) && await p.$eval('#metRedes .met-ir', a => a.getAttribute('href')) === '/patrocinadores/?vista=audiencia');
+  {
+    const t = await abre({ tiktok: true }); await t.p.waitForSelector('#metRedes [data-red="tiktok"]', { timeout: 5000 }).catch(() => {});
+    revisa('0. TikTok capturado: sale con su fecha y suma al total', /150 Capturado al.*Sin medir/.test(await fila(t.p, 'tiktok_seguidores_total')) && /1,602/.test((await textos(t.p, '#metRedes .met-total'))[0]), await fila(t.p, 'tiktok_seguidores_total'));
+    await t.ctx.close();
+  }
   const ideas = await textos(p, '.met-idea');
   revisa('1. recomendaciones: entre 1 y 4, cada una dice su tipo en palabra', ideas.length >= 1 && ideas.length <= 4 && ideas.every(t => /^(Atención|Oportunidad|Va bien|Dato)/i.test(t)), JSON.stringify(ideas));
   revisa('1. club: el sitio sin medir sale como oportunidad', ideas.some(t => /^Oportunidad Tu sitio todavía no mide visitas/i.test(t)), JSON.stringify(ideas));
@@ -149,6 +162,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n ===
 {
   const { p, ctx, errs } = await abre({ rol: 'Operaciones' });
   revisa('10. Zul ve las métricas', (await p.$$('.met-kpi')).length > 5);
+  revisa('10. sin Patrocinadores: ni liga a Audiencia ni consulta de marcas', !(await p.$('#metRedes .met-ir')) && (await llamadas(p, 'v2_sponsor_admin')).length === 0);
   revisa('10. Zul no ve lo cobrado', !(await textos(p, '.met-kpi')).some(t => /^Cobrado/.test(t)));
   revisa('10. a Zul el menú le muestra Métricas', (await p.$$eval('#sidebarNav a', as => as.map(a => a.textContent.trim()))).some(t => /Métricas/.test(t)));
   revisa('sin errores de página (Zul)', !errs.length, errs.join(' | '));

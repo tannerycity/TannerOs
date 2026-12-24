@@ -5,6 +5,8 @@ import { datosDelReporte, reportePdf, nombreDelReporte } from '/v2/patrocinadore
 import { saludDeMarca, hoyToca, marcador, ordenTablero, efectivoDelMes, especieRecibida } from '/v2/patrocinadores/tablero.js';
 import { propuestaPdf, nombreDePropuesta, ultimasMetricas, ETIQUETA_METRICA } from '/v2/patrocinadores/propuesta.js';
 import { CATEGORIAS, categoriaDe, nombreCategoria, filtraCatalogo, renglonDe, totales, accionesDe, FILTROS_COT, filtraCotizaciones, mensajeWhatsApp, avisosDeCotizaciones, esPaquete, paquetesDe, totalesDePlan, avisoDePlan } from '/v2/patrocinadores/cotizar.js';
+import { audienciaAlDia, rangoAudiencia } from '/v2/patrocinadores/audiencia.js';
+import { hoyMexico } from '/v2/metricas/metricas.js';
 import { datosDeHoja, hojaPdf, nombreDeHoja } from '/v2/patrocinadores/propuesta-mensual.js';
 import { esTannery } from '/v2/plataforma.js';
 import { encodeVariant, THUMB_MAX_SIDE, THUMB_MAX_BYTES, FULL_MAX_SIDE, FULL_MAX_BYTES, UPLOAD_CACHE_CONTROL} from '/v2/image-encode.js';
@@ -68,6 +70,7 @@ let itemEvidence = [];
 let payments = [];
 let socialAccounts = [];
 let socialMetrics = [];
+let audiencia = []; // lo capturado más la lectura diaria de redes
 let cashGoal = 30000;
 // Vender y cotizar (h44).
 let quotes = [];
@@ -356,7 +359,7 @@ async function boot() {
   renderBeneficiaries();
   await load();
   const vista = new URLSearchParams(location.search).get('vista');
-  switchView(vista === 'cotizaciones' ? 'quotes' : vista === 'marcas' ? 'summary' : 'assets');
+  switchView(vista === 'cotizaciones' ? 'quotes' : vista === 'marcas' ? 'summary' : vista === 'audiencia' ? 'audience' : 'assets');
   show('view');
 }
 
@@ -383,9 +386,12 @@ async function loadPeople() {
 
 async function load() {
   loadPeople();
-  const [data, cot] = await Promise.all([
+  const hoyMx = hoyMexico(), rAud = rangoAudiencia(hoyMx);
+  const [data, cot, serie] = await Promise.all([
     rpc('v2_sponsor_admin', { organization_id: ctx.organization_id }),
     rpc('v2_sponsor_quotes', { organization_id: ctx.organization_id }).catch(() => null),
+    // Sin permiso de Métricas (o si falla) queda lo capturado a mano.
+    rpc('v2_bi_serie', { organization_id: ctx.organization_id, desde: rAud.desde, hasta: hoyMx }).catch(() => null),
   ]);
   quotes = Array.isArray(cot?.quotes) ? cot.quotes : [];
   quoteCap = Number(cot?.discountCapPct ?? 10);
@@ -404,6 +410,7 @@ async function load() {
   payments = Array.isArray(data?.payments) ? data.payments : [];
   socialAccounts = Array.isArray(data?.socialAccounts) ? data.socialAccounts : [];
   socialMetrics = Array.isArray(data?.socialMetrics) ? data.socialMetrics : [];
+  audiencia = audienciaAlDia(socialMetrics, serie, hoyMx);
   cashGoal = Number(data?.cashGoalMonthly) || 30000;
   render();
 }
@@ -964,7 +971,7 @@ async function enviarCotizacion(q, marcar) {
       try { const url = await signedUrl(a.photoBucket, a.photoPath); if (url) fotos[a.id] = await fotoJpeg(url, 900); } catch { /* sin foto: va el nombre */ }
     }));
     const hoy = hoyIso();
-    const doc = await propuestaPdf({ marca: q.sponsorName || 'Marca', club: nombreDelClub(ctx), entidades: ENTIDADES, activos, metricas: socialMetrics, fotos, hoy, cotizacion: q });
+    const doc = await propuestaPdf({ marca: q.sponsorName || 'Marca', club: nombreDelClub(ctx), entidades: ENTIDADES, activos, metricas: audiencia, fotos, hoy, cotizacion: q });
     const nombre = nombreDePropuesta(q.sponsorName, hoy).replace(/^Propuesta-/, 'Cotizacion-' + q.folio + '-');
     await compartirPdf(q, marcar, { doc, nombre });
   } catch (error) {
@@ -1100,8 +1107,8 @@ async function guardaPrecio(fila) {
    Nunca se suman redes ni se mezclan visualizaciones con personas. */
 function renderAudience() {
   const box = $('audienceList'); if (!box) return;
-  $('audienceEmpty').classList.toggle('hidden', socialMetrics.length > 0 || socialAccounts.length > 0);
-  const ult = ultimasMetricas(socialMetrics);
+  $('audienceEmpty').classList.toggle('hidden', audiencia.length > 0 || socialAccounts.length > 0);
+  const ult = ultimasMetricas(audiencia);
   const bloques = new Map();
   ult.forEach((m) => { const k = m.entity + '|' + m.channel; if (!bloques.has(k)) bloques.set(k, []); bloques.get(k).push(m); });
   const fecha = (f) => f ? shortDate(f) : '';
@@ -1109,13 +1116,13 @@ function renderAudience() {
     const [ent, red] = k.split('|');
     const cuenta = socialAccounts.find((a) => a.entity === ent && a.platform === red);
     return '<article class="pt-red"><header><span class="pt-red-ent">' + esc(ENTIDADES[ent] || ent) + '</span><h3>' + esc(red) + '</h3>' +
-      (cuenta?.baseline ? '<small>' + esc(cuenta.baseline) + '</small>' : '') + '</header><ul>' +
+      (cuenta?.baseline && !l.some((m) => m.automatico) ? '<small>' + esc(cuenta.baseline) + '</small>' : '') + '</header><ul>' +
       l.map((m) => '<li><span class="pt-met-k">' + esc(ETIQUETA_METRICA[m.metric] || m.metric.replace(/_/g, ' ')) + '</span>' +
         '<b>' + esc(Number(m.value).toLocaleString('es-MX')) + (m.unit === 'porcentaje' ? '%' : '') + '</b>' +
         '<small>' + esc([m.unit !== 'porcentaje' ? m.unit : null, m.window, (m.periodStart ? fecha(m.periodStart) + ' – ' : 'al ') + fecha(m.periodEnd)].filter(Boolean).join(' · ')) + '</small>' +
         '<i class="pt-valida ' + esc(String(m.validation).toLowerCase()) + '">' + esc(m.validation) + '</i>' +
         '<small class="pt-met-f">' + esc(m.source) + (m.notes ? ' · ' + esc(m.notes) : '') + '</small>' +
-        (canWrite ? '<button type="button" class="pt-link pt-met-edita" data-metrica="' + esc(m.id) + '">Editar</button>' : '') + '</li>').join('') +
+        (canWrite && !m.automatico ? '<button type="button" class="pt-link pt-met-edita" data-metrica="' + esc(m.id) + '">Editar</button>' : '') + '</li>').join('') +
       '</ul></article>';
   }).join('') + (socialAccounts.filter((a) => !ult.some((m) => m.entity === a.entity && m.channel === a.platform)).length
     ? '<article class="pt-red pt-red-sin"><header><h3>Sin datos todavía</h3></header><ul>' + socialAccounts.filter((a) => !ult.some((m) => m.entity === a.entity && m.channel === a.platform))

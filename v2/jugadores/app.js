@@ -193,14 +193,16 @@ let fDemo='';
 let fPos='';
 
 // === Posición ===
-// El catálogo real son cinco. Lo que traía el legacy ("Mediocampista", "Volante",
-// "Extremo") no se reparte a mano: se junta en "Etiqueta vieja" para que se vea
+// "Mediocampista" es posición buena (24/12/2026, Presidencia: "la que tiene
+// ahorita"); "Medio" y "Volante" son la misma. Lo demás que traía el legacy
+// ("Extremo") no se reparte a mano: se junta en "Etiqueta vieja" para que se vea
 // cuánto falta por depurar en lugar de esconderlo en una posición inventada.
-const POS_CANON=['Portero','Defensa','Medio defensivo','Medio ofensivo','Delantero'];
+const POS_CANON=['Portero','Defensa','Mediocampista','Medio defensivo','Medio ofensivo','Delantero'];
 const POS_SIN='Por definir';
 function grupoPos(p){
   const v=String(p.player_position||'').trim();
   if(!v||v===POS_SIN)return 'none';
+  if(v==='Medio'||v==='Volante')return 'Mediocampista';
   if(POS_CANON.includes(v))return v;
   return 'legacy';
 }
@@ -534,7 +536,7 @@ function renderFacetBody(){
     // Posición en la misma pestaña (23/12/2026): "un filtro por porteros, para saber cuántos tenemos".
     const scopePos=todos.filter(p=>pasaEstado(p)&&pasaDemo(p)&&(!fCat||p.category===fCat));
     const nPos=g=>scopePos.filter(p=>grupoPos(p)===g).length;
-    const PLURAL={Portero:'Porteros',Defensa:'Defensas','Medio defensivo':'Medios defensivos','Medio ofensivo':'Medios ofensivos',Delantero:'Delanteros'};
+    const PLURAL={Portero:'Porteros',Defensa:'Defensas',Mediocampista:'Mediocampistas','Medio defensivo':'Medios defensivos','Medio ofensivo':'Medios ofensivos',Delantero:'Delanteros'};
     html+=`<span class="fchip-salto" aria-hidden="true"></span>`+
          chip(!fPos,'pos:','Todas las posiciones',scopePos.length)+
          POS_CANON.filter(v=>v==='Portero'||nPos(v)||fPos===v).map(v=>chip(fPos===v,'pos:'+v,PLURAL[v]||v,nPos(v))).join('')+
@@ -574,7 +576,7 @@ function renderFacetBody(){
          POS_CANON.map(v=>chip(fPos===v,'pos:'+v,v,n(v))).join('')+
          `<span class="fchip-sep"></span>`+
          chip(fPos==='none','pos:none','Por definir',n('none'))+
-         chip(fPos==='legacy','pos:legacy','Etiqueta vieja',n('legacy'));
+         (n('legacy')?chip(fPos==='legacy','pos:legacy','Etiqueta vieja',n('legacy')):'');
   }
 
   if(facet==='evaluacion'){

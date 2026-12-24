@@ -140,7 +140,8 @@ async function secciones() {
 async function cancha() {
   const p = await abre();
   await hoja(p, '[data-pf="cancha"]');
-  revisa('[cancha] una posición vieja se conserva en la lista', await p.inputValue('[name="player_position"]') === 'Mediocampista');
+  const pos = await p.$$eval('[name="player_position"] option', o => o.map(x => x.value));
+  revisa('[cancha] Mediocampista es una opción más, una sola vez', await p.inputValue('[name="player_position"]') === 'Mediocampista' && pos.join() === ',Portero,Defensa,Mediocampista,Medio defensivo,Medio ofensivo,Delantero', pos.join());
   await p.fill('[name="jersey_number"]', '8'); await guarda(p); await p.waitForSelector('.dorsal-hoja');
   revisa('[número] ocupado: dice de quién es', /#8 ya es de Leo/.test(await texto(p, '.dorsal-hoja')));
   await p.keyboard.press('Escape'); await p.waitForSelector('.dorsal-hoja', { state:'detached' });

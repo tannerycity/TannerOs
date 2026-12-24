@@ -680,3 +680,48 @@
 .rev-check:has(input:checked){border-color:#17643a;background:#eef8f1}
 .envio-btn[disabled]{opacity:.45;cursor:not-allowed}
 .rev-nota{margin:0;text-align:center;font-size:12px;color:var(--tos-texto-suave)}
+
+/* Bodega y proveedores (24/12/2026, corte del viernes fase 2). */
+.t-atajo-bodega .t-atajo-ico{background:var(--tos-fondo-frio);color:var(--tos-ink)}
+.bod-hoja{max-width:560px}
+.bod-kicker{display:block;font:700 11px/1 Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--tos-acento-texto)}
+.bod-ayuda{margin:0 0 12px;font-size:13.5px;color:var(--tos-texto-medio);line-height:1.45}
+.bod-vacio{padding:28px 8px;text-align:center;color:var(--tos-texto-suave)}
+.bod-prod{border:1px solid var(--tos-borde,#e3e8e7);border-radius:18px;background:#fff;margin-bottom:10px;overflow:hidden}
+.bod-prod.abierto{border-color:var(--tos-gold);box-shadow:0 6px 18px rgba(7,25,30,.08)}
+.bod-cabeza{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:64px;padding:12px 16px;border:0;background:none;text-align:left;cursor:pointer;font:inherit;color:var(--tos-noche)}
+.bod-nombre{display:grid;gap:3px;min-width:0}
+.bod-nombre b{font:700 15.5px/1.2 Inter,system-ui,sans-serif}
+.bod-nombre small{font-size:12.5px;color:var(--tos-texto-suave)}
+.bod-n{flex:none;min-width:48px;padding:8px 10px;border-radius:999px;background:var(--tos-fondo-frio);color:var(--tos-texto-tenue);text-align:center;font:700 20px/1 "Barlow Condensed",Inter,sans-serif}
+.bod-n.con{background:var(--tos-noche);color:var(--tos-gold)}
+.bod-tallas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:0 14px 12px}
+.bod-talla{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:6px;padding:8px 8px 10px;border-radius:14px;background:var(--tos-fondo-frio)}
+.bod-talla.con{background:var(--tos-aviso-suave)}
+.bod-talla b{grid-column:1/-1;padding:2px 4px 4px;font:700 13px/1 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--tos-texto-medio)}
+.bod-talla output{text-align:center;font:700 22px/1 "Barlow Condensed",Inter,sans-serif;color:var(--tos-noche)}
+.bod-mas,.bod-menos{width:44px;height:44px;border-radius:12px;border:0;font:700 22px/1 Inter,sans-serif;cursor:pointer}
+.bod-mas{background:var(--tos-noche);color:var(--tos-gold)}
+.bod-menos{background:#fff;color:var(--tos-noche);border:1px solid var(--tos-linea-fuerte)}
+.bod-mas:disabled,.bod-menos:disabled{opacity:.35;cursor:default}
+.bod-prov{display:grid;gap:6px;padding:0 14px 14px;font-size:13px;color:var(--tos-texto-medio)}
+.bod-prov input{min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--tos-linea-fuerte);font:500 15px Inter,system-ui,sans-serif}
+.bod-aviso{position:sticky;bottom:8px;margin:8px auto 0;padding:12px 16px;border-radius:14px;background:var(--tos-noche);color:#fff;font-size:14px;text-align:center}
+.rev-bodega{border-radius:16px;background:var(--tos-aviso-suave);padding:12px 14px}
+.rev-bodega-tit{margin:0 0 8px;font-size:13.5px;color:#6b5a3e}
+.rev-bodega ul{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.rev-bodega li{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:12px;background:#fff;font-size:14px}
+.rev-bodega li small{color:#8a6a00}
+.rev-sub{margin:4px 0 -4px;font:700 11px/1 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--tos-texto-suave)}
+.rev-provs{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px;border-radius:16px;background:var(--tos-fondo-frio)}
+.rev-provs-tit{flex-basis:100%;margin:0 0 2px;font-size:13.5px;color:var(--tos-ink)}
+.rev-provs span{display:inline-flex;gap:6px;align-items:baseline;padding:6px 12px;border-radius:999px;background:#fff;font-size:13px;color:var(--tos-texto-medio)}
+.rev-provs span b{color:var(--tos-noche)}
+.envio-provs{display:grid;gap:10px;margin:6px 0 4px}
+.envio-prov{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:12px 14px;border-radius:16px;border:1px solid var(--tos-borde,#e3e8e7);background:#fff}
+.envio-prov span{display:grid;gap:2px}
+.envio-prov span b{font:700 16px/1.2 Inter,sans-serif;color:var(--tos-noche)}
+.envio-prov small{font-size:12.5px;color:var(--tos-texto-suave)}
+.envio-prov-wa,.envio-prov-pdf{min-height:48px;padding:0 16px;border-radius:14px;border:0;font:700 14px Inter,sans-serif;cursor:pointer}
+.envio-prov-wa{background:var(--tos-noche);color:var(--tos-gold)}
+.envio-prov-pdf{background:var(--tos-fondo-frio);color:var(--tos-noche)}

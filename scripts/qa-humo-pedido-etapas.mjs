@@ -115,7 +115,20 @@ const CLIENTE = (pagoFalla, prod = '') => `
         if(n==='v2_orders_pipeline')return ok({'o-nuevo':{stage:'para_proveedor',missing:[],linked:true},'o-viejo':{stage:'para_entregar',missing:[],linked:false,tanner:{tipo:'tanner',nombre:'Leo Ávila',categoria:'T10'}},'o-tercero':{stage:'con_proveedor',missing:[],linked:true}});
         if(n==='v2_order_not_tanner')return ok(null);
       }
-      if(PROD&&PROD!=='liga'){
+      // Bodega y proveedores (24/12/2026, fase 2).
+      if(PROD==='bodega'||PROD==='provs'){
+        const CAP={orderId:'o-nuevo',description:'The Tanner Cap — Natural Black',productName:'The Tanner Cap — Natural Black',productId:'cap',categoria:'Gorra',talla:'Universal',quantity:2,proveedor:'Mockap'};
+        const IT=PROD==='bodega'?[CAP]:[{orderId:'o-nuevo',description:'Jersey "Black Edition"',productName:'Jersey "Black Edition"',productId:'jer',categoria:'jersey',talla:'M',manga:'corta',quantity:1,nombrePers:'LEO',numero:'7'},
+          {orderId:'o-nuevo',description:'The Tanner Oversized Tee — Japanese Cabra Edition',productName:'The Tanner Oversized Tee — Japanese Cabra Edition',productId:'tee',categoria:'Oversized',talla:'M',quantity:2,proveedor:'Estudio 9.1'},{...CAP,quantity:1}];
+        if(n==='v2_store_stock')return ok([{id:'cap',name:'The Tanner Cap — Natural Black',sizes:['Universal'],supplier:'Mockap',stock:{Universal:3}},{id:'jer',name:'Jersey "Black Edition"',sizes:['S','M','L'],supplier:null,stock:{M:1}}]);
+        if(n==='v2_orders_sheet')return ok({batch:{id:null,folio:'BORRADOR'},items:IT});
+        if(n==='v2_production_batch_sheet')return ok({batch:{id:p.batch_id,folio:'C-0003',supplierName:'Tremor + Estudio 9.1 + Mockap'},items:IT});
+        if(n==='v2_fulfill_order_from_stock')return ok({orderId:p.order_id,piezas:2});
+        if(n==='v2_set_store_stock')return ok(p.quantity);
+        if(n==='v2_set_product_supplier')return ok(p.supplier);
+        if(n==='v2_create_production_batch')return ok('b2');
+      }
+      if(PROD&&PROD!=='liga'&&PROD!=='bodega'&&PROD!=='provs'){
         if(n==='v2_my_modules'&&PROD==='conta')return ok([{module_code:'accounting',enabled:true,can_read:true,can_write:true}]);
         if(n==='v2_can_pay_supplier')return ok(PROD==='zul');
         if(n==='v2_production_batches')return ok([
@@ -447,6 +460,74 @@ const llamadas = (pg, n) => pg.evaluate(x => window.__rpc.filter(r => r.n === x)
   const ligaBusqueda = (await llamadas(pg, 'v2_link_order_player')).find(x => x.player_id === 't9');
   revisa('12. un toque al resultado lo liga, sin abrir el pedido', ligaBusqueda?.order_id === 'o-viejo' && !(await pg.isVisible('#drawer:not(.hidden)')), JSON.stringify(ligaBusqueda));
   revisa('sin errores de página (buscar para ligar)', !errs.length, errs.join(' | '));
+  await pg.close();
+}
+
+// 13-15. Bodega y proveedores (24/12/2026, corte del viernes fase 2).
+async function alCorte(pg) {
+  await pg.waitForSelector('[data-mandar]', { timeout:8000 });
+  await pg.evaluate(() => { window.__TAB['o-nuevo'].items[1].manga = 'corta'; });
+  await pg.fill('#heroProv', 'Tremor');
+  await pg.click('[data-mandar]');
+  await pg.waitForSelector('#envioHoja .rev-cabeza', { timeout:4000 });
+  await pg.waitForFunction(() => !document.querySelector('#envioHoja .rev-cargando'), null, { timeout:4000 }).catch(() => {});
+  await pg.waitForTimeout(200);
+  return (await pg.textContent('#envioHoja')).replace(/\s+/g, ' ');
+}
+{
+  const { pg, errs } = await abre('/v2/pedidos/', { prod:'bodega' });
+  const rev = await alCorte(pg);
+  revisa('13. hay 3 gorras en bodega y piden 2: el corte dice que sale de bodega', /1 pedido ya está en bodega/.test(rev) && /Todo sale de bodega/.test(rev) && /Entregar el pedido de bodega/.test(rev), rev);
+  if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/corte-bodega.png` });
+  await pg.check('#envioRevisado');
+  await pg.click('[data-envio-confirma]');
+  await pg.waitForSelector('#envioHoja .envio-palomita', { timeout:4000 });
+  const f = await llamadas(pg, 'v2_fulfill_order_from_stock');
+  revisa('13. entrega de bodega sin crear envío al proveedor', f.length === 1 && f[0].order_id === 'o-nuevo' && (await llamadas(pg, 'v2_create_production_batch')).length === 0, JSON.stringify(f));
+  const fin = (await pg.textContent('#envioHoja')).replace(/\s+/g, ' ');
+  revisa('13. dice que salió de bodega y ya está en «Para entregar»', /Listo, salió de bodega/.test(fin) && /Para entregar/.test(fin) && (await pg.inputValue('#statusFilter')) === '@para_entregar', fin);
+  revisa('sin errores de página (bodega en el corte)', !errs.length, errs.join(' | '));
+  await pg.close();
+}
+{
+  const { pg, errs } = await abre('/v2/pedidos/', { prod:'provs' });
+  const rev = await alCorte(pg);
+  revisa('14. con nombre no sale de bodega aunque haya', !/en bodega/.test(rev), rev);
+  revisa('14. la revisión dice que va con 3 proveedores y las piezas de cada uno', /Va con 3 proveedores/.test(rev) && /Tremor ?1 pieza/.test(rev) && /Estudio 9\.1 ?2 piezas/.test(rev) && /Mockap ?1 pieza/.test(rev) && /Mandar a 3 proveedores · 4 piezas/.test(rev), rev);
+  if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/corte-proveedores.png` });
+  await pg.check('#envioRevisado');
+  await pg.click('[data-envio-confirma]');
+  await pg.waitForSelector('#envioHoja .envio-provs', { timeout:4000 });
+  const c = (await llamadas(pg, 'v2_create_production_batch'))[0];
+  revisa('14. un solo corte con los tres proveedores', c?.supplier_name === 'Tremor + Estudio 9.1 + Mockap' && JSON.stringify(c?.order_ids) === '["o-nuevo"]', JSON.stringify(c));
+  const provs = await pg.$$eval('#envioHoja .envio-prov b', bs => bs.map(b => b.textContent));
+  revisa('14. un PDF por proveedor, el principal primero', JSON.stringify(provs) === JSON.stringify(['Tremor','Estudio 9.1','Mockap']), JSON.stringify(provs));
+  if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/corte-pdfs.png` });
+  await pg.click('[data-envio-wa="2"]'); await pg.waitForTimeout(200);
+  revisa('14. WhatsApp de Mockap manda su propio PDF', (await pg.evaluate(() => window.__compartido)) === 'hoja-C-0003-mockap.pdf', await pg.evaluate(() => window.__compartido));
+  await pg.click('[data-envio-pdf="1"]'); await pg.waitForTimeout(200);
+  revisa('14. Descargar el de Estudio 9.1', (await pg.evaluate(() => window.__descargado)) === 'hoja-C-0003-estudio-9-1.pdf', await pg.evaluate(() => window.__descargado));
+  revisa('sin errores de página (varios proveedores)', !errs.length, errs.join(' | '));
+  await pg.close();
+}
+{
+  const { pg, errs } = await abre('/v2/pedidos/', { prod:'bodega' });
+  await pg.waitForSelector('[data-atajo="bodega"]', { timeout:8000 });
+  await pg.click('[data-atajo="bodega"]');
+  await pg.waitForSelector('#bodegaHoja [data-abre="cap"]', { timeout:4000 });
+  const tot = await pg.textContent('#bodTotal');
+  revisa('15. Bodega abre con el total de piezas', /4 piezas en bodega/.test(tot), tot);
+  await pg.click('[data-abre="cap"]');
+  await pg.click('[data-mas="cap"][data-talla="Universal"]'); await pg.waitForTimeout(150);
+  const s1 = (await llamadas(pg, 'v2_set_store_stock')).pop();
+  revisa('15. + suma una y lo guarda (cuenta, no suma a ciegas)', s1?.product_id === 'cap' && s1?.talla === 'Universal' && s1?.quantity === 4 && /5 piezas en bodega/.test(await pg.textContent('#bodTotal')), JSON.stringify(s1));
+  await pg.click('[data-menos="cap"][data-talla="Universal"]'); await pg.waitForTimeout(150);
+  revisa('15. − quita una', (await llamadas(pg, 'v2_set_store_stock')).pop()?.quantity === 3);
+  if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/bodega.png` });
+  await pg.fill('[data-prov="cap"]', 'Mock Cap'); await pg.press('[data-prov="cap"]', 'Tab'); await pg.waitForTimeout(150);
+  const pv = (await llamadas(pg, 'v2_set_product_supplier')).pop();
+  revisa('15. se elige quién lo hace', pv?.product_id === 'cap' && pv?.supplier === 'Mock Cap', JSON.stringify(pv));
+  revisa('sin errores de página (bodega)', !errs.length, errs.join(' | '));
   await pg.close();
 }
 

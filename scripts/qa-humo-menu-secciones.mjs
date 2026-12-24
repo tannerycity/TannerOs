@@ -141,7 +141,7 @@ async function menu(rol, active, opts = '', { masRecordado = null } = {}) {
   revisa('7. con 7 o menos entradas no hay "Más"', !m.hayMas);
   // 24/12/2026: Academias le estorba a quien administra; el profesor de academia (sólo lectura) la conserva.
   const al = await menu('ProfeAcademia', 'asistencia');
-  revisa('8. el profesor de academia conserva su entrada a pasar lista', al.arriba.includes('Academias'), JSON.stringify(al.arriba));
+  revisa('8. el profesor de academia conserva su entrada a pasar lista', al.arriba.includes('Pasar lista') && !al.arriba.includes('Asistencia'), JSON.stringify(al.arriba));
   const jf = await menu('Presidencia', 'centro_tanner');
   revisa('8. Presidencia ya no ve Academias en Formación', jf.tabs.includes('Centro Tanner') && !jf.tabs.includes('Academias') && !jf.arriba.includes('Academias'), JSON.stringify(jf));
   const pr = await menu('Profe', 'asistencia');

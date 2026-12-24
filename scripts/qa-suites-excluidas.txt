@@ -126,3 +126,4 @@ qa-humo-mes-condonar.mjs
 qa-humo-familia.mjs
 qa-humo-fecha-nacimiento.mjs
 qa-humo-pagos-y-fotos.mjs
+qa-humo-pasar-lista.mjs

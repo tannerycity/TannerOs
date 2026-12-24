@@ -182,3 +182,37 @@
 @media (hover: hover) { .st-card-agrega:hover, .st-card:hover .st-card-agrega { background: var(--st-navy); color: var(--st-oro); } }
 .st-card-agrega:focus-visible { outline: 2px solid var(--st-oro); outline-offset: 2px; }
 .st-card-agrega:active { transform: scale(.98); }
+
+/* Portada que vende (24/12/2026): "la gente se pierde mucho en el hero".
+   Arriba sólo lo que lleva a comprar: categorías, la promo (más baja y con la
+   siguiente asomándose), una línea de entrega y "Lo más pedido". La portada
+   del club ("Así funciona") baja al final. */
+.st-body .st-franja { margin-top: 10px; padding: 9px 14px; font-size: 13px; }
+.st-body .st-cats { margin-top: 6px; }
+.st-body .st-banners { margin: 6px -16px 0; }
+.st-body .st-bn-pista { gap: 10px; padding: 0 16px; scroll-padding: 0 16px; border-radius: 0; }
+.st-body .st-bn { flex: 0 0 88%; aspect-ratio: 4 / 3; max-height: 56vh; border-radius: 20px; }
+.st-body .st-bn:only-child { flex-basis: 100%; }
+.st-body .st-bn-txt { gap: 4px; padding: 16px 16px 34px; }
+.st-body .st-bn-txt h2 { font-family: var(--st-titulo); font-size: 30px; line-height: .95; text-transform: uppercase; letter-spacing: .01em; }
+.st-body .st-bn-txt p { font-size: 14px; }
+.st-body .st-bn-cta { min-height: 38px; margin-top: 6px; padding: 0 18px; font-size: 14px; background: var(--st-oro); color: var(--st-navy); }
+.st-body .st-bn-puntos { bottom: 12px; }
+.st-body .st-corte { margin: 10px 0 0; padding: 8px 12px; font-size: 13px; }
+.st-mas-pedidos { margin-top: 22px; }
+.st-rail { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 0 16px 6px; scrollbar-width: none; }
+.st-rail::-webkit-scrollbar { display: none; }
+.st-rail .st-card { flex: 0 0 46%; scroll-snap-align: start; scroll-margin-left: 16px; }
+.st-rail .st-mas-pedido { display: none; }
+.st-body .st-grid.kits .st-card { flex-basis: 72%; }
+.st-hero.portada.st-asi { margin-top: 36px; }
+.st-hero.portada.st-asi h2 { margin: 0; color: #fff; font-family: var(--st-titulo); font-size: 34px; line-height: 1; text-transform: uppercase; }
+@media (min-width: 760px) {
+  .st-body .st-banners { margin: 10px 0 0; }
+  .st-body .st-bn-pista { padding: 0; gap: 14px; }
+  .st-body .st-bn { flex-basis: 100%; aspect-ratio: 12 / 5; max-height: none; border-radius: 24px; }
+  .st-body .st-bn-txt { padding: 40px 48px; }
+  .st-body .st-bn-txt h2 { font-size: 52px; }
+  .st-rail .st-card { flex-basis: 23%; }
+  .st-body .st-grid.kits .st-card { flex-basis: auto; }
+}

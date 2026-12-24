@@ -666,7 +666,8 @@ function corteHtml() {
   const hoy = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Mexico_City' }));
   const faltan = (5 - hoy.getDay() + 7) % 7, v = new Date(hoy); v.setDate(hoy.getDate() + faltan);
   const dia = faltan === 0 ? 'hoy viernes' : faltan === 1 ? 'mañana viernes' : `el viernes ${new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short' }).format(v).replace('.', '')}`;
-  return `<p class="st-corte"><span class="st-corte-punto" aria-hidden="true"></span><span>Pide antes de <b>${dia}</b> y entra en el siguiente envío al proveedor.</span></p>`;
+  // Portada que vende (24/12/2026): el corte y la entrega en una sola línea.
+  return `<p class="st-corte"><span class="st-corte-punto" aria-hidden="true"></span><span>Pide antes de <b>${dia}</b>${pagoInfo?.delivery ? ` · recíbelo en ${esc(pagoInfo.delivery)}` : ' y entra en el siguiente envío'}</span></p>`;
 }
 /* Portada de campaña (11/11/2026): la imagen de portada y el lema que el club
    subió en su marca (Ajustes › Marca) visten la portada de la tienda. Sin
@@ -681,6 +682,15 @@ function pintaPortada() {
   if (foto) { h.style.setProperty('--st-splash', `url("${foto}")`); h.classList.add('con-foto'); }
   const lema = h.querySelector('[data-lema]'), t = String(marca?.tagline || '').trim();
   if (lema && t) { lema.textContent = t; lema.hidden = false; }
+}
+/* "Lo más pedido" (24/12/2026): lo que Catálogo marcó, en una fila que se
+   desliza, antes del catálogo completo. Sin marcados, no sale. */
+function masPedidoHtml() {
+  const lista = (catalogo.products || []).filter(p => p.masPedido);
+  if (!lista.length) return '';
+  return `<section class="st-mas-pedidos" aria-labelledby="stMasPedidoTit">
+    <div class="st-seccion-cab"><h2 id="stMasPedidoTit">Lo más pedido</h2></div>
+    <div class="st-rail">${lista.map(item => tarjeta({ tipo: 'producto', item })).join('')}</div></section>`;
 }
 function franjaHtml() {
   const f = vitrina.franja; if (!f?.title) return '';
@@ -951,28 +961,48 @@ function renderTienda(clave = '') {
   }
   /* Dos caminos (09/10/2026): la familia con cuenta entra y ya trae sus datos
      y su Tanner; quien no tiene cuenta compra aquí mismo. */
-  $('content').innerHTML = `${franjaHtml()}${activa ? '' : holaFamiliaHtml()}${activa ? '' : carruselHtml()}${corteHtml()}
-    <section class="st-hero${activa ? '' : ' portada'}">
-      ${activa ? migas([{ texto: 'Inicio', href: '#/' }, { texto: etiquetaDe(activa) }]) : ''}
-      ${activa ? '' : '<img class="st-hero-escudo" src="/brand/crest-navy.png" alt="" width="120" height="120">'}
-      <p class="st-eyebrow">${esc(clubNombre)}</p>
-      <h1>${activa ? esc(etiquetaDe(activa)) : 'Tienda oficial'}</h1>
-      <p>${activa ? '' : 'El uniforme que se usa con orgullo. '}Pídelo desde tu celular${pagoInfo?.delivery ? ` y recíbelo en ${esc(pagoInfo.delivery)}` : ''}.</p>
-      ${activa ? '' : '<p class="st-hero-lema" data-lema hidden></p>'}
-      ${activa ? '' : PASOS_TIENDA}
-      ${codigoEscrito ? `<p class="st-codigo-chip">Código <b>${esc(codigoEscrito)}</b> listo: se aplica al pagar.</p>` : ''}
-    </section>
-    ${activa ? '' : marqueeHtml()}
-    <nav class="st-cats" aria-label="Categorías">
+  /* Portada que vende (24/12/2026). Presidencia: "la gente se pierde mucho
+     en el hero... que entre directo a comprar, al inicio las promociones,
+     pero viene mucho texto". En el inicio: categorías, la promo, una línea
+     de entrega y luego lo que se vende ("Lo más pedido" y el catálogo). La
+     portada del club con "Así funciona" baja al final, junto al marquee. */
+  const chip = codigoEscrito ? `<p class="st-codigo-chip">Código <b>${esc(codigoEscrito)}</b> listo: se aplica al pagar.</p>` : '';
+  const cats = `<nav class="st-cats" aria-label="Categorías">
       <a href="#/"${activa ? '' : ' class="activa" aria-current="page"'}>Todo</a>
       ${secciones.map(s => `<a href="#/c/${esc(s.clave)}" data-cat="${esc(s.clave)}"${s.clave === activa ? ' class="activa" aria-current="page"' : ''}>${esc(s.etiqueta)}</a>`).join('')}
-    </nav>
-    <div class="st-catalogo">
+    </nav>`;
+  const catalogoHtml = `<div class="st-catalogo">
       <aside class="st-filtros" id="stFiltros" aria-label="Filtros"></aside>
       <div class="st-resultados"><div class="st-fbarra" id="stFiltrosBarra"></div><div id="stSecciones"></div></div>
-    </div>
-    ${familia ? '' : `<a class="ya-familia" href="/familias/?tab=tienda">
-      <span><strong>¿Ya eres familia Tanner?</strong><small>Entra y tus datos y tu Tanner ya van cargados.</small></span><b>Entrar</b></a>`}`;
+    </div>`;
+  const yaFamilia = familia ? '' : `<a class="ya-familia" href="/familias/?tab=tienda">
+      <span><strong>¿Ya eres familia Tanner?</strong><small>Entra y tus datos y tu Tanner ya van cargados.</small></span><b>Entrar</b></a>`;
+  $('content').innerHTML = activa
+    ? `${franjaHtml()}${corteHtml()}
+    <section class="st-hero">
+      ${migas([{ texto: 'Inicio', href: '#/' }, { texto: etiquetaDe(activa) }])}
+      <p class="st-eyebrow">${esc(clubNombre)}</p>
+      <h1>${esc(etiquetaDe(activa))}</h1>
+      ${chip}
+    </section>
+    ${cats}${catalogoHtml}${yaFamilia}`
+    : `${franjaHtml()}${holaFamiliaHtml()}
+    <h1 class="sr-only">Tienda oficial ${esc(clubNombre)}</h1>
+    ${cats}
+    ${carruselHtml()}
+    ${corteHtml()}${chip}
+    ${masPedidoHtml()}
+    ${catalogoHtml}
+    <section class="st-hero portada st-asi">
+      <img class="st-hero-escudo" src="/brand/crest-navy.png" alt="" width="120" height="120">
+      <p class="st-eyebrow">${esc(clubNombre)}</p>
+      <h2>Así funciona</h2>
+      <p>El uniforme que se usa con orgullo. Pídelo desde tu celular${pagoInfo?.delivery ? ` y recíbelo en ${esc(pagoInfo.delivery)}` : ''}.</p>
+      <p class="st-hero-lema" data-lema hidden></p>
+      ${PASOS_TIENDA}
+    </section>
+    ${marqueeHtml()}
+    ${yaFamilia}`;
   if (vista.clave !== activa) filtros = vacios();
   vista = { clave: activa, secciones: visibles };
   opFiltros = opcionesDeFiltros(visibles.flatMap(s => s.items), ACCESO);

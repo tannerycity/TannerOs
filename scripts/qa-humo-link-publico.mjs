@@ -565,9 +565,11 @@ revisa('"Comprar ahora" lleva directo a pagar con la pieza', (await pg.evaluate(
   await p4.waitForTimeout(900);
   revisa('[banners] tocar el segundo punto pasa al segundo', (await p4.getAttribute('[data-bn-ir="1"]', 'aria-current')) === 'true' && (await p4.$eval('#stBnPista', e => e.scrollLeft)) > 100);
   const alto = await p4.$eval('.st-bn', e => { const r = e.getBoundingClientRect(); return Math.round(r.height / r.width * 100); });
-  revisa('[banners] en el celular la foto va 4:5', alto >= 120 && alto <= 130, String(alto));
+  // Portada que vende (24/12/2026): en el celular la promo va 4:3 para que se vea el catálogo.
+  revisa('[banners] en el celular la foto va 4:3', alto >= 72 && alto <= 78, String(alto));
   revisa('[banners] nada se sale a 390px', await p4.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   if (process.env.QA_FOTO_BANNERS) await p4.screenshot({ path: process.env.QA_FOTO_BANNERS });
+  if (process.env.SHOTS) { await p4.evaluate(() => scrollTo(0, 0)); await p4.screenshot({ path: `${process.env.SHOTS}/portada-celular.png` }); await p4.screenshot({ path: `${process.env.SHOTS}/portada-completa.png`, fullPage: true }); }
   await p4.goto(BASE + '/pedido/#/c/jersey');
   await p4.waitForTimeout(400);
   revisa('[banners] en una categoría sale la franja pero no el carrusel', (await p4.$('.st-franja')) !== null && (await p4.$('.st-banners')) === null);
@@ -577,6 +579,7 @@ revisa('"Comprar ahora" lleva directo a pagar con la pieza', (await pg.evaluate(
   const compu = await p4.$$eval('.st-bn', els => els.map(e => ({ sin: e.classList.contains('sin-compu'), grid: getComputedStyle(e).display, r: Math.round(e.getBoundingClientRect().width / e.getBoundingClientRect().height * 10) })));
   revisa('[banners] en compu: a lo ancho (12:5); sin foto de compu, foto a un lado y texto al otro', compu[0].sin && compu[0].grid === 'grid' && !compu[1].sin && compu[1].r === 24, JSON.stringify(compu));
   if (process.env.QA_FOTO_BANNERS) await p4.screenshot({ path: process.env.QA_FOTO_BANNERS.replace(/\.png$/, '-compu.png') });
+  if (process.env.SHOTS) await p4.screenshot({ path: `${process.env.SHOTS}/portada-compu.png` });
   await p4.close();
 }
 /* ===== Ligas fáciles (28/10/2026): /tienda/<nombre> abre la ficha ===== */

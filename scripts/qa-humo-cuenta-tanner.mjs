@@ -294,12 +294,18 @@ async function deQueEs() {
   revisa('[arreglar] "Atrás" regresa a la primera pregunta', /¿Qué está mal\?/.test(await texto(p, '#presSheet')));
   await p.click('#presSheet [data-arreglar-que="otra"]'); await p.click('#presSheet [data-arreglar-linea="c-dic"]'); await p.waitForSelector('#presSheet .flujo-destino');
   revisa('[arreglar] y sigue en Mover pago con esa parte: a dónde va', /Mover pago/.test(await texto(p, '#presTitle')) && /Mensualidad dic/.test(await texto(p, '#presSheet')) && /\$500\.00/.test(await texto(p, '#presSheet')), await texto(p, '#presSheet'));
+  await p.click('#presSheet [data-arreglar]'); await p.waitForSelector('#presSheet [data-arreglar-que]');
+  revisa('[arreglar] desde Mover pago, "Atrás" regresa a ¿Qué está mal?', /¿Qué está mal\?/.test(await texto(p, '#presSheet')));
+  await p.click('#presSheet [data-arreglar-que="otra"]'); await p.click('#presSheet [data-arreglar-linea="c-dic"]'); await p.waitForSelector('#presSheet .flujo-destino');
   revisa('[arreglar] los destinos son lo que sí debe', JSON.stringify(await p.$$eval('#presSheet .flujo-destino', e => e.map(x => x.dataset.hacia))) === '["c-ins"]');
   await p.keyboard.press('Escape');
   // Este pago no existió: por qué → confirmar en rojo.
   await p.click('[data-mov="p-de"]'); await p.click('#presSheet [data-arreglar]'); await p.click('#presSheet [data-arreglar-que="eliminar"]');
   await p.waitForSelector('#presSheet [data-motivo-chip]');
   revisa('[eliminar] paso 1: ¿por qué se elimina?, con respuestas de un toque', /¿Por qué se elimina\?/.test(await texto(p, '#presSheet')) && (await p.$$('#presSheet [data-motivo-chip]')).length === 4);
+  await p.click('#presSheet [data-arreglar]'); await p.waitForSelector('#presSheet [data-arreglar-que]');
+  revisa('[eliminar] "Atrás" en el primer paso regresa a ¿Qué está mal?', /¿Qué está mal\?/.test(await texto(p, '#presSheet')));
+  await p.click('#presSheet [data-arreglar-que="eliminar"]'); await p.waitForSelector('#presSheet [data-motivo-chip]');
   await p.click('#presSheet [data-motivo-chip="Se registró dos veces"]'); await p.waitForSelector('#presSheet .flujo-resumen-eliminar');
   revisa('[eliminar] paso 2: confirma en rojo, con el monto y que no se borra del historial', /Sí, eliminar \$800\.00/.test(await texto(p, '#presForm')) && /No se borra del historial/.test(await texto(p, '#presSheet'))
     && await p.$eval('#presForm .flujo-peligro', e => getComputedStyle(e).backgroundColor) !== 'rgba(0, 0, 0, 0)');

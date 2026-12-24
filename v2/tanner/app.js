@@ -950,10 +950,12 @@ function hojaArreglar(){
     ${op('data-arreglar-que="fecha"',shellIcon('calendar'),'Otro día o forma de pago','Pagó otro día, o con transferencia o tarjeta')}
     ${op('data-arreglar-que="eliminar"',shellIcon('moneyOut'),'Este pago no existió','Se capturó doble, a otro Tanner o no entró',' arreglar-peligro')}</div></div>`;
 }
+// "Atrás" en el primer paso de Mover o Eliminar, si se llegó desde Arreglar.
+const volverArreglar=()=>hoja?.desdeArreglar?`<div class="flujo-pie"><button type="button" class="flujo-atras" data-arreglar="${esc(hoja.desdeArreglar)}">Atrás</button></div>`:'';
 function hojaEliminar(err){
   const pago=(ultimo?.ledger||[]).find(m=>m.id===hoja.payment)||{},monto=money.format(Math.abs(Number(pago.amount||0)));
   const head=`<header class="pres-head"><div><h2 id="presTitle">Eliminar pago</h2><p>${esc(fmtDate(pago.date))} · ${monto}</p></div><button type="button" class="pres-close" data-pres-cerrar aria-label="Cerrar">×</button></header>`;
-  const cuerpo=hoja.paso===1?motivosHtml(MOTIVOS_ELIMINAR,0)
+  const cuerpo=hoja.paso===1?motivosHtml(MOTIVOS_ELIMINAR,0)+volverArreglar()
     :`<div class="flujo-resumen flujo-resumen-eliminar" tabindex="-1"><span>Vas a eliminar</span><strong>${monto}</strong>
         <ul><li><span>Pago del</span><b>${esc(fmtDate(pago.date))}</b></li><li><span>Lo que cubría</span><b>Vuelve a quedar pendiente</b></li></ul>
         <p class="flujo-motivo">“${esc(hoja.motivo)}”</p>
@@ -1040,7 +1042,7 @@ function hojaMover(err){
   if(hoja.paso===1){
     cuerpo=pregunta('¿A qué cargo va este pago?',`Hoy cubre <b>${esc(hoja.desdeTexto)}</b> con ${money.format(hoja.cubre)}.`)
       +`<div class="flujo-opciones">${destinos.map(c=>`<button type="button" class="flujo-opcion flujo-destino" data-hacia="${esc(c.id)}" aria-pressed="${c.id===hoja.hacia}"><strong>${esc(c.texto)}</strong><small>Debe ${money.format(c.saldo)}</small></button>`).join('')}</div>`
-      +(hoja.error?`<div class="pres-error" role="alert">${esc(hoja.error)}</div>`:'');
+      +(hoja.error?`<div class="pres-error" role="alert">${esc(hoja.error)}</div>`:'')+volverArreglar();
   }else if(hoja.paso===2){
     const otro=hoja.cuanto==='otro';
     cuerpo=pregunta('¿Cuánto se pasa?',`A <b>${esc(hacia?.texto||'')}</b>.`)
@@ -1384,18 +1386,18 @@ document.addEventListener('click',e=>{
 document.addEventListener('click',e=>{
   if(!ultimo?.canAdjust)return;
   const abre=e.target.closest?.('#presSheet [data-arreglar]');
-  if(abre){abrirHoja('arreglar',{payment:abre.dataset.arreglar,paso:1,regreso:`[data-mov="${abre.dataset.arreglar}"]`});return;}
+  if(abre){abrirHoja('arreglar',{payment:abre.dataset.arreglar,paso:1,regreso:hoja?.regreso||`[data-mov="${abre.dataset.arreglar}"]`});return;}
   if(hoja?.tipo!=='arreglar')return;
   const pago=hoja.payment,regreso=hoja.regreso;
   const mover=cargo=>{
     const x=lineasArreglables().find(l=>l.cargo===cargo);if(!x)return;
     const p=(ultimo.ledger||[]).find(m=>m.id===pago)||{};
-    abrirHoja('mover',{pago,desde:cargo,cubre:x.monto,fecha:String(p.date||''),desdeTexto:x.titulo,regreso});
+    abrirHoja('mover',{pago,desde:cargo,cubre:x.monto,fecha:String(p.date||''),desdeTexto:x.titulo,regreso,desdeArreglar:pago});
   };
   const que=e.target.closest?.('#presSheet [data-arreglar-que]')?.dataset.arreglarQue;
   const linea=e.target.closest?.('#presSheet [data-arreglar-linea]')?.dataset.arreglarLinea;
   if(que==='fecha')abrirHoja('editar',{payment:pago,regreso});
-  else if(que==='eliminar')abrirHoja('corregir',{payment:pago,paso:1,regreso});
+  else if(que==='eliminar')abrirHoja('corregir',{payment:pago,paso:1,regreso,desdeArreglar:pago});
   else if(que==='otra'){const l=lineasArreglables();if(l.length===1)mover(l[0].cargo);else{hoja.paso=2;pintarHoja();}}
   else if(linea)mover(linea);
 });

@@ -47,6 +47,15 @@ async function abre(viewport = { width: 390, height: 844 }, precios = null, ruta
 const total = pg => pg.textContent('#coTotal').catch(() => null);
 // Se toca la tarjeta, como lo haría un papá (el radio va escondido adentro).
 const elige = (pg, name, value) => pg.click(`label.co-op:has(> input[name="${name}"][value="${value}"])`);
+// 24/12/2026, cotizador de 3 toques: un solo toque elige categoría y días.
+const plan = (pg, i, cat, op) => elige(pg, `coPlan${i}`, `${cat}|${op}`);
+async function hijos(pg, n) {
+  for (;;) {
+    const ya = await pg.$$eval('.co-hijo', h => h.length);
+    if (ya === n) return;
+    if (ya < n) await pg.click('#coAgregar'); else await pg.click(`[data-quita="${ya - 1}"]`);
+  }
+}
 
 /* ===== Un hijo, paso a paso (Tarifario 2027, h142) ===== */
 {
@@ -60,7 +69,9 @@ const elige = (pg, name, value) => pg.click(`label.co-op:has(> input[name="${nam
   revisa('se ve cuál tarifario es y desde cuándo', /Tarifario 2027 · desde enero 2027/.test(await pg.textContent('#coVigencia')));
   revisa('Tanners va primero, como en el tarifario', (await pg.$$eval('.co-plan h3', h => h.map(x => x.textContent))).join() === 'Tanners,Baby Tanners');
   revisa('la inscripción ya no promete seguro ni gafete', !/seguro|gafete/i.test(await pg.textContent('main')));
-  revisa('los paquetes oficiales no dicen "Por confirmar"', !(await pg.isVisible('#coPaqAviso')) && (await pg.$$eval('.co-tabla .co-pill', p => p.length)) === 0);
+  revisa('la página abre directo en el cotizador, con un hijo y sin portada larga', (await pg.$$eval('.co-hijo', h => h.length)) === 1 && await pg.isVisible('#coAgregar') && (await pg.$eval('#calculadora', e => e.getBoundingClientRect().top)) < 400);
+  revisa('los precios y paquetes quedan plegados', !(await pg.isVisible('.co-planes')) && !(await pg.isVisible('.co-tabla')));
+  revisa('los paquetes oficiales no dicen "Por confirmar"', !(await pg.$('#coPaqAviso')) && (await pg.$$eval('.co-tabla .co-pill', p => p.length)) === 0);
   const tabla = await pg.textContent('.co-tabla');
   revisa('la tabla de hermanos es la del tarifario, con los días de cada uno',
     /Hermanos Baby Tanner\s*2 Baby Tanners de 3 días\s*\$1,200/.test(tabla) && /Tanner \+ Baby Tanner\s*1 Tanner de 4 días \+ 1 Baby Tanner de 3 días\s*\$1,500/.test(tabla)
@@ -70,16 +81,15 @@ const elige = (pg, name, value) => pg.click(`label.co-op:has(> input[name="${nam
   revisa('antes de responder no hay ningún total de ejemplo', !(await pg.$('#coTotal')) && /Tu cotización aparece aquí/.test(await pg.textContent('#coResultado')));
   revisa('la nota "sólo nuevo ingreso" se ve junto a los precios', /únicamente para alumnos de nuevo ingreso/.test(await pg.textContent('#coImportante')));
 
-  await elige(pg, 'coN', '1');
-  await elige(pg, 'coCat0', 'tanner');
-  revisa('Tanner pide los días (2 o 4)', await pg.isVisible('[name="coMod0"]') && !(await pg.$('#coTotal')));
-  await elige(pg, 'coMod0', 'tanner_4');
+  revisa('un toque por hijo: 4 tarjetas (Tanners 2 y 4 días, Baby 2 y 3 días)', (await pg.$$eval('[name="coPlan0"]', i => i.map(x => x.value))).join() === 'tanner|tanner_2,tanner|tanner_4,baby|baby_2,baby|baby_3');
+  await plan(pg, 0, 'tanner', 'tanner_4');
   revisa('falta decir si es nuevo ingreso: todavía sin total ni fecha', !(await pg.$('#coTotal')) && /nuevo ingreso/.test(await pg.textContent('#coResultado')) && !(await pg.isVisible('#coFecha')));
   await elige(pg, 'coNueva', 'si');
   revisa('nuevo ingreso: aparece la fecha', await pg.isVisible('#coFecha'));
   await pg.fill('#coFecha', '2027-01-19');
   revisa('Tanner 4 días nuevo el 19 de enero: $550 + inscripción $1,000 = $1,550', await total(pg) === '$1,550', await total(pg));
-  revisa('y $1,100 MXN desde febrero', /febrero 2027/.test(await pg.textContent('.co-regular')) && (await pg.textContent('#coRegular')) === '$1,100 MXN');
+  revisa('y $1,100 MXN desde febrero', /febrero 2027/.test(await pg.textContent('#coDesglose')) && (await pg.textContent('#coRegular')) === '$1,100 MXN');
+  revisa('el total y WhatsApp siempre a la vista, en la barra de abajo', await pg.isVisible('.co-barra #coTotal') && await pg.isVisible('.co-barra #coWhats') && await pg.$eval('.co-barra', e => getComputedStyle(e).position === 'sticky'));
   revisa('el desglose dice que es proporcional, 2 de 4 semanas', /2 de 4 semanas/.test(await pg.textContent('.co-desglose')));
   revisa('la fecha se lee completa', /19 de enero de 2027/.test(await pg.textContent('#coFechaTxt')));
   revisa('la fecha es un renglón que cabe en su caja y abre el calendario', await pg.$eval('.co-fecha-fila', e => { const r = e.getBoundingClientRect(), s = e.closest('.co-paso').getBoundingClientRect(); return r.right <= s.right + 0.5 && r.left >= s.left - 0.5; }) && !/Dec/.test(await pg.textContent('.co-fecha-fila')));
@@ -96,11 +106,9 @@ const elige = (pg, name, value) => pg.click(`label.co-op:has(> input[name="${nam
   revisa('ya inscrito: se esconde la fecha y dice "cada mes"', !(await pg.isVisible('#coFecha')) && /Total a pagar cada mes/.test(await pg.textContent('.co-desglose tfoot')) && /Alumno ya inscrito/.test(await pg.textContent('.co-fecha-r')));
   await elige(pg, 'coNueva', 'si');
   await pg.fill('#coFecha', '2027-01-19');
-  await elige(pg, 'coCat0', 'baby');
-  revisa('al cambiar a Baby pide los días y no deja un total viejo', !(await pg.$('#coTotal')) && await pg.isVisible('[name="coMod0"]'));
-  await elige(pg, 'coMod0', 'baby_3');
+  await plan(pg, 0, 'baby', 'baby_3');
   const tres = await total(pg);
-  await elige(pg, 'coMod0', 'baby_2');
+  await plan(pg, 0, 'baby', 'baby_2');
   const dos = await total(pg);
   revisa('Baby 3 días $1,350 y 2 días $1,275 (proporcional + inscripción $1,000)', tres === '$1,350' && dos === '$1,275', [tres, dos]);
   revisa('simulación del recargo: $550 + $100 = $650 si paga después del día 5', (await pg.textContent('#coConRecargo')) === '$650' && /después del día 5/.test(await pg.textContent('[data-recargo]')));
@@ -126,28 +134,29 @@ const elige = (pg, name, value) => pg.click(`label.co-op:has(> input[name="${nam
 /* ===== Hermanos con el Tarifario 2027 ===== */
 {
   const { pg, ctx, errs } = await abre();
-  await elige(pg, 'coN', '2');
+  await hijos(pg, 2);
   revisa('2 hijos: una tarjeta por hijo', (await pg.$$eval('.co-hijo', h => h.length)) === 2);
-  await elige(pg, 'coCat0', 'tanner'); await elige(pg, 'coMod0', 'tanner_4'); await elige(pg, 'coCat1', 'tanner'); await elige(pg, 'coMod1', 'tanner_4');
+  await plan(pg, 0, 'tanner', 'tanner_4'); await plan(pg, 1, 'tanner', 'tanner_4');
   await elige(pg, 'coNueva', 'si'); await pg.fill('#coFecha', '2027-01-04');
   revisa('Hermanos Tanner 4 días nuevos: $1,900 + inscripción de hermanos $1,600 = $3,500', await total(pg) === '$3,500', await total(pg));
   revisa('el desglose enseña el ajuste familiar y la inscripción de 2 hermanos', /Ajuste familiar/.test(await pg.textContent('.co-desglose')) && /2 hermanos/.test(await pg.textContent('.co-desglose')) && (await pg.textContent('#coRegular')) === '$1,900 MXN');
   revisa('con el tarifario oficial no se marca como estimación', !/Estimación/.test(await pg.textContent('.co-nota')));
   revisa('el recargo es por hijo: $1,900 + $200 = $2,100', (await pg.textContent('#coConRecargo')) === '$2,100' && /\$100 por cada hijo/.test(await pg.textContent('[data-recargo]')));
-  await elige(pg, 'coMod1', 'tanner_2');
+  await plan(pg, 1, 'tanner', 'tanner_2');
   revisa('uno a 4 días y otro a 2: tarifa individual ($1,950), lo dice y no pide cotización', (await pg.textContent('#coRegular')) === '$1,950 MXN' && await pg.isVisible('[data-paquete="individual"]') && !(await pg.$('[data-paquete="sin_tarifa"]')));
-  await elige(pg, 'coMod0', 'tanner_2');
+  await plan(pg, 0, 'tanner', 'tanner_2');
   revisa('Hermanos Tanner 2 días: $1,600', (await pg.textContent('#coRegular')) === '$1,600 MXN');
-  await elige(pg, 'coMod0', 'tanner_4'); await elige(pg, 'coCat1', 'baby'); await elige(pg, 'coMod1', 'baby_3');
+  await plan(pg, 0, 'tanner', 'tanner_4'); await plan(pg, 1, 'baby', 'baby_3');
   revisa('Tanner 4 días + Baby 3 días: $1,500', (await pg.textContent('#coRegular')) === '$1,500 MXN');
-  await elige(pg, 'coN', '3');
-  revisa('al pasar a 3 se conservan los dos primeros', (await pg.isChecked('[name="coCat0"][value="tanner"]')) && (await pg.isChecked('[name="coMod1"][value="baby_3"]')));
+  await hijos(pg, 3);
+  revisa('al agregar un tercero se conservan los dos primeros', (await pg.isChecked('[name="coPlan0"][value="tanner|tanner_4"]')) && (await pg.isChecked('[name="coPlan1"][value="baby|baby_3"]')));
   revisa('el tercero sin categoría: no hay total', !(await pg.$('#coTotal')));
-  await elige(pg, 'coCat2', 'tanner'); await elige(pg, 'coMod2', 'tanner_4');
+  await plan(pg, 2, 'tanner', 'tanner_4');
+  revisa('con 3 hijos ya no se ofrece agregar otro', !(await pg.isVisible('#coAgregar')));
   revisa('3 hijos: sin paquete del tarifario, tarifa individual $2,900', (await pg.textContent('#coRegular')) === '$2,900 MXN');
   revisa('3 hijos nuevos: $2,900 + inscripción $1,600 + $1,000 = $5,500', await total(pg) === '$5,500', await total(pg));
-  await elige(pg, 'coN', '1');
-  revisa('regresar a 1 hijo quita a los demás', (await pg.$$eval('.co-hijo', h => h.length)) === 1 && await total(pg) === '$2,100', await total(pg));
+  await hijos(pg, 1);
+  revisa('quitar a los demás deja uno solo', (await pg.$$eval('.co-hijo', h => h.length)) === 1 && await total(pg) === '$2,100', await total(pg));
   await cap(pg, 'tres');
   revisa('sin errores de consola (varios hijos)', errs.length === 0, errs);
   await ctx.close();
@@ -173,8 +182,8 @@ const elige = (pg, name, value) => pg.click(`label.co-op:has(> input[name="${nam
       { clave: 'baby', nombre: 'Baby Tanners', edades: 'De 3 a 6 años', inscripcion: 500, opciones: [{ clave: 'baby-2', dias: 2, mensualidad: 550 }] }],
     paquetes: { confirmado: false, lista: LEG } };
   const { pg, ctx, errs } = await abre(undefined, sinConfirmar);
-  revisa('[por confirmar] la tabla avisa "Por confirmar"', await pg.isVisible('#coPaqAviso') && (await pg.$$eval('.co-tabla .co-pill', p => p.length)) === LEG.length && !(await pg.$('#coVigencia')));
-  await elige(pg, 'coN', '2'); await elige(pg, 'coCat0', 'tanner'); await elige(pg, 'coCat1', 'tanner'); await elige(pg, 'coNueva', 'no');
+  revisa('[por confirmar] la tabla avisa "Por confirmar"', !!(await pg.$('#coPaqAviso')) && (await pg.$$eval('.co-tabla .co-pill', p => p.length)) === LEG.length && !(await pg.$('#coVigencia')));
+  await hijos(pg, 2); await plan(pg, 0, 'tanner', 'tanner-3'); await plan(pg, 1, 'tanner', 'tanner-3'); await elige(pg, 'coNueva', 'no');
   revisa('[por confirmar] se cobra sin paquete ($1,600) y enseña el de $1,500 sin sumarlo', await total(pg) === '$1,600' && /2 Tanners: \$1,500 al mes, por confirmar/.test(await pg.textContent('[data-paquete="referencia"]')));
   revisa('[por confirmar] se marca como estimación', /Estimación/.test(await pg.textContent('.co-nota')));
   revisa('[por confirmar] sin errores', errs.length === 0, errs);
@@ -192,10 +201,9 @@ const elige = (pg, name, value) => pg.click(`label.co-op:has(> input[name="${nam
   revisa('[editables] la página enseña los precios guardados en Club', /\$850/.test(precios) && /\$1,200/.test(precios) && /\$450/.test(precios) && /\$550/.test(precios), precios);
   revisa('[editables] una categoría nueva (Porteros) sale con su precio por clase', /Porteros/.test(precios) && /\$300/.test(precios) && /\$75 por clase/.test(precios), precios);
   revisa('[editables] cada opción dice días y precio por clase (Tanners 3 días: $71)', /3 días por semana/.test(precios) && /\$71 por clase/.test(precios));
-  await elige(pg, 'coN', '1');
-  revisa('[editables] en la calculadora se puede elegir Porteros', (await pg.$$eval('[name="coCat0"]', i => i.map(x => x.value))).join() === 'baby,tanner,porteros');
-  revisa('[editables] con paquetes confirmados ya no dice "Por confirmar"', !(await pg.isVisible('#coPaqAviso')) && (await pg.$$eval('.co-tabla .co-pill', p => p.length)) === 0);
-  await elige(pg, 'coN', '2'); await elige(pg, 'coCat0', 'tanner'); await elige(pg, 'coCat1', 'tanner'); await elige(pg, 'coNueva', 'no');
+  revisa('[editables] en la calculadora se puede elegir Porteros', [...new Set(await pg.$$eval('[name="coPlan0"]', i => i.map(x => x.value.split('|')[0])))].join() === 'baby,tanner,porteros');
+  revisa('[editables] con paquetes confirmados ya no dice "Por confirmar"', !(await pg.$('#coPaqAviso')) && (await pg.$$eval('.co-tabla .co-pill', p => p.length)) === 0);
+  await hijos(pg, 2); await plan(pg, 0, 'tanner', 'tanner-3'); await plan(pg, 1, 'tanner', 'tanner-3'); await elige(pg, 'coNueva', 'no');
   revisa('[editables] la calculadora cobra el paquete confirmado ($1,600)', await total(pg) === '$1,600', await total(pg));
   revisa('[editables] sin errores', errs.length === 0, errs);
   await ctx.close();
@@ -213,7 +221,7 @@ const elige = (pg, name, value) => pg.click(`label.co-op:has(> input[name="${nam
 {
   const { pg, ctx, errs, ajenas } = await abre(undefined, null, '/costos/?para=familia');
   revisa('[staff] regresa a Taquilla', (await pg.getAttribute('.co-volver', 'href')) === '/taquilla/' && /Taquilla/.test(await pg.textContent('.co-volver')));
-  await elige(pg, 'coN', '1'); await elige(pg, 'coCat0', 'tanner'); await elige(pg, 'coMod0', 'tanner_2'); await elige(pg, 'coNueva', 'si');
+  await plan(pg, 0, 'tanner', 'tanner_2'); await elige(pg, 'coNueva', 'si');
   await pg.waitForSelector('#coTelPapa');
   revisa('[staff] sin número del papá no se puede mandar', (await pg.getAttribute('#coWhats', 'aria-disabled')) === 'true');
   await pg.fill('#coTelPapa', '477 123 4567');
@@ -228,7 +236,7 @@ const elige = (pg, name, value) => pg.click(`label.co-op:has(> input[name="${nam
 /* ===== Celular chico y escritorio ===== */
 for (const vp of [{ width: 320, height: 640 }, { width: 1280, height: 900 }]) {
   const { pg, ctx, errs } = await abre(vp);
-  await elige(pg, 'coN', '2'); await elige(pg, 'coCat0', 'baby'); await elige(pg, 'coMod0', 'baby_2'); await elige(pg, 'coCat1', 'tanner'); await elige(pg, 'coMod1', 'tanner_4'); await elige(pg, 'coNueva', 'si');
+  await hijos(pg, 2); await plan(pg, 0, 'baby', 'baby_2'); await plan(pg, 1, 'tanner', 'tanner_4'); await elige(pg, 'coNueva', 'si');
   const ancho = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   revisa(`sin scroll de lado a ${vp.width}px`, ancho <= 0, `sobran ${ancho}px`);
   revisa(`a ${vp.width}px el total se ve`, await pg.isVisible('#coTotal'));

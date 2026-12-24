@@ -49,3 +49,15 @@
 .inv-envio-card .inv-eyebrow{color:var(--oro-oscuro)}
 body.inv-modal{overflow:hidden}
 @media (max-width:640px){.inv-hero{grid-template-columns:1fr}.inv-hero h1{font-size:36px}.inv-avance{min-width:0}}
+
+/* Misión "Invita a tus familias" (24/12/2026): botones grandes con relieve,
+   como en un videojuego. */
+.inv-rapido{min-height:76px;align-content:center;background:var(--tos-oro);color:var(--tos-noche);box-shadow:0 6px 0 color-mix(in srgb,var(--tos-oro) 55%,black);transition:transform .12s ease,box-shadow .12s ease}
+.inv-rapido:active{transform:translateY(5px);box-shadow:0 1px 0 color-mix(in srgb,var(--tos-oro) 55%,black)}
+.inv-rapido b{font-size:19px}
+.inv-wa{min-height:60px;font-size:17px;border-radius:16px;box-shadow:0 5px 0 color-mix(in srgb,var(--tos-noche) 60%,black);transition:transform .12s ease,box-shadow .12s ease}
+.inv-wa:active{transform:translateY(4px);box-shadow:0 1px 0 color-mix(in srgb,var(--tos-noche) 60%,black)}
+@media(prefers-reduced-motion:reduce){.inv-rapido,.inv-wa{transition:none}}
+.inv-lista [data-enviar]{min-height:56px;font-size:17px;border-radius:16px;box-shadow:0 5px 0 color-mix(in srgb,var(--tos-noche) 60%,black);transition:transform .12s ease,box-shadow .12s ease}
+.inv-lista [data-enviar]:active{transform:translateY(4px);box-shadow:0 1px 0 color-mix(in srgb,var(--tos-noche) 60%,black)}
+@media(prefers-reduced-motion:reduce){.inv-lista [data-enviar]{transition:none}}

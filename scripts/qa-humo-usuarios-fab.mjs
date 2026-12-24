@@ -103,13 +103,21 @@ async function abre({ escribe }) {
 { // Alguien nuevo con llave de staff también queda en Staff (sin depender del orden).
   const p = await abre({ escribe: true });
   await p.waitForFunction(() => Array.isArray(window.tosAccionesDePantalla) && window.tosAccionesDePantalla.length > 0, null, { timeout: 8000 });
+  const hero = await p.$eval('#openCreateUser', b => ({ alto: b.getBoundingClientRect().height, fondo: getComputedStyle(b).backgroundColor }));
+  revisa('[misión] arriba dice "Arma tu equipo" con el botón dorado grande', /Arma tu equipo/.test(await p.textContent('.users-hero h1')) && hero.alto >= 64 && hero.fondo !== 'rgb(255, 255, 255)', JSON.stringify(hero));
   await p.click('#openCreateUser');
   await p.waitForSelector('#wizardModal:not(.hidden)');
   await p.fill('#whoSearch', 'Pedro Gómez');
   await p.waitForSelector('#whoResults [data-nuevo]', { timeout: 3000 });
   await p.click('#whoResults [data-nuevo]');
   revisa('[nuevo] avisa que también queda en Staff', /también queda en Staff/.test(await p.textContent('#whoPicked')), await p.textContent('#whoPicked'));
+  // Misión "Arma tu equipo" (24/12/2026): roles como fichas grandes con ícono.
+  const roles = await p.$$eval('#roleChips .key-rol', bs => bs.map(b => ({ alto: b.getBoundingClientRect().height, ico: !!b.querySelector('.key-rol-ico svg') })));
+  revisa('[misión] cada rol es una ficha grande con ícono (≥80px)', roles.length === 9 && roles.every(r => r.alto >= 80 && r.ico), JSON.stringify(roles));
   await p.click('#wizardModal [data-rol="coach"]');
+  revisa('[misión] el rol elegido se prende', (await p.getAttribute('#wizardModal [data-rol="coach"]', 'class')).includes('on'));
+  const btn = await p.$eval('#createAccess', b => { const c = getComputedStyle(b); return { alto: b.getBoundingClientRect().height, color: c.color, fondo: c.backgroundColor, off: b.disabled }; });
+  revisa('[misión] "Entregar llave" es grande y se lee (texto distinto del fondo)', btn.alto >= 60 && !btn.off && btn.color !== btn.fondo && btn.fondo !== 'rgb(255, 255, 255)', JSON.stringify(btn));
   await p.click('#createAccess');
   await p.waitForFunction(() => window.__llamadas.some(x => x.n === 'v2_save_staff_member'), null, { timeout: 4000 }).catch(() => {});
   const fi = await p.evaluate(() => window.__llamadas.filter(x => x.n === 'v2_save_staff_member').map(x => x.prm));

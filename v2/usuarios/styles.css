@@ -182,3 +182,29 @@
 .users-hero .create-user-button{background:#fff!important;color:var(--tos-noche)!important}
 .users-hero .create-user-button:hover{background:var(--tos-fondo-frio)!important}
 .users-hero .create-user-button:disabled{background:rgba(255,255,255,.72)!important;color:#24474f!important}
+
+/* Misión "Arma tu equipo" (24/12/2026): botones grandes como videojuego. */
+.users-hero{background:var(--tos-noche)!important}
+.users-hero .eyebrow{color:var(--tos-oro)!important;letter-spacing:.12em}
+.create-user-button{justify-content:center;width:100%;min-height:68px;font-size:19px!important;font-weight:900;background:var(--tos-oro)!important;color:var(--tos-noche)!important;border:0!important;box-shadow:0 6px 0 color-mix(in srgb,var(--tos-oro) 55%,black)!important;transition:transform .12s ease,box-shadow .12s ease}
+.create-user-button:hover{background:var(--tos-oro)!important;transform:translateY(-1px)}
+.create-user-button:active{transform:translateY(5px);box-shadow:0 1px 0 color-mix(in srgb,var(--tos-oro) 55%,black)!important}
+.filter-chip{min-height:44px;padding:0 16px;font-size:14px}
+.key-chips:has(.key-rol){display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.key-rol{display:grid;justify-items:start;align-content:start;gap:8px;min-height:96px;padding:14px;border:2px solid var(--tos-linea);border-radius:20px;background:var(--tos-tarjeta,white);font-size:16px;font-weight:800;text-align:left;box-shadow:0 4px 0 var(--tos-linea);transition:transform .12s ease,box-shadow .12s ease}
+.key-rol:active{transform:translateY(3px);box-shadow:0 1px 0 var(--tos-linea)}
+.key-rol-ico{display:grid;width:40px;height:40px;place-items:center;border-radius:12px;background:var(--tos-info-suave);color:var(--tos-acento-texto)}
+.key-rol-ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.key-rol.on{background:color-mix(in srgb,var(--tos-oro) 18%,var(--tos-tarjeta,white));border-color:var(--tos-oro);color:var(--tos-noche)}
+.key-rol.on .key-rol-ico{background:var(--tos-oro);color:var(--tos-noche)}
+.key-chips:not(:has(.key-rol)) .key-chip{min-height:48px;padding:0 16px;font-size:15px}
+.method-picker button{min-height:72px}
+#createAccess{min-height:64px;font-size:18px;font-weight:900;border-radius:18px;background:var(--tos-oro);color:var(--tos-noche);box-shadow:0 6px 0 color-mix(in srgb,var(--tos-oro) 55%,black)}
+#createAccess:disabled{background:var(--tos-fondo-2);color:var(--tos-texto-suave);box-shadow:none}
+#whoSearch{min-height:56px;font-size:18px}
+@media(max-width:560px){.key-chips:has(.key-rol){grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){.create-user-button,.key-rol{transition:none}}
+.users-hero .create-user-button,.users-hero .create-user-button:hover{background:var(--tos-oro)!important;color:var(--tos-noche)!important}
+#wizardModal #createAccess{background:var(--tos-oro)!important;color:var(--tos-noche)!important;border:0!important}
+#wizardModal #createAccess:disabled{background:var(--tos-fondo-2)!important;color:var(--tos-texto-suave)!important;box-shadow:none!important;opacity:1}
+.users-hero .create-user-button{min-height:68px!important;height:auto!important;padding-block:14px!important}

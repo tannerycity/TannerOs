@@ -115,6 +115,10 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   const p = await abre('/v2/invitaciones/index.html', { staff: true });
   await p.waitForSelector('.inv-fam', { timeout: 6000 });
   if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA, fullPage: true });
+  // Misión (24/12/2026): título de misión y botones grandes con relieve.
+  const alto = async sel => p.$$eval(sel, es => Math.max(0, ...es.map(e => e.getBoundingClientRect().height))).catch(() => 0);
+  revisa('[misión] arriba dice "Invita a tus familias"', /Invita a tus familias/i.test(await p.textContent('.inv-hero h1')));
+  revisa('[misión] "Invitar a las que faltan" es un botón grande (≥70px) y cada WhatsApp ≥56px', await p.isVisible('#invRapido') ? (await alto('#invRapido')) >= 70 && (await alto('.inv-lista [data-enviar]')) >= 56 : (await alto('.inv-lista [data-enviar]')) >= 56, `${await alto('#invRapido')} / ${await alto('.inv-lista [data-enviar]')}`);
   revisa('[staff] avance: 1 de 5 con cuenta', /1\s*de 5/.test(await p.textContent('#invAvance')), await p.textContent('#invAvance'));
   revisa('[staff] arranca en "Sin invitar" con las 2 que faltan', (await p.locator('.inv-fam').count()) === 2 && /Sin invitar\s*2/.test(await p.textContent('#invFiltros')));
   revisa('[staff] la tarjeta dice los hijos con su categoría', /Jorge \(T10\)/.test(await p.textContent('.inv-fam[data-id="g1"]')));

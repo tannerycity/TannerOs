@@ -44,8 +44,8 @@ const GENTE = [
 ];
 const nav = (mods) => mods.map(([c, w]) => ({ module_code:c, enabled:true, can_read:true, can_write:w }));
 const ROLES = {
-  Presidencia: { yo:'u-mich', nav: nav([['jugadores',true],['prospectos',true],['taquilla',true],['cobranza',true],['contabilidad',true],['tienda',true],['estacionamiento',true],['patrocinadores',true]]),
-                 espera:['Registrar jugador','Fichajes','Cobrar','Pagar','Tienda','Gafete de estacionamiento','Cotizar'] },
+  Presidencia: { yo:'u-mich', nav: nav([['jugadores',true],['prospectos',true],['taquilla',true],['cobranza',true],['contabilidad',true],['tienda',true],['estacionamiento',true],['patrocinadores',true],['ideas',true]]),
+                 espera:['Registrar jugador','Fichajes','Cobrar','Pagar','Tienda','Gafete de estacionamiento','Cotizar','Nueva idea'] },
   Taquilla:    { yo:'u-ipad', nav: nav([['taquilla',true],['cobranza',true]]),
                  espera:['Cobrar','Pagar','Cotizar'] },
   Formadores:  { yo:'u-profe', nav: nav([['asistencia',true],['convocatoria',false],['jugadores',false]]),
@@ -163,7 +163,7 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   revisa('[Presidencia] el botón abre el menú', await p.isVisible('#tosFabMenu'));
   revisa('[Presidencia] aria-expanded dice que está abierto', await p.getAttribute('#tosFab', 'aria-expanded') === 'true');
   const acciones = await p.$$eval('#tosFabMenu .tos-fab-item strong', els => els.map(e => e.textContent.trim()));
-  revisa('[Presidencia] trae sus 7 acciones en orden (Cotizar, 21/10/2026)', JSON.stringify(acciones) === JSON.stringify(ROLES.Presidencia.espera), JSON.stringify(acciones));
+  revisa('[Presidencia] trae sus 8 acciones en orden (Nueva idea, 24/12/2026)', JSON.stringify(acciones) === JSON.stringify(ROLES.Presidencia.espera), JSON.stringify(acciones));
   const hrefs = await p.$$eval('#tosFabMenu .tos-fab-item', els => els.map(e => e.getAttribute('href')));
   revisa('[Presidencia] cobrar y pagar van a Taquilla con la acción abierta', hrefs.includes('/taquilla/?action=cobrar') && hrefs.includes('/taquilla/?action=pagar'));
   revisa('[Presidencia] gafete abre la hoja de nuevo gafete', hrefs.includes('/estacionamiento/?nuevo=1'));
@@ -174,7 +174,7 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   await p.waitForTimeout(260);
   revisa('[Presidencia] Escape lo cierra', await p.isHidden('#tosFabMenu'));
   await p.click('#tosFab'); await p.waitForTimeout(260);
-  await p.mouse.click(30, 200); await p.waitForTimeout(260);
+  await p.mouse.click(30, 60); await p.waitForTimeout(260);
   revisa('[Presidencia] tocar el fondo lo cierra', await p.isHidden('#tosFabMenu'));
   // Lo de esta pantalla primero (13/10/2026): una pantalla publica sus
   // acciones y salen arriba; las generales siguen debajo.

@@ -1,0 +1,15 @@
+/* Encabezado con la cara del club (Ideas y el inicio de Marketing). */
+.id-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:172px;padding:22px 20px;border-radius:24px;overflow:hidden;background:var(--tos-marca-primario);color:#fff}
+.id-hero>div:first-child{position:relative;z-index:1;min-width:0;max-width:54%}
+.id-hero h1{margin:0;font-family:var(--tos-font-titulo)!important;font-size:clamp(40px,11vw,64px)!important;font-weight:800!important;line-height:.95!important;letter-spacing:0!important;text-transform:uppercase;color:#fff!important;overflow-wrap:anywhere}
+.id-hero p{margin:8px 0 0;font-size:17px;line-height:1.35;color:#fff}
+.id-hero .id-btn{margin-top:14px;white-space:nowrap}
+.id-arte{position:absolute;right:14px;top:50%;width:104px;height:104px;transform:translateY(-50%)}
+.id-arte img{width:100%;height:100%;object-fit:contain}
+.id-arte.propia{right:-26px;top:auto;bottom:-34px;width:200px;height:200px;transform:none}
+.id-btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:15px;min-height:52px;padding:0 20px;background:var(--tos-marca-primario);color:#fff;font:inherit;font-size:17px;font-weight:800;text-decoration:none;cursor:pointer}
+.id-btn.oro{background:var(--tos-oro);color:var(--tos-noche)}
+.id-btn.ancho{width:100%}
+.id-btn:disabled{opacity:.6}
+.id-btn:focus-visible{outline:3px solid var(--tos-oro);outline-offset:2px}
+@media(min-width:901px){.id-hero{min-height:200px;padding:28px 32px}.id-arte{right:36px}.id-arte.propia{right:20px;width:240px;height:240px;bottom:-44px}}

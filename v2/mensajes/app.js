@@ -262,6 +262,7 @@ function destinoAviso(a){
   if(s==='plataforma')return {href:'/admin/',label:'Ver plataforma'};
   if(s==='registro')return {href:'/#vienen',label:'Ver su foto'};
   if(s.startsWith('prospect'))return {href:'/prospectos/',label:'Abrir Fichajes'};
+  if(s.startsWith('idea_'))return {href:id?`/ideas/?idea=${encodeURIComponent(id)}`:'/ideas/',label:'Ver tu idea'};
   if(s.startsWith('sponsor'))return {href:'/patrocinadores/',label:'Ver patrocinios'};
   return null;
 }

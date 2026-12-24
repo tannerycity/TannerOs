@@ -83,7 +83,7 @@ const cabe = async donde => revisa(`${donde}: nada se sale de la pantalla a 390p
 /* ===== La liga del embajador deja el código listo ===== */
 await pg.goto(BASE + '/pedido/?codigo=curti10', { waitUntil:'networkidle' });
 await pg.waitForSelector('.st-card', { timeout: 8000 });
-revisa('la tienda dice que el código ya va', /Código CURTI10 listo/.test(await pg.innerText('.st-hero')), await pg.innerText('.st-hero'));
+revisa('la tienda dice que el código ya va', /Código CURTI10 listo/.test(await pg.innerText('.st-codigo-chip')), await pg.innerText('#content'));
 
 /* ===== La bolsita y los guardados (27/10/2026) ===== */
 await pg.click('[data-prod="p-gorra"] [data-fav]');

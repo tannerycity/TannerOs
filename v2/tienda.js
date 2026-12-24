@@ -717,3 +717,35 @@ export function mesesDesde(fecha, hoy = new Date()) {
   if (Number.isNaN(f.getTime())) return 0;
   return Math.max(0, (hoy.getFullYear() - f.getFullYear()) * 12 + (hoy.getMonth() - f.getMonth()));
 }
+
+/* Ahorro del kit (24/12/2026): "Ahorras hasta $X vs. por separado".
+   Honesto: cada pieza cuenta con lo que costaría suelta HOY (con su oferta, si
+   tiene), y una pieza a elegir cuenta con su opción más barata; así el ahorro
+   nunca se infla. Se compara cada precio del kit (niño y adulto) con sus
+   piezas en esa misma talla y se dice el mayor. Si falta un precio o el
+   ahorro es menor a $50, null: mejor no decir nada que decir "Ahorras $3". */
+export const AHORRO_MINIMO = 50;
+export function ahorroDeKit(kit, productos = []) {
+  const porId = new Map((productos || []).map(p => [String(p.id), p]));
+  const suma = tier => {
+    let total = 0;
+    for (const pz of kit?.pieces || []) {
+      const qty = Math.max(1, Math.min(20, Number(pz?.qty) || 1));
+      const opciones = (Array.isArray(pz?.pool) && pz.pool.length
+        ? (Array.isArray(pz.opciones) && pz.opciones.length ? pz.opciones : pz.pool.map(id => porId.get(String(id))))
+        : [porId.get(String(pz?.product_id))]).filter(Boolean);
+      if (!opciones.length) return null;
+      const precio = Math.min(...opciones.map(p => tier === TIER_NINO ? precioDeProducto(p, '10') : Number(p.price || 0)));
+      if (!(precio > 0)) return null;
+      total += precio * qty;
+    }
+    return total;
+  };
+  let mejor = 0;
+  for (const tier of tiersDeKit(kit)) {
+    const s = suma(tier);
+    if (s == null) continue;
+    mejor = Math.max(mejor, Math.round(s - precioDeKit(kit, tier)));
+  }
+  return mejor >= AHORRO_MINIMO ? mejor : null;
+}

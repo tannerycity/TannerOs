@@ -53,7 +53,7 @@ const METODOS = [['cash', 'Efectivo'], ['transfer', 'Transferencia'], ['card', '
 const nombreMetodo = m => (METODOS.find(x => x[0] === m) || [m, 'Otro'])[1];
 // Las mismas categorías que "Otro ingreso" de Taquilla, para que Contabilidad
 // las agrupe igual. Uniforme no va aquí: se cobra contra su pedido.
-const OTROS = ['Mensualidad', 'Torneo', 'Curso de Verano', 'Academia · Academia de porteros', 'Renta de cancha', 'Patrocinio'];
+const OTROS = ['Mensualidad', 'Torneo', 'Curso de Verano', 'Renta de cancha', 'Patrocinio'];
 /* "Mensualidad" en Otro ingreso (10/11/2026, Presidencia: "quiero que venga la
    opción de mensualidad"). Si el Tanner tiene una mensualidad que debe (o la
    del mes por cobrar), se cobra como ESA mensualidad: así se descuenta de lo

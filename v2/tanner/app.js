@@ -514,8 +514,8 @@ function planesBlock(data){
       ?fila({icono:'wallet',tono:'azul',titulo:'Mensualidad',sub,valor:cuota,attrs:'data-cuota'})
       :fila({icono:'wallet',tono:'azul',titulo:'Mensualidad',sub,valor:cuota,accion:false}));
   }
-  // Academias: las vigentes primero; una que ya terminó dice hasta cuándo.
-  (data.academies||[]).slice().sort((x,y)=>(x.status==='active'?0:1)-(y.status==='active'?0:1)).forEach(a=>{
+  // Academias: sólo las que se cobran aparte. La de porteros ya va en su paquete ($0).
+  (data.academies||[]).filter(a=>Number(a.fee||0)>0&&a.status==='active').slice().sort((x,y)=>(x.status==='active'?0:1)-(y.status==='active'?0:1)).forEach(a=>{
     const vigente=a.status==='active'&&!(a.ends_on&&String(a.ends_on).slice(0,10)<new Date().toISOString().slice(0,10));
     filas.push(fila({icono:'academy',tono:vigente?'morado':'gris',titulo:vigente?'Academia':'Academia (terminó)',
       sub:vigente?(a.starts_on?`Desde ${fmtDate(a.starts_on)}`:''):(a.ends_on?`Hasta ${fmtDate(a.ends_on)}`:'Ya no está inscrito'),

@@ -156,7 +156,8 @@ const CARPETAS_DE_OTRO_BUCKET=['branding'];
 // Carpetas con su PROPIA politica, que no pasa por storage_module_code:
 // 'staff' (postulaciones y fichas del staff: t4 y f5, tanneros_staff_photo_insert).
 // 'chat' (fotos y archivos del vestidor: h20, tanneros_chat_file_insert; sube quien está en el chat).
-const CARPETAS_CON_POLITICA_PROPIA=['staff','chat'];
+// 'ideas' (foto de una idea: h167, tanneros_idea_photo_insert; la sube quien puede editar esa idea).
+const CARPETAS_CON_POLITICA_PROPIA=['staff','chat','ideas'];
 {
   const permitidas=new Set([...CARPETAS_DE_STORAGE,...CARPETAS_DE_OTRO_BUCKET,...CARPETAS_CON_POLITICA_PROPIA]);
   // Toda forma de armar la ruta que se usa hoy: plantilla y concatenacion.

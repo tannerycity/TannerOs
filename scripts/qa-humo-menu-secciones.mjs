@@ -45,14 +45,15 @@ const BASE = `http://127.0.0.1:${srv.address().port}`;
 
 const mods = list => list.map(c => ({ module_code:c, enabled:true, can_read:true, can_write:true }));
 const TODO = mods(['direccion','club','finanzas','taquilla','contabilidad','jugadores','asistencia','partidos','calendario','centro_tanner',
-  'academias','formacion','prospectos','scouting','cursosVerano','tienda','catalogo','utileria','estacionamiento','patrocinadores','usuarios','admin','qa','encuestas','metricas']);
+  'academias','formacion','prospectos','scouting','cursosVerano','tienda','catalogo','utileria','estacionamiento','patrocinadores','usuarios','admin','qa','encuestas','metricas','ideas']);
 const ROLES = {
   Presidencia:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Presidencia', is_owner:true, display_name:'Mich' }, nav:TODO },
   Formadores:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Formadores', display_name:'Profe' }, nav:mods(['asistencia','partidos']) },
   // El Formador real: lo que hoy le da su rol (revisado en Usuarios, 19/11/2026).
   Profe:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Formadores', display_name:'Profe' }, nav:mods(['club','jugadores','asistencia','callups','calendario','academias','scouting','formacion','utileria','centro_tanner']) },
-  Marketing:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Marketing', display_name:'Mkt' }, nav:mods(['patrocinadores','metricas','calendario','catalogo','tienda','centro_tanner']) },
+  Marketing:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Marketing', display_name:'Mkt' }, nav:mods(['patrocinadores','metricas','ideas','calendario','catalogo','tienda','centro_tanner']) },
   SoloMetricas:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Operaciones', display_name:'Zul' }, nav:mods(['metricas','tienda']) },
+  SoloIdeas:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Dirección deportiva', display_name:'Dir' }, nav:mods(['asistencia','ideas']) },
   Taquilla:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Taquilla', display_name:'iPad' }, nav:mods(['taquilla','finanzas','contabilidad','estacionamiento']) }
 };
 const FAKE = `export function createClient(){return{auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange(){return{data:{subscription:{unsubscribe(){}}}}},signOut:async()=>({})},
@@ -125,6 +126,8 @@ async function menu(rol, active, opts = '', { masRecordado = null } = {}) {
   revisa('el rol Marketing entra por Marketing, no por Patrocinadores', ma.arriba.includes('Marketing') && !ma.arriba.includes('Patrocinadores') && JSON.stringify(ma.tabs) === '["Resumen","Ideas","Patrocinadores","Métricas"]', JSON.stringify(ma));
   const sm = await menu('SoloMetricas', 'inicio');
   revisa('con Métricas y sin Patrocinadores: sale suelta en el menú', sm.arriba.includes('Métricas') && !sm.arriba.includes('Ideas') && !sm.arriba.includes('Marketing'), JSON.stringify(sm.arriba));
+  const si = await menu('SoloIdeas', 'ideas');
+  revisa('con Ideas y sin Patrocinadores: sale suelta, sin Marketing', si.arriba.includes('Ideas') && !si.arriba.includes('Marketing') && !si.arriba.includes('Patrocinadores') && !si.arriba.includes('Métricas'), JSON.stringify(si.arriba));
   const st = await menu('Presidencia', 'candidatos');
   revisa('Staff trae Candidatos', JSON.stringify(st.tabs) === '["Staff","Candidatos"]', JSON.stringify(st.tabs));
   const ad = await menu('Presidencia', 'usuarios');

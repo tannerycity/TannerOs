@@ -1,9 +1,5 @@
 /* Marketing · Resumen (24/12/2026). Sólo colores de /tokens.css. */
 .mk{display:grid;gap:14px;align-content:start;min-width:0}
-.mk-cab{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
-.mk-cab h1{margin:0;font-size:30px;letter-spacing:-.02em;color:var(--tos-noche)}
-.mk-cab p{margin:4px 0 0;font-size:14px;color:var(--tos-texto-suave)}
-.mk-btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--tos-acento);color:#fff;font-size:15px;font-weight:700;text-decoration:none}
 .mk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start}
 .mk-carta{display:grid;gap:12px;min-width:0;padding:16px;border-radius:20px;background:#fff;border:1px solid var(--tos-linea)}
 .mk-carta[hidden]{display:none}

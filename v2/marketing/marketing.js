@@ -1,16 +1,14 @@
 // Resumen de Marketing sin pantalla (se prueba con node).
-import { porColumna, vence } from '../ideas/ideas.js';
+import { reparte } from '../ideas/ideas.js';
 import { saludDeMarca, hoyToca } from '../patrocinadores/tablero.js';
 import { comparaRedes } from '../metricas/metricas.js';
 
-const PRIORIDAD = { alta: 0, media: 1, baja: 2 };
-
-/* Lo que ya se decidió: primero lo vencido, luego lo de prioridad alta. */
-export function resumenIdeas(ideas, hoy, max = 3) {
-  const c = porColumna(ideas), peso = i => (vence(i.dueDate, hoy, i.status) === 'vencida' ? 0 : 10) + (PRIORIDAD[i.priority] ?? 1);
-  const pendientes = [...c.doing, ...c.todo].map((i, n) => [i, n]).sort((a, b) => peso(a[0]) - peso(b[0]) || a[1] - b[1]).map(x => x[0]);
-  return { porHacer: c.todo.length, enProceso: c.doing.length, sinDecidir: c.idea.length, primeras: pendientes.slice(0, max),
-    vencidas: pendientes.filter(i => vence(i.dueDate, hoy, i.status) === 'vencida').length };
+/* Lo mío va arriba, en el encabezado. En la tarjeta: lo que traen los demás y,
+ * si sobra lugar, las que nadie ha tomado. */
+export function resumenIdeas(ideas, me, max = 3) {
+  const r = reparte(ideas, me);
+  return { mias: r.mias.length, primera: r.mias[0] || null, libres: r.libres.length, marcha: r.mias.length + r.marcha.length, hechas: r.hechas.length,
+    primeras: [...r.marcha, ...r.libres].slice(0, max) };
 }
 
 /* Un renglón por marca: su aviso más urgente. */

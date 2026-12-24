@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/v2/styles.css">
+<link rel="stylesheet" href="/v2/ideas/hero.css">
 <link rel="stylesheet" href="/v2/ideas/styles.css">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-180.png">
@@ -16,39 +17,46 @@
 </head>
 <body>
 <main class="shell">
-  <section id="loadingView" class="center-card"><div class="brand-mark small">T</div><h2>Ideas</h2><p class="muted">Abriendo el tablero…</p></section>
+  <section id="loadingView" class="center-card"><div class="brand-mark small">T</div><h2>Ideas</h2><p class="muted">Abriendo tus ideas…</p></section>
   <section id="deniedView" class="center-card hidden"><div class="brand-mark small">T</div><h2>Sin acceso</h2><p id="deniedText" class="muted">El banco de ideas es del staff del club.</p><a class="secondary nav-link" href="/">Volver</a></section>
 
-  <!-- Banco de ideas (22/10/2026): tablero tipo Notion, estilo kanban, para
-  darle seguimiento a lo que se nos ocurre hasta que queda hecho. -->
+  <!-- Banco de ideas (22/10/2026): se propone, alguien la toma y queda hecha. -->
   <section id="view" class="hidden app-wrap id">
     <header class="topbar">
       <div class="brand-lockup compact"><div class="brand-mark small">T</div><div><div class="eyebrow">TANNEROS</div><strong id="orgName"></strong></div></div>
       <div class="top-actions"><a class="secondary mini nav-link" href="/">Inicio</a></div>
     </header>
-    <header class="id-cab">
-      <div><h1>Ideas</h1><p id="idResumen" class="id-sub">Cargando…</p></div>
+    <nav id="idNav" class="id-nav" aria-label="Ideas">
+      <button type="button" data-vista="mias">Me toca<b id="idCuantas"></b></button>
+      <button type="button" id="idMas" class="mas">+ Idea</button>
+      <button type="button" data-vista="ideas">Ideas</button>
+    </nav>
+    <!-- Lo mío: al abrir, lo que me toca (24/12/2026). -->
+    <header id="idHero" class="id-hero">
+      <div><h1 id="idHola"></h1><p id="idHolaSub"></p><button type="button" id="idIr" class="id-btn oro hidden">Ver ideas</button></div>
+      <div class="id-arte" data-arte aria-hidden="true"></div>
+    </header>
+    <header id="idCab" class="id-cab hidden">
+      <h1>Ideas</h1>
       <div class="id-cab-acc">
         <button type="button" id="idFiltros" class="id-ic" aria-label="Buscar y filtrar" aria-expanded="false" aria-controls="idHerr"><span class="tos-icon tos-icon-search" aria-hidden="true"></span></button>
-        <button type="button" id="idNueva" class="id-btn">+ Nueva idea</button>
+        <button type="button" id="idMas2" class="id-btn oro">Tengo una idea</button>
+      </div>
+      <div id="idPestanas" class="id-pestanas" role="group" aria-label="Qué ideas ver"></div>
+      <div id="idHerr" class="id-herr">
+        <label class="id-buscar"><span class="tos-icon tos-icon-search" aria-hidden="true"></span><input id="idBuscar" type="search" placeholder="Buscar" aria-label="Buscar ideas" autocomplete="off"></label>
+        <select id="idArea" aria-label="Área" data-native-select><option value="">Todas las áreas</option></select>
       </div>
     </header>
-    <div id="idHerr" class="id-herr">
-      <div class="id-seg" data-segmento id="idQuien" role="group" aria-label="Quiénes">
-        <button type="button" data-mias="0" aria-pressed="true">Todas</button>
-        <button type="button" data-mias="1" aria-pressed="false">Mías</button>
-      </div>
-      <select id="idArea" aria-label="Área"><option value="">Todas las áreas</option></select>
-      <label class="id-buscar"><span class="tos-icon tos-icon-search" aria-hidden="true"></span><input id="idBuscar" type="search" placeholder="Buscar" autocomplete="off"></label>
-    </div>
     <div id="idMensaje" class="inline-message hidden" role="alert"></div>
-    <!-- En celular: una lista a la vez (24/12/2026). En computadora, columnas. -->
-    <div id="idPestanas" class="id-seg id-pestanas" role="group" aria-label="Qué lista ver"></div>
-    <section id="idTablero" class="id-tablero" aria-label="Tablero"></section>
+    <section id="idLista" class="id-lista" aria-label="Ideas"></section>
   </section>
 </main>
 
-<button type="button" id="idMas" class="id-mas hidden" aria-label="Nueva idea"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<section id="idGol" class="id-gol hidden" role="dialog" aria-modal="true" aria-labelledby="idGolH">
+  <div><h2 id="idGolH">¡Gooool!</h2><p id="idGolT"></p><div class="id-arte" data-arte aria-hidden="true"></div><p id="idGolA" class="chico"></p>
+    <button type="button" id="idGolSi" class="id-btn oro ancho">Ver qué sigue</button><button type="button" id="idGolNo" class="id-link">Deshacer</button></div>
+</section>
 <div id="idToast" class="id-toast hidden" role="status"></div>
 <div id="idFondo" class="id-fondo hidden"></div>
 <section id="idHoja" class="id-hoja hidden" role="dialog" aria-modal="true" aria-label="Idea"></section>

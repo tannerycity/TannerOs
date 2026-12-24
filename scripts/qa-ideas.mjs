@@ -1,9 +1,8 @@
 /* Banco de ideas (22/10/2026): tablero tipo Notion para darle seguimiento.
- * Se prueba la lógica de v2/ideas/ideas.js sin pantalla: columnas, filtros
- * (mías, área, búsqueda sin acentos), orden al soltar una tarjeta entre dos,
- * fechas por vencer y avance de pendientes. */
+ * Se prueba la lógica de v2/ideas/ideas.js sin pantalla: a quién le toca cada
+ * idea, filtros, fechas de un toque, links, nombres del equipo y pendientes. */
 import assert from 'node:assert/strict';
-import { COLUMNAS, filtra, porColumna, posicionEntre, vence, progreso, tonoDeArea, iniciales, avisosDeIdeas, partesDeIdea, SIGUIENTE } from '../v2/ideas/ideas.js';
+import { AREAS, filtra, reparte, vence, progreso, tonoDeArea, iniciales, avisosDeIdeas, partesDeIdea, fechasRapidas, textoFecha, linkLimpio, linkDeIdea, sitioDelLink, equipoDeIdeas, primerNombre } from '../v2/ideas/ideas.js';
 import { resumenIdeas, resumenMarcas } from '../v2/marketing/marketing.js';
 
 let corridas = 0, fallos = 0;
@@ -15,18 +14,16 @@ const IDEAS = [
   { id: 'd', title: 'Reel del partido', area: 'Redes', status: 'done', position: 0, ownerId: 'zul' }
 ];
 
-prueba('cuatro columnas en orden', () => assert.deepEqual(COLUMNAS.map(c => c.t), ['Ideas', 'Por hacer', 'En proceso', 'Hecho']));
-prueba('cada idea en su columna y en su orden', () => {
-  const c = porColumna(IDEAS);
-  assert.deepEqual(c.todo.map(i => i.id), ['c', 'b']);
-  assert.equal(c.doing.length, 0); assert.equal(c.done.length, 1);
+prueba('cada idea en una sola lista: mías, sin dueño, en marcha o hechas', () => {
+  const r = reparte([...IDEAS, { id: 'z', status: 'archived', ownerId: 'zul' }], 'zul');
+  assert.deepEqual([r.mias, r.libres, r.marcha, r.hechas].map(l => l.map(i => i.id).join()), ['b', 'c', 'a', 'd']);
 });
-prueba('mías: las que tengo a cargo, o las que creé sin responsable', () => assert.deepEqual(filtra(IDEAS, { mias: true, me: 'zul' }).map(i => i.id), ['b', 'c', 'd']));
+prueba('lo mío por fecha; sin dueño, primero las elegidas y luego por votos', () => {
+  const r = reparte([{ id: 's', status: 'doing', ownerId: 'm' }, { id: 'f', status: 'doing', ownerId: 'm', dueDate: '2026-12-30' }, { id: 'x', status: 'idea' }, { id: 'y', status: 'idea', votes: 2 }, { id: 'e', status: 'todo' }], 'm');
+  assert.deepEqual(r.mias.map(i => i.id), ['f', 's']); assert.deepEqual(r.libres.map(i => i.id), ['e', 'y', 'x']);
+});
 prueba('por área', () => assert.deepEqual(filtra(IDEAS, { area: 'Eventos' }).map(i => i.id), ['c']));
 prueba('busca también en las notas, sin acentos', () => assert.deepEqual(filtra(IDEAS, { q: 'arbitros' }).map(i => i.id), ['c']));
-prueba('soltar entre dos queda a la mitad; a la orilla, uno más allá', () => {
-  assert.equal(posicionEntre(1, 2), 1.5); assert.equal(posicionEntre(null, 2), 1); assert.equal(posicionEntre(3, null), 4); assert.equal(posicionEntre(null, null), 0);
-});
 prueba('fechas: vencida, pronto, a tiempo; lo hecho no vence', () => {
   assert.equal(vence('2026-10-20', '2026-10-22', 'todo'), 'vencida');
   assert.equal(vence('2026-10-24', '2026-10-22', 'todo'), 'pronto');
@@ -52,25 +49,37 @@ prueba('Inicio: mis vencidas, las que vencen pronto y las que me asignaron sin v
   assert.deepEqual(avisosDeIdeas(l, null, '2026-10-25'), { vencidas: [], pronto: [], nuevas: [] });
 });
 
-prueba('en Ideas suben las más votadas; en las demás manda el orden puesto a mano', () => {
-  const l = [{ id: 'x', status: 'idea', position: 0 }, { id: 'y', status: 'idea', position: 5, votes: 2 }, { id: 'p', status: 'todo', position: 0 }, { id: 'r', status: 'todo', position: 1, votes: 9 }], c = porColumna(l);
-  assert.deepEqual(c.idea.map(i => i.id), ['y', 'x']); assert.deepEqual(c.todo.map(i => i.id), ['p', 'r']);
-});
-prueba('idea rápida: primer renglón es el título, lo demás notas; lo largo no se pierde', () => {
-  assert.deepEqual(partesDeIdea('  Foto con papá\nhttps://x.mx/1 '), { title: 'Foto con papá', notes: 'https://x.mx/1' });
+prueba('idea rápida: primer renglón es la idea, el link a su lugar y lo demás a notas', () => {
+  assert.deepEqual(partesDeIdea('  Foto con papá\ncon balón https://x.mx/1 '), { title: 'Foto con papá', notes: 'con balón', linkUrl: 'https://x.mx/1' });
+  assert.equal(partesDeIdea('https://www.instagram.com/reel/1').title, 'Idea de Instagram');
   const largo = 'a'.repeat(300), r = partesDeIdea(largo);
-  assert.ok(r.title.length <= 160); assert.equal(r.notes, largo);
-  assert.equal(partesDeIdea('   ').title, '');
+  assert.ok(r.title.length <= 160); assert.equal(r.notes, largo); assert.equal(partesDeIdea('   ').title, '');
 });
-prueba('cada columna sabe cuál sigue', () => assert.deepEqual(SIGUIENTE, { idea: 'todo', todo: 'doing', doing: 'done' }));
-prueba('resumen: lo vencido y lo de prioridad alta primero', () => {
-  const r = resumenIdeas([{ id: 'n', status: 'todo', position: 0, priority: 'media' }, { id: 'a', status: 'todo', position: 1, priority: 'alta' }, { id: 'v', status: 'todo', position: 2, priority: 'baja', dueDate: '2026-12-01' }, { id: 'i', status: 'idea' }], '2026-12-24');
-  assert.deepEqual(r.primeras.map(i => i.id), ['v', 'a', 'n']); assert.equal(r.sinDecidir, 1); assert.equal(r.vencidas, 1);
+prueba('link: sólo http(s); sin https se completa; el de las notas también sirve', () => {
+  assert.equal(linkLimpio('tiktok.com/@club'), 'https://tiktok.com/@club'); assert.equal(linkLimpio('javascript:alert(1)'), null); assert.equal(linkLimpio('hola'), null); assert.equal(linkLimpio(''), '');
+  assert.equal(linkDeIdea({ notes: 'Ver https://youtu.be/a' }), 'https://youtu.be/a'); assert.equal(sitioDelLink('https://youtu.be/a'), 'YouTube'); assert.equal(sitioDelLink('https://www.ejemplo.mx/a'), 'ejemplo.mx');
+});
+prueba('fechas de un toque: el domingo y fin de mes; a fin de mes, el que sigue', () => {
+  assert.deepEqual(fechasRapidas('2026-12-08').map(f => f.fecha), ['2026-12-13', '2026-12-31']);
+  assert.deepEqual(fechasRapidas('2026-12-27').map(f => f.fecha), ['2027-01-03', '2027-01-31']);
+  assert.equal(textoFecha('2026-12-24', '2026-12-24'), 'Para hoy'); assert.equal(textoFecha('2026-12-20', '2026-12-24'), 'Era para el 20 de diciembre'); assert.equal(textoFecha(null, '2026-12-24'), 'Sin fecha');
+});
+prueba('equipo: el de cada club, con nombre corto; la cuenta compartida no sale como cara', () => {
+  const g = equipoDeIdeas([{ id: 1, name: 'ana_lopez', role: 'Marketing', team: true }, { id: 2, name: 'Ana Ruiz', role: 'Taquilla' }, { id: 3, name: 'Presidencia', role: 'Presidencia', team: true }]);
+  assert.deepEqual(g.equipo.map(p => p.corto), ['Ana L.']); assert.deepEqual(g.otros.map(p => p.corto), ['Ana R.', 'Presidencia']); assert.equal(primerNombre(''), '');
+});
+prueba('cada área con texto blanco legible (4.5:1)', () => {
+  const lum = h => [1, 3, 5].map(n => parseInt(h.slice(n, n + 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4).reduce((s, c, n) => s + c * [.2126, .7152, .0722][n], 0);
+  for (const a of AREAS) assert.ok(1.05 / (lum(tonoDeArea(a)) + .05) >= 4.5, a);
+});
+prueba('resumen: lo mío aparte; en la tarjeta, lo de los demás y luego lo que no tiene dueño', () => {
+  const r = resumenIdeas(IDEAS, 'zul'); assert.equal(r.mias, 1); assert.equal(r.primera.id, 'b'); assert.equal(r.marcha, 2); assert.deepEqual(r.primeras.map(i => i.id), ['a', 'c']);
+  assert.equal(resumenIdeas(null, 'zul').primera, null);
 });
 prueba('resumen: una marca con varios avisos cuenta una vez', () => {
   const r = resumenMarcas({ sponsors: [{ id: 'm', name: 'Marca', stage: 'active' }], agreements: [{ id: 'a', sponsorId: 'm', status: 'active', endsOn: '2026-12-01', monetaryValue: 1000 }] }, '2026-12-24');
   assert.equal(r.porAtender, 1); assert.equal(r.conNosotros, 1); assert.deepEqual(resumenMarcas(null, '2026-12-24').primeras, []);
 });
 
-console.log(fallos ? `Ideas QA FAILED · ${fallos} de ${corridas}` : `Ideas QA OK · ${corridas} casos: columnas, filtros, orden al arrastrar, fechas y pendientes`);
+console.log(fallos ? `Ideas QA FAILED · ${fallos} de ${corridas}` : `Ideas QA OK · ${corridas} casos: a quién le toca, filtros, fechas, links, equipo y pendientes`);
 process.exit(fallos ? 1 : 0);

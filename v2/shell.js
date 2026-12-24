@@ -150,9 +150,10 @@ export const navItems=[
   // marketing y ahí tiene patrocinadores, ideas y así"): una sola entrada con
   // el nombre del área. No es módulo: la ve quien ve Patrocinadores.
   {code:'marketing',label:'Marketing',href:'/marketing/',group:'marketing',icon:'megafono',lee:['patrocinadores']},
-  // Ideas: sólo para Marketing ("arma todo menos lo de las ideas para todos").
-  // A quien le asignan una, el aviso de Inicio lo lleva a las suyas (h166).
-  {code:'ideas',label:'Ideas',href:'/ideas/',group:'marketing',icon:'bulb',lee:['patrocinadores'],dentroDe:'marketing'},
+  // Ideas: módulo por rol o por persona (Usuarios > persona > Ideas, h167), para
+  // que cada club arme su equipo. Quien la tiene sin Patrocinadores la ve suelta.
+  // A quien le asignan una, el aviso lo lleva a las suyas.
+  {code:'ideas',label:'Ideas',href:'/ideas/',group:'marketing',icon:'bulb',dentroDe:'marketing'},
   {code:'patrocinadores',label:'Patrocinadores',href:'/patrocinadores/',group:'marketing',icon:'briefcase',dentroDe:'marketing'},
   // Métricas (02/11/2026, h58): redes, Google, web y prospectos para decidir.
   // Módulo por persona (Usuarios > persona > Métricas). Quien la tiene sin
@@ -781,19 +782,19 @@ const ACCIONES_RAPIDAS={
   scouting:{label:'Scouting',sub:'Visorías y prospectos',href:'/scouting/',icon:'search',modulos:['scouting']},
   mensaje:{label:'Mensaje',sub:'Escribir al equipo',href:'/mensajes/',icon:'chat',siempre:true},
   // La idea se anota desde cualquier pantalla (24/12/2026): un campo y listo.
-  idea:{label:'Nueva idea',sub:'Al banco de ideas de Marketing',href:'/ideas/?nueva=1',icon:'bulb',modulos:['patrocinadores']},
+  idea:{label:'Nueva idea',sub:'Al banco de ideas',href:'/ideas/?nueva=1',icon:'bulb',modulos:['ideas'],escribe:true},
   // Cualquiera del club cotiza a una familia nueva (21/10/2026): los precios
   // de Costos son de Tannery, así que en otro club no sale.
   cotizar:{label:'Cotizar',sub:'Cuánto paga una familia nueva',href:'/costos/?para=familia',icon:'wallet',siempre:true,soloTannery:true}
 };
 const ACCIONES_POR_ROL={
   Presidencia:['registrar','captacion','cobrar','pagar','tienda','gafete','cotizar','idea'],
-  Operaciones:['registrar','cobrar','pagar','gafete','tienda','captacion','mensaje','cotizar'],
-  Contabilidad:['cobrar','pagar','conciliar','caja','cotizar'],
-  Taquilla:['cobrar','pagar','gafete','tienda','cotizar'],
-  Formadores:['asistencia','convocatoria','evaluar','mensaje','cotizar'],
-  Academia:['miAcademia','mensaje','cotizar'],
-  Scouting:['registrar','scouting','captacion','cotizar'],
+  Operaciones:['registrar','cobrar','pagar','gafete','tienda','captacion','mensaje','cotizar','idea'],
+  Contabilidad:['cobrar','pagar','conciliar','caja','cotizar','idea'],
+  Taquilla:['cobrar','pagar','gafete','tienda','cotizar','idea'],
+  Formadores:['asistencia','convocatoria','evaluar','mensaje','cotizar','idea'],
+  Academia:['miAcademia','mensaje','cotizar','idea'],
+  Scouting:['registrar','scouting','captacion','cotizar','idea'],
   Marketing:['idea','cotizar']
 };
 // Estacionamiento ya tiene botón (19/10/2026): Nuevo gafete y Pendientes.

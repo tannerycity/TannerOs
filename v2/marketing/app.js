@@ -6,7 +6,8 @@
 import { bootstrapProtectedShell, moduleAccess, rpc, $ } from '/v2/shell.js';
 import { nombreCorto } from '/v2/club.js';
 import { hoyMexico, rango } from '/v2/metricas/metricas.js';
-import { nombreDeColumna, vence } from '/v2/ideas/ideas.js';
+import { textoFecha, equipoDeIdeas } from '/v2/ideas/ideas.js';
+import { ponArte, saludo } from '/v2/ideas/hero.js';
 import { resumenIdeas, resumenMarcas, resumenRedes } from '/v2/marketing/marketing.js';
 
 const boot = await bootstrapProtectedShell({ active: 'marketing', title: 'Marketing' });
@@ -19,11 +20,13 @@ const renglon = (href, titulo, detalle) => `<li><a href="${esc(href)}"><span><st
 const nota = t => `<p class="mk-gris">${t}</p>`;
 
 function pintaIdeas(d) {
-  const x = resumenIdeas(d?.ideas, hoy);
-  $('mkIdeas').innerHTML = `<div class="mk-cifras">${cifra(x.porHacer, 'por hacer')}${cifra(x.enProceso, 'en proceso')}${cifra(x.sinDecidir, 'sin decidir')}</div>`
+  const x = resumenIdeas(d?.ideas, d?.me), g = equipoDeIdeas(d?.people), corto = id => [...g.equipo, ...g.otros].find(p => p.id === id)?.corto || '';
+  $('mkHola').textContent = saludo(boot.ctx.display_name, x.mias);
+  $('mkHolaSub').textContent = x.mias ? `${x.primera.title} · ${textoFecha(x.primera.dueDate, hoy).toLowerCase()}` : 'Toma una idea y hazla tuya.';
+  $('mkIr').textContent = x.mias ? 'Ver lo mío' : 'Ver ideas'; $('mkIr').href = x.mias ? '/ideas/' : '/ideas/?ver=ideas';
+  $('mkIdeas').innerHTML = `<div class="mk-cifras">${cifra(x.libres, 'sin dueño')}${cifra(x.marcha, 'en marcha')}${cifra(x.hechas, x.hechas === 1 ? 'hecha' : 'hechas')}</div>`
     + (x.primeras.length ? `<ul>${x.primeras.map(i => renglon(`/ideas/?idea=${encodeURIComponent(i.id)}`, i.title,
-      [nombreDeColumna(i.status), vence(i.dueDate, hoy, i.status) === 'vencida' ? 'ya venció' : '', i.ownerName || 'sin responsable'].filter(Boolean).join(' · '))).join('')}</ul>`
-      : nota('Todavía no eligen qué hacer. Abre Ideas y pasa una a Por hacer.'));
+      i.ownerId ? `${corto(i.ownerId) || i.ownerName || ''} · ${textoFecha(i.dueDate, hoy).toLowerCase()}` : 'Sin dueño')).join('')}</ul>` : nota('Todavía no hay ideas. Propón la primera.'));
 }
 function pintaMarcas(d) {
   const x = resumenMarcas(d, hoy);
@@ -43,5 +46,5 @@ const carga = () => Promise.all([
   veRedes ? pon('mkRedes', rpc('v2_bi_serie', { organization_id: org, desde: r.antesDesde, hasta: r.hoy }), pintaRedes) : null
 ]);
 $('mkRedesCarta').hidden = !veRedes;
-window.tosAlActualizar = carga;
+window.tosAlActualizar = carga; ponArte();
 await carga();

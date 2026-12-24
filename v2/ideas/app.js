@@ -1,245 +1,380 @@
-/* BANCO DE IDEAS (22/10/2026).
+/* BANCO DE IDEAS (22/10/2026; rehecho el 24/12/2026).
  *
- * Presidencia: "vamos a crear un banco de ideas que sea tipo Notion, estilo
- * kanban, para darle seguimiento a tareas". Cuatro columnas (Ideas, Por
- * hacer, En proceso, Hecho); cada tarjeta trae área, responsable, fecha,
- * prioridad, notas y su lista de pendientes. En la compu se arrastra; en el
- * celular se cambia de columna desde la tarjeta.
- *
- * 24/12/2026 (Presidencia: "que sea fácil de usar por el celular"): en celular
- * se ve una lista a la vez, el botón + abre UN campo y cada tarjeta trae "Me
- * late" y su siguiente paso. Lo decide el servidor (h166): todo el banco lo ve
- * Marketing y Presidencia; a los demás sólo les salen las que tienen a cargo o
- * propusieron. Archivar: quien la creó, su responsable o Presidencia.
+ * Presidencia: "lo vamos a usar 4 personas... ellos van a ver: ahora me toca
+ * hacer esto y esto", "que sea genérico, para poder escoger a quién le toca" y
+ * "que se le pueda agregar foto... o un link de un video". Al abrir sale lo mío;
+ * en Ideas están las que nadie tiene, y se toman o se pasan con un toque. El
+ * equipo es quien tiene el módulo Ideas en Usuarios (cada club el suyo) y se
+ * puede asignar a cualquiera del staff: el aviso lo manda la base (h167).
+ * A quien le asignan una sin ser del equipo, sólo le salen las suyas.
  */
 import { createClient } from '/v2/supabase-client.js';
-import { COLUMNAS, AREAS, PRIORIDADES, filtra, porColumna, posicionEntre, vence, progreso, tonoDeArea, iniciales, claveVistas, SIGUIENTE, nombreDeColumna, partesDeIdea } from '/v2/ideas/ideas.js';
+import { AREAS, TOPE_SUGERIDO, filtra, reparte, vence, progreso, tonoDeArea, iniciales, claveVistas, partesDeIdea, fechasRapidas, textoFecha, linkLimpio, linkDeIdea, sitioDelLink, equipoDeIdeas, primerNombre } from '/v2/ideas/ideas.js';
+import { ponArte, saludo } from '/v2/ideas/hero.js';
+import { getSignedPhotoUrls } from '/v2/photo-cache.js';
+import { fotoAttrs } from '/v2/foto-grande.js';
+import { BUCKET, subeFoto, quitaFoto } from '/v2/ideas/foto.js';
 
 const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
   { auth: { persistSession: true, autoRefreshToken: true } });
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const fechaCorta = v => v ? new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short' }).format(new Date(`${String(v).slice(0, 10)}T12:00:00`)).replace('.', '') : '';
+const ico = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const CORAZON = ico('<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/>');
+const LINK = ico('<path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>');
+const CAMARA = ico('<path d="M4 7.5h3l1.4-2h7.200l1.4 2h3v11H4z"/><circle cx="12" cy="13" r="3.3"/>');
 
-let ctx = null, datos = { ideas: [], people: [], me: null, isPresidency: false }, mias = false, area = '', q = '', abierta = null, arrastrando = null, vista = 'idea', reciente = null, toastT = null;
-const veTodo = () => datos.seesAll !== false;
+let ctx = null, datos = { ideas: [], people: [], me: null }, gente = { equipo: [], otros: [] };
+let vista = 'mias', lista = 'libres', area = '', q = '', abierta = null, original = '', reciente = null, toastT = null, regresaA = null, vuelta = 0;
+const fotos = new Map();
 
+const org = () => ctx.organization_id;
+const veTodo = () => datos.seesAll !== false, escribe = () => veTodo() && datos.canWrite !== false;
+const propia = i => i.ownerId === datos.me || i.createdBy === datos.me;
+const edita = i => escribe() || propia(i);
+const idea = id => datos.ideas.find(x => x.id === id);
+const corto = id => [...gente.equipo, ...gente.otros].find(p => p.id === id)?.corto || '';
 async function rpc(name, args) { const { data, error } = await supabase.rpc(name, args); if (error) throw error; return data; }
 function muestra(id) { ['loadingView', 'deniedView', 'view'].forEach(v => $(v).classList.toggle('hidden', v !== id)); }
 function aviso(t) { const m = $('idMensaje'); m.textContent = t || ''; m.classList.toggle('hidden', !t); }
+const reemplaza = r => { const k = datos.ideas.findIndex(x => x.id === r.id); if (r.status === 'archived') { if (k >= 0) datos.ideas.splice(k, 1); } else if (k >= 0) datos.ideas[k] = r; else datos.ideas.push(r); };
 
 // Lo que acaba de pasar, con Deshacer cuando se puede.
 function toast(texto, deshacer) {
   const t = $('idToast'); clearTimeout(toastT);
   t.innerHTML = `<span>${esc(texto)}</span>${deshacer ? '<button type="button">Deshacer</button>' : ''}`;
   t.querySelector('button')?.addEventListener('click', () => { t.classList.add('hidden'); deshacer(); });
-  t.classList.remove('hidden'); toastT = setTimeout(() => t.classList.add('hidden'), 5000);
+  t.classList.remove('hidden'); toastT = setTimeout(() => t.classList.add('hidden'), 6000);
 }
-const CORAZON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/></svg>';
+// Deja la idea como estaba: columna, persona y fecha.
+async function restaura(previa) {
+  try { reemplaza(await rpc('v2_save_idea', { organization_id: org(), idea: previa })); pinta(); }
+  catch { toast('No se pudo deshacer. Ábrela y cámbiala ahí.'); }
+}
 
-function tarjeta(i) {
-  const v = vence(i.dueDate, hoy(), i.status), p = progreso(i.checklist);
-  const sig = SIGUIENTE[i.status], votos = Number(i.votes || 0);
-  return `<article class="id-carta${i.priority === 'alta' ? ' alta' : ''}${i.id === reciente ? ' nueva' : ''}" draggable="true" data-id="${esc(i.id)}">
-    ${i.area ? `<span class="id-area" style="--tono:${tonoDeArea(i.area)}">${esc(i.area)}</span>` : ''}
-    <button type="button" class="id-abre">${esc(i.title)}</button>
-    <div class="id-carta-pie">
-      ${i.dueDate ? `<span class="id-fecha${v ? ` ${v}` : ''}">${v === 'vencida' ? 'Venció ' : ''}${esc(fechaCorta(i.dueDate))}</span>` : ''}
-      ${p.total ? `<span class="id-check${p.hechos === p.total ? ' completo' : ''}">${p.hechos}/${p.total}</span>` : ''}
-      ${i.priority === 'alta' ? '<span class="id-prio">Alta</span>' : ''}
-      ${i.ownerName ? `<span class="id-quien" title="${esc(i.ownerName)}">${esc(iniciales(i.ownerName))}</span>` : ''}
-    </div>
-    <div class="id-carta-acc">
-      ${veTodo() && i.status !== 'done' ? `<button type="button" class="id-voto" data-voto aria-pressed="${Boolean(i.voted)}" aria-label="Me late: ${votos} ${votos === 1 ? 'voto' : 'votos'}">${CORAZON}<span>Me late${votos ? ` · ${votos}` : ''}</span></button>` : ''}
-      ${sig ? `<button type="button" class="id-pasa" data-pasa="${sig}">${sig === 'done' ? 'Ya se hizo' : `Pasar a ${nombreDeColumna(sig)}`}</button>` : ''}
+/* ---------- Las tarjetas ---------- */
+function tarjeta(i, n, donde) {
+  const p = progreso(i.checklist), url = linkDeIdea(i), mia = i.ownerId === datos.me, votos = Number(i.votes || 0), v = vence(i.dueDate, hoy(), i.status);
+  const arriba = [i.area ? esc(i.area) : '', donde === 'libres' && i.status !== 'idea' ? 'Ya elegida' : '', donde !== 'hechas' && i.priority === 'alta' ? 'Urge' : ''].filter(Boolean).join(' · ');
+  const cuando = donde === 'hechas' || donde === 'libres' ? '' : `<span class="id-cuando${v === 'vencida' ? ' vencida' : ''}">${esc(textoFecha(i.dueDate, hoy()))}</span>`;
+  const quien = donde === 'marcha' || donde === 'hechas' ? `<span class="id-quien"><i>${esc(iniciales(corto(i.ownerId) || i.ownerName || i.createdByName))}</i>${esc(corto(i.ownerId) || primerNombre(i.ownerName) || 'Equipo')}</span>` : '';
+  const pie = donde === 'mias' || (mia && donde === 'marcha') ? '<button type="button" class="id-b" data-hecha>Ya la hice</button>'
+    : donde === 'libres' && escribe() ? '<button type="button" class="id-b" data-mia>Yo la hago</button><button type="button" class="id-b hueco" data-pasa>Pasársela a…</button>' : '';
+  return `<article class="id-carta${donde === 'libres' && n === 0 ? ' primera' : ''}${i.photoThumbPath ? ' con-foto' : ''}${i.id === reciente ? ' nueva' : ''}" data-id="${esc(i.id)}" style="--tono:${tonoDeArea(i.area)}">
+    ${i.photoThumbPath ? `<div class="id-portada" data-ruta="${esc(i.photoThumbPath)}"></div>` : ''}
+    <div class="id-cuerpo">
+      <div class="id-arriba">${cuando || `<span>${arriba || 'Idea'}</span>`}
+        ${donde === 'libres' && veTodo() ? `<button type="button" class="id-voto" data-voto aria-pressed="${Boolean(i.voted)}" aria-label="Me late: ${votos} ${votos === 1 ? 'voto' : 'votos'}">${CORAZON}<span>${votos || ''}</span></button>` : quien}</div>
+      <button type="button" class="id-abre">${esc(i.title)}</button>
+      ${(cuando && arriba) || url || p.total ? `<div class="id-extra">${cuando && arriba ? `<span>${arriba}</span>` : ''}${p.total ? `<span>${p.hechos} de ${p.total} pasos</span>` : ''}${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${LINK}Ver en ${esc(sitioDelLink(url))}</a>` : ''}</div>` : ''}
+      ${pie ? `<div class="id-acc">${pie}</div>` : ''}
     </div></article>`;
 }
+const VACIAS = {
+  mias: 'No tienes pendientes. Toma una idea y hazla tuya.', libres: 'Todas las ideas ya tienen quien las haga. ¡Proponer otra toma 10 segundos!',
+  marcha: 'Nadie más tiene ideas pendientes.', hechas: 'Aquí van a quedar las que terminen.'
+};
 
 function pinta() {
-  const vis = filtra(datos.ideas, { q, mias, me: datos.me, area }), cols = porColumna(vis);
-  const todas = porColumna(datos.ideas);
-  $('idResumen').textContent = `${todas.doing.length} en proceso · ${todas.todo.length} por hacer · ${todas.idea.length} ideas`;
-  $('idPestanas').innerHTML = COLUMNAS.map(c => `<button type="button" data-vista="${c.k}" aria-pressed="${c.k === vista}">${c.t}<b>${cols[c.k].length}</b></button>`).join('');
-  $('idFiltros').classList.toggle('activo', Boolean(q || area || mias));
-  $('idTablero').innerHTML = COLUMNAS.map(c => `<section class="id-col${c.k === vista ? ' vista' : ''}" data-col="${c.k}">
-    <header><div><h2>${c.t}</h2><small>${c.sub}</small></div><span>${cols[c.k].length}</span></header>
-    <div class="id-lista" data-lista="${c.k}">${cols[c.k].map(tarjeta).join('') || `<p class="id-vacia">${q || area || mias ? 'Nada con ese filtro' : 'Nada aquí todavía'}</p>`}</div>
-    ${veTodo() ? `<form class="id-rapida" data-rapida="${c.k}"><input name="t" maxlength="160" placeholder="+ Agregar a ${c.t.toLowerCase()}" aria-label="Agregar a ${c.t}"></form>` : ''}
-  </section>`).join('');
-  const areas = [...new Set([...AREAS, ...datos.ideas.map(i => i.area).filter(Boolean)])];
-  const sel = $('idArea'), antes = sel.value;
-  sel.innerHTML = '<option value="">Todas las áreas</option>' + areas.map(a => `<option>${esc(a)}</option>`).join('');
-  sel.value = antes;
+  const r = reparte(datos.ideas, datos.me), solo = !veTodo();
+  if (solo) vista = 'mias';
+  const enMias = vista === 'mias';
+  $('idHero').classList.toggle('hidden', !enMias); $('idCab').classList.toggle('hidden', enMias);
+  $('idHola').textContent = saludo(ctx.display_name, r.mias.length);
+  $('idHolaSub').textContent = r.mias.length ? (r.mias.some(i => vence(i.dueDate, hoy(), i.status) === 'vencida') ? 'Una ya venció. Empieza por esa.' : r.mias.length > 1 ? 'Empieza por la primera.' : 'Cuando la termines, márcala.')
+    : solo ? 'Cuando te toque una idea, sale aquí.' : 'Toma una idea y hazla tuya.';
+  $('idIr').classList.toggle('hidden', solo || r.mias.length > 0);
+  $('idNav').classList.toggle('hidden', solo);
+  $('idNav').querySelectorAll('[data-vista]').forEach(b => { if (b.dataset.vista === vista) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  $('idCuantas').textContent = r.mias.length || ''; $('idMas').classList.toggle('hidden', !escribe()); $('idMas2').classList.toggle('hidden', !escribe());
+  let que = r[enMias ? 'mias' : lista], donde = enMias ? 'mias' : lista;
+  if (!enMias) {
+    $('idPestanas').innerHTML = [['libres', 'Sin dueño'], ['marcha', 'En marcha'], ['hechas', 'Hechas']].map(([k, t]) => `<button type="button" data-lista="${k}" aria-pressed="${k === lista}">${t}<b>${r[k].length}</b></button>`).join('');
+    que = filtra(que, { q, area });
+    const areas = [...new Set([...AREAS, ...datos.ideas.map(i => i.area).filter(Boolean)])].filter(a => datos.ideas.some(i => i.area === a)), sel = $('idArea');
+    sel.innerHTML = '<option value="">Todas las áreas</option>' + areas.map(a => `<option${a === area ? ' selected' : ''}>${esc(a)}</option>`).join('');
+    $('idFiltros').classList.toggle('activo', Boolean(q || area));
+  }
+  $('idLista').dataset.donde = donde;
+  $('idLista').innerHTML = que.map((i, n) => tarjeta(i, n, donde)).join('') || (enMias ? '' : `<p class="id-vacia">${q || area ? 'Nada con ese filtro.' : VACIAS[donde]}</p>`);
+  // Quien no es del equipo también ve las que propuso y nadie ha tomado.
+  if (solo) { const otras = [...r.libres, ...r.marcha]; if (otras.length) $('idLista').insertAdjacentHTML('beforeend', `<h2 class="id-sub">Las que propusiste</h2>${otras.map((i, n) => tarjeta(i, n + 1, 'marcha')).join('')}`); }
+  ponFotos($('idLista'));
+}
+async function ponFotos(raiz) {
+  const marcos = [...raiz.querySelectorAll('[data-ruta]')], faltan = [...new Set(marcos.map(m => m.dataset.ruta).filter(r => !fotos.has(r)))];
+  const pon = () => marcos.forEach(m => { const u = fotos.get(m.dataset.ruta); if (u && !m.querySelector('img')) m.innerHTML = `<img src="${esc(u)}" alt="" decoding="async">`; });
+  pon(); if (!faltan.length) return;
+  try { const u = await getSignedPhotoUrls(supabase, BUCKET, faltan); for (const k of Object.keys(u)) fotos.set(k, u[k]); pon(); } catch { /* la tarjeta se ve sin foto */ }
 }
 
 async function carga() {
-  try { datos = await rpc('v2_ideas', { organization_id: ctx.organization_id }) || datos; }
-  catch (e) { if (/Not authorized/i.test(e.message || '')) { muestra('deniedView'); return; } aviso('No se pudo cargar el tablero.'); }
+  const esta = ++vuelta;
+  try {
+    const d = await rpc('v2_ideas', { organization_id: org() }); if (esta !== vuelta) return;
+    datos = d || datos; gente = equipoDeIdeas(datos.people); aviso('');
+  } catch (e) { if (/Not authorized/i.test(e.message || '')) { muestra('deniedView'); return; } aviso('No se pudieron cargar las ideas. Revisa tu internet e intenta de nuevo.'); }
   pinta();
 }
-const reemplaza = r => { const k = datos.ideas.findIndex(x => x.id === r.id); if (r.status === 'archived') { if (k >= 0) datos.ideas.splice(k, 1); } else if (k >= 0) datos.ideas[k] = r; else datos.ideas.push(r); };
 
-/* ---------- Idea rápida: un campo y listo (24/12/2026) ---------- */
-function abreRapida() {
-  abierta = { rapida: true };
-  $('idHoja').innerHTML = `
-    <div class="id-hoja-cab"><span>NUEVA IDEA</span><button type="button" class="id-cerrar" data-cerrar aria-label="Cerrar">&times;</button></div>
+/* ---------- La hoja (una sola para todo) ---------- */
+function abreHoja(html, titulo) {
+  if ($('idHoja').classList.contains('hidden')) regresaA = document.activeElement;
+  $('idHoja').innerHTML = html; $('idHoja').setAttribute('aria-label', titulo); $('idHoja').scrollTop = 0;
+  $('idFondo').classList.remove('hidden'); $('idHoja').classList.remove('hidden'); document.body.classList.add('id-con-hoja');
+}
+function cierra() {
+  if (abierta?.vistaPrevia) URL.revokeObjectURL(abierta.vistaPrevia);
+  abierta = null; $('idFondo').classList.add('hidden'); $('idHoja').classList.add('hidden'); document.body.classList.remove('id-con-hoja');
+  if (regresaA?.isConnected) regresaA.focus?.({ preventScroll: true }); regresaA = null;
+}
+const cabeza = t => `<div class="id-hoja-cab"><span>${t}</span><button type="button" class="id-cerrar" data-cerrar aria-label="Cerrar">&times;</button></div>`;
+function dice(t, ok = false) { const m = $('hMsg'); if (!m) { toast(t); return; } m.textContent = t; m.classList.toggle('ok', ok); m.classList.toggle('hidden', !t); if (t) m.scrollIntoView({ block: 'nearest' }); }
+
+/* ---------- Idea nueva: un campo, y si quieres foto o link ---------- */
+function abreRapida(texto = '') {
+  abierta = { rapida: true, archivo: null, vistaPrevia: null };
+  abreHoja(`${cabeza('Idea nueva')}
     <label class="id-que" for="hRapida">¿Qué se te ocurrió?</label>
-    <textarea id="hRapida" rows="3" maxlength="4000" enterkeyhint="done" placeholder="Escríbela o díctala. Puedes pegar una liga."></textarea>
+    <textarea id="hRapida" rows="3" maxlength="4000" placeholder="Escríbela o díctala">${esc(texto)}</textarea>
+    <div id="hAdjunto" class="id-adjunto"></div>
+    <label id="hLinkCaja" class="id-campo hidden">Link del video o la publicación<input id="hLink" type="url" inputmode="url" maxlength="1000" placeholder="Pega aquí el link" autocomplete="off"></label>
+    <div class="id-dos"><label class="id-b2">${CAMARA}<span>Foto</span><input type="file" accept="image/*" data-foto></label><button type="button" class="id-b2" data-ver-link>${LINK}<span>Link</span></button></div>
     <p id="hMsg" class="id-hoja-msg hidden" role="alert"></p>
-    <div class="id-hoja-pie"><button type="button" class="id-link neutro" data-detalles>Agregar detalles</button><button type="button" class="id-btn" data-guardar-rapida>Guardar</button></div>`;
-  $('idFondo').classList.remove('hidden'); $('idHoja').classList.remove('hidden');
+    <button type="button" class="id-btn ancho" data-guardar-rapida>Guardar idea</button>`, 'Idea nueva');
   $('hRapida').focus();
 }
-async function guardaRapida(btn) {
-  const partes = partesDeIdea($('hRapida').value), m = $('hMsg');
-  if (!partes.title) { m.textContent = 'Escribe tu idea.'; m.classList.remove('hidden'); $('hRapida').focus(); return; }
-  if (btn.disabled) return; btn.disabled = true;
-  try {
-    const r = await rpc('v2_save_idea', { organization_id: ctx.organization_id, idea: { ...partes, status: 'idea' } });
-    reemplaza(r); cierra(); vista = 'idea'; reciente = r.id; limpiaFiltros(); pinta(); toast('Listo, ya está en Ideas');
-    $('idTablero').querySelector(`[data-id="${CSS.escape(r.id)}"]`)?.scrollIntoView({ block: 'center' });
-  } catch (e) { m.textContent = 'No se pudo guardar. Tu texto sigue aquí: intenta de nuevo.'; m.classList.remove('hidden'); btn.disabled = false; }
+function pintaAdjunto() {
+  $('hAdjunto').innerHTML = abierta?.vistaPrevia ? `<div class="id-foto"><img src="${esc(abierta.vistaPrevia)}" alt="La foto que elegiste"></div><button type="button" class="id-link neutro" data-sin-foto>Quitar foto</button>` : '';
 }
-// Una idea nueva que no se ve por un filtro parece perdida.
-function limpiaFiltros() {
-  q = ''; area = ''; mias = false; $('idBuscar').value = ''; $('idArea').value = '';
-  $('idQuien').querySelectorAll('[data-mias]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.mias === '0')));
+async function guardaRapida(btn) {
+  const partes = partesDeIdea($('hRapida').value), escrito = $('hLink').value.trim(), url = linkLimpio(escrito), archivo = abierta.archivo;
+  if (!partes.title && !(url && escrito)) { dice('Escribe tu idea.'); $('hRapida').focus(); return; }
+  if (escrito && !url) { dice('Ese link no se ve completo. Cópialo otra vez y pégalo.'); $('hLink').focus(); return; }
+  if (btn.disabled) return; btn.disabled = true; btn.textContent = archivo ? 'Subiendo foto…' : 'Guardando…';
+  const base = { ...partes, title: partes.title || `Idea de ${sitioDelLink(url)}`, linkUrl: url || partes.linkUrl, status: 'idea' };
+  // Si había dos links, el que venía en el texto no se pierde.
+  if (url && partes.linkUrl && url !== partes.linkUrl) base.notes = [partes.notes, partes.linkUrl].filter(Boolean).join('\n');
+  let r;
+  try { r = await rpc('v2_save_idea', { organization_id: org(), idea: base }); }
+  catch { dice('No se pudo guardar. Tu texto sigue aquí: intenta de nuevo.'); btn.disabled = false; btn.textContent = 'Guardar idea'; return; }
+  let fallo = false;
+  if (archivo) try { r = await subeFoto(supabase, rpc, org(), r, archivo); } catch { fallo = true; }
+  reemplaza(r); cierra(); vista = 'ideas'; lista = 'libres'; reciente = r.id; q = ''; area = ''; $('idBuscar').value = ''; pinta();
+  toast(fallo ? 'Guardé tu idea, pero la foto no subió. Ábrela para intentar otra vez.' : 'Listo, ya está en Ideas');
+  $('idLista').querySelector(`[data-id="${CSS.escape(r.id)}"]`)?.scrollIntoView({ block: 'center' });
 }
 
-/* ---------- La hoja de una idea: todo se edita aquí ---------- */
-function abre(idea, base = {}) {
-  abierta = idea ? JSON.parse(JSON.stringify(idea)) : { title: '', status: 'idea', priority: 'media', checklist: [], area: '', notes: '', ...base };
-  const a = abierta, puedeArchivar = a.id && (a.createdBy === datos.me || a.ownerId === datos.me || datos.isPresidency);
-  $('idHoja').innerHTML = `
-    <div class="id-hoja-cab"><span>${a.id ? 'IDEA' : 'NUEVA IDEA'}</span><button type="button" class="id-cerrar" data-cerrar aria-label="Cerrar">&times;</button></div>
-    <textarea id="hTitulo" class="id-titulo" rows="1" maxlength="160" placeholder="¿Cuál es la idea?">${esc(a.title)}</textarea>
-    <div class="id-seg id-cols" role="group" aria-label="Columna">${COLUMNAS.map(c => `<button type="button" data-st="${c.k}" aria-pressed="${a.status === c.k}">${c.t}</button>`).join('')}</div>
-    <div class="id-props">
-      <label>Área<input id="hArea" list="hAreas" maxlength="40" value="${esc(a.area || '')}" placeholder="Marketing, Redes…"><datalist id="hAreas">${AREAS.map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
-      <label>Responsable<select id="hQuien"><option value="">Nadie todavía</option>${datos.people.map(p => `<option value="${esc(p.id)}"${p.id === a.ownerId ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
-      <label>Fecha<input id="hFecha" type="date" value="${esc(a.dueDate || '')}"></label>
-      <label>Prioridad<select id="hPrio">${PRIORIDADES.map(p => `<option value="${p.k}"${p.k === a.priority ? ' selected' : ''}>${p.t}</option>`).join('')}</select></label>
-    </div>
-    <label class="id-notas">Notas<textarea id="hNotas" rows="5" maxlength="8000" placeholder="Detalles, links, a quién contactar…">${esc(a.notes || '')}</textarea></label>
-    <div class="id-pend"><h3>Pendientes</h3><ul id="hLista"></ul>
-      <form id="hNuevoPend" class="id-pend-nuevo"><input maxlength="200" placeholder="+ Agregar pendiente" aria-label="Agregar pendiente"></form></div>
-    <p id="hMsg" class="id-hoja-msg hidden"></p>
-    <div class="id-hoja-pie">
-      ${puedeArchivar ? '<button type="button" class="id-link" data-archivar>Archivar</button>' : '<span></span>'}
-      <button type="button" class="id-btn" data-guardar>${a.id ? 'Guardar' : 'Crear idea'}</button>
-    </div>
-    ${a.id ? `<p class="id-hoja-meta">Creó ${esc(a.createdByName || '—')}${a.updatedAt ? ` · último cambio ${esc(fechaCorta(a.updatedAt))}` : ''}</p>` : ''}`;
-  pintaPendientes();
-  $('idFondo').classList.remove('hidden'); $('idHoja').classList.remove('hidden');
-  setTimeout(() => { if (!a.id) $('hTitulo').focus(); }, 50);
+/* ---------- ¿Quién la hace? ¿Para cuándo? ---------- */
+function abreAsigna(i, quien = null) {
+  const f = fechasRapidas(hoy());
+  abierta = { asigna: i.id, quien, fecha: i.dueDate && i.dueDate >= hoy() ? i.dueDate : null, todos: Boolean(quien && !gente.equipo.some(p => p.id === quien)) || !gente.equipo.length };
+  const rapida = f.some(x => x.fecha === abierta.fecha);
+  abreHoja(`${cabeza('La vamos a hacer')}
+    <p class="id-asigna-t">${esc(i.title)}</p>
+    <h2 class="id-que">¿Quién la hace?</h2><div id="hCaras"></div>
+    <h2 class="id-que">¿Para cuándo?</h2>
+    <div class="id-dos">${f.map(x => `<button type="button" class="id-b2 alto" data-fecha="${x.fecha}" aria-pressed="${x.fecha === abierta.fecha}"><span>${x.t}<small>${esc(x.sub)}</small></span></button>`).join('')}</div>
+    <label class="id-campo">O elige el día<input id="hDia" type="date" min="${hoy()}" value="${abierta.fecha && !rapida ? esc(abierta.fecha) : ''}"></label>
+    <p id="hMsg" class="id-hoja-msg hidden" role="alert"></p>
+    <button type="button" class="id-btn ancho" data-asignar>Listo, va</button>`, '¿Quién la hace y para cuándo?');
+  pintaCaras(); $('idHoja').querySelector('[data-cerrar]').focus({ preventScroll: true });
+}
+function pintaCaras() {
+  const carga = id => datos.ideas.filter(x => x.ownerId === id && x.status !== 'done' && x.id !== abierta.asigna).length;
+  const yo = p => p.id === datos.me, orden = l => [...l].sort((a, b) => Number(yo(b)) - Number(yo(a)));
+  const cara = p => { const n = carga(p.id); return `<button type="button" class="id-cara" data-quien="${esc(p.id)}" aria-pressed="${p.id === abierta.quien}"><i>${esc(iniciales(p.corto))}</i><b>${yo(p) ? 'Yo' : esc(p.corto)}</b><small>${n ? `Tiene ${n}` : 'Libre'}</small></button>`; };
+  const otros = orden(gente.otros), n = abierta.quien ? carga(abierta.quien) : 0;
+  $('hCaras').innerHTML = `<div class="id-caras">${orden(gente.equipo).map(cara).join('')}</div>
+    ${otros.length ? abierta.todos ? `<div class="id-otros" role="group" aria-label="Todo el staff">${otros.map(p => `<button type="button" data-quien="${esc(p.id)}" aria-pressed="${p.id === abierta.quien}">${yo(p) ? 'Yo' : esc(p.name)}<small>${esc(p.role || '')}</small></button>`).join('')}</div>` : '<button type="button" class="id-link neutro" data-todos>Alguien más del staff</button>' : ''}
+    ${n >= TOPE_SUGERIDO ? `<p class="id-ojo">${abierta.quien === datos.me ? 'Ya tienes' : `${esc(corto(abierta.quien))} ya tiene`} ${n} pendientes. Conviene terminar una antes.</p>` : ''}`;
+}
+async function asigna(btn) {
+  const a = abierta, i = idea(a.asigna); if (!i || btn.disabled) return;
+  if (!a.quien) { dice('Elige quién la hace.'); return; }
+  if (!a.fecha) { dice('Elige para cuándo.'); return; }
+  btn.disabled = true; const previa = { ...i };
+  try {
+    reemplaza(await rpc('v2_assign_idea', { organization_id: org(), idea_id: i.id, owner_id: a.quien, due_date: a.fecha }));
+    cierra(); pinta();
+    toast(a.quien === datos.me ? 'Listo, te toca a ti' : `Listo, le toca a ${corto(a.quien)}. Ya le avisamos.`, () => restaura(previa));
+  } catch (e) { dice('No se pudo asignar. Intenta de nuevo.'); btn.disabled = false; }
+}
+
+/* ---------- Ya la hice ---------- */
+async function termina(id) {
+  const i = idea(id); if (!i || i.moviendo) return; i.moviendo = true; const previa = { ...i, moviendo: undefined };
+  try {
+    reemplaza(await rpc('v2_move_idea', { organization_id: org(), idea_id: id, status: 'done', pos: null }));
+    if (abierta) cierra(); pinta(); gol(previa);
+  } catch { i.moviendo = false; toast('No se pudo marcar. Intenta de nuevo.'); }
+}
+function gol(i) {
+  $('idGolT').textContent = i.title; $('idGolA').textContent = i.createdBy && i.createdBy !== datos.me ? 'Le avisamos a quien la propuso.' : '';
+  $('idGol').classList.remove('hidden'); document.body.classList.add('id-con-hoja');
+  $('idGolSi').onclick = cierraGol; $('idGolNo').onclick = () => { cierraGol(); restaura(i); };
+  $('idGolSi').focus({ preventScroll: true });
+}
+function cierraGol() { $('idGol').classList.add('hidden'); document.body.classList.remove('id-con-hoja'); }
+
+/* ---------- La idea completa ---------- */
+function abre(i) {
+  if (!i) return;
+  abierta = JSON.parse(JSON.stringify(i)); abierta.linkUrl = i.linkUrl || '';
+  const a = abierta, puede = edita(i), hecha = a.status === 'done', url = linkDeIdea(a), archiva = a.createdBy === datos.me || a.ownerId === datos.me || datos.isPresidency;
+  const no = puede ? '' : ' disabled', todos = [...gente.equipo, ...gente.otros];
+  const paso = hecha ? (puede ? '<button type="button" class="id-b2" data-regresa>Todavía no está lista</button>' : '')
+    : a.ownerId === datos.me ? '<button type="button" class="id-btn" data-hecha>Ya la hice</button><button type="button" class="id-b2" data-pasa>Pasársela a…</button>'
+    : puede && !a.ownerId ? '<button type="button" class="id-btn" data-mia>Yo la hago</button><button type="button" class="id-b2" data-pasa>Pasársela a…</button>' : '';
+  abreHoja(`${cabeza(hecha ? 'Hecha' : a.ownerId ? `Le toca a ${esc(a.ownerId === datos.me ? 'ti' : corto(a.ownerId) || a.ownerName)} · ${esc(textoFecha(a.dueDate, hoy()).toLowerCase())}` : 'Sin dueño')}
+    <div id="hFoto"></div>
+    <textarea id="hTitulo" class="id-titulo" rows="1" maxlength="160" aria-label="La idea"${no}>${esc(a.title)}</textarea>
+    ${url ? `<a class="id-b2 ancho" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${LINK}<span>Ver en ${esc(sitioDelLink(url))}</span></a>` : ''}
+    ${paso ? `<div class="id-dos">${paso}</div>` : ''}
+    <label class="id-campo">Link del video o la publicación<input id="hLink" type="url" inputmode="url" maxlength="1000" value="${esc(a.linkUrl)}" placeholder="Pega aquí el link" autocomplete="off"${no}></label>
+    <label class="id-campo">Notas<textarea id="hNotas" rows="3" maxlength="8000" placeholder="Detalles, a quién contactar…"${no}>${esc(a.notes || '')}</textarea></label>
+    <div class="id-pend"><h3>Pasos</h3><ul id="hLista"></ul>
+      ${puede ? '<form id="hNuevoPend" class="id-pend-nuevo"><input maxlength="200" placeholder="+ Agregar un paso" aria-label="Agregar un paso"></form>' : ''}</div>
+    <details class="id-mas-datos"><summary>Más datos</summary><div class="id-props">
+      <label class="id-campo">Área<input id="hArea" list="hAreas" maxlength="40" value="${esc(a.area || '')}" placeholder="Redes, Eventos…"${no}><datalist id="hAreas">${AREAS.map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
+      <label class="id-campo">Quién la hace<select id="hQuien"${no}><option value="">Nadie todavía</option>${todos.map(p => `<option value="${esc(p.id)}"${p.id === a.ownerId ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+      <label class="id-campo">Para cuándo<input id="hFecha" type="date" value="${esc(a.dueDate || '')}"${no}></label>
+      <label class="id-urge"><input id="hUrge" type="checkbox"${a.priority === 'alta' ? ' checked' : ''}${no}><span>Urge</span></label>
+    </div></details>
+    <p id="hMsg" class="id-hoja-msg hidden" role="alert"></p>
+    ${puede ? `<div class="id-hoja-pie">${archiva ? '<button type="button" class="id-link" data-archivar>Archivar</button>' : '<span></span>'}<button type="button" class="id-btn" data-guardar>Guardar cambios</button></div>` : ''}
+    <p class="id-hoja-meta">La propuso ${esc(a.createdByName || 'alguien del equipo')}</p>`, a.title);
+  pintaFoto(); pintaPendientes(); lee(); original = JSON.stringify(abierta); $('idHoja').querySelector('[data-cerrar]').focus({ preventScroll: true });
+}
+function pintaFoto() {
+  const a = abierta, puede = edita(a), caja = $('hFoto'); if (!caja) return;
+  const pon = t => `<label class="id-b2">${CAMARA}<span>${t}</span><input type="file" accept="image/*" data-foto></label>`;
+  caja.innerHTML = a.photoPath ? `<div class="id-foto" data-ruta="${esc(a.photoThumbPath)}"${fotoAttrs({ path: a.photoPath, bucket: BUCKET, nombre: a.title })}></div>${puede ? `<div class="id-dos">${pon('Cambiar foto')}<button type="button" class="id-b2" data-quita-foto><span>Quitar foto</span></button></div>` : ''}` : puede ? pon('Agregar foto') : '';
+  ponFotos(caja);
+}
+// La foto se guarda al elegirla; lo escrito en la hoja no se toca.
+async function cambiaFoto(file) {
+  const id = abierta.id, i = idea(id), antes = $('hFoto').innerHTML; if (!i) return;
+  $('hFoto').innerHTML = '<p class="id-subiendo" role="status">Subiendo foto…</p>';
+  try { quedaFoto(id, await subeFoto(supabase, rpc, org(), i, file)); dice('Foto guardada.', true); }
+  catch (e) { if (abierta?.id !== id) { toast('La foto no subió.'); return; } $('hFoto').innerHTML = antes; dice(/leer esa foto|Elige una foto/.test(e.message || '') ? e.message : 'La foto no subió. Intenta de nuevo.'); }
+}
+function quedaFoto(id, fila) {
+  reemplaza(fila); pinta();
+  if (abierta?.id === id) { Object.assign(abierta, { photoPath: fila.photoPath, photoThumbPath: fila.photoThumbPath }); const o = JSON.parse(original); Object.assign(o, { photoPath: fila.photoPath, photoThumbPath: fila.photoThumbPath }); original = JSON.stringify(o); pintaFoto(); }
 }
 function pintaPendientes() {
-  $('hLista').innerHTML = (abierta.checklist || []).map((x, n) => `<li><label><input type="checkbox" data-pend="${n}"${x.done ? ' checked' : ''}><span>${esc(x.text)}</span></label><button type="button" data-quita="${n}" aria-label="Quitar">&times;</button></li>`).join('');
+  const no = edita(abierta) ? '' : ' disabled';
+  $('hLista').innerHTML = (abierta.checklist || []).map((x, n) => `<li><label><input type="checkbox" data-pend="${n}"${x.done ? ' checked' : ''}${no}><span>${esc(x.text)}</span></label>${no ? '' : `<button type="button" data-quita="${n}" aria-label="Quitar ${esc(x.text)}">&times;</button>`}</li>`).join('');
 }
-function cierra() { abierta = null; $('idFondo').classList.add('hidden'); $('idHoja').classList.add('hidden'); }
 function lee() {
-  Object.assign(abierta, { title: $('hTitulo').value.trim(), area: $('hArea').value.trim(), ownerId: $('hQuien').value || null,
-    dueDate: $('hFecha').value || null, priority: $('hPrio').value, notes: $('hNotas').value });
+  const quien = $('hQuien').value || null;
+  Object.assign(abierta, { title: $('hTitulo').value.trim(), area: $('hArea').value.trim(), ownerId: quien, dueDate: $('hFecha').value || null,
+    priority: $('hUrge').checked ? 'alta' : abierta.priority === 'alta' ? 'media' : abierta.priority, notes: $('hNotas').value, linkUrl: $('hLink').value.trim() });
+  // La columna sale sola: con dueño va en marcha; sin dueño queda libre.
+  if (abierta.status !== 'done') abierta.status = quien ? 'doing' : abierta.status === 'doing' ? 'idea' : abierta.status;
 }
-async function guarda(btn) {
-  lee(); const m = $('hMsg');
-  if (!abierta.title) { m.textContent = 'Ponle un título a la idea.'; m.classList.remove('hidden'); $('hTitulo').focus(); return; }
-  btn.disabled = true;
-  try { const r = await rpc('v2_save_idea', { organization_id: ctx.organization_id, idea: abierta }); reemplaza(r); cierra(); pinta(); }
-  catch (e) { m.textContent = e.message || 'No se pudo guardar.'; m.classList.remove('hidden'); btn.disabled = false; }
+async function guarda() {
+  lee();
+  if (!abierta.title) { dice('Ponle un título a la idea.'); $('hTitulo').focus(); return null; }
+  const url = linkLimpio(abierta.linkUrl);
+  if (abierta.linkUrl && !url) { dice('Ese link no se ve completo. Cópialo otra vez y pégalo.'); $('hLink').focus(); return null; }
+  abierta.linkUrl = url || '';
+  try { const r = await rpc('v2_save_idea', { organization_id: org(), idea: abierta }); reemplaza(r); return r; }
+  catch { dice('No se pudo guardar. Tus cambios siguen aquí: intenta de nuevo.'); return null; }
+}
+// "Ya la hice" o "Yo la hago" desde la hoja: primero se guarda lo que se escribió.
+async function antesDe(hace) {
+  const id = abierta.id; lee();
+  if (JSON.stringify(abierta) !== original && !(await guarda())) return;
+  hace(idea(id));
 }
 
 async function vota(id) {
-  const i = datos.ideas.find(x => x.id === id); if (!i || i.votando) return;
+  const i = idea(id); if (!i || i.votando) return;
   const antes = { voted: i.voted, votes: i.votes };
   // El corazón cambia al toque; la lista se reacomoda hasta la próxima carga,
   // para que la tarjeta no se mueva debajo del dedo.
   i.votando = true; i.voted = !i.voted; i.votes = Math.max(0, Number(i.votes || 0) + (i.voted ? 1 : -1)); pintaVoto(i);
-  try { const r = await rpc('v2_vote_idea', { organization_id: ctx.organization_id, idea_id: id, voted: i.voted }); i.votes = r.votes; i.voted = r.voted; }
-  catch (e) { Object.assign(i, antes); toast('No se pudo guardar tu voto'); }
+  try { const r = await rpc('v2_vote_idea', { organization_id: org(), idea_id: id, voted: i.voted }); i.votes = r.votes; i.voted = r.voted; }
+  catch { Object.assign(i, antes); toast('No se pudo guardar tu voto'); }
   i.votando = false; pintaVoto(i);
 }
 function pintaVoto(i) {
-  const b = $('idTablero').querySelector(`[data-id="${CSS.escape(i.id)}"] [data-voto]`); if (!b) return;
+  const b = $('idLista').querySelector(`[data-id="${CSS.escape(i.id)}"] [data-voto]`); if (!b) return;
   const n = Number(i.votes || 0);
-  b.setAttribute('aria-pressed', String(Boolean(i.voted))); b.setAttribute('aria-label', `Me late: ${n} ${n === 1 ? 'voto' : 'votos'}`);
-  b.querySelector('span').textContent = `Me late${n ? ` · ${n}` : ''}`;
+  b.setAttribute('aria-pressed', String(Boolean(i.voted))); b.setAttribute('aria-label', `Me late: ${n} ${n === 1 ? 'voto' : 'votos'}`); b.querySelector('span').textContent = n || '';
 }
-async function pasa(id, col) {
-  const i = datos.ideas.find(x => x.id === id); if (!i) return;
-  const de = i.status, pos = i.position;
-  const ok = await mueve(id, col, porColumna(datos.ideas)[col][0]?.id || null);
-  if (ok) toast(col === 'done' ? 'Quedó en Hecho' : `Pasó a ${nombreDeColumna(col)}`, () => mueve(id, de, null, pos));
-}
-
-/* ---------- Arrastrar (compu) ---------- */
-async function mueve(id, col, antesDe, posFija = null) {
-  const lista = porColumna(datos.ideas)[col].filter(x => x.id !== id);
-  const k = antesDe ? lista.findIndex(x => x.id === antesDe) : lista.length;
-  const pos = posFija ?? posicionEntre(lista[k - 1]?.position, lista[k]?.position);
-  const i = datos.ideas.find(x => x.id === id); if (!i) return;
-  const previo = { status: i.status, position: i.position };
-  Object.assign(i, { status: col, position: pos }); pinta();
-  try { reemplaza(await rpc('v2_move_idea', { organization_id: ctx.organization_id, idea_id: id, status: col, pos })); pinta(); return true; }
-  catch (e) { Object.assign(i, previo); pinta(); aviso(e.message || 'No se pudo mover.'); return false; }
-}
+function ve(v) { vista = v; aviso(''); pinta(); window.scrollTo({ top: 0 }); }
 
 function cablea() {
-  $('idNueva').addEventListener('click', abreRapida); $('idMas').addEventListener('click', abreRapida);
+  $('idNav').addEventListener('click', e => { const b = e.target.closest('[data-vista]'); if (b) ve(b.dataset.vista); else if (e.target.closest('#idMas')) abreRapida(); });
+  $('idMas2').addEventListener('click', () => abreRapida()); $('idIr').addEventListener('click', () => { lista = 'libres'; ve('ideas'); });
   $('idFiltros').addEventListener('click', () => { const v = $('idHerr').classList.toggle('abierta'); $('idFiltros').setAttribute('aria-expanded', String(v)); if (v) $('idBuscar').focus(); });
-  $('idPestanas').addEventListener('click', e => { const b = e.target.closest('[data-vista]'); if (!b) return; vista = b.dataset.vista; pinta(); });
-  $('idQuien').addEventListener('click', e => { const b = e.target.closest('[data-mias]'); if (!b) return; mias = b.dataset.mias === '1';
-    $('idQuien').querySelectorAll('[data-mias]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); pinta(); });
+  $('idPestanas').addEventListener('click', e => { const b = e.target.closest('[data-lista]'); if (!b) return; lista = b.dataset.lista; pinta(); $('idPestanas').querySelector(`[data-lista="${lista}"]`)?.focus({ preventScroll: true }); });
   $('idArea').addEventListener('change', e => { area = e.target.value; pinta(); });
   $('idBuscar').addEventListener('input', e => { q = e.target.value; pinta(); });
-  const tab = $('idTablero');
-  tab.addEventListener('click', e => { const c = e.target.closest('.id-carta'); if (!c) return;
-    if (e.target.closest('[data-voto]')) { vota(c.dataset.id); return; }
-    const p = e.target.closest('[data-pasa]'); if (p) { p.disabled = true; pasa(c.dataset.id, p.dataset.pasa); return; }
-    abre(datos.ideas.find(x => x.id === c.dataset.id)); });
-  tab.addEventListener('submit', async e => {
-    const f = e.target.closest('[data-rapida]'); if (!f) return; e.preventDefault();
-    const t = f.t.value.trim(); if (!t) return; f.t.disabled = true;
-    try { reemplaza(await rpc('v2_save_idea', { organization_id: ctx.organization_id, idea: { title: t, status: f.dataset.rapida } })); pinta();
-      $('idTablero').querySelector(`[data-rapida="${f.dataset.rapida}"] input`)?.focus(); }
-    catch (err) { aviso(err.message || 'No se pudo agregar.'); f.t.disabled = false; }
-  });
-  tab.addEventListener('dragstart', e => { const c = e.target.closest('.id-carta'); if (!c) return; arrastrando = c.dataset.id; c.classList.add('arrastrando'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', arrastrando); });
-  tab.addEventListener('dragend', () => { arrastrando = null; tab.querySelectorAll('.arrastrando,.sobre').forEach(x => x.classList.remove('arrastrando', 'sobre')); });
-  tab.addEventListener('dragover', e => { const l = e.target.closest('.id-col'); if (!l || !arrastrando) return; e.preventDefault(); tab.querySelectorAll('.sobre').forEach(x => x !== l && x.classList.remove('sobre')); l.classList.add('sobre'); });
-  tab.addEventListener('drop', e => {
-    const col = e.target.closest('.id-col'); if (!col || !arrastrando) return; e.preventDefault();
-    const tarjetas = [...col.querySelectorAll('.id-carta:not(.arrastrando)')];
-    const antes = tarjetas.find(t => { const r = t.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; });
-    mueve(arrastrando, col.dataset.col, antes?.dataset.id || null);
+  $('idLista').addEventListener('click', e => {
+    const c = e.target.closest('.id-carta'); if (!c || e.target.closest('a')) return; const i = idea(c.dataset.id); if (!i) return;
+    if (e.target.closest('[data-voto]')) vota(i.id);
+    else if (e.target.closest('[data-hecha]')) termina(i.id);
+    else if (e.target.closest('[data-mia]')) abreAsigna(i, datos.me);
+    else if (e.target.closest('[data-pasa]')) abreAsigna(i);
+    else abre(i);
   });
   const hoja = $('idHoja');
   $('idFondo').addEventListener('click', cierra);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && abierta) cierra(); });
-  hoja.addEventListener('click', e => {
-    if (e.target.closest('[data-cerrar]')) { cierra(); return; }
-    const gr = e.target.closest('[data-guardar-rapida]'); if (gr) { guardaRapida(gr); return; }
-    if (e.target.closest('[data-detalles]')) { abre(null, partesDeIdea($('hRapida').value)); return; }
-    const st = e.target.closest('[data-st]'); if (st) { abierta.status = st.dataset.st; hoja.querySelectorAll('[data-st]').forEach(x => x.setAttribute('aria-pressed', String(x === st))); return; }
-    const qu = e.target.closest('[data-quita]'); if (qu) { lee(); abierta.checklist.splice(Number(qu.dataset.quita), 1); pintaPendientes(); return; }
-    const g = e.target.closest('[data-guardar]'); if (g) { guarda(g); return; }
-    const ar = e.target.closest('[data-archivar]');
-    if (ar) (async () => {
-      const ok = await window.tosConfirm({ kicker: 'IDEAS', title: 'Archivar esta idea', message: 'Sale del tablero; no se borra.', confirmText: 'Archivar' });
-      if (!ok) return;
-      try { reemplaza(await rpc('v2_archive_idea', { organization_id: ctx.organization_id, idea_id: abierta.id, archived: true })); cierra(); pinta(); }
-      catch (err) { const m = $('hMsg'); m.textContent = err.message || 'No se pudo archivar.'; m.classList.remove('hidden'); }
-    })();
+  document.addEventListener('keydown', e => {
+    const gg = !$('idGol').classList.contains('hidden'), caja = gg ? $('idGol') : abierta ? hoja : null; if (!caja || document.querySelector('.tosdlg-ok')) return;
+    if (e.key === 'Escape') { if (gg) cierraGol(); else cierra(); return; }
+    if (e.key !== 'Tab') return;
+    const f = [...caja.querySelectorAll('button,a[href],input,select,textarea,summary')].filter(x => !x.disabled && x.getClientRects().length); if (!f.length) return;
+    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f.at(-1).focus(); } else if (!e.shiftKey && document.activeElement === f.at(-1)) { e.preventDefault(); f[0].focus(); }
   });
-  hoja.addEventListener('change', e => { const c = e.target.closest('[data-pend]'); if (c) abierta.checklist[Number(c.dataset.pend)].done = c.checked; });
-  // Enter guarda la idea rápida (como mandar un mensaje); Shift+Enter baja de renglón.
-  hoja.addEventListener('keydown', e => { if (e.target.id === 'hRapida' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); guardaRapida(hoja.querySelector('[data-guardar-rapida]')); } });
+  hoja.addEventListener('click', async e => {
+    const t = s => e.target.closest(s);
+    if (t('[data-cerrar]')) { cierra(); return; }
+    const gr = t('[data-guardar-rapida]'); if (gr) { guardaRapida(gr); return; }
+    if (t('[data-ver-link]')) { $('hLinkCaja').classList.remove('hidden'); $('hLink').focus(); return; }
+    if (t('[data-sin-foto]')) { URL.revokeObjectURL(abierta.vistaPrevia); abierta.archivo = abierta.vistaPrevia = null; pintaAdjunto(); return; }
+    const p = t('[data-quien]'); if (p) { abierta.quien = p.dataset.quien; dice(''); pintaCaras(); hoja.querySelector(`[data-quien="${CSS.escape(abierta.quien)}"]`)?.focus({ preventScroll: true }); return; }
+    if (t('[data-todos]')) { abierta.todos = true; pintaCaras(); hoja.querySelector('.id-otros button')?.focus(); return; }
+    const f = t('[data-fecha]'); if (f) { abierta.fecha = f.dataset.fecha; $('hDia').value = ''; dice(''); hoja.querySelectorAll('[data-fecha]').forEach(x => x.setAttribute('aria-pressed', String(x === f))); return; }
+    const as = t('[data-asignar]'); if (as) { asigna(as); return; }
+    if (t('[data-hecha]')) { antesDe(i => termina(i.id)); return; }
+    if (t('[data-mia]')) { antesDe(i => abreAsigna(i, datos.me)); return; }
+    if (t('[data-pasa]')) { antesDe(i => abreAsigna(i)); return; }
+    if (t('[data-regresa]')) { const i = idea(abierta.id); cierra(); restaura({ ...i, status: i.ownerId ? 'doing' : 'idea' }); return; }
+    const qu = t('[data-quita]'); if (qu) { abierta.checklist.splice(Number(qu.dataset.quita), 1); pintaPendientes(); return; }
+    const g = t('[data-guardar]'); if (g) { g.disabled = true; if (await guarda()) { cierra(); pinta(); toast('Cambios guardados'); } else g.disabled = false; return; }
+    if (t('[data-quita-foto]')) {
+      const id = abierta.id;
+      if (!await window.tosConfirm({ kicker: 'IDEAS', title: 'Quitar la foto', message: 'La idea se queda; sólo se borra su foto.', confirmText: 'Quitar foto' })) return;
+      try { quedaFoto(id, await quitaFoto(supabase, rpc, org(), idea(id))); dice('Foto quitada.', true); } catch { dice('No se pudo quitar la foto.'); }
+      return;
+    }
+    if (t('[data-archivar]')) {
+      const id = abierta.id;
+      if (!await window.tosConfirm({ kicker: 'IDEAS', title: 'Archivar esta idea', message: 'Sale de las listas; no se borra.', confirmText: 'Archivar' })) return;
+      try { reemplaza(await rpc('v2_archive_idea', { organization_id: org(), idea_id: id, archived: true })); cierra(); pinta(); } catch { dice('No se pudo archivar.'); }
+    }
+  });
+  hoja.addEventListener('change', e => {
+    if (e.target.id === 'hDia') { abierta.fecha = e.target.value || null; hoja.querySelectorAll('[data-fecha]').forEach(x => x.setAttribute('aria-pressed', 'false')); return; }
+    if (e.target.matches('[data-foto]')) {
+      const file = e.target.files?.[0]; e.target.value = ''; if (!file) return;
+      if (!abierta.rapida) { cambiaFoto(file); return; }
+      if (file.type && !file.type.startsWith('image/')) { dice('Elige una foto.'); return; }
+      if (abierta.vistaPrevia) URL.revokeObjectURL(abierta.vistaPrevia);
+      abierta.archivo = file; abierta.vistaPrevia = URL.createObjectURL(file); pintaAdjunto(); return;
+    }
+    const c = e.target.closest('[data-pend]'); if (c) abierta.checklist[Number(c.dataset.pend)].done = c.checked;
+  });
   hoja.addEventListener('submit', e => {
     if (e.target.id !== 'hNuevoPend') return; e.preventDefault();
     const inp = e.target.querySelector('input'), t = inp.value.trim(); if (!t) return;
-    lee(); abierta.checklist.push({ text: t, done: false }); inp.value = ''; pintaPendientes(); inp.focus();
+    (abierta.checklist ||= []).push({ text: t, done: false }); inp.value = ''; pintaPendientes(); inp.focus();
   });
 }
 
@@ -252,20 +387,14 @@ async function boot() {
   $('orgName').textContent = ctx.organization_name || '';
   if (ctx.role === 'Tanner') { muestra('deniedView'); return; }
   const params = new URLSearchParams(location.search);
-  cablea(); muestra('view');
-  if (params.get('mias') === '1') { mias = true; $('idQuien').querySelectorAll('[data-mias]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.mias === '1'))); }
-  await carga();
-  // Sin Marketing: sólo las suyas, sin proponer ni votar.
-  $('view').classList.toggle('solo-mias', !veTodo()); $('idMas').classList.toggle('hidden', !veTodo() || $('view').classList.contains('hidden'));
-  if (!veTodo()) { mias = false; document.querySelector('.id-cab h1').textContent = 'Tus ideas'; }
-  // Llegó por un aviso: abre la lista donde está lo suyo.
-  const propias = porColumna(filtra(datos.ideas, { mias, me: datos.me }));
-  if (mias || !veTodo()) vista = ['doing', 'todo', 'idea', 'done'].find(k => propias[k].length) || 'idea';
-  pinta();
+  if (params.get('ver') === 'ideas') vista = 'ideas';
+  await carga(); if (!$('deniedView').classList.contains('hidden')) return;
+  cablea(); muestra('view'); ponArte();
+  window.tosAlActualizar = async () => { if (!abierta) await carga(); };
   // Lo que ya me asignaron queda visto: Inicio deja de avisarlo.
   try { if (datos.me) localStorage.setItem(claveVistas(datos.me), JSON.stringify(datos.ideas.filter(i => i.ownerId === datos.me).map(i => i.id))); } catch { /* sin almacenamiento */ }
-  const abrir = new URLSearchParams(location.search).get('idea');
-  if (abrir) { const i = datos.ideas.find(x => x.id === abrir); if (i) { vista = i.status; pinta(); abre(i); } }
-  if (params.get('nueva') === '1') { history.replaceState(null, '', location.pathname); if (veTodo()) abreRapida(); }
+  const pedida = params.get('idea') && idea(params.get('idea'));
+  if (pedida) { const r = reparte(datos.ideas, datos.me); if (!r.mias.includes(pedida) && veTodo()) { vista = 'ideas'; lista = ['libres', 'marcha', 'hechas'].find(k => r[k].includes(pedida)); pinta(); } abre(pedida); }
+  if (params.get('nueva') === '1') { history.replaceState(null, '', location.pathname); if (escribe()) abreRapida(); }
 }
 boot().catch(e => { console.error(e); $('deniedText').textContent = 'No se pudo abrir. Vuelve a intentar.'; muestra('deniedView'); });

@@ -205,8 +205,11 @@
 .st-rail .st-card { flex: 0 0 46%; scroll-snap-align: start; scroll-margin-left: 16px; }
 .st-rail .st-mas-pedido { display: none; }
 .st-body .st-grid.kits .st-card { flex-basis: 72%; }
-.st-hero.portada.st-asi { margin-top: 36px; }
-.st-hero.portada.st-asi h2 { margin: 0; color: #fff; font-family: var(--st-titulo); font-size: 34px; line-height: 1; text-transform: uppercase; }
+.st-hero.portada.st-asi { margin-top: 36px; padding: 30px 22px 28px; display: grid; justify-items: center; gap: 6px; text-align: center; }
+.st-asi-escudo { width: 52px; height: auto; margin-bottom: 4px; }
+.st-hero.portada.st-asi h2 { margin: 0; color: #fff; font-family: var(--st-titulo); font-size: 40px; line-height: 1; text-transform: uppercase; letter-spacing: .01em; }
+.st-hero.portada.st-asi .st-asi-sub { margin: 0; font-size: 15px; color: rgba(255, 255, 255, .82); }
+.st-hero.portada.st-asi .st-asi-lema { margin: 8px 0 0; font-family: var(--st-titulo); font-size: 20px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--st-oro); }
 @media (min-width: 760px) {
   .st-body .st-banners { margin: 10px 0 0; }
   .st-body .st-bn-pista { padding: 0; gap: 14px; }

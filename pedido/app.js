@@ -964,8 +964,9 @@ function renderTienda(clave = '') {
   /* Portada que vende (24/12/2026). Presidencia: "la gente se pierde mucho
      en el hero... que entre directo a comprar, al inicio las promociones,
      pero viene mucho texto". En el inicio: categorías, la promo, una línea
-     de entrega y luego lo que se vende ("Lo más pedido" y el catálogo). La
-     portada del club con "Así funciona" baja al final, junto al marquee. */
+     de entrega y luego lo que se vende ("Lo más pedido" y el catálogo). Al
+     final, sólo la firma: "Tienda Tanner · Productos oficiales · Una vez
+     Tanner, siempre Tanner" (sin los cuatro pasos: "eso no vende"). */
   const chip = codigoEscrito ? `<p class="st-codigo-chip">Código <b>${esc(codigoEscrito)}</b> listo: se aplica al pagar.</p>` : '';
   const cats = `<nav class="st-cats" aria-label="Categorías">
       <a href="#/"${activa ? '' : ' class="activa" aria-current="page"'}>Todo</a>
@@ -994,12 +995,10 @@ function renderTienda(clave = '') {
     ${masPedidoHtml()}
     ${catalogoHtml}
     <section class="st-hero portada st-asi">
-      <img class="st-hero-escudo" src="/brand/crest-navy.png" alt="" width="120" height="120">
-      <p class="st-eyebrow">${esc(clubNombre)}</p>
-      <h2>Así funciona</h2>
-      <p>El uniforme que se usa con orgullo. Pídelo desde tu celular${pagoInfo?.delivery ? ` y recíbelo en ${esc(pagoInfo.delivery)}` : ''}.</p>
-      <p class="st-hero-lema" data-lema hidden></p>
-      ${PASOS_TIENDA}
+      <img class="st-asi-escudo" src="/brand/crest-gold.png" alt="" width="56" height="56">
+      <h2>Tienda Tanner</h2>
+      <p class="st-asi-sub">Productos oficiales de ${esc(clubNombre)}</p>
+      <p class="st-asi-lema">Una vez Tanner, siempre Tanner.</p>
     </section>
     ${marqueeHtml()}
     ${yaFamilia}`;

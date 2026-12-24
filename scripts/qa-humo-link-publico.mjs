@@ -134,7 +134,7 @@ await pg.waitForFunction(() => document.querySelector('[data-prod="p-jersey"] im
 revisa('la tarjeta enseña la foto del producto', !!(await pg.getAttribute('[data-prod="p-jersey"] img', 'src').catch(() => null)));
 revisa('las tarjetas piden la miniatura, no la foto completa', firmas.length > 0 && firmas.every(f => /-thumb\.webp$/.test(f)), JSON.stringify(firmas));
 revisa('un producto sin foto sale con el escudo, no con un hueco', (await pg.$('[data-prod="p-hoodie"] .st-media.vacia')) !== null);
-revisa('dice el tiempo de entrega', /3 a 4 semanas/.test(await pg.innerText('.st-hero')));
+revisa('dice el tiempo de entrega', /3 a 4 semanas/.test(await pg.innerText('.st-corte')));
 revisa('ofrece entrar a quien ya es familia', (await pg.getAttribute('.ya-familia', 'href')) === '/familias/?tab=tienda');
 await cabe('la tienda');
 
@@ -624,7 +624,8 @@ revisa('[liga] una liga que no existe abre la portada, sin error', await pg.eval
   // Portada de campaña (11/11/2026): la imagen y el lema de la marca del club.
   await p4.waitForSelector('.st-hero.portada.con-foto', { timeout:3000 }).catch(() => {});
   revisa('[marca] la portada usa la imagen de marca del club', /tanneros-branding\/organizations\/org-qa\/branding\/splash\.png/.test(await p4.evaluate(() => getComputedStyle(document.querySelector('.st-hero.portada')).getPropertyValue('--st-splash'))));
-  revisa('[marca] y su lema', (await p4.textContent('.st-hero-lema').catch(() => '')) === 'To our city. To our family.' && await p4.isVisible('.st-hero-lema'));
+  // Portada que vende (24/12/2026): al final sólo la firma, sin los cuatro pasos.
+  revisa('[marca] la firma: "Tienda Tanner", productos oficiales del club y "Una vez Tanner, siempre Tanner"', /Tienda Tanner/i.test(await p4.textContent('.st-asi')) && /Productos oficiales de/.test(await p4.textContent('.st-asi')) && /Una vez Tanner, siempre Tanner/.test(await p4.textContent('.st-asi')) && !(await p4.$('.st-asi .st-pasos')));
   await p4.goto(BASE + '/pedido/#/p/p-jersey');
   await p4.waitForSelector('[data-usa-pers]', { timeout:5000 }).catch(() => {});
   revisa('[cuenta] la personalización ofrece "Usar LEO #24"', /Usar LEO #24/.test(await p4.textContent('.st-pers-mios').catch(() => '')));

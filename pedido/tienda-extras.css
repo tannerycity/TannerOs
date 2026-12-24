@@ -182,3 +182,66 @@
 @media (hover: hover) { .st-card-agrega:hover, .st-card:hover .st-card-agrega { background: var(--st-navy); color: var(--st-oro); } }
 .st-card-agrega:focus-visible { outline: 2px solid var(--st-oro); outline-offset: 2px; }
 .st-card-agrega:active { transform: scale(.98); }
+
+/* Portada que vende (24/12/2026): "la gente se pierde mucho en el hero".
+   Arriba sólo lo que lleva a comprar: categorías, la promo (más baja y con la
+   siguiente asomándose), una línea de entrega y "Lo más pedido". La portada
+   del club ("Así funciona") baja al final. */
+.st-body .st-franja { margin-top: 10px; padding: 9px 14px; font-size: 13px; }
+.st-body .st-cats { margin-top: 6px; }
+.st-body .st-banners { margin: 6px -16px 0; }
+.st-body .st-bn-pista { gap: 10px; padding: 0 16px; scroll-padding: 0 16px; border-radius: 0; }
+.st-body .st-bn { flex: 0 0 88%; aspect-ratio: 4 / 3; max-height: 56vh; border-radius: 20px; }
+.st-body .st-bn:only-child { flex-basis: 100%; }
+.st-body .st-bn-txt { gap: 4px; padding: 16px 16px 34px; }
+.st-body .st-bn-txt h2 { font-family: var(--st-titulo); font-size: 30px; line-height: .95; text-transform: uppercase; letter-spacing: .01em; }
+.st-body .st-bn-txt p { font-size: 14px; }
+.st-body .st-bn-cta { min-height: 38px; margin-top: 6px; padding: 0 18px; font-size: 14px; background: var(--st-oro); color: var(--st-navy); }
+.st-body .st-bn-puntos { bottom: 12px; }
+.st-body .st-corte { display: block; margin: 8px 0 0; padding: 0; background: none; border: 0; box-shadow: none; text-align: center; font-size: 13px; color: var(--st-ink-2, #5b6b70); }
+.st-mas-pedidos { margin-top: 22px; }
+.st-rail { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 0 16px 6px; scrollbar-width: none; }
+.st-rail::-webkit-scrollbar { display: none; }
+.st-rail .st-card { flex: 0 0 46%; scroll-snap-align: start; scroll-margin-left: 16px; }
+.st-rail .st-mas-pedido { display: none; }
+.st-body .st-grid.kits .st-card { flex-basis: 72%; }
+.st-hero.portada.st-asi { margin-top: 36px; padding: 30px 22px 28px; display: grid; justify-items: center; gap: 6px; text-align: center; }
+.st-asi-escudo { width: 52px; height: auto; margin-bottom: 4px; }
+.st-hero.portada.st-asi h2 { margin: 0; color: #fff; font-family: var(--st-titulo); font-size: 40px; line-height: 1; text-transform: uppercase; letter-spacing: .01em; }
+.st-hero.portada.st-asi .st-asi-sub { margin: 0; font-size: 15px; color: rgba(255, 255, 255, .82); }
+.st-hero.portada.st-asi .st-asi-lema { margin: 8px 0 0; font-family: var(--st-titulo); font-size: 20px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--st-oro); }
+@media (min-width: 760px) {
+  .st-body .st-banners { margin: 10px 0 0; }
+  .st-body .st-bn-pista { padding: 0; gap: 14px; }
+  .st-body .st-bn { flex-basis: 100%; aspect-ratio: 12 / 5; max-height: none; border-radius: 24px; }
+  .st-body .st-bn-txt { padding: 40px 48px; }
+  .st-body .st-bn-txt h2 { font-size: 52px; }
+  .st-rail .st-card { flex-basis: 23%; }
+  .st-body .st-grid.kits .st-card { flex-basis: auto; }
+}
+
+/* Vitrina del inicio (24/12/2026): dos puertas, filas por categoría y el
+   ahorro de los kits. */
+.st-catalogo.inicio { display: block; margin-top: 0; }
+.st-rail.kits .st-card { flex-basis: 72%; }
+.st-puertas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.st-puerta { position: relative; display: block; min-height: 168px; overflow: hidden; border-radius: 18px; background: var(--st-navy); color: #fff; text-decoration: none; isolation: isolate; }
+.st-puerta .st-puerta-foto { position: absolute; inset: 0; z-index: -2; margin: 0; border-radius: 0; aspect-ratio: auto; height: 100%; background: var(--st-navy); }
+.st-puerta .st-puerta-foto img { width: 100%; height: 100%; object-fit: cover; }
+.st-puerta::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(7, 25, 30, .08) 25%, rgba(7, 25, 30, .88) 100%); }
+.st-puerta-txt { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 3px; padding: 12px; }
+.st-puerta-txt strong { font-family: var(--st-titulo); font-size: 22px; line-height: 1; text-transform: uppercase; letter-spacing: .01em; }
+.st-puerta-txt small { font-size: 12px; line-height: 1.3; color: rgba(255, 255, 255, .85); }
+.st-puerta-txt b { margin-top: 4px; font-size: 12.5px; color: var(--st-oro); }
+.st-puerta:focus-visible { outline: 3px solid var(--st-oro); outline-offset: 2px; }
+.st-ahorro { justify-self: start; display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 99px; background: var(--st-navy); color: var(--st-oro); font-size: 11.5px; font-weight: 800; }
+.st-ahorro.grande { margin: 8px 0 0; padding: 5px 12px; font-size: 13px; border-radius: 12px; }
+@media (min-width: 760px) {
+  .st-puertas { gap: 16px; margin-top: 18px; }
+  .st-puerta { min-height: 240px; border-radius: 22px; }
+  .st-puerta-txt { padding: 22px 24px; }
+  .st-puerta-txt strong { font-size: 34px; }
+  .st-puerta-txt small { font-size: 14px; }
+  .st-rail { margin: 0; padding: 0 0 6px; gap: 18px; }
+  .st-rail .st-card, .st-rail.kits .st-card { flex-basis: calc((100% - 54px) / 4); }
+}

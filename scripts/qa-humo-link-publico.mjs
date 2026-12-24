@@ -134,9 +134,22 @@ await pg.waitForFunction(() => document.querySelector('[data-prod="p-jersey"] im
 revisa('la tarjeta enseña la foto del producto', !!(await pg.getAttribute('[data-prod="p-jersey"] img', 'src').catch(() => null)));
 revisa('las tarjetas piden la miniatura, no la foto completa', firmas.length > 0 && firmas.every(f => /-thumb\.webp$/.test(f)), JSON.stringify(firmas));
 revisa('un producto sin foto sale con el escudo, no con un hueco', (await pg.$('[data-prod="p-hoodie"] .st-media.vacia')) !== null);
-revisa('dice el tiempo de entrega', /3 a 4 semanas/.test(await pg.innerText('.st-hero')));
+// Sin foquito ni aviso del viernes en la entrada (24/12/2026): sólo al hacer el pedido.
+revisa('la entrada ya no trae el aviso del viernes', !(await pg.$('.st-corte')) && !(await pg.$('.st-corte-punto')));
 revisa('ofrece entrar a quien ya es familia', (await pg.getAttribute('.ya-familia', 'href')) === '/familias/?tab=tienda');
 await cabe('la tienda');
+// Vitrina del inicio (24/12/2026): dos puertas, filas por categoría, sin filtros en la entrada.
+revisa('[vitrina] dos puertas: Uniforme oficial y Para la afición', JSON.stringify(await pg.$$eval('.st-puerta', a => a.map(x => x.getAttribute('href')))) === '["#/c/uniforme","#/c/aficion"]');
+revisa('[vitrina] en el inicio no hay filtros', !(await pg.$('#stFiltros')) && !(await pg.$('.st-filtros-btn')));
+revisa('[vitrina] cada categoría es una fila de máximo 6 con "Ver todo"', (await pg.$$eval('#stSecciones .st-seccion', s => s.every(x => x.querySelector('.st-rail') && x.querySelectorAll('.st-card').length <= 6 && /Ver todo/.test(x.querySelector('.st-seccion-cab a')?.textContent || '')))));
+revisa('[vitrina] un kit que no ahorra no presume ahorro', !(await pg.$('[data-kit="k-completo"] .st-ahorro')));
+await pg.click('.st-puerta[data-puerta="aficion"]');
+await pg.waitForSelector('.st-hero h1', { timeout: 4000 });
+const afi = await pg.$$eval('.st-seccion', s => s.map(x => x.dataset.seccion));
+revisa('[vitrina] "Para la afición" abre sus categorías, con el jersey y sus filtros', /Para la afición/.test(await pg.textContent('.st-hero h1')) && afi.includes('gorras') && afi.includes('jersey') && !afi.includes('kits') && !!(await pg.$('.st-filtros-btn')), JSON.stringify(afi));
+if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/puerta-aficion.png` });
+await pg.goto(BASE + '/pedido/#/');
+await pg.waitForSelector('.st-puerta', { timeout: 4000 });
 
 /* ===== 2. Una categoría ===== */
 await pg.click('.st-cats a[data-cat="jersey"]');
@@ -565,9 +578,11 @@ revisa('"Comprar ahora" lleva directo a pagar con la pieza', (await pg.evaluate(
   await p4.waitForTimeout(900);
   revisa('[banners] tocar el segundo punto pasa al segundo', (await p4.getAttribute('[data-bn-ir="1"]', 'aria-current')) === 'true' && (await p4.$eval('#stBnPista', e => e.scrollLeft)) > 100);
   const alto = await p4.$eval('.st-bn', e => { const r = e.getBoundingClientRect(); return Math.round(r.height / r.width * 100); });
-  revisa('[banners] en el celular la foto va 4:5', alto >= 120 && alto <= 130, String(alto));
+  // Portada que vende (24/12/2026): en el celular la promo va 4:3 para que se vea el catálogo.
+  revisa('[banners] en el celular la foto va 4:3', alto >= 72 && alto <= 78, String(alto));
   revisa('[banners] nada se sale a 390px', await p4.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   if (process.env.QA_FOTO_BANNERS) await p4.screenshot({ path: process.env.QA_FOTO_BANNERS });
+  if (process.env.SHOTS) { await p4.evaluate(() => scrollTo(0, 0)); await p4.screenshot({ path: `${process.env.SHOTS}/portada-celular.png` }); await p4.screenshot({ path: `${process.env.SHOTS}/portada-completa.png`, fullPage: true }); }
   await p4.goto(BASE + '/pedido/#/c/jersey');
   await p4.waitForTimeout(400);
   revisa('[banners] en una categoría sale la franja pero no el carrusel', (await p4.$('.st-franja')) !== null && (await p4.$('.st-banners')) === null);
@@ -577,6 +592,7 @@ revisa('"Comprar ahora" lleva directo a pagar con la pieza', (await pg.evaluate(
   const compu = await p4.$$eval('.st-bn', els => els.map(e => ({ sin: e.classList.contains('sin-compu'), grid: getComputedStyle(e).display, r: Math.round(e.getBoundingClientRect().width / e.getBoundingClientRect().height * 10) })));
   revisa('[banners] en compu: a lo ancho (12:5); sin foto de compu, foto a un lado y texto al otro', compu[0].sin && compu[0].grid === 'grid' && !compu[1].sin && compu[1].r === 24, JSON.stringify(compu));
   if (process.env.QA_FOTO_BANNERS) await p4.screenshot({ path: process.env.QA_FOTO_BANNERS.replace(/\.png$/, '-compu.png') });
+  if (process.env.SHOTS) await p4.screenshot({ path: `${process.env.SHOTS}/portada-compu.png` });
   await p4.close();
 }
 /* ===== Ligas fáciles (28/10/2026): /tienda/<nombre> abre la ficha ===== */
@@ -621,7 +637,8 @@ revisa('[liga] una liga que no existe abre la portada, sin error', await pg.eval
   // Portada de campaña (11/11/2026): la imagen y el lema de la marca del club.
   await p4.waitForSelector('.st-hero.portada.con-foto', { timeout:3000 }).catch(() => {});
   revisa('[marca] la portada usa la imagen de marca del club', /tanneros-branding\/organizations\/org-qa\/branding\/splash\.png/.test(await p4.evaluate(() => getComputedStyle(document.querySelector('.st-hero.portada')).getPropertyValue('--st-splash'))));
-  revisa('[marca] y su lema', (await p4.textContent('.st-hero-lema').catch(() => '')) === 'To our city. To our family.' && await p4.isVisible('.st-hero-lema'));
+  // Portada que vende (24/12/2026): al final sólo la firma, sin los cuatro pasos.
+  revisa('[marca] la firma: "Tienda Tanner", productos oficiales del club y "Una vez Tanner, siempre Tanner"', /Tienda Tanner/i.test(await p4.textContent('.st-asi')) && /Productos oficiales de/.test(await p4.textContent('.st-asi')) && /Una vez Tanner, siempre Tanner/.test(await p4.textContent('.st-asi')) && !(await p4.$('.st-asi .st-pasos')));
   await p4.goto(BASE + '/pedido/#/p/p-jersey');
   await p4.waitForSelector('[data-usa-pers]', { timeout:5000 }).catch(() => {});
   revisa('[cuenta] la personalización ofrece "Usar LEO #24"', /Usar LEO #24/.test(await p4.textContent('.st-pers-mios').catch(() => '')));

@@ -81,7 +81,10 @@ async function menu(rol, active, opts = '', { masRecordado = null } = {}) {
     masAbierto: !!document.querySelector('#sidebarNav .tos-nav-mas')?.open,
     masCuenta: document.querySelector('#sidebarNav .tos-nav-mas>summary small')?.textContent.trim() || null,
     masAlto: document.querySelector('#sidebarNav .tos-nav-mas>summary')?.getBoundingClientRect().height || 0,
-    sub: [...document.querySelectorAll('#sidebarNav .tos-nav-sub')].map(a => a.textContent.trim()),
+    sub: [...document.querySelectorAll('#sidebarNav .tos-nav-sub')].filter(a => !a.closest('.tos-nav-grupo')).map(a => a.textContent.trim()),
+    marketing: [...document.querySelectorAll('#sidebarNav .tos-nav-grupo a.tos-nav-item')].map(a => a.textContent.trim()),
+    marketingBoton: document.querySelector('#sidebarNav .tos-nav-grupo>summary')?.textContent.trim() || null,
+    marketingAbierto: !!document.querySelector('#sidebarNav .tos-nav-grupo')?.open,
     activa: [...document.querySelectorAll('#sidebarNav .tos-nav-item.active')].map(a => a.textContent.trim()),
     tabs: [...document.querySelectorAll('#tosSeccion a')].map(a => a.textContent.trim()),
     actual: document.querySelector('#tosSeccion a[aria-current="page"]')?.textContent.trim() || null
@@ -112,7 +115,10 @@ async function menu(rol, active, opts = '', { masRecordado = null } = {}) {
 }
 {
   const m = await menu('Presidencia', 'inicio');
-  revisa('Inicio: Resumen, Club, Dirección, Cumpleaños y Encuestas', JSON.stringify(m.tabs) === '["Resumen","Club","Dirección","Cumpleaños","Encuestas"]' && m.actual === 'Resumen', JSON.stringify(m.tabs));
+  // 24/12/2026: Encuestas se fue a Marketing.
+  revisa('Inicio: Resumen, Club, Dirección y Cumpleaños', JSON.stringify(m.tabs) === '["Resumen","Club","Dirección","Cumpleaños"]' && m.actual === 'Resumen', JSON.stringify(m.tabs));
+  revisa('Marketing es un botón que se abre, cerrado si no estás ahí', /^Marketing/.test(m.marketingBoton || '') && m.marketingAbierto === false, JSON.stringify([m.marketingBoton, m.marketingAbierto]));
+  revisa('y al abrirlo trae Patrocinadores, Métricas, Ideas y Encuestas', JSON.stringify(m.marketing) === '["Patrocinadores","Métricas","Ideas","Encuestas"]', JSON.stringify(m.marketing));
   const s = await menu('Presidencia', 'scouting');
   revisa('Fichajes trae Scouting y Visorías', JSON.stringify(s.tabs) === '["Fichajes","Scouting","Visorías"]' && s.actual === 'Scouting' && s.activa.includes('Fichajes'), JSON.stringify(s));
   const pa = await menu('Presidencia', 'calendario');
@@ -121,7 +127,10 @@ async function menu(rol, active, opts = '', { masRecordado = null } = {}) {
   revisa('7. si la persona dejó "Más" abierto, se queda abierto', re.masAbierto === true);
   // 24/12/2026: "en marketing, aparte de patrocinadores e ideas, métricas".
   const mk = await menu('Presidencia', 'metricas');
-  revisa('Marketing trae Patrocinadores, Métricas e Ideas', JSON.stringify(mk.tabs) === '["Patrocinadores","Métricas","Ideas"]' && mk.actual === 'Métricas' && mk.masAbierto, JSON.stringify(mk));
+  revisa('Marketing trae Patrocinadores, Métricas, Ideas y Encuestas', JSON.stringify(mk.tabs) === '["Patrocinadores","Métricas","Ideas","Encuestas"]' && mk.actual === 'Métricas' && mk.masAbierto, JSON.stringify(mk));
+  revisa('estando en Métricas, el botón Marketing ya viene abierto', mk.marketingAbierto === true);
+  const en = await menu('Presidencia', 'encuestas');
+  revisa('Encuestas vive en Marketing: abre el botón y marca su pestaña', en.marketingAbierto === true && en.actual === 'Encuestas', JSON.stringify([en.marketingAbierto, en.tabs, en.actual]));
   const ma = await menu('Marketing', 'patrocinadores');
   revisa('el rol Marketing abre Métricas desde Patrocinadores', JSON.stringify(ma.tabs) === '["Patrocinadores","Métricas","Ideas"]', JSON.stringify(ma));
   const sm = await menu('SoloMetricas', 'inicio');

@@ -882,7 +882,8 @@ revisa('sin errores de consola', errores.length === 0, errores.join('\n   '));
   await f.close();
 }
 // Sin la barra de sección arriba (22/12/2026): Formación ya trae su menú
-// abajo. Centro Tanner y Academias salen en "Más".
+// abajo. Centro Tanner sale en "Más"; Academias ya no (24/12/2026): a quien
+// administra le estorba, los porteros se ven en Jugadores y Paquetes.
 {
   const p = await abre({ direccion: true, seccion: true });
   await p.waitForSelector('.fm-cat3', { timeout: 6000 }).catch(() => {});
@@ -891,8 +892,7 @@ revisa('sin errores de consola', errores.length === 0, errores.join('\n   '));
   await p.click('[data-tab="mas"]');
   await p.waitForSelector('.fm-mas-tit', { timeout: 3000 }).catch(() => {});
   const mas = ((await p.textContent('#fmVista').catch(() => '')) || '').replace(/\s+/g, ' ');
-  revisa('[sección] Centro Tanner y Academias viven en "Más"', /También en Formación/.test(mas) && /Centro Tanner/.test(mas) && /Academias/.test(mas)
-    && await p.$eval('a.fm-tile[href*="academias"]', a => !!a.getAttribute('href')).catch(() => false), mas.slice(-300));
+  revisa('[sección] Centro Tanner vive en "Más" y Academias ya no sale', /También en Formación/.test(mas) && /Centro Tanner/.test(mas) && !/Academias/.test(mas) && !(await p.$('a.fm-tile[href*="academias"]')), mas.slice(-300));
   if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-mas-seccion.png' });
   await p.close();
 }

@@ -191,6 +191,9 @@ const abierto = (p, id) => p.$eval(`.jrow[data-player-id="${id}"]`, b => b.paren
   const f = await p.$$eval('#playerList .jrow', bs => Object.fromEntries(bs.map(b => [b.dataset.playerId, { txt: b.innerText.replace(/\s+/g, ' ').trim(), punto: !!b.querySelector('.jrow-txt small.falta'), pos: b.querySelector('.jrow-pos')?.textContent || '', num: b.querySelector('.jrow-num')?.textContent || '', motivo: b.querySelector('.jrow-txt small')?.textContent || '' }])));
   revisa('R2 + separación: aunque la lista traiga saldo, Jugadores no enseña dinero', Object.values(f).every(x => !x.punto && !/Debe|\$/.test(x.txt)), f);
   revisa('partición de posición: POR, DEF, LAT, MED, EXT y texto libre (LIB)', f.t1?.pos === 'POR' && f.t2?.pos === 'DEF' && f.t3?.pos === 'LAT' && f.t4?.pos === 'MED' && f.t5?.pos === 'EXT' && f.t6?.pos === 'LIB', Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.pos])));
+  // 24/12/2026: Mediocampista es posición buena; "Medio" cuenta ahí y no en "Etiqueta vieja".
+  const filtros = await p.$$eval('#facetBody button', bs => bs.map(b => b.textContent.replace(/\s+/g, ' ').trim()));
+  revisa('filtro de posición: "Medio" cuenta como Mediocampista', filtros.some(x => /^Mediocampistas ?1$/.test(x)), filtros);
   revisa('error típico: sin dorsal sale "–", no un hueco', f.t6?.num === '–', f.t6);
   await desliza(p, 't1', 220);
   revisa('R2: Taquilla desliza y ve WhatsApp, sin Cobrar', await p.isVisible('.jrow-wrap.abierto .jrow-acc.wa') && !(await p.$('.jrow-acc.cobrar')));

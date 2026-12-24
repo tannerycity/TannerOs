@@ -106,7 +106,7 @@ export function montaDeportivo(api) {
         : fila({ icono: 'calendar', tono: 'gris', titulo: 'Último entrenamiento', sub: 'Sin asistencia registrada en el último año', accion: false }));
     }
     if (d.sports) { const n = Number(s.played || 0); filas.push(fila({ icono: 'star', tono: n ? 'verde' : 'gris', titulo: 'Partidos', sub: n ? `${Number(s.minutes || 0)} minutos · ${Number(s.goals || 0)} goles · ${Number(s.assists || 0)} pases de gol` : '', valor: n ? String(n) : 'Ninguno', vacio: !n, accion: false })); }
-    if (d.gk) filas.push(fila({ icono: 'shield', tono: 'azul', titulo: d.gk.inAcademy ? 'Portero, con la academia' : 'Portero, sin academia', sub: d.gk.inAcademy ? [d.academia?.schedule?.days, d.academia?.schedule?.time].filter(Boolean).join(' ') : '', accion: false }));
+    if (d.gk) filas.push(fila({ icono: 'shield', tono: 'azul', titulo: d.gk.inAcademy ? 'Entrena con porteros' : 'Portero, sin entrenamiento de porteros', sub: d.gk.inAcademy ? [d.academia?.schedule?.days, d.academia?.schedule?.time].filter(Boolean).join(' ') : '', accion: false }));
     return grupo('Actividad', filas);
   }
   function historia() {

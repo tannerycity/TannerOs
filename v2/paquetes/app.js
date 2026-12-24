@@ -47,7 +47,7 @@ function vistaPorteros(){
   if(!porteros)return '<div class="tos-empty">Cargando porteros…</div>';
   if(!porteros.length)return '<div class="tos-empty">Todavía no hay porteros: márcalos como "Portero" en su ficha o ponles un paquete de porteros.</div>';
   const fil=g=>fila({avatar:iniciales(g.name),titulo:g.name,href:`/tanner/?id=${encodeURIComponent(g.id)}`,
-    sub:[g.category,g.packageName||(g.inAcademy?'En la academia, sin paquete':'No está con Alexis')].filter(Boolean).join(' · '),
+    sub:[g.category,g.packageName||(g.inAcademy?'Entrena con Alexis, sin paquete':'No está con Alexis')].filter(Boolean).join(' · '),
     valor:Number(g.balance)>0?`<b class="pq-debe">Debe ${esc(pesos(g.balance))}</b>`:'<span class="pq-ok">Al corriente</span>'});
   const con=porteros.filter(g=>g.inAcademy||g.package?.startsWith?.('porteros')),sin=porteros.filter(g=>!(g.inAcademy||g.package?.startsWith?.('porteros')));
   /* "Portero + T10" (13/11/2026). Presidencia: los porteros siguen en su
@@ -59,8 +59,8 @@ function vistaPorteros(){
   const debe=porteros.filter(g=>Number(g.balance)>0).length;
   return `<div class="pq-resumen"><div><b>${porteros.length}</b><span>portero${porteros.length===1?'':'s'}</span></div><div><b>${con.length}</b><span>con Alexis</span></div><div data-tono="${debe?'mal':''}"><b>${debe}</b><span>${debe===1?'debe':'deben'}</span></div></div>
     ${grupo(`Con Alexis · ${con.length}`,con.map(fil))}
-    ${academiaPorteros?.id?`<p class="pq-academia">${esc(academiaPorteros.name)}${academiaPorteros.schedule?.days?` · ${esc(academiaPorteros.schedule.days)}${academiaPorteros.schedule.time?` ${esc(academiaPorteros.schedule.time)}`:''}`:''}</p>`:''}
-    ${grupo(`Porteros sin academia · ${sin.length}`,sin.map(filSin),sin.length?'Son porteros por posición, pero no entrenan con Alexis. Ofréceles <b>Porteros 4 días</b>: mismo precio que el club.':'')}`;
+    ${academiaPorteros?.id?`<p class="pq-academia">${academiaPorteros.schedule?.days?`${esc(academiaPorteros.schedule.days)}${academiaPorteros.schedule.time?` ${esc(academiaPorteros.schedule.time)}`:''} · `:''}<a href="/operacion/academias/">Horario y lista de Alexis</a></p>`:''}
+    ${grupo(`Sin Alexis · ${sin.length}`,sin.map(filSin),sin.length?'Son porteros por posición, pero no entrenan con Alexis. Ofréceles <b>Porteros 4 días</b>: mismo precio que el club.':'')}`;
 }
 
 /* ---------- Precios: el tarifario del club (h142) ----------
@@ -271,7 +271,7 @@ document.addEventListener('click',async e=>{
     ins.disabled=true;ins.textContent='Inscribiendo…';
     try{await rpc('v2_enroll_academy',{organization_id:org,academy_id:academiaPorteros.id,player_id:ins.dataset.inscribe,starts_on:null,agreed_fee:null,notes:'Portero: entrena con su categoría y con la academia'});
       porteros=await rpc('v2_goalkeepers',{organization_id:org}).catch(()=>porteros);pinta();}
-    catch(err){ins.disabled=false;ins.textContent='Inscribir con Alexis';await window.tosAlert({kicker:'PORTEROS',title:'No se pudo inscribir',message:/already enrolled/i.test(err?.message||'')?'Ya estaba inscrito.':/Not authorized/i.test(err?.message||'')?'Tu usuario no puede inscribir en academias.':(err?.message||String(err))});}
+    catch(err){ins.disabled=false;ins.textContent='Inscribir con Alexis';await window.tosAlert({kicker:'PORTEROS',title:'No se pudo inscribir',message:/already enrolled/i.test(err?.message||'')?'Ya estaba inscrito.':/Not authorized/i.test(err?.message||'')?'Tu usuario no puede inscribir porteros.':(err?.message||String(err))});}
     return;
   }
 });

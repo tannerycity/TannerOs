@@ -205,7 +205,7 @@ async function deportivo() {
   const p = await abre({ url:'/tanner/?id=p1#deportivo' }); await p.waitForSelector('.dep-dim'); const t = await texto(p, '#tanDeportivo'); await foto(p, 'deportivo-390');
   // 23/12/2026: "me gustaría que aquí pudiera ver la fecha de su último entrenamiento".
   revisa('[deportivo] su último entrenamiento: la fecha, hace cuánto y si faltó después', /Último entrenamiento/.test(t) && /Vino el /.test(t) && /Hace 3 días/.test(t) && /después faltó 1 vez/.test(t), t);
-  revisa('[deportivo] asistencia, partidos y portero', /86%/.test(t) && /12 de 14 con lista/.test(t) && /310 minutos/.test(t) && /Portero, con la academia/.test(t), t);
+  revisa('[deportivo] asistencia, partidos y portero', /86%/.test(t) && /12 de 14 con lista/.test(t) && /310 minutos/.test(t) && /Entrena con porteros/.test(t), t);
   revisa('[deportivo] cinco dimensiones, con tendencia contra la anterior', (await p.$$('.dep-dim')).length === 5 && /4 · Sobresale ↑/.test(await texto(p, '[data-dim="tecnica"]')) && /↓/.test(await texto(p, '[data-dim="intensidad"]')), t);
   revisa('[deportivo] la evaluación vieja de 1 a 10 no cuenta', !/ 9 /.test(t) && !!(await p.$('.dep-radar .antes')));
   revisa('[historia] con la baja y su motivo como texto', /Baja del club/.test(t) && /Se mudó <i>/.test(t));

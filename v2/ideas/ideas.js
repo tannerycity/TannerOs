@@ -20,12 +20,25 @@ export function filtra(ideas, { q = '', mias = false, me = null, area = '' } = {
     && (!busca || sinAcentos(`${i.title} ${i.notes || ''} ${i.area || ''} ${i.ownerName || ''}`).includes(busca)));
 }
 
-// Cada columna en su orden (posición, luego la más nueva arriba).
+// Cada columna en su orden (posición, luego la más nueva arriba). En Ideas
+// mandan los votos: lo que más le late al equipo sale primero.
 export function porColumna(ideas) {
   const out = Object.fromEntries(COLUMNAS.map(c => [c.k, []]));
   for (const i of ideas || []) if (out[i.status]) out[i.status].push(i);
-  for (const k of Object.keys(out)) out[k].sort((a, b) => Number(a.position || 0) - Number(b.position || 0) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  for (const k of Object.keys(out)) out[k].sort((a, b) => (k === 'idea' ? Number(b.votes || 0) - Number(a.votes || 0) : 0) || Number(a.position || 0) - Number(b.position || 0) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
   return out;
+}
+
+// El siguiente paso de cada columna, para el botón de la tarjeta en celular.
+export const SIGUIENTE = { idea: 'todo', todo: 'doing', doing: 'done' };
+export const nombreDeColumna = k => COLUMNAS.find(c => c.k === k)?.t || '';
+
+// Un solo campo: el primer renglón es la idea y lo demás se va a las notas.
+// Si el renglón no cabe en el título (160), se corta y queda completo en notas.
+export function partesDeIdea(texto) {
+  const limpio = String(texto || '').trim(), [uno = '', ...resto] = limpio.split(/\n+/), titulo = uno.trim();
+  if (titulo.length > 160) return { title: `${titulo.slice(0, 157).trimEnd()}…`, notes: limpio };
+  return { title: titulo, notes: resto.join('\n').trim() };
 }
 
 // Dónde queda una tarjeta que se suelta entre dos: a la mitad, o a un lado.

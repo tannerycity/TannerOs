@@ -28,9 +28,12 @@
     </header>
     <header class="id-cab">
       <div><h1>Ideas</h1><p id="idResumen" class="id-sub">Cargando…</p></div>
-      <button type="button" id="idNueva" class="id-btn">+ Nueva idea</button>
+      <div class="id-cab-acc">
+        <button type="button" id="idFiltros" class="id-ic" aria-label="Buscar y filtrar" aria-expanded="false" aria-controls="idHerr"><span class="tos-icon tos-icon-search" aria-hidden="true"></span></button>
+        <button type="button" id="idNueva" class="id-btn">+ Nueva idea</button>
+      </div>
     </header>
-    <div class="id-herr">
+    <div id="idHerr" class="id-herr">
       <div class="id-seg" data-segmento id="idQuien" role="group" aria-label="Quiénes">
         <button type="button" data-mias="0" aria-pressed="true">Todas</button>
         <button type="button" data-mias="1" aria-pressed="false">Mías</button>
@@ -38,11 +41,15 @@
       <select id="idArea" aria-label="Área"><option value="">Todas las áreas</option></select>
       <label class="id-buscar"><span class="tos-icon tos-icon-search" aria-hidden="true"></span><input id="idBuscar" type="search" placeholder="Buscar" autocomplete="off"></label>
     </div>
+    <div id="idMensaje" class="inline-message hidden" role="alert"></div>
+    <!-- En celular: una lista a la vez (24/12/2026). En computadora, columnas. -->
+    <div id="idPestanas" class="id-seg id-pestanas" role="group" aria-label="Qué lista ver"></div>
     <section id="idTablero" class="id-tablero" aria-label="Tablero"></section>
-    <div id="idMensaje" class="inline-message hidden"></div>
   </section>
 </main>
 
+<button type="button" id="idMas" class="id-mas hidden" aria-label="Nueva idea"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<div id="idToast" class="id-toast hidden" role="status"></div>
 <div id="idFondo" class="id-fondo hidden"></div>
 <section id="idHoja" class="id-hoja hidden" role="dialog" aria-modal="true" aria-label="Idea"></section>
 

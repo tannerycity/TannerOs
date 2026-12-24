@@ -51,7 +51,7 @@ const moduleLinks=[
   {codes:['callups','convocatoria'],label:'Partidos',href:'/partidos/'},
   {codes:['formacion','formacion_direccion'],label:'Formación',href:'/formacion/'},
   {codes:['utileria'],label:'Utilería',href:'/utileria/'},
-  {codes:['patrocinadores'],label:'Patrocinadores',href:'/patrocinadores/'},
+  {codes:['patrocinadores'],label:'Marketing',href:'/marketing/'},
   {codes:['contabilidad'],label:'Contabilidad',href:'/contabilidad/'},
   {codes:['usuarios'],label:'Usuarios',href:'/usuarios/'},
   {codes:['admin'],label:'Administración',href:'/admin/'},
@@ -69,7 +69,7 @@ const ACCESOS_POR_ROL={
   'Dirección deportiva':['Formación','Asistencia','Partidos','Jugadores'],
   Contabilidad:['Finanzas','Taquilla','Contabilidad'],
   Scouting:['Scouting','Fichajes','Calendario'],
-  Marketing:['Patrocinadores','Calendario']
+  Marketing:['Marketing','Calendario']
 };
 const MAX_ACCESOS=4;
 // "Hoy te toca": cinco a la vista; el resto con "Ver los N".
@@ -508,7 +508,7 @@ const VESTIDOR_POR_ROL={
     {label:'Fichajes',sub:'Los registrados y su seguimiento',href:'/prospectos/',codes:['prospectos'],icono:'gente',tono:'teal'},
     {label:'Calendario',sub:'Próximos llamados',href:'/calendario/',codes:['calendario'],icono:'calendario',tono:'claro'}]
 };
-const ICONO_POR_ACCESO={Asistencia:'lista',Jugadores:'gente',Partidos:'balon',Formación:'pizarra',Taquilla:'caja',Cobrar:'caja',Métricas:'radar',Tienda:'bolsa',Catálogo:'bolsa',Fichajes:'gente',Scouting:'radar',Calendario:'calendario',Contabilidad:'caja',Patrocinadores:'estrella',Utilería:'bolsa',Academias:'gente',Programas:'estrella'};
+const ICONO_POR_ACCESO={Asistencia:'lista',Jugadores:'gente',Partidos:'balon',Formación:'pizarra',Taquilla:'caja',Cobrar:'caja',Métricas:'radar',Tienda:'bolsa',Catálogo:'bolsa',Fichajes:'gente',Scouting:'radar',Calendario:'calendario',Contabilidad:'caja',Marketing:'estrella',Utilería:'bolsa',Academias:'gente',Programas:'estrella'};
 const TONOS_VESTIDOR=['oro','petroleo','teal','claro'];
 const esPresidencia=()=>Boolean(ctx?.is_owner||ctx?.role==='Presidencia');
 function tarjetasDelVestidor(){

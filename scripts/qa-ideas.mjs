@@ -3,7 +3,8 @@
  * (mías, área, búsqueda sin acentos), orden al soltar una tarjeta entre dos,
  * fechas por vencer y avance de pendientes. */
 import assert from 'node:assert/strict';
-import { COLUMNAS, filtra, porColumna, posicionEntre, vence, progreso, tonoDeArea, iniciales, avisosDeIdeas } from '../v2/ideas/ideas.js';
+import { COLUMNAS, filtra, porColumna, posicionEntre, vence, progreso, tonoDeArea, iniciales, avisosDeIdeas, partesDeIdea, SIGUIENTE } from '../v2/ideas/ideas.js';
+import { resumenIdeas, resumenMarcas } from '../v2/marketing/marketing.js';
 
 let corridas = 0, fallos = 0;
 const prueba = (n, f) => { corridas++; try { f(); } catch (e) { fallos++; console.error(` - ${n}: ${e.message}`); } };
@@ -49,6 +50,26 @@ prueba('Inicio: mis vencidas, las que vencen pronto y las que me asignaron sin v
   assert.deepEqual(a.pronto.map(i => i.id), ['p']);
   assert.deepEqual(a.nuevas.map(i => i.id), ['n']);
   assert.deepEqual(avisosDeIdeas(l, null, '2026-10-25'), { vencidas: [], pronto: [], nuevas: [] });
+});
+
+prueba('en Ideas suben las más votadas; en las demás manda el orden puesto a mano', () => {
+  const l = [{ id: 'x', status: 'idea', position: 0 }, { id: 'y', status: 'idea', position: 5, votes: 2 }, { id: 'p', status: 'todo', position: 0 }, { id: 'r', status: 'todo', position: 1, votes: 9 }], c = porColumna(l);
+  assert.deepEqual(c.idea.map(i => i.id), ['y', 'x']); assert.deepEqual(c.todo.map(i => i.id), ['p', 'r']);
+});
+prueba('idea rápida: primer renglón es el título, lo demás notas; lo largo no se pierde', () => {
+  assert.deepEqual(partesDeIdea('  Foto con papá\nhttps://x.mx/1 '), { title: 'Foto con papá', notes: 'https://x.mx/1' });
+  const largo = 'a'.repeat(300), r = partesDeIdea(largo);
+  assert.ok(r.title.length <= 160); assert.equal(r.notes, largo);
+  assert.equal(partesDeIdea('   ').title, '');
+});
+prueba('cada columna sabe cuál sigue', () => assert.deepEqual(SIGUIENTE, { idea: 'todo', todo: 'doing', doing: 'done' }));
+prueba('resumen: lo vencido y lo de prioridad alta primero', () => {
+  const r = resumenIdeas([{ id: 'n', status: 'todo', position: 0, priority: 'media' }, { id: 'a', status: 'todo', position: 1, priority: 'alta' }, { id: 'v', status: 'todo', position: 2, priority: 'baja', dueDate: '2026-12-01' }, { id: 'i', status: 'idea' }], '2026-12-24');
+  assert.deepEqual(r.primeras.map(i => i.id), ['v', 'a', 'n']); assert.equal(r.sinDecidir, 1); assert.equal(r.vencidas, 1);
+});
+prueba('resumen: una marca con varios avisos cuenta una vez', () => {
+  const r = resumenMarcas({ sponsors: [{ id: 'm', name: 'Marca', stage: 'active' }], agreements: [{ id: 'a', sponsorId: 'm', status: 'active', endsOn: '2026-12-01', monetaryValue: 1000 }] }, '2026-12-24');
+  assert.equal(r.porAtender, 1); assert.equal(r.conNosotros, 1); assert.deepEqual(resumenMarcas(null, '2026-12-24').primeras, []);
 });
 
 console.log(fallos ? `Ideas QA FAILED · ${fallos} de ${corridas}` : `Ideas QA OK · ${corridas} casos: columnas, filtros, orden al arrastrar, fechas y pendientes`);

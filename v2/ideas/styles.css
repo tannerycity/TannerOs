@@ -28,7 +28,7 @@
 .id-carta:focus-visible{outline:2px solid var(--tos-acento);outline-offset:2px}
 .id-carta.alta{border-left:4px solid var(--tos-peligro)}
 .id-carta.arrastrando{opacity:.4}
-.id-carta strong{font-size:14px;line-height:1.35;color:var(--tos-noche);word-break:break-word}
+.id-carta .id-abre{font-size:14px;line-height:1.35;color:var(--tos-noche);word-break:break-word}
 .id-area{justify-self:start;font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px;color:var(--tono);background:color-mix(in srgb,var(--tono) 12%,#fff)}
 .id-carta-pie{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .id-carta-pie:empty{display:none}
@@ -64,10 +64,6 @@
 .id-link{border:0;background:none;padding:0;font:inherit;font-size:14px;font-weight:700;color:var(--tos-peligro);cursor:pointer}
 .id-hoja-meta{margin:0;font-size:12px;color:var(--tos-texto-tenue)}
 
-@media(max-width:900px){
-  .id-tablero{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;margin:0 -12px;padding:0 12px 8px}
-  .id-col{flex:0 0 82%;scroll-snap-align:start}
-}
 @media(max-width:560px){.id-props{grid-template-columns:1fr}.id-hoja{top:auto;bottom:0;left:0;transform:none;width:100%;max-height:92vh;border-radius:22px 22px 0 0}}
 /* polish.css estira campos y casillas a todo lo ancho: aquí no. */
 .id-herr{display:grid;grid-template-columns:auto auto 1fr}
@@ -80,4 +76,52 @@
 .id-pend li input[type="checkbox"]{width:20px!important;height:20px!important;min-height:0!important;flex:0 0 20px;margin:0;accent-color:var(--tos-acento)}
 .id-pend li span{flex:1}
 .id-rapida input{min-height:0!important;box-shadow:none!important}
-@media(max-width:560px){.id-herr{grid-template-columns:auto 1fr}.id-buscar{grid-column:1/-1}}
+
+/* 24/12/2026 · fácil en el celular: título en una línea, una lista a la vez,
+   botón + fijo y el siguiente paso en cada tarjeta. */
+.id-cab-acc{display:flex;gap:8px;align-items:center}
+.id-ic,.id-pestanas,.id-mas,.id-pasa{display:none}
+.id-carta .id-abre{border:0!important;background:none!important;box-shadow:none!important;padding:0!important;margin:0;min-height:0!important;width:auto;text-align:left;justify-content:flex-start;font:inherit;font-weight:700;border-radius:4px!important;cursor:pointer}
+.id-carta .id-abre:focus-visible{outline:2px solid var(--tos-acento);outline-offset:3px}
+.id-carta.nueva{box-shadow:0 0 0 2px var(--tos-acento)}
+.id-carta-acc{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.id-carta-acc:empty{display:none}
+.id-voto{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border:1px solid var(--tos-linea-fuerte);border-radius:999px;background:#fff;color:var(--tos-texto-medio);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.id-voto svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.id-voto[aria-pressed="true"]{border-color:var(--tos-acento);background:var(--tos-relleno);color:var(--tos-acento-texto)}
+.id-voto[aria-pressed="true"] svg{fill:currentColor}
+.id-que{font-size:22px;font-weight:800;color:var(--tos-noche)}
+#hRapida{width:100%;min-height:96px;border:1px solid var(--tos-linea-fuerte);border-radius:14px;padding:12px 14px;font:inherit;font-size:17px;line-height:1.4;resize:none;field-sizing:content;max-height:40vh}
+.id-link.neutro{min-height:44px;color:var(--tos-acento-texto)}
+.id-toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 32px);padding:12px 18px;border-radius:14px;background:var(--tos-noche);color:#fff;font-size:14px;font-weight:600;box-shadow:0 12px 30px rgba(4,15,18,.35)}
+.id-toast button{border:0;background:none;padding:6px 0;color:var(--tos-oro-claro);font:inherit;font-weight:800;cursor:pointer}
+.id-toast.hidden,.id-mas.hidden{display:none!important}
+.id.solo-mias #idNueva,.id.solo-mias #idQuien{display:none}
+
+@media(max-width:900px){
+  .id-cab{flex-wrap:nowrap;align-items:center;margin:0 0 10px}
+  .id-cab h1{font-size:28px}.id-sub{display:none}
+  #idNueva{display:none}
+  .id-ic{position:relative;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--tos-linea-fuerte);border-radius:50%;background:#fff;color:var(--tos-noche);cursor:pointer}
+  .id-ic[aria-expanded="true"]{background:var(--tos-relleno)}
+  .id-ic.activo::after{content:"";position:absolute;top:0;right:0;width:12px;height:12px;border-radius:50%;border:2px solid #fff;background:var(--tos-acento)}
+  .id-herr{display:none;grid-template-columns:auto 1fr;margin-bottom:10px}.id-herr.abierta{display:grid}
+  .id-herr select{min-width:0;min-height:44px}
+  .id-buscar{grid-column:1/-1;grid-row:1}.id-buscar input{min-height:44px;font-size:16px}
+  .id-pestanas{display:grid;grid-template-columns:repeat(4,auto);margin-bottom:12px}
+  .id-pestanas button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:0 4px;font-size:13px;white-space:nowrap}
+  .id-pestanas b{font-size:12px;font-weight:800;opacity:.75}
+  .id-tablero{display:block;padding-bottom:96px}
+  .id-col{display:none;padding:0;background:none;min-height:0}.id-col.vista{display:grid}
+  .id-col>header,.id-rapida{display:none}
+  .id-lista{gap:10px}
+  .id-carta{gap:9px;padding:14px;cursor:pointer}
+  .id-carta .id-abre{font-size:16px}
+  .id-vacia{padding:36px 10px;font-size:15px;color:var(--tos-texto-suave)}
+  .id-voto,.id-pasa{min-height:44px;padding:0 14px;font-size:14px}
+  .id-pasa{display:inline-flex;align-items:center;margin-left:auto;border:0;border-radius:999px;background:var(--tos-fondo-2);color:var(--tos-noche);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+  .id-mas{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:50;display:grid;place-items:center;width:58px;height:58px;padding:0;border:0;border-radius:50%;background:var(--tos-acento);color:#fff;box-shadow:0 10px 26px rgba(3,47,59,.32);cursor:pointer}
+  .id-mas svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+  .id-toast{bottom:calc(env(safe-area-inset-bottom) + 90px)}
+  .tos-nav-open .id-mas{display:none}
+}

@@ -82,7 +82,8 @@ const elige = (pg, name, value) => pg.click(`label.co-op:has(> input[name="${nam
   revisa('y $1,100 MXN desde febrero', /febrero 2027/.test(await pg.textContent('.co-regular')) && (await pg.textContent('#coRegular')) === '$1,100 MXN');
   revisa('el desglose dice que es proporcional, 2 de 4 semanas', /2 de 4 semanas/.test(await pg.textContent('.co-desglose')));
   revisa('la fecha se lee completa', /19 de enero de 2027/.test(await pg.textContent('#coFechaTxt')));
-  revisa('la cotización trae la nota de nuevo ingreso', /únicamente para alumnos de nuevo ingreso/.test(await pg.textContent('[data-importante]')));
+  revisa('la fecha es un renglón que cabe en su caja y abre el calendario', await pg.$eval('.co-fecha-fila', e => { const r = e.getBoundingClientRect(), s = e.closest('.co-paso').getBoundingClientRect(); return r.right <= s.right + 0.5 && r.left >= s.left - 0.5; }) && !/Dec/.test(await pg.textContent('.co-fecha-fila')));
+  revisa('la cotización trae la nota de nuevo ingreso, corta', /sólo en el primer mes de nuevo ingreso/.test(await pg.textContent('[data-importante]')) && !/únicamente para alumnos/.test(await pg.textContent('#coResultado')));
   await pg.fill('#coFecha', '2027-01-01');
   revisa('cambiar la fecha al día 1 recalcula: mes completo, $2,100', await total(pg) === '$2,100' && /Mes completo/.test(await pg.textContent('.co-desglose')), await total(pg));
   await pg.fill('#coFecha', '2027-01-31');

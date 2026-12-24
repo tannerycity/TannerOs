@@ -56,7 +56,7 @@ function pintaHijos() {
   if (!estado.n) { box.innerHTML = ''; return; }
   box.innerHTML = estado.hijos.map((h, i) => {
     const cat = catDe(h.categoria);
-    const mods = cat && cat.opciones.length > 1 ? `<fieldset class="co-sub"><legend>¿Cuántos días por semana?</legend><div class="co-ops dos">${cat.opciones.map(o => opcion(`coMod${i}`, o.clave, nombreOpcion(o), `${dinero(o.mensualidad)} al mes · ${dinero(porClase(o))} por clase`, h.opcion === o.clave)).join('')}</div></fieldset>` : '';
+    const mods = cat && cat.opciones.length > 1 ? `<fieldset class="co-sub"><legend>¿Cuántos días por semana?</legend><div class="co-ops dos">${cat.opciones.map(o => opcion(`coMod${i}`, o.clave, nombreOpcion(o).replace(/ por semana$/, ''), `${dinero(o.mensualidad)} al mes`, h.opcion === o.clave)).join('')}</div></fieldset>` : '';
     const sub = c => [c.edades, c.opciones.length === 1 ? `${nombreOpcion(c.opciones[0])} · ${dinero(c.opciones[0].mensualidad)} al mes` : ''].filter(Boolean).join(' · ');
     return `<fieldset class="co-hijo" data-hijo="${i}"><legend>${estado.n > 1 ? `Hijo ${i + 1}` : 'Tu hijo'}</legend><div class="co-ops dos">
       ${CAT.map(c => opcion(`coCat${i}`, esc(c.clave), esc(c.nombre), esc(sub(c)), h.categoria === c.clave)).join('')}
@@ -71,10 +71,10 @@ function calculadora() {
       <fieldset class="co-paso"><legend><i>1</i>¿Cuántos hijos quieres inscribir?</legend><div class="co-ops tres">${nums.map(n => opcion('coN', n, n === 1 ? '1 hijo' : `${n} hijos`, '', estado.n === n)).join('')}</div></fieldset>
       <fieldset class="co-paso" id="coPaso2"><legend><i>2</i>Elige la categoría</legend><div id="coHijos"><p class="co-pista">Primero dinos cuántos hijos.</p></div></fieldset>
       <fieldset class="co-paso"><legend><i>3</i>¿Es de nuevo ingreso?</legend><div class="co-ops dos">
-        ${opcion('coNueva', 'si', 'Sí, nuevo ingreso', T.inscripcion ? `Primer mes proporcional + inscripción de ${dinero(T.inscripcion.individual)}${T.inscripcion.hermanos != null ? ` (${dinero(T.inscripcion.hermanos)} dos hermanos)` : ''}` : `Primer mes proporcional + inscripción${new Set(CAT.map(c => c.inscripcion)).size === 1 ? ` de ${dinero(CAT[0].inscripcion)}` : ''} por alumno`, estado.nueva === true)}
+        ${opcion('coNueva', 'si', 'Sí, nuevo ingreso', T.inscripcion ? `Inscripción + primer mes proporcional` : `Primer mes proporcional + inscripción${new Set(CAT.map(c => c.inscripcion)).size === 1 ? ` de ${dinero(CAT[0].inscripcion)}` : ''} por alumno`, estado.nueva === true)}
         ${opcion('coNueva', 'no', 'No, ya está inscrito', 'Mensualidad completa', estado.nueva === false)}
       </div></fieldset>
-      <div class="co-paso${estado.nueva === true ? '' : ' hidden'}" id="coPasoFecha"><label class="co-fecha" for="coFecha"><span class="co-leyenda"><i>4</i>Fecha de ingreso</span><input id="coFecha" type="date" value="${estado.fecha}" required></label><p class="co-pista" id="coFechaTxt"></p></div>
+      <div class="co-paso${estado.nueva === true ? '' : ' hidden'}" id="coPasoFecha"><span class="co-leyenda"><i>4</i>Fecha de ingreso</span><label class="co-fecha-fila" for="coFecha"><span>Entra el</span><b id="coFechaTxt">Elige la fecha</b><input id="coFecha" type="date" value="${estado.fecha}" required aria-label="Fecha de ingreso"></label></div>
     </form>
     <div id="coResultado" class="co-resultado" aria-live="polite"></div>
   </section>`;
@@ -82,7 +82,7 @@ function calculadora() {
 function pintaResultado() {
   const box = $('coResultado');
   const f = leeFecha(estado.fecha);
-  $('coFechaTxt').textContent = f ? `Ingreso: ${fechaLarga(f)}` : '';
+  $('coFechaTxt').textContent = f ? fechaLarga(f) : 'Elige la fecha';
   // La fecha sólo importa en nuevo ingreso: quien ya está inscrito paga el mes completo.
   $('coPasoFecha').classList.toggle('hidden', estado.nueva !== true);
   const c = cotiza({ hijos: estado.hijos, fechaIngreso: estado.fecha, nuevaInscripcion: estado.nueva ?? undefined }, T);
@@ -102,7 +102,7 @@ function pintaResultado() {
       ? `<p class="co-nota-paq" data-paquete="sin_tarifa"><b>Paquete familiar: solicitar cotización.</b> Esta combinación no tiene paquete publicado; abajo está el precio sin paquete.</p>`
       : c.paquete.motivo === 'tarifa_individual'
         ? `<p class="co-nota-paq" data-paquete="individual"><b>Sin paquete familiar.</b> Esta combinación de días paga tarifa individual.</p>` : '';
-  box.innerHTML = `<article class="co-cotiza"><header><p class="co-eyebrow">Tu cotización Tannery City</p><p class="co-fecha-r">${c.fecha ? `Nuevo ingreso · fecha de ingreso: <b>${fechaCorta(c.fecha)}</b>` : '<b>Alumno ya inscrito</b>'}</p></header>
+  box.innerHTML = `<article class="co-cotiza"><header><p class="co-eyebrow">Tu cotización Tannery City</p><p class="co-fecha-r">${c.fecha ? `Nuevo ingreso · entra el <b>${esc(fechaLarga(c.fecha))}</b>` : '<b>Alumno ya inscrito</b>'}</p></header>
     <ul class="co-hijos-r">${c.detalle.map(d => `<li><span>${estado.n > 1 ? `Hijo ${d.n}: ` : ''}${esc(d.categoria)}, ${esc(d.modalidad)}</span><b>${dinero(d.mensualidad)}/mes</b></li>`).join('')}</ul>
     ${paq}
     <table class="co-desglose"><thead><tr><th scope="col">Concepto</th><th scope="col">Importe</th></tr></thead><tbody>
@@ -110,8 +110,7 @@ function pintaResultado() {
     </tbody><tfoot><tr><th scope="row">${c.fecha ? 'Total del primer pago' : 'Total a pagar cada mes'}</th><td id="coTotal">${dinero(c.primerPago)}</td></tr></tfoot></table>
     ${c.fecha ? `<p class="co-regular">Tu mensualidad regular a partir de ${esc(mesSiguiente(c.fecha))}: <b id="coRegular">${dinero(c.mensualidadRegular)} ${T.moneda}</b></p>` : ''}
     ${c.recargo ? `<div class="co-recargo" data-recargo><b>Si pagas después del día ${T.recargo.diaLimite}</b><span>Mensualidad ${dinero(c.mensualidadRegular)} + recargo ${dinero(c.recargo)}${c.detalle.length > 1 ? ` (${dinero(T.recargo.monto)} por cada hijo)` : ''}</span><strong id="coConRecargo">${dinero(c.mensualidadConRecargo)}</strong></div>` : ''}
-    <p class="co-importante" data-importante>${esc(T.notaProporcional)}</p>
-    <p class="co-nota">${c.estimacion ? '<b>Estimación.</b> ' : ''}${esc(T.nota)}</p>
+    <p class="co-nota" data-importante>${c.fecha ? 'Proporcional sólo en el primer mes de nuevo ingreso. ' : ''}${c.estimacion ? '<b>Estimación.</b> ' : ''}${esc(T.nota)}</p>
     ${STAFF
       ? `<div class="co-acciones co-staff"><label class="co-tel">WhatsApp del papá<input id="coTelPapa" type="tel" inputmode="tel" autocomplete="off" placeholder="477 123 4567" value="${esc(estado.tel || '')}"></label>
           <a class="co-btn wa" id="coWhats" href="#" target="_blank" rel="noopener" aria-disabled="true">Mandar al papá</a><button type="button" class="co-btn" id="coCopiar">Copiar</button></div>
@@ -180,6 +179,7 @@ function pinta() {
   });
   // La fecha recalcula al momento: nunca queda un importe de la fecha anterior.
   $('coFecha').addEventListener('input', e => { estado.fecha = e.target.value; pintaResultado(); });
+  $('coFecha').addEventListener('click', e => { try { e.currentTarget.showPicker?.(); } catch (_) { /* el navegador abre el suyo */ } });
   $('cargando').classList.add('hidden'); $('contenido').classList.remove('hidden');
 }
 /* Los precios que Presidencia edita en Club › Costos públicos (h22). Una

@@ -1,8 +1,8 @@
 {
-  "migraciones": 745,
-  "bytes": 5085410,
-  "huella": "086ba88937020cc3fcf28543af5821f3",
+  "migraciones": 746,
+  "bytes": 5088337,
+  "huella": "b060374fe779a176d02b16cae446e778",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
-  "ultima": "20261224164514_h142_portal_mis_pedidos.sql",
+  "ultima": "20261224172520_h143_pago_pedidos_de_familia.sql",
   "verificadoContraLaBase": "2026-12-24"
 }

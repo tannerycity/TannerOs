@@ -1702,3 +1702,15 @@ button.fam-profile-photo:focus-visible{outline:3px solid var(--tc-gold);outline-
 .fam-track-pie{margin:0;display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-top:10px;border-top:1px dashed var(--tos-relleno);font-size:12.5px;color:var(--tos-texto-suave)}
 .fam-track-pie b{font-family:var(--fam-cond);font-size:22px;color:var(--tos-noche)}
 @media (prefers-reduced-motion:reduce){.fam-track *,.fam-track *::before{animation:none!important;transition:none!important}.fam-track-fiesta i{display:none}}
+/* Pagar desde el rastreo (h143). */
+.fam-track-pago{display:grid;gap:8px}
+.fam-track-pagar{width:100%}
+.fam-track-otras{border:1px solid var(--tos-relleno);border-radius:14px;background:var(--tos-fondo-frio)}
+.fam-track-otras>summary{padding:11px 14px;cursor:pointer;font-weight:800;font-size:13.5px;color:var(--tos-noche);list-style:none;display:flex;justify-content:space-between;align-items:center}
+.fam-track-otras>summary::-webkit-details-marker{display:none}
+.fam-track-otras>summary::after{content:"›";font-size:18px;color:var(--tos-texto-suave);transition:transform .2s}
+.fam-track-otras[open]>summary::after{transform:rotate(90deg)}
+.fam-track-otras-in{display:grid;gap:12px;padding:0 14px 14px}
+.fam-track-forma{display:grid;gap:6px;padding-top:12px;border-top:1px solid var(--tos-relleno)}
+.fam-track-forma strong{font-size:13.5px;color:var(--tos-noche)}
+.fam-track-forma>small{font-size:12.5px;line-height:1.4;color:var(--tos-texto-medio)}

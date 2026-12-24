@@ -825,3 +825,47 @@ button.cob-tile{cursor:pointer}
 .enl-side b{font-size:15px;font-variant-numeric:tabular-nums}
 .enl-uno{min-height:36px;padding:0 10px;font-size:12.5px}
 @media (max-width:520px){.enl-revisar{width:100%}.enl-kpis{grid-template-columns:1fr 1fr}}
+/* ===== Pagar paso a paso (24/12/2026) ===== */
+.pago-flujo{display:grid;gap:14px}
+.pago-bloque{display:grid;gap:10px;padding:14px;border:1px solid var(--tos-linea);border-radius:20px;background:#fff}
+.pago-q{display:flex;align-items:center;gap:10px;margin:0;font-family:var(--tos-font-titulo);font-size:21px;line-height:1.1;color:var(--tos-tinta)}
+.pago-num{display:inline-grid;place-items:center;flex:0 0 auto;width:32px;height:32px;border-radius:10px;background:var(--tos-tinta);color:#fff;font-size:17px}
+.pago-hero{background:var(--tos-fondo-frio);border-color:transparent}
+.pago-monto{display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 0 2px}
+.pago-monto span{font-family:var(--tos-font-titulo);font-size:40px;color:var(--tos-texto-suave)}
+.pago-monto input{width:100%;max-width:300px;border:0;border-bottom:3px solid var(--tos-linea-fuerte);background:transparent;padding:4px 0;font-family:var(--tos-font-titulo);font-size:56px;line-height:1;text-align:center;color:var(--tos-tinta);font-variant-numeric:tabular-nums;outline:none}
+.pago-monto input::placeholder{color:var(--tos-linea-fuerte)}
+.pago-monto input:focus{border-bottom-color:var(--tos-acento)}
+.pago-monto input[aria-invalid="true"]{border-bottom-color:var(--tos-peligro)}
+.pago-cats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pago-cat{display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:88px;padding:10px 6px;border:1.5px solid var(--tos-linea);border-radius:16px;background:#fff;font:inherit;font-size:13px;font-weight:700;line-height:1.15;text-align:center;color:var(--tos-tinta);cursor:pointer;transition:transform .1s ease,border-color .12s ease,background .12s ease}
+.pago-cat.pago-visible{display:flex}
+.pago-cat svg{color:var(--tos-acento)}
+.pago-cat:active{transform:scale(.96)}
+.pago-cat[aria-checked="true"]{border-color:var(--tos-acento);background:var(--tos-acento-suave);box-shadow:inset 0 0 0 1px var(--tos-acento)}
+.pago-mas{justify-self:center;min-height:44px;padding:0 16px;border:0;background:none;font:inherit;font-size:14px;font-weight:800;color:var(--tos-acento);cursor:pointer}
+.pago-oculto{position:absolute!important;width:1px!important;height:1px!important;opacity:0;pointer-events:none}
+.pago-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px;border-radius:16px;background:var(--tos-fondo-frio)}
+.pago-seg button{min-height:52px;border:0;border-radius:12px;background:transparent;font:inherit;font-size:15px;font-weight:800;color:var(--tos-texto-medio);cursor:pointer}
+.pago-seg button[aria-checked="true"]{background:#fff;color:var(--tos-tinta);box-shadow:0 2px 8px rgba(2,41,52,.12)}
+.pago-fecha{min-height:52px;border:1.5px solid var(--tos-linea-fuerte);border-radius:14px;padding:0 14px;font:inherit;font-size:17px}
+.pago-campo{display:grid;gap:6px;font-size:13px;font-weight:800;color:var(--tos-texto-suave)}
+.pago-campo input{min-height:52px;border:1.5px solid var(--tos-linea-fuerte);border-radius:14px;padding:0 14px;font:inherit;font-size:17px;font-weight:600;color:var(--tos-tinta)}
+.pago-pie{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));margin:0 -14px calc(-20px - env(safe-area-inset-bottom));padding:12px 14px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(255,255,255,0),#fff 22%)}
+.pago-pie .cashier-help{margin:8px 0 0}
+.pago-boton{min-height:62px;margin-top:0;font-size:18px;border-radius:18px;background:var(--tos-texto-tenue);transition:background .15s ease,transform .1s ease}
+#saveExpense.pago-listo{background:#cf4b26}
+.pago-boton:active{transform:scale(.98)}
+:is(.pago-cat,.pago-seg button,.pago-mas,.pago-boton):focus-visible{outline:3px solid var(--tos-acento);outline-offset:2px}
+@media (min-width:561px){.pago-cats{grid-template-columns:repeat(4,1fr)}.pago-pie{bottom:-22px;margin:0 -22px -22px;padding:12px 22px 18px}}
+@media (prefers-reduced-motion:reduce){.pago-cat,.pago-boton{transition:none}}
+.cashier-submit.pago-boton:not(.pago-listo){background:var(--tos-texto-tenue)}
+/* El monto grande gana a los estilos generales de los campos de Taquilla. */
+:is(#expenseForm,#collectForm) .pago-monto input{display:block;width:100%;max-width:300px;height:auto;min-height:72px;margin:0;border:0;border-bottom:3px solid var(--tos-linea-fuerte);border-radius:0;background:transparent;box-shadow:none;padding:4px 0;font-family:var(--tos-font-titulo);font-size:56px;font-weight:700;line-height:1;text-align:center;color:var(--tos-tinta)}
+:is(#expenseForm,#collectForm) .pago-monto input:focus{border-bottom-color:var(--tos-acento)}
+:is(#expenseForm,#collectForm) .pago-monto input[aria-invalid="true"]{border-bottom-color:var(--tos-peligro);box-shadow:none}
+@media(max-width:560px){:is(#expenseForm,#collectForm) .pago-monto input{font-size:52px}}
+/* polish.css pone 16px !important a todo campo (para que iOS no haga zoom);
+   el monto puede ser más grande sin ese problema. */
+:is(#expenseForm,#collectForm) .pago-monto input{font-size:56px!important}
+@media(max-width:560px){:is(#expenseForm,#collectForm) .pago-monto input{font-size:52px!important}}

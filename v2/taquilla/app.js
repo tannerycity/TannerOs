@@ -16,6 +16,7 @@ import {preparaCobro,ligaDeCobro} from '/v2/cobranza-whatsapp.js';
 import {conLigaDePago} from '/v2/liga-de-pago.js';
 import {resumenCobranza,filtraCobranza,textoEstado} from '/v2/taquilla/cobranza.js';
 import {pegaSelector} from '/v2/beneficiarios.js';
+import {ordenaCategorias,textoBoton,fechaDe,conceptoSugerido,OTRA,INGRESOS_FRECUENTES} from '/v2/taquilla/pagar.js';
 
 const boot=await bootstrapProtectedShell({active:'taquilla',title:'Taquilla'});
 if(!boot)throw new Error('No access');
@@ -97,6 +98,7 @@ function resetCollectForm(){
     $('generalGafeteAviso')?.classList.add('hidden');
   }
   recuerdaQuien();
+  flujoIngreso?.reinicia();
   setCollectMode('player');
   message('collectMessage');
 }
@@ -105,7 +107,87 @@ function resetExpenseForm(){
   $('expenseDate').value=isoToday();
   $('expenseCategoryOtherWrap')?.classList.add('hidden');
   message('expenseMessage');
+  flujoPago?.reinicia();
 }
+/* Pagar y Cobrar, con el mismo diseño (24/12/2026): el monto en grande, las
+   categorías y el método como botones, Hoy / Ayer / Otro día, y un botón que
+   dice exactamente qué se va a registrar. Los <select> de siempre siguen ahí,
+   ocultos: lo que se guarda no cambia. */
+const ICONOS_DINERO={
+  'Nómina profesores':'<circle cx="12" cy="7" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/>',
+  'Profesor de porteros':'<path d="M7 21v-7a2 2 0 0 1 4 0V6a1.5 1.5 0 0 1 3 0v6"/><path d="M14 8a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7"/>',
+  'Academia · Academia de porteros':'<path d="M7 21v-7a2 2 0 0 1 4 0V6a1.5 1.5 0 0 1 3 0v6"/><path d="M14 8a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7"/>',
+  'Utilería':'<path d="M12 3 6 20h12L12 3z"/><path d="M8.5 13h7"/>',
+  'Renta cancha':'<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.5"/>',
+  'Renta de cancha':'<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.5"/>',
+  'Proveedor':'<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/>',
+  'Merchandising':'<path d="M8 4 4 7l2 3 2-1v11h8V9l2 1 2-3-4-3c-.6 1.2-2 2-4 2s-3.4-.8-4-2z"/>',
+  'Uniforme':'<path d="M8 4 4 7l2 3 2-1v11h8V9l2 1 2-3-4-3c-.6 1.2-2 2-4 2s-3.4-.8-4-2z"/>',
+  'Torneo':'<path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>',
+  'Arbitraje':'<path d="M4 9h9a4 4 0 1 1-4 4"/><circle cx="9" cy="13" r="1.2"/><path d="M13 9V6h3"/>',
+  'Patrocinio':'<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9L12 3z"/>',
+  'Curso de Verano':'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'
+};
+const iconoDinero=c=>`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS_DINERO[c]||'<circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/>'}</svg>`;
+/* Convierte un <select> de método en tres botones grandes (el select se queda,
+   oculto, con el valor). Sirve para Pagar, Otro ingreso, Tienda y Gafete. */
+function segmentaMetodo(selId){
+  const sel=$(selId);if(!sel||sel.dataset.seg)return null;sel.dataset.seg='1';
+  const caja=document.createElement('div');caja.className='pago-seg';caja.setAttribute('role','radiogroup');caja.setAttribute('aria-label','Método');caja.dataset.segDe=selId;caja.id=selId.replace(/Method$/,'Methods');
+  caja.innerHTML=[...sel.options].map(o=>`<button type="button" role="radio" data-met="${esc(o.value)}" aria-checked="false">${esc(o.textContent)}</button>`).join('');
+  const lugar=sel.closest('label')||sel;lugar.insertAdjacentElement('beforebegin',caja);
+  sel.classList.add('pago-oculto');sel.tabIndex=-1;sel.setAttribute('aria-hidden','true');
+  if(lugar!==sel)lugar.classList.add('pago-oculto');
+  const pinta=()=>caja.querySelectorAll('[data-met]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.met===sel.value)));
+  caja.querySelectorAll('[data-met]').forEach(b=>b.addEventListener('click',()=>{sel.value=b.dataset.met;sel.dispatchEvent(new Event('change'));pinta();}));
+  sel.addEventListener('change',pinta);pinta();
+  return pinta;
+}
+function flujoMonto({monto,cat,cats,mas,otraWrap,otra,metodo,dias,fecha,concepto,boton,botonTxt,verbo,preferidas}){
+  let dia='hoy',auto='';
+  const sel=$(cat),caja=$(cats);
+  const pintaMetodo=segmentaMetodo(metodo);
+  function arma(){
+    if(!sel||!caja||caja.dataset.listo)return;caja.dataset.listo='1';
+    const {frecuentes,mas:resto}=ordenaCategorias([...sel.options].map(o=>o.value).filter(Boolean),preferidas);
+    const tile=(c,extra='')=>`<button type="button" class="pago-cat${extra}" role="radio" aria-checked="false" data-cat="${esc(c)}">${iconoDinero(c)}<span>${esc(c.replace(/^Academia · /,''))}</span></button>`;
+    caja.innerHTML=frecuentes.map(c=>tile(c)).join('')+resto.map(c=>tile(c,' pago-cat-mas')).join('')
+      +`<button type="button" class="pago-cat pago-cat-mas" role="radio" aria-checked="false" data-cat="${OTRA}">${iconoDinero('')}<span>Otra…</span></button>`;
+    caja.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>{
+      sel.value=b.dataset.cat;sel.dispatchEvent(new Event('change'));
+      $(otraWrap)?.classList.toggle('hidden',b.dataset.cat!==OTRA);
+      if(b.dataset.cat===OTRA)setTimeout(()=>$(otra)?.focus(),30);
+      const con=$(concepto);
+      if(con&&(!con.value.trim()||con.value===auto)){auto=conceptoSugerido(b.dataset.cat,$(fecha).value);con.value=auto;}
+      pinta();
+    }));
+  }
+  function pinta(){
+    arma();if(!sel||!caja)return;
+    const c=sel.value,abierto=$(mas)?.getAttribute('aria-expanded')==='true';
+    caja.querySelectorAll('[data-cat]').forEach(b=>{const on=b.dataset.cat===c&&!!c;b.setAttribute('aria-checked',String(on));b.classList.toggle('pago-visible',abierto||on||!b.classList.contains('pago-cat-mas'));});
+    pintaMetodo?.();
+    document.querySelectorAll(`#${dias} [data-dia]`).forEach(b=>b.setAttribute('aria-checked',String(b.dataset.dia===dia)));
+    $(fecha).classList.toggle('hidden',dia!=='otro');
+    const r=textoBoton({monto:$(monto).value,categoria:c,otra:$(otra)?.value,concepto:$(concepto).value,verbo});
+    if(botonTxt&&$(botonTxt))$(botonTxt).textContent=r.texto;else $(boton).textContent=r.texto;
+    $(boton).classList.toggle('pago-listo',r.listo);
+  }
+  $(mas)?.addEventListener('click',e=>{const b=e.currentTarget,ab=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',String(ab));b.textContent=ab?'Menos categorías':'Más categorías';pinta();});
+  document.querySelectorAll(`#${dias} [data-dia]`).forEach(b=>b.addEventListener('click',()=>{
+    dia=b.dataset.dia;const f=fechaDe(dia,isoToday());if(f)$(fecha).value=f;
+    pinta();if(dia==='otro'){const d=$(fecha);d.focus();try{d.showPicker?.();}catch{}}
+  }));
+  [monto,concepto,otra].forEach(id=>$(id)?.addEventListener('input',pinta));
+  $(monto)?.addEventListener('blur',()=>setTimeout(pinta,0));
+  return {pinta,reinicia(){dia='hoy';auto='';const m=$(mas);if(m){m.setAttribute('aria-expanded','false');m.textContent='Más categorías';}pinta();}};
+}
+var flujoPago=flujoMonto({monto:'expenseAmount',cat:'expenseCategory',cats:'expenseCats',mas:'expenseMasCats',otraWrap:'expenseCategoryOtherWrap',otra:'expenseCategoryOther',
+  metodo:'expenseMethod',dias:'expenseDias',fecha:'expenseDate',concepto:'expenseConcept',boton:'saveExpense',botonTxt:'expenseBotonTxt',verbo:'Pagar'});
+var flujoIngreso=flujoMonto({monto:'generalAmount',cat:'generalCategory',cats:'generalCats',mas:'generalMasCats',otraWrap:'generalCategoryOtherWrap',otra:'generalCategoryOther',
+  metodo:'generalMethod',dias:'generalDias',fecha:'generalDate',concepto:'generalConcept',boton:'saveCollect',verbo:'Cobrar',preferidas:INGRESOS_FRECUENTES});
+// Tienda y Gafete: el método también como botones.
+segmentaMetodo('tiendaMethod');segmentaMetodo('gafeteMethod');
 
 function uniqueCategories(type){
   const rows=(snapshot?.movements||[]).filter(m=>m.type===type&&m.category&&m.status==='posted');
@@ -491,6 +573,9 @@ function setCollectMode(mode){
   $('tiendaFields').classList.toggle('hidden',mode!=='tienda');
   $('gafeteFields')?.classList.toggle('hidden',mode!=='gafete');
   $('saveCollect').textContent=mode==='player'?'Registrar cobro':mode==='tienda'?'Cobrar pedido':mode==='gafete'?textoGafete():'Registrar ingreso';
+  // Otro ingreso: el botón dice qué falta o exactamente qué se cobra.
+  $('saveCollect').classList.toggle('pago-boton',mode==='general');
+  if(mode==='general')flujoIngreso?.pinta();else $('saveCollect').classList.remove('pago-listo');
   $('saveCollect').classList.toggle('hidden',(mode==='player'&&!$('collectSponsorMode')?.checked)||(mode==='tienda'&&!$('tiendaOrder').value)||(mode==='gafete'&&!gafeteListo()));
   $('cashierHelp').textContent=mode==='tienda'
     ?'El cobro queda ligado al pedido: se ve en Pedidos, en el estado de cuenta de la familia y en la caja del día.'

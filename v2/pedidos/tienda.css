@@ -725,3 +725,39 @@
 .envio-prov-wa,.envio-prov-pdf{min-height:48px;padding:0 16px;border-radius:14px;border:0;font:700 14px Inter,sans-serif;cursor:pointer}
 .envio-prov-wa{background:var(--tos-noche);color:var(--tos-gold)}
 .envio-prov-pdf{background:var(--tos-fondo-frio);color:var(--tos-noche)}
+
+/* Recibir talla por talla y la barra del corte (25/12/2026, fase 3). */
+.rec-hoja{position:relative;max-height:88vh;overflow:auto}
+.rec-x{position:absolute;top:12px;right:12px}
+.rec-cargando{padding:24px 0;text-align:center;color:var(--tos-texto-suave)}
+.rec-sub{margin:-4px 0 10px;color:var(--tos-texto-suave);font-size:13.5px}
+.rec-barra{height:8px;border-radius:999px;background:var(--tos-fondo-frio);overflow:hidden;margin:0 0 12px}
+.rec-barra span{display:block;height:100%;border-radius:inherit;background:var(--tos-gold);transition:width .25s ease}
+.rec-ayuda{margin:0 0 12px;font-size:13.5px;color:var(--tos-texto-medio)}
+.rec-grupo{border:1px solid var(--tos-borde,#e3e8e7);border-radius:16px;padding:12px 14px;margin-bottom:10px;background:#fff}
+.rec-grupo.falta{border-color:var(--tos-peligro);background:var(--tos-peligro-suave)}
+.rec-grupo header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.rec-grupo header span{display:flex;align-items:baseline;gap:8px;min-width:0}
+.rec-grupo header b{font:700 14px/1.2 Inter,sans-serif;color:var(--tos-noche)}
+.rec-grupo header i{font:700 18px/1 "Barlow Condensed",Inter,sans-serif;font-style:normal;padding:3px 8px;border-radius:8px;background:var(--tos-noche);color:var(--tos-gold)}
+.rec-grupo header em{flex:none;font:700 15px/1 "Barlow Condensed",Inter,sans-serif;font-style:normal;color:var(--tos-ok)}
+.rec-grupo.falta header em{color:var(--tos-peligro)}
+.rec-piezas{display:flex;flex-wrap:wrap;gap:8px}
+.rec-pieza{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--tos-linea-fuerte);background:#fff;font:600 14px Inter,sans-serif;color:var(--tos-noche);cursor:pointer}
+.rec-pieza small{margin-left:4px;font-size:11px;color:var(--tos-acento-texto)}
+.rec-pieza.no{border-color:var(--tos-peligro);background:var(--tos-peligro);color:#fff;text-decoration:line-through}
+.rec-nota{margin:4px 0 10px;font-size:13.5px;color:var(--tos-texto-medio)}
+.t-envio.incompleto{border-color:var(--tos-peligro)}
+.t-corte{margin:0 0 12px;padding:14px 16px;border-radius:18px;background:var(--tos-noche);color:#fff}
+.t-corte-cabeza{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin-bottom:12px}
+.t-corte-cabeza b{font:700 15px/1.2 Inter,sans-serif}
+.t-racha{display:inline-flex;align-items:center;gap:5px;font:700 13px/1 Inter,sans-serif;color:var(--tos-gold)}
+.t-racha svg{width:15px;height:15px}
+.t-corte-pasos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0;padding:0;list-style:none}
+.t-corte-pasos li{display:grid;gap:6px;font-size:12px;color:var(--tos-texto-tenue)}
+.t-corte-pasos i{display:block;height:6px;border-radius:999px;background:rgba(255,255,255,.16)}
+.t-corte-pasos li.hecho{color:#fff}
+.t-corte-pasos li.hecho i{background:var(--tos-gold)}
+.t-corte-pasos li.actual{color:var(--tos-gold)}
+.t-corte-pasos li.actual i{background:linear-gradient(90deg,var(--tos-gold) 35%,rgba(255,255,255,.16) 35%)}
+.t-corte.fin{background:linear-gradient(135deg,var(--tos-noche),var(--tos-ink))}

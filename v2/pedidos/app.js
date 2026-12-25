@@ -9,6 +9,8 @@ import { abreEntrega, muestraRecibo } from '/v2/pedidos/entrega.js';
 import { nombreDelClub } from '/v2/club.js';
 import { semaforoDelCorte } from '/v2/pedidos/semaforo.js';
 import { hojaProveedor, resumenDelCorte } from '/v2/produccion/hoja.js';
+import { abreRecepcion } from '/v2/pedidos/recibir.js';
+import { pasosDelCorte, rachaDeCortes, barraDelCorte } from '/v2/pedidos/corte.js';
 import { abreBodega, leeBodega, planDeBodega, porProveedor, hojaDeProveedor, nombreConProveedor } from '/v2/pedidos/bodega.js';
 const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id);let ctx=null,orders=[],envios=[],garantias=[],canPagar=false,current=null,canWrite=false,canManage=false,canCorrect=false,canViewFinance=true,metricsRun=0;const details=new Map();
@@ -501,11 +503,13 @@ let editaProv=false,verHistorial=false;
 function filaEnvio(e,activo){
   const pedidos=e.batch_type==='orders';
   const cuantos=pedidos?`${Number(e.order_count||0)} ${Number(e.order_count)===1?'pedido':'pedidos'}`:`${Number(e.warranty_count||0)} ${Number(e.warranty_count)===1?'garantía':'garantías'}`;
-  const cuando=e.status==='submitted'?`Enviado el ${fechaCorta(e.submitted_on)}${activo?'':' · en camino'}`:`Llegó el ${fechaCorta(e.received_at||e.submitted_on)}`;
-  const acc=[activo&&canManage?`<button type="button" class="t-grande azul" data-llego="${esc(e.id)}">Ya llegó</button>`:'',
+  // Llegó incompleto (fase 3): sigue en Recibir hasta que llegue lo que faltó.
+  const incompleto=e.status==='submitted'&&!!e.received_at;
+  const cuando=incompleto?`Llegó incompleto el ${fechaCorta(e.received_at)} · falta algo`:e.status==='submitted'?`Enviado el ${fechaCorta(e.submitted_on)}${activo?'':' · en camino'}`:`Llegó el ${fechaCorta(e.received_at||e.submitted_on)}`;
+  const acc=[activo&&canManage?`<button type="button" class="t-grande azul" data-llego="${esc(e.id)}">${incompleto?'Llegó lo que faltaba':'Ya llegó'}</button>`:'',
     pedidos?`<button type="button" class="t-link-mini" data-pdf="${esc(e.id)}">Ver PDF</button>`:'',
     canPagar&&pedidos?`<button type="button" class="t-link-mini" data-dinero="${esc(e.id)}">Dinero</button>`:''].filter(Boolean).join('');
-  return `<div class="t-envio${activo?'':' viejo'}"><div><b>${esc(e.supplier_name||'Proveedor')}${pedidos?'':' · reposición'}</b><span>${esc(cuando)} · ${cuantos} · folio ${esc(e.folio||'')}</span></div>${acc?`<div class="t-envio-acc">${acc}</div>`:''}</div>`;
+  return `<div class="t-envio${activo?'':' viejo'}${incompleto?' incompleto':''}"><div><b>${esc(e.supplier_name||'Proveedor')}${pedidos?'':' · reposición'}</b><span>${esc(cuando)} · ${cuantos} · folio ${esc(e.folio||'')}</span></div>${acc?`<div class="t-envio-acc">${acc}</div>`:''}</div>`;
 }
 const ahora=(tono,paso,titulo,sub,resto='')=>`<div class="t-ahora ${tono}"><small>Paso ${paso} de 5</small><h2>${titulo}</h2>${sub?`<p>${sub}</p>`:''}${resto}</div>`;
 const nadaPorHacer=(titulo,sub)=>`<div class="t-ahora vacio"><span class="t-ahora-ok">${PALOMITA}</span><h2>${titulo}</h2><p>${sub}</p></div>`;
@@ -550,6 +554,13 @@ function pintaEtapa(){
     const n=lista.length+gar.length;
     const porAvisar=lista.filter(o=>o.customer_phone).length;
     html=n?ahora('oro',5,gar.length?`${n} por entregar`:`${n} ${n===1?'pedido':'pedidos'} en el club`,`${lista.length?'Avisa a cada familia y márcalo entregado cuando se lo lleve. Al entregar, escanea el código de su recibo.':''}${gar.length?`${lista.length?' ':''}Las garantías se entregan aquí.`:''}`,(porAvisar&&canWrite?`<button type="button" class="t-grande" data-avisa-todas>Avisar a las ${porAvisar} ${porAvisar===1?'familia':'familias'}</button>`:'')+filasG):nadaPorHacer('Nada por entregar','Lo que llegue del proveedor aparece aquí.');}
+  // La barra del corte y la racha (fase 3), en Por pedir, Recibir y Entregar.
+  if(html&&canManage&&['para_proveedor','con_proveedor','para_entregar'].includes(k)){
+    const porPedir=orders.filter(o=>vigente(o)&&etapaDe(o)==='para_proveedor');
+    const pc=pasosDelCorte({envios,porPedir:porPedir.length,conFaltas:semaforoDelCorte(porPedir,itemsDe).conFaltas.length,
+      pendientesDe:id=>orders.filter(o=>vigente(o)&&['con_proveedor','para_entregar'].includes(etapaDe(o))&&etapas[o.id]?.batch?.id===id).length});
+    if(pc.corte||porPedir.length)html=barraDelCorte(pc,rachaDeCortes(envios))+html;
+  }
   box.innerHTML=html;box.classList.toggle('hidden',!html);
   const inp=$('heroProv');if(inp)inp.addEventListener('input',()=>{const b=box.querySelector('[data-mandar]');if(b)b.textContent=inp.value.trim()?`Mandar a ${inp.value.trim()}`:'Mandar al proveedor';});
 }
@@ -732,11 +743,21 @@ function avisaATodas(batchId=null){
   capa.addEventListener('click',e=>{if(e.target===capa||e.target.closest('[data-pdfh="cerrar"]'))return cierra();const a=e.target.closest('[data-avisado]');if(a){marcaAvisado(a.dataset.avisado);a.textContent='Avisado';a.closest('li')?.classList.add('hecho');}});
   document.body.appendChild(capa);
 }
+/* Ya llegó (25/12/2026, fase 3): se revisa contra lo pedido, talla por
+   talla. Lo completo pasa a Entregar; lo que faltó se queda en Recibir. Las
+   reposiciones de garantía se reciben como siempre, de un toque. */
 async function yaLlego(batchId,btn){
-  const ok=await window.tosConfirm({kicker:'LLEGÓ EL CORTE',title:'¿Ya llegó a la tienda?',message:'Sus pedidos pasan a "Para entregar" para avisar a cada familia.',confirmText:'Sí, ya llegó'});
-  if(!ok)return;btn.disabled=true;
-  try{await rpc('v2_receive_production_batch',{organization_id:ctx.organization_id,batch_id:batchId});ponVista('pasos',false);$('statusFilter').value='@para_entregar';await load();renderReviewBanner();avisaATodas(batchId);}
-  catch(e){btn.disabled=false;await window.tosAlert({kicker:'LLEGÓ EL CORTE',title:'No se pudo marcar',message:e.message||String(e)});}
+  const e=envios.find(x=>x.id===batchId);
+  if(e&&e.batch_type!=='orders'){
+    const ok=await window.tosConfirm({kicker:'LLEGÓ LA REPOSICIÓN',title:'¿Ya llegó a la tienda?',message:'Las garantías pasan a "Para entregar".',confirmText:'Sí, ya llegó'});
+    if(!ok)return;btn.disabled=true;
+    try{await rpc('v2_receive_production_batch',{organization_id:ctx.organization_id,batch_id:batchId});ponVista('pasos',false);$('statusFilter').value='@para_entregar';await load();renderReviewBanner();}
+    catch(err){btn.disabled=false;await window.tosAlert({kicker:'LLEGÓ LA REPOSICIÓN',title:'No se pudo marcar',message:err.message||String(err)});}
+    return;}
+  const r=await abreRecepcion({rpc,organizationId:ctx.organization_id,batchId,folio:e?.folio||'',proveedor:e?.supplier_name||'',incompleto:!!(e?.status==='submitted'&&e?.received_at)});
+  if(!r)return;
+  ponVista('pasos',false);$('statusFilter').value=r.listos?'@para_entregar':'@con_proveedor';await load();renderReviewBanner();
+  if(r.avisar)avisaATodas(batchId);
 }
 $('tEtapa')?.addEventListener('click',e=>{
   if(e.target.closest('[data-avisa-todas]')){avisaATodas();return;}

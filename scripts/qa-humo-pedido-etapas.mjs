@@ -117,7 +117,7 @@ const CLIENTE = (pagoFalla, prod = '') => `
       }
       // Bodega y proveedores (24/12/2026, fase 2).
       if(PROD==='bodega'||PROD==='provs'){
-        const CAP={orderId:'o-nuevo',description:'The Tanner Cap — Natural Black',productName:'The Tanner Cap — Natural Black',productId:'cap',categoria:'Gorra',talla:'Universal',quantity:2,proveedor:'Mockap'};
+        const CAP={itemId:'i-cap',orderId:'o-nuevo',description:'The Tanner Cap — Natural Black',productName:'The Tanner Cap — Natural Black',productId:'cap',categoria:'Gorra',talla:'Universal',quantity:2,proveedor:'Mockap'};
         const IT=PROD==='bodega'?[CAP]:[{orderId:'o-nuevo',description:'Jersey "Black Edition"',productName:'Jersey "Black Edition"',productId:'jer',categoria:'jersey',talla:'M',manga:'corta',quantity:1,nombrePers:'LEO',numero:'7'},
           {orderId:'o-nuevo',description:'The Tanner Oversized Tee — Japanese Cabra Edition',productName:'The Tanner Oversized Tee — Japanese Cabra Edition',productId:'tee',categoria:'Oversized',talla:'M',quantity:2,proveedor:'Estudio Nueve Uno'},{...CAP,quantity:1}];
         if(n==='v2_store_stock')return ok([{id:'cap',name:'The Tanner Cap — Natural Black',sizes:['Universal'],supplier:'Mockap',stock:{Universal:3}},{id:'jer',name:'Jersey "Black Edition"',sizes:['S','M','L'],supplier:null,stock:{M:1}}]);
@@ -176,7 +176,11 @@ const CLIENTE = (pagoFalla, prod = '') => `
         return ok({linked:ligado?L[ligado]:null,canWrite:true,suggestions:ligado?[]:[{...L.t1,reason:'mismo teléfono que su tutor · nombre del jersey'}]});}
       if(n==='v2_orders_pipeline')return ok({'o-nuevo':{stage:'para_proveedor',missing:[]},'o-viejo':{stage:'para_entregar',missing:[],batch:{id:'b0',folio:'C-0001',status:'received',submittedOn:'2026-10-10'}},'o-tercero':{stage:'con_proveedor',missing:[],batch:{id:'b1',folio:'C-0002',status:'submitted',submittedOn:'2026-10-17'}}});
       if(n==='v2_create_production_batch')return ok('b2');
+      if(n==='v2_production_batch_sheet'&&p.batch_id==='b1')return ok({batch:{id:'b1',folio:'C-0002',submittedOn:'2026-10-17'},items:[
+        {itemId:'t1',orderId:'o-tercero',orderFolio:'PED-3',customerName:'Familia Ruiz',productName:'Jersey "Pink Cantera" - Away Edition',talla:'10',quantity:1,nombrePers:'LEO',numero:'9',orderStatus:'in_production'},
+        {itemId:'t2',orderId:'o-tercero',orderFolio:'PED-3',customerName:'Familia Ruiz',productName:'Short',talla:'10',quantity:1,orderStatus:'in_production'}]});
       if(n==='v2_production_batch_sheet')return ok({batch:{id:p.batch_id,folio:'C-0003',submittedOn:'2026-10-24'},items:[]});
+      if(n==='v2_receive_production_batch_parts'){const f=(p.missing_item_ids||[]).length;return ok({listos:f?0:1,esperan:f?1:0,completo:!f});}
       if(n==='v2_orders_sheet'){const J=(d,t,x)=>({description:d,productName:d,categoria:'jersey',talla:t,quantity:1,manga:'corta',...x});
         return ok({batch:{id:null,folio:'BORRADOR'},items:[J('Jersey "Pink Cantera" - Away Edition','M',{nombrePers:'LEO',numero:'7',kitKey:'k1'}),{description:'Short',productName:'Short',categoria:'shorts',talla:'M',quantity:1,kitKey:'k1'},{description:'Par de calcetas',productName:'Par de calcetas',categoria:'socks',talla:'Universal',quantity:1,kitKey:'k1'},
           J('Jersey "Pink Cantera" - Away Edition','L'),J('Jersey "Lechuguilla Edition"','10',{quantity:2}),J('Jersey "Black Edition"','S',{nombrePers:'ANA',numero:'10'})]});}
@@ -271,10 +275,21 @@ const llamadas = (pg, n) => pg.evaluate(x => window.__rpc.filter(r => r.n === x)
   if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/etapas-recibir.png` });
   revisa('4. Recibir dice cuándo se mandó, con Ya llegó y el PDF', /Paso 4 de 5/.test(enviado) && /¿Ya llegó/.test(enviado) && /folio C-0002/.test(enviado) && await pg.isVisible('[data-pdf="b1"]') && await pg.isVisible('[data-llego="b1"]'), enviado);
   await pg.click('[data-llego="b1"]');
-  await pg.waitForSelector('.tosdlg-ok', { timeout:3000 });
-  await pg.click('.tosdlg-ok');
+  // Fase 3 (25/12/2026): se revisa talla por talla antes de recibir.
+  await pg.waitForSelector('.rec-hoja .rec-grupo', { timeout:4000 });
+  let rec = (await pg.textContent('.rec-hoja')).replace(/\s+/g, ' ');
+  revisa('4. Ya llegó abre la revisión por prenda y talla, sin recibir todavía', /Revisa lo que llegó/.test(rec) && /JERSEY "PINK CANTERA" - AWAY EDITION ?10/.test(rec) && /SHORT ?10/.test(rec) && /LEO #9/.test(rec) && /Todo llegó · 1 pedido a entregar/.test(rec) && !(await llamadas(pg, 'v2_receive_production_batch_parts')).length, rec);
+  await pg.click('[data-pieza="t2"]');
+  rec = (await pg.textContent('.rec-hoja')).replace(/\s+/g, ' ');
+  revisa('4. tocar una pieza la marca como que no llegó', /0 de 1 · falta 1/.test(rec) && /No llegó · Familia Ruiz/.test(rec) && /Recibir 1 · faltan 1/.test(rec) && /1 pedido espera lo que falta/.test(rec), rec);
+  if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/recibir-falta.png` });
+  await pg.click('[data-pieza="t2"]');
+  await pg.click('[data-rec="recibir"]');
+  await pg.waitForSelector('[data-rec="avisar"]', { timeout:4000 });
+  const parts = (await llamadas(pg, 'v2_receive_production_batch_parts'))[0];
+  revisa('4. Ya llegó recibe el corte completo', parts?.batch_id === 'b1' && JSON.stringify(parts?.missing_item_ids) === '[]' && /¡Corte completo!/.test(await pg.textContent('.rec-hoja')), JSON.stringify(parts));
+  await pg.click('[data-rec="avisar"]');
   await pg.waitForTimeout(300);
-  revisa('4. Ya llegó recibe el corte', (await llamadas(pg, 'v2_receive_production_batch'))[0]?.batch_id === 'b1');
   await pg.locator('.t-pdf-capa [data-pdfh="cerrar"]').click({ timeout:1000 }).catch(() => {});
   revisa('4. Ya llegó deja en el paso Entregar', await pg.isVisible('#tSeg [data-f="@para_entregar"].activo'));
   if (!(await pg.isVisible('#tSeg [data-f="@para_entregar"].activo'))) await pg.click('#tSeg [data-f="@para_entregar"]');
@@ -528,6 +543,28 @@ async function alCorte(pg) {
   const pv = (await llamadas(pg, 'v2_set_product_supplier')).pop();
   revisa('15. se elige quién lo hace', pv?.product_id === 'cap' && pv?.supplier === 'Mock Cap', JSON.stringify(pv));
   revisa('sin errores de página (bodega)', !errs.length, errs.join(' | '));
+  await pg.close();
+}
+
+{
+  const { pg, errs } = await abre('/v2/pedidos/', { prod:'bodega' });
+  await pg.waitForSelector('#tSeg [data-f="@con_proveedor"]', { timeout:8000 });
+  await pg.click('#tSeg [data-f="@con_proveedor"]');
+  await pg.waitForSelector('[data-llego="b1"]', { timeout:4000 });
+  const barra = (await pg.textContent('#tEtapa')).replace(/\s+/g, ' ');
+  revisa('16. la barra del corte de la semana sale arriba', /Esta semana · paso \d de 4/.test(barra) && await pg.isVisible('.t-corte-pasos'), barra);
+  await pg.click('[data-llego="b1"]');
+  await pg.waitForSelector('.rec-hoja [data-pieza="i-cap"]', { timeout:4000 });
+  await pg.click('[data-pieza="i-cap"]');
+  await pg.click('[data-rec="recibir"]');
+  await pg.waitForSelector('.rec-hoja .envio-palomita', { timeout:4000 });
+  const parts = (await llamadas(pg, 'v2_receive_production_batch_parts'))[0];
+  const fin = (await pg.textContent('.rec-hoja')).replace(/\s+/g, ' ');
+  revisa('16. lo que no llegó se manda como faltante y el pedido espera', JSON.stringify(parts?.missing_item_ids) === '["i-cap"]' && /Recibido por partes/.test(fin) && /1 espera lo que faltó/.test(fin) && !(await pg.$('[data-rec="avisar"]')), fin);
+  if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/recibir-partes.png` });
+  await pg.click('[data-rec="cerrar"]'); await pg.waitForTimeout(300);
+  revisa('16. se queda en Recibir', (await pg.inputValue('#statusFilter')) === '@con_proveedor');
+  revisa('sin errores de página (recibir por partes)', !errs.length, errs.join(' | '));
   await pg.close();
 }
 

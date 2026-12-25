@@ -10,7 +10,7 @@
  * ahí salió que las categorías vienen en DOS convenciones conviviendo, que un
  * kit puede traer cuatro jerseys distintos, y que el short viaja sin nombre.
  */
-import { hojaPorModelo, tipoDePieza, filaDeHoja, resumenDeTallas, nombreDeArchivoHoja, hojaPorProducto, ordenDeTalla, hojaProveedor, disenoDe }
+import { hojaPorModelo, tipoDePieza, filaDeHoja, resumenDeTallas, nombreDeArchivoHoja, hojaPorProducto, ordenDeTalla, hojaProveedor, disenoDe, resumenDelCorte }
   from '../v2/produccion/hoja.js';
 
 let fallos = 0, corridas = 0;
@@ -211,6 +211,13 @@ revisa('un folio con caracteres raros no arma un nombre inválido',
   revisa('[tremor] cuenta 6 playeras y 2 uniformes', h.playeras === 6 && h.uniformes === 2, `${h.playeras} / ${h.uniformes}`);
   revisa('[tremor] el diseño sin la palabra Jersey', disenoDe('Jersey "Black Edition"') === '"Black Edition"' && disenoDe('Short') === 'Short');
   revisa('[tremor] un corte vacío no truena', hojaProveedor([]).disenos.length === 0 && hojaProveedor().playeras === 0);
+  // El resumen del corte (24/12/2026): la primera página, para cuadrar.
+  const r = resumenDelCorte(h), fila = n => r.filas.find(f => f.prenda === n);
+  revisa('[resumen] Lechuguilla: 16 ×1 y M ×2 = 3', JSON.stringify(fila('JERSEY "LECHUGUILLA EDITION"')?.tallas) === JSON.stringify([{ talla: 'M', cantidad: 2 }, { talla: '16', cantidad: 1 }]) || fila('JERSEY "LECHUGUILLA EDITION"')?.total === 3, JSON.stringify(fila('JERSEY "LECHUGUILLA EDITION"')));
+  revisa('[resumen] shorts y medias de uniforme cuentan los 2 uniformes', fila('SHORT DE UNIFORME')?.total === 2 && fila('SHORT DE UNIFORME').tallas[0].talla === '16' && fila('MEDIAS DE UNIFORME')?.total === 2);
+  revisa('[resumen] la calceta suelta sale aparte', fila('PAR DE CALCETAS')?.total === 1);
+  revisa('[resumen] total de piezas = 6 playeras + 2 shorts + 2 medias + 1 calceta', r.piezas === 11, String(r.piezas));
+  revisa('[resumen] corte vacío: sin filas', resumenDelCorte(hojaProveedor([])).filas.length === 0 && resumenDelCorte().piezas === 0);
 }
 
 console.log(fallos

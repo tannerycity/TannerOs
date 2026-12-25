@@ -67,3 +67,14 @@ export function tocaCelebrar(m, org, guardado) {
 export function yaCelebrado(org, guardado) {
   try { guardado?.setItem?.(`tos-campeon-${org}`, '1'); } catch (_) {}
 }
+
+// Misiones (v2/admin/mision.js): con qué vista arranca una pantalla. Si a
+// algún paso le falta algo, el recorrido empieza en ese paso; si todo está
+// listo, se abre el tablero para cambiar lo que se quiera.
+export function arranque(pasos) {
+  const i = pasos.findIndex(p => !seguro(() => p.listo?.(), false));
+  return i === -1 ? { vista: 'tablero', paso: 0 } : { vista: 'recorrido', paso: i };
+}
+export function cuantosListos(pasos) { return pasos.filter(p => seguro(() => p.listo?.(), false)).length; }
+export function seguro(fn, defecto) { try { return fn(); } catch (_) { return defecto; } }
+

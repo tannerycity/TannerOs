@@ -39,3 +39,25 @@ body[data-hub="paquetes"] .tos-content{padding-bottom:calc(env(safe-area-inset-b
 .pq-tarifario b{display:block;font-size:17px;letter-spacing:-.01em}
 .pq-tarifario span{display:block;margin-top:2px;font-size:12.5px;color:var(--tos-oro-claro)}
 .pq-tarifario a{flex:0 0 auto;min-height:40px;display:inline-flex;align-items:center;padding:0 14px;border-radius:12px;background:var(--tos-oro);color:var(--tos-noche);font-size:13px;font-weight:800;text-decoration:none}
+
+/* Misión "Tu tarifario" (24/12/2026): marcador y fichas grandes. */
+.pq-mision{display:grid;gap:12px;margin:0 0 16px;padding:16px;border-radius:24px;background:var(--tos-noche);color:white}
+.pq-mision .juego-boton{width:100%;border:0;font:inherit;text-align:left;cursor:pointer}
+.pq-fichas{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;background:none;border:0;border-radius:0;box-shadow:none;overflow:visible}
+.pq-fichas .tan-fila{display:grid;grid-template-columns:1fr;align-content:start;gap:8px;min-height:160px;padding:16px;border:2px solid var(--tos-linea);border-radius:22px;background:var(--tos-papel);box-shadow:0 4px 0 var(--tos-linea);transition:transform .12s ease,box-shadow .12s ease}
+.pq-fichas .tan-fila+.tan-fila::before{display:none}
+.pq-fichas .tan-fila:hover{background:var(--tos-papel);transform:translateY(-2px);box-shadow:0 6px 0 var(--tos-linea)}
+.pq-fichas .tan-fila:active{transform:translateY(3px);box-shadow:0 1px 0 var(--tos-linea)}
+.pq-fichas .tan-fila:has(.pq-sin){border-color:var(--tos-oro)}
+.pq-fichas .tan-fila-ico{width:48px;height:48px;border-radius:14px}
+.pq-fichas .tan-fila-ico svg{width:24px;height:24px}
+.pq-fichas .tan-fila-txt strong{font-size:17px}
+.pq-fichas .tan-fila-valor{order:3;font-size:20px;font-weight:900;text-align:left;color:var(--tos-tinta)}
+.pq-fichas .tan-fila-valor .pq-sin{color:var(--tos-texto-suave);font-size:16px}
+.pq-fichas .tan-fila-flecha{display:none}
+@media(max-width:560px){.pq-fichas{grid-template-columns:1fr 1fr}.pq-fichas .tan-fila{min-height:150px;padding:13px}}
+@media(prefers-reduced-motion:reduce){.pq-fichas .tan-fila{transition:none}}
+.pq-fichas .tan-fila,.pq-fichas .tan-fila-txt,.pq-fichas .tan-fila-valor{min-width:0}
+.pq-fichas .tan-fila-valor,.pq-fichas .pq-prox,.pq-fichas .pq-prox small{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:560px){.pq-fichas{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pq-fichas .pq-prox{display:grid;justify-items:start;text-align:left}

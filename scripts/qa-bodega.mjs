@@ -34,16 +34,16 @@ planDeBodega(['a'], [gorra('a', { quantity: 2 })], stock);
 revisa('no modifica la bodega original', stock.cap.Universal === 2);
 
 // porProveedor
-const items = [jersey('a'), gorra('a', { proveedor: 'Mockap' }), { orderId: 'b', productId: 'tee', talla: 'M', quantity: 2, proveedor: 'Estudio 9.1' }, jersey('b', { proveedor: 'tremor' })];
+const items = [jersey('a'), gorra('a', { proveedor: 'Mockap' }), { orderId: 'b', productId: 'tee', talla: 'M', quantity: 2, proveedor: 'Estudio Nueve Uno' }, jersey('b', { proveedor: 'tremor' })];
 const g = porProveedor(items, 'Tremor');
-revisa('tres proveedores: el principal primero', g.map(x => x.proveedor).join('|') === 'Tremor|Estudio 9.1|Mockap', g.map(x => x.proveedor).join('|'));
+revisa('tres proveedores: el principal primero', g.map(x => x.proveedor).join('|') === 'Tremor|Estudio Nueve Uno|Mockap', g.map(x => x.proveedor).join('|'));
 revisa('sin proveedor = el principal, y "tremor" es el mismo que "Tremor"', g[0].items.length === 2);
 revisa('cuenta piezas por proveedor', g[1].piezas === 2 && g[2].piezas === 1);
 revisa('todo del principal: un solo grupo', porProveedor([jersey('a')], 'Tremor').length === 1);
 revisa('sin piezas: ningún grupo', porProveedor([], 'Tremor').length === 0);
 const h = hojaDeProveedor({ batch: { folio: 'TC-0003', supplierName: 'Tremor' }, items }, g[2]);
 revisa('la hoja de un proveedor sólo trae lo suyo y su nombre', h.items.length === 1 && h.batch.supplierName === 'Mockap' && h.batch.folio === 'TC-0003');
-revisa('el PDF lleva el proveedor en el nombre cuando son varios', nombreConProveedor('Pedido-TC-0003.pdf', 'Estudio 9.1', true) === 'Pedido-TC-0003-estudio-9-1.pdf', nombreConProveedor('Pedido-TC-0003.pdf', 'Estudio 9.1', true));
+revisa('el PDF lleva el proveedor en el nombre cuando son varios', nombreConProveedor('Pedido-TC-0003.pdf', 'Estudio Nueve Uno', true) === 'Pedido-TC-0003-estudio-nueve-uno.pdf', nombreConProveedor('Pedido-TC-0003.pdf', 'Estudio Nueve Uno', true));
 revisa('con uno solo, el nombre de siempre', nombreConProveedor('Pedido-TC-0003.pdf', 'Tremor', false) === 'Pedido-TC-0003.pdf');
 
 // totalDeBodega

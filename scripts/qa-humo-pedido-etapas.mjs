@@ -119,10 +119,10 @@ const CLIENTE = (pagoFalla, prod = '') => `
       if(PROD==='bodega'||PROD==='provs'){
         const CAP={orderId:'o-nuevo',description:'The Tanner Cap — Natural Black',productName:'The Tanner Cap — Natural Black',productId:'cap',categoria:'Gorra',talla:'Universal',quantity:2,proveedor:'Mockap'};
         const IT=PROD==='bodega'?[CAP]:[{orderId:'o-nuevo',description:'Jersey "Black Edition"',productName:'Jersey "Black Edition"',productId:'jer',categoria:'jersey',talla:'M',manga:'corta',quantity:1,nombrePers:'LEO',numero:'7'},
-          {orderId:'o-nuevo',description:'The Tanner Oversized Tee — Japanese Cabra Edition',productName:'The Tanner Oversized Tee — Japanese Cabra Edition',productId:'tee',categoria:'Oversized',talla:'M',quantity:2,proveedor:'Estudio 9.1'},{...CAP,quantity:1}];
+          {orderId:'o-nuevo',description:'The Tanner Oversized Tee — Japanese Cabra Edition',productName:'The Tanner Oversized Tee — Japanese Cabra Edition',productId:'tee',categoria:'Oversized',talla:'M',quantity:2,proveedor:'Estudio Nueve Uno'},{...CAP,quantity:1}];
         if(n==='v2_store_stock')return ok([{id:'cap',name:'The Tanner Cap — Natural Black',sizes:['Universal'],supplier:'Mockap',stock:{Universal:3}},{id:'jer',name:'Jersey "Black Edition"',sizes:['S','M','L'],supplier:null,stock:{M:1}}]);
         if(n==='v2_orders_sheet')return ok({batch:{id:null,folio:'BORRADOR'},items:IT});
-        if(n==='v2_production_batch_sheet')return ok({batch:{id:p.batch_id,folio:'C-0003',supplierName:'Tremor + Estudio 9.1 + Mockap'},items:IT});
+        if(n==='v2_production_batch_sheet')return ok({batch:{id:p.batch_id,folio:'C-0003',supplierName:'Tremor + Estudio Nueve Uno + Mockap'},items:IT});
         if(n==='v2_fulfill_order_from_stock')return ok({orderId:p.order_id,piezas:2});
         if(n==='v2_set_store_stock')return ok(p.quantity);
         if(n==='v2_set_product_supplier')return ok(p.supplier);
@@ -493,20 +493,20 @@ async function alCorte(pg) {
   const { pg, errs } = await abre('/v2/pedidos/', { prod:'provs' });
   const rev = await alCorte(pg);
   revisa('14. con nombre no sale de bodega aunque haya', !/en bodega/.test(rev), rev);
-  revisa('14. la revisión dice que va con 3 proveedores y las piezas de cada uno', /Va con 3 proveedores/.test(rev) && /Tremor ?1 pieza/.test(rev) && /Estudio 9\.1 ?2 piezas/.test(rev) && /Mockap ?1 pieza/.test(rev) && /Mandar a 3 proveedores · 4 piezas/.test(rev), rev);
+  revisa('14. la revisión dice que va con 3 proveedores y las piezas de cada uno', /Va con 3 proveedores/.test(rev) && /Tremor ?1 pieza/.test(rev) && /Estudio Nueve Uno ?2 piezas/.test(rev) && /Mockap ?1 pieza/.test(rev) && /Mandar a 3 proveedores · 4 piezas/.test(rev), rev);
   if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/corte-proveedores.png` });
   await pg.check('#envioRevisado');
   await pg.click('[data-envio-confirma]');
   await pg.waitForSelector('#envioHoja .envio-provs', { timeout:4000 });
   const c = (await llamadas(pg, 'v2_create_production_batch'))[0];
-  revisa('14. un solo corte con los tres proveedores', c?.supplier_name === 'Tremor + Estudio 9.1 + Mockap' && JSON.stringify(c?.order_ids) === '["o-nuevo"]', JSON.stringify(c));
+  revisa('14. un solo corte con los tres proveedores', c?.supplier_name === 'Tremor + Estudio Nueve Uno + Mockap' && JSON.stringify(c?.order_ids) === '["o-nuevo"]', JSON.stringify(c));
   const provs = await pg.$$eval('#envioHoja .envio-prov b', bs => bs.map(b => b.textContent));
-  revisa('14. un PDF por proveedor, el principal primero', JSON.stringify(provs) === JSON.stringify(['Tremor','Estudio 9.1','Mockap']), JSON.stringify(provs));
+  revisa('14. un PDF por proveedor, el principal primero', JSON.stringify(provs) === JSON.stringify(['Tremor','Estudio Nueve Uno','Mockap']), JSON.stringify(provs));
   if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/corte-pdfs.png` });
   await pg.click('[data-envio-wa="2"]'); await pg.waitForTimeout(200);
   revisa('14. WhatsApp de Mockap manda su propio PDF', (await pg.evaluate(() => window.__compartido)) === 'hoja-C-0003-mockap.pdf', await pg.evaluate(() => window.__compartido));
   await pg.click('[data-envio-pdf="1"]'); await pg.waitForTimeout(200);
-  revisa('14. Descargar el de Estudio 9.1', (await pg.evaluate(() => window.__descargado)) === 'hoja-C-0003-estudio-9-1.pdf', await pg.evaluate(() => window.__descargado));
+  revisa('14. Descargar el de Estudio Nueve Uno', (await pg.evaluate(() => window.__descargado)) === 'hoja-C-0003-estudio-nueve-uno.pdf', await pg.evaluate(() => window.__descargado));
   revisa('sin errores de página (varios proveedores)', !errs.length, errs.join(' | '));
   await pg.close();
 }

@@ -325,6 +325,7 @@ async function renderAcademiaHome(){
   // La acción que el profe repite todos los días va primero y en grande.
   const acciones=[];
   acciones.push('<a class="tos-quick-action primary" href="/mi-academia/?lista=hoy">Pasar lista de hoy</a>');
+  acciones.push('<a class="tos-quick-action" href="/nuevo/">Llegó un niño nuevo</a>');
   acciones.push('<a class="tos-quick-action" href="/mi-academia/">Mis jugadores</a>');
   acciones.push('<a class="tos-quick-action" href="/mi-academia/">Evaluaciones</a>');
   $('quickActions').innerHTML=acciones.join('');

@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="/fonts.css">
   <link rel="stylesheet" href="/tokens.css">
   <link rel="stylesheet" href="/v2/styles.css">
-  <link rel="stylesheet" href="/v2/prospectos/styles.css?v=20261224d"><link rel="stylesheet" href="/v2/prospectos/ficha.css?v=20261224d">
+  <link rel="stylesheet" href="/v2/prospectos/styles.css?v=20261224f"><link rel="stylesheet" href="/v2/prospectos/ficha.css?v=20261224f">
 <link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="stylesheet" href="/icons.css?v=20260907a"><link rel="stylesheet" href="/polish.css?v=20260907a"></head>
 <body>
 <main class="shell">
@@ -48,13 +48,13 @@
 <div id="muestraAviso" class="muestra-aviso hidden"></div>
 <section id="fpSeguimiento" class="fp-tarjeta"><h3>Su camino al equipo</h3><div id="fpEtapas" class="fp-camino" role="group" aria-label="¿Cómo va?"></div><p id="fpSigue" class="fp-sig"></p>
 <select id="prospectStatus" class="hidden" aria-hidden="true" tabindex="-1"><option value="new">Nuevo</option><option value="contacted">Contactado</option><option value="trial_scheduled">Prueba agendada</option><option value="trial_completed">Prueba realizada</option><option value="converted">Fichado</option><option value="not_continuing">No continúa</option><option value="archived">Archivado</option></select>
-<label id="fpFecha" class="fp-campo hidden">¿Qué día viene?<input id="nextAction" type="datetime-local"></label>
+<div id="fpFecha" class="fp-cita hidden"><input id="nextAction" type="datetime-local" class="hidden" tabindex="-1" aria-hidden="true"><div id="fpCal" role="group" aria-label="¿Qué día viene?"></div></div>
 <label id="lossReasonField" class="fp-campo hidden">¿Por qué no continúa?<select id="lossReasonSelect"><option value="">Elige el motivo</option><option value="Precio / costo">Precio / costo</option><option value="Distancia / ubicación">Distancia / ubicación</option><option value="Se fue a otro club">Se fue a otro club</option><option value="Horarios no le acomodan">Horarios no le acomodan</option><option value="No contestó / se enfrió">No contestó / se enfrió</option><option value="custom">Otro…</option></select><input id="lossReasonCustom" class="hidden" type="text" maxlength="200" placeholder="Escribe el motivo"></label>
-<div class="fp-ligas"><button id="fpNotaBtn" class="fp-liga" type="button">Agregar una nota</button><button id="fpNoSigue" class="fp-liga gris" type="button" data-etapa="not_continuing" aria-pressed="false">No continúa</button></div><label id="fpNota" class="fp-campo hidden">Nota<textarea id="prospectNotes" rows="3"></textarea></label>
-<button id="saveFollowup" class="fp-guarda hidden" type="button">Guardar</button><div id="followupMessage" class="inline-message hidden" role="status"></div></section>
+<label id="fpNota" class="fp-campo hidden">Nota<textarea id="prospectNotes" rows="3"></textarea></label>
+<button id="saveFollowup" class="fp-guarda hidden" type="button">Guardar</button><div id="followupMessage" class="inline-message hidden" role="status"></div><div class="fp-ligas"><button id="fpCambia" class="fp-liga hidden" type="button">Cambiar el día</button><button id="fpNotaBtn" class="fp-liga" type="button">Agregar una nota</button><button id="fpNoSigue" class="fp-liga gris" type="button" data-etapa="not_continuing" aria-pressed="false">No continúa</button></div></section>
 <section id="fpLista" class="fp-tarjeta hidden"><h3 id="fpListaT">Para inscribirlo</h3><div id="fpPend" class="fp-pend"></div></section>
-<section class="fp-tarjeta"><h3>Su familia</h3><div id="fpFamilia" class="fp-lineas"></div>
-<details id="fpTodo" class="fp-todo"><summary>Ver todo su registro</summary><div id="prospectDetails" class="prospect-details"></div><div id="consentBadges" class="consent-badges"></div><a id="openProspectScouting" class="fp-liga" href="/scouting/">Evaluarlo en Scouting ›</a><h4>Evaluaciones anteriores</h4><div id="scoutingHistory" class="scouting-history"></div></details></section>
+<section class="fp-tarjeta"><h3>Su familia</h3><div id="fpFamilia" class="fp-lineas"></div></section>
+<section id="fpTodo" class="fp-tarjeta fp-ficha"><h3>Su ficha</h3><dl id="prospectDetails" class="fp-stats"></dl><div id="fpDatos" class="fp-lineas"></div></section>
 <footer class="fp-pie"><div id="drawerQuickActions" class="drawer-quick-actions"></div><button id="irInscribir" class="fp-oro hidden" type="button">Inscribir</button><a id="fpVerFicha" class="fp-oro hidden" href="/tanner/">Ver su ficha</a></footer>
 </div>
 <section id="conversionSection" class="fp-inscribe hidden">
@@ -79,6 +79,6 @@
 </aside>
 <script src="/v2/tos-dialog.js"></script>
 <script type="module" src="/v2/branding-auto.js"></script>
-<script type="module" src="/v2/prospectos/app.js?v=20261224d"></script>
+<script type="module" src="/v2/prospectos/app.js?v=20261224f"></script>
 </body>
 </html>

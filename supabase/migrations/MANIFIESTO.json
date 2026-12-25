@@ -1,8 +1,8 @@
 {
-  "migraciones": 754,
-  "bytes": 5134337,
-  "huella": "d08b71ceb7a20cc9efad7aadcb5545c3",
+  "migraciones": 755,
+  "bytes": 5139822,
+  "huella": "cec57db4ba359977774147746824b769",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
-  "ultima": "20261224221345_h171_numero_que_asigna_presidencia.sql",
+  "ultima": "20261224224706_h172_llego_un_nino_nuevo.sql",
   "verificadoContraLaBase": "2026-12-24"
 }

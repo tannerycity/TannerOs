@@ -251,6 +251,20 @@ function setFilter(filter){
    El buscador es uno solo a propósito. Buscar antes de crear es la regla que
    evita expedientes duplicados: si la persona ya existe en el club aparece; si
    no, ese mismo texto se vuelve el nombre del nuevo registro. */
+// Misión "Arma tu equipo" (24/12/2026): cada rol es una ficha grande con su
+// ícono de línea (sin emojis), como elegir jugador en un videojuego.
+const SVG=d=>`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+const ICONO_ROL={
+  coach:SVG('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5l3.5 2.5-1.3 4h-4.4l-1.3-4z'),
+  sports_director:SVG('M4 20V9l8-5 8 5v11M9 20v-6h6v6'),
+  operations:SVG('M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3'),
+  cashier:SVG('M3 7h18v12H3zM3 11h18M7 15h3'),
+  academy:SVG('M3 9l9-5 9 5-9 5zM7 11v5c3 2 7 2 10 0v-5'),
+  scouting:SVG('M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4'),
+  accounting:SVG('M6 3h12v18H6zM9 7h6M9 11h6M9 15h3'),
+  commercial:SVG('M4 15l4-4 3 3 6-6M14 8h4v4'),
+  president:SVG('M5 17l-1-9 5 4 3-6 3 6 5-4-1 9zM5 20h14'),
+};
 const ROLES_VISIBLES=['coach','sports_director','operations','cashier','academy','scouting','accounting','commercial','president'];
 
 function openWizard(guardianId=''){
@@ -380,7 +394,7 @@ function eligePersona(f){
 /* ---------- Rol y categorías ---------- */
 function pintaRoles(){
   $('roleChips').innerHTML=ROLES_VISIBLES.map(code=>
-    `<button type="button" class="key-chip" data-rol="${code}">${safe(roleName(code))}</button>`).join('');
+    `<button type="button" class="key-chip key-rol" data-rol="${code}"><span class="key-rol-ico" aria-hidden="true">${ICONO_ROL[code]||ICONO_ROL.coach}</span>${safe(roleName(code))}</button>`).join('');
   $('roleChips').querySelectorAll('[data-rol]').forEach(b=>b.addEventListener('click',()=>{
     wizard.role=b.dataset.rol;wizard.categorias=new Set();sincroniza();
   }));

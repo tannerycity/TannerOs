@@ -26,7 +26,7 @@ let tabla = [], conEncabezado = true, mapa = {}, filas = [], revision = null;
 
 function paso(n) {
   [1, 2, 3, 4].forEach(i => $(`imPaso${i}`).classList.toggle('hidden', i !== n));
-  document.querySelectorAll('.im-pasos li').forEach(li => li.classList.toggle('activo', Number(li.dataset.paso) === n));
+  document.querySelectorAll('.im-pasos li').forEach(li => { li.classList.toggle('activo', Number(li.dataset.paso) === n); li.classList.toggle('hecho', Number(li.dataset.paso) < n || n === 4); });
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 

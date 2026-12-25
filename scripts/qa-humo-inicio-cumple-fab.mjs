@@ -49,7 +49,7 @@ const ROLES = {
   Taquilla:    { yo:'u-ipad', nav: nav([['taquilla',true],['cobranza',true]]),
                  espera:['Cobrar','Pagar','Cotizar'] },
   Formadores:  { yo:'u-profe', nav: nav([['asistencia',true],['convocatoria',false],['jugadores',false]]),
-                 espera:['Pasar asistencia','Partido','Evaluar Tanners','Mensaje','Cotizar'] },
+                 espera:['Pasar asistencia','Llegó un niño nuevo','Partido','Evaluar Tanners','Mensaje','Cotizar'] },
   'Dirección deportiva': { yo:'u-dir', nav: nav([['asistencia',true],['convocatoria',true],['jugadores',true],['formacion',true],['formacion_direccion',true],['scouting',true]]), espera:[] },
   Scouting:    { yo:'u-scout', nav: nav([['scouting',true],['calendario',false]]), espera:[] }
 };

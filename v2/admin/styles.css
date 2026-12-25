@@ -27,23 +27,13 @@
 
 /* h141 · Oficina del club: encabezado con escudo, pendientes y vestidores
    agrupados como los Ajustes del iPhone. Sólo tokens de /tokens.css. */
-.oficina-cab{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:18px;padding:22px 24px;border-radius:var(--tos-r-tarjeta,24px);background:linear-gradient(135deg,var(--tos-marca-primario,var(--tos-noche)),var(--tos-noche));color:var(--tos-crema,white)}
+.oficina-cab{display:grid;gap:18px;padding:22px 24px;border-radius:var(--tos-r-tarjeta,24px);background:linear-gradient(135deg,var(--tos-marca-primario,var(--tos-noche)),var(--tos-noche));color:var(--tos-crema,white)}
 .oficina-escudo{display:grid;width:76px;height:76px;place-items:center;overflow:hidden;border-radius:22px;background:var(--tos-papel);color:var(--tos-noche);font-size:34px;font-weight:900;box-shadow:var(--tos-sombra-2)}
 .oficina-escudo.con-imagen{background:white;padding:8px}
 .oficina-escudo img{width:100%;height:100%;object-fit:contain}
 .oficina-cab .eyebrow{color:var(--tos-oro-claro,var(--tos-oro))}
 .oficina-cab h1{margin:4px 0 6px;font-size:clamp(26px,3.4vw,40px);line-height:1.05;letter-spacing:-.035em;color:inherit}
 .oficina-datos{margin:0;opacity:.78;font-size:14px}
-.oficina-listo{align-self:start;padding:7px 12px;border-radius:var(--tos-r-pastilla,999px);background:rgba(255,255,255,.12);color:inherit;font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap}
-.oficina-listo[data-estado="ok"]{background:var(--tos-ok-suave);color:var(--tos-ok)}
-.oficina-pendientes{margin-top:16px;padding:6px 0 0;border:1px solid var(--tos-oro-claro,var(--tos-linea));border-radius:20px;background:var(--tos-tarjeta,white);overflow:hidden}
-.oficina-pend-cab{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 18px 6px}
-.oficina-pend-cab h2{margin:0;font-size:17px;letter-spacing:-.02em}
-.oficina-pend-cab a{color:var(--tos-acento-texto);font-size:13px;font-weight:800;text-decoration:none}
-.oficina-pend{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:13px;padding:12px 18px;border-top:1px solid var(--tos-relleno)}
-.oficina-pend-punto{width:10px;height:10px;border-radius:50%;background:var(--tos-oro)}
-.oficina-pend[data-estado="blocker"] .oficina-pend-punto{background:var(--tos-peligro)}
-.oficina-pend-cta{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:12px;background:var(--tos-boton);color:white;font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap}
 .oficina-vestidores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 18px;margin-top:22px}
 .oficina-grupo-cab{display:flex;align-items:baseline;gap:10px;padding:0 6px 8px}
 .oficina-grupo-cab h2{margin:0;font-size:20px;letter-spacing:-.025em}
@@ -73,4 +63,34 @@
 .plan-card{margin-top:16px}
 .plan-ver{color:var(--tos-acento-texto);font-size:14px;font-weight:800;text-decoration:none}
 @media(max-width:900px){.oficina-vestidores{grid-template-columns:1fr}}
-@media(max-width:640px){.oficina-cab{grid-template-columns:auto minmax(0,1fr);padding:18px;gap:14px}.oficina-escudo{width:58px;height:58px;border-radius:17px;font-size:26px}.oficina-listo{grid-column:1/-1;justify-self:start}.oficina-pend{grid-template-columns:auto minmax(0,1fr)}.oficina-pend-cta{grid-column:2;justify-self:start}.oficina-fila{gap:11px;padding:10px 13px}}
+@media(max-width:640px){.oficina-cab{padding:18px;gap:14px}.oficina-escudo{width:58px;height:58px;border-radius:17px;font-size:26px}.oficina-fila{gap:11px;padding:10px 13px}}
+
+/* Pretemporada (24/12/2026): el club como videojuego. Marcador con nivel y
+   puntos, una barra por reto, un solo botón grande con el siguiente reto y
+   los vestidores como fichas grandes de menú. Sólo tokens; sin emojis. */
+.oficina-cab-top{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:18px}
+.oficina-cab[data-campeon="si"]{background:radial-gradient(120% 140% at 100% 0%,color-mix(in srgb,var(--tos-oro) 28%,transparent),transparent 55%),linear-gradient(135deg,var(--tos-marca-primario,var(--tos-noche)),var(--tos-noche))}
+
+.oficina-fichas{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.oficina-ficha{position:relative;display:grid;align-content:start;gap:6px;min-height:138px;padding:16px;border:2px solid var(--tos-linea);border-radius:22px;background:var(--tos-tarjeta,white);color:var(--tos-texto);text-decoration:none;box-shadow:0 4px 0 var(--tos-linea);transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease}
+.oficina-ficha:hover{border-color:var(--tos-acento,var(--tos-linea-fuerte));transform:translateY(-2px);box-shadow:0 6px 0 var(--tos-linea)}
+.oficina-ficha:active{transform:translateY(3px);box-shadow:0 1px 0 var(--tos-linea)}
+.oficina-ficha-ico{display:grid;width:52px;height:52px;place-items:center;border-radius:16px;background:var(--tos-info-suave);color:var(--tos-acento-texto);margin-bottom:4px}
+.oficina-ficha-ico svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.oficina-ficha strong{font-size:16px;line-height:1.2;letter-spacing:-.01em}
+.oficina-ficha small{color:var(--tos-texto-suave);font-size:13px;line-height:1.3}
+.oficina-ficha.falta{border-color:var(--tos-oro);box-shadow:0 4px 0 color-mix(in srgb,var(--tos-oro) 45%,white)}
+.oficina-ficha .oficina-estado{position:absolute;top:12px;right:12px;display:grid;width:28px;height:28px;padding:0;place-items:center;border-radius:50%}
+.oficina-ficha .oficina-estado svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.oficina-ficha .oficina-estado.ok{background:var(--tos-ok);color:white}
+.oficina-ficha .oficina-estado.pendiente,.oficina-ficha .oficina-estado.falta{background:var(--tos-oro);color:var(--tos-noche);font-size:16px;font-weight:900}
+.oficina-ficha .oficina-estado.falta{background:var(--tos-peligro);color:white}
+@media(max-width:640px){
+  .oficina-cab-top{gap:14px}
+  .juego-marcador{padding:14px;margin:0 -4px}
+  .juego-puntos strong{font-size:20px}
+  .juego-boton strong{font-size:17px}
+  .oficina-fichas{grid-template-columns:1fr 1fr;gap:10px}
+  .oficina-ficha{min-height:128px;padding:14px}
+}
+@media(prefers-reduced-motion:reduce){.juego-barra i[data-estado="siguiente"]{animation:none}.juego-boton,.oficina-ficha{transition:none}}

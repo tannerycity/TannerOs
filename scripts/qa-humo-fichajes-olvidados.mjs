@@ -111,7 +111,7 @@ const filas = p => p.$$eval('#prospectList .prospect-row', r => r.map(x => x.inn
   // un solo botón "Contactar por WhatsApp" con el saludo del club.
   await p.click('#prospectList .prospect-row >> text=Ver ficha');
   await p.waitForSelector('#drawerQuickActions .drawer-contactar', { timeout:4000 });
-  revisa('[contactar] la ficha trae un solo botón "Contactar por WhatsApp"', (await p.innerText('#drawerQuickActions .drawer-contactar')).trim() === 'Contactar por WhatsApp' && !(await p.$('#drawerQuickActions [data-seguimiento]')));
+  revisa('[contactar] la ficha trae un solo botón de WhatsApp', (await p.innerText('#drawerQuickActions .drawer-contactar')).trim() === 'WhatsApp' && !(await p.$('#drawerQuickActions [data-seguimiento]')));
   const url = decodeURIComponent(await p.getAttribute('#drawerQuickActions .drawer-contactar', 'href'));
   revisa('[contactar] abre el WhatsApp de la familia con el saludo del club', url.startsWith('https://wa.me/524771112233?text=Hola Laura, ¿cómo estás? Te saludamos de Tannery City FC. Recibimos el registro de Lionel'), url.slice(0, 140));
   const acc = await p.innerText('#drawerQuickActions');
@@ -133,7 +133,7 @@ const filas = p => p.$$eval('#prospectList .prospect-row', r => r.map(x => x.inn
   revisa('[abrir] la ficha se abre aunque la foto grande no termine de bajar', abierta);
   revisa('[abrir] mientras, ya se ve la miniatura', /^data:image/.test(await p.getAttribute('#prospectPhotoBox img', 'src').catch(() => '') || ''));
   await p.waitForTimeout(300);
-  revisa('[abrir] si el historial de scouting falla, lo dice en vez de quedarse sin abrir', /No se pudieron cargar las evaluaciones/.test(await p.textContent('#scoutingHistory')), await p.textContent('#scoutingHistory'));
+  revisa('[abrir] y ya trae su ficha, sin nada de Scouting', /Categoría/.test(await p.textContent('#fpTodo')) && !/Scouting|evaluaciones/i.test(await p.textContent('#prospectDrawer')), await p.textContent('#fpTodo'));
   await p.close();
 }
 {

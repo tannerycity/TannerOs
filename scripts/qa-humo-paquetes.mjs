@@ -131,6 +131,16 @@ const texto = (p, s) => p.textContent(s).then(t => t.replace(/\s+/g, ' '));
   revisa('[tarifario] hermanos: qué llevan, cuánto sin paquete y su precio', /Tanner \+ Baby Tanner/.test(t) && /Baby 3 días \+ Tanner 4 días/.test(t) && /Sin paquete: \$1,800\.00/.test(t) && /\$1,500\.00\/mes/.test(t) && /2 × Tanner 4 días/.test(t), t);
   revisa('[tarifario] inscripción individual y de dos hermanos', /Individual\s*\$1,000\.00/.test(t) && /Dos hermanos\s*\$1,600\.00/.test(t));
   revisa('[tarifario] reglas: las internas lo dicen', /Uso interno/.test(t) && /La ven las familias/.test(t));
+  // Misión "Tu tarifario" (24/12/2026): marcador, un botón grande al que falta y fichas grandes.
+  revisa('[misión] marcador: 6 de 7 con precio (6 paquetes + inscripción)', /6\/7/.test(await texto(p, '.pq-mision .juego-puntos')) && (await p.$$('.pq-mision .juego-barra i')).length === 7, await texto(p, '.pq-mision'));
+  revisa('[misión] el botón grande lleva al único sin precio', (await p.getAttribute('.pq-mision .juego-boton', 'data-precio')) === 'baby_2' && /Ponle precio a Baby 2 días/.test(await texto(p, '.pq-mision .juego-boton')));
+  const altos = await p.$$eval('.pq-fichas .tan-fila', fs => fs.map(f => Math.round(f.getBoundingClientRect().height)));
+  revisa('[misión] los paquetes son fichas grandes (≥140px) y la que falta se marca', altos.length === 6 && altos.every(h => h >= 140) && await p.$eval('[data-precio="baby_2"].tan-fila', e => getComputedStyle(e).borderTopColor !== getComputedStyle(document.querySelector('[data-precio="baby_3"].tan-fila')).borderTopColor), JSON.stringify(altos));
+  revisa('[misión] nada se sale a 390px', !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
+  await p.click('.pq-mision .juego-boton');
+  await p.waitForSelector('#presSheet:not(.hidden)');
+  revisa('[misión] el botón grande abre la hoja de ese paquete', /Baby 2 días/.test(await texto(p, '#presBody')));
+  await p.click('#presBody [data-cerrar]');
   await p.click('[data-precio="tanner_4"]');
   await p.waitForSelector('#presSheet:not(.hidden)');
   revisa('[precio] propone enero', /enero/.test(await p.$eval('#pqDesde', s => s.selectedOptions[0].textContent)));

@@ -58,6 +58,9 @@ export function estilos() {
   document.head.appendChild(s);
 }
 
+/* Números apartados (Presidencia, 24/12/2026): el 7 y el 10 no se ofrecen; sólo
+   Presidencia los da. Los define cada club y los cuida la base. */
+let reservados = new Set();
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 
 /* Los libres más bajos del 1 al 99, sin los ocupados. Sirve para repintar
@@ -65,7 +68,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&
 export function libresDe(taken, cuantos = 5) {
   const ocupados = new Set((taken || []).map(t => String(t?.number ?? t).trim()));
   const libres = [];
-  for (let n = 1; n <= 99 && libres.length < cuantos; n++) if (!ocupados.has(String(n))) libres.push(String(n));
+  for (let n = 1; n <= 99 && libres.length < cuantos; n++) if (!ocupados.has(String(n)) && !reservados.has(String(n))) libres.push(String(n));
   return libres;
 }
 
@@ -85,7 +88,9 @@ export function pintaChipsDorsal(box, { libres = [], actual = '', etiqueta = '',
 
 export async function tableroDorsales({ rpc, organizationId, category }) {
   const t = await rpc('v2_jersey_board', { organization_id: organizationId, category: category || '' });
-  return { taken: Array.isArray(t?.taken) ? t.taken : [], suggested: Array.isArray(t?.suggested) ? t.suggested : [] };
+  reservados = new Set((Array.isArray(t?.reserved) ? t.reserved : []).map(String));
+  return { taken: Array.isArray(t?.taken) ? t.taken : [], suggested: (Array.isArray(t?.suggested) ? t.suggested : []).filter(n => !reservados.has(String(n))),
+    reserved: [...reservados], canReserved: t?.canReserved === true };
 }
 
 export function elegirDorsal({ rpc, organizationId, category, nombre = '', actual = '', motivo = '' }) {
@@ -108,20 +113,21 @@ export function elegirDorsal({ rpc, organizationId, category, nombre = '', actua
     document.body.appendChild(fondo);
     if (!category) return;
 
-    tableroDorsales({ rpc, organizationId, category }).then(({ taken, suggested }) => {
+    tableroDorsales({ rpc, organizationId, category }).then(({ taken, suggested, reserved, canReserved }) => {
       const dueno = new Map(taken.map(t => [String(t.number), t.name]));
       const act = String(actual || '').trim();
       const celdas = Array.from({ length: 99 }, (_, i) => {
         const n = String(i + 1), quien = dueno.get(n);
         const esActual = n === act;
         const ocupado = quien && !esActual;
+        if (reserved.includes(n) && !quien && !esActual) return '';
         return `<button type="button" class="dorsal-num${ocupado ? ' ocupado' : ''}${esActual ? ' actual' : ''}" data-n="${n}"${ocupado ? ` aria-disabled="true" title="${esc(quien)}"` : ''}>${n}</button>`;
       }).join('');
       cuerpo.innerHTML = `
         ${suggested.length ? `<p class="dorsal-titulo">Sugeridos</p><div class="dorsal-sugeridos">${suggested.map(n => `<button type="button" class="dorsal-sug" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
         <p class="dorsal-titulo">Todos · ${taken.length} ocupados</p>
         <p class="dorsal-quien" aria-live="polite">Toca un número gris para ver quién lo trae.</p>
-        <div class="dorsal-grid">${celdas}</div>
+        <div class="dorsal-grid">${celdas}${canReserved ? reserved.filter(n => !dueno.has(n) && n !== act).map(n => `<button type="button" class="dorsal-num" data-n="${esc(n)}">${esc(n)}</button>`).join('') : ''}</div>
         <div class="dorsal-otro"><input type="text" inputmode="numeric" maxlength="3" placeholder="Otro (100 o más)"><button type="button">Usar</button></div>
         <p class="dorsal-aviso" aria-live="polite"></p>`;
       const quien = cuerpo.querySelector('.dorsal-quien'), aviso = cuerpo.querySelector('.dorsal-aviso');
@@ -136,6 +142,7 @@ export function elegirDorsal({ rpc, organizationId, category, nombre = '', actua
         const crudo = otro.value.trim(), n = crudo.replace(/^0+/, '');
         if (!/^[0-9]{1,3}$/.test(crudo) || !n) { aviso.textContent = 'El número va del 1 al 999.'; return; }
         if (dueno.has(n) && n !== act) { aviso.textContent = `El #${n} ya es de ${dueno.get(n)}.`; return; }
+        if (reserved.includes(n) && !canReserved && n !== act) { aviso.textContent = `El ${n} sólo lo asigna Presidencia.`; return; }
         listo(n);
       };
       cuerpo.querySelector('.dorsal-otro button').addEventListener('click', usar);

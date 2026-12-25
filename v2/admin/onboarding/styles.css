@@ -1,67 +1,77 @@
-/* Primeros pasos · h141 fase 3 (21/12/2026): mismo lenguaje que la Oficina
-   del club. Encabezado compacto, los pasos como lista agrupada (estilo
-   Ajustes del iPhone), número dentro del círculo mientras falta y palomita
-   cuando ya está; el siguiente es el único botón lleno. Sólo tokens. */
-.onboarding-page{max-width:900px}
-.onboarding-hero{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px 24px;border-radius:var(--tos-r-tarjeta,24px);background:linear-gradient(135deg,var(--tos-marca-primario,var(--tos-noche)),var(--tos-noche));color:white}
-.onboarding-hero>div>span{font-size:12px;letter-spacing:.09em;font-weight:900;color:var(--tos-oro-claro,var(--tos-oro))}
-.onboarding-hero h1{margin:4px 0 6px;font-size:clamp(26px,3.4vw,36px);line-height:1.05;letter-spacing:-.035em;color:inherit}
-.onboarding-hero p{margin:0;opacity:.78;font-size:14px;line-height:1.45}
-.onboarding-score{display:grid;flex:0 0 86px;width:86px;height:86px;place-content:center;text-align:center;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22)}
-.onboarding-score strong{font-size:24px;letter-spacing:-.03em}
-.onboarding-score small{font-size:11px;font-weight:900;letter-spacing:.1em;opacity:.8}
-.onboarding-progress{margin:16px 4px 10px}
-.onboarding-progress>div{height:6px;border-radius:var(--tos-r-pastilla,999px);background:var(--tos-relleno);overflow:hidden}
-.onboarding-progress i{display:block;width:0;height:100%;border-radius:inherit;background:var(--tos-ok);transition:width .35s var(--tos-ease,ease)}
-.onboarding-progress p{margin:6px 0 0;color:var(--tos-texto-suave);font-size:13px;text-align:right}
+/* Primeros pasos · Pretemporada (24/12/2026): un camino de retos como el
+   mapa de niveles de un videojuego. Lo hecho en oro con palomita, el
+   siguiente es el único botón grande y al final espera el trofeo. Los
+   estilos del marcador y del botón grande viven en /v2/admin/juego.css. */
+.onboarding-page{max-width:760px}
+.juego-hero{display:grid;gap:14px;padding:22px 24px;border-radius:var(--tos-r-tarjeta,24px);background:linear-gradient(135deg,var(--tos-marca-primario,var(--tos-noche)),var(--tos-noche));color:white}
+.juego-hero-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px}
+.juego-hero-top>div>span{font-size:12px;letter-spacing:.12em;font-weight:900;color:var(--tos-oro-claro,var(--tos-oro))}
+.juego-hero h1{margin:4px 0 6px;font-size:clamp(24px,3.2vw,34px);line-height:1.05;letter-spacing:-.035em;color:inherit}
+.juego-hero p{margin:0;opacity:.82;font-size:14px;line-height:1.45}
+.onboarding-score{display:grid;width:86px;height:86px;place-content:center;text-align:center;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid var(--tos-oro)}
+.onboarding-score strong{font-size:24px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.onboarding-score small{font-size:11px;font-weight:900;letter-spacing:.12em;opacity:.8}
 
-.onboarding-list{overflow:hidden;border:1px solid var(--tos-linea);border-radius:18px;background:var(--tos-tarjeta,white)}
-.onboarding-check{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:13px;min-height:68px;padding:12px 16px;color:var(--tos-texto);text-decoration:none}
-.onboarding-check+.onboarding-check{border-top:1px solid var(--tos-relleno)}
-a.onboarding-check:hover{background:var(--tos-fondo-frio)}
-.onboarding-check strong{display:block;font-size:15px}
-.onboarding-check p{margin:3px 0 0;color:var(--tos-texto-suave);font-size:13px;line-height:1.35}
-
-/* El círculo: número mientras falta, palomita cuando ya está. */
-.check-icon{display:grid;width:30px;height:30px;place-items:center;border-radius:50%;border:2px solid var(--tos-linea-fuerte,var(--tos-linea));color:var(--tos-texto-medio)}
-.check-num{font-size:13px;font-weight:900}
-.check-icon .tos-icon{display:none}
-.onboarding-check.ready .check-icon{border-color:var(--tos-ok);background:var(--tos-ok);color:white}
-.onboarding-check.ready .check-num{display:none}
-.onboarding-check.ready .check-icon .tos-icon{display:block;width:16px;height:16px;background-color:currentColor}
-.onboarding-check.blocker .check-icon{border-color:var(--tos-peligro);color:var(--tos-peligro)}
-.onboarding-check.siguiente .check-icon{border-color:var(--tos-oro);background:var(--tos-oro);color:var(--tos-noche)}
-
-/* Estado como pastilla, igual que en la Oficina. */
-.check-status{padding:4px 9px;border-radius:var(--tos-r-pastilla,999px);font-size:12px;font-weight:800;white-space:nowrap;background:var(--tos-aviso-suave);color:var(--tos-oro-tinta)}
-.onboarding-check.ready .check-status{background:var(--tos-ok-suave);color:var(--tos-ok)}
-.onboarding-check.blocker .check-status{background:var(--tos-peligro-suave);color:var(--tos-peligro)}
-.onboarding-check.siguiente .check-status{background:transparent;color:var(--tos-oro-tinta);padding-right:0}
-
-/* Sólo el siguiente es botón lleno; lo listo es un "Ver" discreto. */
-.check-cta{min-width:0;font-size:13px;font-weight:800;color:var(--tos-acento-texto);white-space:nowrap}
-.check-cta:empty{display:none}
-.onboarding-check.siguiente{background:var(--tos-aviso-suave)}
-.onboarding-check.siguiente .check-cta{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:12px;background:var(--tos-boton);color:white}
-.onboarding-check.ready .check-cta{color:var(--tos-texto-suave);font-weight:700}
-.onboarding-check.sin-liga{cursor:default}
+/* El camino: nodos grandes unidos por una línea, como un mapa de niveles. */
+.juego-camino{position:relative;display:grid;gap:14px;margin:22px 0 0;padding:0;list-style:none}
+.juego-reto{position:relative;display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:start}
+.juego-reto::before{content:"";position:absolute;left:31px;top:64px;bottom:-14px;width:4px;border-radius:2px;background:var(--tos-relleno)}
+.juego-reto[data-estado="hecho"]::before{background:var(--tos-oro)}
+.juego-reto:last-child::before{display:none}
+.juego-nodo{position:relative;z-index:1;display:grid;width:64px;height:64px;place-items:center;border-radius:50%;background:var(--tos-tarjeta,white);border:3px solid var(--tos-linea-fuerte,var(--tos-linea));color:var(--tos-texto-medio);box-shadow:0 5px 0 var(--tos-linea)}
+.juego-nodo b{font-size:24px;font-weight:900}
+.juego-nodo svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.juego-reto[data-estado="hecho"] .juego-nodo{background:var(--tos-oro);border-color:var(--tos-oro);color:var(--tos-noche);box-shadow:0 5px 0 color-mix(in srgb,var(--tos-oro) 55%,black)}
+.juego-reto[data-estado="siguiente"] .juego-nodo{background:var(--tos-noche);border-color:var(--tos-oro);color:var(--tos-oro);animation:juego-salta 1.8s ease-in-out infinite}
+.juego-reto-caja{display:grid;gap:4px;padding:14px 16px;border:2px solid var(--tos-linea);border-radius:20px;background:var(--tos-tarjeta,white)}
+.juego-reto-caja small{font-size:11px;font-weight:900;letter-spacing:.1em;color:var(--tos-texto-suave)}
+.juego-reto-caja strong{font-size:18px;line-height:1.2;letter-spacing:-.02em}
+.juego-reto-caja p{margin:0;color:var(--tos-texto-suave);font-size:14px;line-height:1.4}
+.juego-reto[data-estado="hecho"] .juego-reto-caja{background:color-mix(in srgb,var(--tos-oro) 9%,var(--tos-tarjeta,white))}
+.juego-reto[data-estado="hecho"] .juego-reto-caja small{color:var(--tos-oro-tinta)}
+.juego-reto[data-estado="siguiente"] .juego-reto-caja{border-color:var(--tos-oro);box-shadow:0 6px 0 color-mix(in srgb,var(--tos-oro) 40%,white);padding:16px}
+.juego-reto[data-estado="siguiente"] .juego-reto-caja small{color:var(--tos-oro-tinta)}
+.juego-reto[data-estado="siguiente"] .juego-reto-caja strong{font-size:21px}
+.juego-reto[data-estado="siguiente"] .juego-boton{margin-top:10px}
+.juego-reto[data-estado="pendiente"] .juego-reto-caja{opacity:.85}
+.juego-reto-ver,.juego-reto-ir{justify-self:start;margin-top:4px;font-size:14px;font-weight:800;color:var(--tos-acento-texto);text-decoration:none}
+.juego-reto-ir{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:14px;border:2px solid var(--tos-linea);background:var(--tos-fondo-2)}
+.juego-meta .juego-nodo{width:64px;height:64px}
+.juego-meta[data-estado="bloqueado"] .juego-nodo{border-style:dashed;color:var(--tos-texto-suave)}
+.juego-meta[data-estado="bloqueado"] .juego-reto-caja{border-style:dashed;background:transparent}
+.juego-meta[data-estado="hecho"] .juego-reto-caja{border-color:var(--tos-oro)}
+@keyframes juego-salta{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 
 /* La liga de registro: los dos botones del mismo tamaño. */
-.onboarding-liga{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-top:16px;padding:16px 18px;border:1px solid var(--tos-linea);border-radius:18px;background:var(--tos-tarjeta,white)}
+.onboarding-liga{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-top:22px;padding:16px 18px;border:1px solid var(--tos-linea);border-radius:18px;background:var(--tos-tarjeta,white)}
 .onboarding-liga strong{font-size:15px}
 .onboarding-liga p{margin:4px 0 6px;color:var(--tos-texto-suave);font-size:13px}
 .onboarding-liga code{font-size:12px;word-break:break-all;color:var(--tos-acento-texto)}
 .liga-botones{display:flex;flex-wrap:wrap;gap:8px}
-.liga-botones>*{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 16px;border-radius:12px;font-size:14px;font-weight:800;text-decoration:none}
+.liga-botones>*{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border-radius:14px;font-size:15px;font-weight:800;text-decoration:none}
 .liga-botones .secondary{border:1px solid var(--tos-linea);background:var(--tos-fondo-2);color:var(--tos-texto)}
 
+/* El festejo de campeón: una sola vez por club. */
+.juego-festejo{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;background:color-mix(in srgb,var(--tos-noche) 72%,transparent)}
+.juego-festejo-caja{position:relative;display:grid;justify-items:center;gap:8px;width:min(380px,100%);padding:30px 24px 24px;border-radius:28px;background:var(--tos-noche);color:white;text-align:center;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.juego-festejo-ico{display:grid;width:96px;height:96px;place-items:center;border-radius:50%;background:var(--tos-oro);color:var(--tos-noche);box-shadow:0 8px 0 color-mix(in srgb,var(--tos-oro) 55%,black);animation:juego-salta 1.4s ease-in-out infinite}
+.juego-festejo-ico svg{width:54px;height:54px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.juego-festejo small{margin-top:8px;font-size:12px;font-weight:900;letter-spacing:.14em;color:var(--tos-oro-claro,var(--tos-oro))}
+.juego-festejo h2{margin:0;font-size:34px;letter-spacing:-.03em;color:inherit}
+.juego-festejo p{margin:0 0 10px;opacity:.85;line-height:1.45}
+.juego-confeti{position:absolute;inset:0;pointer-events:none}
+.juego-confeti i{position:absolute;top:-12px;width:8px;height:14px;border-radius:2px;animation:juego-cae 2.6s ease-in forwards}
+@keyframes juego-cae{to{transform:translateY(460px) rotate(var(--giro,360deg));opacity:0}}
+
 @media(max-width:650px){
-  .onboarding-hero{padding:18px}
-  .onboarding-score{flex-basis:70px;width:70px;height:70px}
+  .juego-hero{padding:18px}
+  .juego-hero-top{grid-template-columns:auto minmax(0,1fr)}
+  .onboarding-score{grid-column:1/-1;grid-row:3;width:auto;height:auto;padding:8px 14px;border-radius:14px;grid-auto-flow:column;gap:8px;align-items:baseline;justify-content:start}
   .onboarding-score strong{font-size:20px}
-  .onboarding-check{grid-template-columns:auto minmax(0,1fr) auto;gap:11px;padding:12px 13px}
-  .check-status{grid-column:3;grid-row:1}
-  .check-cta{grid-column:2;justify-self:start}
-  .onboarding-check.ready .check-cta{display:none}
+  .juego-reto{grid-template-columns:52px minmax(0,1fr);gap:12px}
+  .juego-reto::before{left:25px;top:52px}
+  .juego-nodo,.juego-meta .juego-nodo{width:52px;height:52px}
+  .juego-nodo b{font-size:20px}
   .liga-botones,.liga-botones>*{width:100%}
 }
+@media(prefers-reduced-motion:reduce){.juego-reto[data-estado="siguiente"] .juego-nodo,.juego-festejo-ico{animation:none}.juego-confeti{display:none}}

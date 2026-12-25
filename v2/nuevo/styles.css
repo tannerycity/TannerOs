@@ -1,0 +1,49 @@
+/* Llegó un niño nuevo: grande, en la cancha y con una mano. */
+.nn{max-width:560px;margin:0 auto;display:grid;gap:14px;color:var(--tos-noche)}
+.nn .hidden,.nn.hidden{display:none!important}
+.nn form,.nn-familia{display:grid;gap:14px}
+.nn-cab{position:relative;overflow:hidden;padding:22px 20px 20px;border-radius:24px;border-bottom:4px solid var(--tos-oro);color:#fff;
+  background:radial-gradient(110% 120% at 100% 0,color-mix(in srgb,var(--tos-acento) 50%,transparent),transparent 60%),var(--tos-noche)}
+.nn-cab h1{margin:0;font-family:var(--tos-font-titulo);font-size:34px;font-weight:800;line-height:1;text-transform:uppercase;color:#fff}
+.nn-cab p{margin:6px 0 0;font-size:16px;color:#d3e0e2}
+.nn-nivel{display:flex;gap:5px;margin-top:16px}
+.nn-nivel i{flex:1;height:8px;border-radius:5px;background:rgba(255,255,255,.18);transition:background .25s}
+.nn-nivel .lleno{background:var(--tos-oro)}
+.nn-modo{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:18px;background:var(--tos-fondo-2)}
+.nn-modo button{min-height:50px;border:0;border-radius:14px;background:none;font:inherit;font-size:16px;font-weight:750;color:var(--tos-texto-medio);cursor:pointer}
+.nn-modo [aria-pressed="true"]{background:#fff;color:var(--tos-noche);box-shadow:0 1px 4px rgba(11,20,24,.14)}
+.nn-tarjeta{position:relative;display:grid;gap:12px;min-width:0;margin:0;padding:18px 16px;border:1px solid var(--tos-relleno);border-radius:22px;background:#fff}
+.nn-tarjeta h2{margin:0;padding-right:34px;font-family:var(--tos-font-titulo);font-size:23px;font-weight:800;line-height:1.1}
+.nn-tarjeta.listo::after{content:"✓";position:absolute;top:15px;right:15px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--tos-oro);font-weight:900}
+.nn-campo{display:grid;gap:6px;font-size:15px;font-weight:700}
+.nn-tarjeta :is(input:not([type=checkbox]),select){box-sizing:border-box;width:100%;min-width:0;height:56px;padding:0 14px;border:2px solid var(--tos-linea);border-radius:16px;background-color:#fff;color:var(--tos-noche);font:inherit;font-size:18px;font-weight:500}
+.nn-edad{margin:0;font-family:var(--tos-font-titulo);font-size:20px;font-weight:800;color:var(--tos-acento-texto)}.nn-edad:empty{display:none}
+.nn-ops{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nn-ops button{display:grid;justify-items:center;align-content:center;gap:8px;min-height:128px;border:2px solid var(--tos-linea);border-bottom-width:6px;border-radius:20px;background:#fff;color:var(--tos-noche);font:inherit;font-size:18px;font-weight:800;cursor:pointer;transition:transform .1s}
+.nn-ops button:active,.nn-oro:active{transform:translateY(3px)}
+.nn-ops svg{width:56px;height:56px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.nn-ops [aria-checked="true"]{border-color:var(--tos-oro);background:var(--tos-noche);color:#fff}.nn-ops [aria-checked="true"] svg{color:var(--tos-oro-claro)}
+.nn-ok{display:flex;align-items:center;gap:13px;min-height:56px;font-size:16px;font-weight:600;line-height:1.35;cursor:pointer}
+.nn-ok input{flex:0 0 30px;width:30px;height:30px;margin:0;accent-color:var(--tos-noche)}
+.nn-liga{display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:700;color:var(--tos-acento-texto)}
+.nn-pie{position:sticky;bottom:0;z-index:3;display:grid;gap:8px;padding:18px 0 calc(16px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--tos-fondo) 22%)}
+.nn-pie p{margin:0;text-align:center;font-size:15px;font-weight:650}.nn-pie p:empty{display:none}
+.nn-error{padding:12px 14px;border-radius:14px;background:var(--tos-peligro-suave,#fbeceb);color:var(--tos-peligro)}
+.nn-error:not(.hidden)+p{display:none}
+.nn-oro,.nn-claro{display:grid;place-items:center;box-sizing:border-box;width:100%;min-height:66px;padding:0 16px;border:0;border-radius:20px;font-family:var(--tos-font-titulo);font-size:25px;font-weight:800;text-align:center;text-decoration:none;cursor:pointer;overflow-wrap:anywhere}
+.nn-oro{background:var(--tos-oro);color:var(--tos-noche);box-shadow:0 5px 0 color-mix(in srgb,var(--tos-oro) 62%,#000)}.nn-oro:disabled{opacity:.6;cursor:wait}
+.nn-claro{min-height:56px;border:2px solid var(--tos-linea-fuerte);background:#fff;color:var(--tos-noche);font-size:20px}
+.nn-familia .nn-tarjeta{justify-items:center;text-align:center}.nn-familia h2{padding:0}
+.nn-familia p{margin:0;font-size:16px;color:var(--tos-texto-medio)}
+#nnQr{width:min(270px,74vw);height:auto;border-radius:14px}
+.nn-listo{display:grid;gap:14px}
+.nn-heroe{position:relative;overflow:hidden;display:grid;justify-items:center;gap:10px;padding:46px 20px 40px;border-radius:26px;border-bottom:4px solid var(--tos-oro);color:#fff;text-align:center;
+  background:radial-gradient(120% 90% at 100% 0,color-mix(in srgb,var(--tos-acento) 55%,transparent),transparent 62%),var(--tos-noche)}
+.nn-heroe b{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:var(--tos-oro);color:var(--tos-noche);font-size:42px}
+.nn-heroe h1{margin:0;font-family:var(--tos-font-titulo);font-size:36px;font-weight:800;line-height:1;text-transform:uppercase;color:#fff;outline:0;overflow-wrap:anywhere}
+.nn-heroe p{margin:0;font-size:17px;color:#d3e0e2;text-wrap:balance}
+#nnConfeti{position:absolute;inset:0;pointer-events:none}
+#nnConfeti i{position:absolute;top:-16px;width:9px;height:15px;border-radius:2px;background:var(--tos-oro);animation:nnCae 2s ease-in forwards}
+#nnConfeti i:nth-child(3n){background:var(--tos-acento)}#nnConfeti i:nth-child(3n+1){background:#fff}
+@keyframes nnCae{to{transform:translateY(380px) rotate(var(--g));opacity:0}}
+.nn :focus-visible{outline:3px solid var(--tos-acento);outline-offset:2px}

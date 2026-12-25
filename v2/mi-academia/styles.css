@@ -51,6 +51,8 @@
 .ca-menu b{font-size:16px;font-weight:750}
 .ca-menu small{font-size:13px;color:var(--tos-texto-suave)}
 .ca-menu em{font-style:normal;font-size:24px;color:var(--tos-texto-tenue)}
+.ca-nuevo{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding:0 18px;border:2px solid var(--tos-oro);border-radius:20px;background:#fff;color:var(--tos-noche);font-size:17px;text-decoration:none}
+.ca-nuevo span{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--tos-oro);font-size:25px;font-weight:700;line-height:1}
 .ca-link{min-height:44px;border:0;background:transparent;font:inherit;font-size:14px;font-weight:750;color:var(--tos-acento-texto);cursor:pointer}
 
 .ca-card{border:1px solid var(--tos-relleno);background:#fff;border-radius:18px;padding:16px}

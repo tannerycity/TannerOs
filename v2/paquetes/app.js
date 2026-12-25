@@ -49,6 +49,7 @@ function fila({ico='users',tono='gris',titulo,sub='',valor='',href='',attrs='',e
   if(accion&&!extra)return `<button type="button" class="tan-fila" ${attrs}>${cuerpo}</button>`;
   return `<div class="tan-fila" ${attrs}>${cuerpo}</div>`;
 }
+const grupoFichas=(...a)=>grupo(...a).replace('class="tan-lista"','class="tan-lista pq-fichas"');
 const grupo=(t,filas,pie='')=>filas.length?`<section class="tan-grupo"><h2 class="tan-grupo-tit">${esc(t)}</h2><div class="tan-lista">${filas.join('')}</div>${pie?`<p class="tan-grupo-pie">${pie}</p>`:''}</section>`:'';
 
 /* ---------- Porteros ---------- */
@@ -90,12 +91,35 @@ function vistaTarifario(t){
   const rg=grupo('Reglas',reglas.map(r=>fila({ico:r.publica?'book':'shield',tono:r.publica?'gris':'azul',titulo:r.texto,sub:r.publica?'La ven las familias':'Uso interno',accion:false})));
   return {cab,familias,inscripcion,rg};
 }
+/* Misión "Tu tarifario" (24/12/2026): marcador con cuántos precios faltan y un
+   solo botón grande al siguiente. Los paquetes van como fichas grandes. */
+function misionTarifario(cat){
+  const ks=(cat?.packages||[]).filter(k=>k.active!==false),ins=cat?.tariff?.enrollment||{};
+  const retos=ks.map(k=>({tipo:'precio',code:k.code,nombre:k.name,listo:k.price!=null||(k.upcoming||[]).length>0}));
+  if(cat?.tariff)retos.push({tipo:'inscripcion',nombre:'la inscripción',listo:ins.individual!=null});
+  const listos=retos.filter(r=>r.listo).length;
+  return {retos,listos,total:retos.length,siguiente:retos.find(r=>!r.listo)||null};
+}
+function marcadorTarifario(){
+  if(!catalogo?.canEdit)return '';
+  const m=misionTarifario(catalogo);if(!m.total)return '';
+  const barra=m.retos.map(r=>`<i data-estado="${r.listo?'hecho':r===m.siguiente?'siguiente':'pendiente'}"></i>`).join('');
+  const sig=m.siguiente;
+  return `<section class="pq-mision" aria-label="Misión: tu tarifario">
+    <div class="juego-nivel"><span class="juego-nivel-ico" aria-hidden="true">${shellIcon(sig?'star':'trophy')}</span>
+      <div><small>MISIÓN</small><strong>${sig?'Tu tarifario':'Tarifario completo'}</strong></div>
+      <div class="juego-puntos"><strong>${m.listos}/${m.total}</strong><small>CON PRECIO</small></div></div>
+    <div class="juego-barra" role="img" aria-label="${m.listos} de ${m.total} con precio">${barra}</div>
+    ${sig?`<button type="button" class="juego-boton" ${sig.tipo==='precio'?`data-precio="${esc(sig.code)}"`:'data-inscripcion="1"'}><span class="juego-boton-ico" aria-hidden="true">${shellIcon('play')}</span><span><small>SIGUIENTE RETO</small><strong>Ponle precio a ${esc(sig.nombre)}</strong></span></button>`
+      :'<p class="juego-lema">Todo tiene precio. Toca cualquier ficha para cambiarlo desde el mes que tú digas.</p>'}
+  </section>`;
+}
 function vistaPrecios(){
   if(!catalogo)return '<div class="tos-empty">Cargando precios…</div>';
   const ks=catalogo.packages||[];
   if(!ks.length)return '<div class="tos-empty">Este club todavía no tiene paquetes.</div>';
   const tf=vistaTarifario(catalogo.tariff);
-  const out=['tanner','baby','porteros'].map(a=>grupo(AUD[a],ks.filter(k=>k.audience===a).map(k=>{
+  const out=['tanner','baby','porteros'].map(a=>grupoFichas(AUD[a],ks.filter(k=>k.audience===a).map(k=>{
     const beca=k.tariffScholarshipMin??k.scholarshipMin;
     const sub=[detalle(k),`${k.players} Tanner${k.players===1?'':'s'}`,beca!=null?`Con beca, mínimo ${pesos(beca)}`:'',k.public===false?'No sale en /costos':''].filter(Boolean).join(' · ');
     return fila({ico:a==='porteros'?'shield':a==='baby'?'star':'users',tono:a==='porteros'?'azul':a==='baby'?'naranja':'verde',titulo:k.name,sub,
@@ -103,7 +127,7 @@ function vistaPrecios(){
   }))).join('');
   const fechas=ks.flatMap(k=>(k.upcoming||[]).map(u=>String(u.from).slice(0,10))).sort();
   const aviso=fechas.length?`<p class="pq-aviso" role="status">Los precios nuevos entran solos el <b>${esc(DIA_UNO(fechas[0]))}</b>. No tienes que hacer nada.</p>`:'';
-  return (tf?tf.cab:'')+aviso+out+`<p class="tan-grupo-pie pq-nota">${catalogo.canEdit?'Toca un paquete para ponerle precio nuevo desde el mes que tú digas. ':''}El precio nuevo cuenta desde el cobro de ese mes; lo ya cobrado no cambia. Las becas se descuentan solas del precio y nunca salen en /costos.</p>`
+  return marcadorTarifario()+(tf?tf.cab:'')+aviso+out+`<p class="tan-grupo-pie pq-nota">${catalogo.canEdit?'Toca un paquete para ponerle precio nuevo desde el mes que tú digas. ':''}El precio nuevo cuenta desde el cobro de ese mes; lo ya cobrado no cambia. Las becas se descuentan solas del precio y nunca salen en /costos.</p>`
     +(tf?tf.familias+tf.inscripcion+tf.rg:'');
 }
 

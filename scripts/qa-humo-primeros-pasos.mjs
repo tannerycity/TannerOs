@@ -37,12 +37,20 @@ async function abre(ruta, { pasos } = {}) {
     let notas = ['Uniforme: playera negra, short negro y medias blancas.', 'Calzado: multitacos, no tachones.'];
     const R = {
       v2_my_context: () => [{ user_id: 'u1', display_name: 'Ana', organization_id: 'o9', organization_name: 'Halcones FC', organization_slug: 'halcones', role: 'Presidencia', is_owner: true }],
-      v2_my_navigation: () => ['admin', 'inicio', 'jugadores', 'usuarios', 'taquilla'].map(c => ({ module_code: c, enabled: true, can_read: true, can_write: true })),
+      v2_my_navigation: () => ['admin', 'inicio', 'jugadores', 'usuarios', 'taquilla', 'centro_tanner'].map(c => ({ module_code: c, enabled: true, can_read: true, can_write: true })),
       v2_onboarding_readiness: () => pasos,
       v2_organization_settings: () => ({ name: 'Halcones FC', timezone: 'America/Mexico_City', locale: 'es-MX', currency: 'MXN' }),
       v2_club_config: () => ({ name: 'Halcones FC', whatsapp: '524771112233', passwordPrefix: 'HF', storeUrl: null, paymentInstructions: pago }),
       v2_registration_notes: () => notas,
       v2_update_registration_notes: prm => { notas = prm.notes.slice(0, 6); return notas; },
+      v2_update_organization_settings: () => ({}),
+      v2_update_club_config: () => ({}),
+      v2_branding: () => ({ brand: 'Halcones FC', product: 'TannerOS', appName: 'Halcones', colors: { primary: '#012A3A', secondary: '#087D8E', accent: '#C6AC5C', background: '#F5F3EB' }, assets: {} }),
+      v2_update_branding: prm => prm.branding,
+      v2_centro_tanner_admin_list: () => ({ policies: [], faqs: [], changes: [], searchMisses: [], feedback: [], documents: [
+        { code: 'privacidad', title: 'Aviso de privacidad', required: true, version: 1, effectiveDate: '2026-12-01', body: 'Domicilio: [PENDIENTE: calle, número, colonia y código postal]. Correo: [PENDIENTE: correo de contacto del club].' },
+        { code: 'reglamento', title: 'Reglamento', required: true, version: 1, body: 'Dudas a [PENDIENTE: correo de contacto del club].' }] }),
+      v2_centro_tanner_document_upsert: () => ({}),
       v2_update_payment_info: prm => { pago = { methods: prm.info.methods, transfer: { bank: prm.info.bank, clabe: prm.info.clabe, holder: prm.info.holder } }; return {}; }
     };
     window.__fakeSupabase = {
@@ -149,7 +157,8 @@ const PASOS = { percent: 17, ready: 1, total: 6, checks: [
 }
 
 { // Datos para cobrar
-  const p = await abre('/v2/admin/club/#cobro');
+  // La pantalla clásica sigue en "Ver todo junto" (?todo=1); la misión va abajo.
+  const p = await abre('/v2/admin/club/?todo=1#cobro');
   await p.waitForSelector('#payForm', { timeout: 5000 });
   await p.waitForFunction(() => document.querySelector('.pay-metodos input[value="Efectivo"]')?.checked, null, { timeout: 4000 }).catch(() => {});
   revisa('[cobro] carga lo que ya tenía', await p.isChecked('.pay-metodos input[value="Efectivo"]') && !(await p.isChecked('.pay-metodos input[value="Tarjeta"]')));
@@ -183,9 +192,98 @@ const PASOS = { percent: 17, ready: 1, total: 6, checks: [
   await p.close();
 }
 
+{ // Misión Datos de pago (24/12/2026): un paso a la vez, botones grandes
+  const p = await abre('/v2/admin/club/#cobro');
+  await p.waitForSelector('.mision .mision-paso', { timeout: 6000 });
+  const n = () => p.textContent('.mision-n'), h2 = () => p.textContent('.mision-paso h2');
+  revisa('[misión pago] arranca en el paso que falta (ya tenía Efectivo)', (await n()) === 'PASO 2 DE 3' && /cuenta/.test(await h2()), await n());
+  revisa('[misión pago] marcador: misión, título y 1/3', (await p.textContent('.mision-cab-txt strong')) === 'Datos de pago' && (await p.textContent('.mision-cuenta strong')) === '1/3');
+  revisa('[misión pago] el formulario clásico queda escondido', !(await p.isVisible('#savePay')) && !(await p.isVisible('#orgTabs')));
+  await p.click('[data-accion="atras"]');
+  revisa('[misión pago] Atrás regresa al paso 1', (await n()) === 'PASO 1 DE 3');
+  const alto = await p.$eval('.mision-campos fieldset label', e => e.getBoundingClientRect().height);
+  revisa('[misión pago] cada forma de pago es un botón grande (≥56px)', alto >= 56, String(alto));
+  await p.click('.mision-campos input[value="Transferencia"]');
+  await p.click('[data-accion="siguiente"]');
+  await p.click('[data-accion="siguiente"]');
+  revisa('[misión pago] con transferencia no deja seguir sin banco', /faltan el banco/.test(await p.textContent('.mision-error') || '') && (await n()) === 'PASO 2 DE 3');
+  await p.fill('#payBank', 'Banregio'); await p.fill('#payHolder', 'Halcones AC');
+  await p.press('#payHolder', 'Enter');
+  revisa('[misión pago] Enter avanza al siguiente paso', (await n()) === 'PASO 3 DE 3' && (await p.textContent('.mision-nav .juego-boton')) === 'Terminar misión');
+  await p.fill('#payClabe', '167210000079567651');
+  await p.click('[data-accion="terminar"]');
+  revisa('[misión pago] una CLABE mal escrita no llega al servidor', /no es válida/.test(await p.textContent('.mision-error') || '') && (await llamadas(p, 'v2_update_payment_info')).length === 0);
+  await p.fill('#payClabe', '167210000079567650');
+  await p.click('[data-accion="terminar"]');
+  await p.waitForSelector('.mision-hecha', { timeout: 4000 }).catch(() => {});
+  const g = await llamadas(p, 'v2_update_payment_info');
+  revisa('[misión pago] guarda banco, titular, CLABE y métodos', g.length === 1 && g[0].prm.info.clabe === '167210000079567650' && g[0].prm.info.bank === 'Banregio' && JSON.stringify(g[0].prm.info.methods) === '["Transferencia","Efectivo"]', JSON.stringify(g));
+  revisa('[misión pago] festejo: misión cumplida +100 puntos y volver a la Oficina', /MISIÓN CUMPLIDA · \+100 PUNTOS/.test(await p.textContent('.mision-hecha')) && (await p.getAttribute('.mision-hecha .juego-boton', 'href')) === '/admin/');
+  await p.click('.mision-hecha [data-accion="tablero"]');
+  const fichas = await p.$$eval('.mision-ficha', fs => fs.map(f => ({ ok: f.classList.contains('ok'), t: f.querySelector('small').textContent })));
+  revisa('[misión pago] el tablero queda todo en verde con su resumen', fichas.length === 3 && fichas.every(f => f.ok) && fichas[2].t === 'Termina en 7650', JSON.stringify(fichas));
+  revisa('[misión pago] nada se sale a 390px', !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
+  await p.close();
+}
+{ // Misión Datos del club ya configurada: abre el tablero y se edita un paso
+  const p = await abre('/v2/admin/club/#club');
+  await p.waitForSelector('.mision .mision-tablero', { timeout: 6000 });
+  revisa('[misión club] todo listo abre el tablero de fichas', (await p.$$('.mision-ficha')).length === 4 && (await p.$$('.mision-ficha.falta')).length === 0);
+  await p.click('.mision-ficha[data-editar="1"]');
+  revisa('[misión club] tocar una ficha abre sólo ese paso', (await p.textContent('.mision-n')) === 'EDITAR' && await p.isVisible('#whatsappInput'));
+  await p.fill('#whatsappInput', '4771112233');
+  await p.click('[data-accion="guardar"]');
+  revisa('[misión club] un WhatsApp sin lada no se guarda', /lada de país/.test(await p.textContent('.mision-error') || '') && (await llamadas(p, 'v2_update_club_config')).length === 0);
+  await p.fill('#whatsappInput', '52 477 111 2244');
+  await p.click('[data-accion="guardar"]');
+  await p.waitForSelector('.mision-ok', { timeout: 4000 }).catch(() => {});
+  const c = await llamadas(p, 'v2_update_club_config');
+  revisa('[misión club] guarda y regresa al tablero con aviso', c.length === 1 && c[0].prm.whatsapp === '524771112244' && /guardado/.test(await p.textContent('.mision-ok') || ''), JSON.stringify(c));
+  const todo = await p.getAttribute('.mision-todo', 'href');
+  revisa('[misión club] "Ver todo junto" lleva a la misma pantalla en modo clásico', /^\/(v2\/)?admin\/club\/\?todo=1#club$/.test(todo), todo);
+  await p.close();
+}
+{ // Misión Aviso de privacidad: los huecos [PENDIENTE: …] uno por uno
+  const p = await abre('/v2/admin/centro-tanner/');
+  await p.waitForSelector('.mision .mision-paso', { timeout: 6000 });
+  revisa('[misión aviso] pregunta primero dónde está el club', (await p.textContent('.mision-paso h2')) === '¿Dónde está tu club?' && (await p.textContent('.mision-n')) === 'PASO 1 DE 2');
+  await p.click('[data-accion="siguiente"]');
+  revisa('[misión aviso] vacío no avanza', /Escribe este dato/.test(await p.textContent('.mision-error') || ''));
+  await p.fill('.mision-campos input', 'Av. Hidalgo 12, Centro, 37000');
+  await p.click('[data-accion="siguiente"]');
+  revisa('[misión aviso] el correo se pregunta una sola vez', (await p.textContent('.mision-paso h2')) === '¿A qué correo escriben las familias?' && (await p.textContent('.mision-n')) === 'PASO 2 DE 2');
+  await p.fill('.mision-campos input', 'hola@halcones');
+  await p.click('[data-accion="terminar"]');
+  revisa('[misión aviso] un correo incompleto no se guarda', /no se ve bien/.test(await p.textContent('.mision-error') || '') && (await llamadas(p, 'v2_centro_tanner_document_upsert')).length === 0);
+  await p.fill('.mision-campos input', 'hola@halcones.mx');
+  await p.click('[data-accion="terminar"]');
+  await p.waitForSelector('.mision-hecha', { timeout: 4000 }).catch(() => {});
+  const u = await llamadas(p, 'v2_centro_tanner_document_upsert');
+  revisa('[misión aviso] rellena los dos documentos y no pide volver a firmar', u.length === 2 && u.every(x => !x.prm.body.includes('[PENDIENTE') && x.prm.bump_version === false)
+    && u[0].prm.body.includes('Av. Hidalgo 12') && u[1].prm.body.includes('hola@halcones.mx'), JSON.stringify(u.map(x => x.prm.body)));
+  await p.close();
+}
+{ // Misión Escudo y colores
+  const p = await abre('/v2/admin/branding/');
+  await p.waitForSelector('.mision .mision-paso', { timeout: 6000 });
+  revisa('[misión escudo] sin escudo arranca en "Sube tu escudo"', (await p.textContent('.mision-paso h2')) === 'Sube tu escudo' && (await p.textContent('.mision-n')) === 'PASO 2 DE 4');
+  await p.click('[data-accion="atras"]');
+  await p.fill('#brandName', '');
+  await p.click('[data-accion="siguiente"]');
+  revisa('[misión escudo] sin nombre no avanza', /nombre del club/.test(await p.textContent('.mision-error') || ''));
+  await p.fill('#brandName', 'Halcones FC');
+  for (let i = 0; i < 3; i++) await p.click('[data-accion="siguiente"]');
+  revisa('[misión escudo] el último paso termina la misión', (await p.textContent('.mision-n')) === 'PASO 4 DE 4' && await p.isVisible('[data-accion="terminar"]'));
+  await p.click('[data-accion="terminar"]');
+  await p.waitForSelector('.mision-hecha', { timeout: 4000 }).catch(() => {});
+  const b = await llamadas(p, 'v2_update_branding');
+  revisa('[misión escudo] guarda la identidad y festeja', b.length === 1 && b[0].prm.branding.brand === 'Halcones FC' && await p.isVisible('.mision-hecha'), JSON.stringify(b.map(x => x.prm.branding?.brand)));
+  await p.close();
+}
+
 await nav.close(); srv.close();
 let mal = 0;
 for (const r of revisiones) if (!r.ok) { mal++; console.error(` - ${r.nombre}${r.detalle ? ' :: ' + r.detalle : ''}`); }
 if (errores.length) { console.error('ERRORES DEL NAVEGADOR:'); errores.forEach(e => console.error('   ' + e)); }
 if (mal || errores.length) { console.error(`Primeros pasos humo FAILED · ${mal} de ${revisiones.length}, ${errores.length} errores`); process.exit(1); }
-console.log(`Primeros pasos humo OK · ${revisiones.length} revisiones: camino de retos, botón grande, nivel y puntos, festejo de campeón, liga de registro y datos para cobrar`);
+console.log(`Primeros pasos humo OK · ${revisiones.length} revisiones: camino de retos, botón grande, nivel y puntos, festejo de campeón, liga de registro, datos para cobrar y misiones (pago, club, aviso y escudo)`);

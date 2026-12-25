@@ -39,3 +39,29 @@
 .im-ok em{background:var(--tos-ok-suave);color:#226b45}.im-dup em{background:var(--tos-fondo-2);color:#3f5157}.im-mal em{background:var(--tos-peligro-suave);color:#8a2a1a}.im-mal ul{color:#8a2a1a}
 .im-listo h2{font-size:24px}
 @media (max-width:560px){.im-hero h1{font-size:24px}.im-acciones{justify-content:stretch}.im-acciones>*{flex:1 1 auto;justify-content:center}.im-link{flex-basis:100%;text-align:center}}
+
+/* Misión (24/12/2026): importar como videojuego. Barra de pasos tipo
+   marcador, botones grandes con relieve y la subida de archivo como ficha. */
+.im-hero{display:grid;gap:14px;align-items:stretch;background:var(--tos-noche)}
+.im-eyebrow{color:var(--tos-oro)}
+.im-pasos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.im-pasos li{position:relative;padding:22px 0 0;background:none;color:rgba(255,255,255,.7);font-size:12px;text-align:center}
+.im-pasos li::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;border-radius:999px;background:rgba(255,255,255,.16)}
+.im-pasos li.hecho::before{background:var(--tos-oro);box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--tos-oro) 60%,black)}
+.im-pasos li.activo{background:none;color:white}
+.im-pasos li.activo::before{outline:2px dashed var(--tos-oro);outline-offset:-2px;animation:juego-late 1.6s ease-in-out infinite}
+.im-card{border:2px solid var(--tos-linea);border-radius:26px;padding:clamp(16px,3vw,24px);box-shadow:0 6px 0 var(--tos-linea)}
+.im-card h2{font-size:clamp(22px,3vw,28px);letter-spacing:-.02em}
+.im-card textarea{min-height:180px;font-size:14px;border-width:2px}
+.im-cta{min-height:64px;padding:0 26px;border-radius:18px;font-size:18px;justify-content:center;box-shadow:0 6px 0 color-mix(in srgb,var(--tos-oro) 55%,black);transition:transform .12s ease,box-shadow .12s ease}
+.im-cta:active{transform:translateY(5px);box-shadow:0 1px 0 color-mix(in srgb,var(--tos-oro) 55%,black)}
+.im-sec{min-height:64px;padding:0 22px;border:2px solid var(--tos-linea-fuerte);border-radius:18px;font-size:16px;justify-content:center}
+.im-archivo{min-height:64px;padding:0 22px;border:2px dashed var(--tos-linea-fuerte);border-radius:18px;font-size:16px;background:var(--tos-fondo-2)}
+.im-campo select{min-height:52px;border-width:2px;border-radius:14px;font-size:16px}
+.im-listo{justify-items:center;text-align:center}
+.im-listo .im-acciones{justify-content:center}
+.im-trofeo{display:grid;width:96px;height:96px;place-items:center;border-radius:28px;background:var(--tos-oro);color:var(--tos-noche);box-shadow:0 8px 0 color-mix(in srgb,var(--tos-oro) 55%,black)}
+.im-trofeo svg{width:54px;height:54px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.im-puntos{font-size:12px;font-weight:900;letter-spacing:.12em;color:var(--tos-acento-texto)}
+@keyframes juego-late{0%,100%{opacity:1}50%{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.im-pasos li.activo::before{animation:none}.im-cta{transition:none}}

@@ -1,0 +1,72 @@
+/* Misiones (24/12/2026): cada pantalla de la Oficina del club se configura
+   como en un videojuego: un paso a la vez, botones grandes y +100 puntos al
+   final. Solo tokens; sin emojis. Lo usa v2/admin/mision.js. */
+.mision-oculto,.mision-deposito{display:none!important}
+.mision{display:grid;gap:18px;max-width:760px;margin:0 auto 24px;padding:clamp(16px,3vw,26px);border-radius:28px;background:var(--tos-tarjeta,white);border:2px solid var(--tos-linea);box-shadow:0 6px 0 var(--tos-linea)}
+.mision-cab{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px;border-radius:22px;background:var(--tos-noche);color:white}
+.mision-cab-txt small,.mision-cuenta small{display:block;font-size:11px;font-weight:900;letter-spacing:.12em;color:var(--tos-oro)}
+.mision-cab-txt strong{display:block;font-size:clamp(19px,2.4vw,24px);line-height:1.1;letter-spacing:-.02em}
+.mision-cuenta{text-align:right}
+.mision-cuenta strong{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.mision-barra{grid-column:1/-1}
+.mision-paso{display:grid;gap:10px}
+.mision-n{font-size:11px;font-weight:900;letter-spacing:.12em;color:var(--tos-acento-texto)}
+.mision-paso h2{margin:0;font-size:clamp(24px,3.4vw,32px);line-height:1.08;letter-spacing:-.03em}
+.mision-ayuda{margin:0;font-size:16px;color:var(--tos-texto-suave)}
+.mision-campos{display:grid;gap:14px;margin-top:6px}
+.mision-campos label{display:grid;gap:8px;font-size:15px;font-weight:800;color:var(--tos-texto)}
+.mision-campos input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]),.mision-campos select,.mision-campos textarea{min-height:56px;padding:12px 16px;border-radius:16px;border:2px solid var(--tos-linea-fuerte);font-size:18px;font-weight:600}
+.mision-campos textarea{min-height:120px}
+.mision-campos input:focus,.mision-campos select:focus,.mision-campos textarea:focus{border-color:var(--tos-oro);outline:3px solid color-mix(in srgb,var(--tos-oro) 30%,transparent);outline-offset:1px}
+.mision-campos .tos-panel,.mision-campos article{box-shadow:none}
+.mision-error{padding:12px 16px;border-radius:16px;background:var(--tos-peligro-suave);color:var(--tos-peligro);font-weight:800}
+.mision-ok{padding:12px 16px;border-radius:16px;background:var(--tos-ok-suave);color:var(--tos-ok);font-weight:800}
+.mision-nav{display:grid;grid-template-columns:minmax(110px,auto) minmax(0,1fr);gap:12px;align-items:center}
+.mision-nav-tablero{grid-template-columns:1fr}
+.mision-nav .juego-boton{min-height:64px}
+.mision-nav .juego-boton[disabled]{opacity:.6;cursor:progress}
+.mision-sec{display:flex;align-items:center;justify-content:center;min-height:64px;padding:0 20px;border-radius:18px;border:2px solid var(--tos-linea-fuerte);background:transparent;color:var(--tos-texto);font:inherit;font-size:17px;font-weight:800;text-decoration:none;cursor:pointer}
+.mision-sec:hover{border-color:var(--tos-texto-suave)}
+.mision-todo,.mision-volver-modo{justify-self:center;font-size:14px;font-weight:800;color:var(--tos-texto-suave);text-decoration:underline;text-underline-offset:3px}
+.mision-volver-modo{display:block;width:max-content;margin:0 auto 14px;color:var(--tos-acento-texto)}
+.mision-tablero{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.mision-ficha{position:relative;display:grid;align-content:start;justify-items:start;gap:6px;min-height:138px;padding:16px;border:2px solid var(--tos-linea);border-radius:22px;background:var(--tos-tarjeta,white);color:var(--tos-texto);font:inherit;text-align:left;cursor:pointer;box-shadow:0 4px 0 var(--tos-linea);transition:transform .12s ease,box-shadow .12s ease}
+.mision-ficha:hover{transform:translateY(-2px);box-shadow:0 6px 0 var(--tos-linea)}
+.mision-ficha:active{transform:translateY(3px);box-shadow:0 1px 0 var(--tos-linea)}
+.mision-ficha.falta{border-color:var(--tos-oro)}
+.mision-ficha strong{font-size:17px;line-height:1.15}
+.mision-ficha small{font-size:14px;color:var(--tos-texto-suave);overflow-wrap:anywhere}
+.mision-ficha-estado{position:absolute;top:12px;right:12px;display:grid;width:28px;height:28px;place-items:center;border-radius:50%;background:var(--tos-oro);color:var(--tos-noche);font-size:16px}
+.mision-ficha.ok .mision-ficha-estado{background:var(--tos-ok);color:white}
+.mision-ficha-estado svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.mision-ficha .oficina-ficha-ico{display:grid;width:52px;height:52px;place-items:center;border-radius:16px;background:var(--tos-info-suave);color:var(--tos-acento-texto);margin-bottom:4px}
+.mision-ficha .oficina-ficha-ico svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mision-cab .juego-nivel-ico svg{width:28px;height:28px}
+.mision-hecha{display:grid;justify-items:center;gap:12px;padding:18px 4px;text-align:center}
+.mision-hecha small{font-size:12px;font-weight:900;letter-spacing:.12em;color:var(--tos-acento-texto)}
+.mision-hecha h2{margin:0;font-size:clamp(28px,4vw,38px);letter-spacing:-.03em}
+.mision-hecha p{margin:0;color:var(--tos-texto-suave);font-size:16px}
+.mision-hecha .juego-boton{max-width:420px}
+.mision-hecha .juego-festejo-ico{display:grid;width:96px;height:96px;place-items:center;border-radius:28px;background:var(--tos-oro);color:var(--tos-noche);box-shadow:0 8px 0 color-mix(in srgb,var(--tos-oro) 55%,black);animation:mision-sube .5s cubic-bezier(.2,1.4,.4,1)}
+.mision-hecha .juego-festejo-ico svg{width:54px;height:54px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@keyframes mision-sube{from{transform:scale(.4) translateY(30px);opacity:0}to{transform:none;opacity:1}}
+@media(max-width:640px){
+  .mision{border-radius:22px;padding:14px;border-width:1px}
+  .mision-nav{grid-template-columns:1fr 2fr}
+  .mision-tablero{grid-template-columns:1fr 1fr}
+  .mision-ficha{min-height:124px;padding:13px}
+}
+@media(prefers-reduced-motion:reduce){.mision-ficha{transition:none}.mision-hecha .juego-festejo-ico{animation:none}}
+/* Subir imagen dentro de una misión: botón grande en vez del control del navegador. */
+.mision-campos .asset-card{padding:14px;gap:10px;border-width:2px;border-radius:20px}
+.mision-campos .asset-card strong{font-size:16px}
+.mision-campos .asset-preview.square{width:120px;height:120px}
+.mision-campos input[type=file]{font-size:14px;max-width:100%}
+.mision-campos input[type=file]::file-selector-button{min-height:52px;margin-right:12px;padding:0 20px;border:0;border-radius:14px;background:var(--tos-noche);color:white;font:inherit;font-weight:800;cursor:pointer}
+.mision-campos input[type=color]{width:100%;height:56px;border-radius:14px}
+/* Opciones (casillas) como botones grandes que se prenden en dorado. */
+.mision-campos fieldset{display:grid!important;grid-template-columns:1fr!important;gap:10px;margin:0;padding:0;border:0}
+.mision-campos fieldset legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.mision-campos fieldset label{display:flex!important;align-items:center;gap:14px;min-height:64px;padding:0 18px;border:2px solid var(--tos-linea-fuerte);border-radius:18px;font-size:18px;font-weight:800;cursor:pointer;box-shadow:0 3px 0 var(--tos-linea)}
+.mision-campos fieldset label:has(input:checked){border-color:var(--tos-oro);background:color-mix(in srgb,var(--tos-oro) 16%,var(--tos-tarjeta,white))}
+.mision-campos input[type=checkbox],.mision-campos input[type=radio]{width:26px;height:26px;margin:0;accent-color:var(--tos-noche);flex:none}

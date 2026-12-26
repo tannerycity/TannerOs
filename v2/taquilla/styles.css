@@ -982,3 +982,28 @@ button.cob-tile{cursor:pointer}
 .caja-buscar input#movBuscar{min-height:44px;height:44px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;-webkit-appearance:none;appearance:none}
 .caja-buscar input#movBuscar,.caja-buscar input#movBuscar:focus,.caja-buscar input#movBuscar:focus-visible{outline:0;box-shadow:none!important;background:none;border:0}
 .caja-buscar:focus-within{box-shadow:0 0 0 3px rgba(30,142,67,.28)}
+/* Taquilla simplificada (26/12/2026): el día y el corte viven en "Hoy";
+   cotizar vive dentro de Cobrar, sólo en el primer paso. */
+.caja-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
+.caja-top .cashier-fecha{display:flex;align-items:center;gap:8px;margin:0}
+.caja-top-l{font-size:14px;font-weight:700;color:var(--tos-texto-medio)}
+.caja-top-corte{margin:0;flex:0 0 auto}
+.caja-top-corte .cashier-otro{min-height:40px;padding:0 12px;border-radius:12px}
+.caja-top-corte .otro-chev{display:none}
+.cobrar-cotiza{margin:12px 0 0}
+.cobrar-cotiza .cotizar-link{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border-radius:12px;background:var(--tos-relleno);color:var(--tos-texto);font-size:15px;font-weight:600;text-decoration:none}
+.cobrar-cotiza .cotizar-link svg{width:20px;height:20px;flex:0 0 20px}
+.cobrar-cotiza .otro-txt{flex:1}
+.cobrar-cotiza .otro-chev svg{width:16px;height:16px;opacity:.5}
+#collectModal:not(.en-raiz) .cobrar-cotiza{display:none}
+.caja-top .caja-top-corte{display:flex}
+.caja-top{flex-wrap:wrap}
+.caja-top .cashier-fecha{min-width:0;flex:1 1 auto}
+.caja-top .cashier-fecha input{max-width:160px;min-width:0}
+.caja-top-corte .cashier-otro{white-space:nowrap}
+.caja-top{flex-wrap:nowrap}
+.caja-top .cashier-fecha input{max-width:150px}
+.caja-top-corte .otro-chev{display:none!important}
+.caja-top{align-items:center}
+.caja-top .caja-top-corte{margin:0!important;align-self:center}
+.caja-top .cashier-fecha{align-self:center}

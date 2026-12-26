@@ -120,8 +120,24 @@ const shot = async (p, n, full = true) => { if (process.env.SHOTS) await p.scree
   const s = (await llamadas(p, 'v2_cashier_search')).at(-1);
   revisa('[métodos] pregunta al servidor sólo transferencias', s?.method === 'transferencia' && s?.query === null, JSON.stringify(s));
   await p.click('[data-quita-metodo]');
-  await p.waitForFunction(() => document.querySelectorAll('#movementRows .mov').length === 7, null, { timeout:4000 }).catch(() => {});
-  revisa('[métodos] la × quita el filtro', (await nombres(p)).length === 7 && await p.isHidden('#movFiltro'));
+  await p.waitForFunction(() => document.querySelectorAll('#movementRows .mov').length === 8, null, { timeout:4000 }).catch(() => {});
+  revisa('[métodos] la × quita el filtro', (await nombres(p)).length === 8 && await p.isHidden('#movFiltro'));
+  await p.close();
+}
+
+/* 1b. Pantalla simplificada */
+{
+  const p = await abre();
+  const tabs = await p.$$eval('#verTabs [data-vista]', e => e.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
+  revisa('[pestañas] Hoy primero, con nombres de gente', tabs[0] === 'Hoy' && tabs.includes('Quién debe') && tabs.includes('Cuotas') && !tabs.some(t => /Montos|Conciliar|En línea|Cobranza|Caja/.test(t)), JSON.stringify(tabs));
+  revisa('[portada] sin título repetido: "Taquilla" sólo en la barra', (await p.$$('main h1')).length === 0);
+  revisa('[portada] el día y el corte viven dentro de Hoy', await p.$eval('#businessDate', e => !!e.closest('#vistaCaja')) && await p.$eval('#printClose', e => !!e.closest('#vistaCaja')));
+  revisa('[portada] sin "no has cobrado nada": el corte vacío no se enseña', await p.isHidden('#miCorte'));
+  revisa('[cobrar] cotizar a una familia nueva vive dentro de Cobrar', await p.$eval('.cotizar-link', e => !!e.closest('#collectModal') && e.getAttribute('href') === '/costos/?para=familia'));
+  if (process.env.SHOTS) {
+    await p.click('#verTabs [data-vista="caja"]'); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(250); await shot(p, 'taq-0-portada', false);
+    await p.click('#openCollect'); await p.waitForTimeout(400); await shot(p, 'taq-5-cobrar', false);
+  }
   await p.close();
 }
 
@@ -132,7 +148,7 @@ const shot = async (p, n, full = true) => { if (process.env.SHOTS) await p.scree
   await p.waitForFunction(() => document.querySelectorAll('#movementRows .mov').length === 3, null, { timeout:4000 }).catch(() => {});
   await ve(p, '.caja-movs'); await p.waitForTimeout(150); await shot(p, 'caja-2-buscar', false);
   const s = (await llamadas(p, 'v2_cashier_search')).at(-1);
-  revisa('[buscar] manda lo escrito, el estado y hasta qué día', s?.query === 'DT Alexis' && s?.status === 'posted' && s?.until === HOY && s?.max_rows === 150, JSON.stringify(s));
+  revisa('[buscar] manda lo escrito, el estado y hasta qué día', s?.query === 'DT Alexis' && s?.status === 'all' && s?.until === HOY && s?.max_rows === 150, JSON.stringify(s));
   revisa('[buscar] "DT Alexis" trae también los de hace meses', (await nombres(p)).every(n => /Alexis/.test(n)) && (await nombres(p)).length === 3, JSON.stringify(await nombres(p)));
   revisa('[buscar] dice cuántos y cuánto salió', /3 movimientos · salió \$1,500\.00/.test(await texto(p, '#movResumen')), await texto(p, '#movResumen'));
   revisa('[buscar] agrupa por día', (await p.$$eval('.caja-dia-t', e => e.map(x => x.textContent))).length === 3);
@@ -142,7 +158,7 @@ const shot = async (p, n, full = true) => { if (process.env.SHOTS) await p.scree
   await p.click('#movBuscarX');
   await p.click('.caja-seg [data-tipo=""]');
   await p.waitForTimeout(300);
-  revisa('[buscar] la × borra y vuelve a la lista del día', (await nombres(p)).length === 7 && await p.isHidden('#movResumen'));
+  revisa('[buscar] la × borra y vuelve a la lista del día', (await nombres(p)).length === 8 && await p.isHidden('#movResumen'));
   await p.close();
 }
 
@@ -167,10 +183,8 @@ const shot = async (p, n, full = true) => { if (process.env.SHOTS) await p.scree
   await p.click('[data-abre-mov="m2"]');
   await ve(p, '.caja-movs'); await p.waitForTimeout(150); await shot(p, 'caja-3-detalle', false);
   revisa('[movimiento] al tocarlo: quién cobró, referencia, Editar y Reembolsar', await p.isVisible('[data-mov="m2"] .edit-move') && await p.isVisible('[data-mov="m2"] .void-income.is-refund') && /Cobró: Zul \(escrito\)/.test(await texto(p, '[data-mov="m2"] .mov-mas')) && /Ref\. SPEI 4471/.test(await texto(p, '[data-mov="m2"] .mov-mas')));
-  revisa('[movimiento] en Publicados no sale el reembolsado', (await p.$('[data-mov="m8"]')) === null);
-  await p.selectOption('#movementStatus', 'all');
-  await p.waitForSelector('[data-mov="m8"]', { timeout:4000 }).catch(() => {});
-  revisa('[movimiento] en Todos sale apagado y dice Reembolsado', /Reembolsado/.test(await texto(p, '[data-mov="m8"] .mov-monto')) && await p.$eval('[data-mov="m8"]', e => e.classList.contains('is-void')));
+  revisa('[movimiento] ya no hay selector de Estado', (await p.$('#movementStatus')) === null);
+  revisa('[movimiento] el reembolsado sale en la misma lista, en gris y lo dice', /Reembolsado/.test(await texto(p, '[data-mov="m8"] .mov-monto')) && await p.$eval('[data-mov="m8"]', e => e.classList.contains('is-void')));
   revisa('[movimiento] los pagos van en rojo con menos', /−\$500\.00/.test(await texto(p, '[data-mov="m3"] .mov-monto')) && await p.$eval('[data-mov="m3"] .mov-monto', e => e.classList.contains('money-out')));
   await p.close();
 }

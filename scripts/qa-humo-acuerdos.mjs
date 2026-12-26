@@ -229,7 +229,7 @@ const filas = p => p.$$eval('.cb-fila', els => els.map(e => `${e.querySelector('
 {
   const p = await abre(COBRO(), null, '/v2/taquilla/', 1280);
   await p.waitForSelector('#verTabs button', { timeout:8000 });
-  const tab = await p.$('#verTabs [data-ver="cobranza"], #verTabs button:has-text("Cobranza")');
+  const tab = await p.$('#verTabs [data-vista="cobranza"]');
   if (tab) await tab.click();
   await p.waitForSelector('#collectionsList .collections-row', { timeout:6000 });
   const chips = await p.$$eval('#collectionsList .collections-row', els => els.map(e => e.querySelector('.collections-acuerdo')?.textContent || ''));
@@ -281,7 +281,7 @@ const filas = p => p.$$eval('.cb-fila', els => els.map(e => `${e.querySelector('
   // Misión: el botón grande deja el mismo seguimiento que Recordar y pasa a la siguiente.
   const p = await abre(COBRO(), null, '/v2/taquilla/', 390);
   await p.waitForSelector('#verTabs button', { timeout:8000 });
-  const tab = await p.$('#verTabs [data-ver="cobranza"], #verTabs button:has-text("Cobranza")');
+  const tab = await p.$('#verTabs [data-vista="cobranza"]');
   if (tab) await tab.click();
   await p.waitForSelector('#cobMision [data-cob-mision-sigue]', { timeout:6000 });
   if (process.env.SHOTS) { await p.$eval("#cobMision", e => e.scrollIntoView({ block:"center" })); await p.screenshot({ path:`${process.env.SHOTS}/cobranza-mision.png` }); }

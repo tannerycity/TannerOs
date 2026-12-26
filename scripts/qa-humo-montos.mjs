@@ -254,7 +254,7 @@ async function corre(rol) {
   revisa(`[${rol}] ya no existe la barra de conciliación`,
     (await pagina.$$('#openConcilia')).length === 0);
   // Nada se abre solo: cada panel se consulta con un toque.
-  revisa(`[${rol}] el corte de caja está a la mano`, await pagina.isVisible('#printClose'));
+  revisa(`[${rol}] el corte de caja vive dentro de Hoy`, await pagina.$eval('#printClose', e => !!e.closest('#vistaCaja')));
   revisa(`[${rol}] el selector ofrece varias vistas`, await pagina.isVisible('#verTabs'));
   revisa(`[${rol}] arranca sin ningún panel abierto`,
     await pagina.isHidden('#montosPanel') && await pagina.isHidden('#collectionsPanel') && await pagina.isHidden('#vistaCaja'));
@@ -361,6 +361,7 @@ async function corre(rol) {
        aquí es que salga un PDF de verdad y que diga lo que un corte tiene
        que decir para poder firmarse. */
     await pagina.evaluate(() => { window.__pdf = null; });
+    if (await pagina.isHidden('#vistaCaja')) await pagina.click('[data-vista="caja"]');
     await pagina.fill('#businessDate', '2026-09-23');
     await pagina.waitForTimeout(300);
     await pagina.click('#printClose');
@@ -393,7 +394,7 @@ async function corre(rol) {
     // efectivo, la diferencia va en el papel. El contador vive en la vista
     // "Caja del día", así que hay que pasar por ahí para capturarlo.
     await pagina.evaluate(() => { window.__pdf = null; });
-    await pagina.click('[data-vista="caja"]');
+    if (await pagina.isHidden('#vistaCaja')) await pagina.click('[data-vista="caja"]');
     await pagina.waitForSelector('#countedCash', { state: 'visible', timeout: 6000 });
     await pagina.fill('#countedCash', '850');
     await pagina.click('#printClose');

@@ -276,7 +276,7 @@ function filtraLocal(lista){
 }
 const hayFiltro=()=>Boolean(movFiltro.q.trim()||movFiltro.tipo||movFiltro.metodo);
 function movimientosVisibles(){
-  const status=$('movementStatus').value;
+  const status='all'; // Un solo listado: lo anulado y reembolsado sale en gris con su etiqueta.
   const base=hayFiltro()&&movBusqueda&&!movSinServidor?movBusqueda.movements:filtraLocal(snapshot?.movements||[]);
   return (base||[]).filter(m=>status==='all'||m.status===status);
 }
@@ -290,7 +290,7 @@ function buscaMovimientos(){
     try{
       const r=await rpc('v2_cashier_search',{organization_id:org,query:movFiltro.q.trim()||null,
         method:movFiltro.metodo?movFiltro.metodo.toLowerCase():null,movement_type:movFiltro.tipo||null,
-        status:$('movementStatus').value,until:$('businessDate').value||isoToday(),max_rows:150});
+        status:'all',until:$('businessDate').value||isoToday(),max_rows:150});
       if(seq!==movBuscaSeq)return;movBusqueda=r;renderMovements();
     }catch(e){
       if(/v2_cashier_search|PGRST202|could not find|does not exist/i.test(String(e?.message||e?.code||e))){movSinServidor=true;renderMovements();}
@@ -644,11 +644,12 @@ function pintaEsperamos(lista){
 function pintaCorte(c){
   const el=$('miCorte');if(!el)return;
   const filas=c?.rows||[];
-  el.classList.remove('hidden');
-  if(!filas.length){el.innerHTML='<span class="hoy-titulo">Mi corte de hoy</span><p class="mi-corte-vacio">Hoy no has cobrado nada todavía.</p>';return;}
+  // Sin cobros no se dice nada: un "no has cobrado" sólo estorba arriba de Cobrar.
+  el.classList.toggle('hidden',!filas.length);
+  if(!filas.length){el.innerHTML='';return;}
   const porQuien=new Map();
   for(const f of filas){const q=porQuien.get(f.who)||{in:{},out:{}};q[f.kind][f.method]=(q[f.kind][f.method]||0)+Number(f.total||0);porQuien.set(f.who,q);}
-  el.innerHTML=`<span class="hoy-titulo">Mi corte de hoy</span>${[...porQuien.entries()].map(([quien,q])=>{
+  el.innerHTML=`<span class="hoy-titulo">Lo que cobraste hoy</span>${[...porQuien.entries()].map(([quien,q])=>{
     const cobrado=Object.values(q.in).reduce((a,b)=>a+b,0);
     const metodos=Object.entries(q.in).map(([m,v])=>`${methodLabel(m).toLowerCase()} ${money.format(v)}`).join(' · ');
     const entrega=(q.in.cash||0)-(q.out.cash||0);
@@ -1282,7 +1283,7 @@ async function exportaCortePdf(){
 }
 
 $('businessDate').value=isoToday();$('collectDate').value=isoToday();$('generalDate').value=isoToday();$('expenseDate').value=isoToday();
-$('businessDate').addEventListener('change',load);$('movementStatus').addEventListener('change',buscaMovimientos);
+$('businessDate').addEventListener('change',load);
 $('openCollect').disabled=!canCashWrite;$('openCollect').addEventListener('click',()=>{if(canCashWrite){resetCollectForm();modal('collectModal',true);cargaJugadoresTienda();}});
 if(!canPayWrite){$('openExpense').classList.add('disabled');$('openExpense').setAttribute('aria-disabled','true');$('paySubtitle').textContent='Sin permiso para pagar';}
 $('openExpense').addEventListener('click',()=>{if(canPayWrite){resetExpenseForm();modal('expenseModal',true);}});
@@ -2479,15 +2480,16 @@ if(canSeeConcilia)cargaConcilia(true);
    se consulta. Nada se movió de módulo ni de archivo: los paneles son los
    mismos, sólo dejaron de estar todos abiertos a la vez. */
 
+/* Taquilla simplificada (26/12/2026): cuatro pestañas con nombre de gente.
+   "Hoy" es la caja; "Revisar" junta Conciliar y los pagos En línea (antes eran
+   dos pestañas para lo mismo: pagos que alguien tiene que revisar). */
+const enLineaVisible=()=>!soloVentanilla&&Boolean(enLineaData)&&(Boolean(enLineaData.enabled)||(enLineaData.items||[]).length>0);
+const conciliaVisible=()=>canSeeConcilia&&(Boolean(conciliaData?.seesEverything)||pendientesDeConcilia()>0);
 const VISTAS=[
-  { clave:'cobranza', etiqueta:'Cobranza',      panel:'collectionsPanel', puede:()=>canViewCollections },
-  { clave:'montos',   etiqueta:'Montos',        panel:'montosPanel',      puede:()=>canViewMontos },
-  { clave:'caja',     etiqueta:'Caja',          panel:'vistaCaja',        puede:()=>canViewLedger },
-  { clave:'concilia', etiqueta:'Conciliar', panel:'conciliaPanel',
-    puede:()=>canSeeConcilia&&(Boolean(conciliaData?.seesEverything)||pendientesDeConcilia()>0) },
-  // h114: sólo si el club cobra en línea o ya hubo pagos con Mercado Pago.
-  { clave:'enlinea', etiqueta:'En línea', panel:'enLineaPanel',
-    puede:()=>Boolean(enLineaData)&&(Boolean(enLineaData.enabled)||(enLineaData.items||[]).length>0) }
+  { clave:'caja',     etiqueta:'Hoy',           panel:'vistaCaja',        puede:()=>canViewLedger },
+  { clave:'cobranza', etiqueta:'Quién debe',    panel:'collectionsPanel', puede:()=>canViewCollections },
+  { clave:'concilia', etiqueta:'Revisar',       panel:'conciliaPanel',    puede:()=>conciliaVisible()||enLineaVisible() },
+  { clave:'montos',   etiqueta:'Cuotas',        panel:'montosPanel',      puede:()=>canViewMontos }
 ];
 
 function pendientesDeConcilia(){
@@ -2509,10 +2511,12 @@ function mostrarVista(clave,desplazar){
   // de estar permitida tiene que apagarse, no quedarse encendida de la vez
   // pasada.
   for(const v of VISTAS)$(v.panel)?.classList.toggle('hidden',v.clave!==vistaActual);
+  // Revisar: arriba lo que hay que conciliar y abajo los pagos en línea.
+  if(vistaActual==='concilia'){$('conciliaPanel')?.classList.toggle('hidden',!conciliaVisible());$('enLineaPanel')?.classList.toggle('hidden',!enLineaVisible());}
+  else $('enLineaPanel')?.classList.add('hidden');
   pintaVerTabs();
   if(vistaActual==='montos')preparaMontos();
-  if(vistaActual==='concilia'){ if(!conciliaData)cargaConcilia(); else pintaConcilia(); }
-  if(vistaActual==='enlinea'){ pintaEnLinea(); revisaEnLinea(true); }
+  if(vistaActual==='concilia'){ if(!conciliaData)cargaConcilia(); else pintaConcilia(); if(enLineaVisible()){ pintaEnLinea(); revisaEnLinea(true); } }
   if(desplazar&&elegida)$(elegida.panel)?.scrollIntoView({behavior:'smooth',block:'start'});
 }
 
@@ -2534,7 +2538,7 @@ function pintaVerTabs(){
   // para abrirla.
   nav.classList.toggle('hidden',lista.length<1);
   nav.innerHTML=lista.map(v=>{
-    const pend=v.clave==='concilia'?pendientesDeConcilia():v.clave==='enlinea'?Number(enLineaData?.resumen?.atencion||0):0;
+    const pend=v.clave==='concilia'?pendientesDeConcilia()+(enLineaVisible()?Number(enLineaData?.resumen?.atencion||0):0):0;
     const activa=v.clave===vistaActual;
     return `<button type="button" role="tab" aria-selected="${activa}" class="${activa?'active':''}" data-vista="${esc(v.clave)}"${pend?` aria-label="${esc(v.etiqueta)}: ${pend} pendientes"`:''}><span class="ver-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONO_VISTA[v.clave]||''}</svg>${pend?`<span class="ver-badge">${pend}</span>`:''}</span><span class="ver-txt">${esc(v.etiqueta)}</span></button>`;
   }).join('');
@@ -2563,7 +2567,7 @@ async function cargaEnLinea(){
   try{enLineaData=await rpc('v2_online_payments',{organization_id:org,max_rows:120});}
   catch(e){enLineaData=null;}
   if(vistasListas)pintaVerTabs();
-  if(vistaActual==='enlinea')pintaEnLinea();
+  if(vistaActual==='concilia')mostrarVista('concilia');
 }
 function pintaEnLinea(){
   const d=enLineaData||{},r=d.resumen||{},items=d.items||[];

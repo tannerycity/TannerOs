@@ -18,4 +18,7 @@
 // 11/11/2026: ya no se pide al CDN. La copia vive en /vendor/ (supabase-js
 // 2.116.0, la misma versión que estaba fijada): si esm.sh se cae o lo
 // comprometen, TannerOS ni se entera. Para actualizar: vendor/LEEME.md.
-export { createClient } from '/vendor/supabase-js.mjs';
+import { createClient as crea } from '/vendor/supabase-js.mjs';
+import { conPermisosGuardados } from '/v2/permisos-guardados.js';
+// Todos los clientes comparten quién soy y qué puedo abrir (26/12/2026).
+export const createClient = (...datos) => conPermisosGuardados(crea(...datos));

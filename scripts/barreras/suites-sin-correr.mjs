@@ -272,7 +272,9 @@ export default function comprobar() {
   // Sube a 103 por qa-humo-home-ligero.mjs (26/12/2026): que Home no le baje el
   // vestidor a un papá y que el staff entre aunque toque antes de tiempo, en
   // Chromium. La corre navegador-qa.
-  const MAX_EXCLUIDAS = 103;
+  // Sube a 104 por qa-humo-permisos-guardados.mjs (26/12/2026): que nadie herede
+  // los permisos de otra cuenta, en Chromium. La corre navegador-qa.
+  const MAX_EXCLUIDAS = 104;
   if (excluidas.length > MAX_EXCLUIDAS)
     errors.push(`Suites: hay ${excluidas.length} excluidas y el tope son ${MAX_EXCLUIDAS}. `
       + 'Excluir una suite es ocultarla: arregla lo que falla o sube el tope a proposito.');

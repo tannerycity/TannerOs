@@ -12,6 +12,8 @@
  * sólo las de quien de verdad empezó, y los registros que nunca vinieron se
  * dicen aparte.
  * calculaRadiografia() no toca la pantalla: se prueba con node. */
+import { cuentaEscuelas } from './escuelas.js';
+const montaEscuela = (...a) => import('/v2/escuela-campo.js').then((m) => m.montaEscuela(...a)).catch(() => {});
 
 const MES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -26,7 +28,7 @@ export function edadEn(nacimiento, hoyIso) {
   return e >= 0 && e < 100 ? e : null;
 }
 
-export function calculaRadiografia(players, hoyIso) {
+export function calculaRadiografia(players, hoyIso, catalogo = null) {
   const xs = (players || []).filter((p) => !p.status || p.status === 'active');
   const total = xs.length;
   const sexo = { M: 0, F: 0, otro: 0 };
@@ -45,14 +47,12 @@ export function calculaRadiografia(players, hoyIso) {
   // Las categorías de la más chica a la más grande (por la edad promedio).
   const categorias = [...cats.values()].map((c) => ({ nombre: c.nombre, n: c.n, ninas: c.ninas, edadMedia: c.edades.length ? c.edades.reduce((s, e) => s + e, 0) / c.edades.length : 99 }))
     .sort((a, b) => a.edadMedia - b.edadMedia || a.nombre.localeCompare(b.nombre, 'es', { numeric: true }));
-  const escuelas = new Map();
-  for (const p of xs) { const s = String(p.school || '').trim(); if (s) escuelas.set(s, (escuelas.get(s) || 0) + 1); }
   return {
     total, sexo,
     edadPromedio: edades.length ? Math.round((edades.reduce((s, e) => s + e, 0) / edades.length) * 10) / 10 : null,
     edades: edadesLista, categorias,
     porteros: xs.filter((p) => /port/i.test(String(p.player_position || p.position || ''))).length,
-    escuelas: { distintas: escuelas.size, top: [...escuelas.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es')).slice(0, 5).map(([nombre, n]) => ({ nombre, n })) },
+    escuelas: cuentaEscuelas(xs, players || [], catalogo),
     expedientes: {
       documentos: pctDe(xs.filter((p) => Number(p.docs_missing || 0) === 0).length, total),
       imagen: pctDe(xs.filter((p) => p.image_consent === true).length, total),
@@ -179,8 +179,24 @@ function anillo(p, txt) {
   return '<div class="rx-anillo-box"><div class="rx-anillo" style="--p:' + (p ?? 0) + '"><span><b>' + (p == null ? '—' : p + '%') + '</b></span></div><small>' + esc(txt) + '</small></div>';
 }
 
-export function pintaRadiografia(el, { players, executive, rx, hoyIso, nombreClub, ve = {} }) {
-  const r = calculaRadiografia(players, hoyIso);
+/* Las que traen a dos o más, en barras; las de uno, juntas y a un toque. */
+function tarjetaEscuelas(e, corrige) {
+  const varias = e.lista.filter((x) => x.n > 1).slice(0, 6), arriba = varias.length ? varias : e.lista.slice(0, 5), resto = e.lista.slice(arriba.length), max = arriba[0]?.n || 1;
+  const quien = (p) => [p.first_name, p.last_name].filter(Boolean).join(' ');
+  return '<header><span class="rx-eyebrow">Comunidad</span><h3>De qué escuelas vienen</h3></header>' +
+    '<div class="rx-esc-total"><strong>' + num(e.distintas) + '</strong><span>' + (e.distintas === 1 ? 'escuela' : 'escuelas') + '<small>' + num(e.con) + (e.con === 1 ? ' Tanner' : ' Tanners') + '</small></span></div>' +
+    '<div class="rx-esc">' + arriba.map((x, i) => '<button type="button" class="rx-esc-fila' + (x.n === max && max > 1 ? ' top' : '') + '" style="--i:' + i + '" data-rx-dice="' + esc(x.nombre + ': ' + x.n + (x.n === 1 ? ' Tanner' : ' Tanners') + ' · ' + pctDe(x.n, e.con) + '% de los que tienen escuela') + '"><b>' + esc(x.nombre) + '</b><span><i style="--w:' + (x.n / max) * 100 + '%"></i><strong>' + x.n + '</strong></span></button>').join('') + '</div>' +
+    (arriba.length ? '<p class="rx-dice" aria-live="polite">Toca una escuela.</p>' : '') + '<div class="rx-esc-mases">' +
+    (resto.length ? '<details class="rx-esc-mas"><summary>' + (resto.length === 1 ? 'Ver 1 escuela más' : 'Ver ' + num(resto.length) + ' escuelas más') + '</summary><ul>' + resto.map((x) => '<li><span>' + esc(x.nombre) + '</span><b>' + x.n + '</b></li>').join('') + '</ul></details>' : '') +
+    (corrige && e.nuevas.length ? '<details class="rx-esc-mas"><summary>' + (e.nuevas.length === 1 ? 'Revisar 1 escuela nueva' : 'Revisar ' + num(e.nuevas.length) + ' escuelas nuevas') + '</summary><p class="rx-nota">Escríbela bien una vez: se corrige en todas las fichas y sale en el registro.</p>' +
+      e.nuevas.map((x) => '<form class="rx-esc-nueva" data-escritos="' + esc(JSON.stringify(x.escritos)) + '"><input aria-label="Nombre correcto de ' + esc(x.nombre) + '" value="' + esc(x.nombre) + '" maxlength="120" required><button type="submit">Guardar</button><p role="alert"></p></form>').join('') + '</details>' : '') +
+    (e.faltan.length ? corrige ? '<details class="rx-esc-mas"><summary>' + (e.faltan.length === 1 ? 'Falta la escuela de 1 Tanner' : 'Falta la escuela de ' + num(e.faltan.length) + ' Tanners') + '</summary><ul>' + e.faltan.map((p) => '<li><a href="/tanner/?id=' + encodeURIComponent(p.id) + '">' + esc(quien(p)) + '</a><small>' + esc(p.category || '') + '</small></li>').join('') + '</ul></details>'
+      : '<p class="rx-nota">' + (e.faltan.length === 1 ? 'Falta la escuela de 1 Tanner' : 'Falta la escuela de ' + num(e.faltan.length) + ' Tanners') + '</p>' : '') + '</div>' +
+    (e.noVa ? '<p class="rx-nota">' + (e.noVa === 1 ? '1 no va a la escuela' : num(e.noVa) + ' no van a la escuela') + '</p>' : '');
+}
+
+export function pintaRadiografia(el, { players, executive, rx, hoyIso, nombreClub, escuelas = null, guardaEscuela = null, ve = {} }) {
+  const r = calculaRadiografia(players, hoyIso, escuelas);
   if (!r.total) { el.classList.add('hidden'); return; }
   const asist = executive?.attendance?.rate30d;
   const mini = (v, t) => '<div class="rx-mini"><b>' + esc(v) + '</b><small>' + esc(t) + '</small></div>';
@@ -232,14 +248,20 @@ export function pintaRadiografia(el, { players, executive, rx, hoyIso, nombreClu
   tarjetas.push('<article class="rx-card"><header><span class="rx-eyebrow">Expedientes</span><h3>Qué tan completos están</h3></header><div class="rx-anillos">' +
     anillo(r.expedientes.documentos, 'documentos completos') + anillo(r.expedientes.imagen, 'permiso de imagen') + anillo(r.expedientes.correo, 'correo del tutor') + '</div></article>');
 
-  if (r.escuelas.top.length) tarjetas.push('<article class="rx-card"><header><span class="rx-eyebrow">Comunidad</span><h3>De qué escuelas vienen</h3></header><p class="rx-nota">' + num(r.escuelas.distintas) + (r.escuelas.distintas === 1 ? ' escuela' : ' escuelas distintas') + '</p><ol class="rx-escuelas">' +
-    r.escuelas.top.map((s) => '<li><span>' + esc(s.nombre) + '</span><b>' + s.n + '</b></li>').join('') + '</ol></article>');
+  if (r.escuelas.distintas || (guardaEscuela && r.escuelas.faltan.length)) tarjetas.push('<article class="rx-card" data-rx-tarjeta="escuelas">' + tarjetaEscuelas(r.escuelas, !!guardaEscuela) + '</article>');
 
   el.innerHTML = '<header class="rx-head"><span class="rx-eyebrow">' + (soloMios ? 'Tu categoría hoy' : 'El club hoy') + '</span><h2>' + (soloMios ? 'Radiografía de tus Tanners' : 'Radiografía de ' + esc(nombreClub || 'tu club')) + '</h2></header><div class="rx-grid">' + tarjetas.join('') + '</div>';
   el.classList.remove('hidden');
-  el._rxDatos = { rx, asist };
+  el._rxDatos = { rx, asist, guardaEscuela };
+  el.querySelectorAll('.rx-esc-nueva input').forEach((i) => montaEscuela(i, escuelas));
   if (!el.dataset.rxListo) {
     el.dataset.rxListo = '1';
+    el.addEventListener('submit', async (e) => {
+      const f = e.target.closest('.rx-esc-nueva'); if (!f) return; e.preventDefault();
+      const b = f.querySelector('button'), dice = f.querySelector('[role="alert"]'); b.disabled = true; b.textContent = 'Guardando…'; dice.textContent = '';
+      try { await el._rxDatos.guardaEscuela(JSON.parse(f.dataset.escritos), f.querySelector('input').value.trim()); const d = [...el.querySelectorAll('.rx-esc-mas')].find((x) => x.querySelector('.rx-esc-nueva')); if (d) { d.open = true; d.querySelector('summary').focus({ preventScroll: true }); } }
+      catch (err) { console.warn('escuela', err); b.disabled = false; b.textContent = 'Guardar'; dice.textContent = 'No se guardó. Revisa tu conexión e intenta otra vez.'; }
+    });
     el.addEventListener('click', (e) => {
       const seg = e.target.closest('[data-rx-periodo]');
       if (seg) {

@@ -90,6 +90,7 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
       rpc: async (name, params) => {
         window.__llamadas.push({ name, params });
         if (name === 'v2_set_my_birthday') { R.v2_birthdays = { ...R.v2_birthdays, myBirthDate: params.birth_date }; }
+        if (name === 'v2_save_school') { if (window.__fallaEscuela) return { data: null, error: { message: 'x' } }; R.v2_schools = [...R.v2_schools, { name: params.name, keys: [] }]; return { data: { name: params.name, players: 1 }, error: null }; }
         return { data: R[name] ?? null, error: null };
       },
       channel: () => ({ on(){ return this; }, subscribe(){ return this; } }), removeChannel(){}
@@ -205,7 +206,7 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   const lejos = (anios) => { const d = new Date(Date.now() + 170 * 864e5); return `${d.getFullYear() - anios}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(Math.min(d.getDate(), 28)).padStart(2, '0')}`; };
   const jugadores = [
     { id: 'j1', first_name: 'Uno', last_name: 'A', status: 'active', sex: 'M', birth_date: lejos(10), category: 'T10', player_position: 'Portero', school: 'Colegio Sol', docs_missing: 0, image_consent: true, has_guardian_email: true },
-    { id: 'j2', first_name: 'Dos', last_name: 'B', status: 'active', sex: 'F', birth_date: lejos(6), category: 'T6', player_position: 'Medio', school: 'Colegio Sol', docs_missing: 1, image_consent: false, has_guardian_email: true },
+    { id: 'j2', first_name: 'Dos', last_name: 'B', status: 'active', sex: 'F', birth_date: lejos(6), category: 'T6', player_position: 'Medio', school: 'sol', docs_missing: 1, image_consent: false, has_guardian_email: true },
     { id: 'j3', first_name: 'Tres', last_name: 'C', status: 'active', sex: 'M', birth_date: lejos(9), category: 'T10', player_position: 'Defensa', school: 'Instituto Luna', docs_missing: 0, image_consent: true, has_guardian_email: false }];
   const rx = { staff: 14, fichajes: { enProceso: 45, nuevos30d: 14, convertidos30d: 8 },
     altasBajas: [{ mes: '2026-06', altas: 0, bajas: 0, sinEmpezar: 0 }, { mes: '2026-07', altas: 0, bajas: 0, sinEmpezar: 60 }, { mes: '2026-08', altas: 0, bajas: 0, sinEmpezar: 0 }, { mes: '2026-09', altas: 0, bajas: 0, sinEmpezar: 0 }, { mes: '2026-10', altas: 9, bajas: 5, sinEmpezar: 0 }, { mes: '2026-11', altas: 3, bajas: 4, sinEmpezar: 0 }],
@@ -216,7 +217,7 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
     asistenciaCategoriaSemanas: [{ semana: '2026-11-23', categoria: 'T10', presentes: 30, total: 50 }, { semana: '2026-11-23', categoria: 'T6', presentes: 10, total: 22 }],
     asistenciaCategoriaMeses: [{ mes: '2026-09', categoria: 'T10', presentes: 60, total: 100 }, { mes: '2026-09', categoria: 'T6', presentes: 20, total: 40 },
       { mes: '2026-10', categoria: 'T10', presentes: 70, total: 100 }, { mes: '2026-11', categoria: 'T10', presentes: 100, total: 150 }, { mes: '2026-11', categoria: 'T6', presentes: 30, total: 60 }] };
-  const p = await abre('Presidencia', { extra: { v2_action_center: centro, __agenda: true, v2_players: jugadores, v2_club_radiografia: rx }, navMas: [['calendario', true], ['utileria', true], ['metricas', true]] });
+  const p = await abre('Presidencia', { extra: { v2_action_center: centro, __agenda: true, v2_players: jugadores, v2_club_radiografia: rx, v2_schools: [{ name: 'Colegio Sol', keys: ['colegiosol', 'sol'] }] }, navMas: [['calendario', true], ['utileria', true], ['metricas', true], ['jugadores', true], ['jugadores_familia', true]] });
   await p.waitForFunction(() => document.querySelectorAll('#attentionList .tos-action-alert').length >= 5, null, { timeout: 5000 }).catch(() => {});
   const orden = await p.evaluate(() => {
     const secciones = [...document.querySelectorAll('.tos-content > section')];
@@ -295,6 +296,15 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   await p.click('[data-rx-tarjeta="asistencia"] .rx-col:last-of-type');
   revisa('[Radiografía] tocar un mes de asistencia dice su %', /Nov 26: 62% · 169 de 271/.test(await p.textContent('[data-rx-tarjeta="asistencia"] .rx-dice')));
   revisa('[Radiografía] el selector cabe en su tarjeta', await p.$$eval('#radiografia .rx-seg', (xs) => xs.every((x) => x.getBoundingClientRect().right <= x.closest('.rx-card').getBoundingClientRect().right + 0.5)));
+  const esc = await p.$('[data-rx-tarjeta="escuelas"]'), escTxt = async () => (await esc.textContent()).replace(/\s+/g, ' ');
+  revisa('[Escuelas] "Sol" y "Colegio Sol" son una, con su barra', /2 ?escuelas ?3 Tanners/.test(await escTxt()) && (await esc.$$('.rx-esc-fila')).length === 1 && /Ver 1 escuela más/.test(await escTxt()), await escTxt());
+  await p.click('.rx-esc-fila'); revisa('[Escuelas] tocarla dice su número', /Colegio Sol: 2 Tanners · 67% de los que tienen escuela/.test(await escTxt()));
+  await p.click('.rx-esc-mas:has(.rx-esc-nueva) summary'); await p.fill('.rx-esc-nueva input', 'Instituto Luna Nueva');
+  await p.evaluate(() => { window.__fallaEscuela = true; }); await p.click('.rx-esc-nueva button'); await p.waitForFunction(() => /No se guardó/.test(document.querySelector('.rx-esc-nueva [role=alert]')?.textContent || ''), null, { timeout: 3000 }).catch(() => {});
+  revisa('[Escuelas] si falla lo dice y no pierde lo escrito', await p.inputValue('.rx-esc-nueva input') === 'Instituto Luna Nueva' && await p.isEnabled('.rx-esc-nueva button'));
+  await p.evaluate(() => { window.__fallaEscuela = false; }); await p.click('.rx-esc-nueva button'); await p.waitForFunction(() => !document.querySelector('.rx-esc-nueva'), null, { timeout: 3000 }).catch(() => {});
+  const mando = await p.evaluate(() => window.__llamadas.filter(l => l.name === 'v2_save_school').at(-1)?.params);
+  revisa('[Escuelas] corregirla la cambia en todos y sale de la revisión', JSON.stringify(mando?.written) === '["Instituto Luna"]' && mando.name === 'Instituto Luna Nueva' && /Instituto Luna Nueva/.test(await p.textContent('[data-rx-tarjeta="escuelas"]')) && !(await p.$('.rx-esc-nueva')), JSON.stringify(mando));
   if (process.env.SHOTS) await p.waitForTimeout(1300), await (await p.$('#radiografia')).screenshot({ path: `${process.env.SHOTS}/radiografia-cel.png` });
   revisa('[Radiografía] los números de abajo no se repiten', await p.$eval('#homeKpis', (e) => e.classList.contains('hidden')));
   // 14/12/2026, Presidencia: "eso del cobro rápido, acceso rápido... para mi inicio de presidencia, pues no va".
@@ -348,6 +358,7 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   const p = await abre('Formadores', { gente: [], miFecha: '1988-06-02', extra: { v2_players: mios, v2_club_radiografia: rx, v2_executive_insights: { players: { active: 72 }, attendance: { rate30d: 62 } } } });
   await p.waitForSelector('#radiografia:not(.hidden) .rx-hero', { timeout: 4000 }).catch(() => {});
   const t = (await p.textContent('#radiografia').catch(() => '')).replace(/\s+/g, ' ');
+  revisa('[Profe] ve las escuelas pero no las corrige', /De qué escuelas vienen/.test(t) && !(await p.$('.rx-esc-nueva')));
   revisa('[Profe] la radiografía es de sus Tanners, no "del club"', /Radiografía de tus Tanners/.test(t) && /Tus Tanners\s*2/.test(t), t.slice(0, 200));
   revisa('[Profe] sin altas y bajas, staff, asistencia del club ni Fichajes', !/Altas y bajas/.test(t) && !/en el staff/.test(t) && !/Fichajes/.test(t) && !/asistencia 30 días/.test(t) && !(await p.$('#radiografia a[href="/prospectos/"]')), t);
   revisa('[Profe] sólo la asistencia de su categoría', /Asistencia de tu categoría/.test(t) && /T10/.test(t) && !/T6/.test(t), t);

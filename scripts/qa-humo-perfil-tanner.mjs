@@ -130,7 +130,8 @@ async function secciones() {
 
   await hoja(p, '[data-pf="datos"]'); await guarda(p);
   revisa('[datos] sin cambios sólo cierra', await cerrada(p) && (await llamadas(p, 'v2_save_player_profile')).length === 2);
-  await hoja(p, '[data-pf="datos"]'); await p.fill('[name="school"]', 'X'); await p.keyboard.press('Escape');
+  await hoja(p, '[data-pf="datos"]'); await p.fill('[name="school"]', 'X'); await p.keyboard.press('Escape'); // el primero cierra la lista de escuelas
+  await p.keyboard.press('Escape');
   revisa('[cerrar] con cambios avisa antes', /cambios sin guardar/.test(await error(p)) && await p.isVisible('#pfSheet'));
   await p.keyboard.press('Escape');
   revisa('[cerrar] a la segunda descarta', await cerrada(p) && (await llamadas(p, 'v2_save_player_profile')).length === 2);

@@ -16,6 +16,7 @@
  *   5. El segundo registro se manda con los datos de la familia.
  *   6. Nada de la familia se guarda en el teléfono (localStorage ni
  *      sessionStorage).
+ *  16. Escuela: sugiere las del club, acepta una nueva y "todavía no va".
  *   7. Categoría sugerida por la edad (h94): con la fecha de nacimiento se
  *      elige sola y lo dice; si la familia eligió otra a mano, no se toca.
  */
@@ -39,6 +40,7 @@ const FAKE = `export function createClient(){
     rpc:async(name,params)=>{(window.__llamadas=window.__llamadas||[]).push({name,params});
       if(name==='v2_public_context')return{data:{organizationId:'o1',organizationName:'Tannery City FC',categories:['T10','T12'],categoryAges:[{name:'T10',minAge:7,maxAge:10},{name:'T12',minAge:11,maxAge:12}],whatsappNumber:'524790000000'},error:null};
       if(name==='v2_public_register_enhanced'){const n=window.__llamadas.filter(l=>l.name===name).length;return{data:{id:'p'+n,folio:'TC-000'+n},error:null};}
+      if(name==='v2_public_schools')return{data:['Colegio Miraflores','Instituto Lux','La Salle Peñitas'],error:null};
       if(name==='v2_public_class_times'){const m=await import('/registro/primera-clase.js');return{data:{[m.diasPrimeraClase()[0]]:'17:30'},error:null};}
       if(name==='v2_public_ficha_liga')return{data:'ab12'.repeat(16),error:null};
       return{data:null,error:null};},
@@ -111,6 +113,18 @@ await pg.fill('#lastName', 'Pérez Luna');
 await pg.fill('#guardian', 'Laura Luna');
 await pg.fill('#phone', '4771234567');
 await pg.fill('#email', 'laura@example.com');
+/* ---------- 16. Su escuela: se elige, se escribe o todavía no va ---------- */
+const opcEsc = () => pg.$$eval('.esc-lista:not([hidden]) .esc-op', o => o.map(x => x.textContent));
+await pg.click('#school'); revisa('16. al tocar salen las del club y "todavía no va"', (await opcEsc()).join('|') === 'Colegio Miraflores|Instituto Lux|La Salle Peñitas|Todavía no va a la escuela', await opcEsc());
+revisa('16. cada opción mide lo que un dedo y nada se sale', await pg.$$eval('.esc-op', o => o.every(x => x.getBoundingClientRect().height >= 44)) && !(await pg.evaluate(() => document.documentElement.scrollWidth > innerWidth)));
+if (process.env.SHOTS) { await pg.locator('#school').evaluate(e => e.scrollIntoView({ block:'center' })); await pg.screenshot({ path:`${process.env.SHOTS}/registro-escuela.png` }); }
+await pg.keyboard.type('penitas'); revisa('16. busca sin acentos', (await opcEsc())[0] === 'La Salle Peñitas', await opcEsc());
+await pg.click('.esc-op >> nth=0'); await pg.waitForTimeout(120); revisa('16. un toque la elige y cierra', await pg.inputValue('#school') === 'La Salle Peñitas' && !(await opcEsc()).length);
+await pg.fill('#school', ''); await pg.click('#school'); await pg.keyboard.type('Colegio Nuevo Sol'); revisa('16. si no está, se usa la que escribió', /No está en la lista. Usar:Colegio Nuevo Sol/.test((await opcEsc())[0]), await opcEsc());
+if (process.env.SHOTS) await pg.screenshot({ path:`${process.env.SHOTS}/registro-escuela-nueva.png` });
+await pg.click('.esc-op.nueva'); revisa('16. y queda escrita', await pg.inputValue('#school') === 'Colegio Nuevo Sol');
+await pg.fill('#school', ''); await pg.click('#school'); await pg.keyboard.type('lux'); await pg.focus('#guardian'); revisa('16. "lux" a mano queda como Instituto Lux', await pg.inputValue('#school') === 'Instituto Lux');
+await pg.focus('#school'); await pg.keyboard.press('ArrowDown'); await pg.keyboard.press('Enter'); revisa('16. también con teclado', await pg.inputValue('#school') === 'Colegio Miraflores' && !(await opcEsc()).length, await pg.inputValue('#school'));
 await pg.fill('#school', 'Colegio Miraflores');
 await pg.selectOption('#source', 'Recomendación');
 await pg.fill('#referralName', 'Familia Ruiz');

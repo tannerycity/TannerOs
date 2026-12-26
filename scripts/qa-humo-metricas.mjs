@@ -72,6 +72,7 @@ async function abre(opts = {}) {
         return { desde: dia(days - 1), hasta: HOY, dias: days, midiendoDesde: dia(100), registros: 18, antes: { visita: 800, inscribir: 90, whatsapp: 40 },
           visitas: Array.from({ length: days }, (_, i) => ({ dia: dia(days - 1 - i), valor: 24 + (i * 7) % 19 })),
           toques: [...t('visita', 500, 400, 100), ...t('familias', 210, 330, 5), ...t('inscribir', 110, 10, 0), ...t('calendario', 60, 90, 5), ...t('tienda', 40, 50, 2), ...t('whatsapp', 45, 15, 0), ...t('entreno', 30, 85, 5), ...t('reglamento', 15, 10, 0), ...t('staff', 20, 0, 90), ...t('patrocinadores', 200, 120, 20)] }; },
+      v2_home_marcas: () => [{ nombre: 'Marca Uno', total: 34, web: true }, { nombre: 'Marca Dos', total: 12, web: true }, { nombre: 'Marca Tres', total: 0, web: false }],
       v2_sponsor_admin: () => ({ socialMetrics: opts.tiktok ? [{ entity: 'TC', channel: 'TikTok', metric: 'seguidores_total', value: 150, validation: 'CONFIRMADO', periodEnd: HOY }] : [] }),
       v2_bi_tablero: () => { if (opts.sinPermiso) throw new Error('Not authorized'); return { kpis: JSON.parse(JSON.stringify(KPIS)).filter(k => !(opts.rol && k.kpi === 'cobrado')) }; }
     };
@@ -102,6 +103,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n ===
   // Home (h173): visitas, ranking y embudo, y el filtro por quién.
   const home = (await textos(p, '#secHome')).join(' ').replace(/\s+/g, ' ');
   revisa('home: visitas, celular, cambio y toques por cada 100', /1,000/.test(home) && /80% en celular/.test(home) && /\+25%/.test(home) && /12 de cada 100 visitas/.test(home), home.slice(0, 400));
+  revisa('home: toques por marca, y avisa a cuál le falta liga', /Marca Uno\s*34/.test((await textos(p, '#homeMarcas li'))[0]) && /Falta su página/.test((await textos(p, '#homeMarcas li'))[2]));
   revisa('home: el botón más tocado va primero', /Ya soy familia Tanner/.test((await textos(p, '.met-home-lista li'))[0] || ''));
   if (process.env.SHOTS) await p.locator('#secHome').screenshot({ path: `${process.env.SHOTS}/metricas-home-web.png`, style: '.v2-topbar,header.topbar,.fab,[class*=fab],[class*=topbar]{visibility:hidden!important}' });
   revisa('home: los filtros sin elegir se leen sobre fondo claro', await p.$eval('#homeQuien [aria-pressed="false"]', b => getComputedStyle(b).color.match(/\d+/g).slice(0, 3).every(c => +c < 110)));

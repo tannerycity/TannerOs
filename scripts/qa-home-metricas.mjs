@@ -1,5 +1,7 @@
 // Home en Métricas y textos de Home (26/12/2026, h173), sin navegador.
 import { total, porCien, ranking, cambioHome, serieVisitas } from '../v2/metricas/home-calculo.js';
+import { textoFamilia } from '../v2/entrada-entreno.js';
+import { ligaDeMarca } from '../v2/patrocinadores/liga.js';
 import { readFileSync } from 'node:fs';
 let casos = 0, fallos = 0;
 const revisa = (n, ok, d = '') => { casos++; if (!ok) { fallos++; console.error(` - ${n} ${d}`); } };
@@ -13,6 +15,19 @@ revisa('no compara contra un periodo que no se midió completo', cambioHome(d, '
 revisa('compara cuando sí se midió', cambioHome({ ...d, midiendoDesde: '2026-12-01' }, 'visita') === 100);
 revisa('la serie empieza el día que se empezó a medir y marca 0 donde no hubo', JSON.stringify(serieVisitas(d).map(x => x.valor)) === '[60,0,40]');
 revisa('sin medir, sin serie', serieVisitas({ ...d, midiendoDesde: null }).length === 0);
+// El entrenamiento del papá (h174): uno, dos hijos el mismo día, dos hijos en días distintos.
+const e = (dia, hora, cat, hoy = '2026-12-26') => ({ dia, hoy, bloques: [{ hora, categorias: [cat] }] });
+const uno = textoFamilia([e('2026-12-28', '17:30', 'T10')]), dos = textoFamilia([e('2026-12-28', '17:00', 'T6'), e('2026-12-28', '17:30', 'T10')]);
+revisa('un hijo: su día y su hora', uno.titulo === 'Tu Tanner entrena el lunes' && uno.bloques.length === 1 && uno.bloques[0].hora === '5:30 p.m.', JSON.stringify(uno));
+revisa('dos hijos: salen los dos', dos.titulo === 'Tus Tanners entrenan el lunes' && dos.bloques.map(b => b.categorias).join() === 'T6,T10', JSON.stringify(dos));
+const dias = textoFamilia([e('2027-01-07', '17:00', 'T10', '2027-01-05'), e('2027-01-06', '17:00', 'Baby Tanner', '2027-01-05')]);
+revisa('dos hijos en días distintos: cada uno con su día', dias.titulo === 'Próximos entrenamientos' && dias.numero === '6' && dias.bloques[1].hora === 'jue 7, 5:00 p.m.', JSON.stringify(dias));
+revisa('hoy y mañana se dicen así', textoFamilia([e('2026-12-26', '17:00', 'T6')]).titulo === 'Tu Tanner entrena hoy' && textoFamilia([e('2026-12-27', '17:00', 'T6')]).titulo === 'Tu Tanner entrena mañana');
+revisa('sin entrenamientos, nada', textoFamilia(null) === null && textoFamilia([]) === null);
+// La liga de la marca (h174): se acepta como la gente la escribe; nada peligroso.
+const no = t => { try { ligaDeMarca(t); return false; } catch { return true; } };
+revisa('ligas de marca', ligaDeMarca('@don.trapo') === 'https://www.instagram.com/don.trapo' && ligaDeMarca('marca.com') === 'https://marca.com/' && ligaDeMarca('http://marca.mx/x') === 'https://marca.mx/x' && ligaDeMarca(' ') === null);
+revisa('ligas que no se aceptan', ['javascript:alert(1)', 'data:text/html,x', 'hola', 'https://a@b.com', 'dos palabras.com'].every(no));
 // La página y la base cuentan los mismos botones.
 const js = readFileSync('v2/entrada-home.js', 'utf8'), sql = readFileSync('supabase/migrations/20261226130530_h173_home_metricas_entreno_patrocinadores.sql', 'utf8');
 const lista = new Set(sql.match(/select array\[([^\]]+)\]/)[1].match(/[a-z_]+/g));

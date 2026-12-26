@@ -4,6 +4,7 @@ import { getSignedPhotoUrl, getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { datosDelReporte, reportePdf, nombreDelReporte } from '/v2/patrocinadores/reporte.js';
 import { saludDeMarca, hoyToca, marcador, ordenTablero, efectivoDelMes, especieRecibida } from '/v2/patrocinadores/tablero.js';
 import { propuestaPdf, nombreDePropuesta, ultimasMetricas, ETIQUETA_METRICA } from '/v2/patrocinadores/propuesta.js';
+import { ligaDeMarca } from '/v2/patrocinadores/liga.js';
 import { CATEGORIAS, categoriaDe, nombreCategoria, filtraCatalogo, renglonDe, totales, accionesDe, FILTROS_COT, filtraCotizaciones, mensajeWhatsApp, avisosDeCotizaciones, esPaquete, paquetesDe, totalesDePlan, avisoDePlan } from '/v2/patrocinadores/cotizar.js';
 import { audienciaAlDia, rangoAudiencia } from '/v2/patrocinadores/audiencia.js';
 import { hoyMexico } from '/v2/metricas/metricas.js';
@@ -129,6 +130,7 @@ function friendly(error) {
   const text = String(error?.message || error || 'No pudimos completar la acción.');
   const labels = {
     'Not authorized': 'No tienes permiso para realizar esta acción.',
+    'Invalid website': 'Revisa la página o el Instagram de la marca.',
     'Sponsor name required': 'Escribe el nombre de la marca.',
     'Invalid sponsor phone': 'El teléfono no tiene un formato válido.',
     'Invalid sponsor email': 'El email no tiene un formato válido.',
@@ -397,7 +399,7 @@ async function load() {
   quoteCap = Number(cot?.discountCapPct ?? 10);
   isPresidency = Boolean(data?.isPresidency ?? cot?.isPresidency ?? ctx.is_owner);
   archivedSponsors = Array.isArray(data?.archivedSponsors) ? data.archivedSponsors : [];
-  sponsors = Array.isArray(data?.sponsors) ? data.sponsors : [];
+  sponsors = (Array.isArray(data?.sponsors) ? data.sponsors : []).map((s) => ({ ...s, website: data?.sponsorWebs?.[s.id] || null }));
   agreements = Array.isArray(data?.agreements) ? data.agreements : [];
   assets = Array.isArray(data?.assets) ? data.assets : [];
   // Lo del cotizador por mes que no viene en la lista general (h101).
@@ -1233,22 +1235,30 @@ async function prepareLogo(file) {
   if (blob.size > LOGO_MAX_BYTES) throw new Error('El logo pesa mucho. Prueba con uno más chico.');
   return { blob, mime: blob.type, ext: blob.type === 'image/webp' ? 'webp' : 'png' };
 }
-async function subeLogo(sponsorId, file) {
-  const m = sponsorById(sponsorId); if (!m) return;
-  message('spotMessage', 'Subiendo el logo…', 'success');
-  let path = null;
+// Lo usan el uniforme y la ficha de la marca (h174: el logo también sale en Home).
+async function guardaLogo(sponsorId, file) {
+  const prepared = await prepareLogo(file);
+  const path = 'organizations/' + ctx.organization_id + '/sponsors/logos/' + sponsorId + '/logo-' + Date.now() + '.' + prepared.ext;
   try {
-    const prepared = await prepareLogo(file);
-    path = 'organizations/' + ctx.organization_id + '/sponsors/logos/' + sponsorId + '/logo-' + Date.now() + '.' + prepared.ext;
     const { error } = await supabase.storage.from(PHOTO_BUCKET).upload(path, prepared.blob, { contentType: prepared.mime, cacheControl: UPLOAD_CACHE_CONTROL, upsert: false });
     if (error) throw error;
     const r = await rpc('v2_set_sponsor_logo', { organization_id: ctx.organization_id, sponsor_id: sponsorId, logo_path: path });
-    m.logoPath = r?.logoPath || path; m.logoBucket = PHOTO_BUCKET;
+    const m = sponsorById(sponsorId);
+    if (m) { m.logoPath = r?.logoPath || path; m.logoBucket = PHOTO_BUCKET; }
+  } catch (error) {
+    supabase.storage.from(PHOTO_BUCKET).remove([path]).catch(() => {});
+    throw error;
+  }
+}
+async function subeLogo(sponsorId, file) {
+  const m = sponsorById(sponsorId); if (!m) return;
+  message('spotMessage', 'Subiendo el logo…', 'success');
+  try {
+    await guardaLogo(sponsorId, file);
     renderUniform();
     openSpot(spotAssetId);
     message('spotMessage', 'Listo: el logo de ' + m.name + ' ya está en el uniforme.', 'success');
   } catch (error) {
-    if (path) supabase.storage.from(PHOTO_BUCKET).remove([path]).catch(() => {});
     message('spotMessage', friendly(error) || 'No se pudo subir el logo.');
   }
 }
@@ -1890,6 +1900,7 @@ function resetSponsorForm() {
   $('sponsorStage').value = 'radar';
   $('sponsorModalTitle').textContent = 'Nueva marca';
   $('saveSponsor').textContent = 'Guardar marca';
+  $('sponsorLogoHint').textContent = 'PNG con fondo transparente, de preferencia.';
   toggleLostReasonField('radar');
   message('sponsorMessage');
 }
@@ -1905,6 +1916,8 @@ function openSponsorForm(sponsor = null) {
     $('sponsorContact').value = sponsor.contactName || '';
     $('sponsorPhone').value = mxPhoneDisplayFromStored(sponsor.phone);
     $('sponsorEmail').value = sponsor.email || '';
+    $('sponsorWeb').value = sponsor.website || '';
+    if (sponsor.logoPath) $('sponsorLogoHint').textContent = 'Ya tiene logo. Elige otro sólo si lo quieres cambiar.';
     $('sponsorPotential').value = sponsor.potentialValue ?? '';
     loadPeople().then(() => { if ($('sponsorId').value === sponsor.id) $('sponsorOwner').value = sponsor.ownerUserId || ''; });
     // Una marca con responsable escrito a mano de antes: se ve, pero hay que elegir a la persona.
@@ -1933,6 +1946,10 @@ async function saveSponsor(event) {
     }
     phoneValue = phoneDigits;
   }
+  let web = null;
+  try { web = ligaDeMarca($('sponsorWeb').value); }
+  catch (error) { message('sponsorMessage', error.message); return; }
+  const logo = $('sponsorLogo').files?.[0] || null;
   const button = $('saveSponsor');
   button.disabled = true;
   try {
@@ -1959,6 +1976,10 @@ async function saveSponsor(event) {
         : (sponsors.find(s => s.id === $('sponsorId').value)?.ownerName || null),
       lost_reason: stage === 'lost' ? ($('sponsorLostReason').value.trim() || null) : null,
     });
+    // Si algo de aquí falla, al reintentar se edita esta marca: no se duplica.
+    $('sponsorId').value = id;
+    if (web !== (sponsors.find(s => s.id === id)?.website || null)) await rpc('v2_set_sponsor_web', { organization_id: ctx.organization_id, sponsor_id: id, website: web });
+    if (logo) await guardaLogo(id, logo);
     const anterior = sponsors.find(s => s.id === id)?.ownerUserId || null;
     const elegido = $('sponsorOwner').value || null;
     // Si la lista de personas no cargó, no se toca el responsable (no se borra por accidente).

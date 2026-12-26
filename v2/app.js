@@ -7,6 +7,7 @@ import { getSignedPhotoUrls, clearPhotoCache} from '/v2/photo-cache.js';
 import {credencialACorreo,mensajeDeCredencialRechazada,esTelefono} from '/v2/login-credencial.js';
 import {iniciarUsoStaff,apagaAlSalir} from '/v2/analitica-uso.js';
 import {entraDirecto,puertasConSesion,puertasSinSesion,quienEs} from '/v2/entrada-sesion.js';
+import {pintaEntreno} from '/v2/entrada-entreno.js';
 import {pintaMiSemana,pintaEquipo,pintaActivarAvisos} from '/v2/mi-semana.js';
 import {pintaHoyEntrenas} from '/v2/hoy-entrenas.js';
 import {pintaVienen} from '/v2/vienen.js';
@@ -826,6 +827,8 @@ else{
     showView('authView');
     const quien=quienEs(session),puertas={...quien,entrar:alVestidor,salir:()=>supabase.auth.signOut()};
     puertasConSesion(puertas);
+    // Al papá, el entrenamiento de las categorías de sus hijos (h174). Si falla, se queda el del club.
+    if(quien.tipo==='familia')rpc('v2_portal_entreno').then(e=>{if(!ctx)pintaEntreno(e,{familia:true});}).catch(()=>{});
     // Un papá que además trabaja en el club: si tiene acceso de staff, ve las puertas del staff.
     if(quien.tipo==='familia')rpc('v2_my_context').then(rows=>{if(rows?.length&&!ctx&&$('abreStaff')?.closest('[data-sesion="familia"]'))puertasConSesion({...puertas,tipo:'staff'});}).catch(()=>{});
   }
@@ -834,7 +837,7 @@ else{
     if(event==='SIGNED_OUT'){
       apagaAlSalir();
       detenPulso(); // sin sesión no se pregunta por la campana
-      ctx=null;navigation=[];loadGeneration++;resetHomeState();showView('authView');document.body.classList.remove('tos-body');puertasSinSesion();
+      ctx=null;navigation=[];loadGeneration++;resetHomeState();showView('authView');document.body.classList.remove('tos-body');puertasSinSesion();pintaEntreno(null,{familia:true});
     }else if(event==='SIGNED_IN'&&!ctx&&$('authView')?.classList.contains('ver-staff')){
       // Sólo si estaba en el login. Supabase repite SIGNED_IN al volver a la pestaña: en Home metía solo al vestidor (26/12/2026).
       setTimeout(()=>loadAuthenticatedApp().catch(console.error),0);}

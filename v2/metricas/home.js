@@ -2,10 +2,10 @@
    Qué buscan los que entran a app.tannerycity.com: visitas, a qué le tocan y
    cuántos llegan a inscribir. Totales anónimos: visitas, no personas. */
 import { rpc, $ } from '/v2/shell.js';
-import { sparkline } from '/v2/metricas/crecimiento.js';
+import { sparkline, esc } from '/v2/metricas/crecimiento.js';
 import { QUIENES, total, porCien, ranking, cambioHome, serieVisitas } from '/v2/metricas/home-calculo.js';
 
-let org = null, dias = 28, quien = 'todos', datos = null, sinPermiso = false;
+let org = null, dias = 28, quien = 'todos', datos = null, marcas = [], sinPermiso = false;
 const num = n => new Intl.NumberFormat('es-MX').format(n);
 const fecha = d => new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short' }).format(new Date(`${d}T12:00:00`)).replace('.', '');
 const boton = (dato, k, t, activo) => `<button type="button" data-${dato}="${k}" aria-pressed="${activo}">${t}</button>`;
@@ -35,10 +35,14 @@ function pinta() {
     <section class="met-bloque" aria-labelledby="homeEmbudoT"><h2 id="homeEmbudoT">De Home a la inscripción</h2>
       <ol class="met-embudo">${[['Visitas sin sesión', nuevos, 'Gente nueva y familias que no han entrado'], ['Tocan Inscribir', ins, de100(porCien(ins, nuevos))], ['Registros terminados', datos.registros, 'Desde cualquier liga, no sólo Home']]
         .map(([t, n, s], i) => `<li><span class="met-paso-n">${i + 1}</span><div><p>${t}</p><strong>${num(n)}</strong><small>${s}</small></div></li>`).join('')}</ol></section>
+    ${marcas?.length ? `<section class="met-bloque" aria-labelledby="homeMarcasT"><h2 id="homeMarcasT">Patrocinadores oficiales</h2>
+      <ol class="met-home-lista" id="homeMarcas">${marcas.map(m => `<li><span>${esc(m.nombre)}</span><strong>${num(m.total)}</strong><i aria-hidden="true"><em style="width:${(m.total / Math.max(1, ...marcas.map(x => x.total))) * 100}%"></em></i><small>${m.web ? 'Tocaron su logo' : 'Falta su página o Instagram para que se pueda tocar'}</small></li>`).join('')}</ol></section>` : ''}
     <p class="met-nota">Se mide desde el ${fecha(datos.midiendoDesde)}. Son visitas, no personas: quien entra tres veces cuenta tres. Sin nombres, teléfonos ni cookies.</p>`;
 }
 async function carga() {
-  try { datos = await rpc('v2_home_resumen', { organization_id: org, days: dias }); }
+  try {
+    [datos, marcas] = await Promise.all([rpc('v2_home_resumen', { organization_id: org, days: dias }), rpc('v2_home_marcas', { organization_id: org, days: dias }).catch(() => [])]);
+  }
   catch (e) { datos = null; if (/not authorized/i.test(e?.message || '')) { sinPermiso = true; return; } }
   pinta();
 }

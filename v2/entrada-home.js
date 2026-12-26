@@ -7,6 +7,7 @@
    pruebas y las vistas previas no ensucien los números. */
 import { clubDeLaLiga, llaveDeLiga } from '/v2/club-publico.js';
 import { esDominioPlataforma } from '/v2/plataforma.js';
+import { pintaEntreno } from '/v2/entrada-entreno.js';
 
 const API = 'https://pacnegivzgxpanphrnwp.supabase.co', LLAVE = 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG';
 const HOST = 'app.tannerycity.com';
@@ -30,33 +31,6 @@ function ligaWhatsApp(a) {
   if (a?.dataset.numero) a.href = `https://wa.me/${a.dataset.numero}?text=${encodeURIComponent(mensajeWhatsApp(quien()))}`;
 }
 
-/* ---- Próximo entrenamiento ---- */
-const hora = h => { const [a, m] = h.split(':').map(Number); return `${a % 12 || 12}:${String(m).padStart(2, '0')} ${a < 12 ? 'a.m.' : 'p.m.'}`; };
-const junta = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l.at(-1)}`;
-export function textoEntreno(e) {
-  if (!e?.dia || !e.bloques?.length) return null;
-  const d = new Date(`${e.dia}T12:00:00Z`), dias = Math.round((d - new Date(`${e.hoy}T12:00:00Z`)) / 864e5);
-  const f = o => new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', ...o }).format(d);
-  return {
-    semana: f({ weekday: 'short' }).replace('.', ''), numero: f({ day: 'numeric' }),
-    titulo: dias === 0 ? 'Hoy hay entrenamiento' : dias === 1 ? 'Mañana hay entrenamiento' : 'Próximo entrenamiento',
-    bloques: e.bloques.map(b => ({ hora: hora(b.hora), categorias: junta(b.categorias) }))
-  };
-}
-function pintaEntreno(e) {
-  const a = q('.tc-entreno'), t = textoEntreno(e);
-  if (!a) return;
-  a.hidden = !t;
-  if (!t) return;
-  a.querySelector('.tc-dia small').textContent = t.semana;
-  a.querySelector('.tc-dia strong').textContent = t.numero;
-  a.querySelector('b').textContent = t.titulo;
-  a.querySelector('.tc-bloques').replaceChildren(...t.bloques.map(b => {
-    const s = document.createElement('span'), h = document.createElement('i');
-    h.textContent = b.hora; s.append(h, ` ${b.categorias}`); return s;
-  }));
-}
-
 /* ---- Patrocinadores: convenio vigente y logo. Si no hay, no se ve nada. ---- */
 async function pintaPatrocinadores(lista) {
   const caja = q('.tc-apoyo');
@@ -68,7 +42,12 @@ async function pintaPatrocinadores(lista) {
     const li = document.createElement('li'), img = document.createElement('img');
     img.src = ligas.get(p.logo); img.alt = p.nombre; img.decoding = 'async';
     img.addEventListener('error', () => { li.remove(); if (!caja.querySelector('li')) caja.hidden = true; });
-    li.append(img); return li;
+    // Con página o Instagram, el logo abre su sitio; sin liga, sólo se ve.
+    if (/^https:\/\//.test(p.web || '')) {
+      const a = document.createElement('a');
+      a.href = p.web; a.target = '_blank'; a.rel = 'noopener sponsored'; a.dataset.marca = p.id; a.append(img); li.append(a);
+    } else li.append(img);
+    return li;
   });
   if (!items.length) return;
   caja.querySelector('ul').replaceChildren(...items);
@@ -82,10 +61,10 @@ async function arranca() {
   if (!q('.tc-puertas') || (!clubDeLaLiga() && esDominioPlataforma())) return;
   // En window y en captura: "Entrar al vestidor" detiene su clic más adelante.
   addEventListener('click', e => {
-    const t = e.target.closest?.('.tc-puertas [data-familia], #abreStaff, .tc-social-dot');
+    const t = e.target.closest?.('.tc-puertas [data-familia], #abreStaff, .tc-social-dot, .tc-apoyo [data-marca]');
     if (!t) return;
     if (t.matches('.tc-whatsapp')) ligaWhatsApp(t);
-    mide(t.id === 'abreStaff' ? 'staff' : t.matches('.tc-social-dot') ? 'redes' : EVENTO[t.dataset.familia]);
+    mide(t.dataset.marca ? `marca:${t.dataset.marca}` : t.id === 'abreStaff' ? 'staff' : t.matches('.tc-social-dot') ? 'redes' : EVENTO[t.dataset.familia]);
   }, true);
   if (!q('.tc-entrada.ver-staff')) mide('visita');
   try {

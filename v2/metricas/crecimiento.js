@@ -20,7 +20,7 @@ import { rpc, $ } from '/v2/shell.js';
 import { PERIODOS, NEGOCIOS, GRUPOS, rango, hoyMexico, indicadores, embudo, recomendaciones, posicionGoogle, tasaFacebook, estadoFuente, suma, cambio, comparaRedes } from '/v2/metricas/metricas.js';
 
 let org = null, orgNombre = '', sinPermiso = false, veAudiencia = false, manuales = [];
-const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => new Intl.NumberFormat('es-MX').format(Math.round(n));
 const pesos = n => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(n);
 const cuando = v => v ? new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(v)).replace('.', '') : '';

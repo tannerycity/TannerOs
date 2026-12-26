@@ -1,4 +1,5 @@
 import { createClient } from '/v2/supabase-client.js';
+import { instalaRendimiento } from '/v2/qa/rendimiento.js';
 
 const SUPABASE_URL='https://pacnegivzgxpanphrnwp.supabase.co';
 const PUBLISHABLE_KEY='sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG';
@@ -35,7 +36,7 @@ const moduleCatalog={
   qa:{name:'Centro de Calidad',short:'Calidad',route:'/qa/'}
 };
 const routes={home:'/',players:'/jugadores/',attendance:'/asistencia/',prospects:'/prospectos/',scouting:'/scouting/',orders:'/pedidos/',production:'/produccion/',finance:'/finanzas/',cashier:'/taquilla/',money:'/dinero/',presales:'/preventas/',accounting:'/contabilidad/',sponsors:'/patrocinadores/',programs:'/operacion/programas/',academies:'/operacion/academias/',equipment:'/utileria/',calendar:'/calendario/',admin:'/admin/',qa:'/qa/'};
-let ctx=null,modules=[],rules=[],integrity=null,history=[],currentResults=[],lastRun=null,running=false,moduleStatusFilter='';
+let ctx=null,modules=[],rules=[],integrity=null,history=[],currentResults=[],lastRun=null,running=false,moduleStatusFilter='',rendimientoListo=false;
 
 function show(id){['loadingView','deniedView','view'].forEach(view=>$(view)?.classList.toggle('hidden',view!==id));}
 function safe(value){return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
@@ -165,8 +166,10 @@ function aggregates(){
   }).sort((a,b)=>b.failed-a.failed||b.warning-a.warning||a.name.localeCompare(b.name));
 }
 function setView(viewName){
-  ['summary','modules','runs','findings'].forEach(name=>$(name+'View')?.classList.toggle('hidden',name!==viewName));
+  ['summary','performance','modules','runs','findings'].forEach(name=>$(name+'View')?.classList.toggle('hidden',name!==viewName));
   document.querySelectorAll('.qa-tab').forEach(button=>button.classList.toggle('is-active',button.dataset.view===viewName));
+  // Los monitores se arman al abrirlos: nadie mide sin pedirlo.
+  if(viewName==='performance'&&ctx&&!rendimientoListo){rendimientoListo=true;instalaRendimiento({rpc,org:ctx.organization_id});}
 }
 function statusMarkup(status){return '<span class="status-pill status-'+safe(status)+'"><i></i>'+safe(statusNames[status]||status)+'</span>';}
 function renderTestCard(result){

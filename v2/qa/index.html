@@ -63,6 +63,7 @@
 
       <nav class="qa-nav" aria-label="Secciones de Calidad">
         <button class="qa-tab is-active" type="button" data-view="summary">Resumen</button>
+        <button class="qa-tab" type="button" data-view="performance">Rendimiento</button>
         <button class="qa-tab" type="button" data-view="modules">Módulos</button>
         <button class="qa-tab" type="button" data-view="runs">Ejecuciones</button>
         <button class="qa-tab" type="button" data-view="findings">Hallazgos <span id="findingCount" class="tab-count hidden">0</span></button>
@@ -129,6 +130,8 @@
           <div id="modulePreviewEmpty" class="empty">La salud de cada módulo aparecerá después de la primera revisión.</div>
         </section>
       </section>
+
+      <section id="performanceView" class="qa-view hidden"></section>
 
       <section id="modulesView" class="qa-view hidden">
         <section class="panel">

@@ -469,9 +469,15 @@ function destinoAcademias(navigation,item){
    arriba sólo lo suyo, en este orden; lo demás queda en "Más", que se abre con
    un toque y se abre solo si estás en una de sus pantallas. No cambia ningún
    permiso: lo que no está arriba sigue en "Más" y en el buscador. La lista es
-   fija a propósito (un menú que se reacomoda solo obliga a buscar cada vez). */
+   fija a propósito (un menú que se reacomoda solo obliga a buscar cada vez).
+   26/12/2026, Presidencia: "basado en lo que más se utiliza". Su orden sale de
+   lo abierto en 30 días sumando lo que vive en cada sección: Jugadores 66,
+   Taquilla 41, Tienda 40, Fichajes 37, Marketing 14, Calendario 10. Dinero
+   y Mensajes se contaban como Inicio (ver v2/branding-auto.js): Dinero va antes
+   del Calendario por lo que decide y Mensajes cierra la lista porque la campana
+   ya lo abre desde cualquier pantalla. Revisar el orden con un mes de datos. */
 export const MENU_PRINCIPAL={
-  Presidencia:['inicio','mensajes','calendario','jugadores','taquilla','dinero','tienda','prospectos','marketing'],
+  Presidencia:['inicio','jugadores','taquilla','tienda','prospectos','dinero','calendario','marketing','mensajes'],
   Operaciones:['inicio','mensajes','calendario','taquilla','tienda','jugadores','utileria'],
   Formadores:['inicio','mensajes','calendario','jugadores','asistencia','partidos','formacion'],
   Contabilidad:['inicio','mensajes','dinero','taquilla'],

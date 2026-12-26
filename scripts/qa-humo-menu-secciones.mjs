@@ -4,7 +4,7 @@
  * pasó de ~29 entradas a secciones; cada pantalla vive dentro de la suya.
  *
  * Esta prueba monta el shell REAL (shell.js) con un Supabase falso y revisa:
- *   1. Presidencia ve sólo secciones arriba: Inicio, Mensajes, Jugadores,
+ *   1. Presidencia ve sólo secciones arriba: Inicio, Jugadores,
  *      Partidos, Formación, Fichajes, Staff, Taquilla, Finanzas, Tienda,
  *      Utilería, Administración.
  *   2. Estando en Asistencia, Jugadores queda marcada y debajo salen sus
@@ -103,7 +103,7 @@ async function menu(rol, active, opts = '', { masRecordado = null } = {}) {
   // Calendario (30/11/2026): "que exista el calendario en esta barra".
   // Dinero (18/12/2026): todo el dinero en una pantalla, arriba junto a
   // Taquilla; Contabilidad vive dentro de Dinero (sale como su pestaña).
-  const principal = ['Inicio','Mensajes','Calendario','Jugadores','Taquilla','Dinero','Tienda','Fichajes','Marketing'];
+  const principal = ['Inicio','Jugadores','Taquilla','Tienda','Fichajes','Dinero','Calendario','Marketing','Mensajes'];
   const mas = ['Partidos','Formación','Staff','Utilería','Administración'];
   revisa('1. Presidencia: arriba sólo sus 9 (con Calendario, Dinero y Marketing), en el orden de lo que más usa', JSON.stringify(m.principal) === JSON.stringify(principal), JSON.stringify(m.principal));
   revisa('7. lo demás vive en "Más" (no se pierde nada: 14 en total; Ideas, Patrocinadores, Métricas y Encuestas viven en Marketing)', JSON.stringify(m.mas) === JSON.stringify(mas) && m.arriba.length === 14 && m.masCuenta === '5', JSON.stringify(m));

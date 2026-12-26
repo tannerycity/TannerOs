@@ -44,6 +44,10 @@ const papa = { user: { id: 'u-papa', app_metadata: { portal: 'familias' }, user_
 const staff = { user: { id: 'u-mich', app_metadata: {}, user_metadata: { full_name: 'Michel' } } };
 const texto = async pg => decodeURIComponent((await pg.getAttribute('.tc-whatsapp', 'href')).split('text=')[1] || '');
 
+{ // Quien llega de Instagram y toca Inscribir sigue contando como Instagram (h177).
+  const { ctx, pg } = await abre('/?utm_source=ig'); await pg.click('[data-familia="registro"]');
+  revisa('el origen viaja en la liga', await pg.getAttribute('[data-familia="registro"]', 'href') === '/registro/?utm_source=instagram'); await ctx.close();
+}
 { // Sin sesión.
   const { ctx, pg, errs, toques, foto } = await abre(); await foto('cel-nadie');
   revisa('WhatsApp a la vista, al número del club', await pg.isVisible('.tc-whatsapp') && /wa\.me\/524792651338/.test(await pg.getAttribute('.tc-whatsapp', 'href')));
@@ -55,6 +59,7 @@ const texto = async pg => decodeURIComponent((await pg.getAttribute('.tc-whatsap
   await pg.click('.tc-whatsapp'); await pg.click('[data-familia="registro"]'); await pg.click('.tc-social-dot'); await pg.click('#abreStaff'); await pg.waitForTimeout(200);
   revisa('mensaje para quien pregunta por primera vez', /inscribir a mi hijo/.test(await texto(pg)), await texto(pg));
   revisa('cuenta la visita y cada toque', toques.map(t => t.evento).join() === 'visita,whatsapp,inscribir,redes,staff', JSON.stringify(toques));
+  revisa('directo no ensucia la liga del registro', await pg.getAttribute('[data-familia="registro"]', 'href') === '/registro/');
   revisa('sólo manda club, botón, aparato y tipo de sesión', toques.every(t => Object.keys(t).sort().join() === 'aparato,club_key,evento,quien' && t.aparato === 'celular' && t.quien === 'sin_sesion'));
   revisa('sin errores', !errs.length, errs.join()); await ctx.close();
 }

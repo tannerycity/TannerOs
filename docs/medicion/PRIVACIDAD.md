@@ -8,8 +8,10 @@
 | 4 | Revocar borra cookies | ✔ | ✔ | ✔ | por configurar |
 | 5 | Sin Meta Pixel donde hay datos de menores | ✔ nunca | n/a | n/a | n/a |
 | 6 | Sin PII en eventos (nombre, tel, correo, ids, montos individuales, salud) | ✔ lista blanca | ✔ | ✔ | revisar en GTM |
-| 7 | Sin medición en familias, Tanner, visoría, registro | ✔ | — | — | — |
+| 7 | Sin medición en familias (adentro del portal), Tanner ni visoría | ✔ | — | — | — |
 | 7b | Home (la puerta pública) sí se cuenta, en totales anónimos (h173, aprobado por Presidencia el 26/12/2026): botón, celular o web, y si había sesión. Sin id, nombre, teléfono, IP, huella ni cookies; adentro del portal de familias sigue sin medirse | ✔ `qa-humo-home` | — | — | — |
+| 7c | Registro y tienda se cuentan en totales anónimos (h177, aprobado por Presidencia el 26/12/2026): qué campo se llenó o faltó, qué producto se abrió, de qué red llegó y celular o web. Nunca lo que se escribe, ni id, IP, huella o cookies | ✔ `qa-humo-registro-hermano` | ✔ `qa-home-metricas` | — | — |
+| 7d | Entradas del staff con nombre (h177, pedido por Presidencia el 26/12/2026): última vez, entradas y días del mes. Sólo las lee Presidencia. **Falta avisarle al personal** (ver punto 1 del aviso) | ✔ prueba 30 | — | — | — |
 | 8 | URL real nunca enviada en áreas privadas | ✔ página sintética | ✔ query filtrado | ✔ | — |
 | 9 | Google Signals apagado | ✔ | — | — | recomendado |
 | 10 | Sin secretos en frontend | ✔ (IDs de medición son públicos por diseño) | ✔ | ✔ | ✔ |

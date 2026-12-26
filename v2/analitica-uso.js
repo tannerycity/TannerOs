@@ -39,7 +39,7 @@ export const MODULOS = Object.freeze(['inicio', 'mensajes', 'club', 'direccion',
 export const FUNCIONES = Object.freeze(['cobro_registrado', 'asistencia_guardada', 'evaluacion_guardada', 'pedido_enviado_proveedor',
   'pedido_entregado', 'llegada_visoria', 'identidad_verificada', 'aviso_publicado', 'mensaje_enviado', 'busqueda', 'exportar']);
 // Staff que se mide. Fuera: Tanner (cuenta del jugador) y cualquier familia.
-const ROLES_STAFF = new Set(['Presidencia', 'Operaciones', 'Formadores', 'Academia', 'Contabilidad', 'Taquilla', 'Marketing', 'Scouting']);
+const ROLES_STAFF = new Set(['Presidencia', 'Dirección deportiva', 'Operaciones', 'Formadores', 'Academia', 'Contabilidad', 'Taquilla', 'Marketing', 'Scouting']);
 
 export const rolMedible = (role, isOwner = false) => isOwner || ROLES_STAFF.has(role);
 export const moduloValido = m => MODULOS.includes(m) ? m : null;
@@ -148,9 +148,36 @@ export function preguntaUso() {
   document.body.appendChild(box);
 }
 
+/* Cuándo entró cada quien (h177): sólo lo ve Presidencia en Métricas > Equipo.
+   Se avisa al abrir y al regresar a la app, máximo cada 10 minutos; la base
+   decide si es otra entrada (30 minutos sin usarla). */
+let visitaLista = false;
+function visita(rpc, org) {
+  const avisa = () => {
+    const k = `tos_visita_${org}`;
+    try { if (Date.now() - Number(localStorage.getItem(k) || 0) < 600000) return; localStorage.setItem(k, String(Date.now())); } catch { /* sin memoria: avisa */ }
+    Promise.resolve().then(() => rpc('v2_staff_visita', { organization_id: org })).catch(() => {});
+  };
+  avisa();
+  if (visitaLista) return; visitaLista = true;
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') avisa(); });
+}
+/* Cuánto tardó la pantalla y si falló (h177): números por módulo, sin quién ni
+   el mensaje del error. Un aviso de tiempo por pantalla y uno de error. */
+let saludDe = null;
+function salud(rpc, org, mod) {
+  if (saludDe) return; saludDe = mod;
+  const manda = d => Promise.resolve().then(() => rpc('v2_usage_health', { organization_id: org, module: mod, ...d })).catch(() => {});
+  const tiempo = () => { const n = performance.getEntriesByType('navigation')[0]; if (n?.domContentLoadedEventEnd > 0) manda({ load_ms: redondeaMs(n.domContentLoadedEventEnd) }); };
+  if (document.readyState === 'complete') tiempo(); else addEventListener('load', () => setTimeout(tiempo, 0), { once: true });
+  let fallo = false; const error = () => { if (fallo) return; fallo = true; manda({ errors: 1 }); };
+  addEventListener('error', e => { if (e.error) error(); }); addEventListener('unhandledrejection', error);
+}
+
 /* Se llama en cada pantalla del staff con el rol y el módulo del menú. */
 export function iniciarUsoStaff({ role, isOwner = false, modulo: m, organizationId = null, rpc = null, preguntar = true } = {}) {
   if (typeof document === 'undefined') return;
+  if (rpc && organizationId && role && role !== 'Tanner') visita(rpc, organizationId);
   const mod = moduloValido(m);
   if (!mod || !rolMedible(role, isOwner)) return;
   // Conteo propio, agregado y una vez por módulo por sesión: no depende de Google.
@@ -159,6 +186,7 @@ export function iniciarUsoStaff({ role, isOwner = false, modulo: m, organization
     let ya = false; try { ya = sessionStorage.getItem(`tos_ping_${mod}`) === '1'; sessionStorage.setItem(`tos_ping_${mod}`, '1'); } catch { /* */ }
     if (!ya) Promise.resolve().then(() => rpc('v2_usage_ping', { organization_id: organizationId, module: mod })).catch(() => {});
   }
+  if (rpc && organizationId) salud(rpc, organizationId, mod);
   if (!ga4Activo()) { if (lee() === 'si') borraCookiesGoogle(); return; }
   if (!hostMedible(host())) return;
   modulo = mod;

@@ -469,23 +469,39 @@ function destinoAcademias(navigation,item){
    arriba sólo lo suyo, en este orden; lo demás queda en "Más", que se abre con
    un toque y se abre solo si estás en una de sus pantallas. No cambia ningún
    permiso: lo que no está arriba sigue en "Más" y en el buscador. La lista es
-   fija a propósito (un menú que se reacomoda solo obliga a buscar cada vez). */
+   fija a propósito (un menú que se reacomoda solo obliga a buscar cada vez).
+   26/12/2026, Presidencia: "basado en lo que más se utiliza". Su orden sale de
+   lo abierto en 30 días sumando lo que vive en cada sección: Jugadores 66,
+   Taquilla 41, Tienda 40, Fichajes 37, Marketing 14, Calendario 10. Dinero
+   y Mensajes se contaban como Inicio (ver v2/branding-auto.js): Dinero va antes
+   del Calendario por lo que decide y Mensajes cierra la lista porque la campana
+   ya lo abre desde cualquier pantalla. Revisar el orden con un mes de datos. */
 export const MENU_PRINCIPAL={
-  Presidencia:['inicio','mensajes','calendario','jugadores','taquilla','dinero','tienda','prospectos','marketing'],
-  Operaciones:['inicio','mensajes','calendario','taquilla','tienda','jugadores','utileria'],
-  Formadores:['inicio','mensajes','calendario','jugadores','asistencia','partidos','formacion'],
-  Contabilidad:['inicio','mensajes','dinero','taquilla'],
-  Academia:['inicio','mensajes','academias','asistencia'],
-  Scouting:['inicio','mensajes','prospectos','scouting','visorias'],
-  Marketing:['inicio','mensajes','marketing']
+  Presidencia:['inicio','jugadores','taquilla','tienda','prospectos','dinero','calendario','marketing','mensajes'],
+  // Los demás (26/12/2026, "que sea bien fácil para todos"): primero Inicio, luego
+  // lo que cada quien viene a hacer, y Mensajes al final de lo principal.
+  'Dirección deportiva':['inicio','jugadores','asistencia','calendario','formacion','partidos','prospectos','mensajes'],
+  Operaciones:['inicio','taquilla','tienda','jugadores','calendario','utileria','mensajes'],
+  Formadores:['inicio','asistencia','calendario','formacion','partidos','jugadores','mensajes'],
+  Contabilidad:['inicio','dinero','taquilla','mensajes'],
+  Taquilla:['inicio','taquilla','tienda','calendario','cursosVerano','mensajes'],
+  Academia:['inicio','academias','asistencia','calendario','mensajes'],
+  Scouting:['inicio','prospectos','scouting','visorias','calendario','mensajes'],
+  Marketing:['inicio','marketing','tienda','calendario','mensajes']
 };
+// Pasar lista es lo de diario en cancha: a estos roles Asistencia les sale en el
+// menú con su propio botón, no escondida dentro de Jugadores.
+const SUELTAS={Formadores:['asistencia'],'Dirección deportiva':['asistencia']};
 // Con 7 o menos entradas no hace falta esconder nada.
 const MAX_SIN_MAS=7;
 const LLAVE_MAS='tos:nav-mas';
 const LLAVE_MARKETING='tos:nav-marketing';
 function renderNavigation(nav,navigation,active,role){
   if(!nav)return;nav.innerHTML='';
-  const sec=seccionDe(navigation,active);
+  const sueltas=SUELTAS[role]||[];
+  const activa=navItems.find(x=>itemActive(x,active));
+  const sec=activa&&sueltas.includes(activa.code)?activa:seccionDe(navigation,active);
+  const orden=MENU_PRINCIPAL[role];
   const liga=(item,sub=false)=>{const a=document.createElement('a');a.href=destinoAcademias(navigation,item);a.className=`tos-nav-item${sub?' tos-nav-sub':''} ${itemActive(item,active)||(!sub&&sec?.code===item.code)?'active':''}`;a.dataset.module=item.code;a.innerHTML=`<span class="tos-nav-icon">${shellIcon(item.icon)}</span><span>${escBell(etiquetaNav(navigation,item))}</span>`;a.addEventListener('click',()=>document.body.classList.remove('tos-nav-open'));return a;};
   /* Marketing (24/12/2026). Presidencia: "dice marketing y luego solo abre y
      dice patrocinadores... que dijera marketing y luego ya te abre todo:
@@ -505,17 +521,17 @@ function renderNavigation(nav,navigation,active,role){
     return caja;
   };
   // Cada sección con sus pantallas debajo, sólo la sección donde estás.
-  const pinta=(section,item)=>{if(item.code==='marketing'&&hijosDe(navigation,item).length){section.appendChild(cajaMarketing([item]));return;}section.appendChild(liga(item));if(sec?.code===item.code)hijosDe(navigation,item).forEach(h=>section.appendChild(liga(h,true)));};
+  const pinta=(section,item)=>{if(item.code==='marketing'&&hijosDe(navigation,item).length){section.appendChild(cajaMarketing([item]));return;}section.appendChild(liga(item));if(sec?.code===item.code)hijosDe(navigation,item).filter(h=>!sueltas.includes(h.code)).forEach(h=>section.appendChild(liga(h,true)));};
   const simple=SIMPLE_SIDEBAR_ROLES[role];
   if(simple){
     const exclude=new Set(simple.exclude||[]);
     const section=document.createElement('div');section.className='tos-nav-section tos-nav-section-simple';
-    navItems.filter(item=>itemEnMenu(navigation,item,exclude)&&!exclude.has(item.code)).forEach(item=>pinta(section,item));
+    const lugar=item=>{const i=(orden||[]).indexOf(item.code);return i<0?99:i;};
+    navItems.filter(item=>itemEnMenu(navigation,item,exclude)&&!exclude.has(item.code)).sort((a,b)=>lugar(a)-lugar(b)).forEach(item=>pinta(section,item));
     nav.appendChild(section);
     return;
   }
-  const visibles=navItems.filter(item=>itemEnMenu(navigation,item));
-  const orden=MENU_PRINCIPAL[role];
+  const visibles=navItems.filter(item=>itemEnMenu(navigation,item)||(sueltas.includes(item.code)&&itemReadable(navigation,item)));
   const arriba=orden?orden.map(code=>visibles.find(x=>x.code===code)).filter(Boolean):[];
   const resto=visibles.filter(x=>!arriba.includes(x));
   const porGrupo=(destino,items)=>['main','club','finance','marketing','ops','admin'].forEach(group=>{
@@ -526,9 +542,11 @@ function renderNavigation(nav,navigation,active,role){
     delGrupo.forEach(item=>pinta(section,item));
     destino.appendChild(section);
   });
-  if(!orden||visibles.length<=MAX_SIN_MAS||!arriba.length||!resto.length){porGrupo(nav,visibles);return;}
+  if(!arriba.length){porGrupo(nav,visibles);return;}
   const principal=document.createElement('div');principal.className='tos-nav-section tos-nav-section-principal';
   arriba.forEach(item=>pinta(principal,item));nav.appendChild(principal);
+  // Pocas entradas: mismo orden, sin "Más".
+  if(!resto.length||visibles.length<=MAX_SIN_MAS){porGrupo(nav,resto);return;}
   // "Más": cerrado de entrada; abierto si estás en una de sus pantallas o si la
   // persona lo dejó abierto la última vez.
   const mas=document.createElement('details');mas.className='tos-nav-mas';

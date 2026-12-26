@@ -62,5 +62,12 @@ revisa('un evento desconocido no sale', limpiaEvento('login', { method: 'x' }) =
 revisa('ningún parámetro permitido suena a dato personal', Object.values(PARAMETROS).flat().every(k => !/name$|email|phone|tel|user|player|jugador|nombre|salud|monto|amount/i.test(k) || k === 'module_name'));
 revisa('sin navegador: iniciar y medir no truenan', (() => { try { iniciarUsoStaff({ role: 'Presidencia', modulo: 'club' }); usaFuncion('busqueda'); return true; } catch { return false; } })());
 
+// 26/12/2026: una pantalla del menú que falta en las rutas se cuenta como Inicio.
+const fuente = f => fs.readFileSync(new URL(`../v2/${f}`, import.meta.url), 'utf8');
+const rutas = [...fuente('branding-auto.js').matchAll(/\['(\/[^']*)','(\w+)','/g)].map(m => [m[1], m[2]]);
+const pantallas = [...fuente('shell.js').matchAll(/\{code:'(\w+)',label:'[^']*',href:'([^']+)'/g)].map(m => [m[1], m[2]]).filter(([c]) => !['inicio', 'finanzas'].includes(c));
+const mal = pantallas.filter(([c, h]) => rutas.find(([r]) => h.startsWith(r))?.[1] !== c || !moduloValido(c));
+revisa('cada pantalla del menú se cuenta con su nombre, no como Inicio', pantallas.length > 25 && !mal.length, JSON.stringify(mal));
+
 console.log(fallas ? `Analítica de uso: ${fallas} de ${n} fallaron` : `Analítica de uso OK · ${n} revisiones: staff, catálogo cerrado y sólo parámetros permitidos`);
 process.exit(fallas ? 1 : 0);

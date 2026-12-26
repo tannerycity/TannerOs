@@ -4,7 +4,7 @@
  * pasó de ~29 entradas a secciones; cada pantalla vive dentro de la suya.
  *
  * Esta prueba monta el shell REAL (shell.js) con un Supabase falso y revisa:
- *   1. Presidencia ve sólo secciones arriba: Inicio, Mensajes, Jugadores,
+ *   1. Presidencia ve sólo secciones arriba: Inicio, Jugadores,
  *      Partidos, Formación, Fichajes, Staff, Taquilla, Finanzas, Tienda,
  *      Utilería, Administración.
  *   2. Estando en Asistencia, Jugadores queda marcada y debajo salen sus
@@ -103,7 +103,7 @@ async function menu(rol, active, opts = '', { masRecordado = null } = {}) {
   // Calendario (30/11/2026): "que exista el calendario en esta barra".
   // Dinero (18/12/2026): todo el dinero en una pantalla, arriba junto a
   // Taquilla; Contabilidad vive dentro de Dinero (sale como su pestaña).
-  const principal = ['Inicio','Mensajes','Calendario','Jugadores','Taquilla','Dinero','Tienda','Fichajes','Marketing'];
+  const principal = ['Inicio','Jugadores','Taquilla','Tienda','Fichajes','Dinero','Calendario','Marketing','Mensajes'];
   const mas = ['Partidos','Formación','Staff','Utilería','Administración'];
   revisa('1. Presidencia: arriba sólo sus 9 (con Calendario, Dinero y Marketing), en el orden de lo que más usa', JSON.stringify(m.principal) === JSON.stringify(principal), JSON.stringify(m.principal));
   revisa('7. lo demás vive en "Más" (no se pierde nada: 14 en total; Ideas, Patrocinadores, Métricas y Encuestas viven en Marketing)', JSON.stringify(m.mas) === JSON.stringify(mas) && m.arriba.length === 14 && m.masCuenta === '5', JSON.stringify(m));
@@ -154,15 +154,19 @@ async function menu(rol, active, opts = '', { masRecordado = null } = {}) {
   revisa('7. con 7 o menos entradas no hay "Más"', !m.hayMas);
   // 24/12/2026: Academias le estorba a quien administra; el profesor de academia (sólo lectura) la conserva.
   const al = await menu('ProfeAcademia', 'asistencia');
+  revisa('9. y Pasar lista va justo después de Inicio', al.arriba[1] === 'Pasar lista', JSON.stringify(al.arriba));
   revisa('8. el profesor de academia conserva su entrada a pasar lista', al.arriba.includes('Pasar lista') && !al.arriba.includes('Asistencia'), JSON.stringify(al.arriba));
   const jf = await menu('Presidencia', 'centro_tanner');
   revisa('8. Presidencia ya no ve Academias en Formación', jf.tabs.includes('Centro Tanner') && !jf.tabs.includes('Academias') && !jf.arriba.includes('Academias'), JSON.stringify(jf));
   const pr = await menu('Profe', 'asistencia');
-  revisa('7. el Formador real: arriba Inicio, Mensajes, Calendario, Jugadores, Partidos, Formación', JSON.stringify(pr.principal) === '["Inicio","Mensajes","Calendario","Jugadores","Partidos","Formación"]', JSON.stringify(pr.principal));
+  revisa('7. el Formador real: arriba Inicio, Asistencia, Calendario, Formación, Partidos, Jugadores, Mensajes', JSON.stringify(pr.principal) === '["Inicio","Asistencia","Calendario","Formación","Partidos","Jugadores","Mensajes"]', JSON.stringify(pr.principal));
   revisa('7. y en "Más" Staff, Scouting, Visorías y Utilería', JSON.stringify(pr.mas) === '["Staff","Scouting","Visorías","Utilería"]', JSON.stringify(pr.mas));
+  const pas = await menu('Profe', 'asistencia');
+  revisa('9. pasando lista, el Formador ve marcada sólo Asistencia y no repetida en Jugadores', JSON.stringify(pas.activa) === '["Asistencia"]' && !pas.sub.includes('Asistencia'), JSON.stringify([pas.activa, pas.sub]));
   revisa('7. sin errores (Formador)', !pr.errs.length, pr.errs.join(' | '));
   const t = await menu('Taquilla', 'taquilla');
   revisa('4. Taquilla sin Finanzas conserva el dinero (Dinero, con Contabilidad dentro)', t.arriba.includes('Dinero') && !t.arriba.includes('Finanzas'), JSON.stringify(t.arriba));
+  revisa('9. Taquilla: su caja va justo después de Inicio y Mensajes al final de lo suyo', t.arriba[1] === 'Taquilla' && t.arriba.indexOf('Mensajes') > 1, JSON.stringify(t.arriba));
   revisa('4. y Estacionamiento sale debajo de Taquilla', JSON.stringify(t.sub) === '["Estacionamiento"]', JSON.stringify(t.sub));
 }
 {

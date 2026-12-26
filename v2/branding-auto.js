@@ -3,7 +3,19 @@ import {loadAndApplyBranding} from '/v2/branding.js';
 import '/v2/smart-select.js';
 import {iniciarUsoStaff} from '/v2/analitica-uso.js';
 
+/* Toda pantalla del menú va aquí: la que falta se cuenta como Inicio en el uso
+   (le pasó a Mensajes, Dinero y otras siete hasta el 26/12/2026). Lo vigila
+   scripts/qa-analitica-uso.mjs. */
 const FINAL_ROUTES=[
+  ['/mensajes/','mensajes','Mensajes'],
+  ['/dinero/','dinero','Dinero'],
+  ['/metricas/','metricas','Métricas'],
+  ['/encuestas/','encuestas','Encuestas'],
+  ['/preventas/','preventas','Preventas'],
+  ['/estacionamiento/','estacionamiento','Estacionamiento'],
+  ['/invitaciones/','invitaciones','Familias en el portal'],
+  ['/live/','live','Tanner LIVE'],
+  ['/admin/centro-tanner/','centro_tanner','Centro Tanner'],
   ['/admin/auditoria/','admin','Auditoría'],
   ['/admin/branding/','admin','Marca y apariencia'],
   ['/admin/club/','admin','Configuración del club'],

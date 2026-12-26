@@ -4,11 +4,9 @@
    invitación" ya abierta. Sin ?club= la entrada sigue igual (Tannery).
    El nombre sale de v2_public_context, que cualquiera puede leer: es el mismo
    dato que muestra el registro público del club. */
-import { createClient } from '/v2/supabase-client.js';
 import { clubDeLaLiga, propagaClub } from '/v2/club-publico.js';
 import { PLATAFORMA, esDominioPlataforma } from '/v2/plataforma.js';
 
-const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG');
 const q = sel => document.querySelector(sel);
 
 export function textosDeEntrada(nombre) {
@@ -47,6 +45,9 @@ async function pinta() {
   if (wa) wa.hidden = true;
   let ctx = null;
   try {
+    // Sólo aquí hace falta Supabase: en la entrada de Tannery no se baja.
+    const { createClient } = await import('/v2/supabase-client.js');
+    const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG');
     const { data, error } = await supabase.rpc('v2_public_context', { club_key: club });
     if (error) throw error;
     ctx = data;

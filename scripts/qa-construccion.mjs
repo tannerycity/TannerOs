@@ -39,7 +39,7 @@ const publicados = lista(a);
 const publicado = new Set(publicados);
 
 // 1 y 2
-const REF = /(['"`(])(\/[A-Za-z0-9_\-./]+\.(?:js|css|png|svg|jpg|jpeg|webp|woff2))(\?v=[A-Za-z0-9._-]*)?(?=['"`)])/g;
+const REF = /(['"`(])(\/[A-Za-z0-9_\-./]+\.(?:js|mjs|css|png|svg|jpg|jpeg|webp|woff2))(\?v=[A-Za-z0-9._-]*)?(?=['"`)])/g;
 let conHuella = 0;
 for (const f of publicados.filter(f => /\.(html|js|css)$/.test(f))) {
   const texto = fs.readFileSync(path.join(a, f), 'utf8');

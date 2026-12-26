@@ -26,9 +26,10 @@
   <link rel="stylesheet" href="/fonts.css">
   <link rel="stylesheet" href="/tokens.css">
   <link rel="stylesheet" href="/v2/styles.css?v=20260907d">
-  <link rel="stylesheet" href="/v2/shell.css?v=20261006b">
-  <link rel="stylesheet" href="/v2/home-actions.css?v=20261214j"><link rel="stylesheet" href="/v2/hoy-entrenas.css?v=20261209a"><link rel="stylesheet" href="/v2/vienen.css?v=20261224a"><link rel="stylesheet" href="/v2/pendientes-profes.css?v=20261222a">
-  <link rel="stylesheet" href="/v2/radiografia.css?v=20261226a">
+  <!-- data-href: estilos del vestidor del staff. Los pide v2/entrada-arranque.js; un papá no los baja. -->
+  <link rel="stylesheet" data-href="/v2/shell.css?v=20261006b">
+  <link rel="stylesheet" data-href="/v2/home-actions.css?v=20261214j"><link rel="stylesheet" data-href="/v2/hoy-entrenas.css?v=20261209a"><link rel="stylesheet" data-href="/v2/vienen.css?v=20261224a"><link rel="stylesheet" data-href="/v2/pendientes-profes.css?v=20261222a">
+  <link rel="stylesheet" data-href="/v2/radiografia.css?v=20261226a">
   <link rel="stylesheet" href="/v2/auth-gate.css?v=20260821g">
   <link rel="stylesheet" href="/v2/production.css?v=20260907b">
 <link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="stylesheet" href="/icons.css?v=20260907a"><link rel="stylesheet" href="/polish.css?v=20260907a"><link rel="stylesheet" href="/v2/entrada.css?v=20261226d"><link rel="preload" href="/brand/crest-gold.png" as="image"></head>
@@ -37,7 +38,7 @@
   <section id="authView" class="auth-wrap tc-entrada">
     <div class="tc-escena">
     <header class="tc-marca">
-      <div class="tc-firma"><img class="tc-escudo" src="/brand/crest-gold.png" alt="" width="112" height="112"><img class="tc-wordmark" src="/brand/wordmark-gold.png" alt="Tannery City" width="210" height="90"></div>
+      <div class="tc-firma"><img class="tc-escudo" src="/brand/crest-gold.png" alt="" width="112" height="112"><img class="tc-wordmark" src="/brand/wordmark-gold-400.webp" alt="Tannery City" width="210" height="90"></div>
       <h1 class="tc-titular">Bienvenido a casa,<br>Tanner.</h1>
       <p class="tc-bajada">¿A dónde vas hoy?</p>
     </header>
@@ -100,8 +101,8 @@
     </div>
   </section>
 </main>
-<script type="module" src="/v2/app.js?v=20261224a"></script>
 <script type="module" src="/v2/entrada-puertas.js"></script>
+<script type="module" src="/v2/entrada-arranque.js"></script>
 <script type="module" src="/v2/entrada-club.js"></script>
 <script type="module" src="/v2/entrada-home.js"></script>
 </body>

@@ -191,6 +191,11 @@ const abierto = (p, id) => p.$eval(`.jrow[data-player-id="${id}"]`, b => b.paren
   const f = await p.$$eval('#playerList .jrow', bs => Object.fromEntries(bs.map(b => [b.dataset.playerId, { txt: b.innerText.replace(/\s+/g, ' ').trim(), punto: !!b.querySelector('.jrow-txt small.falta'), pos: b.querySelector('.jrow-pos')?.textContent || '', num: b.querySelector('.jrow-num')?.textContent || '', motivo: b.querySelector('.jrow-txt small')?.textContent || '' }])));
   revisa('R2 + separación: aunque la lista traiga saldo, Jugadores no enseña dinero', Object.values(f).every(x => !x.punto && !/Debe|\$/.test(x.txt)), f);
   revisa('partición de posición: POR, DEF, LAT, MED, EXT y texto libre (LIB)', f.t1?.pos === 'POR' && f.t2?.pos === 'DEF' && f.t3?.pos === 'LAT' && f.t4?.pos === 'MED' && f.t5?.pos === 'EXT' && f.t6?.pos === 'LIB', Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.pos])));
+  { // Un renglón aparte, para no mover los conteos de los demás casos.
+    const q = await abre('Taquilla', ctx, [{ ...JUG_H96[3], id:'m1', player_position:'Medio defensivo' }, { ...JUG_H96[1], id:'m2', player_position:'Defensa central' }]);
+    const pl = await q.$$eval('#playerList .jrow', bs => Object.fromEntries(bs.map(b => [b.dataset.playerId, b.querySelector('.jrow-pos')?.textContent])));
+    revisa('"Medio defensivo" dice MED y "Defensa central" sigue en DEF', pl.m1 === 'MED' && pl.m2 === 'DEF', pl); await q.close();
+  }
   // 24/12/2026: Mediocampista es posición buena; "Medio" cuenta ahí y no en "Etiqueta vieja".
   const filtros = await p.$$eval('#filtrosRapidos .fr-pos button', bs => bs.map(b => b.getAttribute('aria-label')));
   revisa('filtro de posición: cuatro, y "Medio" cuenta en Medios', filtros.length === 4 && filtros.includes('Medios, 1'), filtros);

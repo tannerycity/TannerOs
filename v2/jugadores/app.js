@@ -235,6 +235,8 @@ function avisosDe(p){
 function posCorta(pos){
   const t=String(pos||'').toLowerCase();
   if(/porter|arquer/.test(t))return 'POR';
+  // Antes que "defens": un "Medio defensivo" es medio, no defensa.
+  if(/^medi/.test(t))return 'MED';
   if(/lateral/.test(t))return 'LAT';
   if(/defens|central|zaguer/.test(t))return 'DEF';
   if(/extrem/.test(t))return 'EXT';

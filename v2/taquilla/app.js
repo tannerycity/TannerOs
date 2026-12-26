@@ -641,6 +641,19 @@ async function load(){
   render();
   cargaPulsoCaja();
 }
+// La caja del día sin tumbar la pantalla: si no contesta se dice y se reintenta
+// a un toque; cobrar, pagar y las demás pestañas siguen sirviendo.
+async function cargaCaja(){
+  const aviso=$('cutMessage');
+  try{await load();if(aviso.dataset.caja){delete aviso.dataset.caja;message('cutMessage');}}
+  catch(e){
+    console.warn('caja del día',e);
+    message('cutMessage','No pudimos traer la caja del día. ');aviso.dataset.caja='1';
+    const b=document.createElement('button');b.type='button';b.className='caja-reintenta';b.textContent='Reintentar';
+    b.addEventListener('click',()=>{b.disabled=true;cargaCaja();});aviso.append(b);
+    setShellHealth({state:'warn',label:'Caja sin actualizar'});
+  }
+}
 // Junto a "¿A quién le cobras?": a quién esperamos hoy (pagos de acuerdo que
 // tocan hoy, pronto o vencidos) y mi corte de hoy (lo que cobré y pagué, por
 // método; sin fondo de caja, el efectivo a entregar es cobrado − pagado).
@@ -1304,7 +1317,7 @@ async function exportaCortePdf(){
 }
 
 $('businessDate').value=isoToday();$('collectDate').value=isoToday();$('generalDate').value=isoToday();$('expenseDate').value=isoToday();
-$('businessDate').addEventListener('change',load);
+$('businessDate').addEventListener('change',cargaCaja);
 $('openCollect').disabled=!canCashWrite;$('openCollect').addEventListener('click',()=>{if(canCashWrite){resetCollectForm();modal('collectModal',true);cargaJugadoresTienda();}});
 if(!canPayWrite){$('openExpense').classList.add('disabled');$('openExpense').setAttribute('aria-disabled','true');$('paySubtitle').textContent='Sin permiso para pagar';}
 $('openExpense').addEventListener('click',()=>{if(canPayWrite){resetExpenseForm();modal('expenseModal',true);}});
@@ -1355,7 +1368,14 @@ document.addEventListener('click',e=>{
 });
 
 conLigaDePago(rpc);
-await Promise.all([loadPlayers(),load(),loadReceivables()]);renderCollections();
+/* Nada de esto detiene la pantalla (26/12/2026: "si quiero entrar a distintas
+   pantallas, se traba"). Antes se esperaba a las cuatro consultas para dibujar
+   las pestañas: una lenta las escondía y una caída las dejaba sin salir nunca.
+   Cada dato entra solo cuando llega. */
+loadPlayers().catch(()=>{}).then(()=>{if(tablero)renderCollections();});
+cargaCaja();
+loadReceivables().catch(()=>{});
+renderCollections().catch(()=>{});
 
 
 // === Corregir movimiento (VAR · solo Presidencia): Borrar o Reembolsar ===
@@ -2017,6 +2037,8 @@ $('montosPdf')?.addEventListener('click',exportaMontosPdf);
    Camino A: el pago sigue aplicando a la deuda al registrarse. Esto es la
    validación que va encima, con su historial. Sólo Presidencia aprueba. */
 let conciliaData=null,conciliaFiltro='pending',conciliaQuery='',conciliaAccion=null;
+const CONCILIA_TANTO=40;
+let conciliaTope=CONCILIA_TANTO,conciliaPausa=null;
 
 const canSeeConcilia=moduleAccess(navigation,'taquilla',false)
   ||moduleAccess(navigation,'cobranza',false)
@@ -2066,7 +2088,7 @@ async function cargaConcilia(silencioso){
 // Taquilla sólo cuando hay una aclaración que responder, porque si no es ruido
 // en la pantalla de quien únicamente cobra.
 function pintaBarraConcilia(){
-  if(vistasListas)pintaVerTabs();
+  if(vistasListas){pintaVerTabs();abreLaPedida();}
 }
 
 /* Por conciliar, en tarjetas (05/11/2026).
@@ -2133,9 +2155,17 @@ function pintaConcilia(){
   }
 
   // Por día de pago, lo más nuevo arriba: "Hoy · 2 cobros · $1,200".
-  $('conciliaList').innerHTML=agrupaPorDia(filas,hoyMexico()).map(g=>
-    `<h3 class="cc-dia"><span>${esc(g.dia)}</span><small>${g.filas.length} ${g.filas.length===1?'cobro':'cobros'} · ${montoConcilia(g.total)}</small></h3>`
-    +g.filas.map(x=>tarjetaConcilia(x,canApprove)).join('')).join('');
+  // Se dibujan de 40 en 40: con los cientos de pagos del historial, cada letra
+  // del buscador congelaba el teléfono más de un segundo. Los totales del día y
+  // "Aprobar los que cuadran" siguen contando todos.
+  let quedan=conciliaTope;
+  $('conciliaList').innerHTML=agrupaPorDia(filas,hoyMexico()).map(g=>{
+    if(quedan<=0)return '';
+    const ver=g.filas.slice(0,quedan);quedan-=ver.length;
+    return `<h3 class="cc-dia"><span>${esc(g.dia)}</span><small>${g.filas.length} ${g.filas.length===1?'cobro':'cobros'} · ${montoConcilia(g.total)}</small></h3>`
+    +ver.map(x=>tarjetaConcilia(x,canApprove)).join('');}).join('')
+    +(filas.length>conciliaTope?`<button type="button" class="cc-ver-mas" data-concilia-mas>Ver más · faltan ${filas.length-conciliaTope}</button>`:'');
+  $('conciliaList').querySelector('[data-concilia-mas]')?.addEventListener('click',()=>{conciliaTope+=CONCILIA_TANTO;pintaConcilia();});
   /* "No hay pagos en este estado" con todo en cero se lee como una pantalla
      rota. Si no hay pendientes pero sí hay pagos del sistema anterior, eso es
      lo que hay que decir, y hacia dónde mandar a quien está mirando. */
@@ -2454,16 +2484,17 @@ async function confirmaAccion(){
 $('collectApproveWrap')?.classList.toggle('hidden',ctx.role!=='Presidencia');
 $('conciliaConfirm')?.addEventListener('click',confirmaAccion);
 $('conciliaSearch')?.addEventListener('input',e=>{
-  conciliaQuery=e.target.value;
+  conciliaQuery=e.target.value;conciliaTope=CONCILIA_TANTO;
   $('conciliaSearchClear')?.classList.toggle('hidden',!conciliaQuery);
-  pintaConcilia();
+  clearTimeout(conciliaPausa);conciliaPausa=setTimeout(pintaConcilia,120);
 });
 $('conciliaSearchClear')?.addEventListener('click',()=>{
-  $('conciliaSearch').value='';conciliaQuery='';
+  clearTimeout(conciliaPausa);$('conciliaSearch').value='';conciliaQuery='';conciliaTope=CONCILIA_TANTO;
   $('conciliaSearchClear').classList.add('hidden');pintaConcilia();
 });
 function eligeFiltroConcilia(valor){
   // "Historial" abre en lo que más se consulta: lo aprobado.
+  conciliaTope=CONCILIA_TANTO;
   conciliaFiltro=valor==='historial'?(enHistorial()?conciliaFiltro:'approved'):valor;
   pintaConcilia();
 }
@@ -2522,6 +2553,11 @@ function vistasDisponibles(){
   return VISTAS.filter(v=>!soloVentanilla||v.clave==='concilia').filter(v=>{ try{ return Boolean(v.puede()); }catch(e){ return false; } });
 }
 
+let vistaPedida=null;
+function abreLaPedida(){
+  if(!vistaPedida||vistaActual||!vistasDisponibles().some(v=>v.clave===vistaPedida))return;
+  const v=vistaPedida;vistaPedida=null;mostrarVista(v);
+}
 function mostrarVista(clave,desplazar){
   const lista=vistasDisponibles();
   // Nada se abre solo: la pantalla arranca en COBRAR / PAGAR y cada panel se
@@ -2564,7 +2600,7 @@ function pintaVerTabs(){
     return `<button type="button" role="tab" aria-selected="${activa}" class="${activa?'active':''}" data-vista="${esc(v.clave)}"${pend?` aria-label="${esc(v.etiqueta)}: ${pend} pendientes"`:''}><span class="ver-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONO_VISTA[v.clave]||''}</svg>${pend?`<span class="ver-badge">${pend}</span>`:''}</span><span class="ver-txt">${esc(v.etiqueta)}</span></button>`;
   }).join('');
   nav.querySelectorAll('[data-vista]').forEach(b=>b.addEventListener('click',()=>{
-    const clave=b.dataset.vista;
+    const clave=b.dataset.vista;vistaPedida=null;
     mostrarVista(clave===vistaActual?null:clave,clave!==vistaActual);
   }));
 }
@@ -2587,7 +2623,7 @@ const ESTADO_EN_LINEA={creado:['No terminó de pagar','void'],pendiente:['En pro
 async function cargaEnLinea(){
   try{enLineaData=await rpc('v2_online_payments',{organization_id:org,max_rows:120});}
   catch(e){enLineaData=null;}
-  if(vistasListas)pintaVerTabs();
+  if(vistasListas){pintaVerTabs();abreLaPedida();}
   if(vistaActual==='concilia')mostrarVista('concilia');
 }
 function pintaEnLinea(){
@@ -2635,7 +2671,11 @@ cargaEnLinea();
 vistasListas=true;
 // ?ver=montos entra directo a esa vista. Sirve para que otros módulos enlacen
 // al padrón sin obligar a nadie a buscarlo, y para las pruebas de humo.
-mostrarVista(_params.get('ver'));
+// "Revisar" sólo existe cuando llegan sus pagos: si se pidió desde un enlace, se
+// recuerda y se abre al llegar (antes /taquilla/?ver=concilia no abría nada).
+vistaPedida=_params.get('ver');
+abreLaPedida();
+if(!vistaActual)mostrarVista(null);
 
 // Jalar para actualizar (v2/jalar.js): vuelve a pedir los datos sin recargar.
-window.tosAlActualizar=()=>load();
+window.tosAlActualizar=()=>cargaCaja();

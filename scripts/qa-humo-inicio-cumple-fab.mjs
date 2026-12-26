@@ -205,7 +205,7 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   const lejos = (anios) => { const d = new Date(Date.now() + 170 * 864e5); return `${d.getFullYear() - anios}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(Math.min(d.getDate(), 28)).padStart(2, '0')}`; };
   const jugadores = [
     { id: 'j1', first_name: 'Uno', last_name: 'A', status: 'active', sex: 'M', birth_date: lejos(10), category: 'T10', player_position: 'Portero', school: 'Colegio Sol', docs_missing: 0, image_consent: true, has_guardian_email: true },
-    { id: 'j2', first_name: 'Dos', last_name: 'B', status: 'active', sex: 'F', birth_date: lejos(6), category: 'T6', player_position: 'Medio', school: 'Colegio Sol', docs_missing: 1, image_consent: false, has_guardian_email: true },
+    { id: 'j2', first_name: 'Dos', last_name: 'B', status: 'active', sex: 'F', birth_date: lejos(6), category: 'T6', player_position: 'Medio', school: 'sol', docs_missing: 1, image_consent: false, has_guardian_email: true },
     { id: 'j3', first_name: 'Tres', last_name: 'C', status: 'active', sex: 'M', birth_date: lejos(9), category: 'T10', player_position: 'Defensa', school: 'Instituto Luna', docs_missing: 0, image_consent: true, has_guardian_email: false }];
   const rx = { staff: 14, fichajes: { enProceso: 45, nuevos30d: 14, convertidos30d: 8 },
     altasBajas: [{ mes: '2026-06', altas: 0, bajas: 0, sinEmpezar: 0 }, { mes: '2026-07', altas: 0, bajas: 0, sinEmpezar: 60 }, { mes: '2026-08', altas: 0, bajas: 0, sinEmpezar: 0 }, { mes: '2026-09', altas: 0, bajas: 0, sinEmpezar: 0 }, { mes: '2026-10', altas: 9, bajas: 5, sinEmpezar: 0 }, { mes: '2026-11', altas: 3, bajas: 4, sinEmpezar: 0 }],
@@ -295,6 +295,9 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   await p.click('[data-rx-tarjeta="asistencia"] .rx-col:last-of-type');
   revisa('[Radiografía] tocar un mes de asistencia dice su %', /Nov 26: 62% · 169 de 271/.test(await p.textContent('[data-rx-tarjeta="asistencia"] .rx-dice')));
   revisa('[Radiografía] el selector cabe en su tarjeta', await p.$$eval('#radiografia .rx-seg', (xs) => xs.every((x) => x.getBoundingClientRect().right <= x.closest('.rx-card').getBoundingClientRect().right + 0.5)));
+  const esc = await p.$('[data-rx-tarjeta="escuelas"]'), escTxt = async () => (await esc.textContent()).replace(/\s+/g, ' ');
+  revisa('[Escuelas] "Sol" y "Colegio Sol" son una, con su barra', /2 ?escuelas ?3 Tanners/.test(await escTxt()) && (await esc.$$('.rx-esc-fila')).length === 1 && /Ver 1 escuela más/.test(await escTxt()), await escTxt());
+  await p.click('.rx-esc-fila'); revisa('[Escuelas] tocarla dice su número', /Colegio Sol: 2 Tanners · 67% de los que tienen escuela/.test(await escTxt()));
   if (process.env.SHOTS) await p.waitForTimeout(1300), await (await p.$('#radiografia')).screenshot({ path: `${process.env.SHOTS}/radiografia-cel.png` });
   revisa('[Radiografía] los números de abajo no se repiten', await p.$eval('#homeKpis', (e) => e.classList.contains('hidden')));
   // 14/12/2026, Presidencia: "eso del cobro rápido, acceso rápido... para mi inicio de presidencia, pues no va".

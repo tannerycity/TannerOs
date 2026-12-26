@@ -12,6 +12,7 @@
  * sólo las de quien de verdad empezó, y los registros que nunca vinieron se
  * dicen aparte.
  * calculaRadiografia() no toca la pantalla: se prueba con node. */
+import { cuentaEscuelas } from './escuelas.js';
 
 const MES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -45,14 +46,12 @@ export function calculaRadiografia(players, hoyIso) {
   // Las categorías de la más chica a la más grande (por la edad promedio).
   const categorias = [...cats.values()].map((c) => ({ nombre: c.nombre, n: c.n, ninas: c.ninas, edadMedia: c.edades.length ? c.edades.reduce((s, e) => s + e, 0) / c.edades.length : 99 }))
     .sort((a, b) => a.edadMedia - b.edadMedia || a.nombre.localeCompare(b.nombre, 'es', { numeric: true }));
-  const escuelas = new Map();
-  for (const p of xs) { const s = String(p.school || '').trim(); if (s) escuelas.set(s, (escuelas.get(s) || 0) + 1); }
   return {
     total, sexo,
     edadPromedio: edades.length ? Math.round((edades.reduce((s, e) => s + e, 0) / edades.length) * 10) / 10 : null,
     edades: edadesLista, categorias,
     porteros: xs.filter((p) => /port/i.test(String(p.player_position || p.position || ''))).length,
-    escuelas: { distintas: escuelas.size, top: [...escuelas.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es')).slice(0, 5).map(([nombre, n]) => ({ nombre, n })) },
+    escuelas: cuentaEscuelas(xs, players || []),
     expedientes: {
       documentos: pctDe(xs.filter((p) => Number(p.docs_missing || 0) === 0).length, total),
       imagen: pctDe(xs.filter((p) => p.image_consent === true).length, total),
@@ -179,6 +178,18 @@ function anillo(p, txt) {
   return '<div class="rx-anillo-box"><div class="rx-anillo" style="--p:' + (p ?? 0) + '"><span><b>' + (p == null ? '—' : p + '%') + '</b></span></div><small>' + esc(txt) + '</small></div>';
 }
 
+/* Las que traen a dos o más, en barras; las de uno, juntas y a un toque. */
+function tarjetaEscuelas(e) {
+  const varias = e.lista.filter((x) => x.n > 1).slice(0, 6), arriba = varias.length ? varias : e.lista.slice(0, 5), resto = e.lista.slice(arriba.length), max = arriba[0].n;
+  const faltan = [e.sin && num(e.sin) + ' sin nombre de escuela en su ficha', e.noVa && num(e.noVa) + (e.noVa === 1 ? ' no va a escuela' : ' no van a escuela')].filter(Boolean);
+  return '<header><span class="rx-eyebrow">Comunidad</span><h3>De qué escuelas vienen</h3></header>' +
+    '<div class="rx-esc-total"><strong>' + num(e.distintas) + '</strong><span>' + (e.distintas === 1 ? 'escuela' : 'escuelas') + '<small>' + num(e.con) + (e.con === 1 ? ' Tanner' : ' Tanners') + '</small></span></div>' +
+    '<div class="rx-esc">' + arriba.map((x, i) => '<button type="button" class="rx-esc-fila' + (x.n === max && max > 1 ? ' top' : '') + '" style="--i:' + i + '" data-rx-dice="' + esc(x.nombre + ': ' + x.n + (x.n === 1 ? ' Tanner' : ' Tanners') + ' · ' + pctDe(x.n, e.con) + '% de los que tienen escuela') + '"><b>' + esc(x.nombre) + '</b><span><i style="--w:' + (x.n / max) * 100 + '%"></i><strong>' + x.n + '</strong></span></button>').join('') + '</div>' +
+    '<p class="rx-dice" aria-live="polite">Toca una escuela.</p>' +
+    (resto.length ? '<details class="rx-esc-mas"><summary>' + (resto.length === 1 ? 'Ver 1 escuela más' : 'Ver ' + num(resto.length) + ' escuelas más') + '</summary><ul>' + resto.map((x) => '<li><span>' + esc(x.nombre) + '</span><b>' + x.n + '</b></li>').join('') + '</ul></details>' : '') +
+    (faltan.length ? '<p class="rx-nota">' + faltan.join(' · ') + '</p>' : '');
+}
+
 export function pintaRadiografia(el, { players, executive, rx, hoyIso, nombreClub, ve = {} }) {
   const r = calculaRadiografia(players, hoyIso);
   if (!r.total) { el.classList.add('hidden'); return; }
@@ -232,8 +243,7 @@ export function pintaRadiografia(el, { players, executive, rx, hoyIso, nombreClu
   tarjetas.push('<article class="rx-card"><header><span class="rx-eyebrow">Expedientes</span><h3>Qué tan completos están</h3></header><div class="rx-anillos">' +
     anillo(r.expedientes.documentos, 'documentos completos') + anillo(r.expedientes.imagen, 'permiso de imagen') + anillo(r.expedientes.correo, 'correo del tutor') + '</div></article>');
 
-  if (r.escuelas.top.length) tarjetas.push('<article class="rx-card"><header><span class="rx-eyebrow">Comunidad</span><h3>De qué escuelas vienen</h3></header><p class="rx-nota">' + num(r.escuelas.distintas) + (r.escuelas.distintas === 1 ? ' escuela' : ' escuelas distintas') + '</p><ol class="rx-escuelas">' +
-    r.escuelas.top.map((s) => '<li><span>' + esc(s.nombre) + '</span><b>' + s.n + '</b></li>').join('') + '</ol></article>');
+  if (r.escuelas.distintas) tarjetas.push('<article class="rx-card" data-rx-tarjeta="escuelas">' + tarjetaEscuelas(r.escuelas) + '</article>');
 
   el.innerHTML = '<header class="rx-head"><span class="rx-eyebrow">' + (soloMios ? 'Tu categoría hoy' : 'El club hoy') + '</span><h2>' + (soloMios ? 'Radiografía de tus Tanners' : 'Radiografía de ' + esc(nombreClub || 'tu club')) + '</h2></header><div class="rx-grid">' + tarjetas.join('') + '</div>';
   el.classList.remove('hidden');

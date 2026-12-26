@@ -12,7 +12,7 @@ import {pintaHoyEntrenas} from '/v2/hoy-entrenas.js';
 import {pintaVienen} from '/v2/vienen.js';
 import {tarjetaProfes,tarjetaPide,abrePendientes} from '/v2/pendientes-profes.js';
 import {pintaCadena} from '/v2/cadena.js?v=20261214j';
-import {pintaRadiografia} from '/v2/radiografia.js?v=20261209a';
+import {pintaRadiografia} from '/v2/radiografia.js?v=20261226a';
 
 const views=['authView','pendingView','forcePasswordView','appView'];
 const state={players:[],prospects:[],calendar:[],orders:[],executive:null,actionCenter:null,rx:null};

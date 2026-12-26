@@ -274,7 +274,9 @@ export default function comprobar() {
   // Chromium. La corre navegador-qa.
   // Sube a 104 por qa-humo-permisos-guardados.mjs (26/12/2026): que nadie herede
   // los permisos de otra cuenta, en Chromium. La corre navegador-qa.
-  const MAX_EXCLUIDAS = 104;
+  // Sube a 105 por qa-humo-inicio-por-partes.mjs (26/12/2026): necesita navegador;
+  // corre en navegador-qa.
+  const MAX_EXCLUIDAS = 105;
   if (excluidas.length > MAX_EXCLUIDAS)
     errors.push(`Suites: hay ${excluidas.length} excluidas y el tope son ${MAX_EXCLUIDAS}. `
       + 'Excluir una suite es ocultarla: arregla lo que falla o sube el tope a proposito.');

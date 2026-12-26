@@ -254,6 +254,36 @@ body:has(.tc-cristal:not(.hidden)){background:linear-gradient(160deg,var(--tos-b
 .tc-atajo .tc-icono svg{width:21px;height:21px}
 .tc-atajo b{font-size:14.5px;font-weight:600}
 .tc-atajo small{font-size:12px;font-weight:400;color:rgba(255,255,255,.7)}
+/* WhatsApp: verde sólo en el ícono, para no competir con las dos puertas. */
+.tc-puertas .tc-whatsapp{
+  display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 14px;white-space:normal;
+  border-radius:16px;border:1px solid rgba(37,211,102,.45);background:rgba(37,211,102,.12);color:var(--tos-tarjeta);
+}
+.tc-puertas .tc-whatsapp:hover{background:rgba(37,211,102,.2);border-color:rgba(37,211,102,.7)}
+.tc-whatsapp svg{flex:0 0 22px;width:22px;height:22px;color:var(--tos-whatsapp)}
+.tc-whatsapp b{font-size:15px;font-weight:600}
+.tc-puertas[data-sesion="staff"] .tc-whatsapp,.tc-puertas .tc-whatsapp[hidden],.tc-puertas .tc-entreno[hidden]{display:none}
+/* Próximo entrenamiento: la hoja del calendario y las horas por categoría. */
+.tc-puertas .tc-entreno{
+  display:flex;align-items:center;justify-content:flex-start;gap:14px;min-height:0;padding:12px 16px 12px 12px;white-space:normal;text-align:left;
+  border-radius:18px;border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.08);color:var(--tos-tarjeta);
+}
+.tc-puertas .tc-entreno:hover{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.2)}
+.tc-dia{flex:0 0 50px;display:grid;justify-items:center;padding:6px 0 5px;border-radius:12px;background:var(--tos-tarjeta);color:var(--tos-tinta);line-height:1}
+.tc-dia small{font-size:12px;font-weight:700;color:#b4532a;text-transform:capitalize}
+.tc-puertas .tc-dia strong{color:var(--tos-tinta);font-size:22px;font-weight:700;margin-top:2px}
+.tc-entreno-txt{flex:1;min-width:0;display:grid;gap:3px}
+.tc-entreno-txt b{font-size:15px;font-weight:600}
+.tc-bloques{display:grid;gap:1px;font-size:13px;font-weight:400;line-height:1.35;color:rgba(255,255,255,.75)}
+.tc-bloques i{font-style:normal;font-weight:600;color:var(--tos-tarjeta)}
+.tc-puertas :is(.tc-whatsapp,.tc-entreno):focus-visible{outline:2px solid #64a8ff;outline-offset:3px}
+/* Patrocinadores: placas blancas iguales, para que cualquier logo se lea. */
+.tc-apoyo{width:min(440px,100%);margin-top:28px;padding-top:20px;border-top:1px solid rgba(255,255,255,.12);text-align:center}
+.tc-apoyo[hidden],.tc-entrada.ver-staff .tc-apoyo{display:none}
+.tc-apoyo h2{margin:0 0 12px;font:500 13px/1.3 -apple-system,BlinkMacSystemFont,Inter,sans-serif;color:rgba(255,255,255,.7)}
+.tc-apoyo ul{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:0;padding:0;list-style:none}
+.tc-apoyo li{width:100px;height:56px;padding:8px 10px;box-sizing:border-box;border-radius:12px;background:var(--tos-tarjeta);display:grid;place-items:center}
+.tc-apoyo img{max-width:100%;max-height:40px;object-fit:contain}
 /* Al pie: ligas, pero con 44 px para el dedo. */
 .tc-puertas .tc-enlaces{display:flex;flex-wrap:wrap;justify-content:center;gap:0 8px}
 .tc-puertas .tc-enlace{
@@ -282,6 +312,10 @@ body:has(.tc-cristal:not(.hidden)){background:linear-gradient(160deg,var(--tos-b
   .tc-puerta.oro{min-height:88px;padding:16px 22px!important}
   .tc-puerta:hover,.tc-atajo:hover{transform:translateY(-2px)}
   .tc-social{grid-column:1!important;grid-row:3;justify-self:start!important;align-self:start;margin-top:36px!important}
+  .tc-apoyo{width:min(1080px,100%);display:flex;align-items:center;gap:24px;text-align:left}
+  .tc-apoyo h2{margin:0;flex:0 0 auto}
+  .tc-apoyo ul{justify-content:flex-start}
+  .tc-apoyo li{width:120px}
   .tc-pie{grid-column:1!important;grid-row:4;justify-self:start!important;align-self:start;margin-top:16px!important}
 }
 @media (prefers-reduced-motion:reduce){.tc-puerta,.tc-atajo{transition:none;transform:none!important}}

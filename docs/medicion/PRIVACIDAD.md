@@ -9,6 +9,7 @@
 | 5 | Sin Meta Pixel donde hay datos de menores | ✔ nunca | n/a | n/a | n/a |
 | 6 | Sin PII en eventos (nombre, tel, correo, ids, montos individuales, salud) | ✔ lista blanca | ✔ | ✔ | revisar en GTM |
 | 7 | Sin medición en familias, Tanner, visoría, registro | ✔ | — | — | — |
+| 7b | Home (la puerta pública) sí se cuenta, en totales anónimos (h173, aprobado por Presidencia el 26/12/2026): botón, celular o web, y si había sesión. Sin id, nombre, teléfono, IP, huella ni cookies; adentro del portal de familias sigue sin medirse | ✔ `qa-humo-home` | — | — | — |
 | 8 | URL real nunca enviada en áreas privadas | ✔ página sintética | ✔ query filtrado | ✔ | — |
 | 9 | Google Signals apagado | ✔ | — | — | recomendado |
 | 10 | Sin secretos en frontend | ✔ (IDs de medición son públicos por diseño) | ✔ | ✔ | ✔ |

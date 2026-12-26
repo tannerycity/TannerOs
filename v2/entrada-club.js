@@ -42,6 +42,9 @@ async function pinta() {
   if (!club || club === 'tannery-city-fc') return;
   // /costos tiene los precios de Tannery: en la entrada de otro club no va.
   q('.tc-familias [data-familia="costos"]')?.remove();
+  // El WhatsApp de la página es el de Tannery: el de este club llega con sus datos.
+  const wa = q('.tc-whatsapp');
+  if (wa) wa.hidden = true;
   let ctx = null;
   try {
     const { data, error } = await supabase.rpc('v2_public_context', { club_key: club });
@@ -50,6 +53,8 @@ async function pinta() {
   } catch { return; }
   const nombre = String(ctx?.brand || ctx?.organizationName || '').trim();
   if (!nombre) return;
+  const numero = String(ctx?.whatsappNumber || '').replace(/\D/g, '');
+  if (wa && numero) { wa.dataset.numero = numero; wa.href = `https://wa.me/${numero}`; wa.hidden = false; }
   const t = textosDeEntrada(nombre);
   // Fuera el escudo y la firma de Tannery; el nombre del club en su lugar.
   q('.tc-escudo')?.remove();
@@ -65,7 +70,7 @@ async function pinta() {
   const portal = q('.tc-puertas:not([data-sesion="familia"]) [data-familia="portal"] b');
   if (portal) portal.textContent = 'Ya soy del club';
   if (q('.tc-trabaja b')) q('.tc-trabaja b').textContent = 'Trabaja con nosotros';
-  if (q('.tc-atajo[data-familia="centro"] small')) q('.tc-atajo[data-familia="centro"] small').textContent = 'Ayuda';
+  if (q('.tc-atajo[data-familia="centro"] small')) q('.tc-atajo[data-familia="centro"] small').textContent = 'Del club';
   if (q('.tc-titular')) q('.tc-titular').textContent = 'Bienvenido.';
   if (q('.tc-bajada')) q('.tc-bajada').textContent = t.bajada;
   if (q('.tc-pie')) q('.tc-pie').textContent = t.pie;
@@ -83,6 +88,7 @@ function entradaDePlataforma() {
   const nav = q('.tc-familias');
   // Aquí el staff es el público principal: su puerta va grande, no como liga.
   q('.tc-atajos')?.remove();
+  q('.tc-apoyo')?.remove();
   const staff = q('#abreStaff');
   if (nav && staff && !nav.dataset.sesion) { staff.className = 'tc-puerta'; nav.prepend(staff); }
   if (nav && !nav.querySelector('[data-puerta="demo"]')) {

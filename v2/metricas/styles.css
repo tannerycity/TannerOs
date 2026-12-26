@@ -224,3 +224,16 @@
 .met-tabla th,.met-tabla td{white-space:normal!important;font-weight:400}
 .met-tabla td small{font-weight:400}
 .met-tabla td .met-dif{overflow-wrap:break-word}
+
+/* Home (26/12/2026): barras por botón. */
+.met-home{display:grid;gap:22px;min-width:0}
+.met-home-lista{display:grid;gap:12px;margin:0;padding:16px;list-style:none;border-radius:18px;background:var(--tos-tarjeta);border:1px solid var(--linea)}
+.met-home-lista li{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:baseline}
+.met-home-lista span{font-size:14px;font-weight:600;color:var(--tinta)}
+.met-home-lista strong{font-size:16px;color:var(--tinta);font-variant-numeric:tabular-nums}
+.met-home-lista i{grid-column:1/-1;height:8px;border-radius:99px;background:var(--tos-relleno);overflow:hidden}
+.met-home-lista em{display:block;height:100%;border-radius:99px;background:var(--tos-acento)}
+.met-home-lista small{grid-column:1/-1;font-size:12px;color:var(--gris)}
+/* Sobre fondo claro, el selector va con tinta: el de la cabecera es para fondo oscuro. */
+#secHome .met-seg{background:var(--tos-relleno);border-color:var(--linea)}
+#secHome .met-seg button[aria-pressed="false"]{color:var(--tinta)}

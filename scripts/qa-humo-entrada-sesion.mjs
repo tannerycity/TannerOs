@@ -110,7 +110,7 @@ const staff = pg => pg.$eval('#abreStaff', b => `${b.querySelector('b').textCont
   revisa('1. de fuera con sesión: se ven las puertas, no el vestidor', await enPuertas(pg) && !(await enVestidor(pg)));
   revisa('1. "Staff" dice "Entrar al vestidor" con el nombre', /^Entrar al vestidor\|Sesión abierta: Michel$/.test(await staff(pg)), await staff(pg));
   revisa('1. sale "¿No eres tú? Cerrar sesión"', await pg.isVisible('.tc-sesion-salir'));
-  revisa('1. las demás puertas siguen ahí y el vestidor va hasta arriba', (await pg.$$eval('.tc-puertas b', b => b.map(x => x.textContent))).slice(0, 6).join() === 'Entrar al vestidor,Ya soy familia Tanner,Quiero inscribir a mi hijo,Calendario,Tienda,Dudas');
+  revisa('1. las demás puertas siguen ahí y el vestidor va hasta arriba', (await pg.$$eval('.tc-puertas b', b => b.map(x => x.textContent))).slice(0, 6).join() === 'Entrar al vestidor,Ya soy familia Tanner,Quiero inscribir a mi hijo,Calendario,Tienda,Reglamento');
   await pg.click('#abreStaff');
   await pg.waitForSelector('#appView:not(.hidden)', { timeout: 6000 }).catch(() => {});
   revisa('2. un toque entra al vestidor sin pedir contraseña', await enVestidor(pg) && !(await pg.isVisible('#authForm')));
@@ -185,7 +185,7 @@ for (const [nombre, ruta] of [['de entrada normal', '/'], ['con ?vestidor guarda
 }
 // 8. La sesión es de un papá (26/12/2026): Home le habla a él, no al staff.
 const titulos = pg => pg.$$eval('.tc-puertas b', b => b.filter(x => x.offsetParent).map(x => x.textContent).join());
-const PAPA = 'Ver a mi Tanner,Calendario,Tienda,Dudas,Inscribir a otro hijo,Soy del staff';
+const PAPA = 'Ver a mi Tanner,Calendario,Tienda,Reglamento,¿Dudas? Escríbenos por WhatsApp,Inscribir a otro hijo,Soy del staff';
 {
   const { ctx, pg, errs } = await abre('/', { familia: true });
   revisa('8. papá con sesión: "Ver a mi Tanner" arriba y nada de vestidor', (await titulos(pg)) === PAPA, await titulos(pg));
@@ -195,7 +195,7 @@ const PAPA = 'Ver a mi Tanner,Calendario,Tienda,Dudas,Inscribir a otro hijo,Soy 
   await pg.click('#abreStaff');
   revisa('8. "Soy del staff" pide contraseña, no usa la sesión del papá', await pg.isVisible('#authForm'));
   await pg.click('#cierraStaff'); await pg.click('.tc-sesion-salir'); await pg.waitForTimeout(300);
-  revisa('8. al cerrar sesión Home vuelve completo', (await titulos(pg)) === 'Ya soy familia Tanner,Quiero inscribir a mi hijo,Calendario,Tienda,Dudas,Soy del staff,Trabaja en Tannery' && /Bienvenido a casa/.test(await pg.textContent('.tc-titular')), await titulos(pg));
+  revisa('8. al cerrar sesión Home vuelve completo', (await titulos(pg)) === 'Ya soy familia Tanner,Quiero inscribir a mi hijo,Calendario,Tienda,Reglamento,¿Dudas? Escríbenos por WhatsApp,Soy del staff,Trabaja en Tannery' && /Bienvenido a casa/.test(await pg.textContent('.tc-titular')), await titulos(pg));
   revisa('sin errores (papá)', !errs.length, errs.join(' | '));
   await ctx.close();
 }

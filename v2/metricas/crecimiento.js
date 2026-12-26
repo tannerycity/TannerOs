@@ -50,7 +50,7 @@ function pintaControles() {
 }
 
 /* Tendencia diaria: línea delgada, huecos donde no hay dato, punto final. */
-function sparkline(serie, etiqueta) {
+export function sparkline(serie, etiqueta) {
   // Empieza en el primer día con dato: si la medición es reciente, la línea
   // no queda apachurrada contra la orilla.
   const primero = serie.findIndex(p => p.valor != null);

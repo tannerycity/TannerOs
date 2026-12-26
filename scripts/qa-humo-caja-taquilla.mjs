@@ -117,6 +117,9 @@ const shot = async (p, n, full = true) => { if (process.env.SHOTS) await p.scree
   await p.waitForFunction(() => document.querySelectorAll('#movementRows .mov').length === 3, null, { timeout:4000 }).catch(() => {});
   revisa('[métodos] tocar Transferencia filtra la lista', JSON.stringify(await nombres(p)) === JSON.stringify(['Valentina Cruz Ortega','Emiliano Vargas Soto','Brandon (DT T12)']), JSON.stringify(await nombres(p)));
   revisa('[métodos] la tarjeta queda marcada y sale el filtro para quitarlo', await p.getAttribute('[data-nombre="Transferencia"]', 'aria-pressed') === 'true' && /Transferencia ×/.test(await texto(p, '#movFiltro')));
+  // La lista se filtra al instante con lo que ya está en pantalla; la consulta sale
+  // un momento después: hay que esperarla (en CI a veces se miraba antes).
+  await p.waitForFunction(() => window.__llamadas.some(l => l.n === 'v2_cashier_search'), null, { timeout:4000 }).catch(() => {});
   const s = (await llamadas(p, 'v2_cashier_search')).at(-1);
   revisa('[métodos] pregunta al servidor sólo transferencias', s?.method === 'transferencia' && s?.query === null, JSON.stringify(s));
   await p.click('[data-quita-metodo]');
@@ -153,7 +156,7 @@ const shot = async (p, n, full = true) => { if (process.env.SHOTS) await p.scree
   revisa('[buscar] dice cuántos y cuánto salió', /3 movimientos · salió \$1,500\.00/.test(await texto(p, '#movResumen')), await texto(p, '#movResumen'));
   revisa('[buscar] agrupa por día', (await p.$$eval('.caja-dia-t', e => e.map(x => x.textContent))).length === 3);
   await p.click('.caja-seg [data-tipo="income"]');
-  await p.waitForTimeout(300);
+  await p.waitForFunction(() => !document.querySelector('#movementRows .mov') && /Nada coincide/.test(document.querySelector('#movementsEmpty')?.textContent || ''), null, { timeout:4000 }).catch(() => {});
   revisa('[buscar] Cobros + "Alexis" no trae nada y lo dice', (await nombres(p)).length === 0 && /Nada coincide/.test(await texto(p, '#movementsEmpty')));
   await p.click('#movBuscarX');
   await p.click('.caja-seg [data-tipo=""]');

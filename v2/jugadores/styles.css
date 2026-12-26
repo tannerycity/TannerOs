@@ -67,11 +67,6 @@
 .jcard-pub.img-no_autoriza{background:#b3302b}
 .jcard-pub.img-sin_preguntar{background:#f2b33d;color:#3a2a00}
 /* Permisos de imagen: el aviso de los que no han firmado va arriba y se toca. */
-.fchip.warn{border-color:#f0d49a}
-.fchip.warn b{color:#9a6a12}
-.fchip.img-aviso{flex-basis:100%;display:flex;align-items:flex-start;gap:10px;margin:0 0 8px;padding:10px 12px;border:1px solid #f0d49a;border-radius:12px;background:var(--tos-aviso-suave);color:#5c4300;font:inherit;font-size:12.5px;line-height:1.45;text-align:left;cursor:pointer}
-.fchip.img-aviso i{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#f2b33d;color:#3a2a00;font-style:normal;font-weight:900}
-.fchip.img-aviso b{color:#3a2a00}
 .jcard-initials{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);z-index:1;font-size:62px;font-weight:900;color:rgba(255,255,255,.07);letter-spacing:.06em}
 .jcard-name{position:absolute;left:12px;right:12px;bottom:12px;z-index:2;color:#fff;font-size:14px;font-weight:800;line-height:1.2;text-align:left;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media(max-width:640px){.jgrid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}.jcard-num{font-size:27px}.jcard-initials{font-size:48px}}
@@ -157,43 +152,85 @@
 /* Posición: carrusel horizontal. En una cancha las posiciones son pocas y fijas;
    verlas todas de un vistazo es más rápido que abrir una lista. */
 
-/* === Filtros por facetas ===
-   Antes había ocho tarjetas, los chips de categoría y el panel de demografía
-   compitiendo a la vez. Ahora se elige primero desde qué ángulo estás mirando la
-   plantilla y solo se abren los cortes de esa faceta. */
-.filter-bar{margin-bottom:16px;display:grid;gap:10px}
-.facet-tabs{display:flex;gap:3px;padding:3px;background:var(--tos-fondo-2);border-radius:12px;overflow-x:auto;scrollbar-width:none}
-.facet-tabs::-webkit-scrollbar{display:none}
-.facet-tab{flex:1 0 auto;border:0;background:transparent;color:var(--tos-texto-suave);border-radius:9px;padding:8px 14px;
-  font:inherit;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
-.facet-tab.on{background:#fff;color:var(--tos-noche);box-shadow:0 1px 3px rgba(11,20,24,.12)}
-.facet-body{display:flex;flex-wrap:wrap;gap:7px;align-items:center;min-height:2px}
-.facet-body.is-perfil{display:none}
-.fchip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--tos-linea);background:#fff;color:var(--tos-texto-medio);
-  border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;
-  white-space:nowrap;transition:all .12s}
-.fchip b{font-weight:900;color:var(--tos-noche);font-variant-numeric:tabular-nums}
-.fchip:hover:not(:disabled){border-color:#9fc3c9}
-.fchip:active:not(:disabled){transform:scale(.97)}
-.fchip.on{background:var(--tos-noche);border-color:var(--tos-noche);color:#fff}
-.fchip.on b{color:#fff}
-.fchip:disabled{opacity:.42;cursor:default}
-.fchip.danger b{color:var(--tos-peligro)}
-.fchip.danger.on b{color:#ffc9c3}
-.fchip-sep{width:1px;height:20px;flex:0 0 1px;background:var(--tos-linea-fuerte);margin:0 5px}
-.filter-summary{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--tos-texto-suave)}
-.fsum-plain{color:var(--tos-texto-suave)}
-.fsum-count b{color:var(--tos-noche);font-weight:900}
-.fsum-pill{border:1px solid #cfe2e5;background:var(--tos-ok-suave);color:var(--tos-acento-texto);border-radius:999px;padding:4px 10px;
-  font:inherit;font-size:12px;font-weight:800;cursor:pointer}
-.fsum-pill i{font-style:normal;opacity:.6;margin-left:2px}
-.fsum-pill:hover{background:var(--tos-info-suave)}
-.fsum-clear{border:0;background:transparent;color:var(--tos-texto-suave);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;padding:4px 2px}
-.demographics-panel{margin-top:0}
-@media(max-width:640px){
-  .facet-tab{padding:8px 12px;font-size:12.5px}
-  .fchip{font-size:12.5px;padding:7px 11px}
-}
+/* === Filtros (26/12/2026) === Lo de diario a la vista en dos renglones; lo
+   demás en la hoja. Todo mide 44 px o más y nada cambia de lugar al filtrar. */
+.fr-busca{display:flex;gap:8px;margin:0 0 12px}
+.fr-busca .plantilla-search{flex:1;min-width:0;height:48px;margin:0!important;border:0!important;border-radius:14px!important;background:var(--tos-fondo-2)!important;font-size:16px!important}
+.fr-abre{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 14px;border:0;border-radius:14px;background:var(--tos-fondo-2);color:var(--tos-tinta);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.fr-abre svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.fr-abre b{display:grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:var(--tos-boton);color:#fff;font-size:13px}
+.fr-abre b.hidden,.fh .hidden{display:none!important}
+.filter-bar{margin-bottom:12px;display:grid;gap:10px;min-width:0}
+.fr{display:grid;gap:8px;min-width:0}
+.fr button{min-width:0;font:inherit;color:var(--tos-texto-medio);cursor:pointer;transition:background .18s,color .18s,transform .1s}
+.fr button:active:not(:disabled){transform:scale(.97)}
+.fr button:disabled{opacity:.38;cursor:default}
+.fr b{display:block;font-family:var(--tos-font-titulo);font-size:23px;font-weight:800;line-height:1;color:var(--tos-tinta);font-variant-numeric:tabular-nums}
+.fr span{display:block;margin-top:3px;font-size:13px;font-weight:650;line-height:1.15;white-space:nowrap}
+.fr-cats{display:flex;gap:2px;padding:4px;border-radius:16px;background:var(--tos-fondo-2);overflow-x:auto;scrollbar-width:none}
+.fr-cats::-webkit-scrollbar{display:none}
+.fr-cats button{flex:1 0 60px;min-height:54px;padding:6px 8px;border:0;border-radius:12px;background:transparent}
+.fr-cats [aria-pressed="true"]{background:#fff;color:var(--tos-tinta);box-shadow:0 1px 4px rgba(11,20,24,.14)}
+.fr-pos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.fr-pos button{min-height:58px;padding:7px 2px;border:1px solid var(--tos-linea);border-radius:14px;background:#fff}
+.fr-pos [aria-pressed="true"]{background:var(--tos-boton);border-color:var(--tos-boton);color:#fff}
+.fr-pos [aria-pressed="true"] b{color:var(--tos-oro-claro)}
+.fr-linea{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px}
+.filter-summary{display:flex;flex-wrap:wrap;gap:7px;align-items:center;min-width:0}
+.fsum-count{margin-right:3px;font-size:16px;font-weight:750;color:var(--tos-tinta)}
+.fsum-pill{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 13px;border:0;border-radius:22px;background:var(--tos-boton);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.fsum-pill i{font-style:normal;font-size:18px;line-height:1;opacity:.75}
+.fsum-pill.aviso{background:var(--tos-aviso-suave);color:#5c4300}
+.fsum-clear{min-height:44px;padding:0 6px;border:0;background:none;color:var(--tos-acento-texto);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+
+/* La hoja */
+.fh{width:100%;max-width:520px;max-height:none;margin:auto auto 0;padding:0;border:0;background:none;color:var(--tos-tinta);overflow:visible}
+.fh::backdrop{background:rgba(3,22,28,.42)}
+.fh-caja{display:flex;flex-direction:column;box-sizing:border-box;max-height:86dvh;border-radius:26px 26px 0 0;background:var(--tos-fondo);overflow:hidden}
+.fh[open] .fh-caja{animation:fhSube .28s cubic-bezier(.2,.85,.25,1)}
+@keyframes fhSube{from{transform:translateY(40%);opacity:.4}}
+.fh-grab{align-self:center;width:38px;height:5px;margin:9px 0 2px;border-radius:3px;background:var(--tos-linea-fuerte)}
+.fh-cab{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:4px 12px 8px}
+.fh-cab h2{grid-column:2;margin:0;text-align:center;font-family:var(--tos-font-titulo);font-size:23px;font-weight:800}
+.fh-atras,.fh-x{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--tos-tinta);font:inherit;font-size:30px;line-height:1;cursor:pointer}
+.fh-atras{grid-column:1;grid-row:1}.fh-x{grid-column:3;grid-row:1;font-size:26px;color:var(--tos-texto-medio)}
+.fh-cuerpo{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 16px 14px}
+#facetTabs{display:grid;gap:14px}
+.fh-seg{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:4px;border-radius:15px;background:var(--tos-fondo-2)}
+.fh-seg button{min-height:46px;border:0;border-radius:12px;background:none;color:var(--tos-texto-medio);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.fh-seg b{margin-left:4px;font-weight:600;color:var(--tos-texto-suave)}
+.fh-seg [aria-pressed="true"]{background:#fff;color:var(--tos-tinta);box-shadow:0 1px 4px rgba(11,20,24,.14)}
+.fh-lista,.facet-body:not(:empty){display:grid;border:1px solid var(--tos-relleno);border-radius:18px;background:#fff;overflow:hidden}
+.facet-body:empty{display:none}
+.facet-tab,.fchip{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 16px;border:0;border-top:1px solid var(--tos-relleno);background:#fff;color:var(--tos-tinta);font:inherit;font-size:16px;font-weight:650;text-align:left;cursor:pointer}
+:is(.fh-lista,.facet-body)>:first-child{border-top:0}
+.facet-tab span,.fchip>span{flex:1;min-width:0}
+.facet-tab small{font-size:14px;font-weight:500;color:var(--tos-texto-suave);text-align:right}
+.facet-tab i{font-style:normal;font-size:22px;line-height:1;color:var(--tos-texto-tenue)}
+.facet-tab:active,.fchip:active:not(:disabled){background:var(--tos-fondo-2)}
+.fchip b{font-weight:650;color:var(--tos-texto-medio);font-variant-numeric:tabular-nums}
+.fchip::after{content:"";flex:0 0 20px;font-weight:900;text-align:right;color:var(--tos-acento-texto)}
+.fchip.on{font-weight:800}.fchip.on::after{content:"✓"}
+.fchip:disabled,.fchip-sep{display:none}
+.fchip-link{color:var(--tos-acento-texto)}
+.fchip-eval{flex-wrap:wrap;row-gap:0}.fchip-eval small{order:5;flex-basis:100%;margin-top:-6px;font-size:14px;color:var(--tos-texto-suave)}
+.fchip-eval.alerta small{color:var(--tos-peligro)}
+.fchip.img-aviso{align-items:flex-start;padding:14px 16px;background:var(--tos-aviso-suave);color:#5c4300;font-size:15px;font-weight:500;line-height:1.4}
+.fchip.img-aviso i{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#f2b33d;color:#3a2a00;font-style:normal;font-weight:900}
+.fchip.img-aviso b{color:#3a2a00}
+.facet-nota{margin:0;padding:14px 16px;border-top:1px solid var(--tos-relleno);font-size:14px;line-height:1.5;color:var(--tos-texto-medio)}
+.facet-nota b{color:var(--tos-tinta)}
+.fh .demographics-panel{margin:0;background:#fff;border-radius:18px}
+.fh-pie{display:flex;gap:10px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--tos-relleno);background:var(--tos-fondo)}
+.fh-pie button{min-height:54px;border:0;border-radius:16px;font:inherit;font-size:17px;font-weight:750;cursor:pointer}
+.fh-limpia{flex:0 0 auto;padding:0 18px;background:var(--tos-fondo-2);color:var(--tos-tinta)}
+.fh-ver{flex:1;background:var(--tos-boton);color:#fff}
+:is(.fr,.fr-busca,.fr-linea,.fh) button:focus-visible{outline:3px solid var(--tos-acento);outline-offset:2px}
+@media(min-width:760px){.fh{margin:auto}.fh-caja{border-radius:26px;max-height:80vh}.fh-grab{display:none}.fh-cab{padding-top:12px}
+  .filter-bar .fr{grid-template-columns:1.3fr 1fr;gap:12px}.fr-pos button{min-height:62px}}
+@media(max-width:350px){.fr .fr-pos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){.fr span{font-size:12px;letter-spacing:-.01em}.fr-pos{gap:6px}.fr-abre{padding:0 11px}}
+@media(prefers-reduced-motion:reduce){.fh[open] .fh-caja{animation:none}}
 
 /* === Consentimiento registrable ===
    Los Tanners del legacy firmaron en papel; sin esto se quedaban marcados como
@@ -221,7 +258,6 @@
 .sch-falta{color:var(--tos-peligro);font-style:normal;font-size:12px;font-weight:800}
 .sch-motivo{max-width:260px;color:var(--tos-texto-medio)}
 .sch-pie{margin:12px 0 0;font-size:12px;color:var(--tos-texto-suave);line-height:1.45}
-.fchip-link{border-style:dashed;color:var(--tos-acento-texto)}
 @media(max-width:760px){.sch-body{overflow-x:auto}.sch-table{min-width:720px}}
 
 /* Evaluación dentro de la Ficha Tanner: sin cambiar de módulo ni perder contexto. */
@@ -236,18 +272,10 @@
 
 /* Permiso de imagen: tres respuestas, cada una con su ícono. El color nunca
    va solo, para que se entienda impreso y por quien no distingue colores. */
-.fchip.ok{border-color:#bfe3cb}
-.fchip.ok b{color:var(--tos-ok)}
 
 /* Faceta de evaluación: el contador con el nombre del responsable. Es la única
    que ve el profe, por eso el chip carga las tres cosas (categoría, cuántos al
    día, quién responde) y no manda a otra pantalla a averiguarlas. */
-.fchip-eval{flex-direction:column;align-items:flex-start;gap:1px;padding:8px 13px;text-align:left}
-.fchip-eval small{display:block;font-size:12px;font-weight:800;color:var(--tos-texto-suave);text-transform:none;letter-spacing:0}
-.fchip-eval.on small,.fchip-eval.on b{color:#fff}
-.fchip-eval.danger small{color:var(--tos-peligro)}
-.facet-nota{flex-basis:100%;margin:8px 0 0;font-size:12px;line-height:1.5;color:var(--tos-texto-suave)}
-.facet-nota b{color:var(--tos-peligro);font-weight:1000}
 
 /* ---- Un radiogroup NO puede vivir dentro de un <label> ----
  *
@@ -352,8 +380,9 @@
 /* Lista estilo Contactos (19/11/2026): un renglón por Tanner, foto chiquita,
    punto rojo si le falta algo; deslizar a la izquierda enseña Cobrar y
    WhatsApp. Las tarjetas con foto siguen en "Tarjetas". */
-.vista-jug{display:inline-flex;gap:2px;padding:3px;margin:0 0 12px;border-radius:10px;background:var(--tos-fondo-2)}
-.vista-jug button{min-height:34px;padding:0 14px;border:0;border-radius:8px;background:transparent;color:var(--tos-texto-medio);font:600 13px/1 inherit;font-family:inherit;cursor:pointer}
+.vista-jug{flex:0 0 auto;align-self:flex-start;display:inline-flex;gap:2px;padding:3px;border-radius:13px;background:var(--tos-fondo-2)}
+.vista-jug svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.vista-jug button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:10px;background:transparent;color:var(--tos-texto-medio);font:600 13px/1 inherit;font-family:inherit;cursor:pointer}
 .vista-jug button[aria-pressed="true"]{background:#fff;color:var(--tos-tinta);box-shadow:0 1px 3px rgba(3,47,59,.12)}
 .jgrid.jlista{display:block;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(3,47,59,.08)}
 .jrow-wrap{position:relative;overflow:hidden;border-top:1px solid var(--tos-fondo-2);touch-action:pan-y}
@@ -398,8 +427,6 @@
 @media (max-width:640px){.plantilla-header #importRoster,.plantilla-header #exportRoster{display:none!important}}
 /* "Tanners sin número": una línea, no un cartel. */
 .list-panel #sinNumero>*{border-radius:12px!important;padding:8px 12px!important;min-height:0!important}
-/* Filtro elegido: azul noche, no negro de sistema. */
-.list-panel .filter-bar button.fchip.on,.list-panel .filter-bar .fchip.on{background:var(--tos-boton)!important;border-color:var(--tos-tinta)!important;color:#fff!important}
 /* Categoría */
 .list-panel .cat-head h3{font-family:'Barlow Condensed',Inter,sans-serif;font-weight:800;font-size:19px;letter-spacing:.08em;text-transform:uppercase;color:var(--tos-tinta)}
 /* Renglón de plantilla */
@@ -474,3 +501,26 @@
 .tj-ver{width:100%;margin-top:6px}
 .tj-acciones{display:flex;gap:8px;width:100%}
 .tj-acciones a{flex:1;padding:0 8px}
+
+/* === La plantilla se lee completa (26/12/2026) === El nombre nunca se corta:
+   baja a otro renglón. Abajo, posición, edad y lo que falta. El permiso de
+   fotos va en la esquina de la foto, que es de lo que habla. */
+.plantilla-header{align-items:center!important}
+.plantilla-header .fr-abre{margin-left:auto;height:44px}
+.plantilla-header:has(#exportRoster:not(.hidden)) .fr-abre{margin-left:0}
+@media(max-width:640px){.plantilla-header .fr-abre{margin-left:auto!important}.fr-busca:not(.hace-falta){display:none}}
+.jcard.jrow{min-height:70px;padding:10px 12px;gap:10px}
+.jcard.jrow .jcard-name{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:3;white-space:normal;line-height:1.08!important;text-wrap:pretty}
+.jrow-num{flex-basis:28px}
+.jrow-foto{position:relative;overflow:visible}
+.jrow-foto .jcard-photo{border-radius:12px}
+.jrow-meta{display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px;margin-top:3px}
+.jrow-meta small{white-space:nowrap}
+.jrow-pos{min-width:0;padding:2px 6px}
+.jcard.jrow .jrow-foto .jcard-pub{position:absolute!important;top:auto!important;left:auto!important;right:-5px;bottom:-5px;width:21px;height:21px;border:2px solid #fff!important;box-sizing:content-box;box-shadow:none}
+.jcard.jrow .jrow-foto .jcard-pub.img-no_autoriza{background:var(--tos-peligro)!important;color:#fff!important}
+.jcard.jrow .jrow-foto .jcard-pub svg{width:12px;height:12px;flex-basis:12px}
+.list-panel .cat-head{position:sticky;top:0;z-index:4;margin:0 -4px;padding:4px 6px;background:#fff}
+@media(max-width:760px){.list-panel .cat-head{top:calc(var(--tope,0px) - 1px)}}
+.cat-mas{width:44px;height:44px}
+.plantilla-header :is(#importRoster,#exportRoster){display:inline-flex;align-items:center;margin-top:0!important;margin-bottom:0!important}

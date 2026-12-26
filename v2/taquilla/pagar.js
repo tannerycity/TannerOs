@@ -55,11 +55,41 @@ export function fechaDe(dia, hoyIso) {
   return null;
 }
 
-// Una sugerencia de "para qué" cuando todavía no se escribió nada.
+// "Otro día" (26/12/2026): los días de antes de ayer como tarjetas que se
+// tocan, sin abrir el calendario del teléfono. Del más reciente al más viejo.
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const DIAS = ['dom','lun','mar','mié','jue','vie','sáb'];
+const dia0 = iso => { const [a, m, d] = String(iso).split('-').map(Number); return new Date(Date.UTC(a, m - 1, d)); };
+const isoDe = f => f.toISOString().slice(0, 10);
+export function diasAtras(hoyIso, n = 12) {
+  const hoy = dia0(hoyIso);
+  if (isNaN(hoy)) return [];
+  return Array.from({ length: Math.max(0, n) }, (_, i) => {
+    const f = new Date(hoy); f.setUTCDate(f.getUTCDate() - 2 - i);
+    return { iso: isoDe(f), semana: DIAS[f.getUTCDay()], dia: f.getUTCDate(), mes: MESES[f.getUTCMonth()].slice(0, 3) };
+  });
+}
+
+// La semana (lunes a domingo) en que cae un día: "semana del 21 al 27 dic".
+export function semanaDe(iso) {
+  const f = dia0(iso);
+  if (isNaN(f)) return '';
+  const lun = new Date(f); lun.setUTCDate(f.getUTCDate() - ((f.getUTCDay() + 6) % 7));
+  const dom = new Date(lun); dom.setUTCDate(lun.getUTCDate() + 6);
+  const mes = d => MESES[d.getUTCMonth()].slice(0, 3);
+  const otroAno = lun.getUTCFullYear() !== dom.getUTCFullYear();
+  const ini = lun.getUTCMonth() === dom.getUTCMonth() ? `${lun.getUTCDate()}` : `${lun.getUTCDate()} ${mes(lun)}${otroAno ? ` ${lun.getUTCFullYear()}` : ''}`;
+  return `semana del ${ini} al ${dom.getUTCDate()} ${mes(dom)}${otroAno ? ` ${dom.getUTCFullYear()}` : ''}`;
+}
+
+// Una sugerencia de "para qué" cuando todavía no se escribió nada.
+// La nómina se paga por semana: lleva la semana del día del pago.
+const POR_SEMANA = new Set(['Nómina profesores', 'Profesor de porteros']);
 export function conceptoSugerido(categoria, fechaIso) {
-  const mes = MESES[Number(String(fechaIso || '').slice(5, 7)) - 1] || '';
   const base = { 'Nómina profesores': 'Nómina', 'Profesor de porteros': 'Profe de porteros', 'Renta cancha': 'Renta de cancha',
     'Academia · Academia de porteros': 'Academia de porteros' }[categoria];
-  return base && mes ? `${base} · ${mes}` : '';
+  if (!base) return '';
+  if (POR_SEMANA.has(categoria)) { const s = semanaDe(fechaIso); return s ? `${base} · ${s}` : ''; }
+  const mes = MESES[Number(String(fechaIso || '').slice(5, 7)) - 1] || '';
+  return mes ? `${base} · ${mes}` : '';
 }

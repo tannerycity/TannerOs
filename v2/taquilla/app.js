@@ -1,4 +1,4 @@
-import {bootstrapProtectedShell,rpc,money,$,moduleAccess,setShellHealth,supabase} from '/v2/shell.js';
+import {bootstrapProtectedShell,rpc,money,$,moduleAccess,setShellHealth,supabase,shellIcon} from '/v2/shell.js';
 import { ESTADO_DINERO } from '/v2/estados.js';
 import { usaFuncion } from '/v2/analitica-uso.js';
 import {getSignedPhotoUrls} from '/v2/photo-cache.js';
@@ -16,7 +16,7 @@ import {preparaCobro,ligaDeCobro} from '/v2/cobranza-whatsapp.js';
 import {conLigaDePago} from '/v2/liga-de-pago.js';
 import {resumenCobranza,filtraCobranza,textoEstado,misionCobranza,barraCobranza} from '/v2/taquilla/cobranza.js';
 import {pegaSelector} from '/v2/beneficiarios.js';
-import {ordenaCategorias,textoBoton,fechaDe,conceptoSugerido,OTRA,INGRESOS_FRECUENTES} from '/v2/taquilla/pagar.js';
+import {ordenaCategorias,textoBoton,fechaDe,conceptoSugerido,diasAtras,OTRA,INGRESOS_FRECUENTES} from '/v2/taquilla/pagar.js';
 
 const boot=await bootstrapProtectedShell({active:'taquilla',title:'Taquilla'});
 if(!boot)throw new Error('No access');
@@ -144,8 +144,17 @@ function segmentaMetodo(selId){
   return pinta;
 }
 function flujoMonto({monto,cat,cats,mas,otraWrap,otra,metodo,dias,fecha,concepto,boton,botonTxt,verbo,preferidas}){
-  let dia='hoy',auto='';
+  let dia='hoy',auto='',atras=false;
   const sel=$(cat),caja=$(cats);
+  // "Otro día": tarjetas de los días anteriores; "Más atrás" abre el calendario.
+  const cal=document.createElement('div');cal.className='pago-cal hidden';cal.id=`${fecha}Cal`;cal.setAttribute('role','radiogroup');cal.setAttribute('aria-label','¿Qué día?');
+  $(fecha).before(cal);
+  function armaCal(){
+    cal.innerHTML=diasAtras(isoToday(),12).map(d=>`<button type="button" role="radio" aria-checked="false" data-cal="${d.iso}"><small>${d.semana}</small><b>${d.dia}</b><small>${d.mes}</small></button>`).join('')
+      +`<button type="button" class="pago-cal-mas" data-cal="mas" aria-checked="false" role="radio">${shellIcon('calendar')}<small>Más atrás</small></button>`;
+  }
+  // Si el "para qué" lo puso el sistema, sigue a la fecha (la semana de la nómina).
+  function reSugiere(){const con=$(concepto);if(con&&sel?.value&&con.value===auto&&auto){auto=conceptoSugerido(sel.value,$(fecha).value);con.value=auto;}}
   const pintaMetodo=segmentaMetodo(metodo);
   function arma(){
     if(!sel||!caja||caja.dataset.listo)return;caja.dataset.listo='1';
@@ -168,19 +177,31 @@ function flujoMonto({monto,cat,cats,mas,otraWrap,otra,metodo,dias,fecha,concepto
     caja.querySelectorAll('[data-cat]').forEach(b=>{const on=b.dataset.cat===c&&!!c;b.setAttribute('aria-checked',String(on));b.classList.toggle('pago-visible',abierto||on||!b.classList.contains('pago-cat-mas'));});
     pintaMetodo?.();
     document.querySelectorAll(`#${dias} [data-dia]`).forEach(b=>b.setAttribute('aria-checked',String(b.dataset.dia===dia)));
-    $(fecha).classList.toggle('hidden',dia!=='otro');
+    cal.classList.toggle('hidden',dia!=='otro');
+    const f=$(fecha).value,enCal=!!cal.querySelector(`[data-cal="${f}"]`);
+    cal.querySelectorAll('[data-cal]').forEach(b=>b.setAttribute('aria-checked',String(dia==='otro'&&(b.dataset.cal==='mas'?(atras||!enCal):b.dataset.cal===f&&!atras))));
+    $(fecha).classList.toggle('hidden',!(dia==='otro'&&(atras||!enCal)));
     const r=textoBoton({monto:$(monto).value,categoria:c,otra:$(otra)?.value,concepto:$(concepto).value,verbo});
     if(botonTxt&&$(botonTxt))$(botonTxt).textContent=r.texto;else $(boton).textContent=r.texto;
     $(boton).classList.toggle('pago-listo',r.listo);
   }
   $(mas)?.addEventListener('click',e=>{const b=e.currentTarget,ab=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',String(ab));b.textContent=ab?'Menos categorías':'Más categorías';pinta();});
   document.querySelectorAll(`#${dias} [data-dia]`).forEach(b=>b.addEventListener('click',()=>{
-    dia=b.dataset.dia;const f=fechaDe(dia,isoToday());if(f)$(fecha).value=f;
-    pinta();if(dia==='otro'){const d=$(fecha);d.focus();try{d.showPicker?.();}catch{}}
+    dia=b.dataset.dia;atras=false;const f=fechaDe(dia,isoToday());
+    if(dia==='otro'){armaCal();const d=diasAtras(isoToday(),1)[0];if(d&&$(fecha).value>=fechaDe('ayer',isoToday()))$(fecha).value=d.iso;}
+    else if(f)$(fecha).value=f;
+    reSugiere();pinta();
+    if(dia==='otro')cal.querySelector('[aria-checked="true"]')?.scrollIntoView?.({block:'nearest',inline:'nearest'});
   }));
+  cal.addEventListener('click',e=>{
+    const b=e.target.closest('[data-cal]');if(!b)return;
+    if(b.dataset.cal==='mas'){atras=true;pinta();const d=$(fecha);d.focus();try{d.showPicker?.();}catch{}return;}
+    atras=false;$(fecha).value=b.dataset.cal;reSugiere();pinta();
+  });
+  $(fecha)?.addEventListener('change',()=>{reSugiere();pinta();});
   [monto,concepto,otra].forEach(id=>$(id)?.addEventListener('input',pinta));
   $(monto)?.addEventListener('blur',()=>setTimeout(pinta,0));
-  return {pinta,reinicia(){dia='hoy';auto='';const m=$(mas);if(m){m.setAttribute('aria-expanded','false');m.textContent='Más categorías';}pinta();}};
+  return {pinta,reinicia(){dia='hoy';auto='';atras=false;const m=$(mas);if(m){m.setAttribute('aria-expanded','false');m.textContent='Más categorías';}pinta();}};
 }
 var flujoPago=flujoMonto({monto:'expenseAmount',cat:'expenseCategory',cats:'expenseCats',mas:'expenseMasCats',otraWrap:'expenseCategoryOtherWrap',otra:'expenseCategoryOther',
   metodo:'expenseMethod',dias:'expenseDias',fecha:'expenseDate',concepto:'expenseConcept',boton:'saveExpense',botonTxt:'expenseBotonTxt',verbo:'Pagar'});

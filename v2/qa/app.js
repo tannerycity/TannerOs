@@ -1,5 +1,6 @@
 import { createClient } from '/v2/supabase-client.js';
-import { instalaRendimiento } from '/v2/qa/rendimiento.js';
+import { instalaRendimiento, nivel, tiempo, nombrePantalla, METAS } from '/v2/qa/rendimiento.js';
+import { veredicto, hace, porcentaje, saludPorModulo } from '/v2/qa/tablero.js';
 
 const SUPABASE_URL='https://pacnegivzgxpanphrnwp.supabase.co';
 const PUBLISHABLE_KEY='sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG';
@@ -36,7 +37,7 @@ const moduleCatalog={
   qa:{name:'Centro de Calidad',short:'Calidad',route:'/qa/'}
 };
 const routes={home:'/',players:'/jugadores/',attendance:'/asistencia/',prospects:'/prospectos/',scouting:'/scouting/',orders:'/pedidos/',production:'/produccion/',finance:'/finanzas/',cashier:'/taquilla/',money:'/dinero/',presales:'/preventas/',accounting:'/contabilidad/',sponsors:'/patrocinadores/',programs:'/operacion/programas/',academies:'/operacion/academias/',equipment:'/utileria/',calendar:'/calendario/',admin:'/admin/',qa:'/qa/'};
-let ctx=null,modules=[],rules=[],integrity=null,history=[],currentResults=[],lastRun=null,running=false,moduleStatusFilter='',rendimientoListo=false;
+let ctx=null,modules=[],rules=[],integrity=null,history=[],currentResults=[],lastRun=null,running=false,moduleStatusFilter='',rendimientoListo=false,saludEquipo=null,guardada=false;
 
 function show(id){['loadingView','deniedView','view'].forEach(view=>$(view)?.classList.toggle('hidden',view!==id));}
 function safe(value){return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
@@ -98,7 +99,7 @@ function coreTests(){return [
   {key:'permissions.qa',name:'Acceso al Centro de Calidad',category:'Permisos',module:'qa',run:async()=>{assert(permission('qa'),'El usuario no tiene lectura de Calidad');return permission('qa',true)?{detail:'Puede ejecutar y guardar revisiones.'}:{status:'warning',detail:'Puede revisar, pero el historial no se guardará.'};}},
   routeTest('home','Inicio',routes.home,'home'),
   routeTest('registro','Registro general','/registro/','public',{contains:'/public-form.js'}),
-  routeTest('pedido','Pedido público','/pedido/','public',{contains:'/public-form.js'}),
+  routeTest('pedido','Pedido público','/pedido/','public',{contains:'/pedido/app.js'}),
   routeTest('trabaja','Trabaja con nosotros','/trabaja/','public',{contains:'/trabaja/app.js'}),
   routeTest('demo','Demo pública con perfiles','/demo/','public',{contains:'/demo/app.js'}),
   routeTest('programas','Registro a programas','/programas/','public',{contains:'/public-form.js'}),
@@ -166,7 +167,7 @@ function aggregates(){
   }).sort((a,b)=>b.failed-a.failed||b.warning-a.warning||a.name.localeCompare(b.name));
 }
 function setView(viewName){
-  ['summary','performance','modules','runs','findings'].forEach(name=>$(name+'View')?.classList.toggle('hidden',name!==viewName));
+  ['summary','performance','runs','findings','rules'].forEach(name=>$(name+'View')?.classList.toggle('hidden',name!==viewName));
   document.querySelectorAll('.qa-tab').forEach(button=>button.classList.toggle('is-active',button.dataset.view===viewName));
   // Los monitores se arman al abrirlos: nadie mide sin pedirlo.
   if(viewName==='performance'&&ctx&&!rendimientoListo){rendimientoListo=true;instalaRendimiento({rpc,org:ctx.organization_id});}
@@ -175,15 +176,28 @@ function statusMarkup(status){return '<span class="status-pill status-'+safe(sta
 function renderTestCard(result){
   return '<article class="test-card"><div class="test-status">'+statusMarkup(result.status)+'</div><div class="test-copy"><strong>'+safe(result.name)+'</strong><small>'+safe(moduleCatalog[result.module]?.name||result.module)+' · '+safe(result.category)+'</small><p>'+safe(result.detail)+'</p></div><time>'+fmtMs(result.durationMs)+'</time></article>';
 }
+const ESTADO={passed:'En orden',failed:'Bloqueado',warning:'Atención',skipped:'Sin probar'};
+/* Un módulo con todas sus pruebas en verde puede tronarle al equipo: los errores
+   y la lentitud reales lo bajan a "Atención". */
+function filasDeModulos(){
+  const probados=new Map(aggregates().map(row=>[row.key,row])),salud=saludPorModulo(saludEquipo);
+  // Un bloqueante abierto de la revisión que decide también cuenta aquí.
+  const abiertos=new Map();hallazgos().forEach(item=>{if(abiertos.get(item.module)!=='failed')abiertos.set(item.module,item.status);});
+  const peso={failed:0,warning:1,passed:2,skipped:3};
+  return Object.keys(moduleCatalog).filter(key=>probados.has(key)||salud[key]||abiertos.has(key)).map(key=>{
+    const row=probados.get(key),real=salud[key]||null;let status=abiertos.get(key)||row?.status||'skipped';
+    if(status!=='failed'&&real&&(real.errores||nivel(real.ms,METAS.pantalla)==='mal'))status='warning';
+    return {key,name:moduleCatalog[key].name,row,real,status};
+  }).sort((a,b)=>peso[a.status]-peso[b.status]||a.name.localeCompare(b.name));
+}
 function renderModules(){
-  const rows=aggregates();
-  const filtered=rows.filter(row=>!moduleStatusFilter||(moduleStatusFilter==='healthy'?row.status==='passed':row.status!=='passed'));
-  const card=row=>'<button class="module-card status-'+row.status+'" type="button" data-module="'+safe(row.key)+'"><span class="module-state"><i></i>'+(row.status==='passed'?'Saludable':row.status==='failed'?'Bloqueado':row.status==='warning'?'Requiere atención':'Sin cobertura')+'</span><strong>'+safe(row.name)+'</strong><span class="module-score">'+row.passRate+'%</span><small>'+row.passed+' de '+(row.total-row.skipped)+' pruebas aprobadas</small><span class="module-foot">'+(row.failed?row.failed+' bloqueante(s)':row.warning?row.warning+' advertencia(s)':'Todo en orden')+' <b>Ver detalle</b></span></button>';
-  $('moduleGrid').innerHTML=filtered.map(card).join('');
-  $('moduleEmpty').classList.toggle('hidden',filtered.length>0);
-  $('modulePreview').innerHTML=rows.slice(0,4).map(card).join('');
-  $('modulePreviewEmpty').classList.toggle('hidden',rows.length>0);
-  document.querySelectorAll('[data-module]').forEach(button=>button.addEventListener('click',()=>openModule(button.dataset.module)));
+  const rows=filasDeModulos().filter(row=>!moduleStatusFilter||(moduleStatusFilter==='healthy'?row.status==='passed':row.status==='failed'||row.status==='warning'));
+  $('moduleGrid').innerHTML=rows.map(({key,name,row,real,status})=>{
+    const n=nivel(real?.ms??null,METAS.pantalla),medidas=row?row.total-row.skipped:0;
+    return '<tr><th scope="row"><button type="button" data-module="'+safe(key)+'"'+(row?'':' disabled')+'>'+safe(name)+'</button></th><td><span class="status-pill status-'+status+'"><i></i>'+ESTADO[status]+'</span></td><td data-t="Pruebas">'+(medidas?row.passed+' de '+medidas:'—')+'</td><td data-t="Abre en" class="qb-'+n+'">'+tiempo(real?.ms??null)+'</td><td data-t="Con error"'+(real?.errores?' class="qb-mal"':'')+'>'+(real?real.errores:'—')+'</td></tr>';
+  }).join('');
+  $('moduleEmpty').classList.toggle('hidden',rows.length>0);
+  $('moduleGrid').querySelectorAll('[data-module]').forEach(button=>button.addEventListener('click',()=>openModule(button.dataset.module)));
 }
 function openModule(key){
   const row=aggregates().find(item=>item.key===key);if(!row)return;
@@ -199,42 +213,45 @@ function renderResults(){
   $('resultsEmpty').classList.toggle('hidden',rows.length>0);
   renderModules();renderFindings();
 }
+/* Salen de la revisión que decide el veredicto y de la más nueva, sin repetir:
+   si una prueba ya se volvió a correr, cuenta su resultado de ahora. */
+function hallazgos(){
+  const xs=corridas(),ahora=new Map(currentResults.map(result=>[result.key,result])),juntos=new Map();
+  [veredicto(xs).run,xs[0]].forEach(run=>(run?.failures||[]).forEach(item=>juntos.set(item.key,{...item,module:moduleFor(item)})));
+  ahora.forEach((result,key)=>juntos.set(key,result));
+  return [...juntos.values()].filter(result=>['failed','warning'].includes(result.status)).sort((a,b)=>(a.status==='failed'?0:1)-(b.status==='failed'?0:1));
+}
+function corridas(){return lastRun&&!guardada?[{...lastRun,failures:lastRun.results.filter(x=>['failed','warning'].includes(x.status))},...history]:history;}
 function renderFindings(){
-  const filter=$('findingFilter')?.value||'';
-  let rows=currentResults.filter(result=>['failed','warning'].includes(result.status));
-  if(filter)rows=rows.filter(result=>result.status===filter);
-  rows.sort((a,b)=>(a.status==='failed'?0:1)-(b.status==='failed'?0:1));
+  const filter=$('findingFilter')?.value||'',todos=hallazgos(),rows=filter?todos.filter(result=>result.status===filter):todos;
   $('findingList').innerHTML=rows.map((result,index)=>'<article class="finding-card finding-'+result.status+'"><span class="finding-rank">'+String(index+1).padStart(2,'0')+'</span><div><div>'+statusMarkup(result.status)+'<span class="finding-module">'+safe(moduleCatalog[result.module]?.name||result.module)+'</span></div><h3>'+safe(result.name)+'</h3><p>'+safe(result.detail)+'</p></div></article>').join('');
   $('findingsEmpty').classList.toggle('hidden',rows.length>0);
-  const total=currentResults.filter(result=>['failed','warning'].includes(result.status)).length;
-  $('findingCount').textContent=total;$('findingCount').classList.toggle('hidden',total===0);
+  $('findingCount').textContent=todos.length;$('findingCount').classList.toggle('hidden',todos.length===0);
+  // En el tablero, además, lo que el equipo ya está sufriendo.
+  const reales=(saludEquipo||[]).filter(x=>Number(x.errors)>0||Number(x.avgMs)>METAS.pantalla.mal).sort((a,b)=>Number(b.errors)-Number(a.errors)||Number(b.avgMs)-Number(a.avgMs))
+    .map(x=>({status:'warning',name:nombrePantalla(x.module)+(Number(x.errors)?' tuvo '+Number(x.errors)+(Number(x.errors)===1?' pantalla con error':' pantallas con error'):' abre en '+tiempo(Number(x.avgMs))),detail:'Uso real del equipo, últimos 7 días.'}));
+  const top=[...todos,...reales].sort((a,b)=>(a.status==='failed'?0:1)-(b.status==='failed'?0:1)).slice(0,5);
+  $('topFindings').innerHTML=top.length?top.map(x=>'<article class="qb-item">'+statusMarkup(x.status)+'<div><b>'+safe(x.name)+'</b><small>'+safe(x.detail)+'</small></div></article>').join(''):'<div class="empty">'+(corridas().length?'Sin pendientes en la última revisión.':'Toca "Probar lo esencial" para empezar.')+'</div>';
 }
-function renderNextAction(){
-  const finding=currentResults.find(result=>result.status==='failed')||currentResults.find(result=>result.status==='warning'),box=$('nextAction');
-  box.classList.toggle('next-danger',finding?.status==='failed');box.classList.toggle('next-warning',finding?.status==='warning');box.classList.toggle('next-ok',Boolean(lastRun&&!finding));
-  if(!lastRun)return;
-  if(finding){
-    $('nextTitle').textContent=(moduleCatalog[finding.module]?.short||finding.module)+': '+finding.name;
-    $('nextDetail').textContent=finding.detail;$('nextActionButton').textContent='Ver hallazgo';$('nextActionButton').onclick=()=>setView('findings');
-  }else{
-    $('nextTitle').textContent='El equipo está listo para jugar';$('nextDetail').textContent='La ejecución terminó sin bloqueantes ni advertencias.';$('nextActionButton').textContent='Ver ejecución';$('nextActionButton').onclick=()=>setView('runs');
-  }
-}
-function updateRunSummary(){
-  if(!lastRun)return;
-  const counted=lastRun.total-lastRun.skipped,passRate=counted?Math.round((lastRun.passed/counted)*100):0,moduleRows=aggregates(),healthy=moduleRows.filter(row=>row.status==='passed').length;
-  $('qualityScore').querySelector('strong').textContent=passRate+'%';$('qualityScore').className='quality-score quality-'+lastRun.status;
-  $('overallHealth').innerHTML='<i></i> '+(lastRun.status==='failed'?'Versión detenida':lastRun.status==='warning'?'Requiere atención':'Lista para jugar');
-  $('kpiPassRate').textContent=passRate+'%';$('kpiPassDetail').textContent=lastRun.passed+' de '+counted+' pruebas';
-  $('kpiModules').textContent=healthy+'/'+moduleRows.length;$('kpiModuleDetail').textContent=moduleRows.length?'módulos revisados':'sin módulos';
-  $('kpiBlockers').textContent=lastRun.failed;$('kpiDuration').textContent=fmtMs(lastRun.durationMs);$('kpiSuite').textContent='Revisión '+(suiteNames[lastRun.suite]?.toLowerCase()||'realizada');
-  $('heroTitle').textContent=lastRun.status==='failed'?'La versión necesita banca.':lastRun.status==='warning'?'Hay jugadas por corregir.':'TannerOS está listo para jugar.';
-  $('heroCopy').textContent=lastRun.status==='failed'?'Encontramos fallas que deben resolverse antes de publicar.':lastRun.status==='warning'?'La operación funciona, pero hay puntos que conviene atender.':'Los controles ejecutados terminaron sin hallazgos.';
-  renderNextAction();
+function renderTablero(){
+  // Las cifras son de la misma revisión que decide el veredicto: nunca se contradicen.
+  const xs=corridas(),v=veredicto(xs),nueva=xs[0],u=v.run||nueva,p=u?porcentaje(u):null;
+  $('qualityScore').className='qb-veredicto qb-v-'+v.nivel;$('heroTitle').textContent=v.titulo;
+  $('heroCopy').textContent=v.razon+(nueva?' Última revisión: '+(suiteNames[nueva.suite]||'').toLowerCase()+', '+hace(new Date(nueva.startedAt).getTime())+'.':'');
+  $('kpiPassRate').textContent=p==null?'—':p+'%';$('kpiPassDetail').textContent=u?u.passed+' de '+(u.passed+u.failed+u.warnings)+' · revisión '+(suiteNames[u.suite]||'').toLowerCase():'Sin revisión';
+  $('kpiBlockers').textContent=u?u.failed:'—';$('kpiBlockers').className=u?.failed?'qb-mal':'';
+  const con=(saludEquipo||[]).filter(x=>Number(x.loads)>0),lenta=[...con].sort((a,b)=>b.avgMs-a.avgMs)[0],errores=(saludEquipo||[]).reduce((t,x)=>t+Number(x.errors||0),0);
+  $('kpiSlow').textContent=lenta?tiempo(Number(lenta.avgMs)):'—';$('kpiSlow').className=lenta?'qb-'+nivel(Number(lenta.avgMs),METAS.pantalla):'';
+  $('kpiSlowDetail').textContent=lenta?nombrePantalla(lenta.module)+' · 7 días':saludEquipo?'Aún sin mediciones':'Requiere Administración';
+  $('kpiErrors').textContent=saludEquipo?errores:'—';$('kpiErrors').className=errores?'qb-mal':'';
+  $('kpiErrorsDetail').textContent=saludEquipo?con.reduce((t,x)=>t+Number(x.loads),0).toLocaleString('es-MX')+' aperturas · 7 días':'Requiere Administración';
+  // De la más vieja a la más nueva, para leer la tendencia de izquierda a derecha.
+  $('trend').innerHTML=xs.length?xs.slice(0,12).reverse().map(r=>{const n=porcentaje(r)??0;return '<div class="qb-barra status-t-'+safe(r.status)+'" title="'+safe(new Date(r.startedAt).toLocaleString('es-MX'))+'"><b>'+n+'%</b><i style="--a:'+Math.max(4,n)+'%"></i><small>'+safe(new Date(r.startedAt).toLocaleDateString('es-MX',{day:'numeric',month:'short'}))+'</small></div>';}).join(''):'<div class="empty">Aquí se verá si vamos mejorando.</div>';
+  renderModules();renderFindings();
 }
 async function runSuite(suite,{automatic=false}={}){
   if(running)return;
-  running=true;document.body.classList.add('qa-running');currentResults=[];integrity=null;
+  running=true;guardada=false;document.body.classList.add('qa-running');currentResults=[];integrity=null;
   const definitions=suiteDefinitions(suite),startedAt=new Date(),started=performance.now();
   $('runnerStatus').textContent='Entrando a la cancha · 0/'+definitions.length;$('progressBar').style.width='0%';renderResults();
   for(let index=0;index<definitions.length;index+=1){
@@ -245,15 +262,15 @@ async function runSuite(suite,{automatic=false}={}){
   }
   const finishedAt=new Date(),durationMs=Math.round(performance.now()-started),passed=currentResults.filter(result=>result.status==='passed').length,failed=currentResults.filter(result=>result.status==='failed').length,warnings=currentResults.filter(result=>result.status==='warning').length,skipped=currentResults.filter(result=>result.status==='skipped').length,status=failed?'failed':warnings?'warning':'passed';
   lastRun={suite,status,startedAt:startedAt.toISOString(),finishedAt:finishedAt.toISOString(),durationMs,total:currentResults.length,passed,failed,warnings,skipped,automatic,results:currentResults.map(result=>({key:result.key,name:result.name,category:result.category,module:result.module,status:result.status,detail:result.detail,durationMs:result.durationMs,metrics:result.metrics||null}))};
-  updateRunSummary();renderIntegrity();
+  renderIntegrity();
   if(permission('qa',true)){
     try{
       await rpc('v2_qa_record_run',{organization_id:ctx.organization_id,suite,summary:{status,startedAt:lastRun.startedAt,finishedAt:lastRun.finishedAt,durationMs,total:lastRun.total,passed,failed,warnings,skipped},results:lastRun.results,environment:location.hostname,user_agent:navigator.userAgent,app_version:'TannerOS'});
-      await loadHistory();
+      guardada=true;await loadHistory();
     }catch(error){$('runnerStatus').textContent='La revisión terminó, pero el historial no se guardó: '+error.message;}
   }
-  $('runnerStatus').textContent=failed?failed+' bloqueante(s) detectado(s)':warnings?warnings+' punto(s) requieren atención':'Todo en orden · listo para jugar';
-  running=false;document.body.classList.remove('qa-running');
+  $('runnerStatus').textContent=failed?failed+(failed===1?' bloqueante detectado':' bloqueantes detectados'):warnings?warnings+(warnings===1?' punto pide atención':' puntos piden atención'):'Todo en orden · listo para jugar';
+  running=false;document.body.classList.remove('qa-running');renderTablero();
 }
 async function loadHistory(){history=await rpc('v2_qa_runs',{organization_id:ctx.organization_id,limit_count:15});renderHistory();}
 function renderHistory(){
@@ -288,10 +305,10 @@ function exportJson(){
 }
 function bindEvents(){
   document.querySelectorAll('.qa-tab,.qa-jump').forEach(button=>button.addEventListener('click',()=>setView(button.dataset.view)));
-  document.querySelectorAll('[data-suite]').forEach(button=>button.addEventListener('click',()=>runSuite(button.dataset.suite)));
+  
   document.querySelectorAll('[data-module-status]').forEach(button=>button.addEventListener('click',()=>{moduleStatusFilter=button.dataset.moduleStatus;document.querySelectorAll('[data-module-status]').forEach(item=>item.classList.toggle('is-active',item===button));renderModules();}));
   $('runSmoke').addEventListener('click',()=>runSuite('smoke'));$('runCritical').addEventListener('click',()=>runSuite('critical'));$('runFull').addEventListener('click',()=>runSuite('full'));
-  $('nextActionButton').onclick=()=>runSuite('critical');$('exportJson').addEventListener('click',exportJson);$('refreshHistory').addEventListener('click',loadHistory);
+  $('exportJson').addEventListener('click',exportJson);$('refreshHistory').addEventListener('click',loadHistory);
   $('resultFilter').addEventListener('change',renderResults);$('findingFilter').addEventListener('change',renderFindings);$('domainFilter').addEventListener('change',renderRules);$('statusFilter').addEventListener('change',renderRules);$('closeModule').addEventListener('click',()=>$('moduleDetail').classList.add('hidden'));
 }
 async function boot(){
@@ -301,7 +318,10 @@ async function boot(){
   if(!permission('qa')){$('deniedText').textContent='Tu llave no incluye el Centro de Calidad.';show('deniedView');return;}
   $('orgName').textContent=ctx.organization_name||'Tannery City';$('roleBadge').textContent=ctx.is_owner?'Presidencia':ctx.role;
   [rules,integrity]=await Promise.all([rpc('v2_business_rules',{organization_id:ctx.organization_id}),rpc('v2_qa_integrity',{organization_id:ctx.organization_id})]);
-  renderFilters();renderRules();renderIntegrity();await loadHistory();show('view');
+  renderFilters();renderRules();renderIntegrity();
+  // Lo real del equipo pide Administración; sin ella el tablero sigue sirviendo.
+  [,saludEquipo]=await Promise.all([loadHistory(),rpc('v2_usage_health_summary',{organization_id:ctx.organization_id,days:7}).then(x=>Array.isArray(x)?x:[]).catch(()=>null)]);
+  renderTablero();show('view');
   const lastAuto=Number(localStorage.getItem('tosQaLastAutoSmoke')||0);
   if(Date.now()-lastAuto>10*60*1000){localStorage.setItem('tosQaLastAutoSmoke',String(Date.now()));setTimeout(()=>runSuite('smoke',{automatic:true}),250);}
 }

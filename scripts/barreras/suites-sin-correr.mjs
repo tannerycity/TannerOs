@@ -264,7 +264,10 @@ export default function comprobar() {
   // foto en grande, en Chromium. La corre navegador-qa.
   // Sube a 100 por qa-humo-nino-nuevo.mjs (24/12/2026): cualquier profe apunta
   // al niño que llega a la cancha, en Chromium. La corre navegador-qa.
-  const MAX_EXCLUIDAS = 100;
+  // Sube a 101 por qa-humo-home.mjs: que Home enseñe al papá solo lo de sus
+  // hijos y que el conteo no lleve datos de personas se ve pintando la pagina.
+  // La corre navegador-qa.
+  const MAX_EXCLUIDAS = 101;
   if (excluidas.length > MAX_EXCLUIDAS)
     errors.push(`Suites: hay ${excluidas.length} excluidas y el tope son ${MAX_EXCLUIDAS}. `
       + 'Excluir una suite es ocultarla: arregla lo que falla o sube el tope a proposito.');

@@ -3,8 +3,8 @@
 // quitar los verdes, esos dos iconos quedaron con el mismo azul noche de
 // fondo y de dibujo: no se veían. Y "ponle otro iconito abajo que se llama
 // Tanner Live... todavía no lo actives, solo que quede ahí".
-// Esto revisa que cada icono se vea (contraste de 3 o más entre fondo y dibujo) y que Tanner
-// LIVE esté, pero sin liga ni botón.
+// Esto revisa que cada icono se vea (contraste de 3 o más entre fondo y dibujo).
+// 26/12/2026, rediseño de Home: Tanner LIVE se quitó de la entrada hasta que abra algo.
 import { readFileSync } from 'node:fs';
 
 let fallos = 0, casos = 0;
@@ -24,18 +24,17 @@ for (const m of css.matchAll(/([^{}]*\.tc-icono-[\w-]+[^{}]*)\{([^}]*)\}/g)) {
   const fg = (m[2].match(/(?:^|;)\s*color:\s*([^;]+)/) || [])[1]?.trim().toLowerCase();
   if (bg && fg) revisa(`el icono ${m[1].trim()} se ve (fondo ${bg}, dibujo ${fg}, contraste ${contraste(bg, fg)?.toFixed(1)})`, (contraste(bg, fg) ?? 9) >= 3);
 }
-for (const k of ['registro', 'staff', 'live', 'portal', 'tienda', 'centro', 'calendario'])
+for (const k of ['registro', 'staff', 'portal', 'tienda', 'centro', 'calendario'])
   revisa(`el icono ${k} tiene fondo`, new RegExp(`\\.tc-icono-${k}\\{background:`).test(css));
 
 for (const p of ['index.html', 'v2/index.html']) {
   const h = readFileSync(p, 'utf8');
-  const live = (h.match(/<div class="tc-puerta tc-puerta-pronto" data-puerta="live"[\s\S]*?<\/div>/) || [])[0] || '';
-  revisa(`${p}: Tanner LIVE está en las puertas`, /Tanner LIVE/.test(live) && /tc-icono-live/.test(live));
-  revisa(`${p}: Tanner LIVE todavía no abre nada`, !/href=|<a |<button|onclick/.test(live) && /aria-disabled="true"/.test(live) && /Muy pronto/.test(live));
-  revisa(`${p}: Inscribe a tu hijo con su icono`, /tc-icono-registro[^>]*><svg[\s\S]*?<\/svg>/.test(h));
-  revisa(`${p}: Calendario lleva a la agenda pública`, /<a class="tc-puerta" href="\/agenda\/"[^>]*>[\s\S]*?tc-icono-calendario[\s\S]*?<b>Calendario<\/b>/.test(h));
+  // Home (26/12/2026): Tanner LIVE sale de la entrada hasta que abra algo.
+  revisa(`${p}: Tanner LIVE no ocupa lugar mientras no abra nada`, !/data-puerta="live"/.test(h));
+  revisa(`${p}: Inscribir con su icono`, /tc-icono-registro[^>]*><svg[\s\S]*?<\/svg>/.test(h));
+  revisa(`${p}: Calendario lleva a la agenda pública`, /<a class="tc-atajo" href="\/agenda\/"[^>]*>[\s\S]*?tc-icono-calendario[\s\S]*?<b>Calendario<\/b>/.test(h));
 }
 revisa('las dos entradas son iguales', readFileSync('index.html', 'utf8') === readFileSync('v2/index.html', 'utf8'));
 
-console.log(fallos ? `Puertas de la entrada FAILED · ${fallos} de ${casos}` : `Puertas de la entrada OK · ${casos} revisiones: iconos visibles y Tanner LIVE sin abrir`);
+console.log(fallos ? `Puertas de la entrada FAILED · ${fallos} de ${casos}` : `Puertas de la entrada OK · ${casos} revisiones: iconos visibles y sin puertas que no abren`);
 process.exit(fallos ? 1 : 0);

@@ -1,5 +1,6 @@
-/* Las puertas de la entrada (13/10/2026). Vive aparte y sin importar nada:
-   si la librería de Supabase tarda o no carga, las puertas igual funcionan. */
+/* Las puertas de la entrada (13/10/2026). Vive aparte y sólo importa
+   entrada-sesion.js, que no depende de nada: si la librería de Supabase tarda o no carga, las puertas igual funcionan. */
+import { puertasConSesion, quienEs, sesionGuardada } from '/v2/entrada-sesion.js';
 const q = sel => document.querySelector(sel);
 
 /* Las puertas (13/10/2026): la entrada es un menú de cuatro puertas; el login
@@ -37,4 +38,8 @@ export function instalaPuertas() {
 }
 
 
-if (typeof document !== 'undefined') instalaPuertas();
+if (typeof document !== 'undefined') {
+  instalaPuertas();
+  const guardada = sesionGuardada();
+  if (guardada) puertasConSesion(quienEs(guardada));
+}

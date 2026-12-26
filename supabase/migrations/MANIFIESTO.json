@@ -1,8 +1,8 @@
 {
-  "migraciones": 757,
-  "bytes": 5157364,
-  "huella": "1031b4087b4838975dd0e4190f786181",
+  "migraciones": 759,
+  "bytes": 5175134,
+  "huella": "b5959d9c0abecd2fa454f43cd64dca23",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
-  "ultima": "20261225003928_h146_recibir_por_partes.sql",
-  "verificadoContraLaBase": "2026-12-25"
+  "ultima": "20261226132433_h174_home_entreno_familia_y_marcas.sql",
+  "verificadoContraLaBase": "2026-12-26"
 }

@@ -27,6 +27,7 @@ const org = ctx.organization_id;
 
 export const SECCIONES = Object.freeze([
   { k: 'crecimiento', t: 'Crecimiento', el: 'secCrecimiento' },
+  { k: 'home', t: 'Home', el: 'secHome' },
 ]);
 const leer = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
 const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } };
@@ -35,6 +36,7 @@ const veCrecimiento = moduleAccess(navigation, 'metricas');
 const montar = [];
 const recargas = [];
 if (veCrecimiento) montar.push(import('/v2/metricas/crecimiento.js').then(async (m) => ({ k: 'crecimiento', ok: await m.montaCrecimiento({ org, nombre: ctx.organization_name, veAudiencia: moduleAccess(navigation, 'patrocinadores') }), recarga: m.recargaCrecimiento })));
+if (veCrecimiento) montar.push(import('/v2/metricas/home.js').then(async (m) => ({ k: 'home', ok: await m.montaHome({ org }), recarga: m.recargaHome })));
 
 const resultados = (await Promise.allSettled(montar)).map((r) => r.status === 'fulfilled' ? r.value : null).filter(Boolean);
 const disponibles = SECCIONES.filter((s) => resultados.some((r) => r.k === s.k && r.ok));
@@ -74,7 +76,7 @@ if (!disponibles.length) {
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href^="#"]'); if (!a) return;
     const id = a.getAttribute('href').slice(1);
-    if (['todo', 'dinero', 'cobranza', 'crecimiento'].includes(id) || !document.getElementById(id)) return;
+    if (['todo', 'dinero', 'cobranza', 'crecimiento', 'home'].includes(id) || !document.getElementById(id)) return;
     e.preventDefault(); irA(id);
   });
   if (desdeLiga === 'cobrar') setTimeout(() => irA('cobrar'), 600);

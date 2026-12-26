@@ -71,6 +71,7 @@ const texto = async pg => decodeURIComponent((await pg.getAttribute('.tc-whatsap
 for (const [w, h, n] of [[390, 844, 'cel'], [1440, 900, 'web'], [360, 640, 'chico'], [1024, 640, 'laptop']]) { // Con patrocinadores.
   const { ctx, pg, toques, foto } = await abre('/', { w, h, home: { entreno: ENTRENO, patrocinadores: MARCAS } }); await foto(`${n}-patrocinadores`);
   revisa(`${w}px: salen los logos y nada se sale`, await pg.locator('.tc-apoyo li img').count() === 4 && await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  revisa(`${w}px: el título dice Patrocinadores oficiales`, /^patrocinadores oficiales$/i.test((await pg.innerText('.tc-apoyo h2')).trim()));
   await pg.locator('.tc-apoyo').scrollIntoViewIfNeeded(); await pg.waitForTimeout(200);
   revisa(`${w}px: se cuentan una vez cuando se ven`, toques.filter(t => t.evento === 'patrocinadores').length === 1); await ctx.close();
 }

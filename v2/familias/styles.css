@@ -765,6 +765,7 @@ a.fam-btn{display:flex;align-items:center;justify-content:center;text-decoration
 
 /* Pulido final (08/12/2026): esqueleto al cargar y "Todo al día" que se celebra. */
 .fam-esqueleto{display:grid;gap:12px}
+.fam-parte{display:contents}.fam-parte>.fam-esqueleto{margin-bottom:12px}
 .fam-esqueleto i{display:block;height:92px;border-radius:18px;background:linear-gradient(100deg,rgba(7,25,30,.06) 30%,rgba(7,25,30,.03) 50%,rgba(7,25,30,.06) 70%);
   background-size:300% 100%;animation:famBrillo 1.3s ease-in-out infinite}
 .fam-esqueleto i.alto{height:150px;background-color:var(--tc-navy);background-image:linear-gradient(100deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.06) 50%,rgba(255,255,255,0) 70%)}

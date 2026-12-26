@@ -1590,10 +1590,11 @@ function pintaGloboAvisos(){
    los de la familia: los de sus Tanners, los suyos y los que pidió en la
    tienda con su celular. Si el servidor todavía no trae h142, se arma con lo
    de antes (por Tanner) para que nada se rompa durante el despliegue. */
-async function cargaMisPedidos(players){
+async function cargaMisPedidos(players,conLinea=true){
   if(Array.isArray(state.misPedidos))return;
   const p0=players[0];
-  const linea=p0&&!(p0.id in (state.enLinea||{}))?rpc('v2_portal_online_payment',{player_id:p0.id}).then(r=>{state.enLinea[p0.id]=r;}).catch(()=>{state.enLinea[p0.id]=null;}):null;
+  // En Inicio el cobro en línea ya se está pidiendo aparte (conLinea=false).
+  const linea=conLinea&&p0&&!(p0.id in (state.enLinea||{}))?rpc('v2_portal_online_payment',{player_id:p0.id}).then(r=>{state.enLinea[p0.id]=r;}).catch(()=>{state.enLinea[p0.id]=null;}):null;
   try{const [r]=await Promise.all([rpc('v2_portal_my_orders'),linea]);state.misPedidos=Array.isArray(r)?r:[];}
   catch(e){
     const listas=await Promise.all(players.map(p=>rpc('v2_portal_orders',{player_id:p.id}).then(r=>(Array.isArray(r)?r:[]).map(o=>({...o,playerId:p.id,playerName:String(p.first_name||'').split(/\s+/)[0]}))).catch(()=>[])));
@@ -1646,30 +1647,98 @@ function misPedidosBlock(players,{completo=false}={}){
   const cab=`<div class="fam-card-head"><h2>${completo?'Mis pedidos':enCurso.length===1?'Tu pedido':'Tus pedidos'}</h2>${!completo&&historial.length?'<button type="button" class="fam-link" data-ver-historial>Ver historial</button>':enCurso.length?`<span>${enCurso.length} en curso</span>`:''}</div>`;
   return `<section class="fam-card fam-pedidos" id="famMisPedidos">${cab}${enCurso.map(o=>pedidoCard(o,players)).join('')}${completo&&!enCurso.length?'<p class="fam-muted fam-sin">Nada en camino. Aquí verás tu próximo pedido paso a paso.</p>':''}${completo&&historial.length?historialHtml(historial):''}</section>`;
 }
+/* Inicio por partes (26/12/2026). Antes esperaba 10 consultas y hasta entonces
+   pintaba: una lenta dejaba a la familia viendo barras grises. Ahora cada parte
+   sale en cuanto llega LO SUYO. Dos cuidados:
+     · "Todo al día" nunca sale antes de saber saldos, papeles y cobro.
+     · Al volver a pintar (firmó un papel) no se borra lo que ya veía. */
+let vueltaInicio=0;
 async function renderInicio(){
-  const players=state.home?.players||[];
-  const body=$('famBody');
-  if(!state.inicioListo)body.innerHTML='<div class="fam-esqueleto" aria-label="Cargando tu inicio" role="status"><i class="alto"></i><i></i><i></i><i class="bajo"></i></div>';
+  const players=state.home?.players||[],body=$('famBody'),vuelta=++vueltaInicio;
+  const sigue=()=>vuelta===vueltaInicio&&state.tab==='inicio';
   const desde=new Date(),hasta=new Date();hasta.setDate(hasta.getDate()+60);
-  await Promise.all([
-    state.avisos?Promise.resolve():cargaAvisos(),
-    state.calendar?Promise.resolve():rpc('v2_portal_calendar',{from_at:desde.toISOString(),to_at:hasta.toISOString()}).then(r=>{state.calendar=r||[];}).catch(()=>{state.calendar=[];}),
-    ...players.map(p=>state.statements[p.id]?null:rpc('v2_portal_statement',{player_id:p.id}).then(r=>{state.statements[p.id]=r;}).catch(()=>{})),
-    ...players.map(p=>state.paperwork[p.id]?null:rpc('v2_portal_paperwork',{player_id:p.id}).then(r=>{state.paperwork[p.id]=r||{};}).catch(()=>{state.paperwork[p.id]={};})),
-    cargaMisPedidos(players),
-    ...players.map(cargaSemana),
-    ...players.map(p=>(p.id in state.progress)?null:rpc('v2_portal_progress',{player_id:p.id}).then(r=>{state.progress[p.id]=r||{};}).catch(()=>{})),
+  const porHijo=(ya,nombre,llega,falla)=>Promise.all(players.map(p=>ya(p)?null:rpc(nombre,{player_id:p.id}).then(r=>llega(p,r)).catch(()=>falla?.(p))));
+  const pide={
+    avisos:state.avisos?null:cargaAvisos(),
+    calendario:state.calendar?null:rpc('v2_portal_calendar',{from_at:desde.toISOString(),to_at:hasta.toISOString()}).then(r=>{state.calendar=r||[];}).catch(()=>{state.calendar=[];}),
+    cuentas:porHijo(p=>state.statements[p.id],'v2_portal_statement',(p,r)=>{state.statements[p.id]=r;}),
+    papeles:porHijo(p=>state.paperwork[p.id],'v2_portal_paperwork',(p,r)=>{state.paperwork[p.id]=r||{};},p=>{state.paperwork[p.id]={};}),
+    pedidos:cargaMisPedidos(players,false),
+    semana:Promise.all(players.map(cargaSemana)),
+    progreso:porHijo(p=>p.id in state.progress,'v2_portal_progress',(p,r)=>{state.progress[p.id]=r||{};}),
     // Pagar con tarjeta (h112): si falla, queda la transferencia.
-    ...players.map(p=>(p.id in state.enLinea)?null:rpc('v2_portal_online_payment',{player_id:p.id}).then(r=>{state.enLinea[p.id]=r;}).catch(()=>{state.enLinea[p.id]=null;})),
-    cargaFamilia(),
-    state.scholarshipCampaign!==undefined?null:rpc('v2_portal_scholarship_campaign').then(r=>{state.scholarshipCampaign=r?.campaign||null;}).catch(()=>{state.scholarshipCampaign=null;})
-  ]);
-  if(state.tab!=='inicio')return;
-  state.inicioListo=true;
+    enLinea:porHijo(p=>p.id in state.enLinea,'v2_portal_online_payment',(p,r)=>{state.enLinea[p.id]=r;},p=>{state.enLinea[p.id]=null;}),
+    familia:cargaFamilia(),
+    becas:state.scholarshipCampaign!==undefined?null:rpc('v2_portal_scholarship_campaign').then(r=>{state.scholarshipCampaign=r?.campaign||null;}).catch(()=>{state.scholarshipCampaign=null;})
+  };
+  const todas=Promise.all(Object.values(pide));
+  if(state.inicioListo){await todas;if(!sigue())return;}
   const tutor=String(state.home?.guardian?.name||'').trim().split(/\s+/)[0];
+  const hueso=(...altos)=>`<div class="fam-esqueleto" role="status" aria-label="Cargando">${altos.map(x=>`<i class="${x}"></i>`).join('')}</div>`;
+  const parte=(id,espera='')=>`<div class="fam-parte" data-parte="${id}">${espera}</div>`;
+  body.innerHTML=`
+    <section class="fam-inicio-hero">
+      <h1>${esc(saludo())}${tutor?`, ${esc(tutor)}`:''}</h1>
+    </section>
+    ${parte('fichas',hueso(...players.map(()=>'alto')))}
+    <div id="famPreventas" class="fam-pv-caja"></div>
+    ${parte('tramites')}
+    ${parte('becas')}
+    ${parte('pendientes',hueso('',''))}
+    ${parte('pedidos')}
+    <div id="famLive"></div>
+    ${parte('proximo')}
+    <button type="button" class="fam-card fam-atajo" data-ir-tienda><span class="fam-nav-ico" data-i="bag" aria-hidden="true"></span><span><strong>Tienda Tanner</strong><small>Uniformes, jerseys y más</small></span><i aria-hidden="true">›</i></button>
+    ${j12Hecho()?'':j12Block(true)}
+    ${valorSemanaBlock()}
+    ${parte('avisos',hueso(''))}
+    <div id="famPush"></div>
+`;
+  cableaAdn(body);
+  body.querySelector('[data-ir-tienda]')?.addEventListener('click',()=>irA('tienda'));
+  body.querySelector('[data-j12]')?.addEventListener('click',abreProtocolo);
+  pintaPush();pintaLive();
+  // Lo de abajo espera lo suyo y se pinta en su lugar.
+  const cuando=async(id,fuentes,html,cablea)=>{
+    await Promise.all(fuentes.map(f=>pide[f]));if(!sigue())return;
+    const caja=body.querySelector(`[data-parte="${id}"]`);if(!caja)return;
+    caja.innerHTML=html();cablea?.(caja);
+  };
+  const partes=[
+    cuando('fichas',['progreso','papeles','semana','calendario'],
+      ()=>`<section class="fam-fichas${players.length>1?' varias':''}" aria-label="${players.length>1?'Tus Tanners':'Tu Tanner'}">${players.map(fichaBlock).join('')}</section>`,
+      caja=>caja.querySelectorAll('[data-hijo],[data-ficha]').forEach(b=>b.addEventListener('click',()=>irA('progreso',null,b.dataset.hijo||b.dataset.ficha)))),
+    cuando('tramites',['cuentas','papeles'],
+      ()=>misionesDe(players,state.statements,state.paperwork).length?temporadaBlock(players):'',
+      caja=>caja.querySelector('[data-jugar]')?.addEventListener('click',()=>abreMisiones(misionesDe(players,state.statements,state.paperwork)))),
+    cuando('becas',['becas'],becasInicioBlock,caja=>caja.querySelector('[data-ir-becas]')?.addEventListener('click',()=>irA('cuenta','famBecas',players[0]?.id))),
+    cuando('pendientes',['cuentas','papeles','familia','enLinea'],()=>pendientesCard(players),caja=>{
+      const pend=pendientesDe(players,state.statements,state.paperwork,undefined,n=>money.format(n));
+      caja.querySelectorAll('[data-pend]').forEach(b=>b.addEventListener('click',()=>{const x=pend[Number(b.dataset.pend)];irA(x.tab,x.ancla,x.player);}));
+      cableaComoPagar(undefined,caja);cableaPendientesEnUnToque(caja);
+    }),
+    cuando('pedidos',['pedidos','enLinea'],()=>misPedidosBlock(players),caja=>{
+      caja.querySelectorAll('[data-pagar-pedido]').forEach(b=>b.addEventListener('click',()=>irA('cuenta',null,b.dataset.pagarPedido)));
+      if($('famMisPedidos'))cableaComoPagar(players[0],$('famMisPedidos'));
+      caja.querySelector('[data-ver-historial]')?.addEventListener('click',()=>irA('tienda','famMisPedidos'));
+    }),
+    cuando('proximo',['calendario'],()=>proximoCard(),caja=>caja.querySelector('[data-ir-club]')?.addEventListener('click',()=>{state.clubSub='calendario';irA('club');})),
+    cuando('avisos',['avisos'],avisosCard,caja=>{
+      caja.querySelector('[data-ver-avisos]')?.addEventListener('click',()=>{state.verTodosAvisos=true;renderInicio();});
+      // Vistos: el globo se apaga, pero en esta pantalla siguen marcados como nuevos.
+      const avisos=state.avisos||[];
+      if(avisosSinLeer(avisos))rpc('v2_portal_avisos_vistos').then(()=>{state.avisos=avisos.map(a=>({...a,unread:false}));pintaGloboAvisos();}).catch(()=>{});
+    })
+  ];
+  await Promise.all(partes);await todas;
+  if(!sigue())return;
+  state.inicioListo=true;
+  pintaPreventas($('famPreventas'),depsPreventa());
+  // Al final: baja a su sección cuando ya nada se va a mover.
+  llegaDeUnAviso(body);
+}
+function pendientesCard(players){
   const pend=pendientesDe(players,state.statements,state.paperwork,undefined,n=>money.format(n));
-  const prox=proximoEvento(state.calendar);
-  const avisos=state.avisos||[];
   const ICO={pago:'wallet',firma:'pen',fotos:'camera',docs:'doc'};
   // El pago de varios hijos es una sola tarjeta: se cuenta una vez.
   /* Un lugar para cada cosa (10/12/2026): los trámites se hacen en
@@ -1681,49 +1750,20 @@ async function renderInicio(){
     ? pendientesEnUnToque(pendVer,players,ICO)
     : '<div class="fam-alldia"><span aria-hidden="true"></span><div><strong>Todo al día</strong><small>Nada pendiente. ¡Gracias!</small></div></div>';
   const pendCard=(pendVer.length||!nTramites)?`<section class="fam-card fam-pendientes"><div class="fam-card-head"><h2>Pendientes</h2><span>${nPend?`${nPend} por hacer`:'al día'}</span></div>${pendHtml}</section>`:'';
+  return pendCard;
+}
+function proximoCard(){
+  const prox=proximoEvento(state.calendar);
+  return `${prox?`<section class="fam-card fam-prox"><div class="fam-card-head"><h2>Lo próximo</h2><button type="button" class="fam-link" data-ir-club>Ver calendario</button></div>
+      <div class="fam-prox-ev"><span class="fam-prox-cuando">${esc(cuandoEs(prox.starts_at))}</span><strong>${esc(prox.title||'Entrenamiento')}</strong><small>${esc([prox.location,prox.category].filter(Boolean).join(' · '))}</small></div></section>`:''}`;
+}
+function avisosCard(){
+  const avisos=state.avisos||[];
   const avisosHtml=avisos.length
     ? avisos.slice(0,state.verTodosAvisos?30:3).map(a=>`<article class="fam-aviso-item${a.unread?' nuevo':''}"><header><strong>${esc(a.title)}</strong>${a.unread?'<span class="fam-nuevo">Nuevo</span>':''}</header>${a.body?`<p>${esc(a.body)}</p>`:''}<small>${esc([a.categoria&&`Para ${a.categoria}`,a.author,a.publishedAt&&new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(new Date(a.publishedAt)).replace('.','')].filter(Boolean).join(' · '))}</small></article>`).join('')
       +(avisos.length>3&&!state.verTodosAvisos?`<button type="button" class="fam-link fam-ver-todos" data-ver-avisos>Ver los ${avisos.length} avisos</button>`:'')
     : '<p class="fam-muted fam-sin">Sin avisos por ahora.</p>';
-  body.innerHTML=`
-    <section class="fam-inicio-hero">
-      <h1>${esc(saludo())}${tutor?`, ${esc(tutor)}`:''}</h1>
-    </section>
-    <section class="fam-fichas${players.length>1?' varias':''}" aria-label="${players.length>1?'Tus Tanners':'Tu Tanner'}">${players.map(fichaBlock).join('')}</section>
-    <div id="famPreventas" class="fam-pv-caja"></div>
-    ${nTramites?temporadaBlock(players):''}
-    ${becasInicioBlock()}
-    ${pendCard}
-    ${misPedidosBlock(players)}
-    <div id="famLive"></div>
-    ${prox?`<section class="fam-card fam-prox"><div class="fam-card-head"><h2>Lo próximo</h2><button type="button" class="fam-link" data-ir-club>Ver calendario</button></div>
-      <div class="fam-prox-ev"><span class="fam-prox-cuando">${esc(cuandoEs(prox.starts_at))}</span><strong>${esc(prox.title||'Entrenamiento')}</strong><small>${esc([prox.location,prox.category].filter(Boolean).join(' · '))}</small></div></section>`:''}
-    <button type="button" class="fam-card fam-atajo" data-ir-tienda><span class="fam-nav-ico" data-i="bag" aria-hidden="true"></span><span><strong>Tienda Tanner</strong><small>Uniformes, jerseys y más</small></span><i aria-hidden="true">›</i></button>
-    ${j12Hecho()?'':j12Block(true)}
-    ${valorSemanaBlock()}
-    <section class="fam-card fam-avisos" id="famAvisos"><div class="fam-card-head"><h2>Avisos del club</h2><span>${avisosSinLeer(avisos)?`${avisosSinLeer(avisos)} nuevo${avisosSinLeer(avisos)===1?'':'s'}`:''}</span></div>${avisosHtml}</section>
-    <div id="famPush"></div>
-`;
-  body.querySelectorAll('[data-pend]').forEach(b=>b.addEventListener('click',()=>{const x=pend[Number(b.dataset.pend)];irA(x.tab,x.ancla,x.player);}));
-  body.querySelectorAll('[data-hijo],[data-ficha]').forEach(b=>b.addEventListener('click',()=>irA('progreso',null,b.dataset.hijo||b.dataset.ficha)));
-  body.querySelectorAll('[data-pagar-pedido]').forEach(b=>b.addEventListener('click',()=>irA('cuenta',null,b.dataset.pagarPedido)));
-  if($('famMisPedidos'))cableaComoPagar(players[0],$('famMisPedidos'));
-  body.querySelector('[data-ir-club]')?.addEventListener('click',()=>{state.clubSub='calendario';irA('club');});
-  body.querySelector('[data-ir-tienda]')?.addEventListener('click',()=>irA('tienda'));
-  body.querySelector('[data-ver-historial]')?.addEventListener('click',()=>irA('tienda','famMisPedidos'));
-  body.querySelector('[data-ir-becas]')?.addEventListener('click',()=>irA('cuenta','famBecas',players[0]?.id));
-  cableaAdn(body);
-  body.querySelector('[data-ver-avisos]')?.addEventListener('click',()=>{state.verTodosAvisos=true;renderInicio();});
-  cableaComoPagar();
-  cableaPendientesEnUnToque(body);
-  body.querySelector('[data-jugar]')?.addEventListener('click',()=>abreMisiones(misionesDe(players,state.statements,state.paperwork)));
-  body.querySelector('[data-j12]')?.addEventListener('click',abreProtocolo);
-  pintaPush();
-  pintaLive();
-  pintaPreventas($('famPreventas'),depsPreventa());
-  llegaDeUnAviso(body);
-  // Vistos: el globo se apaga, pero en esta pantalla siguen marcados como nuevos.
-  if(avisosSinLeer(avisos))rpc('v2_portal_avisos_vistos').then(()=>{state.avisos=avisos.map(a=>({...a,unread:false}));pintaGloboAvisos();}).catch(()=>{});
+  return `<section class="fam-card fam-avisos" id="famAvisos"><div class="fam-card-head"><h2>Avisos del club</h2><span>${avisosSinLeer(avisos)?`${avisosSinLeer(avisos)} nuevo${avisosSinLeer(avisos)===1?'':'s'}`:''}</span></div>${avisosHtml}</section>`;
 }
 
 /* ---------- Todo en un toque (08/12/2026) ----------
@@ -2610,6 +2650,8 @@ async function boot(){
   if(TOKEN){await muestraInvitacion();return;}
   const {data:{session}}=await supabase.auth.getSession();
   if(!session){show('loginView');return;}
+  // Su casa se pide a la vez que se confirma quién es: antes iban en fila.
+  const casa=rpc('v2_portal_home');casa.catch(()=>{});
   const {data:{user}}=await supabase.auth.getUser();
   if(user?.app_metadata?.must_change_password){
     // Sólo se le pide a quien entró con usuario: quien entró con su correo ya lo dio.
@@ -2617,7 +2659,7 @@ async function boot(){
     show('passwordView');return;
   }
   marcaDelClub();
-  try{state.home=await rpc('v2_portal_home');instalaDelClub(state.home?.organization);}
+  try{state.home=await casa;instalaDelClub(state.home?.organization);}
   catch(error){
     // Sin señal o el servidor tardó: la sesión sigue buena. Antes se cerraba
     // aquí y la familia sentía que "se le salía"; ahora se reintenta.

@@ -16,6 +16,7 @@ qa-centro-tanner.mjs
 qa-humo-navegador.mjs
 qa-image-encode-browser.mjs
 qa-humo-asistencia.mjs
+qa-humo-familias-por-partes.mjs
 qa-humo-familias.mjs
 qa-humo-pagar.mjs
 qa-humo-live.mjs

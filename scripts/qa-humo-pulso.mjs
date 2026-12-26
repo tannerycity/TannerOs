@@ -81,9 +81,24 @@ const ponVisible = (p, visible) => p.evaluate(v => { Object.defineProperty(docum
 const pinta = (p, quien, copia = '__sh') => p.evaluate(([q, c]) => window[c].renderShell({ ctx: window.__ctx[q], navigation: [] }), [quien, copia]);
 const globito = p => p.evaluate(() => { const b = document.getElementById('tosBellBadge'); return b ? (b.classList.contains('hidden') ? '' : b.textContent) : null; });
 
-{ // Pestaña visible 10 min: 2 por minuto. Oculta: 0.
+// Alguien usando la pantalla: un toque por minuto.
+const usando = async (p, min) => { for (let i = 0; i < min; i++) { await p.evaluate(() => window.dispatchEvent(new Event('pointerdown'))); await p.clock.runFor(60_000); } };
+
+{ // Nadie la toca (la compu de la caja abierta): cada 2 min; al tocar, al día.
+  const p = await nueva(); await pinta(p, 'A'); await p.clock.runFor(3 * 60_000);
+  const t0 = await ahora(p); await p.clock.runFor(60 * 60_000);
+  const n = (await pulsos(p, t0)).length;
+  revisa('[quieta] una hora sin tocarla: 30 consultas, no 120', n >= 28 && n <= 31, `${n} en 60 min`);
+  await p.clock.runFor(20_000);
+  const t1 = await ahora(p); await p.evaluate(() => window.dispatchEvent(new Event('keydown'))); await p.clock.runFor(500);
+  revisa('[quieta → en uso] al primer toque se pone al día', (await pulsos(p, t1)).length === 1, String((await pulsos(p, t1)).length));
+  const t2 = await ahora(p); await usando(p, 5); const m = (await pulsos(p, t2)).length;
+  revisa('[quieta → en uso] y regresa a 2 por minuto', m >= 9 && m <= 11, `${m} en 5 min`);
+  await p.close();
+}
+{ // Pestaña visible y en uso 10 min: 2 por minuto. Oculta: 0.
   const p = await nueva(); await pinta(p, 'A');
-  const t0 = await ahora(p); await p.clock.runFor(10 * 60_000);
+  const t0 = await ahora(p); await usando(p, 10);
   const n = (await pulsos(p, t0)).length;
   revisa('[visible] 2 consultas por minuto (cada 30 s)', n >= 19 && n <= 21, `${n} en 10 min`);
   revisa('[campana] muestra el total del pulso', (await globito(p)) === '7', await globito(p));
@@ -107,12 +122,12 @@ const globito = p => p.evaluate(() => { const b = document.getElementById('tosBe
   await p.evaluate(() => { const c = window.__ctx.A; window.__sh.renderShell({ ctx: c, navigation: [] }); window.__sh.renderShell({ ctx: c, navigation: [] }); window.__sh2.renderShell({ ctx: c, navigation: [] }); });
   await p.clock.runFor(100);
   revisa('[dedupe] 3 arranques simultáneos = 1 petición en vuelo', (await pulsos(p, t0)).length === 1, String((await pulsos(p, t0)).length));
-  const t1 = await ahora(p) + 1000; await p.clock.runFor(10 * 60_000);
+  const t1 = await ahora(p) + 1000; await usando(p, 10);
   const n = (await pulsos(p, t1)).length;
   revisa('[dedupe] y después sigue en 2 por minuto (sin intervalos acumulados)', n >= 19 && n <= 21, `${n} en 10 min`);
   const esc = await p.evaluate(() => window.__escuchas);
   revisa('[listeners] un solo listener de visibilidad y uno de red', esc.visibilitychange === 1 && esc.online === 1, JSON.stringify(esc));
-  revisa('[global] sólo window.__tosPulso para el pulso', await p.evaluate(() => typeof window.__tosPulso === 'object' && Object.keys(window.__tosPulso).sort().join() === 'detalle,enVuelo,espera,gen,llave,quita,reprograma,timer,total,ultimo'));
+  revisa('[global] sólo window.__tosPulso para el pulso', await p.evaluate(() => typeof window.__tosPulso === 'object' && Object.keys(window.__tosPulso).sort().join() === 'detalle,enVuelo,espera,gen,llave,quita,reprograma,timer,toque,total,ultimo'));
   await p.close();
 }
 { // Cambiar de cuenta (y de club) sin recargar, con respuestas tardías del contexto viejo.
@@ -126,7 +141,7 @@ const globito = p => p.evaluate(() => { const b = document.getElementById('tosBe
   revisa('[respuesta tardía] ni emite tos:pulso del club anterior', (await p.evaluate(() => window.__eventos.every(e => e.total === 2))), JSON.stringify(await p.evaluate(() => window.__eventos)));
   const lista = await p.evaluate(() => document.getElementById('tosBellList')?.textContent || '');
   revisa('[respuesta tardía] la lista de avisos es la del club nuevo', /Aviso de orgB/.test(lista) && !/Aviso de orgA/.test(lista), lista.trim().slice(0, 80));
-  const t0 = await ahora(p); await p.clock.runFor(5 * 60_000);
+  const t0 = await ahora(p); await usando(p, 5);
   const l = await pulsos(p, t0);
   revisa('[cambio de cuenta] ya no pregunta por el club anterior', l.every(x => x.org === 'orgB') && l.length >= 9, JSON.stringify(l.map(x => x.org)));
   // Misma persona, otro club.
@@ -157,7 +172,7 @@ const globito = p => p.evaluate(() => { const b = document.getElementById('tosBe
   await p.evaluate(() => { window.__falla = false; window.dispatchEvent(new Event('online')); });
   await p.clock.runFor(500);
   revisa('[reconexión] al volver la red se pone al día', (await globito(p)) === '7', await globito(p));
-  const t1 = await ahora(p); await p.clock.runFor(5 * 60_000);
+  const t1 = await ahora(p); await usando(p, 5);
   const m = (await pulsos(p, t1)).length;
   revisa('[reconexión] y regresa a 2 por minuto', m >= 9 && m <= 11, `${m} en 5 min`);
   await p.close();

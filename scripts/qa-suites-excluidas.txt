@@ -131,4 +131,5 @@ qa-humo-pasar-lista.mjs
 qa-humo-nino-nuevo.mjs
 qa-humo-home.mjs
 qa-humo-home-ligero.mjs
+qa-humo-inicio-por-partes.mjs
 qa-humo-permisos-guardados.mjs

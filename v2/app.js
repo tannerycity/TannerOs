@@ -409,41 +409,66 @@ async function loadAuthenticatedApp(){
   return bootPromise;
 }
 
+/* Cada panel se pinta con lo suyo (26/12/2026). Antes los tres esperaban a la
+   consulta más lenta de todas: si una tardaba 4 s, el Inicio entero tardaba 4 s.
+   Ahora cada quien espera sólo sus fuentes. "Hoy te toca" sí espera a todas las
+   que cuentan pendientes, para no decir "Todo en orden" antes de tiempo. */
 async function loadHomeData(generation){
-  const org=ctx.organization_id,now=new Date().toISOString(),week=isoDaysFromNow(7),jobs=[];
-  jobs.push(rpcSafe('v2_executive_insights',{organization_id:org},null).then(v=>state.executive=v&&typeof v==='object'?v:null));
-  jobs.push(rpcSafe('v2_action_center',{organization_id:org},{items:[],summary:{}}).then(v=>state.actionCenter=v&&typeof v==='object'?v:{items:[],summary:{}}));
-  if(can('jugadores'))jobs.push(rpcSafe('v2_players',{organization_id:org,status_filter:'active'},[]).then(v=>state.players=Array.isArray(v)?v:[]));
+  const org=ctx.organization_id,now=new Date().toISOString(),week=isoDaysFromNow(7),fuentes={};
+  const vigente=()=>generation===loadGeneration;
+  const pide=(nombre,params,vacio,guarda)=>fuentes[nombre]=rpcSafe(nombre,params,vacio).then(v=>{if(vigente())guarda(v);});
+  // Un panel que falla no se lleva a los demás.
+  const cuando=(nombres,pinta)=>Promise.allSettled(nombres.map(n=>fuentes[n])).then(()=>{if(vigente())try{pinta();}catch(error){console.error('Inicio',error);}});
+  pide('v2_executive_insights',{organization_id:org},null,v=>state.executive=v&&typeof v==='object'?v:null);
+  pide('v2_action_center',{organization_id:org},{items:[],summary:{}},v=>state.actionCenter=v&&typeof v==='object'?v:{items:[],summary:{}});
+  if(can('jugadores'))pide('v2_players',{organization_id:org,status_filter:'active'},[],v=>state.players=Array.isArray(v)?v:[]);
   // Radiografía del club (h105): asistencia por semana, altas y bajas, staff y fichajes.
-  if(can('jugadores'))jobs.push(rpcSafe('v2_schools',{organization_id:org},null).then(v=>state.escuelas=Array.isArray(v)?v:null));
-  if(can('jugadores'))jobs.push(rpcSafe('v2_club_radiografia',{organization_id:org},null).then(v=>state.rx=v&&typeof v==='object'?v:null));
-  if(can('prospectos')||can('scouting'))jobs.push(rpcSafe('v2_prospects',{organization_id:org,status_filter:null},[]).then(v=>state.prospects=Array.isArray(v)?v:[]));
-  if(can('calendario'))jobs.push(rpcSafe('v2_calendar',{organization_id:org,from_at:now,to_at:week},[]).then(v=>state.calendar=Array.isArray(v)?v:[]));
-  if(can('tienda'))jobs.push(rpcSafe('v2_orders',{organization_id:org,status_filter:null},[]).then(v=>state.orders=Array.isArray(v)?v:[]));
+  if(can('jugadores'))pide('v2_schools',{organization_id:org},null,v=>state.escuelas=Array.isArray(v)?v:null);
+  if(can('jugadores'))pide('v2_club_radiografia',{organization_id:org},null,v=>state.rx=v&&typeof v==='object'?v:null);
+  if(can('calendario'))pide('v2_calendar',{organization_id:org,from_at:now,to_at:week},[],v=>state.calendar=Array.isArray(v)?v:[]);
   // Cambios por revisar (22/10/2026): lo que se corrigió con motivo (h32) le
   // aparece a Presidencia aquí, para no tener que ir a buscar la bitácora.
   state.cambios=0;
-  if(ctx.is_owner||ctx.role==='Presidencia')jobs.push(rpcSafe('v2_change_log',{organization_id:org,pending_only:true},null).then(v=>state.cambios=Number(v?.pending||0)));
+  if(ctx.is_owner||ctx.role==='Presidencia')pide('v2_change_log',{organization_id:org,pending_only:true},null,v=>state.cambios=Number(v?.pending||0));
   // Reporte del mes a las marcas (25/10/2026): del 1 al 7, a quien lleva
   // Patrocinios, con cuántas marcas activas hay. El reporte con fotos ayuda a renovar.
   state.reporteMarcas=0;
-  if(can('patrocinadores',true)&&new Date().getDate()<=7)jobs.push(rpcSafe('v2_sponsors',{organization_id:org},[]).then(v=>state.reporteMarcas=(Array.isArray(v)?v:[]).filter(x=>(x.stage||x.status)==='active').length));
+  if(can('patrocinadores',true)&&new Date().getDate()<=7)pide('v2_sponsors',{organization_id:org},[],v=>state.reporteMarcas=(Array.isArray(v)?v:[]).filter(x=>(x.stage||x.status)==='active').length);
   // Descuentos por autorizar (h44): cotizaciones de Patrocinios arriba del
   // tope (10%) esperan a Presidencia; sin su sí no se pueden enviar.
   state.descuentos=0;
-  if((ctx.is_owner||ctx.role==='Presidencia')&&can('patrocinadores'))jobs.push(rpcSafe('v2_sponsor_quotes',{organization_id:org},null).then(v=>state.descuentos=(Array.isArray(v?.quotes)?v.quotes:[]).filter(q=>q.approvalStatus==='pending'&&q.status!=='accepted').length));
+  if((ctx.is_owner||ctx.role==='Presidencia')&&can('patrocinadores'))pide('v2_sponsor_quotes',{organization_id:org},null,v=>state.descuentos=(Array.isArray(v?.quotes)?v.quotes:[]).filter(q=>q.approvalStatus==='pending'&&q.status!=='accepted').length);
   // Ideas a mi cargo (25/10/2026): las vencidas, las que vencen en 3 días y
   // las que alguien más me asignó y no he abierto en el tablero.
   // Pendientes de tus profes (h124, 14/12/2026): Presidencia y quien dirige Formación.
   state.deportivo=null;
-  if(ctx.is_owner||ctx.role==='Presidencia'||can('formacion_direccion',true))jobs.push(rpcSafe('v2_sports_pending',{organization_id:org},null).then(v=>state.deportivo=v&&typeof v==='object'?v:null));
+  if(ctx.is_owner||ctx.role==='Presidencia'||can('formacion_direccion',true))pide('v2_sports_pending',{organization_id:org},null,v=>state.deportivo=v&&typeof v==='object'?v:null);
   state.ideas=null;
-  if(ctx.role!=='Tanner')jobs.push(rpcSafe('v2_ideas',{organization_id:org},null).then(v=>{
+  if(ctx.role!=='Tanner')pide('v2_ideas',{organization_id:org},null,v=>{
     if(!v?.me)return;let vistas=[];try{vistas=JSON.parse(localStorage.getItem(claveVistas(v.me))||'[]');}catch{vistas=[];}
     const d=new Date(),hoy=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    state.ideas=avisosDeIdeas(v.ideas,v.me,hoy,vistas);}));
-  await Promise.allSettled(jobs);
-  if(generation===loadGeneration)renderHome();
+    state.ideas=avisosDeIdeas(v.ideas,v.me,hoy,vistas);});
+  const numeros=cuando(['v2_players','v2_executive_insights','v2_club_radiografia','v2_schools'],()=>{renderRadiografia();renderKpis();renderRoleFocus();renderSearch();});
+  const agenda=cuando(['v2_calendar'],renderAgenda);
+  let hoyListo=false;
+  const hoy=cuando(['v2_action_center','v2_change_log','v2_sponsors','v2_sponsor_quotes','v2_sports_pending','v2_ideas'],()=>{renderAttention();hoyListo=true;});
+  // El anillo de Cobranza sale del resumen: si llegó después, se repinta, salvo
+  // que ya hayan abierto "Ver los otros" (no se les cierra bajo el dedo).
+  const anillo=cuando(['v2_executive_insights'],()=>{
+    if(hoyListo&&state.executive?.billing&&!$('attentionList').dataset.abierta)renderAttention();
+  });
+  // Lo pesado que no se ve al abrir va al final: Fichajes alimenta el buscador;
+  // Pedidos sólo hace falta si el resumen no trajo con qué llenar el foco.
+  await Promise.allSettled([fuentes.v2_players,agenda]);
+  if(!vigente())return;
+  if(can('prospectos')||can('scouting'))pide('v2_prospects',{organization_id:org,status_filter:null},[],v=>state.prospects=Array.isArray(v)?v:[]);
+  const buscador=cuando(['v2_prospects'],renderSearch);
+  await numeros;
+  if(!vigente())return;
+  const sinCifras=state.executive?.attendance?.rate30d==null&&!state.executive?.acquisition;
+  if(sinCifras&&state.executive?.commerce?.orders30d==null&&can('tienda'))pide('v2_orders',{organization_id:org,status_filter:null},[],v=>state.orders=Array.isArray(v)?v:[]);
+  if(sinCifras)await cuando(['v2_prospects','v2_orders'],renderRoleFocus);
+  await Promise.allSettled([hoy,anillo,buscador]);
 }
 
 function kpi(label,value,sub='',className='',progress=null){
@@ -589,7 +614,8 @@ function renderAttention(){
   lista.classList.add('hoy');
   lista.innerHTML=profes+`<div class="hoy-grupo">${items.slice(0,PENDIENTES_A_LA_VISTA).map(fila).join('')}`
     +(resto>0?`<button type="button" class="tos-ver-todos hoy-mas" data-ver-pendientes><span>Ver ${resto===1?'1 más':`los otros ${resto}`}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`:'')+'</div>'+cobranza;
-  lista.querySelector('[data-ver-pendientes]')?.addEventListener('click',e=>{e.currentTarget.outerHTML=items.slice(PENDIENTES_A_LA_VISTA).map(fila).join('');});
+  delete lista.dataset.abierta;
+  lista.querySelector('[data-ver-pendientes]')?.addEventListener('click',e=>{lista.dataset.abierta='1';e.currentTarget.outerHTML=items.slice(PENDIENTES_A_LA_VISTA).map(fila).join('');});
   requestAnimationFrame(()=>requestAnimationFrame(()=>lista.classList.add('hoy-entra')));
   const critical=cuenta.critical,attention=cuenta.attention;
   setShellHealth(critical?{state:'danger',label:`${critical} urgente${critical===1?'':'s'}`}:attention?{state:'attention',label:`${attention} por atender`}:{state:'ok',label:'Todo en orden'});
@@ -788,11 +814,6 @@ function renderSearch(){
   state.players.forEach(player=>items.push({label:[player.first_name,player.last_name].filter(Boolean).join(' '),meta:`Jugador · ${player.category||'Sin categoría'}`,href:'/jugadores/'}));
   state.prospects.forEach(prospect=>items.push({label:[prospect.first_name,prospect.last_name].filter(Boolean).join(' '),meta:`Prospecto · ${prospect.phone||prospect.category_interest||''}`,href:'/prospectos/'}));
   setShellSearchItems(items);
-}
-function renderHome(){
-  const profile=roleProfiles[ctx?.role]||roleProfiles.Presidencia;
-  $('welcomeTitle').textContent=`Bienvenido al vestidor, ${firstName()}`;$('welcomeSubtitle').textContent=profile.subtitle;
-  renderRadiografia();renderKpis();renderQuickActions();renderAttention();renderAgenda();renderRoleFocus();renderSearch();
 }
 /* Radiografía del club (29/11/2026). Presidencia: "el inicio ya no queda...
    ya no sirve esto... cambia esa parte con gráficas que no tengan que ver con

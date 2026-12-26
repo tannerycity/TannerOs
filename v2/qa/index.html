@@ -44,104 +44,57 @@
         </div>
       </header>
 
-      <section class="quality-hero">
-        <div class="quality-hero-copy">
-          <div class="eyebrow">CENTRO DE CALIDAD</div>
-          <h1 id="heroTitle">¿TannerOS está listo para jugar?</h1>
-          <p id="heroCopy">Revisa los flujos que sostienen al club antes de que una falla llegue al equipo.</p>
-          <div class="hero-actions">
-            <button id="runCritical" class="primary" type="button">Probar lo esencial</button>
-            <button id="runFull" class="hero-secondary" type="button">Revisar todo TannerOS</button>
-          </div>
+      <header class="qb-head">
+        <div class="qb-veredicto" id="qualityScore" role="status">
+          <span class="qb-luz" aria-hidden="true"></span>
+          <div><div class="eyebrow">CENTRO DE CALIDAD</div><h1 id="heroTitle">Revisando el estado…</h1><p id="heroCopy"></p></div>
         </div>
-        <div id="qualityScore" class="quality-score" aria-label="Confianza de la última revisión">
-          <span>Confianza</span>
-          <strong>—</strong>
-          <small id="overallHealth"><i></i> Sin revisar</small>
+        <div class="qb-acciones">
+          <button id="runCritical" class="primary" type="button">Probar lo esencial</button>
+          <button id="runFull" class="secondary" type="button">Revisar todo</button>
+          <button id="runSmoke" class="text-button" type="button">Rápida</button>
         </div>
-      </section>
+        <div class="runner-meta qb-avance"><span id="runnerStatus">Listo para probar.</span><div class="progress" aria-hidden="true"><i id="progressBar"></i></div></div>
+      </header>
 
       <nav class="qa-nav" aria-label="Secciones de Calidad">
-        <button class="qa-tab is-active" type="button" data-view="summary">Resumen</button>
-        <button class="qa-tab" type="button" data-view="modules">Módulos</button>
-        <button class="qa-tab" type="button" data-view="runs">Ejecuciones</button>
+        <button class="qa-tab is-active" type="button" data-view="summary">Tablero</button>
+        <button class="qa-tab" type="button" data-view="performance">Rendimiento</button>
+        <button class="qa-tab" type="button" data-view="runs">Pruebas</button>
         <button class="qa-tab" type="button" data-view="findings">Hallazgos <span id="findingCount" class="tab-count hidden">0</span></button>
+        <button class="qa-tab" type="button" data-view="rules">Reglas y datos</button>
       </nav>
 
       <section id="summaryView" class="qa-view">
-        <section class="quality-kpis">
-          <article><span>Flujos aprobados</span><strong id="kpiPassRate">—</strong><small id="kpiPassDetail">Sin ejecución</small></article>
-          <article><span>Módulos saludables</span><strong id="kpiModules">—</strong><small id="kpiModuleDetail">Esperando revisión</small></article>
-          <article><span>Bloqueantes</span><strong id="kpiBlockers">0</strong><small>Deben permanecer en cero</small></article>
-          <article><span>Tiempo de revisión</span><strong id="kpiDuration">—</strong><small id="kpiSuite">Sin ejecución</small></article>
+        <section class="qb-kpis" aria-label="Indicadores">
+          <article><span>Pruebas aprobadas</span><strong id="kpiPassRate">—</strong><small id="kpiPassDetail">Sin revisión</small></article>
+          <article><span>Bloqueantes</span><strong id="kpiBlockers">—</strong><small id="kpiBlockersDetail">Meta: cero</small></article>
+          <article><span>Pantalla más lenta</span><strong id="kpiSlow">—</strong><small id="kpiSlowDetail">Últimos 7 días</small></article>
+          <article><span>Pantallas con error</span><strong id="kpiErrors">—</strong><small id="kpiErrorsDetail">Últimos 7 días</small></article>
         </section>
 
-        <section id="nextAction" class="next-action panel">
-          <div class="next-icon"><i></i></div>
-          <div class="next-copy">
-            <div class="eyebrow">LO QUE NECESITA ATENCIÓN</div>
-            <h2 id="nextTitle">Primero revisemos el equipo</h2>
-            <p id="nextDetail">Ejecuta “Probar lo esencial” para conocer el estado real de TannerOS.</p>
-          </div>
-          <button id="nextActionButton" class="secondary mini" type="button">Probar ahora</button>
-        </section>
+        <div class="qb-dos">
+          <section class="panel">
+            <div class="panel-head"><div><h2>Qué atender primero</h2></div><button class="text-button qa-jump" type="button" data-view="findings">Ver todo</button></div>
+            <div id="topFindings" class="qb-lista"></div>
+          </section>
+          <section class="panel">
+            <div class="panel-head"><div><h2>Últimas revisiones</h2></div><button class="text-button qa-jump" type="button" data-view="runs">Historial</button></div>
+            <div id="trend" class="qb-tendencia"></div>
+          </section>
+        </div>
 
-        <section class="panel runner-panel">
-          <div class="panel-head runner-head">
-            <div>
-              <div class="eyebrow">VESTIDOR DE PRUEBAS</div>
-              <h2>Elige la profundidad</h2>
-            </div>
-            <button id="runSmoke" class="text-button" type="button">Revisión rápida</button>
-          </div>
-          <div class="suite-grid">
-            <button class="suite-card" type="button" data-suite="smoke">
-              <span class="suite-number">01</span>
-              <strong>Revisión rápida</strong>
-              <small>Sesión, rutas públicas y señales básicas.</small>
-              <em>Objetivo · menos de 3 min</em>
-            </button>
-            <button class="suite-card is-featured" type="button" data-suite="critical">
-              <span class="suite-number">02</span>
-              <strong>Flujos esenciales</strong>
-              <small>Seguridad, módulos clave, datos y reglas.</small>
-              <em>Debe pasar antes de publicar</em>
-            </button>
-            <button class="suite-card" type="button" data-suite="full">
-              <span class="suite-number">03</span>
-              <strong>Todo TannerOS</strong>
-              <small>Todos los módulos, rutas y rendimiento base.</small>
-              <em>Regresión completa</em>
-            </button>
-          </div>
-          <div class="runner-meta">
-            <span id="runnerStatus">Listo para probar.</span>
-            <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
-          </div>
-        </section>
-
-        <section class="panel modules-preview">
-          <div class="panel-head">
-            <div><div class="eyebrow">POR MÓDULO</div><h2>Estado del club</h2></div>
-            <button class="text-button qa-jump" type="button" data-view="modules">Ver todos</button>
-          </div>
-          <div id="modulePreview" class="module-grid"></div>
-          <div id="modulePreviewEmpty" class="empty">La salud de cada módulo aparecerá después de la primera revisión.</div>
-        </section>
-      </section>
-
-      <section id="modulesView" class="qa-view hidden">
         <section class="panel">
           <div class="panel-head stack-mobile">
-            <div><div class="eyebrow">MAPA DE CALIDAD</div><h2>Todos los módulos</h2><p class="muted">Abre un módulo para ver sus pruebas y fallas.</p></div>
+            <div><h2>Estado por módulo</h2><p class="muted">Las pruebas de esta visita, junto a lo que vivió el equipo en 7 días.</p></div>
             <div class="segmented" role="group" aria-label="Filtro de módulos">
               <button class="is-active" type="button" data-module-status="">Todos</button>
               <button type="button" data-module-status="attention">Atención</button>
-              <button type="button" data-module-status="healthy">Saludables</button>
+              <button type="button" data-module-status="healthy">En orden</button>
             </div>
           </div>
-          <div id="moduleGrid" class="module-grid module-grid-full"></div>
-          <div id="moduleEmpty" class="empty">Ejecuta una revisión para construir el mapa de módulos.</div>
+          <table class="qb-tabla"><thead><tr><th scope="col">Módulo</th><th scope="col">Estado</th><th scope="col">Pruebas</th><th scope="col">Abre en</th><th scope="col">Con error</th></tr></thead><tbody id="moduleGrid"></tbody></table>
+          <div id="moduleEmpty" class="empty hidden">Ningún módulo con ese filtro.</div>
         </section>
         <section id="moduleDetail" class="panel module-detail hidden">
           <div class="panel-head"><div><div class="eyebrow">DETALLE DEL MÓDULO</div><h2 id="moduleDetailTitle">Módulo</h2></div><button id="closeModule" class="text-button" type="button">Cerrar</button></div>
@@ -149,6 +102,8 @@
           <div id="moduleDetailTests" class="test-list"></div>
         </section>
       </section>
+
+      <section id="performanceView" class="qa-view hidden"></section>
 
       <section id="runsView" class="qa-view hidden">
         <section class="panel results-panel">
@@ -175,9 +130,11 @@
           <div id="findingList" class="finding-list"></div>
           <div id="findingsEmpty" class="empty">No hay hallazgos en la ejecución actual.</div>
         </section>
+      </section>
 
-        <details class="panel details-panel">
-          <summary><span><b>Seguridad, datos y reglas</b><small>Controles técnicos para el equipo de calidad</small></span></summary>
+      <section id="rulesView" class="qa-view hidden">
+        <section class="panel">
+          <div class="panel-head"><div><h2>Seguridad y datos</h2><p class="muted">Controles técnicos que se leen de la base.</p></div></div>
           <section class="integrity-grid">
             <article class="integrity-card"><div class="eyebrow">SEGURIDAD</div><h3>Accesos abiertos</h3><strong id="integrityDml">—</strong><p id="integrityDmlText" class="muted"></p></article>
             <article class="integrity-card"><div class="eyebrow">HISTORIAL</div><h3>Movimientos conservados</h3><strong id="integrityAudit">—</strong><p class="muted">eventos disponibles</p></article>
@@ -187,7 +144,7 @@
           <div id="conflictList" class="conflict-list"></div>
           <div class="panel-head rules-head"><div><div class="eyebrow">REGLAS DEL CLUB</div><h2>Cobertura de negocio</h2></div><div class="filters"><select id="domainFilter"><option value="">Todos los módulos</option></select><select id="statusFilter"><option value="">Todas</option><option value="pending">Pendientes</option><option value="tested">Probadas</option></select></div></div>
           <div id="ruleList" class="rule-list"></div>
-        </details>
+        </section>
       </section>
     </section>
   </main>

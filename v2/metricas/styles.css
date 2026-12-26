@@ -235,5 +235,31 @@
 .met-home-lista em{display:block;height:100%;border-radius:99px;background:var(--tos-acento)}
 .met-home-lista small{grid-column:1/-1;font-size:12px;color:var(--gris)}
 /* Sobre fondo claro, el selector va con tinta: el de la cabecera es para fondo oscuro. */
-#secHome .met-seg{background:var(--tos-relleno);border-color:var(--linea)}
-#secHome .met-seg button[aria-pressed="false"]{color:var(--tinta)}
+:is(#secHome,#secRegistro,#secTienda,#secEquipo) .met-seg{background:var(--tos-relleno);border-color:var(--linea)}
+:is(#secHome,#secRegistro,#secTienda,#secEquipo) .met-seg button[aria-pressed="false"]{color:var(--tinta)}
+
+/* Registro, Tienda y Equipo (h177). */
+.met-aviso{margin:0;padding:14px 16px;border-radius:16px;background:var(--tos-papel);border:1px solid var(--tos-linea-marca);color:var(--tinta);font-size:15px;line-height:1.45}
+.met-aviso a{color:var(--tos-boton);font-weight:700;white-space:nowrap}
+.met-home-lista li.peor em{background:var(--tos-peligro)}
+.met-home-lista span,.met-gente strong{overflow-wrap:break-word;min-width:0}
+.met-ligas{display:flex;flex-wrap:wrap;gap:8px}
+.met-ligas button,.met-liga button,.met-liga-baja{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--tos-linea-control);background:var(--tos-tarjeta);color:var(--tinta);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.met-ligas button[aria-pressed="true"],.met-liga button{background:var(--tos-boton);border-color:var(--tos-boton);color:var(--tos-tarjeta)}
+.met-liga{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:14px;border-radius:16px;background:var(--tos-tarjeta);border:1px solid var(--linea)}
+.met-liga[hidden]{display:none}
+.met-liga input{min-width:0;min-height:44px;padding:0 12px;border:1px solid var(--tos-linea-control);border-radius:12px;font:inherit;font-size:16px;color:var(--tinta);background:var(--tos-tarjeta)}
+.met-liga img{width:180px;height:180px;image-rendering:pixelated}
+.met-liga-baja{display:inline-flex;align-items:center;align-self:center;justify-self:start;text-decoration:none}
+.met-gente{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.met-gente li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:14px 16px;border-radius:16px;background:var(--tos-tarjeta);border:1px solid var(--linea)}
+.met-gente li>div{display:grid;gap:2px;align-content:start;min-width:0}
+.met-gente li>div+div{justify-items:end;text-align:right}
+.met-gente strong{font-size:15px;color:var(--tinta)}
+.met-gente small{font-size:13px;color:var(--gris)}
+.met-gente b{font-size:14px;color:var(--tinta)}
+.met-gente b.activo{color:var(--tos-ok)}
+.met-gente b.ausente,.met-gente b.nunca{color:var(--tos-peligro)}
+.met-gente p{grid-column:1/-1;margin:0;padding-top:8px;border-top:1px solid var(--linea);font-size:14px;color:var(--gris)}
+.met-sin-uso{margin:0;padding:14px 16px;border-radius:16px;background:var(--tos-tarjeta);border:1px solid var(--linea);font-size:14px;line-height:1.6;color:var(--tinta)}
+@media (max-width:640px){.met-liga{grid-template-columns:1fr}.met-gente{grid-template-columns:1fr}}

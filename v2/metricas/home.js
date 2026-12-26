@@ -36,7 +36,7 @@ function pinta() {
       <ol class="met-embudo">${[['Visitas sin sesión', nuevos, 'Gente nueva y familias que no han entrado'], ['Tocan Inscribir', ins, de100(porCien(ins, nuevos))], ['Registros terminados', datos.registros, 'Desde cualquier liga, no sólo Home']]
         .map(([t, n, s], i) => `<li><span class="met-paso-n">${i + 1}</span><div><p>${t}</p><strong>${num(n)}</strong><small>${s}</small></div></li>`).join('')}</ol></section>
     ${marcas?.length ? `<section class="met-bloque" aria-labelledby="homeMarcasT"><h2 id="homeMarcasT">Patrocinadores oficiales</h2>
-      <ol class="met-home-lista" id="homeMarcas">${marcas.map(m => `<li><span>${esc(m.nombre)}</span><strong>${num(m.total)}</strong><i aria-hidden="true"><em style="width:${(m.total / Math.max(1, ...marcas.map(x => x.total))) * 100}%"></em></i><small>${m.web ? 'Tocaron su logo' : 'Falta su página o Instagram para que se pueda tocar'}</small></li>`).join('')}</ol></section>` : ''}
+      <ol class="met-home-lista" id="homeMarcas">${marcas.map(m => `<li><span>${esc(m.nombre)}</span><strong>${num(m.total)}</strong><i aria-hidden="true"><em style="width:${(m.total / Math.max(1, ...marcas.map(x => x.total))) * 100}%"></em></i><small>${m.vistas ? `Lo vieron ${num(m.vistas)} ${m.vistas === 1 ? 'vez' : 'veces'} · ` : ''}${m.web ? 'Tocaron su logo' : 'Falta su página o Instagram para que se pueda tocar'}</small></li>`).join('')}</ol></section>` : ''}
     <p class="met-nota">Se mide desde el ${fecha(datos.midiendoDesde)}. Son visitas, no personas: quien entra tres veces cuenta tres. Sin nombres, teléfonos ni cookies.</p>`;
 }
 async function carga() {

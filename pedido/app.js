@@ -49,7 +49,8 @@ import { bannersParaTienda, destinoDe, CADA_MS } from '/pedido/banners.js';
 import { columnasDelMenu, destacadoDelMenu } from '/pedido/megamenu.js';
 import { vacios, hayFiltros, opcionesDeFiltros, aplicaFiltros, chipsDe, quitaFiltro, ajustaRango } from '/pedido/filtros.js';
 import { rutaDeLiga, ligaDe } from '/pedido/ligas.js';
-import { iniciaMedicion, mide, hayIds, cambiaConsentimiento, aqui as medibleAqui } from '/v2/medicion.js';
+import { mideTienda } from '/v2/toques-publicos.js';
+import { iniciaMedicion, mide as mideAnuncios, hayIds, cambiaConsentimiento, aqui as medibleAqui } from '/v2/medicion.js';
 import { serializaCarrito, restauraCarrito, cambiaCantidadEnCarrito, cambiaCantidad, alternaGuardado, guardadosVivos } from '/pedido/carrito.js';
 import { textoLoUsan } from '/v2/prueba-social.js';
 import { normalizaCodigo, codigoValido, descuentoDeCodigo, textoAplicado, ligaDeCompra } from '/v2/codigos.js';
@@ -59,6 +60,8 @@ import { seccionesDeTienda, fotosPorFirmar, fotosDeKit, precioDeTarjeta, gruposD
 const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG');
 // De qué club es esta tienda: ?club=<slug>; sin él, Tannery (v2/club-publico.js).
 const CLUB_KEY = llaveDeLiga();
+// Dos conteos: el de anuncios (con permiso) y el propio, anónimo (h177).
+const toques = mideTienda(), mide = (evento, datos) => { mideAnuncios(evento, datos); toques(evento, datos); };
 let clubNombre = '';
 /* Un solo nombre (11/11/2026): "Tienda oficial <club>" en el título, el
    encabezado, el recibo y la tienda interna. */

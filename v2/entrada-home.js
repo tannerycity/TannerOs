@@ -7,6 +7,7 @@
    pruebas y las vistas previas no ensucien los números. */
 import { clubDeLaLiga, llaveDeLiga } from '/v2/club-publico.js';
 import { esDominioPlataforma } from '/v2/plataforma.js';
+import { origenAqui } from '/v2/toques-publicos.js';
 import { pintaEntreno } from '/v2/entrada-entreno.js';
 
 const API = 'https://pacnegivzgxpanphrnwp.supabase.co', LLAVE = 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG';
@@ -57,6 +58,13 @@ async function pintaPatrocinadores(lista) {
   ojo.observe(caja);
 }
 
+/* Quien llegó a Home desde Instagram y toca Inscribir sigue contando como
+   Instagram: el origen viaja en la liga, no en el teléfono. */
+function conOrigen(a) {
+  const o = origenAqui(); if (['directo', 'home', 'otro'].includes(o)) return;
+  const u = new URL(a.getAttribute('href'), location.origin); u.searchParams.set('utm_source', o); a.setAttribute('href', u.pathname + u.search + u.hash);
+}
+
 async function arranca() {
   if (!q('.tc-puertas') || (!clubDeLaLiga() && esDominioPlataforma())) return;
   // En window y en captura: "Entrar al vestidor" detiene su clic más adelante.
@@ -64,6 +72,7 @@ async function arranca() {
     const t = e.target.closest?.('.tc-puertas [data-familia], #abreStaff, .tc-social-dot, .tc-apoyo [data-marca]');
     if (!t) return;
     if (t.matches('.tc-whatsapp')) ligaWhatsApp(t);
+    if (['registro', 'tienda'].includes(t.dataset.familia)) conOrigen(t);
     mide(t.dataset.marca ? `marca:${t.dataset.marca}` : t.id === 'abreStaff' ? 'staff' : t.matches('.tc-social-dot') ? 'redes' : EVENTO[t.dataset.familia]);
   }, true);
   if (!q('.tc-entrada.ver-staff')) mide('visita');

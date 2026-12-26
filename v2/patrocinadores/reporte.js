@@ -17,7 +17,7 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
 const fechaLarga = f => { if (!f) return ''; const [a, m, d] = String(f).slice(0, 10).split('-').map(Number); return `${d} de ${MESES[m - 1]} de ${a}`; };
 const cantidad = i => (i.quantity != null ? `${Number(i.quantity)} ${i.unit || ''}`.trim() : '');
 
-export function datosDelReporte({ sponsor, agreements = [], items = [], evidence = [], becados = [], hoy }) {
+export function datosDelReporte({ sponsor, agreements = [], items = [], evidence = [], becados = [], enApp = [], hoy }) {
   const acuerdos = agreements.filter(a => a.sponsorId === sponsor.id && a.status !== 'cancelled');
   const ids = new Set(acuerdos.map(a => a.id));
   const suyos = items.filter(i => ids.has(i.agreementId) && i.auditStatus !== 'venta_aparte').sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
@@ -39,6 +39,8 @@ export function datosDelReporte({ sponsor, agreements = [], items = [], evidence
     cumplidos: hechos.length, total: damos.length,
     fotos: hechos.reduce((n, h) => n + h.fotos.length, 0),
     hechos, vienen, recibido,
+    // Cuántas veces salió su logo en la app, mes por mes (h177). Los 6 más recientes.
+    enApp: enApp.filter(m => Number(m.vistas) || Number(m.toques)).slice(0, 6).map(m => ({ mes: `${MESES[Number(String(m.mes).slice(5, 7)) - 1]} de ${String(m.mes).slice(0, 4)}`, vistas: Number(m.vistas) || 0, toques: Number(m.toques) || 0 })),
     becados: becados.map(b => ({ nombre: b.player_name || b.name || '', aporte: b.funding_mode === 'percentage' ? `${Number(b.sponsor_value)}% de su mensualidad` : `$${Math.round(Number(b.sponsor_value) || 0).toLocaleString('es-MX')} al mes` })).filter(b => b.nombre),
   };
 }
@@ -146,6 +148,21 @@ export async function reportePdf({ datos, club, fotos = {}, jsPDF = null }) {
       doc.text(doc.splitTextToSize(v.texto + (v.detalle ? ` (${v.detalle})` : ''), W - 2 * M - 30)[0], M + 24, y + 6);
       y += 30;
     });
+  }
+
+  /* Tu marca en la app */
+  if (datos.enApp?.length) {
+    y += 10; titulo('TU MARCA EN LA APP', 'Cuántas veces se vio tu logo');
+    const n = v => v.toLocaleString('es-MX');
+    datos.enApp.forEach(m => {
+      cabe(34);
+      doc.setFillColor(...C.suave); doc.roundedRect(M, y - 14, W - 2 * M, 30, 8, 8, 'F');
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.setTextColor(...C.tinta); doc.text(m.mes, M + 14, y + 5);
+      doc.setFont('helvetica', 'normal'); doc.setTextColor(...C.gris);
+      doc.text(`${n(m.vistas)} ${m.vistas === 1 ? 'vez visto' : 'veces visto'} · ${n(m.toques)} ${m.toques === 1 ? 'toque' : 'toques'}`, W - M - 14, y + 5, { align: 'right' });
+      y += 36;
+    });
+    doc.setFontSize(9); doc.text('Visitas a la página de inicio de la app del club, no personas.', M, y); y += 20;
   }
 
   /* Tu impacto */

@@ -79,3 +79,20 @@ quién (`sin_sesion`/`familia`/`staff`). Lo manda `v2/entrada-home.js` y se ve e
 | `marca:<id>` | Se toca el logo de ese patrocinador (h174; sólo si sale en Home) |
 
 Son visitas, no personas. Tope de 5,000 por renglón al día contra abuso. Sólo cuenta en `app.tannerycity.com`.
+
+## Registro, tienda y staff (h177, 26/12/2026)
+
+`app.public_daily`: un total por día, lugar, evento, origen (`utm_source` o página anterior) y aparato.
+Lo manda `v2/toques-publicos.js`; se ve en Métricas > Registro y > Tienda.
+
+| Lugar | Evento | Cuándo |
+|---|---|---|
+| registro | `abrio`, `empezo`, `intento`, `termino`, `fallo` | Se abre, se toca el primer campo, se toca Enviar, queda guardado, truena |
+| registro | `campo:<campo>`, `falta:<campo>` | Ese dato quedó lleno / faltaba al tocar Enviar |
+| tienda | `abrio`, `agrego`, `pagar`, `pidio` | Cada paso, una vez por visita |
+| tienda | `ver:`, `agrego:`, `pidio:` + `p:<id>` o `k:<id>` | Ese producto o kit |
+
+Orígenes: instagram, facebook, tiktok, whatsapp, google, qr, patrocinador, home, sitio, directo, otro.
+
+Staff: `app.usage_health` (tiempo y errores por módulo, sin quién) y `app.staff_visits` (entradas con
+nombre, sólo para Presidencia). Home también anota `vista:<id>` a cada marca de la franja, para su reporte.

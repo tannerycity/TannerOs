@@ -15,4 +15,4 @@ begin
   end if;
   new.jersey_pending := case when v_presi then false when tg_op = 'INSERT' then true else new.jersey_pending end;
   return new;
-end $$;
+end $$;;

@@ -108,3 +108,4 @@ as $function$ select private.command_publish_player_evaluation(organization_id, 
 revoke all on function private.command_publish_player_evaluation(uuid,uuid,boolean) from public, anon;
 revoke all on function public.v2_publish_player_evaluation(uuid,uuid,boolean) from public, anon;
 grant execute on function public.v2_publish_player_evaluation(uuid,uuid,boolean) to authenticated;
+;

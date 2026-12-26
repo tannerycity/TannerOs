@@ -682,3 +682,4 @@ revoke all on function private.query_club_packages(uuid) from public, anon, auth
 revoke all on function private.query_player_package(uuid, uuid) from public, anon, authenticated;
 revoke all on function private.query_package_proposal(uuid) from public, anon, authenticated;
 revoke all on function private.query_goalkeepers(uuid) from public, anon, authenticated;
+;

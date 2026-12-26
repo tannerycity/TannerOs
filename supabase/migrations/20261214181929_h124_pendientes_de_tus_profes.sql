@@ -211,3 +211,4 @@ begin
 end $$;
 revoke all on function public.v2_remind_coach(uuid, uuid, text) from public, anon;
 grant execute on function public.v2_remind_coach(uuid, uuid, text) to authenticated;
+;

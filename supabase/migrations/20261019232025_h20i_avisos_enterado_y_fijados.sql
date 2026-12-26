@@ -123,4 +123,4 @@ begin
   if not exists (select 1 from app.announcements a where a.id = p_id and a.starts_at > now()) then
     raise exception 'Ese aviso ya salió: no se puede cancelar'; end if;
   update app.announcements set archived_at = now(), push_pending = false where id in (select private.aviso_hermanos(p_id));
-end $$;
+end $$;;

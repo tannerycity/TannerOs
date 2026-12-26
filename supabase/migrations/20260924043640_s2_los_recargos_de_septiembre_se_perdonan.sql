@@ -65,4 +65,4 @@ begin
   end loop;
 
   raise notice 'Recargos perdonados: % por $%', v_n, v_monto;
-end $do$;
+end $do$;;

@@ -87,4 +87,4 @@ begin
       v_org, v_oscar, null, 'scholarship_full', null, null, null, '2026-07-01'::date, null,
       'Beca total del club. Confirmado por Presidencia el 24 de septiembre de 2026.');
   end if;
-end $do$;
+end $do$;;

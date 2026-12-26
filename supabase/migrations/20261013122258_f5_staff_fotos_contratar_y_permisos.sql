@@ -63,3 +63,4 @@ create or replace function public.v2_portal_staff()
 returns jsonb language sql stable security definer set search_path = '' as $$ select private.portal_staff() $$;
 revoke all on function public.v2_staff_board(uuid), public.v2_set_staff_photo(uuid, uuid, text, text), public.v2_portal_staff() from public, anon;
 grant execute on function public.v2_staff_board(uuid), public.v2_set_staff_photo(uuid, uuid, text, text), public.v2_portal_staff() to authenticated;
+;

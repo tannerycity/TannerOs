@@ -82,4 +82,4 @@ begin
   if v_n <> 0 then
     raise exception 'Quedaron % becas activas sobre Tanners archivados', v_n;
   end if;
-end $$;
+end $$;;

@@ -80,3 +80,4 @@ update app.surveys s set open = false from public.organizations o
 insert into app.surveys(organization_id, slug, title, visitor_club)
 select id, 'comunidad', 'Experiencia Tannery City', null from public.organizations where slug = 'tannery-city-fc'
 on conflict (organization_id, slug) do nothing;
+;

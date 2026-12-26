@@ -176,3 +176,4 @@ create or replace function public.v2_end_promotion(organization_id uuid, promoti
 returns jsonb language sql security definer set search_path = '' as $$ select private.end_promotion(organization_id, promotion_id) $$;
 revoke all on function public.v2_promotions(uuid), public.v2_save_promotion(uuid, jsonb), public.v2_end_promotion(uuid, uuid) from public, anon;
 grant execute on function public.v2_promotions(uuid), public.v2_save_promotion(uuid, jsonb), public.v2_end_promotion(uuid, uuid) to authenticated;
+;

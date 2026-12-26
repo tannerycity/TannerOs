@@ -27,4 +27,4 @@ as $$ select private.command_archive_match(organization_id, match_id) $$;
 
 revoke all on function public.v2_archive_match(uuid, uuid) from public, anon;
 grant execute on function public.v2_archive_match(uuid, uuid) to authenticated;
-revoke all on function private.command_archive_match(uuid, uuid) from public, anon;
+revoke all on function private.command_archive_match(uuid, uuid) from public, anon;;

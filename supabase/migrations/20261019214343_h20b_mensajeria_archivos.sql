@@ -27,4 +27,4 @@ as $$
     and (p_owner = (select auth.uid())
          or exists (select 1 from app.chat_messages m where m.thread_id = private.chat_storage_thread(p_name)
                       and m.deleted_at is null and m.attachment->>'path' = p_name))
-$$;
+$$;;

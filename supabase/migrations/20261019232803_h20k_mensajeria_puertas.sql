@@ -55,4 +55,4 @@ revoke all on function private.command_chat_edit(uuid, uuid, text),
   private.command_aviso_enterado(uuid, uuid), private.query_aviso_detalle(uuid, uuid),
   private.command_aviso_fijar(uuid, uuid, boolean), private.command_aviso_cancelar(uuid, uuid), private.avisos_programados_push(),
   private.aviso_hermanos(uuid), private.aviso_puede_manejar(uuid, uuid), private.chat_msg_json(app.chat_messages, uuid)
-  from public, anon, authenticated;
+  from public, anon, authenticated;;

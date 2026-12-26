@@ -125,3 +125,4 @@ revoke all on function public.v2_set_order_item_sleeve(uuid, uuid, text), public
   public.v2_set_order_attendant(uuid, uuid, uuid) from public, anon;
 grant execute on function public.v2_set_order_item_sleeve(uuid, uuid, text), public.v2_order_staff(uuid),
   public.v2_set_order_attendant(uuid, uuid, uuid) to authenticated;
+;

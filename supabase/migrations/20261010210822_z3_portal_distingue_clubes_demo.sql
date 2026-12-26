@@ -29,4 +29,4 @@ begin
         'lastActivity', (select max(e.occurred_at) from app.domain_events e where e.organization_id = o.id))
       order by o.created_at) from public.organizations o), '[]'::jsonb));
 end $$;
-revoke all on function private.platform_board() from public, anon, authenticated;
+revoke all on function private.platform_board() from public, anon, authenticated;;

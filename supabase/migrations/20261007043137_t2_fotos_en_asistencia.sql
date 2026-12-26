@@ -110,3 +110,4 @@ create policy tanneros_prospect_photos_read_as_player on storage.objects
     and private.has_any_module_access(private.storage_org_id(name), array['players','attendance'], false)
     and private.is_player_photo_object(private.storage_org_id(name), name)
   );
+;

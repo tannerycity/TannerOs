@@ -141,3 +141,4 @@ begin
 
   return v_sesiones || v_cumples;
 end $function$;
+;

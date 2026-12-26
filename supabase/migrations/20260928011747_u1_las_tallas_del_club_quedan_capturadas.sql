@@ -30,4 +30,4 @@ where organization_id = '3776f3a6-8c3d-4f46-bd03-5f1e59deb6f8'
   and active = true
   and archived_at is null
   -- Idempotente: si alguien ya las capturó a mano, no se las pisamos.
-  and coalesce(jsonb_array_length(sizes), 0) = 0;
+  and coalesce(jsonb_array_length(sizes), 0) = 0;;

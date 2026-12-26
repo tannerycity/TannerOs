@@ -97,4 +97,4 @@ returns jsonb language sql security definer set search_path to 'pg_catalog', 'pr
 as $$ select private.command_chat_enviar(organization_id, thread_id, body, client_key, reply_to, attachment, mentions) $$;
 revoke all on function public.v2_chat_enviar(uuid, uuid, text, text, uuid, jsonb, uuid[]) from public, anon;
 grant execute on function public.v2_chat_enviar(uuid, uuid, text, text, uuid, jsonb, uuid[]) to authenticated;
-revoke all on function private.command_chat_enviar(uuid, uuid, text, text, uuid, jsonb, uuid[]) from public, anon, authenticated;
+revoke all on function private.command_chat_enviar(uuid, uuid, text, text, uuid, jsonb, uuid[]) from public, anon, authenticated;;

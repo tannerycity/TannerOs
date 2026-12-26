@@ -13,3 +13,4 @@ begin
   if n = d then raise exception 'query_users_admin cambió: no encontré displayName para agregar birthDate'; end if;
   execute n;
 end $patch$;
+;

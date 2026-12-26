@@ -192,4 +192,4 @@ end $function$;
 -- Tannery sigue diciendo "Tanner".
 update public.organizations
 set branding = branding || jsonb_build_object('playerNoun', jsonb_build_object('singular','Tanner','plural','Tanners'))
-where slug = 'tannery-city-fc' and not (branding ? 'playerNoun');
+where slug = 'tannery-city-fc' and not (branding ? 'playerNoun');;

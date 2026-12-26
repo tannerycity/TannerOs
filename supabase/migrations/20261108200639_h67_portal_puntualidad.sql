@@ -19,3 +19,4 @@ end $$;
 
 revoke all on function public.v2_portal_punctuality(uuid) from public, anon;
 grant execute on function public.v2_portal_punctuality(uuid) to authenticated;
+;

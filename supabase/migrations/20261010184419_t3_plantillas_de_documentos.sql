@@ -47,4 +47,4 @@ Puedo no aceptar este punto sin que afecte la participación de mi hijo en el cl
   union all
   select 'privacidad', 'Aviso de privacidad', private.plantilla_aviso_de_privacidad(p_club, p_ciudad, p_whatsapp), true
   from d
-$function$;
+$function$;;

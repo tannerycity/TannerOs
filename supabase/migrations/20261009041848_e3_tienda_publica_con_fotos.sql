@@ -78,3 +78,4 @@ begin
   return jsonb_build_object('products',v_products,'bundles',v_bundles);
 end
 $$;
+;

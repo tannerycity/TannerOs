@@ -56,3 +56,4 @@ begin
   end loop;
   return jsonb_build_object('ok', true, 'fecha', p_hoy, 'enviados', v_enviados);
 end $function$;
+;

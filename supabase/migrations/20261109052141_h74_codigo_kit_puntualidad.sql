@@ -126,3 +126,4 @@ begin
     execute replace(d, v_a, 'perform private.issue_punctuality_kit_codes(r.id, v_local_date);' || chr(10) || '    ' || v_a);
   end if;
 end $$;
+;

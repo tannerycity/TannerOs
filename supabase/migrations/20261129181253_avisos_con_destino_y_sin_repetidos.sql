@@ -106,3 +106,4 @@ update app.announcements a set archived_at = now()
  where a.source = 'prospects_stale' and a.archived_at is null
    and exists (select 1 from app.announcements b where b.organization_id = a.organization_id and b.source = 'prospects_stale'
                and b.archived_at is null and b.published_at > a.published_at);
+;

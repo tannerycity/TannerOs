@@ -48,3 +48,4 @@ $$;
 
 revoke all on function public.v2_visoria_delete(uuid, uuid, text) from public, anon;
 grant execute on function public.v2_visoria_delete(uuid, uuid, text) to authenticated;
+;

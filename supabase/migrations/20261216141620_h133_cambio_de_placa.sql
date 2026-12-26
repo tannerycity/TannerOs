@@ -490,3 +490,4 @@ grant execute on function public.v2_portal_cambiar_placa(uuid, text, text), publ
   public.v2_parking_editar(uuid, uuid, text, text), public.v2_parking_cambio_pendiente(uuid, uuid, boolean) to authenticated;
 
 select cron.schedule('tanneros-cambios-de-placa', '*/5 * * * *', 'select private.aplica_cambios_de_placa();');
+;

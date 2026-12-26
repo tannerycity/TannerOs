@@ -364,4 +364,4 @@ create or replace function public.v2_week_change_reason(organization_id uuid, ca
 returns jsonb language sql security definer set search_path to '' as $$
   select private.command_week_change_reason(organization_id, category_id, week_start, reason) $$;
 revoke all on function public.v2_week_change_reason(uuid, uuid, date, text) from public, anon;
-grant execute on function public.v2_week_change_reason(uuid, uuid, date, text) to authenticated;
+grant execute on function public.v2_week_change_reason(uuid, uuid, date, text) to authenticated;;

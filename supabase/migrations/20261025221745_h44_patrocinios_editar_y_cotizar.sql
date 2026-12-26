@@ -449,4 +449,4 @@ begin
   if v_new = v_prev then raise exception 'query_sponsor_admin: archivadas'; end if;
   execute v_new;
 end
-$patch$;
+$patch$;;

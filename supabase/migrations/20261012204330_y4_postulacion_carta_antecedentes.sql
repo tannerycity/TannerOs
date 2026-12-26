@@ -57,3 +57,4 @@ update public.organizations
          coalesce(settings->'convocatoriaStaff'->'requisitos', '[]'::jsonb) || '["Carta de no antecedentes penales (al ser contratado)"]'::jsonb)
  where slug = 'tannery-city-fc' and settings ? 'convocatoriaStaff'
    and not (coalesce(settings->'convocatoriaStaff'->'requisitos', '[]'::jsonb) @> '["Carta de no antecedentes penales (al ser contratado)"]'::jsonb);
+;

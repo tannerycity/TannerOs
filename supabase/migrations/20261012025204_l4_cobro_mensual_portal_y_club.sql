@@ -97,3 +97,4 @@ revoke all on function public.v2_record_club_payment(uuid, text, text, boolean),
   public.v2_my_access_mode(uuid), public.v2_my_club_invoice(uuid), public.v2_platform_invoices() from public, anon;
 grant execute on function public.v2_record_club_payment(uuid, text, text, boolean), public.v2_update_platform_billing(jsonb),
   public.v2_my_access_mode(uuid), public.v2_my_club_invoice(uuid), public.v2_platform_invoices() to authenticated;
+;

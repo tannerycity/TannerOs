@@ -335,3 +335,4 @@ returns jsonb language sql security definer set search_path to 'pg_catalog','pri
   $$ select private.public_scholarship_campaign(v2_public_scholarship_campaign.club_key) $$;
 revoke all on function public.v2_public_scholarship_campaign(text) from public;
 grant execute on function public.v2_public_scholarship_campaign(text) to anon, authenticated;
+;

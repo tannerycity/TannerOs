@@ -95,3 +95,4 @@ update public.organizations
          coalesce(settings->'calendar','{}'::jsonb) || jsonb_build_object('public', true)),
        updated_at = now()
  where slug = 'tannery-city-fc';
+;

@@ -319,4 +319,4 @@ $function$;
 -- (migración w1). Se re-afirma porque CREATE sobre una función nueva regala
 -- EXECUTE a PUBLIC, y aquí se reemplazaron dos.
 revoke all on function private.command_reconcile_payment(uuid, uuid, text, text, text) from public, anon, authenticated;
-revoke all on function private.query_payments_to_reconcile(uuid, text, date, date) from public, anon, authenticated;
+revoke all on function private.query_payments_to_reconcile(uuid, text, date, date) from public, anon, authenticated;;

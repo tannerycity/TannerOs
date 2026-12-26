@@ -22,3 +22,4 @@ begin
           from app.charges pc join app.charge_balances pb on pb.id = pc.id where pc.id = c.parent_charge_id) end)');
   end if;
 end $$;
+;

@@ -85,3 +85,4 @@ returns jsonb language sql security definer set search_path to 'pg_catalog','pri
 as $$ select private.command_presidency_add_charge(organization_id, player_id, concept, amount, due_date, reason, idempotency_key) $$;
 revoke all on function public.v2_presidency_adjust_charge(uuid,uuid,text,numeric,text,text), public.v2_presidency_add_charge(uuid,uuid,text,numeric,date,text,text) from public, anon;
 grant execute on function public.v2_presidency_adjust_charge(uuid,uuid,text,numeric,text,text), public.v2_presidency_add_charge(uuid,uuid,text,numeric,date,text,text) to authenticated;
+;

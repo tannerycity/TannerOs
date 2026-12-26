@@ -34,4 +34,4 @@ begin
   return private.idea_json(v_row);
 end $$;
 revoke all on function public.v2_save_idea(uuid, jsonb) from public, anon;
-grant execute on function public.v2_save_idea(uuid, jsonb) to authenticated;
+grant execute on function public.v2_save_idea(uuid, jsonb) to authenticated;;

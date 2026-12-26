@@ -300,4 +300,4 @@ begin
                      where pl.organization_id = p_organization_id and pl.status = 'active' and pl.archived_at is null))
     ) end);
 end $$;
-revoke all on function private.query_season_board(uuid, uuid) from public, anon, authenticated;
+revoke all on function private.query_season_board(uuid, uuid) from public, anon, authenticated;;

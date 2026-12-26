@@ -1,19 +1,3 @@
--- El uniforme del Tanner en el admin (h121, Fase 2).
---
--- Mich: "y como admin pues ponerle así de ya tiene sus uniformes, o está en
--- pedido, o no ha pedido... eso estaría interesante saber". Fase 1 (h120)
--- dejó el conteo de jerseys por Tanner para el portal. Aquí:
---
---   · app.player_uniform_prior: los jerseys que el Tanner YA tenía antes de
---     que el club vendiera por el sistema ("lo compró en 2025"). Se suman a
---     los entregados: así esa familia no recibe alertas de más.
---   · jerseys_del_tanner devuelve también 'antes' y lo suma a 'entregados'.
---   · v2_uniformes(org): el conteo de todos los activos de un jalón, para la
---     lista de Jugadores (filtros y avance por categoría).
---   · v2_set_uniforme_antes(org, player, jerseys, nota): la marca a mano.
---
--- Leer pide Jugadores (lectura); marcar pide Jugadores (escritura).
-
 create table if not exists app.player_uniform_prior (
   organization_id uuid not null references public.organizations(id) on delete cascade,
   player_id uuid not null references app.players(id) on delete cascade,
@@ -25,7 +9,6 @@ create table if not exists app.player_uniform_prior (
 );
 alter table app.player_uniform_prior enable row level security;
 revoke all on app.player_uniform_prior from public, anon, authenticated;
--- Un club demo o en solo lectura no marca nada (o4).
 drop trigger if exists zz_club_read_only on app.player_uniform_prior;
 create trigger zz_club_read_only before insert or delete or update on app.player_uniform_prior for each row execute function private.guard_club_read_only();
 
@@ -85,4 +68,4 @@ begin
   return private.jerseys_del_tanner(v_org, v_player);
 end $$;
 revoke all on function public.v2_set_uniforme_antes(uuid, uuid, int, text) from public, anon;
-grant execute on function public.v2_set_uniforme_antes(uuid, uuid, int, text) to authenticated;
+grant execute on function public.v2_set_uniforme_antes(uuid, uuid, int, text) to authenticated;;

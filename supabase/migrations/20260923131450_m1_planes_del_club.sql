@@ -139,4 +139,4 @@ begin
    where pl.status='active' and pl.archived_at is null and bp.plan_id is null;
   raise notice 'M1 · % planes, % Tanners ligados al plan base, % por clasificar', v_planes, v_ligados, v_sin;
   if v_planes = 0 then raise exception 'M1 no sembro ningun plan'; end if;
-end $$;
+end $$;;

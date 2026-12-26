@@ -85,3 +85,4 @@ returns jsonb language sql security definer set search_path to 'pg_catalog','pri
 as $function$ select private.command_assign_jersey(organization_id, player_id, number) $function$;
 revoke all on function public.v2_assign_jersey(uuid,uuid,text) from public, anon;
 grant execute on function public.v2_assign_jersey(uuid,uuid,text) to authenticated;
+;

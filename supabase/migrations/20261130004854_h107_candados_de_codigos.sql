@@ -1,4 +1,4 @@
--- h107 · Candados de los códigos de la tienda (30/11/2026) — aplicada.
+-- h107 · Candados de los códigos de la tienda (30/11/2026).
 --
 -- Presidencia: "que no me puedan hackear con los códigos... que no me puedan
 -- hacer pendejo". Revisión del 30/11/2026:
@@ -80,3 +80,4 @@ begin
           jsonb_build_object('code', c.code, 'codeId', c.id, 'discount', v_desc, 'total', v_total));
   return v_total;
 end $function$;
+;

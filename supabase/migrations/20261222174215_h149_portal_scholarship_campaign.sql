@@ -40,3 +40,4 @@ create or replace function public.v2_portal_scholarship_campaign()
 returns jsonb language sql security definer set search_path to 'pg_catalog','private' as $$ select private.portal_scholarship_campaign() $$;
 revoke all on function public.v2_portal_scholarship_campaign() from public, anon;
 grant execute on function public.v2_portal_scholarship_campaign() to authenticated;
+;

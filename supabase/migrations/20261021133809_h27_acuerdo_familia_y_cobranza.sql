@@ -80,4 +80,4 @@ create or replace function public.v2_agreements_overview(organization_id uuid)
 returns jsonb language sql stable security definer set search_path to 'pg_catalog', 'private'
 as $$ select private.query_agreements_overview(organization_id) $$;
 revoke all on function public.v2_agreements_overview(uuid) from public, anon;
-grant execute on function public.v2_agreements_overview(uuid) to authenticated;
+grant execute on function public.v2_agreements_overview(uuid) to authenticated;;

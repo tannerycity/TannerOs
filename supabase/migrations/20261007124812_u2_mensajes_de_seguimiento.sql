@@ -136,3 +136,4 @@ begin
   perform private.sweep_stale_prospects();
 end
 $function$;
+;

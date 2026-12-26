@@ -15,3 +15,4 @@ grant execute on function public.v2_public_gafete(text) to anon, authenticated;
 
 revoke all on function public.v2_gafete_publico(text) from public, anon;
 drop function if exists public.v2_gafete_publico(text);
+;

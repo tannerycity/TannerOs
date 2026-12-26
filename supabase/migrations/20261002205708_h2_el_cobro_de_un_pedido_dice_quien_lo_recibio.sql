@@ -51,3 +51,4 @@ as $$ select private.command_post_order_payment_at_cashier(organization_id, orde
 
 revoke all on function public.v2_post_order_payment_at_cashier(uuid,uuid,numeric,date,text,text,text,text,text,text) from public, anon;
 grant execute on function public.v2_post_order_payment_at_cashier(uuid,uuid,numeric,date,text,text,text,text,text,text) to authenticated;
+;

@@ -215,4 +215,4 @@ begin
   for r in select organization_id from app.billing_policies loop
     perform app.apply_available_credit(r.organization_id);
   end loop;
-end $do$;
+end $do$;;

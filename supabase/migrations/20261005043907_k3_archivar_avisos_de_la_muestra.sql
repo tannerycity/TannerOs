@@ -13,4 +13,4 @@ update app.announcements
  where organization_id = '3776f3a6-8c3d-4f46-bd03-5f1e59deb6f8'
    and archived_at is null
    and published_at < '2026-10-05 05:00:00+00'
-   and (source = 'sponsor_reminder' or title in ('Hola','Prueba'));
+   and (source = 'sponsor_reminder' or title in ('Hola','Prueba'));;

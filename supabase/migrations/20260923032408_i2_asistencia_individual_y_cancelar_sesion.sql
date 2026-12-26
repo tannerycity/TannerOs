@@ -1,25 +1,3 @@
--- I2 · Reporte individual de asistencia y cancelar una sesion
---
--- Dos cosas que I1 dejo pendientes:
---
--- 1. query_attendance_player: el historial de UN Tanner, con las mismas tres
---    cubetas de I1 y la tendencia contra el periodo anterior del mismo largo.
---    Lleva su propio candado: un profe solo puede abrir el expediente de un
---    Tanner de SUS categorias. Sin esa linea, el candado de la vista general
---    se brincaria pidiendo jugador por jugador.
---
--- 2. command_cancel_attendance_session: la tabla ya admitia el estado
---    'cancelled' (CHECK (status = ANY (ARRAY['scheduled','completed',
---    'cancelled']))) pero NO habia forma de llegar a el desde la aplicacion.
---    Sin esto, la regla "las sesiones canceladas no deben contar como falta"
---    no se podia cumplir: no habia manera de cancelar nada.
---    No borra registros: solo saca la sesion del calculo.
---
--- Verificado en produccion tras aplicarla:
---   Presidencia  ve los 5 grupos
---   Formador     ve solo su categoria, y al pedir un Tanner de otra: rechazado
---   Taquilla     rechazado
-
 -- Reporte individual: mismas tres cubetas que I1, mas la tendencia contra el
 -- periodo anterior del mismo largo.
 create or replace function private.query_attendance_player(
@@ -253,4 +231,4 @@ begin
      where n.nspname='private' and p.proname=f;
     if v <> 1 then raise exception '% quedo % veces', f, v; end if;
   end loop;
-end $$;
+end $$;;

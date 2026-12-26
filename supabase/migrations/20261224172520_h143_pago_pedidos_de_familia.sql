@@ -43,4 +43,4 @@ begin
     '(select o.id from app.orders o where (o.player_id = $1 or (o.player_id is null and private.portal_es_pedido_familiar(o.id))) and o.folio = btrim($2) limit 1)');
   if n = d then raise exception 'h143: v2_online_payment_portal_start cambió'; end if;
   execute n;
-end $$;
+end $$;;

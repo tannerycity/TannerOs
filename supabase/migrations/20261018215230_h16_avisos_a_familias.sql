@@ -202,3 +202,4 @@ begin
 end $$;
 revoke all on function public.v2_portal_save_push_subscription(text, text, text, text) from public, anon;
 grant execute on function public.v2_portal_save_push_subscription(text, text, text, text) to authenticated;
+;

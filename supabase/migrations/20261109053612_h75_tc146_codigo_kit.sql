@@ -17,3 +17,4 @@ update app.faqs f
        updated_at = now()
   from app.policies p
  where f.policy_id = p.id and p.policy_code = 'TC-146' and f.question = '¿Hay descuento por pagar a tiempo?';
+;

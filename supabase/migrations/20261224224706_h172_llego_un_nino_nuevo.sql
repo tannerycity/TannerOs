@@ -64,4 +64,4 @@ create function public.v2_walk_in_prospect(
 language sql security definer set search_path to ''
 as $$ select private.command_walk_in_prospect(organization_id, first_name, last_name, birth_date, goalkeeper, guardian_name, phone, data_consent, privacy_notice_version) $$;
 revoke all on function public.v2_walk_in_prospect(uuid,text,text,date,boolean,text,text,boolean,text) from public, anon;
-grant execute on function public.v2_walk_in_prospect(uuid,text,text,date,boolean,text,text,boolean,text) to authenticated, service_role;
+grant execute on function public.v2_walk_in_prospect(uuid,text,text,date,boolean,text,text,boolean,text) to authenticated, service_role;;

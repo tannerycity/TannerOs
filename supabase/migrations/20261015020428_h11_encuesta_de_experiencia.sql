@@ -91,3 +91,4 @@ returns jsonb language sql stable security definer set search_path to 'pg_catalo
 $$;
 revoke all on function public.v2_survey_results(uuid, text) from public, anon;
 grant execute on function public.v2_survey_results(uuid, text) to authenticated;
+;

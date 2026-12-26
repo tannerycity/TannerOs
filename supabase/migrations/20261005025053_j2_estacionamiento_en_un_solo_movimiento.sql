@@ -165,3 +165,4 @@ as $function$ select private.command_parking_express(organization_id, pass_id, h
 
 revoke all on function public.v2_parking_express(uuid,uuid,text,uuid,text,text,text,text,text,boolean,text,text,text,text,text) from public, anon;
 grant execute on function public.v2_parking_express(uuid,uuid,text,uuid,text,text,text,text,text,boolean,text,text,text,text,text) to authenticated;
+;

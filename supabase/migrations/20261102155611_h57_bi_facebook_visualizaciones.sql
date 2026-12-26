@@ -104,3 +104,4 @@ begin
 end $$;
 revoke all on function public.v2_bi_tablero(uuid, date, date) from public, anon;
 grant execute on function public.v2_bi_tablero(uuid, date, date) to authenticated;
+;

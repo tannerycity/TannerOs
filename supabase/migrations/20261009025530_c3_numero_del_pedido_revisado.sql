@@ -113,3 +113,4 @@ as $$ select private.query_order_number_check(organization_id, order_id) $$;
 revoke all on function public.v2_order_number_check(uuid, uuid) from public, anon;
 grant execute on function public.v2_order_number_check(uuid, uuid) to authenticated;
 revoke all on function private.query_order_number_check(uuid, uuid) from public, anon;
+;

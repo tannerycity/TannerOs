@@ -123,3 +123,4 @@ revoke all on function private.command_set_sponsor_web(uuid, uuid, text), privat
   public.v2_set_sponsor_web(uuid, uuid, text), public.v2_portal_entreno(), public.v2_home_marcas(uuid, integer) from public, anon, authenticated;
 grant execute on function public.v2_set_sponsor_web(uuid, uuid, text), public.v2_portal_entreno(), public.v2_home_marcas(uuid, integer) to authenticated;
 notify pgrst, 'reload schema';
+;

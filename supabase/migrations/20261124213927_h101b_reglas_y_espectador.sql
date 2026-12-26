@@ -232,3 +232,4 @@ begin
     'whep', s.gateway_base_url || '/' || c.gateway_path || '/whep',
     'hls', s.gateway_base_url || '/' || c.gateway_path || '/index.m3u8');
 end $$;
+;

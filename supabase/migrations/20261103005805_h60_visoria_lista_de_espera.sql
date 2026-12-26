@@ -142,3 +142,4 @@ revoke all on function public.v2_visoria_drop(uuid, uuid, text) from public, ano
 revoke all on function public.v2_visoria_waitlist_add(uuid, uuid) from public, anon;
 grant execute on function public.v2_visoria_drop(uuid, uuid, text) to authenticated;
 grant execute on function public.v2_visoria_waitlist_add(uuid, uuid) to authenticated;
+;

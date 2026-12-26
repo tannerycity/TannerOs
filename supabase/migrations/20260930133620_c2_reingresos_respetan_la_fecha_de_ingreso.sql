@@ -94,3 +94,4 @@ begin
   return jsonb_build_object('player',v_player,'guardians',v_guardians,'activeEnrollment',v_enrollment);
 end
 $function$;
+;

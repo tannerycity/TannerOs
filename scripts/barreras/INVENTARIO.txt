@@ -28,3 +28,4 @@ live-privado.mjs
 una-sola-fuente.mjs
 sin-marcas-de-conflicto.mjs
 sin-indicador-en-vivo.mjs
+historial-de-migraciones.mjs

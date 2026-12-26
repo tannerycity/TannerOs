@@ -71,4 +71,4 @@ begin
   values (p_organization_id, 'PublicPricesUpdated', 'organization', p_organization_id, v, v_actor);
   return v;
 end $$;
-revoke all on function private.command_update_public_prices(uuid, jsonb) from public, anon, authenticated;
+revoke all on function private.command_update_public_prices(uuid, jsonb) from public, anon, authenticated;;

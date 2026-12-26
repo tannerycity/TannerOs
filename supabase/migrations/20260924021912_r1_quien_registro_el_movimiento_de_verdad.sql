@@ -159,4 +159,4 @@ begin
   raise notice 'R1 · "%": declarado=% · cuenta=% (%) · difieren=%',
     r->>'concept', r->'declared'->>'name', r->'audited'->>'account',
     r->'audited'->>'role', r->>'declaredDiffersFromAccount';
-end $$;
+end $$;;

@@ -78,4 +78,4 @@ grant execute on function public.v2_public_costos(text) to anon, authenticated;
 revoke all on function public.v2_public_prices(uuid) from public, anon;
 revoke all on function public.v2_update_public_prices(uuid, jsonb) from public, anon;
 grant execute on function public.v2_public_prices(uuid), public.v2_update_public_prices(uuid, jsonb) to authenticated;
-revoke all on function private.command_update_public_prices(uuid, jsonb), private.query_public_prices(uuid) from public, anon, authenticated;
+revoke all on function private.command_update_public_prices(uuid, jsonb), private.query_public_prices(uuid) from public, anon, authenticated;;

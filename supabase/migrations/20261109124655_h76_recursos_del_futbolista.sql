@@ -226,3 +226,4 @@ select (select id from public.organizations where slug='tannery-city-fc'), tt.id
     where tt.organization_id = (select id from public.organizations where slug='tannery-city-fc') and tt.bank = 'tanner' and tt.code = '11' and tt.status = 'oficial'
       and c.organization_id = (select id from public.organizations where slug='tannery-city-fc') and c.kind = 'recurso' and c.code = 'conduccion'
 on conflict (task_id, resource_id) do nothing;
+;

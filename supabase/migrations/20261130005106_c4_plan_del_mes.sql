@@ -275,3 +275,4 @@ update public.organizations
          coalesce(settings->'calendar','{}'::jsonb) || jsonb_build_object('requirePlan', true, 'planDeadlineDay', 24)),
        updated_at = now()
  where slug = 'tannery-city-fc';
+;

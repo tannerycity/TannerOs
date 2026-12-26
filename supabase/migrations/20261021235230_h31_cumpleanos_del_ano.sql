@@ -67,4 +67,4 @@ security definer
 set search_path to 'pg_catalog', 'private'
 as $$ select private.query_birthdays_year(organization_id, year) $$;
 revoke all on function public.v2_birthdays_year(uuid, integer) from public, anon;
-grant execute on function public.v2_birthdays_year(uuid, integer) to authenticated;
+grant execute on function public.v2_birthdays_year(uuid, integer) to authenticated;;

@@ -72,4 +72,4 @@ begin
            order by coalesce(a.starts_at, a.published_at) desc limit 30) a);
 end $$;
 revoke all on function public.v2_portal_avisos() from public, anon;
-grant execute on function public.v2_portal_avisos() to authenticated;
+grant execute on function public.v2_portal_avisos() to authenticated;;

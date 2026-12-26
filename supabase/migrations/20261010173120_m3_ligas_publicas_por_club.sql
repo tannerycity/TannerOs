@@ -35,4 +35,4 @@ begin
   if v_name is null then raise exception 'Club unavailable'; end if;
   return jsonb_build_object('organizationId', v_org, 'organizationName', v_name,
                             'whatsappNumber', v_whatsapp, 'slug', v_slug, 'brand', v_brand);
-end $function$;
+end $function$;;

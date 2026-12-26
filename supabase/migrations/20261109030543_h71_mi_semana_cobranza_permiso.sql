@@ -16,3 +16,4 @@ begin
     execute replace(d, v_a, v_b);
   end if;
 end $$;
+;

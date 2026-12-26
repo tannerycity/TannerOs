@@ -72,4 +72,4 @@ begin
   if v_new = v_def then raise exception 'query_sponsor_admin: no se encontró dónde agregar el logo'; end if;
   execute v_new;
 end
-$patch$;
+$patch$;;

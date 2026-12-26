@@ -22,3 +22,4 @@ update app.consent_documents
  where organization_id = (select id from public.organizations where slug = 'tannery-city-fc')
    and code = 'privacidad' and active
    and body not like '%10. Si te postulas para trabajar con nosotros%';
+;

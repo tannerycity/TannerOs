@@ -164,3 +164,4 @@ grant execute on function public.v2_live_youtube_nuevo_enlace(uuid,uuid) to auth
 grant execute on function public.v2_live_youtube_activas(uuid) to authenticated;
 -- El enlace: anon y authenticated (quien lo abre puede tener o no cuenta).
 grant execute on function public.v2_live_youtube_publico(text) to anon, authenticated;
+;

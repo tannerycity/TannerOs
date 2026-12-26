@@ -24,4 +24,4 @@ grant execute on function public.v2_can_correct(uuid) to authenticated;
 revoke all on function public.v2_change_log(uuid, boolean) from public, anon;
 grant execute on function public.v2_change_log(uuid, boolean) to authenticated;
 revoke all on function public.v2_mark_changes_reviewed(uuid, uuid[]) from public, anon;
-grant execute on function public.v2_mark_changes_reviewed(uuid, uuid[]) to authenticated;
+grant execute on function public.v2_mark_changes_reviewed(uuid, uuid[]) to authenticated;;

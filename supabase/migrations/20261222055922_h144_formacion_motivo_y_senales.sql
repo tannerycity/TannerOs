@@ -223,3 +223,4 @@ begin
   return v_out;
 end $$;
 revoke all on function private.sports_teams(uuid) from public, anon, authenticated;
+;

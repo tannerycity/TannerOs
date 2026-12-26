@@ -63,4 +63,4 @@ create or replace function public.v2_my_plan(organization_id uuid)
 returns jsonb language sql stable security definer set search_path = ''
 as $$ select private.my_plan(organization_id) $$;
 revoke all on function public.v2_my_plan(uuid) from public, anon;
-grant execute on function public.v2_my_plan(uuid) to authenticated;
+grant execute on function public.v2_my_plan(uuid) to authenticated;;

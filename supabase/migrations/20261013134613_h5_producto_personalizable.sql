@@ -35,3 +35,4 @@ returns jsonb language sql security definer set search_path to 'pg_catalog','pri
 $$;
 revoke all on function public.v2_set_product_personalizable(uuid,uuid,boolean) from public, anon;
 grant execute on function public.v2_set_product_personalizable(uuid,uuid,boolean) to authenticated;
+;

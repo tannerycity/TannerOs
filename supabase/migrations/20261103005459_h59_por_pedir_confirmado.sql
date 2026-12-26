@@ -219,3 +219,4 @@ update app.business_rule_catalog
        metadata = metadata || jsonb_build_object('h59', 'confirmation replaces payment as the gate; delivered still requires full payment'),
        updated_at = now()
  where rule_key = 'CUT-001';
+;

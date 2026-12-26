@@ -20,4 +20,4 @@ begin
   from app.players
   where organization_id = p_organization_id and code ~ ('^' || v_prefix || '[0-9]+$');
   return v_prefix || lpad(v_next::text, 3, '0');
-end $function$;
+end $function$;;

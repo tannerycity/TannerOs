@@ -281,3 +281,4 @@ grant execute on function public.v2_live_youtube_automatico(uuid,jsonb,text,inte
 -- La laptop usa la clave pública (anon) + su código de 64 hex.
 grant execute on function public.v2_live_agente_latido(text,jsonb,text) to anon, authenticated;
 grant execute on function public.v2_live_agente_reporta(text,uuid,text,jsonb,text) to anon, authenticated;
+;

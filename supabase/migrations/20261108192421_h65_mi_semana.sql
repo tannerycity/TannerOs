@@ -218,3 +218,4 @@ revoke all on function public.v2_my_week(uuid) from public, anon;
 revoke all on function public.v2_team_week(uuid) from public, anon;
 grant execute on function public.v2_my_week(uuid) to authenticated;
 grant execute on function public.v2_team_week(uuid) to authenticated;
+;

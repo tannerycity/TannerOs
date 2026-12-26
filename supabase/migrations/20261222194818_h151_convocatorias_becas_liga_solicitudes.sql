@@ -68,3 +68,4 @@ begin
 
   return jsonb_build_object('id', v_id, 'status', v_status, 'feeRequired', coalesce((v_meta->>'feeRequired')::boolean, false), 'feeAmount', v_fee, 'extraordinary', v_campaign_id is null and p_modality in ('apoyo_familiar','academica','lealtad','curtibrother'));
 end $function$;
+;

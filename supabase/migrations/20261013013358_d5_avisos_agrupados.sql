@@ -49,3 +49,4 @@ begin
   into v_out from grp g;
   return jsonb_build_object('canPublish', private.has_any_module_access(p_organization_id, array['calendar','admin'], true), 'avisos', v_out);
 end $$;
+;

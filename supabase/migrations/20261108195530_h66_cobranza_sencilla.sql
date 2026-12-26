@@ -81,3 +81,4 @@ end $$;
 
 revoke all on function public.v2_collection_board(uuid) from public, anon;
 grant execute on function public.v2_collection_board(uuid) to authenticated;
+;

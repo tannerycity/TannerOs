@@ -40,3 +40,4 @@ update app.billing_profiles set updated_at = now()
  where status = 'active' and needs_review
    and review_reason in ('Cuota pendiente de configurar al convertir prospecto','Jugador activo sin cuota ni beca definida en v1')
    and (package_id is not null or base_monthly_fee > 0);
+;

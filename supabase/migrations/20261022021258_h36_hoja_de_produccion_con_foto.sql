@@ -17,4 +17,4 @@ begin
     if position('photoPath' in d) = 0 then raise exception 'h36: no se pudo agregar la foto a la hoja'; end if;
     execute d;
   end if;
-end $do$;
+end $do$;;

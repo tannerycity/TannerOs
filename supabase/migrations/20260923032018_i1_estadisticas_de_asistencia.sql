@@ -1,13 +1,3 @@
--- I1 · Estadisticas de asistencia (primera aplicacion)
---
--- Este archivo es el SQL EXACTO que se aplico, copiado de
--- supabase_migrations.schema_migrations y verificado con md5.
---
--- Se pego a mano y perdio los comentarios de adentro. Veinte minutos
--- despues se reaplico con ellos en 20260923034021, que es identica en
--- comportamiento. Este archivo existe para que la carpeta sea espejo
--- exacto de la base; lo que se lee es la otra.
---
 create or replace function private.query_attendance_stats(
   p_organization_id uuid,
   p_from date,
@@ -258,4 +248,4 @@ begin
   select count(*) into v from pg_proc p join pg_namespace n on n.oid=p.pronamespace
    where n.nspname='private' and p.proname='query_attendance_stats';
   if v <> 1 then raise exception 'query_attendance_stats quedo % veces', v; end if;
-end $$;
+end $$;;

@@ -169,3 +169,4 @@ select m.organization_id, m.id, 'metricas', true, false
   from public.organization_memberships m
  where m.id = '65511245-858a-479b-a2fd-94f935ff5b83'
 on conflict (organization_id, membership_id, module_code) do update set can_read = true, can_write = false, updated_at = now();
+;

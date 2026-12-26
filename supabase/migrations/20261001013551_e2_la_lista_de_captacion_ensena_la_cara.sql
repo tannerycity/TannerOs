@@ -97,3 +97,4 @@ as $$ select private.command_set_prospect_photo_thumb(organization_id, prospect_
 
 revoke all on function public.v2_set_prospect_photo_thumb(uuid, uuid, text) from public, anon;
 grant execute on function public.v2_set_prospect_photo_thumb(uuid, uuid, text) to authenticated;
+;

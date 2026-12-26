@@ -255,3 +255,4 @@ begin
 
   return jsonb_build_object('id',p_id,'status','aprobada','resultingBenefitId',v_benefit_id,'capExceeded',v_cap_exceeded);
 end $function$;
+;

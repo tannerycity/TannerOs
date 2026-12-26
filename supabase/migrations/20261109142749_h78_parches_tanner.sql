@@ -192,3 +192,4 @@ grant execute on function public.v2_mark_patch_delivered(uuid, uuid) to authenti
 grant execute on function public.v2_revoke_patch(uuid, uuid, text) to authenticated;
 grant execute on function public.v2_player_patches(uuid, uuid) to authenticated;
 grant execute on function public.v2_portal_patches(uuid) to authenticated;
+;

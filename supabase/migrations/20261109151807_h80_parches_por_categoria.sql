@@ -37,3 +37,4 @@ create or replace function public.v2_patch_roster(organization_id uuid, category
 returns jsonb language sql stable security definer set search_path = '' as $$ select private.query_patch_roster(organization_id, category_id) $$;
 revoke all on function public.v2_patch_roster(uuid, uuid) from public, anon;
 grant execute on function public.v2_patch_roster(uuid, uuid) to authenticated;
+;

@@ -71,4 +71,4 @@ begin
         or (t.kind = 'area' and (t.area_role = '*' or t.area_role = v_role or v_pres)))
   ) x;
   return v_out;
-end $$;
+end $$;;

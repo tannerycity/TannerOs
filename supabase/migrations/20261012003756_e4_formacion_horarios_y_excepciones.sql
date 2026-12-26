@@ -343,3 +343,4 @@ begin
   end loop;
   perform set_config('request.jwt.claims', '', true);
 end $$;
+;

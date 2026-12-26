@@ -194,4 +194,4 @@ $function$;
 
 revoke all on function private.caseta_link_estado(uuid) from public, anon, authenticated;
 revoke all on function public.v2_caseta_link(uuid), public.v2_caseta_link_nuevo(uuid), public.v2_caseta_link_apagar(uuid) from public, anon;
-grant execute on function public.v2_caseta_link(uuid), public.v2_caseta_link_nuevo(uuid), public.v2_caseta_link_apagar(uuid) to authenticated;
+grant execute on function public.v2_caseta_link(uuid), public.v2_caseta_link_nuevo(uuid), public.v2_caseta_link_apagar(uuid) to authenticated;;

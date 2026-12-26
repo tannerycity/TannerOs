@@ -346,4 +346,4 @@ begin
         from app.players p where p.status='active' and p.archived_at is null) t;
   raise notice 'N1 · autoriza=% no_autoriza=% sin_preguntar=%', n_auto, n_no, n_sin;
   if n_auto + n_no + n_sin = 0 then raise exception 'N1 no clasifico a nadie'; end if;
-end $$;
+end $$;;

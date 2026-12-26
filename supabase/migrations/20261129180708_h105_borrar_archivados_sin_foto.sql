@@ -43,3 +43,4 @@ delete from app.products p
  where e.id = p.id and p.archived_at is not null
    and p.photo_path is null and p.photo_thumb_path is null
    and jsonb_array_length(coalesce(p.photos, '[]'::jsonb)) = 0;
+;

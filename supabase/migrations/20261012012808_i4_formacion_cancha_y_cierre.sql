@@ -129,3 +129,4 @@ revoke all on function public.v2_close_session(uuid, uuid, text, text) from publ
 revoke all on function public.v2_my_today(uuid) from public, anon;
 grant execute on function public.v2_close_session(uuid, uuid, text, text) to authenticated;
 grant execute on function public.v2_my_today(uuid) to authenticated;
+;

@@ -48,3 +48,4 @@ select organization_id,'MembershipModuleAccessChanged','membership',membership_i
        jsonb_build_object('moduleCode',module_code,'canRead',true,'canWrite',true,'inheritRole',false,'reason','Dirección Deportiva (Presidencia, 11/10/2026)'),
        null
 from ins;
+;

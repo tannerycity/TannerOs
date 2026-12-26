@@ -142,3 +142,4 @@ returns jsonb language sql security definer set search_path to '' as $$
   select private.command_resolve_week_proposal(organization_id, category_id, week_start, approved) $$;
 revoke all on function public.v2_resolve_week_proposal(uuid, uuid, date, boolean) from public, anon;
 grant execute on function public.v2_resolve_week_proposal(uuid, uuid, date, boolean) to authenticated;
+;

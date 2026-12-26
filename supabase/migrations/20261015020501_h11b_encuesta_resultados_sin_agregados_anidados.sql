@@ -18,3 +18,4 @@ begin
                     from app.survey_responses where organization_id = p_organization_id and survey = p_survey and (likes is not null or improve is not null)));
 end $$;
 revoke all on function private.survey_results(uuid, text) from public, anon;
+;

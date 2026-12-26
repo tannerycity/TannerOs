@@ -16,4 +16,4 @@ end $$;
 revoke all on function private.trg_portero_por_paquete() from public, anon, authenticated;
 drop trigger if exists trg_portero_por_paquete on app.billing_profiles;
 create trigger trg_portero_por_paquete after insert or update of package_id on app.billing_profiles
-  for each row execute function private.trg_portero_por_paquete();
+  for each row execute function private.trg_portero_por_paquete();;

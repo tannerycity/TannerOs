@@ -93,4 +93,4 @@ returns jsonb language sql security definer set search_path to 'pg_catalog','pri
   select private.command_order_step_back(organization_id, order_id, reason)
 $$;
 revoke all on function public.v2_order_step_back(uuid, uuid, text) from public, anon;
-grant execute on function public.v2_order_step_back(uuid, uuid, text) to authenticated;
+grant execute on function public.v2_order_step_back(uuid, uuid, text) to authenticated;;

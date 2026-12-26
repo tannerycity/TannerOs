@@ -233,3 +233,4 @@ end $$;
 revoke all on function public.v2_staff_visita(uuid), public.v2_staff_entradas(uuid) from public, anon, authenticated;
 grant execute on function public.v2_staff_visita(uuid), public.v2_staff_entradas(uuid) to authenticated;
 notify pgrst, 'reload schema';
+;

@@ -205,3 +205,4 @@ update public.organizations
                                          'Disponibilidad lunes a jueves por la tarde', 'Disponibilidad sábados (partidos)', 'Mayor de edad'),
          'ofrecemos', 'Contrato de 1 año mínimo · bonos · uniformes · capacitación en la metodología Tannery · capacitaciones externas'))
  where slug = 'tannery-city-fc' and not (settings ? 'convocatoriaStaff');
+;

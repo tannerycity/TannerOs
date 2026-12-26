@@ -236,3 +236,4 @@ grant execute on function public.v2_deliver_order(uuid, uuid, text, text, boolea
 grant execute on function public.v2_order_deliveries(uuid, uuid) to authenticated;
 grant execute on function public.v2_pending_deliveries(uuid) to authenticated;
 grant execute on function public.v2_mark_delivery_sent(uuid, uuid) to authenticated;
+;

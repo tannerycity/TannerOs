@@ -256,3 +256,4 @@ returns text[] language sql immutable set search_path to '' as $$
     'cursosVerano','tienda','catalogo','utileria','estacionamiento','patrocinadores','metricas','ideas','usuarios','invitaciones','admin','cambios','qa','convocatoria','live']
 $$;
 revoke all on function private.usage_modulos() from public, anon, authenticated;
+;

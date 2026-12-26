@@ -359,3 +359,4 @@ begin
   );
 end $$;
 revoke all on function private.query_player_collection(uuid, uuid) from public, anon, authenticated;
+;

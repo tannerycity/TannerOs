@@ -270,4 +270,4 @@ begin
   if not exists (select 1 from public.organizations where id = v_org and status = 'active') then return null; end if;
   -- El tarifario manda; los costos públicos capturados a mano quedan para clubes sin tarifario.
   return coalesce(private.public_tariff(v_org), (select settings->'publicPrices' from public.organizations where id = v_org));
-end $$;
+end $$;;

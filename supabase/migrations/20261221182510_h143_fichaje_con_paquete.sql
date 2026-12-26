@@ -230,4 +230,4 @@ create or replace function public.v2_convert_prospect_with_package(organization_
 returns uuid language sql security definer set search_path to '' as
 $$ select private.command_convert_prospect_with_package(organization_id, prospect_id, category_id, package_code, joined_at, jersey_number, player_position, scholarship_fee, scholarship_reason) $$;
 revoke all on function public.v2_convert_prospect_with_package(uuid, uuid, uuid, text, date, text, text, numeric, text) from public, anon;
-grant execute on function public.v2_convert_prospect_with_package(uuid, uuid, uuid, text, date, text, text, numeric, text) to authenticated;
+grant execute on function public.v2_convert_prospect_with_package(uuid, uuid, uuid, text, date, text, text, numeric, text) to authenticated;;

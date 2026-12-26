@@ -67,3 +67,4 @@ begin
            order by n limit 6) s;
   return jsonb_build_object('category',p_category,'taken',v_ocupados,'suggested',v_sug);
 end $function$;
+;

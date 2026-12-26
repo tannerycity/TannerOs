@@ -65,4 +65,4 @@ begin
     'jerseyApproved', 'players', v2_approve_jersey.player_id::text, jsonb_build_object('numero', v2_approve_jersey.number), now());
 end $$;
 revoke all on function public.v2_jersey_pending(uuid), public.v2_approve_jersey(uuid, uuid, text) from public, anon;
-grant execute on function public.v2_jersey_pending(uuid), public.v2_approve_jersey(uuid, uuid, text) to authenticated, service_role;
+grant execute on function public.v2_jersey_pending(uuid), public.v2_approve_jersey(uuid, uuid, text) to authenticated, service_role;;

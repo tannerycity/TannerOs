@@ -308,3 +308,4 @@ begin
   end loop;
 end $$;
 revoke all on function private.run_formation_cycle() from public, anon, authenticated;
+;

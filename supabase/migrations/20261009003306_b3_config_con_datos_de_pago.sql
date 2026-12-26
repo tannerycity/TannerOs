@@ -27,3 +27,4 @@ begin
     'paymentInstructions', coalesce(o.settings->'paymentInstructions', '{}'::jsonb));
 end
 $$;
+;

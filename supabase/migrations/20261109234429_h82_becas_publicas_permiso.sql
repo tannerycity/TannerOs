@@ -14,3 +14,4 @@ create or replace function public.v2_scholarship_public_request_update(organizat
 returns jsonb language sql security definer set search_path = '' as $$ select private.scholarship_public_request_update(organization_id, id, status, notes, link_player_id) $$;
 revoke all on function public.v2_scholarship_public_request_update(uuid,uuid,text,text,uuid) from public, anon;
 grant execute on function public.v2_scholarship_public_request_update(uuid,uuid,text,text,uuid) to authenticated;
+;

@@ -27,4 +27,4 @@ begin
     raise exception 'No se pudo parchar command_create_production_batch';
   end if;
   execute d;
-end $$;
+end $$;;

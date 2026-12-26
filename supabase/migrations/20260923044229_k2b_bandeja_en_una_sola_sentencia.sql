@@ -153,4 +153,4 @@ begin
   select count(*) into v from pg_proc p join pg_namespace n on n.oid=p.pronamespace
    where n.nspname='private' and p.proname='query_payments_to_reconcile';
   if v <> 1 then raise exception 'query_payments_to_reconcile quedo % veces', v; end if;
-end $$;
+end $$;;

@@ -232,3 +232,4 @@ begin
   end if;
   return jsonb_build_object('ok', true);
 end $$;
+;

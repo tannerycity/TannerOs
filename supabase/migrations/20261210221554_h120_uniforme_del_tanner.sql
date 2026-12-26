@@ -1,22 +1,3 @@
--- El uniforme del Tanner (h120, 10/12/2026).
---
--- Mich: "los que ya tienen sus uniformes no tienen una alerta... y como admin
--- ponerle ya tiene sus uniformes, o está en pedido, o no ha pedido". Y la
--- regla: "uniformados que tenga 2. Literal".
---
--- Cuántos JERSEYS tiene cada Tanner según el paso de sus pedidos (el mismo
--- order_stage que usa "Mi pedido"). Un jersey es la pieza que lleva nombre y
--- número: products.personalizable, o sin marcar, que se llame jersey/uniforme
--- (la misma regla que jerseyDeRanura en v2/tienda.js). El Kit Dúo cuenta 2.
---
---   entregados  stage 'entregado'
---   enCamino    'para_proveedor', 'con_proveedor', 'para_entregar'
---   porPagar    'por_validar', 'por_cobrar'
---
--- El semáforo (uniformado / en camino / por pagar / le falta / sin) se decide
--- en v2/familias/uniforme.js con meta 2. portal_orders sólo trae lo de los
--- últimos 30 días; esto ve TODA la historia del Tanner.
-
 create or replace function private.jerseys_del_tanner(p_organization_id uuid, p_player_id uuid)
 returns jsonb language sql stable security definer set search_path = 'pg_catalog', 'app', 'private' as $$
   with piezas as (
@@ -38,7 +19,6 @@ returns jsonb language sql stable security definer set search_path = 'pg_catalog
 $$;
 revoke all on function private.jerseys_del_tanner(uuid, uuid) from public, anon, authenticated;
 
--- El portal: sólo de un Tanner de esa familia.
 create or replace function private.portal_uniforme(p_player_id uuid)
 returns jsonb language plpgsql stable security definer set search_path = 'pg_catalog', 'app', 'private' as $$
 declare g app.guardians;
@@ -55,4 +35,4 @@ returns jsonb language sql stable security definer set search_path = 'pg_catalog
   select private.portal_uniforme(player_id)
 $$;
 revoke all on function public.v2_portal_uniforme(uuid) from public, anon;
-grant execute on function public.v2_portal_uniforme(uuid) to authenticated;
+grant execute on function public.v2_portal_uniforme(uuid) to authenticated;;

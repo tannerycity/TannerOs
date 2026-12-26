@@ -278,4 +278,4 @@ create or replace function public.v2_player_family(organization_id uuid, player_
 returns jsonb language sql stable security definer set search_path to 'pg_catalog', 'private'
 as $$ select private.query_player_family(organization_id, player_id) $$;
 revoke all on function public.v2_player_family(uuid, uuid) from public, anon;
-grant execute on function public.v2_player_family(uuid, uuid) to authenticated;
+grant execute on function public.v2_player_family(uuid, uuid) to authenticated;;

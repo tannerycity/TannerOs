@@ -161,4 +161,4 @@ begin
      where n.nspname='private' and p.proname=f;
     if v <> 1 then raise exception '% quedo % veces', f, v; end if;
   end loop;
-end $$;
+end $$;;

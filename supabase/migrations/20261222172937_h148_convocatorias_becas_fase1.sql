@@ -1,4 +1,4 @@
--- h147 · Convocatorias de becas: fuente única (fase 1 del encargo
+-- h148 · Convocatorias de becas: fuente única (fase 1 del encargo
 -- "Convocatorias de Becas Tannery City", 22/12/2026).
 --
 -- Decisiones ya tomadas por Presidencia:
@@ -30,8 +30,6 @@ create table if not exists app.scholarship_campaigns (
   season text not null check (season in ('clausura','apertura')),
   year int not null,
   kind text not null default 'ordinaria' check (kind in ('ordinaria','extraordinaria')),
-  -- Estados manuales. Los automáticos (proxima/abierta/en_revision/cerrada)
-  -- se calculan por fecha sobre 'publicada' — ver scholarship_campaign_status().
   lifecycle text not null default 'borrador' check (lifecycle in ('borrador','publicada','cancelada','resuelta')),
   application_open_at date not null,
   application_close_at date not null,
@@ -54,7 +52,6 @@ revoke all on app.scholarship_campaigns from public, anon, authenticated;
 
 alter table app.scholarship_applications add column if not exists campaign_id uuid references app.scholarship_campaigns(id);
 
--- Estado mostrable: capa automática de fechas sobre el lifecycle manual.
 create or replace function private.scholarship_campaign_status(p_campaign app.scholarship_campaigns, p_today date default null)
 returns text
 language sql immutable
@@ -70,9 +67,6 @@ as $$
   end
 $$;
 
--- Primer lunes hábil de un mes/año (de lunes a viernes; sin feriados
--- cargados todavía — si luego hay un calendario de días inhábiles, se
--- ajusta aquí).
 create or replace function private.first_business_monday(p_year int, p_month int)
 returns date
 language sql immutable
@@ -83,9 +77,6 @@ as $$
   limit 1
 $$;
 
--- Propone la convocatoria ordinaria de una temporada/año: abre el primer
--- lunes hábil del mes de convocatoria, cierra el miércoles de la semana
--- siguiente, resuelve antes del día 20 (o el hábil anterior).
 create or replace function private.propose_scholarship_campaign(p_organization_id uuid, p_season text, p_year int)
 returns jsonb
 language plpgsql stable
@@ -94,9 +85,9 @@ as $$
 declare v_mes int; v_abre date; v_cierra date; v_resuelve date; v_season_id uuid;
 begin
   if p_season not in ('clausura','apertura') then raise exception 'season inválida'; end if;
-  v_mes := case p_season when 'clausura' then 12 else 6 end; -- Clausura: dic del año anterior. Apertura: jun del mismo año.
+  v_mes := case p_season when 'clausura' then 12 else 6 end;
   v_abre := private.first_business_monday(case when p_season='clausura' then p_year-1 else p_year end, v_mes);
-  v_cierra := v_abre + 9; -- miércoles de la semana siguiente.
+  v_cierra := v_abre + 9;
   v_resuelve := make_date(extract(year from v_cierra)::int, extract(month from v_cierra)::int, 20);
   while extract(isodow from v_resuelve) in (6,7) loop v_resuelve := v_resuelve - 1; end loop;
   if v_resuelve < v_cierra then v_resuelve := v_cierra + 2; end if;
@@ -105,9 +96,6 @@ begin
     'applicationOpenAt', v_abre, 'applicationCloseAt', v_cierra, 'resolutionDueAt', v_resuelve);
 end $$;
 
--- Sincroniza los 3 eventos del calendario con la convocatoria (crea o
--- actualiza; nunca duplica). Acción de sistema: no pasa por el permiso de
--- calendario de un usuario, porque corre desde migraciones/automatización.
 create or replace function private.scholarship_campaign_sync_calendar(p_campaign_id uuid)
 returns void
 language plpgsql
@@ -153,10 +141,6 @@ begin
 end $$;
 revoke all on function private.scholarship_campaign_sync_calendar(uuid) from public, anon, authenticated;
 
--- Semilla: Clausura 2027 (extraordinaria, borrador, fechas fijas por ir
--- tarde) y Apertura 2027 (ordinaria, borrador, fechas propuestas). Ninguna
--- se publica aquí ni genera eventos de calendario todavía — eso lo hace
--- Presidencia desde Administración (fase 3).
 do $$
 declare v_org uuid; v_c jsonb;
 begin
@@ -179,3 +163,4 @@ begin
       (v_c->>'applicationOpenAt')::date, (v_c->>'applicationCloseAt')::date, (v_c->>'resolutionDueAt')::date);
   end if;
 end $$;
+;

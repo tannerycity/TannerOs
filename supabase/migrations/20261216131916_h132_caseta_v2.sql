@@ -431,3 +431,4 @@ revoke all on function public.v2_caseta_links(uuid), public.v2_caseta_link_crear
 grant execute on function public.v2_caseta_links(uuid), public.v2_caseta_link_crear(uuid, text),
   public.v2_caseta_link_renovar(uuid, uuid), public.v2_caseta_link_quitar(uuid, uuid),
   public.v2_parking_bloquear(uuid, uuid, text), public.v2_parking_desbloquear(uuid, uuid) to authenticated;
+;

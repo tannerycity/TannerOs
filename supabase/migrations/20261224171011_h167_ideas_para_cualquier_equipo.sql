@@ -244,3 +244,4 @@ begin
 end $$;
 revoke all on function private.avisa_de_idea(uuid, uuid, text, uuid, text, text), private.avisa_asignacion_de_idea(), private.avisa_ideas_que_vencen() from public, anon, authenticated;
 select cron.schedule('tanneros-ideas-que-vencen', '37 * * * *', 'select private.avisa_ideas_que_vencen();');
+;

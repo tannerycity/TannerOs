@@ -324,4 +324,4 @@ end $$;
 -- (migración w1). Se re-afirma porque CREATE sobre una función nueva regala
 -- EXECUTE a PUBLIC, y aquí se reemplazaron dos.
 revoke all on function private.portal_catalog() from public, anon, authenticated;
-revoke all on function private.portal_place_order(uuid, jsonb, text) from public, anon, authenticated;
+revoke all on function private.portal_place_order(uuid, jsonb, text) from public, anon, authenticated;;

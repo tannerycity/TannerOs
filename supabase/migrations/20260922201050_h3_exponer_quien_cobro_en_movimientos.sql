@@ -1,14 +1,3 @@
--- H3 · Que la pantalla sepa quien cobro y si fue persona o cuenta
---
--- registeredBy ahora sale primero del texto escrito a mano y, si no hay, del
--- usuario que registro. Se anade registeredByIsAccount para que la pantalla
--- NO finja saber quien fue: con una cuenta compartida muestra
--- "Desde Presidencia · sin nombre" en vez de "Cobro: Presidencia".
---
--- Este archivo es el SQL EXACTO que corre en produccion, copiado de
--- supabase_migrations.schema_migrations y verificado con md5. Si este
--- archivo y la base no coinciden, la base manda.
---
 create or replace function private.query_cashier_snapshot(
   p_organization_id uuid, p_business_date date default current_date
 )
@@ -160,4 +149,4 @@ begin
     'canViewLedger',v_can_view_ledger
   );
 end;
-$function$;
+$function$;;

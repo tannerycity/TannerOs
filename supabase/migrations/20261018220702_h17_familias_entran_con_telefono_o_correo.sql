@@ -45,3 +45,4 @@ returns jsonb language sql volatile security definer set search_path to 'pg_cata
 as $$ select jsonb_build_object('login', private.family_login_lookup(identificador, contrasena)) $$;
 revoke all on function public.v2_public_family_login(text, text) from public;
 grant execute on function public.v2_public_family_login(text, text) to anon, authenticated;
+;

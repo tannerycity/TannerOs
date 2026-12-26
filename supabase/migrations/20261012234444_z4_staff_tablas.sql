@@ -47,3 +47,4 @@ alter table app.staff_member_categories enable row level security;
 revoke all on app.staff_members, app.staff_member_categories from public, anon, authenticated;
 create trigger zz_club_read_only before insert or update or delete on app.staff_members for each row execute function private.guard_club_read_only();
 create trigger zz_club_read_only before insert or update or delete on app.staff_member_categories for each row execute function private.guard_club_read_only();
+;

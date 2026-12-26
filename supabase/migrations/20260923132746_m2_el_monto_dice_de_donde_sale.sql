@@ -542,4 +542,4 @@ begin
                           'command_set_player_fee_note')
      and grantee in ('PUBLIC','anon','authenticated');
   if v <> 0 then raise exception 'las funciones de M2 quedaron con % permisos sueltos', v; end if;
-end $$;
+end $$;;

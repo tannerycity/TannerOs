@@ -297,3 +297,4 @@ as $$ select private.query_attendance_dashboard(organization_id, from_date, to_d
 revoke all on function public.v2_attendance_dashboard(uuid, date, date, uuid) from public, anon;
 grant execute on function public.v2_attendance_dashboard(uuid, date, date, uuid) to authenticated;
 revoke all on function private.query_attendance_dashboard(uuid, date, date, uuid) from public, anon;
+;

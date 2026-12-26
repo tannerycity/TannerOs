@@ -67,3 +67,4 @@ begin
   return to_jsonb(r) || v_extra;
 end;
 $function$;
+;

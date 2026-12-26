@@ -130,3 +130,4 @@ begin
     perform cron.schedule('tanneros-mi-semana-avisos', '*/15 * * * *', 'select private.run_mi_semana_reminders();');
   end if;
 end $$;
+;

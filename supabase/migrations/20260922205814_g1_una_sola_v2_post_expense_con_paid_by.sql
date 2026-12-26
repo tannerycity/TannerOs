@@ -1,19 +1,3 @@
--- G1 · Una sola v2_post_expense, y que guarde quien pago
---
--- public.v2_post_expense existia dos veces, con 9 y con 10 argumentos. Como
--- el decimo tenia DEFAULT, una llamada con nueve encajaba con las dos y
--- Postgres se negaba: "Could not choose the best candidate function".
--- Eso dejo a Taquilla sin poder registrar egresos.
---
--- Ademas, al preparar H2 se metio en Taquilla una llamada con paid_by_name,
--- un parametro que NO existia: habria roto el registro de egresos igual.
--- Por eso G1 hace las dos cosas en una transaccion y borra las CUATRO
--- versiones viejas.
---
--- Este archivo es el SQL EXACTO que corre en produccion, copiado de
--- supabase_migrations.schema_migrations y verificado con md5. Si este
--- archivo y la base no coinciden, la base manda.
---
 -- El cuerpo se copia TAL CUAL del que corre hoy. Lo unico nuevo es
 -- p_paid_by_name y su columna en el insert.
 create or replace function private.command_post_expense(
@@ -85,4 +69,4 @@ begin
   select count(*) into v from pg_proc p join pg_namespace n on n.oid=p.pronamespace
    where n.nspname='private' and p.proname='command_post_expense';
   if v <> 1 then raise exception 'command_post_expense quedo % veces', v; end if;
-end $$;
+end $$;;

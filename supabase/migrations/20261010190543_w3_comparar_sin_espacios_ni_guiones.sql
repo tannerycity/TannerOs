@@ -5,4 +5,4 @@ create or replace function private.norm_texto(p text)
 returns text language sql immutable set search_path to 'pg_catalog'
 as $function$
   select regexp_replace(lower(translate(trim(coalesce(p, '')), 'áéíóúüñÁÉÍÓÚÜÑ', 'aeiouunAEIOUUN')), '[^a-z0-9]', '', 'g')
-$function$;
+$function$;;

@@ -20,3 +20,4 @@ begin
          private.module_enabled(p_organization_id,c.code)
   from canonical c;
 end $function$;
+;

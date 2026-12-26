@@ -116,3 +116,4 @@ revoke all on function public.v2_public_home_toque(text, text, text, text), publ
 grant execute on function public.v2_public_home_toque(text, text, text, text), public.v2_public_home(text), private.es_logo_de_home(text) to anon, authenticated;
 grant execute on function public.v2_home_resumen(uuid, integer) to authenticated;
 notify pgrst, 'reload schema';
+;

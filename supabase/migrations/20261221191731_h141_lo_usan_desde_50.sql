@@ -12,3 +12,4 @@ as $$
     else (p_n / 1000) * 1000 end;
 $$;
 revoke all on function private.cifra_publica(integer) from public, anon, authenticated;
+;

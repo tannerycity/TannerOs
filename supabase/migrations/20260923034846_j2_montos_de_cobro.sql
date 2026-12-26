@@ -199,4 +199,4 @@ begin
   select count(*) into v from pg_proc p join pg_namespace n on n.oid=p.pronamespace
    where n.nspname='public' and p.proname='v2_collection_amounts';
   if v <> 1 then raise exception 'v2_collection_amounts quedo % veces', v; end if;
-end $$;
+end $$;;

@@ -13,3 +13,4 @@ returns void language sql security definer set search_path to '' as $$
           'live.' || p_tipo, coalesce(p_agregado, 'live'), coalesce(p_id, p_org)::text, coalesce(p_payload, '{}'::jsonb))
 $$;
 revoke all on function private.live_audita(uuid, text, text, uuid, jsonb) from public, anon, authenticated;
+;

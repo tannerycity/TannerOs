@@ -78,4 +78,4 @@ alter table app.payment_reconciliations enable row level security;
 -- que el resto de app. RLS activa deja la tabla cerrada a PostgREST.
 
 comment on table app.payment_reconciliations is
-  'Historial de conciliacion de cada pago. Solo se agrega; nunca se borra ni se edita.';
+  'Historial de conciliacion de cada pago. Solo se agrega; nunca se borra ni se edita.';;

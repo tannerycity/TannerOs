@@ -1,7 +1,7 @@
 -- h145 (24/12/2026): la bodega de la Tienda y el proveedor de cada producto.
 -- Presidencia: "pidieron 10 playeras, ¿tenemos en stock, sí o no? ... o
 -- necesitamos mandar pedir tantos" y "todo va a Tremor, un 80-90%; lo demás
--- con otros proveedores" (Estudio Nueve Uno para los Japanese, Mockap las gorras).
+-- con otros proveedores" (Estudio 9.1 para los Japanese, Mockap las gorras).
 --
 -- 1. app.products.supplier_name: quién lo hace. Nulo = el proveedor principal
 --    (el que se escribe al mandar el corte; hoy Tremor).
@@ -160,4 +160,4 @@ begin
       $r$'productName', nullif(p.name,''),$r$,
       $r$'productName', nullif(p.name,''), 'productId', p.id, 'proveedor', nullif(btrim(coalesce(p.supplier_name,'')),''),$r$);
   end loop;
-end $$;
+end $$;;

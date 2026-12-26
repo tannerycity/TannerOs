@@ -169,3 +169,4 @@ begin
   (v_org,v_id,'Mi hijo tiene beca, ¿le toca el premio por puntualidad?','Con beca parcial sí entra al 50% de diciembre, pero no al 20% del kit. Con beca completa (100%) no aplica. El descuento por hermanos no cuenta como beca.','mensualidades',array['beca','becado','puntualidad','hermanos'],3,'published')
   on conflict do nothing;
 end $$;
+;

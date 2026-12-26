@@ -92,3 +92,4 @@ as $$ select private.query_cashier_search(organization_id, query, method, moveme
 revoke all on function private.query_cashier_search(uuid,text,text,text,text,date,int) from public, anon, authenticated;
 revoke all on function public.v2_cashier_search(uuid,text,text,text,text,date,int) from public, anon;
 grant execute on function public.v2_cashier_search(uuid,text,text,text,text,date,int) to authenticated;
+;

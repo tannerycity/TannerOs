@@ -64,6 +64,8 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   pagina.on('pageerror', e => errores.push(`[${rol}] pageerror: ${e.message}`));
   pagina.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errores.push(`[${rol}] console: ${m.text()}`); });
   await pagina.addInitScript(({ rol, cfg, gente, miFecha, HOY, extra }) => {
+    // Como en la vida real: Supabase deja la sesión guardada en el teléfono.
+    localStorage.setItem('sb-pacnegivzgxpanphrnwp-auth-token', JSON.stringify({ user: { id: cfg.yo } }));
     window.__llamadas = [];
     const R = {
       v2_my_context: [{ user_id: cfg.yo, display_name: rol === 'Presidencia' ? 'Mich' : 'Zul', organization_id:'o1', organization_name:'Tannery City FC', role: rol, is_owner: rol === 'Presidencia' }],

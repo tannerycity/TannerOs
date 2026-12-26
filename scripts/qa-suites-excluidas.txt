@@ -130,3 +130,4 @@ qa-humo-pagos-y-fotos.mjs
 qa-humo-pasar-lista.mjs
 qa-humo-nino-nuevo.mjs
 qa-humo-home.mjs
+qa-humo-home-ligero.mjs

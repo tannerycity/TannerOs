@@ -7,6 +7,12 @@
 const CACHE = 'tanneros-shell-final-20260821';
 const SHELL_KEY = 'app-shell';
 const NET_TIMEOUT_MS = 8000;
+/* Con inicio guardado no se espera tanto (26/12/2026). Mich: "el home tarda en
+   abrir". Quien ya nos visitó veía la pantalla vacía hasta 8 s con señal mala,
+   teniendo el inicio en su teléfono. La red sigue yendo primero (con buena
+   señal contesta antes de 1 s y nadie ve nada viejo); si se tarda más, sale el
+   guardado y la versión nueva queda lista para la siguiente. */
+const CON_GUARDADO_MS = 1000;
 /* Los archivos de la página (19/11/2026). Presidencia mandó captura del inicio
    "en crudo": letras con serif, el logo con signo de interrogación e íconos
    enormes. Con señal mala, el service worker servía el HTML guardado, pero
@@ -89,7 +95,7 @@ function isFingerprintedAsset(request) {
   if (request.method !== 'GET') return false;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return false;
-  return url.searchParams.has('v') && /\.(css|js|png|svg|jpg|jpeg|webp|woff2)$/i.test(url.pathname);
+  return url.searchParams.has('v') && /\.(css|js|mjs|png|svg|jpg|jpeg|webp|woff2)$/i.test(url.pathname);
 }
 
 async function cacheFirstAsset(request) {
@@ -177,14 +183,18 @@ async function networkFirstInternalApp(request, event) {
     if (listo && await isCurrentTannerOSShell(listo)) return listo;
   }
 
-  const r = await Promise.race([
-    red.then((x) => ({ x }), () => ({ caida: true })),
-    espera(NET_TIMEOUT_MS).then(() => ({ lenta: true }))
-  ]);
-  if (r.x && r.x.ok) return r.x;
+  const contesta = red.then((x) => ({ x }), () => ({ caida: true }));
+  // Las ligas viejas (/?registro=1, /?pedido=1) redirigen: esa respuesta no
+  // trae ok, pero es buena. Antes se tiraba y salía el inicio guardado.
+  const sirve = (a) => a.x && (a.x.ok || a.x.type === 'opaqueredirect');
 
-  const cached = await cache.match(SHELL_KEY);
-  if (cached && await isCurrentTannerOSShell(cached)) return cached;
+  const guardado = await cache.match(SHELL_KEY);
+  const cached = guardado && await isCurrentTannerOSShell(guardado) ? guardado : null;
+  // Una liga con parámetros puede redirigir: ésa sí espera a la red.
+  const paciencia = cached && !new URL(request.url).search ? CON_GUARDADO_MS : NET_TIMEOUT_MS;
+  const r = await Promise.race([contesta, espera(paciencia).then(() => ({ lenta: true }))]);
+  if (sirve(r)) return r.x;
+  if (cached) return cached;
 
   return new Response(paginaSinSenal(r.lenta ? 'lenta' : 'sin', await escudoGuardado()), {
     status: 200,

@@ -141,6 +141,6 @@
     {"source":"/public-form.js","headers":[{"key":"Cache-Control","value":"no-cache, no-store, must-revalidate"}]},
     {"source":"/public-form.css","headers":[{"key":"Cache-Control","value":"no-cache, no-store, must-revalidate"}]},
     {"source":"/:path*","headers":[{"key":"Cache-Control","value":"no-cache, must-revalidate"}]},
-    {"source":"/(.*)\\.(js|css|png|svg|jpg|jpeg|webp|woff2)","has":[{"type":"query","key":"v","value":"[0-9a-f]{12}"}],"headers":[{"key":"Cache-Control","value":"public, max-age=31536000, immutable"}]}
+    {"source":"/(.*)\\.(js|mjs|css|png|svg|jpg|jpeg|webp|woff2)","has":[{"type":"query","key":"v","value":"[0-9a-f]{12}"}],"headers":[{"key":"Cache-Control","value":"public, max-age=31536000, immutable"}]}
   ]
 }

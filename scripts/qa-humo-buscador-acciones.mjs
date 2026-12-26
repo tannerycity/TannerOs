@@ -48,6 +48,8 @@ async function abre(rol, ruta = '/', ancho = 1280, sesion = 'bien') {
   pg.on('pageerror', e => errores.push(`[${rol} ${ruta}] pageerror: ${e.message}`));
   pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text()) && !(sesion === 'perdida' && /no respondió/.test(m.text()))) errores.push(`[${rol} ${ruta}] console: ${m.text()}`); });
   await pg.addInitScript(({ rol, cfg, INDICE, sesion }) => {
+    // Como en la vida real: Supabase deja la sesión guardada en el teléfono.
+    localStorage.setItem('sb-pacnegivzgxpanphrnwp-auth-token', JSON.stringify({ user: { id: cfg.yo } }));
     window.__llamadas = [];
     // 22/12/2026: sesión vencida. 'renueva': el servidor rechaza y refreshSession la recupera; 'perdida': ya no se puede.
     let vencida = sesion !== 'bien';

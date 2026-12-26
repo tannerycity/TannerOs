@@ -19,12 +19,13 @@ import { execFileSync } from 'node:child_process';
 const RAIZ = path.resolve(new URL('..', import.meta.url).pathname);
 execFileSync(process.execPath, [path.join(RAIZ, 'scripts/construir.mjs')], { stdio: 'ignore' });
 const DIST = path.join(RAIZ, 'dist');
-const T = { '.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.png':'image/png','.woff2':'font/woff2','.webmanifest':'application/manifest+json' };
+const T = { '.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.webmanifest':'application/manifest+json' };
 let pedidosHtml = 0, apagado = false, lentoMs = 0;
 const srv = http.createServer((q, r) => {
   // "Sin señal": el servidor no contesta (setOffline de Chromium no corta las
   // peticiones del service worker, así que se apaga la red de verdad).
   if (apagado) { q.socket.destroy(); return; }
+  if (q.url === '/?registro=1') { r.writeHead(307, { location: '/registro/' }); r.end(); return; } // como vercel.json
   let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
   const f = path.join(DIST, p);
   if (!f.startsWith(DIST) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end('no'); return; }
@@ -66,7 +67,7 @@ revisa('el service worker controla el inicio', await pg.evaluate(() => !!navigat
 await pg.reload({ waitUntil: 'load' });
 await pg.waitForFunction(async () => { const c = await caches.open('tanneros-archivos-v1'); const k = await c.keys(); return k.some(r => r.url.includes('entrada.css')) && k.some(r => r.url.includes('crest-gold.png')); }, null, { timeout: 15000 }).catch(() => {});
 const guardados = await pg.evaluate(async () => (await (await caches.open('tanneros-archivos-v1')).keys()).map(r => new URL(r.url).pathname));
-revisa('3. se guardaron los estilos, fuentes e imágenes del inicio', ['/v2/entrada.css', '/v2/styles.css', '/brand/crest-gold.png', '/brand/wordmark-gold.png'].every(u => guardados.includes(u)), guardados.slice(0, 20));
+revisa('3. se guardaron los estilos, fuentes e imágenes del inicio', ['/v2/entrada.css', '/v2/styles.css', '/brand/crest-gold.png', '/brand/wordmark-gold-400.webp'].every(u => guardados.includes(u)), guardados.slice(0, 20));
 const conRed = await estado();
 revisa('con red: el inicio sale con su estilo', !/serif/i.test(conRed.fuente.replace(/sans-serif/gi, '')) && /gradient/.test(conRed.fondo), conRed);
 
@@ -85,6 +86,20 @@ revisa('sin señal, el HTML viene del guardado (no llegó al servidor)', pedidos
 apagado = false;
 await pg.reload({ waitUntil: 'load' });
 revisa('4. con red, el HTML vuelve a venir del servidor', pedidosHtml > htmlAntes);
+
+/* ---------- Con inicio guardado no se espera a la señal mala (26/12/2026) ----------
+   Antes: hasta 8 s de pantalla vacía. Y las ligas que redirigen siguen llegando. */
+lentoMs = 4000;
+const tGuardado = Date.now();
+await pg.goto(`${BASE}/`, { waitUntil: 'commit', timeout: 20000 }).catch(() => {});
+await pg.waitForSelector('.tc-puerta.principal', { timeout: 10000 }).catch(() => {});
+const msGuardado = Date.now() - tGuardado;
+revisa('4b. señal lenta con inicio guardado: sale en ~1 s, no a los 8', msGuardado >= 900 && msGuardado < 3000, msGuardado);
+lentoMs = 0;
+await pg.waitForTimeout(3500); // termina la descarga de atrás
+await pg.goto(`${BASE}/?registro=1`, { waitUntil: 'load', timeout: 20000 }).catch(() => {});
+revisa('4c. /?registro=1 lleva a inscribirse, no al inicio guardado', new URL(pg.url()).pathname === '/registro/', pg.url());
+await pg.goto(`${BASE}/`, { waitUntil: 'load' });
 
 /* ---------- Pantalla sin señal (26/12/2026) ----------
    Presidencia: "no quiero que salga el foquito verde... dice conectado...

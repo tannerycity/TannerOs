@@ -41,7 +41,20 @@ const URL_FIJA = new Set(['/sw.js']);
 // "/ruta/archivo.ext" entre comillas o dentro de url(...), con o sin un ?v=
 // viejo. Las rutas armadas con ${...} no entran: se quedan sin huella y se
 // revisan en cada visita, que es lo seguro.
-const REF = /(['"`(])(\/[A-Za-z0-9_\-./]+\.(?:js|css|png|svg|jpg|jpeg|webp|woff2))(?:\?v=[A-Za-z0-9._-]*)?(?=['"`)])/g;
+const REF = /(['"`(])(\/[A-Za-z0-9_\-./]+\.(?:js|mjs|css|png|svg|jpg|jpeg|webp|woff2))(?:\?v=[A-Za-z0-9._-]*)?(?=['"`)])/g;
+
+// import ... from './x.js' (26/12/2026). Se quedaban sin huella: el mismo módulo
+// se bajaba y se ejecutaba dos veces, una por "/v2/x.js?v=..." y otra por
+// "/v2/x.js". Se vuelven absolutas y siguen la regla de todas.
+const RELATIVA = /(\bfrom\s*)(['"])(\.{1,2}\/[A-Za-z0-9_\-./]+\.m?js)(?:\?v=[A-Za-z0-9._-]*)?\2/g;
+
+// Imports que el navegador necesita sí o sí para arrancar (no import()).
+const ESTATICO = /(?:\bfrom|\bimport)\s*['"](\/[A-Za-z0-9_\-./]+\.m?js)(?:\?v=[A-Za-z0-9._-]*)?['"]/g;
+
+// Pantallas que anuncian desde el HTML todos sus módulos. Sin esto el navegador
+// los descubre en cascada (app → shell → cliente → librería): cinco vueltas a
+// la red antes de pintar. Es la puerta principal de los papás.
+const PRECARGA = new Set(['/v2/familias/index.html']);
 
 function archivos(dir, rel = '') {
   const lista = [];
@@ -59,6 +72,15 @@ export function construir(destino = DESTINO) {
   const existe = new Set(todos);
   const contenido = new Map(todos.map(r => [r, fs.readFileSync(path.join(RAIZ, r))]));
   const conRefs = r => CON_REFERENCIAS.has(path.extname(r));
+  for (const r of todos) {
+    if (path.extname(r) !== '.js') continue;
+    const antes = contenido.get(r).toString('utf8');
+    const texto = antes.replace(RELATIVA, (todo, from, comilla, ruta) => {
+      const absoluta = path.posix.join(path.posix.dirname(r), ruta);
+      return existe.has(absoluta) ? `${from}${comilla}${absoluta}${comilla}` : todo;
+    });
+    if (texto !== antes) contenido.set(r, Buffer.from(texto));
+  }
   const deps = new Map();
   for (const r of todos) {
     if (!conRefs(r)) { deps.set(r, []); continue; }
@@ -84,13 +106,31 @@ export function construir(destino = DESTINO) {
     return valor;
   };
 
+  // Los módulos de una pantalla, en el orden en que se descubren.
+  const modulosDe = html => {
+    const vistos = new Set();
+    let capa = [...html.matchAll(/<script type="module" src="(\/[^"?]+)/g)].map(m => m[1]);
+    while (capa.length) {
+      const siguiente = [];
+      for (const m of capa) {
+        if (vistos.has(m) || !existe.has(m)) continue;
+        vistos.add(m);
+        if (conRefs(m)) for (const i of contenido.get(m).toString('utf8').matchAll(ESTATICO)) siguiente.push(i[1]);
+      }
+      capa = siguiente;
+    }
+    return [...vistos];
+  };
+
   fs.rmSync(destino, { recursive: true, force: true });
   let referencias = 0;
   for (const r of todos) {
     const sale = path.join(destino, r);
     fs.mkdirSync(path.dirname(sale), { recursive: true });
     if (!conRefs(r)) { fs.writeFileSync(sale, contenido.get(r)); continue; }
-    const texto = contenido.get(r).toString('utf8').replace(REF, (todo, abre, ruta) => {
+    let original = contenido.get(r).toString('utf8');
+    if (PRECARGA.has(r)) original = original.replace('</head>', modulosDe(original).map(m => `<link rel="modulepreload" href="${m}">`).join('') + '</head>');
+    const texto = original.replace(REF, (todo, abre, ruta) => {
       if (!existe.has(ruta) || URL_FIJA.has(ruta)) return todo;
       referencias++;
       return `${abre}${ruta}?v=${huellaDe(ruta)}`;

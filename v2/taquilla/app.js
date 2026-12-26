@@ -351,7 +351,7 @@ function renderMovements(){
       </button>
       <div class="mov-mas hidden">
         <div class="movement-who">${pagador?`<span class="movement-payer">${esc(pagador)}</span>`:''}${registroMovimiento(m)}</div>
-        <p class="mov-datos"><span>${esc(DIA_CAJA(d))}</span>${m.reference?`<span>Ref. ${esc(m.reference)}</span>`:''}<span class="status-pill ${esc(m.status)}">${esc(ESTADO_MOV[m.status]||m.status)}</span></p>
+        <p class="mov-datos"><span>${esc(DIA_CAJA(d))}</span>${m.reference?`<span>Ref. ${esc(m.reference)}</span>`:''}${m.status!=='posted'?`<span class="status-pill ${esc(m.status)}">${esc(ESTADO_MOV[m.status]||m.status)}</span>`:''}</p>
         <div class="mov-acciones">${botonesMovimiento(m)}</div>
       </div></article>`;
   }).join('');

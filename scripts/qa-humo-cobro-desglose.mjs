@@ -500,7 +500,21 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
   const ayerF = await p.inputValue('#expenseDate');
   revisa('[pagar] "Ayer" pone la fecha de un día antes y sin calendario', ayerF < hoyF && (Date.parse(hoyF) - Date.parse(ayerF)) === 864e5 && await p.isHidden('#expenseDate'), `${hoyF} ${ayerF}`);
   await p.click('#expenseDias [data-dia="otro"]');
-  revisa('[pagar] "Otro día" muestra el calendario', await p.isVisible('#expenseDate'));
+  const cal = await p.$$eval('#expenseDateCal [data-cal]', e => e.map(x => [x.dataset.cal, x.getAttribute('aria-checked'), Math.round(x.getBoundingClientRect().height)]));
+  revisa('[pagar] "Otro día" enseña los días como tarjetas, marca antes de ayer y no abre el calendario',
+    cal.length === 13 && cal[0][1] === 'true' && cal[12][0] === 'mas' && cal.every(x => x[2] >= 64) && (Date.parse(ayerF) - Date.parse(cal[0][0])) === 864e5
+    && await p.inputValue('#expenseDate') === cal[0][0] && await p.isHidden('#expenseDate'), JSON.stringify(cal.slice(0, 2)));
+  revisa('[pagar] la nómina dice su semana', /^Nómina · semana del \d+/.test(await p.inputValue('#expenseConcept')), await p.inputValue('#expenseConcept'));
+  await p.click(`#expenseDateCal [data-cal="${cal[5][0]}"]`);
+  revisa('[pagar] tocar un día lo marca y pone esa fecha', await p.inputValue('#expenseDate') === cal[5][0] && await p.$eval(`#expenseDateCal [data-cal="${cal[5][0]}"]`, b => b.getAttribute('aria-checked')) === 'true');
+  await foto(p, 'pagar-otro-dia');
+  await p.click('#expenseDateCal [data-cal="mas"]');
+  revisa('[pagar] "Más atrás" enseña el calendario para días viejos', await p.isVisible('#expenseDate') && await p.$eval('#expenseDateCal [data-cal="mas"]', b => b.getAttribute('aria-checked')) === 'true');
+  await p.fill('#expenseDate', '2026-10-07'); await p.$eval('#expenseDate', e => e.dispatchEvent(new Event('change')));
+  revisa('[pagar] con un día viejo la semana de la nómina lo sigue', await p.inputValue('#expenseConcept') === 'Nómina · semana del 5 al 11 oct', await p.inputValue('#expenseConcept'));
+  await p.fill('#expenseConcept', 'Nómina Checo');
+  await p.click(`#expenseDateCal [data-cal="${cal[1][0]}"]`);
+  revisa('[pagar] lo que escribió el cajero no se pisa al cambiar de día', await p.inputValue('#expenseConcept') === 'Nómina Checo');
   await p.click('#expenseDias [data-dia="hoy"]');
   revisa('[pagar] "Hoy" regresa a hoy', await p.inputValue('#expenseDate') === hoyF);
   await foto(p, 'pagar-listo');

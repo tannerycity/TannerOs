@@ -2,7 +2,7 @@
  * Valores frontera del monto, el texto del botón, Hoy/Ayer y el orden de las
  * categorías. */
 import assert from 'node:assert/strict';
-import { ordenaCategorias, montoValido, textoBoton, fechaDe, conceptoSugerido, OTRA, INGRESOS_FRECUENTES } from '../v2/taquilla/pagar.js';
+import { ordenaCategorias, montoValido, textoBoton, fechaDe, conceptoSugerido, diasAtras, semanaDe, OTRA, INGRESOS_FRECUENTES } from '../v2/taquilla/pagar.js';
 
 let n = 0; const t = (nombre, f) => { f(); n++; };
 
@@ -34,10 +34,29 @@ t('categorías: las frecuentes primero, sin inventar ni "Otra"', () => {
   const r = ordenaCategorias(['', 'Nómina profesores', 'Árbitros', 'Utilería', OTRA, 'Marketing']);
   assert.deepEqual(r, { frecuentes:['Nómina profesores', 'Utilería'], mas:['Árbitros', 'Marketing'] });
 });
-t('para qué sugerido: nómina con el mes; otras nada', () => {
-  assert.equal(conceptoSugerido('Nómina profesores', '2026-12-24'), 'Nómina · diciembre');
+t('para qué sugerido: nómina con su semana; renta con el mes; otras nada', () => {
+  assert.equal(conceptoSugerido('Nómina profesores', '2026-12-26'), 'Nómina · semana del 21 al 27 dic');
+  assert.equal(conceptoSugerido('Profesor de porteros', '2026-12-21'), 'Profe de porteros · semana del 21 al 27 dic');
   assert.equal(conceptoSugerido('Renta cancha', '2027-01-03'), 'Renta de cancha · enero');
   assert.equal(conceptoSugerido('Utilería', '2026-12-24'), '');
+  assert.equal(conceptoSugerido('Nómina profesores', ''), '');
+});
+t('semana: lunes a domingo, con sus fronteras', () => {
+  assert.equal(semanaDe('2026-12-21'), 'semana del 21 al 27 dic');   // lunes: empieza ese día
+  assert.equal(semanaDe('2026-12-27'), 'semana del 21 al 27 dic');   // domingo: es la misma semana
+  assert.equal(semanaDe('2026-12-28'), 'semana del 28 dic 2026 al 3 ene 2027'); // cruza el año
+  assert.equal(semanaDe('2026-09-30'), 'semana del 28 sep al 4 oct'); // cruza el mes
+  assert.equal(semanaDe('2028-02-29'), 'semana del 28 feb al 5 mar'); // bisiesto
+  assert.equal(semanaDe('x'), '');
+});
+t('otro día: empieza antes de ayer y va para atrás', () => {
+  const d = diasAtras('2026-12-26', 12);
+  assert.equal(d.length, 12);
+  assert.deepEqual(d[0], { iso:'2026-12-24', semana:'jue', dia:24, mes:'dic' });
+  assert.equal(d[11].iso, '2026-12-13');
+  assert.equal(diasAtras('2027-01-02', 2).map(x => x.iso).join(), '2026-12-31,2026-12-30');
+  assert.deepEqual(diasAtras('2026-12-26', 0), []);
+  assert.deepEqual(diasAtras('', 3), []);
 });
 t('cobrar: el mismo botón con "Cobrar" y "cobraste"', () => {
   assert.equal(textoBoton({ monto:'', verbo:'Cobrar' }).texto, 'Escribe cuánto cobraste');

@@ -849,6 +849,21 @@ button.cob-tile{cursor:pointer}
 .pago-seg button{min-height:52px;border:0;border-radius:12px;background:transparent;font:inherit;font-size:15px;font-weight:800;color:var(--tos-texto-medio);cursor:pointer}
 .pago-seg button[aria-checked="true"]{background:#fff;color:var(--tos-tinta);box-shadow:0 2px 8px rgba(2,41,52,.12)}
 .pago-fecha{min-height:52px;border:1.5px solid var(--tos-linea-fuerte);border-radius:14px;padding:0 14px;font:inherit;font-size:17px}
+/* Otro día (26/12/2026): los días como tarjetas que se deslizan, no un calendario. */
+.pago-cal{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -14px;padding:2px 14px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pago-cal::-webkit-scrollbar{display:none}
+.pago-cal.hidden{display:none}
+.pago-cal button{flex:0 0 64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:80px;border:1.5px solid var(--tos-linea);border-radius:16px;background:var(--tos-tarjeta);font:inherit;color:var(--tos-tinta);cursor:pointer;scroll-snap-align:start}
+.pago-cal button b{font-size:24px;font-weight:900;line-height:1}
+.pago-cal button small{font-size:12px;font-weight:700;color:var(--tos-texto-suave);text-transform:capitalize}
+.pago-cal button[aria-checked="true"]{border-color:var(--tos-acento);background:var(--tos-acento);color:var(--tos-tarjeta)}
+.pago-cal button[aria-checked="true"] small{color:rgba(255,255,255,.85)}
+.pago-cal .pago-cal-mas{flex-basis:76px;color:var(--tos-acento)}
+.pago-cal .pago-cal-mas svg{width:22px;height:22px}
+.pago-cal button:active{transform:scale(.96)}
+.pago-cal button:focus-visible{outline:3px solid var(--tos-acento);outline-offset:2px}
+.pago-fecha{display:flex;align-items:center;text-align:center;font-weight:800;color:var(--tos-tinta)}
+.cashier-modal input[type="date"].pago-fecha::-webkit-date-and-time-value{text-align:center}
 .pago-campo{display:grid;gap:6px;font-size:13px;font-weight:800;color:var(--tos-texto-suave)}
 .pago-campo input{min-height:52px;border:1.5px solid var(--tos-linea-fuerte);border-radius:14px;padding:0 14px;font:inherit;font-size:17px;font-weight:600;color:var(--tos-tinta)}
 .pago-pie{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));margin:0 -14px calc(-20px - env(safe-area-inset-bottom));padding:12px 14px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(255,255,255,0),#fff 22%)}
@@ -857,7 +872,7 @@ button.cob-tile{cursor:pointer}
 #saveExpense.pago-listo{background:#cf4b26}
 .pago-boton:active{transform:scale(.98)}
 :is(.pago-cat,.pago-seg button,.pago-mas,.pago-boton):focus-visible{outline:3px solid var(--tos-acento);outline-offset:2px}
-@media (min-width:561px){.pago-cats{grid-template-columns:repeat(4,1fr)}.pago-pie{bottom:-22px;margin:0 -22px -22px;padding:12px 22px 18px}}
+@media (min-width:561px){.pago-cal{margin:0 -22px;padding:2px 22px 6px}.pago-cats{grid-template-columns:repeat(4,1fr)}.pago-pie{bottom:-22px;margin:0 -22px -22px;padding:12px 22px 18px}}
 @media (prefers-reduced-motion:reduce){.pago-cat,.pago-boton{transition:none}}
 .cashier-submit.pago-boton:not(.pago-listo){background:var(--tos-texto-tenue)}
 /* El monto grande gana a los estilos generales de los campos de Taquilla. */

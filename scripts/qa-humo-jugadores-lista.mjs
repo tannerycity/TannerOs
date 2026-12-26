@@ -245,7 +245,7 @@ const abierto = (p, id) => p.$eval(`.jrow[data-player-id="${id}"]`, b => b.paren
 {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: process.env.CAPTURAS ? 2 : 1 });
   const J = [];
-  const mete = (n, cat, pos, x = {}) => { for (let i = 0; i < n; i++) J.push({ id: `f${J.length}`, code: `T${J.length}`, first_name: 'Niño', last_name: `Prueba ${J.length}`, status: 'active', status_value: 'active', category: cat, player_position: pos, jersey_number: String(J.length + 1), sex: 'M', birth_date: '2017-05-05', data_consent: true, has_guardian_email: true, photo_path: 'x', docs_missing: 0, ...x }); };
+  const mete = (n, cat, pos, x = {}) => { for (let i = 0; i < n; i++) J.push({ id: `f${J.length}`, code: `T${J.length}`, first_name: 'Niño', last_name: cat === 'Baby Tanner' ? 'Alejandro Montemayor Villalobos' : `Prueba ${J.length}`, status: 'active', status_value: 'active', category: cat, player_position: pos, jersey_number: String(J.length + 1), sex: 'M', birth_date: '2017-05-05', data_consent: true, has_guardian_email: true, photo_path: 'x', docs_missing: 0, ...x }); };
   mete(2, 'Baby Tanner', 'Defensa'); mete(1, 'Baby Tanner', 'Portero', { sex: 'F' }); mete(2, 'T6', 'Mediocampista'); mete(3, 'T10', 'Portero', { docs_missing: 2 });
   mete(1, 'T10', 'Medio defensivo'); mete(1, 'T10', 'Medio ofensivo', { benefit_active: true, benefit_type: 'scholarship_full' }); mete(2, 'T12', 'Delantero'); mete(1, 'T8', 'Defensa', { status: 'withdrawn', status_value: 'withdrawn' });
   const p = await abre('Presidencia', ctx, J);
@@ -259,6 +259,13 @@ const abierto = (p, id) => p.$eval(`.jrow[data-player-id="${id}"]`, b => b.paren
   revisa('[Filtros] ningún texto sale cortado', await p.$$eval('#filtrosRapidos span', s => s.every(x => x.scrollWidth <= x.parentElement.clientWidth)));
   await p.evaluate(() => document.querySelector('.plantilla-header').scrollIntoView()); await p.evaluate(() => scrollBy(0, -130)); await foto('j1-filtros');
   const hueco = () => p.evaluate(() => document.querySelector('#playerList').getBoundingClientRect().top - document.querySelector('#filterBar').getBoundingClientRect().top);
+  revisa('[Plantilla] ningún nombre se corta, ni el más largo', await p.$$eval('#playerList .jcard-name', n => n.every(x => x.scrollWidth <= x.clientWidth && x.scrollHeight <= x.clientHeight + 2)));
+  revisa('[Plantilla] cada renglón dice posición y edad una sola vez', await p.$$eval('#playerList .jrow', r => r.every(x => x.querySelectorAll('.jrow-pos').length === 1 && /9 años/.test(x.textContent) && !/Defensa|Portero|Medio/.test(x.innerText))));
+  revisa('[Plantilla] T6 va antes que T10', (await p.$$eval('.cat-head h3', h => h.map(x => x.textContent.split(' ·')[0]).join())) === 'Baby Tanner,T6,T10,T12');
+  revisa('[Plantilla] en celular hay un solo buscador', await p.isHidden('#search') && await p.isVisible('#shellSearch'));
+  await p.evaluate(() => document.querySelectorAll('.cat-section')[2].scrollIntoView()); await p.waitForTimeout(150); await foto('k2-bajando');
+  revisa('[Plantilla] la categoría se queda pegada bajo la barra al bajar', await p.evaluate(() => { const b = document.querySelector('.tos-topbar').getBoundingClientRect().bottom; return [...document.querySelectorAll('.cat-head')].some(h => Math.abs(h.getBoundingClientRect().top - b) < 2); }));
+  await p.evaluate(() => scrollTo(0, 0)); await foto('k1-arriba');
   const antes = await hueco();
   await p.click('[data-filtro="cat:T10"]'); await p.click('[data-filtro="pos:Medio"]');
   revisa('[Filtros] T10 + Medios junta los tres tipos de medio', await ve() === 2 && await dice() === 2, await ve());
@@ -274,16 +281,18 @@ const abierto = (p, id) => p.$eval(`.jrow[data-player-id="${id}"]`, b => b.paren
   revisa('[Filtros] en la hoja no salen opciones en cero ni botones chicos', await p.$$eval('#filtrosHoja button', b => b.filter(x => x.offsetParent).every(x => x.getBoundingClientRect().height >= 44 && !x.disabled)));
   await p.click('#fhAtras'); revisa('[Filtros] ‹ regresa sin perder lo elegido', await p.isVisible('[data-facet="imagen"]') && (await p.textContent('#fhVer')) === 'Ver 3 Tanners');
   await p.click('#fhVer'); revisa('[Filtros] afuera queda marcado qué hay puesto', await p.isHidden('#filtrosHoja') && (await p.textContent('#filtrosN')) === '1' && /Sin documentos/.test(await p.textContent('#filterSummary')) && await ve() === 3);
+  await p.setViewportSize({ width: 1280, height: 844 });
   await p.fill('#search', 'Prueba 5'); revisa('[Filtros] el conteo sigue a la búsqueda', await ve() === 1 && await dice() === 1, [await ve(), await dice()]);
-  await p.fill('#search', ''); await p.click('.fsum-pill[data-quitar="stat"]'); revisa('[Filtros] la × quita sólo eso', await ve() === 12);
+  await p.fill('#search', ''); await p.setViewportSize({ width: 390, height: 844 }); await p.click('.fsum-pill[data-quitar="stat"]'); revisa('[Filtros] la × quita sólo eso', await ve() === 12);
   await p.click('#abreFiltros'); await p.click('[data-filtro="stat:withdrawn"]'); await p.keyboard.press('Escape');
-  revisa('[Filtros] Bajas con sus propias categorías; Escape cierra', await ve() === 1 && await p.isHidden('#filtrosHoja') && !(await p.$('.fr-cats')), await lab('.fr-pos'));
+  revisa('[Filtros] Bajas con sus propias categorías; Escape cierra', await ve() === 1 && await p.isHidden('#filtrosHoja') && await p.isVisible('#search') && !(await p.$('.fr-cats')), await lab('.fr-pos'));
   await p.click('#abreFiltros'); await p.click('[data-filtro="stat:active"]'); await p.click('[data-facet="perfil"]'); await p.click('[data-demo="sex:F"]'); await foto('j5-edad');
   revisa('[Filtros] Niñas deja a la única', (await p.textContent('#fhVer')) === 'Ver 1 Tanner');
   await p.mouse.click(195, 20); revisa('[Filtros] tocar afuera cierra la hoja', await p.isHidden('#filtrosHoja') && await ve() === 1);
   await p.evaluate(() => document.querySelector('[data-quitar="demo"]').click());
   for (const w of [320, 375, 1280]) { await p.setViewportSize({ width: w, height: 800 }); await p.waitForTimeout(120);
     revisa(`[Filtros] a ${w} px no se corta ni se desborda`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.fr-pos span')].every(s => s.scrollWidth <= s.clientWidth)));
+    revisa(`[Plantilla] a ${w} px el título de categoría no tapa a su primer Tanner`, await p.evaluate(() => { scrollTo(0, 0); const s = document.querySelector('.cat-section'); return s.querySelector('.cat-head').getBoundingClientRect().bottom <= s.querySelector('.jrow').getBoundingClientRect().top + 1; }));
     if (w !== 375) await foto(`j6-${w}`); }
   await ctx.close();
 }

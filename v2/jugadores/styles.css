@@ -501,3 +501,26 @@
 .tj-ver{width:100%;margin-top:6px}
 .tj-acciones{display:flex;gap:8px;width:100%}
 .tj-acciones a{flex:1;padding:0 8px}
+
+/* === La plantilla se lee completa (26/12/2026) === El nombre nunca se corta:
+   baja a otro renglón. Abajo, posición, edad y lo que falta. El permiso de
+   fotos va en la esquina de la foto, que es de lo que habla. */
+.plantilla-header{align-items:center!important}
+.plantilla-header .fr-abre{margin-left:auto;height:44px}
+.plantilla-header:has(#exportRoster:not(.hidden)) .fr-abre{margin-left:0}
+@media(max-width:640px){.plantilla-header .fr-abre{margin-left:auto!important}.fr-busca:not(.hace-falta){display:none}}
+.jcard.jrow{min-height:70px;padding:10px 12px;gap:10px}
+.jcard.jrow .jcard-name{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:3;white-space:normal;line-height:1.08!important;text-wrap:pretty}
+.jrow-num{flex-basis:28px}
+.jrow-foto{position:relative;overflow:visible}
+.jrow-foto .jcard-photo{border-radius:12px}
+.jrow-meta{display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px;margin-top:3px}
+.jrow-meta small{white-space:nowrap}
+.jrow-pos{min-width:0;padding:2px 6px}
+.jcard.jrow .jrow-foto .jcard-pub{position:absolute!important;top:auto!important;left:auto!important;right:-5px;bottom:-5px;width:21px;height:21px;border:2px solid #fff!important;box-sizing:content-box;box-shadow:none}
+.jcard.jrow .jrow-foto .jcard-pub.img-no_autoriza{background:var(--tos-peligro)!important;color:#fff!important}
+.jcard.jrow .jrow-foto .jcard-pub svg{width:12px;height:12px;flex-basis:12px}
+.list-panel .cat-head{position:sticky;top:0;z-index:4;margin:0 -4px;padding:4px 6px;background:#fff}
+@media(max-width:760px){.list-panel .cat-head{top:calc(var(--tope,0px) - 1px)}}
+.cat-mas{width:44px;height:44px}
+.plantilla-header :is(#importRoster,#exportRoster){display:inline-flex;align-items:center;margin-top:0!important;margin-bottom:0!important}

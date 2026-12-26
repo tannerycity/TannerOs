@@ -22,6 +22,7 @@
  * Nunca se muestra un texto legal sin aprobar.
  */
 import { createClient } from '/v2/supabase-client.js';
+import { montaEscuela } from '/v2/escuela-campo.js';
 import { fechaNacimiento } from '/v2/fecha-nacimiento.js';
 import { llaveDeLiga } from '/v2/club-publico.js';
 import { renderWelcomeCard } from '/welcome-card.js';
@@ -195,6 +196,7 @@ function pasoNino() {
     <button type="button" class="vi-boton" data-sigue>Siguiente</button>
     <button type="button" class="vi-link" data-atras>Atrás</button></section>`);
   const elige = f => { if (!f) return; if (!String(f.type || '').startsWith('image/')) return aviso('Elige una foto.'); foto = f; if (fotoUrl) URL.revokeObjectURL(fotoUrl); fotoUrl = URL.createObjectURL(f); const c = document.querySelector('[data-foto]'); c.classList.add('con'); c.innerHTML = `<img src="${fotoUrl}" alt="Foto de tu hijo">`; aviso(''); };
+  montaEscuela($('viEscuela'), rpc('v2_public_schools', { club_key: CLUB_KEY }).catch(() => []));
   $('viCamara').onchange = () => elige($('viCamara').files?.[0]);
   $('viGaleria').onchange = () => elige($('viGaleria').files?.[0]);
 }

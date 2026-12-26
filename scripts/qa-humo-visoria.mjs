@@ -172,7 +172,7 @@ async function ninoYFamilia(pg) {
   await pg.fill('#viNombre', 'Leo'); await pg.fill('#viApellidos', 'Ávila'); await pg.fill('#viNacimiento', '2015-03-02');
   await pg.click('[data-campo="sex"] [data-v="M"]'); await pg.selectOption('#viCategoria', 'T10');
   await pg.click('[data-campo="position"] [data-v="Delantero"]'); await pg.click('[data-campo="foot"] [data-v="right"]');
-  await pg.fill('#viEscuela', 'Colegio León');
+  await pg.fill('#viEscuela', 'Colegio León'); revisa('la escuela trae sus sugerencias', await pg.getAttribute('#viEscuela', 'role') === 'combobox');
   await pg.click('[data-sigue]');
   await pg.waitForSelector('#viTutor', { timeout:3000 });
 }

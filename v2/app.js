@@ -414,6 +414,7 @@ async function loadHomeData(generation){
   jobs.push(rpcSafe('v2_action_center',{organization_id:org},{items:[],summary:{}}).then(v=>state.actionCenter=v&&typeof v==='object'?v:{items:[],summary:{}}));
   if(can('jugadores'))jobs.push(rpcSafe('v2_players',{organization_id:org,status_filter:'active'},[]).then(v=>state.players=Array.isArray(v)?v:[]));
   // Radiografía del club (h105): asistencia por semana, altas y bajas, staff y fichajes.
+  if(can('jugadores'))jobs.push(rpcSafe('v2_schools',{organization_id:org},null).then(v=>state.escuelas=Array.isArray(v)?v:null));
   if(can('jugadores'))jobs.push(rpcSafe('v2_club_radiografia',{organization_id:org},null).then(v=>state.rx=v&&typeof v==='object'?v:null));
   if(can('prospectos')||can('scouting'))jobs.push(rpcSafe('v2_prospects',{organization_id:org,status_filter:null},[]).then(v=>state.prospects=Array.isArray(v)?v:[]));
   if(can('calendario'))jobs.push(rpcSafe('v2_calendar',{organization_id:org,from_at:now,to_at:week},[]).then(v=>state.calendar=Array.isArray(v)?v:[]));
@@ -799,7 +800,7 @@ function renderRadiografia(){
   const el=$('radiografia');if(!el)return;
   if(!can('jugadores')||!state.players.length){el.classList.add('hidden');return;}
   const d=new Date(),hoy=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  pintaRadiografia(el,{players:state.players,executive:state.executive,rx:state.rx,hoyIso:hoy,nombreClub:nombreDelClub?.(ctx)||ctx?.organization_name,ve:{fichajes:can('prospectos')}});
+  pintaRadiografia(el,{players:state.players,executive:state.executive,rx:state.rx,hoyIso:hoy,nombreClub:nombreDelClub?.(ctx)||ctx?.organization_name,escuelas:state.escuelas,ve:{fichajes:can('prospectos')},guardaEscuela:can('jugadores',true)&&can('jugadores_familia',true)?async(escritos,name)=>{const r=await rpc('v2_save_school',{organization_id:ctx.organization_id,written:escritos,name});state.escuelas=await rpc('v2_schools',{organization_id:ctx.organization_id});const van=new Set(escritos);state.players.forEach(p=>{if(van.has(p.school))p.school=r.name;});renderRadiografia();return r;}:null});
 }
 const conRadiografia=()=>!$('radiografia')?.classList.contains('hidden');
 

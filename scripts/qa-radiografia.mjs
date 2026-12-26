@@ -29,6 +29,8 @@ const real = esc('Benito juarez', 'Benito Juarez', 'Benito Juárez', 'Lux', 'Lux
 ok('escuelas: junta acentos, mayúsculas e "Instituto"', JSON.stringify(real.lista.map((e) => [e.nombre, e.n])) === '[["Benito Juárez",3],["Instituto Lux",3],["Instituto Leonés",2],["La salle Peñitas",2],["Olaville",1],["Prof. Luis Chávez Orozco",1]]', real.lista);
 ok('escuelas: lo que no es escuela no cuenta y se dice', real.distintas === 6 && real.con === 12 && real.noVa === 2 && real.sin === 3, real);
 ok('escuelas: con Instituto y Colegio del mismo nombre no adivina', esc('Lux', 'Instituto Lux', 'Colegio Lux').distintas === 3 && esc('Lomas de León', 'Instituto Leonés').distintas === 2);
+const conCat = calculaRadiografia([['a', 'JASSA'], ['b', 'Instituto Jassá Teresiano'], ['c', 'Colegio Nuevo'], ['d', ''], ['e', 'Kinder'], ['f', 'Home School']].map(([id, school]) => ({ id, status: 'active', school })), '2026-12-26', [{ name: 'Instituto Jassá Teresiano', keys: ['jassa', 'institutojassateresiano'] }]).escuelas;
+ok('escuelas: el catálogo manda, lo nuevo se revisa y se sabe a quién le falta', conCat.lista[0].nombre === 'Instituto Jassá Teresiano' && conCat.lista[0].n === 2 && conCat.nuevas.map((e) => e.escritos.join()).join() === 'Colegio Nuevo' && conCat.faltan.map((p) => p.id).join() === 'd,e' && conCat.noVa === 1, conCat);
 ok('expedientes en %', r.expedientes.documentos === 75 && r.expedientes.imagen === 50 && r.expedientes.correo === 50, r.expedientes);
 ok('sin jugadores no truena', calculaRadiografia([], '2026-11-29').total === 0 && calculaRadiografia(null, '2026-11-29').edadPromedio === null);
 const s = semanasAsistencia([{ semana: '2026-11-16', presentes: 0, total: 0 }, { semana: '2026-11-23', presentes: 40, total: 72 }]);

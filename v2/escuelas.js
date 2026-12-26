@@ -5,7 +5,8 @@
  *   - "Lux" se junta con "Instituto Lux" sólo si no hay también un "Colegio
  *     Lux": con dos posibles no se adivina.
  *   - "Todavía no entra", "Kinder" o ".." no son una escuela. */
-const llano = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+export const llano = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const pegado = (s) => llano(s).replace(/ /g, '');
 const TIPOS = new Set(['instituto', 'colegio', 'primaria', 'secundaria', 'preparatoria', 'preescolar', 'kinder', 'guarderia', 'liceo']);
 const RELLENO = new Set(['la', 'el', 'los', 'las', 'de', 'del', 'y', 'prof', 'profesor', 'profesora', 'escuela', 'esc']);
 const NO_VA = /\b(todavia|aun) no\b|\bno (va|entra|asiste|estudia|aplica)\b|^(ninguna|na|n a)$|\bhome ?school\b|\ben casa\b/;
@@ -22,14 +23,22 @@ const limpio = (s) => { const t = String(s).trim().replace(/\s+/g, ' '); return 
 const puntos = (s) => (leeEscuela(s).tipo ? 100 : 0) + (s.match(/[áéíóúñÁÉÍÓÚÑ]/g) || []).length * 10 + (s.match(/(^|\s)[A-ZÁÉÍÓÚÑ]/g) || []).length;
 
 /* `activos` son los que se cuentan; `todos` sólo ayuda a escoger el nombre. */
-export function cuentaEscuelas(activos, todos = activos) {
+/* `catalogo` ([{name, keys}] de v2_schools) manda sobre todo lo anterior; lo que
+ * no está ahí sale en `nuevas`, para que el club lo escriba bien una vez. */
+export function cuentaEscuelas(activos, todos = activos, catalogo = null) {
+  if (catalogo) {
+    const buena = new Map(catalogo.flatMap((c) => [c.name, ...(c.keys || [])].map((k) => [pegado(k), c.name])));
+    const conNombre = (p) => ({ ...p, escrito: p.school, school: buena.get(pegado(p.school)) || p.school });
+    activos = activos.map(conNombre); todos = todos.map(conNombre);
+  }
   const tipos = new Map(), nombres = new Map();
   const lee = (p) => leeEscuela(p.school);
   for (const p of todos) { const e = lee(p); if (e.tipo && e.base) tipos.set(e.base, (tipos.get(e.base) || new Set()).add(e.tipo)); }
   const clave = (e) => { const t = tipos.get(e.base); return `${e.tipo || (t?.size === 1 ? [...t][0] : '')}|${e.base}`; };
   for (const p of todos) { const e = lee(p); if (e.clase !== 'escuela') continue; const k = clave(e), n = limpio(p.school), a = nombres.get(k); if (!a || puntos(n) > puntos(a)) nombres.set(k, n); }
-  const n = new Map(), r = { sin: 0, noVa: 0, sinNombre: 0 };
-  for (const p of activos) { const e = lee(p); if (e.clase !== 'escuela') { r[e.clase] += 1; continue; } const k = clave(e); n.set(k, (n.get(k) || 0) + 1); }
-  const lista = [...n].map(([k, c]) => ({ nombre: nombres.get(k), n: c })).sort((a, b) => b.n - a.n || a.nombre.localeCompare(b.nombre, 'es'));
-  return { sin: r.sin + r.sinNombre, noVa: r.noVa, distintas: lista.length, con: lista.reduce((s, e) => s + e.n, 0), lista };
+  const n = new Map(), escritos = new Map(), r = { sin: 0, noVa: 0, sinNombre: 0 };
+  for (const p of activos) { const e = lee(p); if (e.clase !== 'escuela') { r[e.clase] += 1; continue; } const k = clave(e); n.set(k, (n.get(k) || 0) + 1); escritos.set(k, (escritos.get(k) || new Set()).add(p.escrito || p.school)); }
+  const lista = [...n].map(([k, c]) => ({ nombre: nombres.get(k), n: c, escritos: [...escritos.get(k)] })).sort((a, b) => b.n - a.n || a.nombre.localeCompare(b.nombre, 'es'));
+  const oficiales = new Set((catalogo || []).map((c) => c.name));
+  return { nuevas: catalogo ? lista.filter((e) => !oficiales.has(e.nombre)) : [], faltan: activos.filter((p) => ['sin', 'sinNombre'].includes(lee(p).clase)), sin: r.sin + r.sinNombre, noVa: r.noVa, distintas: lista.length, con: lista.reduce((s, e) => s + e.n, 0), lista };
 }

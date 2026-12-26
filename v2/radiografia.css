@@ -101,5 +101,12 @@ button.rx-fila:hover,button.rx-fila[aria-pressed="true"]{background:var(--tos-fo
 .rx-esc-mas summary{display:flex;align-items:center;min-height:44px;font-size:15px;font-weight:800;color:var(--tos-boton);cursor:pointer}
 .rx-esc-mas ul{list-style:none;margin:0;padding:0}
 .rx-esc-mas li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--tos-relleno);font-size:15px}
+.rx-esc-mases{display:grid;gap:4px}
+.rx-esc-mas li a{color:var(--tos-boton);font-weight:700;text-decoration:none;padding:4px 0}
+.rx-esc-mas li small{color:var(--tos-texto-suave);font-size:14px;white-space:nowrap}
+.rx-esc-nueva{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:start;padding:8px 0;border-top:1px solid var(--tos-relleno)}
+.rx-esc-nueva input{width:100%;min-height:46px;padding:0 12px;border:1px solid var(--tos-linea-control);border-radius:12px;background:#fff;color:var(--tos-texto);font:inherit;font-size:16px}
+.rx-esc-nueva button{min-height:46px;padding:0 16px;border:0;border-radius:12px;background:var(--tos-boton);color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.rx-esc-nueva p{grid-column:1/-1;margin:0;font-size:14px;color:var(--tos-peligro)}
 @media (max-width:760px){.rx-grid{grid-template-columns:1fr}.rx-hero{grid-template-columns:1fr;row-gap:14px}.rx-hero-num strong{font-size:48px}.rx-asist{grid-template-columns:1fr;justify-items:center}.rx-asist .rx-columnas{width:100%}.rx-tres{grid-template-columns:1fr 1fr 1fr}}
 @media (prefers-reduced-motion:reduce){.rx-card,.rx-carril i,.rx-esc-fila i,.rx-col-barra i,.rx-sexo-barra i,.rx-ab-mes i,.rx-anillo{transition:none}}

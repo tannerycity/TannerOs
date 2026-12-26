@@ -187,8 +187,12 @@ async function corre(rol) {
   await pagina.waitForSelector('[data-vista="concilia"]', { timeout: 8000, state: 'attached' });
   revisa(`[${rol}] ya no hay una barra aparte para conciliar`,
     (await pagina.$$('#openConcilia')).length === 0);
-  revisa(`[${rol}] el globo cuenta 2 (pendiente + aclaración)`,
-    (await pagina.textContent('[data-vista="concilia"] .ver-badge')).trim() === '2');
+  // Revisar junta Conciliar y En línea: para quien revisa, el globo suma el pago en línea por atender.
+  const globo = rol === 'Taquilla' ? '2' : '3';
+  await pagina.waitForFunction(g => (document.querySelector('[data-vista="concilia"] .ver-badge')?.textContent || '').trim() === g, globo, { timeout: 5000 }).catch(() => {});
+  revisa(`[${rol}] el globo de Revisar cuenta ${globo} (pendiente + aclaración${rol === 'Taquilla' ? '' : ' + en línea'})`,
+    (await pagina.textContent('[data-vista="concilia"] .ver-badge')).trim() === globo);
+  revisa(`[${rol}] la pestaña se llama Revisar`, /Revisar/.test(await pagina.textContent('[data-vista="concilia"]')));
 
   await pagina.click('[data-vista="concilia"]');
   await pagina.waitForSelector('.concilia-card', { timeout: 6000 });
@@ -389,6 +393,7 @@ async function corre(rol) {
      dato duro esté a un toque. */
   if (rol === 'Presidencia') {
     await pagina.click('[data-vista="caja"]');
+    await pagina.click('[data-abre-mov="mv1"]');
     await pagina.waitForSelector('[data-audit="mv1"]', { timeout: 6000 });
     const fila = (await pagina.textContent('#movementRows')).replace(/\s+/g, ' ');
     revisa(`[${rol}] el nombre tecleado se marca como escrito, no como prueba`,
@@ -411,12 +416,15 @@ async function corre(rol) {
   }
 
   // h114 · En línea: la pestaña con el número rojo de lo que hay que atender.
-  const tabEnLinea = await pagina.$('[data-vista="enlinea"]');
+  // Ya no es pestaña aparte: vive dentro de Revisar, debajo de lo que hay que conciliar.
+  revisa(`[${rol}] ya no hay pestaña "En línea" aparte`, !(await pagina.$('[data-vista="enlinea"]')));
+  if (await pagina.isHidden('#conciliaPanel')) await pagina.click('[data-vista="concilia"]');
+  await pagina.waitForSelector('#enLineaPanel:not(.hidden)', { timeout: 3000 }).catch(() => {});
+  const enlVisible = await pagina.isVisible('#enLineaPanel');
   // Ventanilla sólo ve Conciliar (su trabajo); En línea lo atiende quien revisa.
-  if (rol === 'Taquilla') revisa('[Taquilla] Ventanilla no ve En línea', !tabEnLinea);
-  else revisa(`[${rol}] hay pestaña En línea con 1 por atender`, !!tabEnLinea && /1 pendientes/.test(await tabEnLinea.getAttribute('aria-label') || ''));
-  if (tabEnLinea) {
-    await tabEnLinea.click();
+  if (rol === 'Taquilla') revisa('[Taquilla] Ventanilla no ve En línea', !enlVisible);
+  else revisa(`[${rol}] Revisar trae los pagos en línea abajo`, enlVisible);
+  if (enlVisible) {
     await pagina.waitForSelector('.enl-item', { timeout: 4000 }).catch(() => {});
     const enl = (await pagina.textContent('#enLineaPanel')).replace(/\s+/g, ' ');
     revisa(`[${rol}] En línea: cobrado del mes, qué se pagó y el estado`, /\$1,800\.00/.test(enl) && /Mensualidad nov, Mensualidad dic/.test(enl) && /Pagado/.test(enl) && /No terminó de pagar/.test(enl), enl.slice(0, 300));

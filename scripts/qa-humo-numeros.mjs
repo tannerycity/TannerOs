@@ -270,8 +270,8 @@ const PLANTEL = {
   revisa('[Tablero] la lista larga de sin venir queda plegada', await p.isHidden('#staleActivos'));
   await p.click('#verStale'); await p.waitForTimeout(300);
   revisa('[Tablero] al tocar la tarjeta se abre la lista', await p.isVisible('#staleActivos') && /Ángel Soto/.test(await p.innerText('#staleActivos')));
-  revisa('[Filtro] "Porteros 2" en la pestaña Plantilla', await p.$eval('#facetBody', e => /Porteros\s*2/.test(e.innerText)));
-  await p.click('#facetBody .fchip[data-filtro="pos:Portero"]'); await p.waitForTimeout(300);
+  revisa('[Filtro] los 2 porteros a la vista, sin abrir nada', (await p.getAttribute('#filtrosRapidos [data-filtro="pos:Portero"]', 'aria-label')) === 'Porteros, 2');
+  await p.click('#filtrosRapidos [data-filtro="pos:Portero"]'); await p.waitForTimeout(300);
   const nombres = await p.$$eval('#playerList .jcard-name, #playerList .jrow-nombre strong, #playerList strong', xs => xs.map(x => x.textContent.trim()).filter(Boolean));
   revisa('[Filtro] al tocarlo sólo quedan los porteros', nombres.some(n => /Mateo/.test(n)) && nombres.some(n => /Erick/.test(n)) && !nombres.some(n => /Sofía|Ángel/.test(n)), JSON.stringify(nombres));
   await p.click('#verPosicion'); await p.waitForTimeout(300);

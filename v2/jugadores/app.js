@@ -132,7 +132,7 @@ function abrePlegado(id){const box=$(id);if(!box)return;const abierto=box.classL
 document.addEventListener('click',e=>{
   if(e.target.closest?.('#verStale')){abrePlegado('staleActivos');return;}
   if(e.target.closest?.('#verReportados')){abrePlegado('bajasPendientes');return;}
-  if(e.target.closest?.('#verPosicion')){fPos='none';fStat='active';facet='plantilla';renderFiltros();renderList();$('playerList')?.scrollIntoView({behavior:'smooth',block:'start'});}
+  if(e.target.closest?.('#verPosicion')){fPos='none';fStat='active';facet='menu';renderFiltros();renderList();$('playerList')?.scrollIntoView({behavior:'smooth',block:'start'});}
 });
 function fechaCorta(v){if(!v)return '';try{return new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short'}).format(new Date(v));}catch{return '';}}
 async function descartarBaja(id){
@@ -206,7 +206,11 @@ function grupoPos(p){
   if(POS_CANON.includes(v))return v;
   return 'legacy';
 }
-function pasaPos(p){return !fPos||grupoPos(p)===fPos;}
+// Para filtrar bastan cuatro (26/12/2026): los tres tipos de medio van juntos en
+// "Medios". La posición guardada de cada Tanner no cambia.
+const filtroPos=p=>{const g=grupoPos(p);return g.startsWith('Medio')?'Medio':g;};
+const POS_FILTRO=[['Portero','Porteros'],['Defensa','Defensas'],['Medio','Medios'],['Delantero','Delanteros']];
+function pasaPos(p){return !fPos||filtroPos(p)===fPos;}
 /* Lista estilo Contactos (19/11/2026, Presidencia: "dale con A más B").
    A · Cada Tanner es un renglón: foto chiquita, nombre, número y posición, y
        un punto rojo si le falta algo (documentos, permisos, cobro sin
@@ -277,13 +281,19 @@ document.addEventListener('click',async e=>{
   const v=e.target.closest?.('[data-vista-jug]');
   if(v){try{localStorage.setItem(VISTA_KEY,v.dataset.vistaJug);}catch{}pintaVistaToggle();renderList();}
 });
+const ICO_LISTA='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>';
+const ICO_TARJETAS='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>';
 function pintaVistaToggle(){
-  let t=$('vistaJugadores');
-  if(!t){const lista=$('playerList');if(!lista)return;t=document.createElement('div');t.id='vistaJugadores';t.className='vista-jug';t.setAttribute('role','group');t.setAttribute('aria-label','Cómo ver la plantilla');lista.parentElement.insertBefore(t,lista);}
+  const t=$('vistaJugadores');if(!t)return;
   const l=vistaLista();
-  t.innerHTML=`<button type="button" data-vista-jug="lista" aria-pressed="${l}">Lista</button><button type="button" data-vista-jug="tarjetas" aria-pressed="${!l}">Tarjetas</button>`;
+  t.innerHTML=`<button type="button" data-vista-jug="lista" aria-label="Ver en lista" aria-pressed="${l}">${ICO_LISTA}</button><button type="button" data-vista-jug="tarjetas" aria-label="Ver en tarjetas" aria-pressed="${!l}">${ICO_TARJETAS}</button>`;
 }
-function renderList(){const q=$('search').value.trim().toLocaleLowerCase('es-MX');const rows=players.filter(p=>{const stOk=pasaFiltro(p);if(!stOk)return false;if(fCat&&p.category!==fCat)return false;if(q&&!`${p.code||''} ${nameOf(p)} ${p.category||''} ${p.player_position||''} ${p.jersey_number||''}`.toLocaleLowerCase('es-MX').includes(q))return false;return true;});pintaVistaToggle();const box=$('playerList');box.innerHTML='';$('empty').classList.toggle('hidden',rows.length>0);const NOTAS={review:{t:'Esto no es documentación faltante.',d:'Son Tanners cuyo <b>cobro</b> quedó sin configurar.'},nodocs:{t:'Expediente incompleto de verdad.',d:'Les falta al menos un documento del checklist: acta, CURP o constancia de estudios.'},beca:{t:'Tanners con beca o apoyo activo.',d:'Alguien más cubre parte o toda su cuota. Revisa que el patrocinio esté configurado.'},nocorreo:{t:'Sin correo de tutor.',d:'Sin correo no se les puede dar acceso al portal de familias ni mandarles su estado de cuenta.'},nofoto:{t:'Sin foto en el expediente.',d:'La foto se usa en la credencial y para pasar lista más rápido.'}};const nota=NOTAS[fStat];if(nota&&rows.length){const motivos=fStat==='review'?[...new Set(rows.map(p=>p.review_reason).filter(Boolean))]:[];const fuentes=fStat==='beca'?[...new Set(rows.map(p=>p.benefit_source).filter(Boolean))]:[];const extra=motivos.length?motivos:fuentes;const el=document.createElement('div');el.className='review-note';el.innerHTML=`<strong>${nota.t}</strong><span>${nota.d}${extra.length?' '+(fStat==='beca'?'Fuentes:':'Motivo'+(extra.length>1?'s':'')+':'):''}</span>`+(extra.length?`<ul>${extra.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:'');box.appendChild(el);}const ORDER=['Baby Tanner','Mini Baby Tanner','T8','T10','T12'];const groups={};rows.forEach(p=>{const k=p.category||'Sin categoría';(groups[k]=groups[k]||[]).push(p);});let cats=Object.keys(groups).sort((a,b)=>{const ia=ORDER.indexOf(a),ib=ORDER.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b);});cats.forEach(cat=>{const list=groups[cat].slice().sort((a,b)=>((parseInt(a.jersey_number,10)||999)-(parseInt(b.jersey_number,10)||999))||nameOf(a).localeCompare(nameOf(b)));const sec=document.createElement('section');sec.className='cat-section';const head=document.createElement('div');head.className='cat-head';head.innerHTML=`<h3>${esc(cat)} · ${list.length}</h3><button type="button" class="cat-mas" data-catmas="${esc(cat)}" aria-haspopup="dialog" aria-label="Acciones de ${esc(cat)}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>`;const grid=document.createElement('div');grid.className=vistaLista()?'jgrid jlista':'jgrid';list.forEach(p=>{const full=nameOf(p)||'Sin nombre',initials=full.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();const b=document.createElement('button');b.type='button';b.dataset.playerId=p.id;b.className=`jcard${p._photoUrl?' has-photo':''}`;const review=p.needs_review;if(review&&p.review_reason)b.title=p.review_reason;if(vistaLista()){const av=avisosDe(p);b.classList.add('jrow');b.innerHTML=`<span class="jrow-num">${esc(p.jersey_number||'–')}</span><span class="jrow-foto">${p._photoUrl?`<img class="jcard-photo" loading="lazy" decoding="async" alt="" src="${esc(p._photoUrl)}">`:`<span class="jcard-initials">${esc(initials)}</span>`}</span><span class="jrow-txt"><span class="jcard-name">${esc(full)}</span><small${av.length?` class="falta"`:''}>${av.length?`${esc(av[0])}${av.length>1?` +${av.length-1}`:''}`:esc(p.player_position||'Por definir')}</small></span>${p.player_position?`<span class="jrow-pos" title="${esc(p.player_position)}">${esc(posCorta(p.player_position))}</span>`:''}${marcaDePublicidad(p)}<svg class="jrow-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;b.onclick=e=>{if(Date.now()-deslizado<350){e.preventDefault();return;}abreTarjeta(p);};grid.appendChild(envuelveDeslizable(b,p));return;}b.innerHTML=`${p._photoUrl?`<img class="jcard-photo" loading="lazy" decoding="async" alt="" src="${esc(p._photoUrl)}">`:''}<span class="jcard-num">#${esc(p.jersey_number||'—')}</span>${marcaDePublicidad(p)}${p._photoUrl?'':`<span class="jcard-initials">${esc(initials)}</span>`}<span class="jcard-pie"><span class="jcard-cat">${esc(cat)}</span><span class="jcard-name">${esc(full)}</span></span>`;b.onclick=()=>abreTarjeta(p);grid.appendChild(b);});sec.appendChild(head);sec.appendChild(grid);box.appendChild(sec);});}
+// La lista y el conteo de arriba salen de la misma regla.
+function enLista(p){
+  const q=$('search').value.trim().toLocaleLowerCase('es-MX');
+  return pasaFiltro(p)&&(!fCat||p.category===fCat)&&(!q||`${p.code||''} ${nameOf(p)} ${p.category||''} ${p.player_position||''} ${p.jersey_number||''}`.toLocaleLowerCase('es-MX').includes(q));
+}
+function renderList(){const rows=players.filter(enLista);renderFilterSummary();pintaVistaToggle();const box=$('playerList');box.innerHTML='';$('empty').classList.toggle('hidden',rows.length>0);const NOTAS={review:{t:'Esto no es documentación faltante.',d:'Son Tanners cuyo <b>cobro</b> quedó sin configurar.'},nodocs:{t:'Expediente incompleto de verdad.',d:'Les falta al menos un documento del checklist: acta, CURP o constancia de estudios.'},beca:{t:'Tanners con beca o apoyo activo.',d:'Alguien más cubre parte o toda su cuota. Revisa que el patrocinio esté configurado.'},nocorreo:{t:'Sin correo de tutor.',d:'Sin correo no se les puede dar acceso al portal de familias ni mandarles su estado de cuenta.'},nofoto:{t:'Sin foto en el expediente.',d:'La foto se usa en la credencial y para pasar lista más rápido.'}};const nota=NOTAS[fStat];if(nota&&rows.length){const motivos=fStat==='review'?[...new Set(rows.map(p=>p.review_reason).filter(Boolean))]:[];const fuentes=fStat==='beca'?[...new Set(rows.map(p=>p.benefit_source).filter(Boolean))]:[];const extra=motivos.length?motivos:fuentes;const el=document.createElement('div');el.className='review-note';el.innerHTML=`<strong>${nota.t}</strong><span>${nota.d}${extra.length?' '+(fStat==='beca'?'Fuentes:':'Motivo'+(extra.length>1?'s':'')+':'):''}</span>`+(extra.length?`<ul>${extra.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:'');box.appendChild(el);}const ORDER=['Baby Tanner','Mini Baby Tanner','T8','T10','T12'];const groups={};rows.forEach(p=>{const k=p.category||'Sin categoría';(groups[k]=groups[k]||[]).push(p);});let cats=Object.keys(groups).sort((a,b)=>{const ia=ORDER.indexOf(a),ib=ORDER.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b);});cats.forEach(cat=>{const list=groups[cat].slice().sort((a,b)=>((parseInt(a.jersey_number,10)||999)-(parseInt(b.jersey_number,10)||999))||nameOf(a).localeCompare(nameOf(b)));const sec=document.createElement('section');sec.className='cat-section';const head=document.createElement('div');head.className='cat-head';head.innerHTML=`<h3>${esc(cat)} · ${list.length}</h3><button type="button" class="cat-mas" data-catmas="${esc(cat)}" aria-haspopup="dialog" aria-label="Acciones de ${esc(cat)}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>`;const grid=document.createElement('div');grid.className=vistaLista()?'jgrid jlista':'jgrid';list.forEach(p=>{const full=nameOf(p)||'Sin nombre',initials=full.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();const b=document.createElement('button');b.type='button';b.dataset.playerId=p.id;b.className=`jcard${p._photoUrl?' has-photo':''}`;const review=p.needs_review;if(review&&p.review_reason)b.title=p.review_reason;if(vistaLista()){const av=avisosDe(p);b.classList.add('jrow');b.innerHTML=`<span class="jrow-num">${esc(p.jersey_number||'–')}</span><span class="jrow-foto">${p._photoUrl?`<img class="jcard-photo" loading="lazy" decoding="async" alt="" src="${esc(p._photoUrl)}">`:`<span class="jcard-initials">${esc(initials)}</span>`}</span><span class="jrow-txt"><span class="jcard-name">${esc(full)}</span><small${av.length?` class="falta"`:''}>${av.length?`${esc(av[0])}${av.length>1?` +${av.length-1}`:''}`:esc(p.player_position||'Por definir')}</small></span>${p.player_position?`<span class="jrow-pos" title="${esc(p.player_position)}">${esc(posCorta(p.player_position))}</span>`:''}${marcaDePublicidad(p)}<svg class="jrow-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;b.onclick=e=>{if(Date.now()-deslizado<350){e.preventDefault();return;}abreTarjeta(p);};grid.appendChild(envuelveDeslizable(b,p));return;}b.innerHTML=`${p._photoUrl?`<img class="jcard-photo" loading="lazy" decoding="async" alt="" src="${esc(p._photoUrl)}">`:''}<span class="jcard-num">#${esc(p.jersey_number||'—')}</span>${marcaDePublicidad(p)}${p._photoUrl?'':`<span class="jcard-initials">${esc(initials)}</span>`}<span class="jcard-pie"><span class="jcard-cat">${esc(cat)}</span><span class="jcard-name">${esc(full)}</span></span>`;b.onclick=()=>abreTarjeta(p);grid.appendChild(b);});sec.appendChild(head);sec.appendChild(grid);box.appendChild(sec);});}
 const money=new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',maximumFractionDigits:0});
 const fechaConAnio=v=>{if(!v)return'';try{return new Intl.DateTimeFormat('es-MX',{dateStyle:'medium'}).format(new Date(v));}catch{return'';}};
 const TIPO_BECA={scholarship_full:'Beca total',scholarship_partial:'Beca parcial',
@@ -455,27 +465,26 @@ async function signPlayerPhotos(list){
 }
 
 
-// === Filtros por facetas ===
-// Antes eran ocho tarjetas, los chips de categoría y el panel de demografía, todo
-// al mismo tiempo: veinte botones compitiendo. Ahora se elige primero POR QUÉ estás
-// mirando la plantilla y solo se despliegan los cortes de esa faceta.
+// === Filtros (rediseño 26/12/2026) ===
+// Presidencia: "cómo mejoramos esos filtros, estilo Apple". Eran 17 botones
+// iguales en siete renglones antes del primer Tanner, y "Cancha" repetía las
+// posiciones. Lo de diario (categoría y posición) queda a la vista en dos
+// renglones que no se mueven; lo demás vive en una hoja con "Filtros".
 let fCat='';
-let facet='plantilla';
+let facet='menu';
 // Categorías 2026-27 (12/10/2026). Mini Baby y T8 al final: sólo las traen jugadores inactivos.
 const CAT_ORDEN=['Baby Tanner','T6','T10','T12','Mini Baby Tanner','T8'];
 const FACETAS=[
-  {key:'plantilla', label:'Plantilla'},
-  {key:'expediente',label:'Expediente', gate:true},
-  {key:'cancha',    label:'Cancha'},
-  // Sin `gate`: es la única faceta que el profe también ve. Si el contador de
-  // evaluaciones viviera detrás del permiso de Presidencia, la persona que
-  // tiene que evaluar nunca se enteraría de que le falta.
-  {key:'evaluacion',label:'Evaluación'},
-  {key:'becas',     label:'Becas',      gate:true},
+  {key:'expediente',label:'Papeles pendientes', gate:true},
   // Sin `gate`: quien arma las redes del club necesita saber a quién puede
   // subir, y eso no expone ni dinero ni teléfonos.
-  {key:'imagen',    label:'Fotos y permisos'},
-  {key:'perfil',    label:'Perfil'}
+  {key:'imagen',    label:'Permiso de fotos'},
+  {key:'becas',     label:'Becas y apoyos', gate:true},
+  // Sin `gate`: es la que el profe también ve. Si el contador de evaluaciones
+  // viviera detrás del permiso de Presidencia, la persona que tiene que evaluar
+  // nunca se enteraría de que le falta.
+  {key:'evaluacion',label:'Evaluaciones'},
+  {key:'perfil',    label:'Edad, niños y niñas'}
 ];
 
 /* ===== Quién evalúa a quién, y cuántos le faltan =====
@@ -501,48 +510,47 @@ async function loadCobertura(){
   catch(e){ cobertura=null; porEvaluar=new Set(); return; }
   porEvaluar=new Set();
   for(const c of cobertura?.categories||[]) for(const p of c.pending||[]) porEvaluar.add(String(p.playerId));
-  if(facet==='evaluacion')renderFacetBody();
+  renderFiltros();
 }
 
 // El conteo de cada corte se calcula SIN ese corte aplicado: si no, al tocar
 // "Porteros" todas las demás posiciones se irían a cero y se perdería la referencia.
 function chip(activo,dato,label,n,extra=''){
-  return `<button type="button" class="fchip${activo?' on':''}${extra}" data-filtro="${esc(dato)}"${n?'':' disabled'}>`+
+  return `<button type="button" class="fchip${activo?' on':''}${extra.replace('danger','alerta')}" data-filtro="${esc(dato)}"${n?'':' disabled'}>`+
     `<span>${esc(label)}</span><b>${n}</b></button>`;
 }
+const n0=n=>`<b>${n}</b>`;
+// Categoría y posición: siempre a la vista, siempre en el mismo lugar.
+function renderRapidos(){
+  const box=$('filtrosRapidos');if(!box)return;
+  const todos=players||[],base=todos.filter(p=>pasaEstado(p)&&pasaDemo(p)),cat=p=>p.category||'Sin categoría';
+  const cats=[...new Set(todos.filter(p=>(fStat==='withdrawn')!==(p.status_value==='active')).map(cat))]
+    .sort((a,b)=>{const ia=CAT_ORDEN.indexOf(a),ib=CAT_ORDEN.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b);});
+  if(fCat&&!cats.includes(fCat))fCat='';
+  const scope=base.filter(pasaPos),opc=(on,dato,label,n,aria)=>`<button type="button" data-filtro="${esc(dato)}" aria-pressed="${on}" aria-label="${esc(aria||label)}, ${n}"${n||on?'':' disabled'}>${n0(n)}<span>${esc(label)}</span></button>`;
+  const scopePos=base.filter(p=>!fCat||cat(p)===fCat);
+  const x=box.querySelector('.fr-cats')?.scrollLeft||0;
+  box.innerHTML=(cats.length>1?`<div class="fr-cats" role="group" aria-label="Categoría">${opc(!fCat,'cat:','Todas',scope.length,'Todas las categorías')}${cats.map(c=>opc(fCat===c,'cat:'+c,c.replace(/ Tanner$/,''),scope.filter(p=>cat(p)===c).length,c)).join('')}</div>`:'')+
+    `<div class="fr-pos" role="group" aria-label="Posición">${POS_FILTRO.map(([v,l])=>opc(fPos===v,'pos:'+v,l,scopePos.filter(p=>filtroPos(p)===v).length)).join('')}</div>`;
+  const nc=box.querySelector('.fr-cats');if(nc)nc.scrollLeft=x;
+}
+// Primera vista de la hoja: activos o bajas, y a dónde entrar.
 function renderFacetTabs(){
   const box=$('facetTabs');if(!box)return;
-  box.innerHTML=FACETAS.filter(f=>!f.gate||canStatus)
-    .map(f=>`<button type="button" role="tab" class="facet-tab${facet===f.key?' on':''}" `+
-      `aria-selected="${facet===f.key}" data-facet="${f.key}">${esc(f.label)}</button>`).join('');
+  const todos=players||[],act=todos.filter(p=>p.status_value==='active'),bajas=todos.length-act.length;
+  const papeles=act.filter(p=>p.needs_review||FILTROS.some(f=>f.key!=='beca'&&!f.imagen&&f.test(p))).length;
+  const nota={expediente:papeles?`${papeles} con algo pendiente`:'Todo completo',imagen:(n=>n?`${n} sin permiso`:'Todos respondieron')(cuentaDeImagen(act).sin_preguntar),
+    becas:`${act.filter(p=>p.benefit_active).length} con apoyo`,evaluacion:porEvaluar.size?`${porEvaluar.size} por evaluar`:'Nadie pendiente',perfil:''};
+  const sin=act.filter(p=>grupoPos(p)==='none').length,vieja=act.filter(p=>grupoPos(p)==='legacy').length;
+  const seg=(on,d,l,n)=>`<button type="button" data-filtro="${d}" aria-pressed="${on}"${n||on?'':' disabled'}>${l} ${n0(n)}</button>`;
+  box.innerHTML=`<div class="fh-seg" role="group" aria-label="Activos o bajas">${seg(fStat!=='withdrawn','stat:active','Activos',act.length)}${seg(fStat==='withdrawn','stat:withdrawn','Bajas',bajas)}</div>`+
+    `<div class="fh-lista">${FACETAS.filter(f=>!f.gate||canStatus).map(f=>`<button type="button" class="facet-tab${facet===f.key?' on':''}" data-facet="${f.key}"><span>${esc(f.label)}</span><small>${esc(nota[f.key])}</small><i aria-hidden="true">›</i></button>`).join('')}</div>`+
+    (sin||vieja?`<div class="fh-lista">${sin?chip(fPos==='none','pos:none','Sin posición',sin):''}${vieja?chip(fPos==='legacy','pos:legacy','Posición por corregir',vieja):''}</div>`:'');
 }
 function renderFacetBody(){
   const box=$('facetBody');if(!box)return;
-  const todos=players||[];
-  const activos=todos.filter(p=>p.status_value==='active');
+  const activos=(players||[]).filter(p=>p.status_value==='active');
   let html='';
-
-  if(facet==='plantilla'){
-    // Categorías: el corte se cuenta sobre el resto de filtros, sin la categoría misma.
-    const scope=todos.filter(p=>pasaEstado(p)&&pasaDemo(p)&&pasaPos(p));
-    const counts={};scope.forEach(p=>{const k=p.category||'Sin categoría';counts[k]=(counts[k]||0)+1;});
-    const present=Object.keys(counts).sort((a,b)=>{const ia=CAT_ORDEN.indexOf(a),ib=CAT_ORDEN.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b);});
-    if(fCat&&!present.includes(fCat))fCat='';
-    html=chip(fStat==='active',   'stat:active',   'Activos',activos.length)+
-         chip(fStat==='withdrawn','stat:withdrawn','Bajas',  todos.length-activos.length)+
-         `<span class="fchip-sep"></span>`+
-         chip(!fCat,'cat:','Todas las categorías',scope.length)+
-         present.map(c=>chip(fCat===c,'cat:'+c,c,counts[c])).join('');
-    // Posición en la misma pestaña (23/12/2026): "un filtro por porteros, para saber cuántos tenemos".
-    const scopePos=todos.filter(p=>pasaEstado(p)&&pasaDemo(p)&&(!fCat||p.category===fCat));
-    const nPos=g=>scopePos.filter(p=>grupoPos(p)===g).length;
-    const PLURAL={Portero:'Porteros',Defensa:'Defensas',Mediocampista:'Mediocampistas','Medio defensivo':'Medios defensivos','Medio ofensivo':'Medios ofensivos',Delantero:'Delanteros'};
-    html+=`<span class="fchip-salto" aria-hidden="true"></span>`+
-         chip(!fPos,'pos:','Todas las posiciones',scopePos.length)+
-         POS_CANON.filter(v=>v==='Portero'||nPos(v)||fPos===v).map(v=>chip(fPos===v,'pos:'+v,PLURAL[v]||v,nPos(v))).join('')+
-         chip(fPos==='none','pos:none','Sin posición',nPos('none'))+
-         (nPos('legacy')?chip(fPos==='legacy','pos:legacy','Etiqueta vieja',nPos('legacy')):'');
-  }
 
   if(facet==='expediente'){
     const img=cuentaDeImagen(activos);
@@ -561,22 +569,12 @@ function renderFacetBody(){
         `Sus papás no han firmado: hasta que firmen, no salen en publicaciones. Toca para verlos.</span></button>`
       :`<p class="facet-nota">Todos los Tanners activos ya respondieron sobre su imagen.</p>`;
     html=aviso+
-      chip(fStat==='puedesalir','stat:puedesalir','✓ Puede salir',img.autoriza,' ok')+
-      chip(fStat==='noautoriza','stat:noautoriza','⦸ No autoriza fotos',img.no_autoriza,' danger')+
-      chip(fStat==='sinfirma','stat:sinfirma','! Sin permiso de fotos',img.sin_preguntar,' warn')+
+      chip(fStat==='puedesalir','stat:puedesalir','Puede salir',img.autoriza,' ok')+
+      chip(fStat==='noautoriza','stat:noautoriza','No autoriza fotos',img.no_autoriza,' danger')+
+      chip(fStat==='sinfirma','stat:sinfirma','Sin permiso de fotos',img.sin_preguntar,' warn')+
       `<span class="fchip-sep"></span>`+
       `<button type="button" class="fchip fchip-link" data-filtro="pdf:nopublicables">`+
         `<span>No publicables · PDF</span><b>${img.noPublicables}</b></button>`;
-  }
-
-  if(facet==='cancha'){
-    const scope=todos.filter(p=>pasaEstado(p)&&pasaDemo(p)&&(!fCat||p.category===fCat));
-    const n=g=>scope.filter(p=>grupoPos(p)===g).length;
-    html=chip(!fPos,'pos:','Todas',scope.length)+
-         POS_CANON.map(v=>chip(fPos===v,'pos:'+v,v,n(v))).join('')+
-         `<span class="fchip-sep"></span>`+
-         chip(fPos==='none','pos:none','Por definir',n('none'))+
-         (n('legacy')?chip(fPos==='legacy','pos:legacy','Etiqueta vieja',n('legacy')):'');
   }
 
   if(facet==='evaluacion'){
@@ -594,7 +592,7 @@ function renderFacetBody(){
           // El nombre del responsable va en el chip, no en una pantalla de
           // configuración. "T8 · 0 de 6 · sin responsable" es una frase que
           // alguien lee y actúa; un número solo se mira.
-          return `<button type="button" class="fchip fchip-eval${fCat===c.categoryName?' on':''}${resp.length?'':' danger'}" data-filtro="evalcat:${esc(c.categoryName)}">`+
+          return `<button type="button" class="fchip fchip-eval${fCat===c.categoryName?' on':''}${resp.length?'':' alerta'}" data-filtro="evalcat:${esc(c.categoryName)}">`+
             `<span>${esc(c.categoryName)}</span><b>${alDia} de ${total}</b>`+
             `<small>${resp.length?esc(resp.join(' · ')):'sin responsable'}</small></button>`;
         }).join('');
@@ -621,36 +619,52 @@ function renderFacetBody(){
   box.innerHTML=facet==='perfil'?'':html;
   $('demographicsPanel').classList.toggle('hidden',facet!=='perfil');
   if(facet==='perfil')renderDemographics();
+  if(facet==='expediente'&&!box.querySelector('.fchip:not(:disabled)'))box.insertAdjacentHTML('beforeend','<p class="facet-nota">Todos los papeles están completos.</p>');
+  const menu=facet==='menu';
+  $('facetTabs').classList.toggle('hidden',!menu);$('fhAtras').classList.toggle('hidden',menu);
+  $('fhTitulo').textContent=menu?'Filtros':FACETAS.find(f=>f.key===facet)?.label||'Filtros';
 }
+/* La hoja: <dialog> del navegador, con su foco y su Escape. */
+const hoja=()=>$('filtrosHoja');
+function abreFiltros(){facet='menu';renderFiltros();const h=hoja();if(!h.open)h.showModal();h.querySelector('.fh-cuerpo').scrollTop=0;}
+$('abreFiltros').addEventListener('click',abreFiltros);
+hoja().addEventListener('click',e=>{if(e.target===hoja()||e.target.closest('[data-cierra-filtros]'))hoja().close();
+  if(e.target.closest('#fhAtras')){const de=facet;facet='menu';renderFiltros();$('facetTabs').querySelector(`[data-facet="${de}"]`)?.focus();}});
+const tanners=n=>`${n} Tanner${n===1?'':'s'}`;
 function renderFilterSummary(){
   const box=$('filterSummary');if(!box)return;
-  const total=(players||[]).filter(p=>p.status_value==='active').length;
-  const visibles=(players||[]).filter(p=>pasaFiltro(p)&&(!fCat||p.category===fCat)).length;
-  const activos=[];
+  const n=(players||[]).filter(enLista).length,extra=[];
+  // Categoría y posición ya se ven marcadas arriba: aquí sólo lo que no se ve.
   if(fStat!=='active'){
-    const f=FILTROS.find(x=>x.key===fStat);
-    const b=fStat.startsWith('beca:')&&BECAS.find(x=>'beca:'+x.key===fStat);
-    activos.push({tipo:'stat',label:fStat==='withdrawn'?'Bajas':fStat==='review'?'Cobro por revisar'
-      :fStat==='beca'?'Con apoyo':fStat==='puedesalir'?'Puede salir en fotos':b?b.label:f?f.label:fStat});
+    const f=FILTROS.find(x=>x.key===fStat),b=fStat.startsWith('beca:')&&BECAS.find(x=>'beca:'+x.key===fStat);
+    extra.push(['stat',fStat==='withdrawn'?'Bajas':fStat==='review'?'Cobro por revisar':fStat==='beca'?'Con apoyo':fStat==='puedesalir'?'Puede salir en fotos':fStat==='porevaluar'?'Por evaluar':b?b.label:f?f.label:fStat]);
   }
-  if(fCat)activos.push({tipo:'cat',label:fCat});
-  if(fPos)activos.push({tipo:'pos',label:fPos==='none'?'Posición por definir':fPos==='legacy'?'Etiqueta vieja':fPos});
-  if(fDemo)activos.push({tipo:'demo',label:fDemo==='sex:M'?'Niños':fDemo==='sex:F'?'Niñas'
-    :fDemo==='sex:none'?'Sexo sin dato':'Edad '+fDemo.slice(4).replace('-','–')});
-  if(!activos.length){box.innerHTML=`<span class="fsum-plain">${total} Tanner${total===1?'':'s'} en la plantilla</span>`;return;}
-  box.innerHTML=`<span class="fsum-count">Viendo <b>${visibles}</b> de ${total}</span>`+
-    activos.map(a=>`<button type="button" class="fsum-pill" data-quitar="${a.tipo}">${esc(a.label)} <i>×</i></button>`).join('')+
-    `<button type="button" class="fsum-clear" data-quitar="todo">Limpiar todo</button>`;
+  if(fPos==='none'||fPos==='legacy')extra.push(['pos',fPos==='none'?'Sin posición':'Posición por corregir']);
+  if(fDemo)extra.push(['demo',fDemo==='sex:M'?'Niños':fDemo==='sex:F'?'Niñas':fDemo==='sex:none'?'Sexo sin dato':fDemo==='age:none'?'Sin fecha':fDemo==='age:15-99'?'15 años o más':fDemo==='age:0-6'?'6 años o menos':`${fDemo.slice(4).replace('-',' a ')} años`]);
+  const hay=extra.length||fCat||fPos;
+  box.innerHTML=`<span class="fsum-count" role="status">${tanners(n)}</span>`+
+    extra.map(([k,l])=>`<button type="button" class="fsum-pill" data-quitar="${k}" aria-label="Quitar ${esc(l)}">${esc(l)}<i aria-hidden="true">×</i></button>`).join('')+
+    // Al profe se le dice a cuántos le falta evaluar sin que tenga que buscarlo.
+    (!canStatus&&porEvaluar.size&&fStat!=='porevaluar'?`<button type="button" class="fsum-pill aviso" data-filtro="stat:porevaluar">${porEvaluar.size} por evaluar</button>`:'')+
+    (fCat||(fPos&&fPos!=='none'&&fPos!=='legacy')||extra.length>1?'<button type="button" class="fsum-clear" data-quitar="todo">Limpiar</button>':'');
+  const g=$('filtrosN');g.textContent=extra.length||'';g.classList.toggle('hidden',!extra.length);
+  $('abreFiltros').setAttribute('aria-label',extra.length?`Filtros, ${extra.length} puesto${extra.length===1?'':'s'}`:'Filtros');
+  $('fhVer').textContent=n?`Ver ${tanners(n)}`:'Nadie con ese filtro';$('fhLimpia').classList.toggle('hidden',!hay);
 }
-function renderFiltros(){renderFacetTabs();renderFacetBody();renderFilterSummary();}
+function renderFiltros(){
+  // Se vuelve a pintar todo: el foco regresa al mismo botón (teclado y lector de pantalla).
+  const a=document.activeElement,k=['filtro','facet','demo'].find(x=>a?.dataset?.[x]!==undefined),v=k&&a.dataset[k],caja=a?.closest?.('#filterBar,#filtrosHoja');
+  renderRapidos();renderFacetTabs();renderFacetBody();renderFilterSummary();
+  if(k&&caja&&!document.contains(a))[...caja.querySelectorAll(`[data-${k}]`)].find(b=>b.dataset[k]===v)?.focus({preventScroll:true});
+}
 document.addEventListener('click',e=>{
   const tab=e.target.closest?.('.facet-tab');
-  if(tab){facet=tab.dataset.facet;renderFiltros();return;}
-  const fc=e.target.closest?.('#facetBody .fchip');
+  if(tab){facet=tab.dataset.facet;renderFiltros();hoja().querySelector('.fh-cuerpo').scrollTop=0;$('fhAtras').focus();return;}
+  const fc=e.target.closest?.('#filterBar [data-filtro],#filtrosHoja [data-filtro]');
   if(fc&&!fc.disabled){
     const [tipo,...resto]=fc.dataset.filtro.split(':');
     const val=resto.join(':');
-    if(tipo==='ir'){abrirPadronBecas();return;}
+    if(tipo==='ir'){hoja().close();abrirPadronBecas();return;}
     if(tipo==='pdf'){exportaNoPublicables(fc);return;}
     // Un toque en la categoría deja en pantalla justo a quien le falta: el
     // profe abre el primero, evalúa, y el flujo ya lo lleva al siguiente.
@@ -658,7 +672,7 @@ document.addEventListener('click',e=>{
       fCat=(val===fCat)?'':val; fStat='porevaluar';
       renderFiltros();renderList();return;
     }
-    if(tipo==='cat')fCat=val;
+    if(tipo==='cat')fCat=val===fCat?'':val;
     if(tipo==='pos')fPos=(val&&val===fPos)?'':val;
     if(tipo==='stat')fStat=(val&&val===fStat&&val!=='active')?'active':val;
     renderFiltros();renderList();return;

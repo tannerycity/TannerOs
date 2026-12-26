@@ -114,11 +114,15 @@ await pagina.route('**/v2/photo-cache.js', route => route.fulfill({
 }));
 
 await pagina.goto('http://127.0.0.1:4607/v2/jugadores/', { waitUntil: 'networkidle' });
-await pagina.waitForSelector('#facetTabs', { timeout: 8000 });
+await pagina.waitForSelector('#filtrosRapidos button', { timeout: 8000 });
 
 // 1. El profe ve la faceta. Es lo que rompía todo el diseño si fallaba.
+// 26/12/2026: además se le avisa en la pantalla, sin abrir Filtros.
+revisa('el profe ve a cuántos le falta evaluar sin buscarlo', /3 por evaluar/.test(await pagina.textContent('#filterSummary')));
+await pagina.click('#abreFiltros');
 revisa('el profe (solo lectura) SÍ ve la faceta de Evaluación',
   await pagina.isVisible('[data-facet="evaluacion"]'));
+await pagina.keyboard.press('Escape');
 
 // La marca de publicidad es la POSITIVA: sólo la lleva quien autoriza. Se mide
 // con la lista sin filtrar, antes de tocar nada.
@@ -147,6 +151,7 @@ revisa('y sigue sin ver Expediente ni Becas',
   (await pagina.$$('[data-facet="expediente"]')).length === 0
   && (await pagina.$$('[data-facet="becas"]')).length === 0);
 
+await pagina.click('#abreFiltros');
 await pagina.click('[data-facet="evaluacion"]');
 await pagina.waitForSelector('.fchip-eval', { timeout: 6000 });
 const cuerpo = (await pagina.textContent('#facetBody')).replace(/\s+/g, ' ');
@@ -167,6 +172,7 @@ revisa('el chip de "Por evaluar" suma los de todas las categorías',
 
 // 3. Un toque deja en pantalla justo a quien le falta.
 await pagina.click('[data-filtro="evalcat:T10"]');
+await pagina.click('#fhVer');
 await pagina.waitForTimeout(250);
 const nombres = await pagina.$$eval('.jcard-name', n => n.map(x => x.textContent.trim()));
 revisa('tocar T10 deja sólo a los que le faltan a ese profe',

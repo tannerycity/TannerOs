@@ -91,7 +91,8 @@ async function abre(ruta, { sesion = true, referer, instalada = false, colgado =
       channel: () => ({ on(){ return this; }, subscribe(){ return this; } }), removeChannel(){}
     };
       if (familia) { s = { user: { id: 'u-papa', app_metadata: { portal: 'familias' }, user_metadata: { display_name: 'Ana López' } } }; if (!tambienStaff) R.v2_my_context = []; }
-    if (guardada) localStorage.setItem('sb-pacnegivzgxpanphrnwp-auth-token', JSON.stringify(s));
+    // Supabase siempre deja la sesión en el teléfono; sólo el caso "colgado" prueba sin ella.
+    if (s && (guardada || !colgado)) localStorage.setItem('sb-pacnegivzgxpanphrnwp-auth-token', JSON.stringify(s));
   }, { sesion, instalada, colgado, familia, tambienStaff, guardada });
   await pg.route('**/v2/supabase-client.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export function createClient(){ return window.__fakeSupabase; }' }));
   await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());

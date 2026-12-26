@@ -190,8 +190,12 @@ for(const file of clientFiles){const text=fs.readFileSync(file,'utf8');if(/sb_se
 
 const rootHtml=fs.readFileSync('index.html','utf8'),aliasHtml=fs.readFileSync('v2/index.html','utf8');
 if(rootHtml!==aliasHtml)errors.push('index.html y v2/index.html deben ser el mismo shell; /v2 es solo compatibilidad');
+{const n=(fs.readFileSync('v2/entrada-arranque.js','utf8').match(/import\('\/v2\/app\.js'\)/g)||[]).length;if(n!==1)errors.push(`v2/entrada-arranque.js debe cargar app.js exactamente una vez; encontró ${n}`);}
 for(const [entry,html] of [['index.html',rootHtml],['v2/index.html',aliasHtml]]){
-  const boots=(html.match(/\/v2\/app\.js/g)||[]).length;if(boots!==1)errors.push(`${entry} debe cargar app.js exactamente una vez; encontró ${boots}`);
+  // Desde el 26/12/2026 app.js no va en el HTML (un papá no la baja): la pide
+  // v2/entrada-arranque.js, una sola vez. Sigue habiendo un solo arranque.
+  const directos=(html.match(/\/v2\/app\.js/g)||[]).length,arranques=(html.match(/src="\/v2\/entrada-arranque\.js/g)||[]).length;
+  if(directos!==0||arranques!==1)errors.push(`${entry} debe arrancar sólo con entrada-arranque.js, una vez; encontró ${arranques} y app.js directo ${directos}`);
   if(/auth-gate\.js/i.test(html.replace(/auth-gate\.css/ig,'')))errors.push(`${entry} todavía ejecuta auth-gate.js`);
   if(/branding-auto\.js/i.test(html))errors.push(`${entry} no debe ejecutar branding-auto en Inicio`);
   if(!/id=["']email["']/i.test(html)||!/id=["']password["']/i.test(html))errors.push(`${entry} no conserva el acceso canónico`);

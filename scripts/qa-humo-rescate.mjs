@@ -6,7 +6,7 @@
  *   · lo dañado que ya traía el teléfono se tira al actualizarse sw.js;
  *   · guardado de otra versión, o con una página en vez de código: se repara;
  *   · guardado que no contesta: se va a la red;
- *   · el servidor bloquea un archivo una vez: se repara; siempre: se dice, sin
+ *   · el servidor bloquea un archivo en la primera carga: se repara; siempre: se dice, sin
  *     recargar en círculo;
  *   · la sesión nunca se pierde. */
 import { chromium } from 'playwright-core';
@@ -14,9 +14,11 @@ import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'
 import { construir } from './construir.mjs';
 const REPO=path.resolve(new URL('..',import.meta.url).pathname),RAIZ=fs.mkdtempSync(path.join(os.tmpdir(),'rescate-'));construir(RAIZ);
 const T={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.png':'image/png','.woff2':'font/woff2'};
-let swViejo=null,red=0;const bloquea=new Map();
+let swViejo=null,red=0;
+// 'primera': el bloqueo dura toda la primera carga de la pantalla, la pida las veces que la pida el navegador.
+let primera=false,paginas=0;const bloquea=new Map();
 const V=JSON.parse(fs.readFileSync(path.join(REPO,'vercel.json')));
-const srv=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]);if(/\?v=/.test(q.url))red++;if(p==='/sw.js'&&swViejo){r.writeHead(200,{'content-type':'text/javascript'});return r.end(swViejo)}if(bloquea.has(p)){const n=bloquea.get(p);if(n>0){bloquea.set(p,n-1);r.writeHead(403,{'content-type':'text/html','cache-control':'no-store'});return r.end('<!doctype html>Security Checkpoint')}}const busca=p=>{for(const c of [p,p+'/index.html',p+'index.html']){const f=path.join(RAIZ,c);if(fs.existsSync(f)&&fs.statSync(f).isFile())return f}};
+const srv=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]);if(/\?v=/.test(q.url))red++;if(p==='/sw.js'&&swViejo){r.writeHead(200,{'content-type':'text/javascript'});return r.end(swViejo)}if(p==='/jugadores/'&&primera&&++paginas>1){primera=false;bloquea.clear()}if(bloquea.has(p)){const n=bloquea.get(p);if(n>0){bloquea.set(p,n-1);r.writeHead(403,{'content-type':'text/html','cache-control':'no-store'});return r.end('<!doctype html>Security Checkpoint')}}const busca=p=>{for(const c of [p,p+'/index.html',p+'index.html']){const f=path.join(RAIZ,c);if(fs.existsSync(f)&&fs.statSync(f).isFile())return f}};
  let f=busca(p);if(!f){for(const w of V.rewrites||[]){if(w.has)continue;const re=new RegExp('^'+w.source.replace(/:(\w+)\*/g,'(?<$1>.*)').replace(/:(\w+)/g,'(?<$1>[^/]+)')+'$');const m=p.match(re);if(m){f=busca(w.destination.split('?')[0].replace(/:(\w+)\*?/g,(_,k)=>m.groups?.[k]||''));if(f)break}}}
  if(!f){r.writeHead(404);return r.end('no')}const csp=V.headers[0].headers.find(h=>/Content-Security/.test(h.key)).value;
  r.writeHead(200,{'content-type':T[path.extname(f)]||'application/octet-stream','content-security-policy':csp,'cache-control':f.endsWith('.html')?'no-store':'public,max-age=31536000,immutable'});r.end(fs.readFileSync(f))});
@@ -59,14 +61,14 @@ const MALO='import {noExiste} from "/v2/shell.js";';
  await p.dana('<!doctype html>Security Checkpoint','text/html');
  revisa('[página guardada como código] ni la usa',await p.visita()&&p.cargas===1,`cargas ${p.cargas}`);await p.context().close();
 }
-for(const [n,veces] of [['una vez',1],['siempre',999]]){
- const p=await telefono();await p.home();bloquea.set('/v2/jugadores/app.js',veces);
- const abre=await p.visita(veces===1?6000:2500);
- if(veces===1)revisa('[bloqueo una vez] se repara sola',abre&&p.cargas===2,`cargas ${p.cargas}`);
+for(const n of ['primera carga','siempre']){const una=n==='primera carga';
+ const p=await telefono();await p.home();bloquea.set('/v2/jugadores/app.js',999);primera=una;paginas=0;
+ const abre=await p.visita(una?6000:2500);
+ if(una)revisa('[bloqueo primera carga] se repara sola',abre&&p.cargas===2,`abre ${abre}, cargas ${p.cargas}`);
  else{revisa('[bloqueo siempre] lo dice y no recarga en círculo',!abre&&p.cargas===2&&await p.isVisible('#tosRescate'),`cargas ${p.cargas}`);
   bloquea.clear();p.limpia();await p.click('#tosRescate button',{timeout:2000}).catch(()=>{});
   revisa('[bloqueo siempre] Reintentar la abre cuando ya se puede',await p.abrio(6000))}
- bloquea.clear();await p.context().close();
+ bloquea.clear();primera=false;await p.context().close();
 }
 { // El guardado del teléfono no contesta.
  const p=await telefono();swViejo='const _m=Cache.prototype.match;Cache.prototype.match=function(q){return /jugadores/.test(q.url||q)?new Promise(()=>{}):_m.apply(this,arguments)};\n'+fs.readFileSync(path.join(RAIZ,'sw.js'),'utf8');

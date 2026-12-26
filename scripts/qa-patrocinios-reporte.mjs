@@ -52,5 +52,10 @@ ok('nunca dice "Pendiente" ni enseña dinero por cobrar', !/Pendiente|por cobrar
 ok('pone la foto de la evidencia', imagenes === 1, imagenes);
 ok('cierra con gracias y el contacto del club', /Gracias, Don Trapo\./.test(todo) && /Tu contacto en Tannery City FC: Zul/.test(todo));
 
+const conApp = datosDelReporte({ sponsor: { id: 'z', name: 'Marca Z' }, hoy: '2026-12-26', enApp: [{ mes: '2026-12', vistas: 1240, toques: 1 }, { mes: '2026-11', vistas: 0, toques: 0 }] });
+textos.length = 0; await reportePdf({ datos: conApp, club: 'Club', jsPDF: Falso });
+ok('dice cuántas veces se vio su logo en la app, sin meses vacíos', conApp.enApp.length === 1 && /diciembre de 2026 \| 1,240 veces visto · 1 toque/.test(textos.join(' | ')), textos.join(' | '));
+ok('sin datos de la app no sale esa parte', !/TU MARCA EN LA APP/.test(todo));
+
 if (fallos) { console.error(`Reporte de patrocinio QA: ${fallos} de ${casos} fallaron`); process.exit(1); }
 console.log(`Reporte de patrocinio QA OK · ${casos} casos: entregado con fotos, lo que viene, impacto y nada de pendientes`);

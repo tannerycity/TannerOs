@@ -16,6 +16,7 @@
  *   5. El segundo registro se manda con los datos de la familia.
  *   6. Nada de la familia se guarda en el teléfono (localStorage ni
  *      sessionStorage).
+ *  17. El conteo anónimo del registro (h177): qué campo, nunca qué dice.
  *  16. Escuela: sugiere las del club, acepta una nueva y "todavía no va".
  *   7. Categoría sugerida por la edad (h94): con la fecha de nacimiento se
  *      elige sola y lo dice; si la familia eligió otra a mano, no se toca.
@@ -58,6 +59,7 @@ const pg = await browser.newPage({ viewport: { width: 390, height: 844 } });
 const errs = []; pg.on('pageerror', e => errs.push(e.message));
 await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
 await pg.route('**/v2/supabase-client.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE }));
+await pg.addInitScript(() => { const f = window.fetch; window.__toques = []; window.__tosToquesPrueba = true; window.fetch = (u, o) => /v2_public_toque/.test(u) ? (window.__toques.push(JSON.parse(o.body)), Promise.resolve(new Response('null'))) : f(u, o); });
 await pg.goto(`${BASE}/registro/`, { waitUntil: 'domcontentloaded' });
 await pg.waitForSelector('#regForm', { timeout: 8000 });
 
@@ -139,6 +141,12 @@ await pg.waitForSelector('#otroHijo', { timeout: 15000 }).catch(() => {});
 revisa('1. el primer registro se manda', (await pg.evaluate(() => (window.__llamadas || []).filter(l => l.name === 'v2_public_register_enhanced').length)) === 1);
 revisa('1. la pantalla de éxito trae "Registrar a otro hijo"', await pg.isVisible('#otroHijo'));
 revisa('1. el botón mide lo que un dedo', await pg.$eval('#otroHijo', b => b.getBoundingClientRect().height >= 44).catch(() => false));
+
+/* ---------- 17. El conteo anónimo: qué campo, nunca qué dice ---------- */
+const tq = await pg.evaluate(() => window.__toques), evs = tq.flatMap(t => t.eventos);
+revisa('17. cuenta el intento, lo que faltó y que terminó', ['abrio', 'empezo', 'intento', 'falta:dia', 'campo:escuela', 'campo:tutor', 'campo:dia', 'termino'].every(e => evs.includes(e)) && !evs.includes('fallo'), evs.join());
+revisa('17. cada evento sale una vez por visita', new Set(evs).size === evs.length, evs.join());
+revisa('17. sólo viaja club, lugar, evento, origen y aparato; nada de lo que escribió', tq.every(t => Object.keys(t).sort().join() === 'aparato,club_key,eventos,lugar,origen') && !/Mateo|Pérez|Luna|Laura|4771234567|Miraflores|example/i.test(JSON.stringify(tq)), JSON.stringify(tq).slice(0, 300));
 
 /* ---------- 8. La ficha por WhatsApp ---------- */
 await pg.waitForSelector('#enviarFicha:not([aria-disabled])', { timeout: 10000 }).catch(() => {});

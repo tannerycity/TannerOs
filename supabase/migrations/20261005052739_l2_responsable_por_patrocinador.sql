@@ -154,3 +154,4 @@ begin
       'user', v_zul::text, 'sponsor_reminder', s.id);
   end loop;
 end $dato$;
+;

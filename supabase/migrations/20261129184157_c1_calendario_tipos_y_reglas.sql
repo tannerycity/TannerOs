@@ -159,3 +159,4 @@ update public.organizations
            'reenrollment', jsonb_build_object('month', 12, 'week', 3, 'weekday', 5))),
        updated_at = now()
  where slug = 'tannery-city-fc';
+;

@@ -116,3 +116,4 @@ revoke all on function private.recordatorios_de_pago_familias(date) from public,
 -- 10:07 en León (16:07 UTC): después de que la familia despierta y antes de
 -- la hora de comida. Minuto 7 para no caer con los demás trabajos del :00.
 select cron.schedule('tanneros-recordatorios-de-pago', '7 16 * * *', 'select private.recordatorios_de_pago_familias();');
+;

@@ -72,4 +72,4 @@ begin
   return v_id;
 end $$;
 revoke all on function public.v2_public_order_find(text, text, text) from public;
-grant execute on function public.v2_public_order_find(text, text, text) to anon, authenticated;
+grant execute on function public.v2_public_order_find(text, text, text) to anon, authenticated;;

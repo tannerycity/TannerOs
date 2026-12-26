@@ -36,3 +36,4 @@ select cron.schedule('bi-recolector-diario', '15 12 * * *', $$
     body := '{}'::jsonb,
     timeout_milliseconds := 120000)
 $$);
+;

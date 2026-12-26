@@ -68,3 +68,4 @@ returns jsonb language sql security definer set search_path to '' as
 $$ select private.portal_scholarship_accept_ambassador(v2_portal_scholarship_accept_ambassador.benefit_id) $$;
 revoke all on function public.v2_portal_scholarship_accept_ambassador(uuid) from public, anon;
 grant execute on function public.v2_portal_scholarship_accept_ambassador(uuid) to authenticated;
+;

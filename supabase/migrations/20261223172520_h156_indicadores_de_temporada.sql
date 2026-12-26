@@ -101,3 +101,4 @@ returns jsonb language sql stable security definer set search_path to '' as $$
   select private.query_season_insights(organization_id, season_id) $$;
 revoke all on function public.v2_season_insights(uuid, uuid) from public, anon;
 grant execute on function public.v2_season_insights(uuid, uuid) to authenticated;
+;

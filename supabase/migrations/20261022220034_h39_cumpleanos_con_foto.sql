@@ -57,4 +57,4 @@ begin
   );
 end
 $$;
-revoke all on function private.query_birthdays_year(uuid, integer) from public, anon, authenticated;
+revoke all on function private.query_birthdays_year(uuid, integer) from public, anon, authenticated;;

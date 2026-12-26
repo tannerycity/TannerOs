@@ -74,3 +74,4 @@ create or replace function public.v2_confirm_order_number(organization_id uuid, 
 returns jsonb language sql security definer set search_path = '' as $$ select private.confirm_order_number(organization_id, order_id, confirmed) $$;
 revoke all on function public.v2_orders_board(uuid), public.v2_confirm_order_number(uuid, uuid, boolean) from public, anon;
 grant execute on function public.v2_orders_board(uuid), public.v2_confirm_order_number(uuid, uuid, boolean) to authenticated;
+;

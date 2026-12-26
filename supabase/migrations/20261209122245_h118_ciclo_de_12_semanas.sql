@@ -241,3 +241,4 @@ revoke all on function public.v2_reto_cycle(uuid, date) from public, anon;
 revoke all on function public.v2_calendar_retos(uuid, date, date) from public, anon;
 grant execute on function public.v2_reto_cycle(uuid, date) to authenticated;
 grant execute on function public.v2_calendar_retos(uuid, date, date) to authenticated;
+;

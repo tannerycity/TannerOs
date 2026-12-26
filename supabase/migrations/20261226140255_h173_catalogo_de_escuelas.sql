@@ -72,3 +72,4 @@ revoke all on function public.v2_public_schools(text) from public;
 grant execute on function public.v2_save_school(uuid, text[], text) to authenticated;
 grant execute on function public.v2_schools(uuid) to authenticated;
 grant execute on function public.v2_public_schools(text) to anon, authenticated;
+;

@@ -31,4 +31,4 @@ begin
   return coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'playerId', pl.id, 'at', coalesce(pl.joined_at::timestamptz, pl.registered_at, pl.created_at), 'category', pl.category, 'position', pl.position) order by coalesce(pl.joined_at::timestamptz, pl.registered_at, pl.created_at) desc)
     from app.prospects p join app.players pl on pl.id = p.converted_player_id and pl.organization_id = p.organization_id
    where p.organization_id = v2_prospect_signings.organization_id and p.status = 'converted' and p.archived_at is null), '[]'::jsonb);
-end $$;
+end $$;;

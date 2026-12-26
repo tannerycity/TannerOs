@@ -197,3 +197,4 @@ using (bucket_id = 'tanneros-prospect-photos' and private.storage_org_id(name) i
        and private.storage_module_code(name) = 'prospects'
        and private.has_module_access(private.storage_org_id(name), 'scouting', false)
        and private.is_visoria_prospect_object(private.storage_org_id(name), name));
+;

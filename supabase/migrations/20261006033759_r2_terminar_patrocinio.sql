@@ -54,3 +54,4 @@ returns jsonb language sql security definer set search_path to 'pg_catalog','pri
 as $$ select private.command_end_sponsor_funding(organization_id, player_id, benefit_id, reason) $$;
 revoke all on function public.v2_end_sponsor_funding(uuid,uuid,uuid,text) from public, anon;
 grant execute on function public.v2_end_sponsor_funding(uuid,uuid,uuid,text) to authenticated;
+;

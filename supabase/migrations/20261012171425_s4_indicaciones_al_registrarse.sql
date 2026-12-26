@@ -62,3 +62,4 @@ update public.organizations
          'Uniforme de entrenamiento: playera negra, short negro y medias blancas. De preferencia, no traigas uniformes de otros equipos.',
          'Calzado: tenis multitacos. No se permiten tachones.'))
  where slug = 'tannery-city-fc' and not (settings ? 'registroIndicaciones');
+;

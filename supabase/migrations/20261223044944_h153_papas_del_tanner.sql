@@ -112,3 +112,4 @@ revoke all on function public.v2_save_player_guardian(uuid,uuid,uuid,text,text,t
 revoke all on function public.v2_remove_player_guardian(uuid,uuid,uuid) from public, anon;
 grant execute on function public.v2_save_player_guardian(uuid,uuid,uuid,text,text,text,text,boolean,boolean,boolean) to authenticated, service_role;
 grant execute on function public.v2_remove_player_guardian(uuid,uuid,uuid) to authenticated, service_role;
+;

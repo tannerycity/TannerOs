@@ -161,4 +161,4 @@ begin
   return jsonb_build_object('organizationId', v_org, 'slug', v_slug, 'name', v_name, 'plan', v_plan_code,
     'categories', v_n, 'ownerEmail', v_email, 'ownerName', nullif(trim(coalesce(p->'owner'->>'name', '')), ''),
     'ownerPhone', nullif(regexp_replace(coalesce(p->'owner'->>'phone', ''), '\D', '', 'g'), ''));
-end $$;
+end $$;;

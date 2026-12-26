@@ -57,4 +57,4 @@ as $function$ select private.portal_expediente(player_id); $function$;
 
 revoke all on function private.portal_expediente(uuid) from public, anon;
 revoke all on function public.v2_portal_expediente(uuid) from public, anon;
-grant execute on function public.v2_portal_expediente(uuid) to authenticated;
+grant execute on function public.v2_portal_expediente(uuid) to authenticated;;

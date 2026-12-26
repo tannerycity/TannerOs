@@ -641,3 +641,4 @@ set settings = jsonb_set(coalesce(settings, '{}'::jsonb), '{formacion}',
 where slug = 'tannery-city-fc';
 
 select cron.schedule('tanneros-formacion-ciclo', '*/15 * * * *', 'select private.run_formation_cycle();');
+;

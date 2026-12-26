@@ -69,3 +69,4 @@ grant execute on function public.v2_public_class_times(text, text, date), public
   private.public_ficha_upload_allowed(text) to anon, authenticated, service_role;
 grant execute on function public.v2_ficha_por_codigo(text) to service_role;
 notify pgrst, 'reload schema';
+;

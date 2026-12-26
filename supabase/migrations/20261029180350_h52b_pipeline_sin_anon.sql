@@ -4,3 +4,4 @@
 -- en la migración que la crea. No cambia nada en la base.
 revoke all on function public.v2_orders_pipeline(uuid) from public, anon;
 grant execute on function public.v2_orders_pipeline(uuid) to authenticated;
+;

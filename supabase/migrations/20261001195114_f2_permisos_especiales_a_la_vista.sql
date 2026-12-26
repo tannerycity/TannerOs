@@ -115,3 +115,4 @@ begin
   return jsonb_build_object('members',v_members,'invitations',v_invites,'players',v_players);
 end
 $function$;
+;

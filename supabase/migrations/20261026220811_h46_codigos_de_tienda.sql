@@ -423,3 +423,4 @@ returns jsonb language sql security definer set search_path to 'pg_catalog','pri
 $$;
 revoke all on function public.v2_void_store_code_payout(uuid, uuid) from public, anon;
 grant execute on function public.v2_void_store_code_payout(uuid, uuid) to authenticated;
+;

@@ -73,3 +73,4 @@ create or replace function public.v2_quick_add_staff(organization_id uuid, full_
 returns jsonb language sql security definer set search_path = '' as $$ select private.quick_add_staff(organization_id, full_name, phone, level) $$;
 revoke all on function public.v2_equipment_people(uuid), public.v2_quick_add_staff(uuid, text, text, text) from public, anon;
 grant execute on function public.v2_equipment_people(uuid), public.v2_quick_add_staff(uuid, text, text, text) to authenticated;
+;

@@ -135,3 +135,4 @@ begin
   if d = n0 then raise exception 'No se pudo parchar query_direction_week'; end if;
   execute d;
 end $$;
+;

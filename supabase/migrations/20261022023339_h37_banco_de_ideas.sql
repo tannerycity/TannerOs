@@ -129,4 +129,4 @@ grant execute on function public.v2_save_idea(uuid, jsonb) to authenticated;
 revoke all on function public.v2_move_idea(uuid, uuid, text, double precision) from public, anon;
 grant execute on function public.v2_move_idea(uuid, uuid, text, double precision) to authenticated;
 revoke all on function public.v2_archive_idea(uuid, uuid, boolean) from public, anon;
-grant execute on function public.v2_archive_idea(uuid, uuid, boolean) to authenticated;
+grant execute on function public.v2_archive_idea(uuid, uuid, boolean) to authenticated;;

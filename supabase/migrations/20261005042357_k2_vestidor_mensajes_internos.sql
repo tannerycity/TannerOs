@@ -359,3 +359,4 @@ revoke all on function public.v2_chat_inbox(uuid), public.v2_chat_open_direct(uu
   public.v2_chat_mark_read(uuid,uuid), public.v2_chat_send(uuid,uuid,text,text), public.v2_chat_pulse(uuid), public.v2_avisos(uuid) from public, anon;
 grant execute on function public.v2_chat_inbox(uuid), public.v2_chat_open_direct(uuid,uuid), public.v2_chat_thread(uuid,uuid,timestamptz),
   public.v2_chat_mark_read(uuid,uuid), public.v2_chat_send(uuid,uuid,text,text), public.v2_chat_pulse(uuid), public.v2_avisos(uuid) to authenticated;
+;

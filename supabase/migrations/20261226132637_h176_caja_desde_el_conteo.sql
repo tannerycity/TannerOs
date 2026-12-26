@@ -177,3 +177,4 @@ begin
     'canViewLedger',v_can_view_ledger,'cash',v_cash,'cashAdjustments',v_adjustments);
 end;
 $function$;
+;

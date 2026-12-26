@@ -1,16 +1,3 @@
--- H1 · Que se vea quien del club registro cada movimiento
---
--- query_cashier_snapshot devuelve un campo nuevo, registeredBy, sacado del
--- usuario que registro el egreso. Es un CREATE OR REPLACE sobre una funcion
--- de lectura: no toca datos, no borra nada, no cambia permisos.
---
--- La sustituyo despues H3 (20260922201050), que ademas distingue si quien
--- registro es una persona o una cuenta compartida.
---
--- Este archivo es el SQL EXACTO que corre en produccion, copiado de
--- supabase_migrations.schema_migrations y verificado con md5. Si este
--- archivo y la base no coinciden, la base manda.
---
 create or replace function private.query_cashier_snapshot(
   p_organization_id uuid, p_business_date date default current_date
 )
@@ -161,4 +148,4 @@ begin
     'canViewLedger',v_can_view_ledger
   );
 end;
-$function$;
+$function$;;

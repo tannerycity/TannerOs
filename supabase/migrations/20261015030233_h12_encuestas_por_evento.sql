@@ -144,3 +144,4 @@ revoke all on function private.survey_results(uuid, text) from public, anon;
 insert into app.surveys(organization_id, slug, title, visitor_club)
 select id, 'leon-oct26', 'Visita del Club León', 'Club León' from public.organizations where slug = 'tannery-city-fc'
 on conflict (organization_id, slug) do nothing;
+;

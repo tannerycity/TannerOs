@@ -130,4 +130,4 @@ begin
     'folio', o.folio, 'title', v_titulo, 'amount', v_monto, 'lines', case when o.id is null then v_lineas end,
     'club', private.pago_en_linea_club(v_org),
     'customerName', nullif(btrim(concat_ws(' ', g.first_name, g.last_name)), ''), 'customerEmail', nullif(btrim(coalesce(g.email, '')), ''));
-end $$;
+end $$;;

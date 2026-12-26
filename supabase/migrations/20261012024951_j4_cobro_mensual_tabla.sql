@@ -29,3 +29,4 @@ create table public.club_invoices (
 );
 alter table public.club_invoices enable row level security;
 revoke all on public.club_invoices from public, anon, authenticated;
+;

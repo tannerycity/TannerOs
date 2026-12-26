@@ -123,3 +123,4 @@ create or replace function public.v2_set_member_birthday(organization_id uuid, u
 as $$ select private.command_set_member_birthday(organization_id, user_id, birth_date) $$;
 revoke all on function public.v2_birthdays(uuid,int), public.v2_set_my_birthday(uuid,date), public.v2_set_member_birthday(uuid,uuid,date) from public, anon;
 grant execute on function public.v2_birthdays(uuid,int), public.v2_set_my_birthday(uuid,date), public.v2_set_member_birthday(uuid,uuid,date) to authenticated;
+;

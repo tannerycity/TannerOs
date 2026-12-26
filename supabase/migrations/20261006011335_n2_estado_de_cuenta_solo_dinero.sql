@@ -19,3 +19,4 @@ begin
   if n = d then raise exception 'query_player_account_statement cambió: no encontré el permiso a cerrar'; end if;
   execute n;
 end $patch$;
+;

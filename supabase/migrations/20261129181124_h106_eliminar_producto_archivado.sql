@@ -42,3 +42,4 @@ $$;
 
 revoke all on function public.v2_delete_product(uuid, uuid) from public, anon;
 grant execute on function public.v2_delete_product(uuid, uuid) to authenticated;
+;

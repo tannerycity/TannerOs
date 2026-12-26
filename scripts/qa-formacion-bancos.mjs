@@ -34,8 +34,9 @@ const sql = sqlSemilla('club-qa');
 revisa('el SQL carga 60 tareas y 35 conceptos', (sql.match(/'oficial'/g) || []).length === 60 && sql.split('\n').filter(l => l.startsWith("((select id from public.organizations where slug='club-qa'),'")).length >= 35);
 revisa('el texto del documento llega intacto', sql.includes("'Haz que la pelota vaya donde tú quieres.'") && sql.includes('¿Ataco o Aseguro?'));
 
+// El historial guarda cada migracion como la exporta la base: el texto mas `;` y salto.
 const mig = fs.readFileSync(new URL('../supabase/migrations/20261011211723_c4_formacion_carga_bancos_tannery.sql', import.meta.url), 'utf8');
-revisa('la migración aplicada es exactamente lo que generan los JSON', mig.split('\n').slice(4).join('\n') === sqlSemilla('tannery-city-fc'));
+revisa('la migración aplicada es exactamente lo que generan los JSON', mig.split('\n').slice(4).join('\n') === `${sqlSemilla('tannery-city-fc')};\n`);
 
 console.log(fallos ? `Bancos de Formación FAILED · ${fallos} de ${corridas}` : `Bancos de Formación OK · ${corridas} revisiones: 9 Retos, 36 tareas Tanner, 24 Baby, nada vacío`);
 process.exit(fallos ? 1 : 0);

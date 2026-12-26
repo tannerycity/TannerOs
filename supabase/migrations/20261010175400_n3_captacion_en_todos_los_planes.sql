@@ -7,4 +7,4 @@ insert into public.plan_modules (plan_id, module_code, enabled, limits)
 select p.id, 'prospectos', true, '{}'::jsonb
 from public.plans p
 where p.code in ('cantera', 'primera')
-on conflict (plan_id, module_code) do update set enabled = true;
+on conflict (plan_id, module_code) do update set enabled = true;;

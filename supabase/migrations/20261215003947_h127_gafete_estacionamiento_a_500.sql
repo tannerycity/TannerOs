@@ -16,4 +16,4 @@ as $function$
 $function$;
 
 comment on function app.parking_pass_price(text) is
-  'Precio del gafete por tipo: $500 MXN (TC-105). VIP y Tanner Pass cuestan lo mismo por decisión del club; un pase sin costo (cortesía o incluido en la inscripción) se autoriza como cortesía, con motivo y bitácora.';
+  'Precio del gafete por tipo: $500 MXN (TC-105). VIP y Tanner Pass cuestan lo mismo por decisión del club; un pase sin costo (cortesía o incluido en la inscripción) se autoriza como cortesía, con motivo y bitácora.';;

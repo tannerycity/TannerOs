@@ -1,20 +1,9 @@
--- h121 (13/12/2026): el correo "Pago recibido" sí llega.
---
--- Primer pago real (11/12/2026, $10 de Ana Sofia): el pago se registró, pero el
--- correo del club no salió. Causa: al consultar la order, Mercado Pago no
--- regresa el correo de quien pagó, y el tutor no tenía correo en su ficha;
--- v2_online_payment_receipt_claim respondía {sinCorreo:true} y no se mandaba.
---
--- Ahora se guarda el correo con el que se abrió el pago (el que el papá escribe
--- en la liga, o el de su ficha) en el momento de crear la order, y el recibo
--- lo usa: 1) el que diga Mercado Pago, 2) el guardado, 3) el del tutor.
-
 alter table app.online_payments add column if not exists payer_email text;
 
 create or replace function public.v2_online_payment_payer_email(attempt_id uuid, email text)
 returns void language sql security definer set search_path to '' as $$
   update app.online_payments set payer_email = lower(btrim($2))
-   where id = $1 and btrim($2) ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' and length(btrim($2)) <= 128
+   where id = $1 and $2 ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' and length($2) <= 128
 $$;
 revoke all on function public.v2_online_payment_payer_email(uuid, text) from public, anon, authenticated;
 grant execute on function public.v2_online_payment_payer_email(uuid, text) to service_role;
@@ -42,4 +31,4 @@ begin
     'recibo', v->'recibo');
 end $$;
 revoke all on function public.v2_online_payment_receipt_claim(uuid, text) from public, anon, authenticated;
-grant execute on function public.v2_online_payment_receipt_claim(uuid, text) to service_role;
+grant execute on function public.v2_online_payment_receipt_claim(uuid, text) to service_role;;

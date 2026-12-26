@@ -90,3 +90,4 @@ begin
 end $$;
 revoke all on function public.v2_usage_summary(uuid, integer) from public, anon;
 grant execute on function public.v2_usage_summary(uuid, integer) to authenticated;
+;

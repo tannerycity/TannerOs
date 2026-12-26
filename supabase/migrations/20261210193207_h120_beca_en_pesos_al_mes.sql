@@ -49,3 +49,4 @@ begin
 
   return jsonb_build_object('joined_at', pl.joined_at, 'monthly', v_pagas, 'beca', v_beca);
 end $function$;
+;

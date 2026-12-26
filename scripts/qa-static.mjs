@@ -273,7 +273,7 @@ for(const file of [...clientFiles.filter(f=>f.endsWith('.js')),'public-form.js',
   }
 }
 
-// El historial de migraciones es historia: no se edita ni se borra. Estos 378
+// El historial de migraciones es historia: no se edita ni se borra. Estos
 // archivos son la unica forma de reconstruir la base desde el repositorio, y
 // hasta el 20 de septiembre de 2026 solo 11 estaban aqui: los otros 367 vivian
 // nada mas dentro de Supabase.

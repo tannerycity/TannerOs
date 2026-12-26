@@ -214,3 +214,4 @@ grant execute on function public.v2_edit_payment(uuid, uuid, date, text, text, t
 revoke all on function private.waive_on_time_late_fees(uuid, uuid) from public, anon, authenticated;
 revoke all on function private.command_set_charge_amount(uuid, uuid, numeric, text, text) from public, anon, authenticated;
 revoke all on function private.command_edit_payment(uuid, uuid, date, text, text, text) from public, anon, authenticated;
+;

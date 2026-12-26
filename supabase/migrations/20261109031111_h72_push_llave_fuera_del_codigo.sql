@@ -28,3 +28,4 @@ begin
     perform vault.update_secret(v_id, encode(extensions.gen_random_bytes(32), 'hex'));
   end if;
 end $$;
+;

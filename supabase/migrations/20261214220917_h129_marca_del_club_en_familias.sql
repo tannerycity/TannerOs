@@ -16,3 +16,4 @@ end
 $$;
 revoke all on function public.v2_portal_marca() from public, anon;
 grant execute on function public.v2_portal_marca() to authenticated;
+;

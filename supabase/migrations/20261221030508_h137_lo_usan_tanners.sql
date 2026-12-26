@@ -166,3 +166,4 @@ begin
   return jsonb_build_object('products',v_products,'bundles',v_bundles,'recargoMangaLarga',private.recargo_manga(v_org),'recargoPersonalizacion',private.recargo_personalizacion(v_org));
 end
 $function$;
+;

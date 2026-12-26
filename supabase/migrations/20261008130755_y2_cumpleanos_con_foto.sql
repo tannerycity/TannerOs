@@ -52,3 +52,4 @@ begin
       ) x), '[]'::jsonb)
   );
 end $function$;
+;

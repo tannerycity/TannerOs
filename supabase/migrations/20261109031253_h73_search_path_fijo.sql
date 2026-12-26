@@ -19,3 +19,4 @@ begin
     execute format('alter function %s set search_path = pg_catalog, public, app, private, extensions', r.fn);
   end loop;
 end $$;
+;

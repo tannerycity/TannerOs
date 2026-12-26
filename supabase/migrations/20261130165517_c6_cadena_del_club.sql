@@ -148,3 +148,4 @@ returns jsonb language sql stable security definer set search_path to 'pg_catalo
 as $$ select private.query_club_chain(organization_id) $$;
 revoke all on function public.v2_club_chain(uuid) from public, anon;
 grant execute on function public.v2_club_chain(uuid) to authenticated;
+;

@@ -10,3 +10,4 @@ begin
 end $$;
 revoke all on function public.v2_save_staff_member(uuid, jsonb) from public, anon;
 grant execute on function public.v2_save_staff_member(uuid, jsonb) to authenticated;
+;

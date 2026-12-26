@@ -91,4 +91,4 @@ begin
   if n = 0 then raise exception 'Q1 · el indice sigue vacio'; end if;
   if not hay_damian then raise exception 'Q1 · el indice no trae a Damian, que es Tanner activo'; end if;
   raise notice 'Q1 · el buscador ya indexa % Tanners', n;
-end $$;
+end $$;;

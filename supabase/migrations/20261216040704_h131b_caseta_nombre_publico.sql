@@ -6,4 +6,4 @@
 revoke all on function public.v2_caseta(text, text) from public, anon;
 alter function public.v2_caseta(text, text) rename to v2_public_caseta;
 revoke all on function public.v2_public_caseta(text, text) from public;
-grant execute on function public.v2_public_caseta(text, text) to anon, authenticated;
+grant execute on function public.v2_public_caseta(text, text) to anon, authenticated;;

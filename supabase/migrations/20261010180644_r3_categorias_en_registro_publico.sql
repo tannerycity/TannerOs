@@ -22,4 +22,4 @@ begin
                             'categories', coalesce((select jsonb_agg(c.name order by c.sort_order nulls last, c.name)
                                                      from app.categories c
                                                      where c.organization_id = v_org and c.status = 'active'), '[]'::jsonb));
-end $function$;
+end $function$;;

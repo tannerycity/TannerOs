@@ -22,4 +22,4 @@ as $function$
   end
 $function$;
 
-revoke all on function private.etiqueta_de_beneficio(text) from public, anon, authenticated;
+revoke all on function private.etiqueta_de_beneficio(text) from public, anon, authenticated;;

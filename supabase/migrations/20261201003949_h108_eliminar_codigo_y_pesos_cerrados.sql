@@ -65,3 +65,4 @@ begin
           jsonb_build_object('code', c.code, 'codeId', c.id, 'discount', v_desc, 'total', v_total));
   return v_total;
 end $function$;
+;

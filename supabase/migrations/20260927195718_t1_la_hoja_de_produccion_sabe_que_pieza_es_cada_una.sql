@@ -74,4 +74,4 @@ $function$;
 
 -- Crear una función en private le vuelve a dar EXECUTE a PUBLIC. Se cierra
 -- cada vez, sin excepción.
-revoke all on function private.query_production_batch_sheet(uuid,uuid) from public, anon, authenticated;
+revoke all on function private.query_production_batch_sheet(uuid,uuid) from public, anon, authenticated;;

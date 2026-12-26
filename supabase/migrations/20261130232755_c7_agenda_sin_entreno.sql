@@ -1,11 +1,3 @@
--- C7 · La agenda pública dice qué días NO hay entrenamiento y por qué (30/11/2026)
---
--- Presidencia: "un día que no se vaya a entrenar por asueto o por X razón, que
--- aparezca en rojo: no hay entrenamiento por esto". El director ya lo captura en
--- Plan del mes (cancelación con motivo); la agenda pública solo borraba el
--- entrenamiento. Ahora manda un aviso por día y motivo, con sus categorías
--- (sin categorías = todo el club). Solo cuando el mes está publicado.
-
 do $migracion$
 declare d text; n int;
 begin
@@ -35,4 +27,4 @@ begin
   if length(d) = n then raise exception 'public_calendar: no encontré dónde agregar los días sin entrenamiento'; end if;
   execute d;
 end
-$migracion$;
+$migracion$;;

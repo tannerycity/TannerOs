@@ -200,4 +200,4 @@ stable security definer
 set search_path to 'pg_catalog', 'private'
 as $$ select private.is_presidency(organization_id); $$;
 
-grant execute on function public.v2_can_set_joined_at(uuid) to authenticated;
+grant execute on function public.v2_can_set_joined_at(uuid) to authenticated;;

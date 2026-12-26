@@ -93,4 +93,4 @@ begin
         and (pp.guardian_id = g.id
              or pp.player_id in (select player_id from private.portal_player_ids()))), '[]'::jsonb));
 end
-$function$;
+$function$;;

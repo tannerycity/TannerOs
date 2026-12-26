@@ -173,3 +173,4 @@ begin
     'percent', case when v_peso > 0 then round(100 * v_suma / v_peso) else null end,
     'sections', v_sec);
 end $$;
+;

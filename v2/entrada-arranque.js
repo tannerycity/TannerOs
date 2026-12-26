@@ -54,6 +54,24 @@ export function cargaVestidor() {
 }
 const pideVestidor = () => cargaVestidor().catch(error => console.warn('vestidor', error));
 
+/* Hay navegadores que recuerdan un módulo que falló y ya no lo vuelven a pedir
+   en esa página. Si ya hay señal y aun así no entra, sólo sirve recargar: se
+   abre directo el login y se conserva el usuario (nunca la contraseña). */
+const USUARIO = 'tc-entrada-usuario';
+async function recargaSiHaySenal() {
+  try { if (!(await fetch(`/manifest.webmanifest?senal=${Date.now()}`, { cache: 'no-store' })).ok) return false; } catch { return false; }
+  try { sessionStorage.setItem(USUARIO, q('#email')?.value || ''); } catch { /* sin almacenamiento */ }
+  if (q('.tc-entrada.ver-staff')) history.replaceState(null, '', `${location.pathname}${location.search}#staff`);
+  location.reload();
+  return true;
+}
+function regresaUsuario() {
+  try {
+    const u = sessionStorage.getItem(USUARIO); sessionStorage.removeItem(USUARIO);
+    if (u && q('#email')) q('#email').value = u;
+  } catch { /* sin almacenamiento */ }
+}
+
 function avisa(texto) {
   const caja = q('#authMessage');
   if (caja) { caja.textContent = texto; caja.dataset.type = 'error'; caja.classList.toggle('hidden', !texto); }
@@ -77,6 +95,10 @@ function arranca() {
   // El dedo apenas toca y ya se está bajando; el clic cubre teclado y lector.
   for (const tipo of ['pointerdown', 'click', 'focus']) puerta?.addEventListener(tipo, pideVestidor);
 
+  // "Entrar al vestidor" con la sesión abierta: si la app no llegó, no se queda mudo.
+  puerta?.addEventListener('click', () => { if (puerta.dataset.conSesion === '1') cargaVestidor().catch(recargaSiHaySenal); });
+  regresaUsuario();
+
   // Quien es más rápido que su señal: su toque se guarda y se repite cuando
   // la app ya escucha. Sin esto, el formulario recargaría la página con la
   // contraseña en la dirección.
@@ -89,6 +111,7 @@ function arranca() {
     boton.disabled = true; boton.textContent = 'Entrando…'; avisa('');
     let error = null;
     try { await hastaQueEscuche(); } catch (x) { error = x; }
+    if (error && await recargaSiHaySenal()) return;
     boton.disabled = false; boton.textContent = texto;
     if (error) avisa('No pudimos conectar con TannerOS. Revisa tu señal e intenta de nuevo.');
     else forma.requestSubmit();

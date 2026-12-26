@@ -18,9 +18,9 @@ await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const BASE = `http://127.0.0.1:${srv.address().port}`;
 const nav = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
 
-async function abre({ sesion = null, appLenta = 0, appCaida = false } = {}) {
+async function abre({ sesion = null, appLenta = 0, appCaida = false, sinSenal = false } = {}) {
   const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }), pg = await ctx.newPage();
-  const pedidos = [], errs = [], op = { appCaida };
+  const pedidos = [], errs = [], op = { appCaida, sinSenal };
   pg.on('request', q => pedidos.push(new URL(q.url()).pathname)); pg.on('pageerror', e => errs.push(e.message));
   await pg.addInitScript(s => {
     if (s) localStorage.setItem('sb-pacnegivzgxpanphrnwp-auth-token', JSON.stringify(s));
@@ -30,6 +30,7 @@ async function abre({ sesion = null, appLenta = 0, appCaida = false } = {}) {
   await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await pg.route('**/v2/supabase-client.js', r => r.fulfill({ contentType: 'text/javascript', body: 'export const createClient=()=>window.__f' }));
   await pg.route('**/v2/app.js*', async r => { if (op.appCaida) return r.abort(); if (appLenta) await new Promise(x => setTimeout(x, appLenta)); return r.continue(); });
+  await pg.route('**/manifest.webmanifest?senal=*', r => op.sinSenal ? r.abort() : r.fulfill({ body: '{}' }));
   await pg.goto(BASE + '/'); await pg.waitForTimeout(500);
   return { ctx, pg, pedidos, errs, op };
 }
@@ -64,14 +65,27 @@ const VESTIDOR = ['/v2/app.js', '/v2/shell.js', '/v2/shell.css', '/v2/radiografi
   revisa('la contraseña nunca sale en la dirección', !/secreto|password/.test(pg.url()) && !errs.length, pg.url());
   await ctx.close(); }
 
-{ // Sin señal al tocar: avisa y el siguiente intento sí entra.
-  const { ctx, pg, op } = await abre({ appCaida: true });
+{ // Sin señal al tocar: avisa, y al volver la señal el mismo botón lo saca adelante.
+  // Unos navegadores reintentan ahí mismo; otros recuerdan el módulo caído y Home se recarga en el login.
+  const { ctx, pg, op } = await abre({ appCaida: true, sinSenal: true });
   await pg.click('#abreStaff'); await pg.fill('#email', 'brandon'); await pg.fill('#password', 'secreto-123'); await pg.click('#authSubmit');
   await pg.waitForTimeout(400);
   revisa('sin señal lo dice y deja reintentar', /Revisa tu señal/.test(await pg.textContent('#authMessage')) && await pg.isEnabled('#authSubmit') && !/secreto/.test(pg.url()));
-  op.appCaida = false; await pg.click('#authSubmit');
+  op.appCaida = op.sinSenal = false; await pg.click('#authSubmit');
+  await pg.waitForSelector('#forgotPassword', { timeout: 8000 }).catch(() => {});
+  if (!(await pg.evaluate(() => window.__intentos))) { await pg.fill('#password', 'secreto-123'); await pg.click('#authSubmit'); }
   await pg.waitForFunction(() => window.__intentos === 1, null, { timeout: 6000 }).catch(() => {});
-  revisa('al volver la señal, el mismo botón entra', await pg.evaluate(() => window.__intentos === 1));
+  revisa('al volver la señal, entra con su usuario puesto', await pg.evaluate(() => window.__intentos === 1 && /^brandon/.test(window.__cred.email)) && !/secreto/.test(pg.url()));
+  await ctx.close(); }
+
+{ // Hay señal pero el módulo quedó caído: se recarga en el login, con su usuario y sin su contraseña.
+  const { ctx, pg, op } = await abre({ appCaida: true });
+  await pg.click('#abreStaff'); await pg.fill('#email', 'brandon'); await pg.fill('#password', 'secreto-123');
+  const recarga = pg.waitForEvent('load', { timeout: 8000 }).then(() => true, () => false);
+  await pg.click('#authSubmit'); const recargo = await recarga; op.appCaida = false;
+  await pg.waitForSelector('#authForm', { state: 'visible', timeout: 5000 }).catch(() => {});
+  revisa('con señal y el módulo caído, recarga en el login', recargo && new URL(pg.url()).hash === '#staff' && await pg.isVisible('#authForm'), pg.url());
+  revisa('conserva el usuario, nunca la contraseña', await pg.inputValue('#email') === 'brandon' && await pg.inputValue('#password') === '' && !(await pg.evaluate(() => JSON.stringify({ ...sessionStorage, ...localStorage }))).includes('secreto'));
   await ctx.close(); }
 
 for (const [n, sesion] of [['papá', papa], ['staff', staff]]) {

@@ -30,16 +30,18 @@ const revisiones = [], errores = [];
 const revisa = (n, ok, d = '') => revisiones.push({ nombre: n, ok, detalle: d });
 const nav = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
 
-async function abre({ mias = true, escribe = true, guardada = false, porteros = false, formacion = false } = {}) {
+async function abre({ mias = true, escribe = true, guardada = false, porteros = false, formacion = false, ayer = false, sinHoy = false } = {}) {
   const p = await nav.newPage({ viewport: { width: 390, height: 844 } });
   p.on('pageerror', e => errores.push(`pageerror: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error') errores.push(`console: ${m.text()}`); });
-  await p.addInitScript(({ mias, escribe, guardada, porteros, formacion }) => {
+  await p.addInitScript(({ mias, escribe, guardada, porteros, formacion, ayer, sinHoy }) => {
     const hoy = new Date(); hoy.setHours(18, 0, 0, 0);
     const nombres = ['Damián López Luna', 'Dario Montalvo Díaz', 'Iker Ramírez', 'Mateo Hernández'];
     let roster = nombres.map((n, i) => ({ player_id: 'p' + i, code: 'Tanner0' + (10 + i), player_name: n,
       status: guardada && i < 2 ? (i ? 'absent' : 'present') : null }));
-    const sesiones = [{ id: 's1', category_id: 'c2', title: 'Entrenamiento', category_name: 'T10', starts_at: hoy.toISOString(), roster_count: 4, present_count: guardada ? 1 : 0 }];
+    const sesiones = sinHoy ? [] : [{ id: 's1', category_id: 'c2', title: 'Entrenamiento', category_name: 'T10', starts_at: hoy.toISOString(), roster_count: 4, present_count: guardada ? 1 : 0, status: 'scheduled' }];
+    // Listas de hoy (26/12/2026): una de ayer que se quedó sin pasar.
+    if (ayer) { const d = new Date(hoy); d.setDate(d.getDate() - 1); sesiones.push({ id: 's0', category_id: 'c1', title: 'Entrenamiento', category_name: 'Mini Baby Tanner', starts_at: d.toISOString(), roster_count: 4, present_count: 0, status: 'scheduled' }); }
     window.__llamadas = [];
     const R = {
       v2_my_context: () => [{ organization_id: 'o1', organization_name: 'Tannery City FC', role: 'Formadores', is_owner: false }],
@@ -59,7 +61,8 @@ async function abre({ mias = true, escribe = true, guardada = false, porteros = 
       v2_attendance_roster_goalkeepers: () => porteros ? [
         { playerId: 'p0', academy: 'Academia de porteros', days: 'Martes', time: '5:00 a 6:00 pm', today: true },
         { playerId: 'p2', academy: 'Academia de porteros', days: 'Martes', time: '5:00 a 6:00 pm', today: false }] : [],
-      v2_save_attendance: prm => { const m = new Map(prm.records.map(r => [r.player_id, r.status])); roster = roster.map(x => ({ ...x, status: m.get(x.player_id) || x.status })); return prm.records.length; },
+      v2_save_attendance: prm => { const ses = sesiones.find(x => x.id === prm.session_id); if (ses) { ses.present_count = prm.records.filter(r => ['present', 'late'].includes(r.status)).length; ses.status = 'completed'; }
+        const m = new Map(prm.records.map(r => [r.player_id, r.status])); roster = roster.map(x => ({ ...x, status: m.get(x.player_id) || x.status })); return prm.records.length; },
       v2_request_player_withdrawal: () => true
     };
     window.__fakeSupabase = {
@@ -67,7 +70,7 @@ async function abre({ mias = true, escribe = true, guardada = false, porteros = 
       rpc: async (n, prm) => { window.__llamadas.push({ n, prm }); return { data: R[n] ? R[n](prm) : null, error: null }; },
       channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {}
     };
-  }, { mias, escribe, guardada, porteros, formacion });
+  }, { mias, escribe, guardada, porteros, formacion, ayer, sinHoy });
   await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await p.route('**/v2/supabase-client.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export function createClient(){ return window.__fakeSupabase; }' }));
   await p.route('**/v2/photo-cache.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: [
@@ -251,9 +254,67 @@ async function abreLista(p, cat) {
   await p.close();
 }
 
+// --- Listas de hoy (26/12/2026): la misión del día ---
+{
+  const p = await abre();
+  await p.waitForSelector('#asMision:not(.hidden)', { timeout: 4000 });
+  const t = (await p.textContent('#asMision')).replace(/\s+/g, ' ');
+  revisa('[misión] arriba dice cuántas listas van', /LISTAS DE HOY/.test(t) && /0 de 1 lista/.test(t) && /1\s*FALTA/.test(t), t);
+  revisa('[misión] el botón grande dice cuál sigue', /PASA LISTA/.test(t) && /T10 ·/.test(t), t);
+  const alto = await p.$eval('#asMision [data-mision-sigue]', b => b.getBoundingClientRect().height);
+  revisa('[misión] el botón es grande (≥ 64 px)', alto >= 64, String(alto));
+  revisa('[misión] una rayita por lista, la que sigue parpadea', (await p.$$eval('#asMision .juego-barra i', e => e.map(x => x.dataset.estado || '').join())) === 'siguiente');
+  const antes = await p.evaluate(() => document.querySelector('#asMision').getBoundingClientRect().top < document.querySelector('#categoryCards').getBoundingClientRect().top);
+  revisa('[misión] va arriba de las categorías', antes);
+  revisa('[misión] sin scroll horizontal', !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
+  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-asistencia-mision.png' });
+  await p.click('#asMision [data-mision-sigue]');
+  await p.waitForSelector('#rosterList .roster-row', { timeout: 6000 });
+  revisa('[misión] el botón abre esa lista, sin crear otra', (await p.textContent('#rosterTitle')).trim() === 'T10' && (await llamadas(p, 'v2_create_attendance_session')).length === 0);
+  await p.waitForTimeout(250);
+  await p.click('#saveAttendance');
+  await p.waitForFunction(() => document.querySelector('#asMision')?.dataset.estado === 'completo', null, { timeout: 5000 });
+  await p.click('#closeRoster');
+  await p.waitForTimeout(150);
+  const h = (await p.textContent('#asMision')).replace(/\s+/g, ' ');
+  revisa('[misión] al guardar: "Listas del día completas"', /Listas del día completas/.test(h) && /1 lista pasada/.test(h), h);
+  revisa('[misión] completa: ya no hay botón', !(await p.$('#asMision [data-mision-sigue]')));
+  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-asistencia-completa.png' });
+  await p.close();
+}
+{
+  const p = await abre({ ayer: true });
+  await p.waitForSelector('#asMision:not(.hidden)', { timeout: 4000 });
+  const t = (await p.textContent('#asMision')).replace(/\s+/g, ' ');
+  revisa('[misión] primero la de hoy; la de ayer como aviso', /PASA LISTA/.test(t) && /T10/.test(t) && /1 lista de días pasados sin pasar/.test(t), t);
+  await p.click('#asMision [data-mision-atras]');
+  await p.waitForSelector('#rosterList .roster-row', { timeout: 6000 });
+  revisa('[misión] el aviso abre la lista de ayer', (await p.textContent('#rosterTitle')).trim() === 'Mini Baby Tanner');
+  await p.close();
+}
+{
+  const p = await abre({ ayer: true, guardada: true });
+  await p.waitForSelector('#asMision:not(.hidden)', { timeout: 4000 });
+  const t = (await p.textContent('#asMision')).replace(/\s+/g, ' ');
+  revisa('[misión] hoy ya quedó: el botón va a la de ayer', /TE QUEDÓ PENDIENTE/.test(t) && /Mini Baby Tanner/.test(t) && /Las de hoy ya quedaron/.test(t), t);
+  await p.close();
+}
+{
+  const p = await abre({ sinHoy: true });
+  await p.waitForTimeout(300);
+  revisa('[misión] sin listas hoy ni pendientes: no aparece', await p.isHidden('#asMision'));
+  await p.close();
+}
+{
+  const p = await abre({ escribe: false });
+  await p.waitForTimeout(300);
+  revisa('[misión] sólo lectura: no aparece', await p.isHidden('#asMision'));
+  await p.close();
+}
+
 await nav.close(); srv.close();
 let mal = 0;
 for (const r of revisiones) if (!r.ok) { mal++; console.error(` - ${r.nombre}${r.detalle ? ' :: ' + r.detalle : ''}`); }
 if (errores.length) { console.error('ERRORES DEL NAVEGADOR:'); errores.forEach(e => console.error('   ' + e)); }
 if (mal || errores.length) { console.error(`Lista de asistencia humo FAILED · ${mal} de ${revisiones.length}, ${errores.length} errores`); process.exit(1); }
-console.log(`Lista de asistencia humo OK · ${revisiones.length} revisiones: todos presentes, toque, opciones, guardar, mis categorías y sólo lectura`);
+console.log(`Lista de asistencia humo OK · ${revisiones.length} revisiones: todos presentes, toque, opciones, guardar, mis categorías, sólo lectura y listas de hoy`);

@@ -440,3 +440,17 @@
 /* Porteros en la lista de su categoría (13/11/2026) */
 .as-portero{justify-self:start;margin-top:3px;padding:2px 7px;border-radius:999px;background:#e5f0ff;color:#2c3f86;font-style:normal;font-size:12px;font-weight:900;letter-spacing:.03em}
 .as-portero.hoy{background:#2c3f86;color:#fff}
+
+/* Listas de hoy (26/12/2026): la misión del día, con las piezas de juego.css. */
+.as-mision{display:grid;gap:14px;margin:0 0 16px;padding:16px;border-radius:24px;background:var(--tos-noche);color:#fff}
+.as-mision.hidden{display:none}
+.as-mision .juego-boton{width:100%;border:0;font:inherit;text-align:left;cursor:pointer}
+.as-mision-atras{justify-self:start;min-height:44px;padding:0 4px;border:0;background:none;color:rgba(255,255,255,.88);font:inherit;font-size:14px;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.as-mision-hecha{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px}
+.as-mision-ok{display:grid;width:56px;height:56px;place-items:center;border-radius:50%;background:var(--tos-oro);color:var(--tos-noche);box-shadow:0 5px 0 color-mix(in srgb,var(--tos-oro) 55%,black);animation:as-mision-pop .5s ease-out}
+.as-mision-ok svg{width:30px;height:30px}
+.as-mision-hecha small{display:block;font-size:11px;font-weight:900;letter-spacing:.12em;color:var(--tos-oro-claro,var(--tos-oro))}
+.as-mision-hecha strong{display:block;font-size:24px;line-height:1.1;letter-spacing:-.03em}
+.as-mision-hecha p{margin:4px 0 0;font-size:14px;color:rgba(255,255,255,.8)}
+@keyframes as-mision-pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.as-mision-ok{animation:none}}

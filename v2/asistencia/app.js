@@ -8,6 +8,7 @@ import { PERIODOS, rangoDe, estadoDeAsistencia, metaDe, confianza, tendencia,
   from '/v2/asistencia/estadisticas.js?v=20261202a';
 import { ligaWhatsApp } from '/v2/pedido-mensajes.js';
 import { cargaHoy, htmlHoy, activaCierre } from '/v2/hoy-entrenas.js?v=20261209a';
+import { listasDeHoy, barraDeHoy, plural } from '/v2/asistencia/listas-hoy.js';
 const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);let ctx=null,categories=[],sessions=[],currentSession=null,currentRoster=[],rosterQuery='';
 let bajaTarget=null;const bajaReportados=new Set();
@@ -67,6 +68,47 @@ function pintaInicio(){
   pintaCategorias($('categoryCards'),sinAsignar?ajenas:mias);
   pintaCategorias($('coverCards'),sinAsignar?[]:ajenas);
   $('coverBlock')?.classList.toggle('hidden',sinAsignar||!ajenas.length);
+  pintaMision(sinAsignar?ajenas:mias);
+}
+
+/* Listas de hoy (26/12/2026): arriba de las categorías, cuántas listas tocan
+   hoy, cuántas ya se pasaron y un botón grande a la que sigue. Las de días
+   pasados sin lista también cuentan (máximo 7 días atrás): se pueden pasar
+   todavía y son las que dejan huecos en becas y estadísticas. */
+const ICO_BALON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5l3.5 2.5-1.3 4h-4.4l-1.3-4z"/></svg>';
+const ICO_PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>';
+const ICO_PALOMA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function etiquetaLista(s,hoy){
+  const d=new Date(s.starts_at),cat=s.category_name||'Sin categoría';
+  if(isoLocalDate(d)===hoy)return `${cat} · ${fmtHora(s.starts_at)}`;
+  const dia=new Intl.DateTimeFormat('es-MX',{weekday:'long',day:'numeric'}).format(d);
+  return `${cat} · ${dia}`;
+}
+function pintaMision(cats){
+  const box=$('asMision');if(!box)return;
+  if(!ctx?.canWrite){box.classList.add('hidden');return;}
+  const hoy=isoLocalDate();
+  const r=listasDeHoy(sessions,{hoy,categorias:new Set((cats||[]).map(c=>c.category_id))});
+  box.dataset.estado=r.estado;
+  if(r.estado==='sin_listas'){box.classList.add('hidden');box.innerHTML='';return;}
+  box.classList.remove('hidden');
+  const barra=r.total?`<div class="juego-barra" aria-hidden="true">${barraDeHoy(r).map(e=>`<i${e?` data-estado="${e}"`:''}></i>`).join('')}</div>`:'';
+  const titulo=r.total?`${r.hechas} de ${plural(r.total,'lista','listas')}`:'Hoy no hay entrenamiento';
+  const atras=r.atrasadas.length;
+  if(r.estado==='completo'){
+    box.innerHTML=`<div class="as-mision-hecha"><span class="as-mision-ok">${ICO_PALOMA}</span><div><small>LISTAS DE HOY</small><strong>Listas del día completas</strong><p>${plural(r.total,'lista pasada','listas pasadas')}. Bien ahí.</p></div></div>${barra}`;
+    return;
+  }
+  const s=r.siguiente;
+  const cab=r.siguienteEsDeHoy?'PASA LISTA':'TE QUEDÓ PENDIENTE';
+  const notaAtras=atras&&r.siguienteEsDeHoy?`<button type="button" class="as-mision-atras" data-mision-atras>Además, ${plural(atras,'lista de días pasados','listas de días pasados')} sin pasar</button>`:'';
+  const lema=!r.siguienteEsDeHoy?`<p class="juego-lema">${r.total?'Las de hoy ya quedaron. ':''}${atras===1?'Hay 1 lista de días pasados sin pasar: todavía se puede.':`Hay ${atras} listas de días pasados sin pasar: todavía se pueden.`}</p>`:'';
+  box.innerHTML=`<div class="juego-nivel"><span class="juego-nivel-ico">${ICO_BALON}</span><div><small>LISTAS DE HOY</small><strong>${esc(titulo)}</strong></div>${r.total?`<div class="juego-puntos"><strong>${r.total-r.hechas}</strong><small>${r.total-r.hechas===1?'FALTA':'FALTAN'}</small></div>`:''}</div>
+    ${barra}${lema}
+    <button type="button" class="juego-boton as-mision-boton" data-mision-sigue><span class="juego-boton-ico">${ICO_PLAY}</span><span><small>${cab}</small><strong>${esc(etiquetaLista(s,hoy))}</strong></span></button>
+    ${notaAtras}`;
+  box.querySelector('[data-mision-sigue]').onclick=()=>openRoster(s);
+  const b=box.querySelector('[data-mision-atras]');if(b)b.onclick=()=>openRoster(r.atrasadas[0]);
 }
 
 /* La lista de esa categoría para el día elegido, si ya existe. */

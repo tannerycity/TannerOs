@@ -242,6 +242,16 @@ const filas = p => p.$$eval('.cb-fila', els => els.map(e => `${e.querySelector('
   const res = (await p.textContent('#cobResumen')).replace(/\s+/g, ' ');
   revisa('[sencilla] % cobrado del mes', /33%\s*cobrado de noviembre/.test(res), res.slice(0, 120));
   revisa('[sencilla] Esperado, Cobrado, Por vencer y Atrasado', /Esperado\s*\$1,500\.00/.test(res) && /Cobrado\s*\$500\.00/.test(res) && /Por vencer\s*\$0\.00/.test(res) && /Atrasado\s*\$1,400\.00/.test(res), res);
+  // Cobranza del mes como misión (26/12/2026).
+  const mis = (await p.textContent('#cobMision')).replace(/\s+/g, ' ');
+  revisa('[misión] cuántas familias deben y cuánto', /COBRANZA DE NOVIEMBRE/.test(mis) && /2 familias deben/.test(mis) && /\$1,400\.00/.test(mis), mis);
+  revisa('[misión] recordatorios de hoy 0 de 2, y avisa quién no tiene WhatsApp', /Recordatorios de hoy: 0 de 2/.test(mis) && /1 sin WhatsApp/.test(mis), mis);
+  revisa('[misión] el botón grande va a la que debe desde hace más y tiene WhatsApp', /RECUÉRDALE A LA SIGUIENTE/.test(mis) && /Ana Ruiz · \$900\.00/.test(mis), mis);
+  const ligaMision = await p.getAttribute('#cobMision [data-cob-mision-sigue]', 'href');
+  revisa('[misión] es la misma liga de WhatsApp que Recordar', /^https:\/\/wa\.me\/524776996600\?text=/.test(ligaMision || '') && /Ana%20Ruiz/.test(ligaMision || ''), ligaMision);
+  const altoMision = await p.$eval('#cobMision [data-cob-mision-sigue]', b => b.getBoundingClientRect().height);
+  revisa('[misión] el botón es grande (≥ 64 px)', altoMision >= 64, String(altoMision));
+  revisa('[misión] una rayita por familia, la primera parpadea', (await p.$$eval('#cobMision .juego-barra i', e => e.map(x => x.dataset.estado || '').join('|'))) === 'siguiente|');
   await p.click('#cobResumen [data-cob-ir="atrasado"]');
   const atrasados = await p.$$eval('#collectionsList .cob-fila strong', els => els.map(e => e.textContent));
   revisa('[sencilla] tocar "Atrasado" filtra a los que deben, el más viejo primero', JSON.stringify(atrasados) === JSON.stringify(['Ana Ruiz','Liam Santos']), JSON.stringify(atrasados));
@@ -252,6 +262,9 @@ const filas = p => p.$$eval('.cb-fila', els => els.map(e => `${e.querySelector('
   await p.waitForTimeout(200);
   const notaRec = (await llamadas(p, 'v2_add_collection_note')).slice(antesNotas);
   revisa('[sencilla] Recordar queda en el seguimiento (cuenta para la barra de cobranza)', notaRec.length === 1 && notaRec[0].params.player_id === 'p2' && notaRec[0].params.kind === 'whatsapp', JSON.stringify(notaRec));
+  const misDespues = (await p.textContent('#cobMision')).replace(/\s+/g, ' ');
+  revisa('[misión] Recordar desde la fila también avanza la misión', /Recordatorios de hoy: 1 de 2/.test(misDespues), misDespues);
+  revisa('[misión] sin nadie más con WhatsApp: pide llamarle a la que falta', /A 1 familia hay que llamarle/.test(misDespues) && !(await p.$('#cobMision [data-cob-mision-sigue]')) && !!(await p.$('#cobMision [data-cob-ir="atrasado"]')), misDespues);
   revisa('[sencilla] sin teléfono no se inventa un número', !(await p.$('[data-estado="atrasado"]:has-text("Liam Santos") [data-cob-recordado]')));
   revisa('[sencilla] "Ya pagó" con lo que debe', await p.getAttribute('[data-estado="atrasado"]:has-text("Ana Ruiz") [data-quick-collect]', 'data-amount') === '900');
   await p.click('[data-cob-recordar-todos]');
@@ -262,6 +275,29 @@ const filas = p => p.$$eval('.cb-fila', els => els.map(e => `${e.querySelector('
   revisa('[sencilla] cambia a Lista y se recuerda', await p.getAttribute('#collectionsList', 'data-vista') === 'lista' && await p.evaluate(() => localStorage.getItem('tanneros:cobranza:vista')) === 'lista');
   if (process.env.SHOTS) await p.screenshot({ path:`${process.env.SHOTS}/cobranza-lista.png`, fullPage:true });
 
+  await p.close();
+}
+{
+  // Misión: el botón grande deja el mismo seguimiento que Recordar y pasa a la siguiente.
+  const p = await abre(COBRO(), null, '/v2/taquilla/', 390);
+  await p.waitForSelector('#verTabs button', { timeout:8000 });
+  const tab = await p.$('#verTabs [data-ver="cobranza"], #verTabs button:has-text("Cobranza")');
+  if (tab) await tab.click();
+  await p.waitForSelector('#cobMision [data-cob-mision-sigue]', { timeout:6000 });
+  if (process.env.SHOTS) { await p.$eval("#cobMision", e => e.scrollIntoView({ block:"center" })); await p.screenshot({ path:`${process.env.SHOTS}/cobranza-mision.png` }); }
+  await p.$eval('#cobMision [data-cob-mision-sigue]', a => { a.removeAttribute('target'); a.addEventListener('click', e => e.preventDefault()); a.click(); });
+  await p.waitForTimeout(250);
+  const nota = await llamadas(p, 'v2_add_collection_note');
+  revisa('[misión] el botón grande deja la nota de WhatsApp en el seguimiento', nota.length === 1 && nota[0].params.player_id === 'p2' && nota[0].params.kind === 'whatsapp', JSON.stringify(nota));
+  const t = (await p.textContent('#cobMision')).replace(/\s+/g, ' ');
+  revisa('[misión] y la cuenta sube a 1 de 2', /Recordatorios de hoy: 1 de 2/.test(t), t);
+  revisa('[misión] la fila de Ana también queda en Enviado', (await p.textContent('[data-estado="atrasado"]:has-text("Ana Ruiz") [data-cob-recordado]')).trim() === 'Enviado');
+  revisa('[misión] a 390 px no hay scroll horizontal', !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
+  await p.close();
+}
+{
+  const p = await abre(COBRO(), null, '/v2/taquilla/', 1280);
+  await p.waitForSelector('#verTabs button', { timeout:8000 });
   // Taquilla > Caja del día: corregir la fecha de un pago quita el recargo
   // si con esa fecha quedó a tiempo (09/11/2026, como en la ficha del Tanner).
   await p.click('#verTabs [data-vista="caja"]');

@@ -65,3 +65,17 @@ Agregar una función nueva = agregarla a `FUNCIONES` en `v2/analitica-uso.js` y 
 | TannerOS | `module_name`, `from_module`, `to_module`, `feature`, `error_type`, `severity`, `catalog_version` |
 | TannerOS | métrica `load_ms` (milisegundos) |
 | Marketing | `link_id`, `form_id` |
+
+## Home (h173, 26/12/2026)
+
+Conteo propio en `app.home_daily`: un total por día, evento, aparato (`celular`/`web`) y
+quién (`sin_sesion`/`familia`/`staff`). Lo manda `v2/entrada-home.js` y se ve en Métricas > Home.
+
+| Evento | Cuándo |
+|---|---|
+| `visita` | Se abre Home (no el formulario de staff) |
+| `familias`, `inscribir`, `calendario`, `tienda`, `reglamento`, `whatsapp`, `entreno`, `staff`, `trabaja`, `redes` | Se toca ese botón |
+| `patrocinadores` | La franja de logos estuvo en pantalla |
+| `marca:<id>` | Se toca el logo de ese patrocinador (h174; sólo si sale en Home) |
+
+Son visitas, no personas. Tope de 5,000 por renglón al día contra abuso. Sólo cuenta en `app.tannerycity.com`.

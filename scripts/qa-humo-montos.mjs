@@ -254,7 +254,7 @@ async function corre(rol) {
   revisa(`[${rol}] ya no existe la barra de conciliación`,
     (await pagina.$$('#openConcilia')).length === 0);
   // Nada se abre solo: cada panel se consulta con un toque.
-  revisa(`[${rol}] el corte de caja está a la mano`, await pagina.isVisible('#printClose'));
+  revisa(`[${rol}] el corte de caja vive dentro de Hoy`, await pagina.$eval('#printClose', e => !!e.closest('#vistaCaja')));
   revisa(`[${rol}] el selector ofrece varias vistas`, await pagina.isVisible('#verTabs'));
   revisa(`[${rol}] arranca sin ningún panel abierto`,
     await pagina.isHidden('#montosPanel') && await pagina.isHidden('#collectionsPanel') && await pagina.isHidden('#vistaCaja'));
@@ -361,6 +361,7 @@ async function corre(rol) {
        aquí es que salga un PDF de verdad y que diga lo que un corte tiene
        que decir para poder firmarse. */
     await pagina.evaluate(() => { window.__pdf = null; });
+    if (await pagina.isHidden('#vistaCaja')) await pagina.click('[data-vista="caja"]');
     await pagina.fill('#businessDate', '2026-09-23');
     await pagina.waitForTimeout(300);
     await pagina.click('#printClose');
@@ -393,7 +394,7 @@ async function corre(rol) {
     // efectivo, la diferencia va en el papel. El contador vive en la vista
     // "Caja del día", así que hay que pasar por ahí para capturarlo.
     await pagina.evaluate(() => { window.__pdf = null; });
-    await pagina.click('[data-vista="caja"]');
+    if (await pagina.isHidden('#vistaCaja')) await pagina.click('[data-vista="caja"]');
     await pagina.waitForSelector('#countedCash', { state: 'visible', timeout: 6000 });
     await pagina.fill('#countedCash', '850');
     await pagina.click('#printClose');
@@ -402,7 +403,7 @@ async function corre(rol) {
     await pagina.waitForFunction(() => !document.getElementById('printClose')?.disabled, null, { timeout: 4000 }).catch(() => {});
     revisa(`[${rol}] después del corte, el renglón conserva su ícono, su texto y su flecha`,
       await pagina.evaluate(() => { const b = document.getElementById('printClose'); return !!b?.querySelector('svg') && !!b?.querySelector('.otro-chev') && b?.querySelector('.otro-txt')?.textContent === 'Corte de caja'; }));
-    const caja = await pagina.evaluate(() => ({ efectivo: document.getElementById('expectedCash')?.textContent, entro: document.getElementById('incomeDay')?.textContent, salio: document.getElementById('expenseDay')?.textContent, neto: document.getElementById('netDay')?.textContent, una: document.querySelectorAll('.caja-hoy').length, kpis: document.querySelectorAll('.cashier-kpis').length, metodos: [...document.querySelectorAll('#methodRows tr td:first-child')].map(t => t.textContent) }));
+    const caja = await pagina.evaluate(() => ({ efectivo: document.getElementById('expectedCash')?.textContent, entro: document.getElementById('incomeDay')?.textContent, salio: document.getElementById('expenseDay')?.textContent, neto: document.getElementById('netDay')?.textContent, una: document.querySelectorAll('.caja-hoy').length, kpis: document.querySelectorAll('.cashier-kpis').length, metodos: [...document.querySelectorAll('#cajaMetodos .caja-metodo b')].map(t => t.textContent) }));
     revisa(`[${rol}] la tabla por método dice Efectivo y Transferencia, no cash y transfer`, JSON.stringify(caja.metodos.slice(0, 2)) === '["Efectivo","Transferencia"]', JSON.stringify(caja.metodos));
     revisa(`[${rol}] la Caja es una sola tarjeta: debe haber, entró, salió y neto`, caja.una === 1 && caja.kpis === 0 && caja.efectivo === '$900.00' && caja.entro === '$1,300.00' && caja.salio === '$400.00' && caja.neto === '$900.00', JSON.stringify(caja));
     revisa(`[${rol}] si contaron el efectivo, el corte lleva el faltante`,

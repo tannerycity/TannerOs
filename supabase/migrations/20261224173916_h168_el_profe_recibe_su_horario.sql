@@ -5,4 +5,4 @@ returns jsonb language sql security definer set search_path to 'pg_catalog', 'pr
   with h as materialized (select private.query_coach_home(v2_coach_home.organization_id, v2_coach_home.academy_id) as j)
   select h.j || jsonb_build_object('schedule', (select a.schedule from app.academies a
     where a.id = (h.j->'academy'->>'id')::uuid and a.organization_id = v2_coach_home.organization_id)) from h
-$$;
+$$;;

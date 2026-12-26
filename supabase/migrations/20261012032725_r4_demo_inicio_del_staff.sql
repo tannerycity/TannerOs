@@ -34,3 +34,4 @@ begin
   return jsonb_build_object('organizationId', v_org.id, 'slug', v_org.slug, 'landing', '/');
 end $$;
 revoke all on function private.prepare_demo_user(uuid, text, text) from public, anon, authenticated;
+;

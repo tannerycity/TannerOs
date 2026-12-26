@@ -138,4 +138,4 @@ returns jsonb language sql security definer set search_path to '' as $$ select p
 revoke all on function private.payment_type_key(text, text), private.payment_lock_reason(uuid), private.query_player_payment_details(uuid, uuid),
   private.command_reclassify_payment(uuid, uuid, text, text, date, text, text, text) from public, anon, authenticated;
 revoke all on function public.v2_player_payment_details(uuid, uuid), public.v2_reclassify_payment(uuid, uuid, text, text, date, text, text, text) from public, anon;
-grant execute on function public.v2_player_payment_details(uuid, uuid), public.v2_reclassify_payment(uuid, uuid, text, text, date, text, text, text) to authenticated;
+grant execute on function public.v2_player_payment_details(uuid, uuid), public.v2_reclassify_payment(uuid, uuid, text, text, date, text, text, text) to authenticated;;

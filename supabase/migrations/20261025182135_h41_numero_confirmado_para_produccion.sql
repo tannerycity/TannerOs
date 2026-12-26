@@ -35,4 +35,4 @@ $a$);
     raise exception 'h41: no se pudo parchar order_readiness';
   end if;
   execute v_def;
-end $$;
+end $$;;

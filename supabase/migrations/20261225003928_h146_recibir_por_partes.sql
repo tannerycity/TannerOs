@@ -80,4 +80,4 @@ begin
   execute replace(pg_get_functiondef('private.query_production_batch_sheet(uuid,uuid)'::regprocedure),
     $r$'productId', p.id,$r$,
     $r$'productId', p.id, 'orderStatus', o.status, 'falto', coalesce(o.metadata->'faltaDelProveedor'->'items', '[]'::jsonb) @> jsonb_build_array(jsonb_build_object('itemId', oi.id)),$r$);
-end $$;
+end $$;;

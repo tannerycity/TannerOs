@@ -47,3 +47,4 @@ begin
   values(p_organization_id,'PaymentPosted','payment',v_id,jsonb_build_object('player_id',p_player_id,'amount',p_amount,'payment_date',coalesce(p_payment_date,current_date),'payerType',v_payer_type,'payerName',nullif(trim(p_payer_name),''),'collectedBy',nullif(trim(p_collected_by_name),''),'expectedAmount',p_expected_amount),v_actor,trim(p_idempotency_key));
   return v_id;
 end $function$;
+;

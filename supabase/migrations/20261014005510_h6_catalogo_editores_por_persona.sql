@@ -42,3 +42,4 @@ returns boolean language sql stable security definer set search_path to 'pg_cata
 $$;
 revoke all on function public.v2_can_edit_catalog(uuid) from public, anon;
 grant execute on function public.v2_can_edit_catalog(uuid) to authenticated;
+;

@@ -116,3 +116,4 @@ begin
   return jsonb_build_object('emitidos', v_n, 'recargos', v_rec, 'bloqueados', v_bloq);
 end $$;
 revoke all on function private.run_club_billing(timestamptz) from public, anon, authenticated;
+;

@@ -113,3 +113,4 @@ revoke all on function public.v2_session_review(uuid, uuid) from public, anon;
 grant execute on function public.v2_add_session_observation(uuid, uuid, text, jsonb) to authenticated;
 grant execute on function public.v2_void_session_observation(uuid, uuid, text) to authenticated;
 grant execute on function public.v2_session_review(uuid, uuid) to authenticated;
+;

@@ -11,4 +11,4 @@ begin
   d := replace(replace(d, '''at'', e.created_at', '''at'', e.occurred_at'), 'order by e.created_at desc)', 'order by e.occurred_at desc)');
   if d = n0 or position('created_at' in d) > 0 then raise exception 'No se pudo parchar training_week_history'; end if;
   execute d;
-end $$;
+end $$;;

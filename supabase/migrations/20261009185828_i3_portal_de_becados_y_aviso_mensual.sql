@@ -251,4 +251,4 @@ $$;
 revoke all on function private.avisa_becas_del_mes() from public, anon, authenticated;
 
 -- Día 1 de cada mes, 9:07 de la mañana en CDMX (15:07 UTC).
-select cron.schedule('tanneros-becas-mensual', '7 15 1 * *', 'select private.avisa_becas_del_mes();');
+select cron.schedule('tanneros-becas-mensual', '7 15 1 * *', 'select private.avisa_becas_del_mes();');;

@@ -4,4 +4,4 @@
 -- (19/08–08/09/2026) traían "guardian"; uno traía "Madre". Ya no se generan
 -- nuevos así; v2/contacto.js traduce en pantalla por si llega otro.
 update app.player_guardians set relationship = 'Tutor' where relationship = 'guardian';
-update app.player_guardians set relationship = 'Mamá' where relationship = 'Madre';
+update app.player_guardians set relationship = 'Mamá' where relationship = 'Madre';;

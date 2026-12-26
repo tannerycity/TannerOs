@@ -15,16 +15,16 @@
 // cuenta desde la migracion que lo trajo. Vale la ultima definicion: si una
 // migracion posterior la corrige, ya no falla.
 import fs from 'node:fs';
+import { archivosDeMigraciones } from '../archivos-de-migraciones.mjs';
 
 const DESDE = '20261109000000';
 
 export default function comprobar() {
   const errors = [];
-  const dir = 'supabase/migrations';
   const ultima = new Map();
-  for (const archivo of fs.readdirSync(dir).filter(f => f.endsWith('.sql')).sort()) {
+  for (const { nombre: archivo, ruta } of archivosDeMigraciones()) {
     if (archivo.slice(0, 14) < DESDE) continue;
-    const sql = fs.readFileSync(`${dir}/${archivo}`, 'utf8').replace(/--[^\n]*/g, '');
+    const sql = fs.readFileSync(ruta, 'utf8').replace(/--[^\n]*/g, '');
     const re = /create\s+(?:or\s+replace\s+)?function\s+public\.([a-z0-9_]+)\s*\(([\s\S]*?)\$(\w*)\$([\s\S]*?)\$\3\$/gi;
     for (const m of sql.matchAll(re)) ultima.set(m[1].toLowerCase(), { archivo, cabeza: m[2], cuerpo: m[4] });
   }

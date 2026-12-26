@@ -380,4 +380,4 @@ begin
                where n.organization_id = p_organization_id and n.player_id = p_player_id
                order by n.created_at desc limit 40) n), '[]')
   );
-end $$;
+end $$;;

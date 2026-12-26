@@ -96,3 +96,4 @@ end $function$;
 
 revoke all on function public.v2_portal_week(uuid) from public, anon;
 grant execute on function public.v2_portal_week(uuid) to authenticated;
+;

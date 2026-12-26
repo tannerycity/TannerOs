@@ -319,3 +319,4 @@ begin
     from (select * from app.audit_events x where x.organization_id = p_org and x.event_type like 'live.%'
            order by x.occurred_at desc limit least(greatest(coalesce(p_limite, 100), 1), 500)) e), '[]'::jsonb);
 end $$;
+;

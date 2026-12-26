@@ -86,4 +86,4 @@ begin
     where n.nspname='private' and p.proname='command_post_payment'
       and pg_get_functiondef(p.oid) like '%has_module_access(p_organization_id,''billing'',true)%'
   ) then raise exception 'Se perdio la validacion de permiso de cobro'; end if;
-end $$;
+end $$;;

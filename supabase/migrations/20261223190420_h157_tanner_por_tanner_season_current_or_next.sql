@@ -99,3 +99,4 @@ begin
 
   return jsonb_build_object('quarter',v_q,'rows',v_data);
 end $function$;
+;

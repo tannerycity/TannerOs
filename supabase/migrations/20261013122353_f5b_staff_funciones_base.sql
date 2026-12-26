@@ -65,3 +65,4 @@ end $$;
 
 revoke all on function private.staff_board(uuid), private.set_staff_photo(uuid, uuid, text, text),
   private.portal_staff() from public, anon, authenticated;
+;

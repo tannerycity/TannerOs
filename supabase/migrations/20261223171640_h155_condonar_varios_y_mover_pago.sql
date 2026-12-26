@@ -1,27 +1,4 @@
 -- h155 · Condonar varios y mover un pago, desde el mes de la ficha del Tanner.
---
--- Presidencia, 23/12/2026: "si le das clic al mes, que puedas ver cuándo se hizo
--- ese pago y que tenga el botón de condonar... muchísimo más fácil que Ajustar".
--- Venía de corregir a mano las cuentas de Iker y Jorge: la Academia de porteros
--- mal configurada se cobraba aparte y el pago de la mensualidad se aplicó a la
--- academia, así que el mes salía "sin pagar" aunque sí pagaron.
---
--- Tres funciones:
---   · v2_player_month_detail: los cargos de un mes con sus pagos (fecha, método,
---     monto) y lo que ya se quitó (condonación, descuento...). Lo ve quien ve el
---     estado de cuenta (billing o accounting).
---   · v2_waive_charges: condona de una vez lo que se debe de varios cargos de un
---     Tanner, con un solo motivo. Todo o nada. Cada cargo pasa por el mismo
---     camino de siempre (autorización + ajuste), así que cada uno queda en
---     "Cambios al saldo" con su motivo y su autor.
---   · v2_move_payment: "este pago era de otro mes". Saca un monto de un cargo y
---     lo pone en otro cargo abierto del mismo Tanner. No se crea ni se borra
---     dinero: el pago es el mismo, sólo cambia a qué cargo cubre.
---
--- Quién: Presidencia o Contabilidad con escritura (el mismo canAdjust del
--- estado de cuenta). Nada se borra: las asignaciones movidas quedan marcadas y
--- el evento PaymentReallocatedByCorrection guarda de dónde a dónde y por qué.
-
 create or replace function private.query_player_month_detail(p_organization_id uuid, p_player_id uuid, p_period date)
 returns jsonb language plpgsql stable security definer
 set search_path to 'pg_catalog','app','public','private' as $$
@@ -123,8 +100,6 @@ begin
   select balance_due into v_saldo_hacia from app.charge_balances where id = p_to_charge_id;
   if v_monto > coalesce(v_saldo_hacia, 0) + 0.005 then raise exception 'El otro cargo no debe tanto: no se puede pasar más de lo que debe.'; end if;
 
-  -- Sale del cargo de origen: si se mueve todo, la asignación queda revertida
-  -- (con motivo); si es una parte, baja su monto.
   if abs(v_monto - v_desde.amount) < 0.005 then
     update app.payment_allocations set status = 'reversed', reversed_at = now(), reversed_by = v_actor, reversal_reason = v_motivo
      where id = v_desde.id;
@@ -132,8 +107,6 @@ begin
     update app.payment_allocations set amount = amount - v_monto where id = v_desde.id;
   end if;
 
-  -- Entra al cargo de destino. Hay una sola asignación por pago y cargo: si ya
-  -- existía (viva o revertida), se reusa.
   select * into v_hacia from app.payment_allocations where payment_id = p_payment_id and charge_id = p_to_charge_id for update;
   if not found then
     insert into app.payment_allocations(organization_id, payment_id, charge_id, amount, status)
@@ -174,14 +147,4 @@ revoke all on function public.v2_waive_charges(uuid, uuid, uuid[], text, text) f
 revoke all on function public.v2_move_payment(uuid, uuid, uuid, uuid, numeric, text) from public, anon;
 grant execute on function public.v2_player_month_detail(uuid, uuid, date) to authenticated;
 grant execute on function public.v2_waive_charges(uuid, uuid, uuid[], text, text) to authenticated;
-grant execute on function public.v2_move_payment(uuid, uuid, uuid, uuid, numeric, text) to authenticated;
-
--- Aplicada en producción el 23/12/2026 (versión 20261223171640).
--- Reverso:
--- drop function if exists public.v2_player_month_detail(uuid, uuid, date);
--- drop function if exists public.v2_waive_charges(uuid, uuid, uuid[], text, text);
--- drop function if exists public.v2_move_payment(uuid, uuid, uuid, uuid, numeric, text);
--- drop function if exists private.query_player_month_detail(uuid, uuid, date);
--- drop function if exists private.command_waive_charges(uuid, uuid, uuid[], text, text);
--- drop function if exists private.command_move_payment(uuid, uuid, uuid, uuid, numeric, text);
--- (Las condonaciones y movimientos ya hechos se quedan: son movimientos con motivo.)
+grant execute on function public.v2_move_payment(uuid, uuid, uuid, uuid, numeric, text) to authenticated;;

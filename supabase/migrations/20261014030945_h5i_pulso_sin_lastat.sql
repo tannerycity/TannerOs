@@ -24,3 +24,4 @@ begin
     and (v_seen is null or a.published_at > v_seen);
   return jsonb_build_object('chats', v_chats, 'avisos', v_avisos, 'total', v_chats + v_avisos);
 end $$;
+;

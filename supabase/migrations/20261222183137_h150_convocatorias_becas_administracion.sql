@@ -152,3 +152,4 @@ returns jsonb language sql security definer set search_path to 'pg_catalog','pri
     v2_scholarship_campaign_update.family_portal_visible, v2_scholarship_campaign_update.extraordinary_requests_enabled, v2_scholarship_campaign_update.confirm) $$;
 revoke all on function public.v2_scholarship_campaign_update(uuid,uuid,date,date,date,boolean,boolean,boolean) from public, anon;
 grant execute on function public.v2_scholarship_campaign_update(uuid,uuid,date,date,date,boolean,boolean,boolean) to authenticated;
+;

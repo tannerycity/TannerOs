@@ -65,3 +65,4 @@ as $$ select private.query_orders_to_collect(organization_id); $$;
 
 revoke all on function public.v2_orders_to_collect(uuid) from public, anon;
 grant execute on function public.v2_orders_to_collect(uuid) to authenticated;
+;

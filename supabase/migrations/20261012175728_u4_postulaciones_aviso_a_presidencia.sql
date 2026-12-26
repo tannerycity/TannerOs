@@ -48,3 +48,4 @@ begin
   end loop;
   return jsonb_build_object('applicationId', v_id, 'folio', v_folio);
 end $$;
+;

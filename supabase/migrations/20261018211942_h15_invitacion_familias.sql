@@ -156,3 +156,4 @@ begin
 end $$;
 revoke all on function public.v2_family_invite_consume(text, uuid) from public, anon, authenticated;
 grant execute on function public.v2_family_invite_consume(text, uuid) to service_role;
+;

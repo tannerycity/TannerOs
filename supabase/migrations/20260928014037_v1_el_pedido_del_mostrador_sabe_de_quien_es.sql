@@ -217,4 +217,4 @@ as $function$
 $function$;
 
 revoke all on function public.v2_create_internal_order(uuid,text,text,text,text,jsonb,uuid) from public, anon;
-grant execute on function public.v2_create_internal_order(uuid,text,text,text,text,jsonb,uuid) to authenticated;
+grant execute on function public.v2_create_internal_order(uuid,text,text,text,text,jsonb,uuid) to authenticated;;

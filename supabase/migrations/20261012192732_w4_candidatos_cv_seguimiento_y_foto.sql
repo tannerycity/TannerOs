@@ -79,3 +79,4 @@ begin
   values (p_organization_id, 'StaffApplicationUpdated', 'staff_application', p_id, jsonb_build_object('status', v.status), (select auth.uid()));
   return jsonb_build_object('id', v.id, 'status', v.status, 'notes', v.notes, 'updatedAt', v.updated_at);
 end $$;
+;

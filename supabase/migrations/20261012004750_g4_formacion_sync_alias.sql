@@ -49,3 +49,4 @@ begin
                        or (s.origin = 'sesion_extra' and es.exception_id = s.schedule_exception_id));
   return v_n;
 end $$;
+;

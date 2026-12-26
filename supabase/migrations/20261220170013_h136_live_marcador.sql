@@ -332,3 +332,4 @@ grant execute on function public.v2_live_marcadores(uuid) to authenticated;
 grant execute on function public.v2_live_marcador_cerrar(uuid,uuid) to authenticated;
 grant execute on function public.v2_live_marcador_control(text,text,jsonb) to anon, authenticated;
 grant execute on function public.v2_live_marcador_ver(text) to anon, authenticated;
+;

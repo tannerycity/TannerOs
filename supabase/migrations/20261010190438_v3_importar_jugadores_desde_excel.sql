@@ -157,4 +157,4 @@ create or replace function public.v2_import_players(organization_id uuid, rows j
 returns jsonb language sql security definer set search_path = ''
 as $$ select private.import_players(organization_id, rows, dry_run) $$;
 revoke all on function public.v2_import_players(uuid, jsonb, boolean) from public, anon;
-grant execute on function public.v2_import_players(uuid, jsonb, boolean) to authenticated;
+grant execute on function public.v2_import_players(uuid, jsonb, boolean) to authenticated;;

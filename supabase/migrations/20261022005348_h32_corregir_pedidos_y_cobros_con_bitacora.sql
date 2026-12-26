@@ -286,4 +286,4 @@ insert into private.membership_module_overrides(organization_id, membership_id, 
 select m.organization_id, m.id, 'correcciones', true, true
   from public.organization_memberships m
  where m.id = '65511245-858a-479b-a2fd-94f935ff5b83'
-on conflict (organization_id, membership_id, module_code) do update set can_read = true, can_write = true, updated_at = now();
+on conflict (organization_id, membership_id, module_code) do update set can_read = true, can_write = true, updated_at = now();;

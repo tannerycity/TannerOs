@@ -156,3 +156,4 @@ set search_path = ''
 as $$ select private.public_create_cart_order(club_key, customer_name, customer_phone, customer_email, items, notes, consent) $$;
 revoke all on function public.v2_public_cart_order(text, text, text, text, jsonb, text, jsonb) from public;
 grant execute on function public.v2_public_cart_order(text, text, text, text, jsonb, text, jsonb) to anon, authenticated;
+;

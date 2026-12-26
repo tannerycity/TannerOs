@@ -236,4 +236,4 @@ revoke all on function public.v2_set_product_name(text, text) from public, anon;
 grant execute on function public.v2_am_i_platform_admin() to authenticated;
 grant execute on function public.v2_platform_board() to authenticated;
 grant execute on function public.v2_provision_club(jsonb) to authenticated;
-grant execute on function public.v2_set_product_name(text, text) to authenticated;
+grant execute on function public.v2_set_product_name(text, text) to authenticated;;

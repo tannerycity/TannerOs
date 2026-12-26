@@ -1,26 +1,3 @@
--- H2 · Quien del club cobro y quien entrego cada pago
---
--- POR QUE TEXTO Y NO SOLO EL USUARIO
--- Medido en produccion con H1 ya aplicada, el usuario del sistema mostraba
---     "Presidencia"  14 movimientos
---     "iPad"          3 movimientos
--- Ninguno es una persona: son cuentas compartidas. El usuario NO responde
--- "quien le pago a los profes". Van los dos: el texto dice quien fue, el
--- usuario es el rastro que nadie puede falsificar.
---
--- Anadir un parametro NO reemplaza la funcion: crea una segunda y deja la
--- vieja. Por eso aqui se crea Y se borra la anterior en la misma
--- transaccion, y al final se comprueba que quede una sola.
---
--- El cuerpo de command_post_payment se copia TAL CUAL del que corria, con un
--- solo anadido. Escribirlo de memoria habria perdido
---     perform app.allocate_payment_oldest_first(v_id);
--- que es lo que aplica el cobro a los adeudos del Tanner.
---
--- Este archivo es el SQL EXACTO que corre en produccion, copiado de
--- supabase_migrations.schema_migrations y verificado con md5. Si este
--- archivo y la base no coinciden, la base manda.
---
 alter table app.payments add column if not exists collected_by_name text;
 alter table app.payments add column if not exists created_by_user_id uuid;
 alter table app.expenses add column if not exists paid_by_name text;
@@ -89,4 +66,4 @@ begin
   select count(*) into v from pg_proc p join pg_namespace n on n.oid=p.pronamespace
    where n.nspname='private' and p.proname='command_post_payment';
   if v <> 1 then raise exception 'command_post_payment quedo % veces', v; end if;
-end $$;
+end $$;;

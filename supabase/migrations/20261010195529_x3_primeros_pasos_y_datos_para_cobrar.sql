@@ -155,4 +155,4 @@ begin
     'percent', case when v_total = 0 then 0 else round(v_ready * 100.0 / v_total) end,
     'summary', jsonb_build_object('members', v_members, 'players', v_players, 'billingReview', v_billing_review, 'docsPending', v_docs_pend));
 end;
-$function$;
+$function$;;

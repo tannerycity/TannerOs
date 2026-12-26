@@ -34,3 +34,4 @@ returns jsonb language sql security definer set search_path to 'pg_catalog','pri
 $$;
 revoke all on function public.v2_portal_last_order(uuid) from public, anon;
 grant execute on function public.v2_portal_last_order(uuid) to authenticated;
+;

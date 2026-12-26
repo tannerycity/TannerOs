@@ -1,15 +1,3 @@
--- I3 · La asistencia del mes en el portal de Familias
---
--- v2_portal_progress ya existia y ya mostraba asistencia, pero es un
--- acumulado de por vida que solo cuenta present y absent: ignora las
--- justificadas y los retardos, y no se puede ver "como vamos este mes".
---
--- Esto AGREGA la ventana mensual sin tocar portal_progress: lo que la
--- pantalla de Familias ya consume sigue devolviendo exactamente lo mismo.
---
--- Probado en produccion: un tutor ve a su hijo; el mismo tutor pidiendo un
--- Tanner de otra familia recibe 'Not authorized'.
-
 -- La familia ya veia un acumulado de por vida en v2_portal_progress, que solo
 -- cuenta present y absent. Esto agrega la ventana del mes, con justificadas y
 -- retardos, SIN tocar portal_progress: lo que la pantalla ya consume sigue
@@ -122,4 +110,4 @@ begin
   select count(*) into v from pg_proc p join pg_namespace n on n.oid=p.pronamespace
    where n.nspname='private' and p.proname='portal_attendance';
   if v <> 1 then raise exception 'portal_attendance quedo % veces', v; end if;
-end $$;
+end $$;;

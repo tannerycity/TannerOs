@@ -38,3 +38,4 @@ begin
     execute format('create trigger zz_club_read_only before insert or update or delete on app.%I for each row execute function private.guard_club_read_only()', r.table_name);
   end loop;
 end $$;
+;

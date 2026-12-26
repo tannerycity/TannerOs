@@ -7,3 +7,4 @@ update public.organizations
          'puestos', jsonb_build_array('Formador Baby Tanners (3–6 años)', 'Formador Tanners (T6–T12)'),
          'ofrecemos', 'Contrato de 1 año mínimo · Bonos por desempeño · Uniformes oficiales · Capacitación en la Metodología Tannery · Capacitaciones externas · Crecimiento dentro del club'))
  where slug = 'tannery-city-fc';
+;

@@ -27,3 +27,4 @@ update public.organizations
    set settings = jsonb_set(coalesce(settings, '{}'::jsonb), '{paymentInstructions,delivery}', '"3 a 4 semanas"'::jsonb, true),
        updated_at = now()
  where id = '3776f3a6-8c3d-4f46-bd03-5f1e59deb6f8';
+;

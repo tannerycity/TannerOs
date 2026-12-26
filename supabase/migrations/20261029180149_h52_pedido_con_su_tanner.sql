@@ -251,3 +251,4 @@ begin
     from app.orders o
    where o.organization_id = v2_orders_pipeline.organization_id and o.archived_at is null), '{}'::jsonb);
 end $function$;
+;

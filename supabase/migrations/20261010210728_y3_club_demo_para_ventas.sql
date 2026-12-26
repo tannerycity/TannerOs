@@ -186,4 +186,4 @@ create or replace function public.v2_create_demo_club(owner_email text)
 returns jsonb language sql security definer set search_path = ''
 as $$ select private.create_demo_club(owner_email) $$;
 revoke all on function public.v2_create_demo_club(text) from public, anon;
-grant execute on function public.v2_create_demo_club(text) to authenticated;
+grant execute on function public.v2_create_demo_club(text) to authenticated;;

@@ -26,14 +26,15 @@
 // reescribio v2_punctuality_status (cerrada en h64) y v2_portal_punctuality
 // (cerrada en h67); en la base anon sigue sin EXECUTE.
 import fs from 'node:fs';
+import { archivosDeMigraciones } from '../archivos-de-migraciones.mjs';
 
 const DESDE = '20261008132336';
 
 export default function comprobar() {
   const errors = [];
-  const dir = 'supabase/migrations';
-  const archivos = fs.readdirSync(dir).filter(f => f.endsWith('.sql')).sort();
-  const textoDe = archivo => fs.readFileSync(`${dir}/${archivo}`, 'utf8').replace(/--[^\n]*/g, '');
+  const rutas = new Map(archivosDeMigraciones().map(a => [a.nombre, a.ruta]));
+  const archivos = [...rutas.keys()];
+  const textoDe = archivo => fs.readFileSync(rutas.get(archivo), 'utf8').replace(/--[^\n]*/g, '');
   for (const [i, archivo] of archivos.entries()) {
     if (archivo.slice(0, 14) < DESDE) continue;
     const sql = textoDe(archivo);

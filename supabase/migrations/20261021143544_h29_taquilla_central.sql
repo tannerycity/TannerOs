@@ -332,4 +332,4 @@ create or replace function public.v2_expected_today(organization_id uuid)
 returns jsonb language sql stable security definer set search_path to 'pg_catalog', 'private'
 as $$ select private.query_expected_today(organization_id) $$;
 revoke all on function public.v2_expected_today(uuid) from public, anon;
-grant execute on function public.v2_expected_today(uuid) to authenticated;
+grant execute on function public.v2_expected_today(uuid) to authenticated;;

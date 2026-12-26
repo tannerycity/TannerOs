@@ -92,3 +92,4 @@ grant execute on function public.v2_upsert_product(organization_id uuid, id uuid
 
 -- 2. Las funciones nuevas de public ya no nacen abiertas a anon.
 alter default privileges for role postgres in schema public revoke execute on functions from anon;
+;

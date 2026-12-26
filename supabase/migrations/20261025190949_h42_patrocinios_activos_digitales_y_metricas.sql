@@ -234,4 +234,4 @@ security definer
 set search_path to 'pg_catalog', 'private'
 as $$ select private.command_add_social_metric(organization_id, entity, channel, metric, value, unit, window_label, period_start, period_end, source, validation, notes) $$;
 revoke all on function public.v2_add_social_metric(uuid,text,text,text,numeric,text,text,date,date,text,text,text) from public, anon;
-grant execute on function public.v2_add_social_metric(uuid,text,text,text,numeric,text,text,date,date,text,text,text) to authenticated;
+grant execute on function public.v2_add_social_metric(uuid,text,text,text,numeric,text,text,date,date,text,text,text) to authenticated;;

@@ -43,4 +43,4 @@ returns jsonb language sql stable security definer set search_path to 'pg_catalo
   select private.portal_orders(player_id)
 $$;
 revoke all on function public.v2_portal_orders(uuid) from public, anon;
-grant execute on function public.v2_portal_orders(uuid) to authenticated;
+grant execute on function public.v2_portal_orders(uuid) to authenticated;;

@@ -72,3 +72,4 @@ begin
 end
 $function$;
 revoke all on function private.command_correct_order_payment(uuid, uuid, text) from public, anon;
+;

@@ -4,3 +4,4 @@ insert into public.plan_modules(plan_id, module_code, enabled)
 select p.id, m.code, true from public.plans p cross join (values ('formacion'), ('formacion_direccion')) m(code)
 where p.code = 'seleccion'
 on conflict do nothing;
+;

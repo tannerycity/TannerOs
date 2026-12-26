@@ -46,4 +46,4 @@ as $function$
 $function$;
 
 revoke all on function private.can_read_family_player_photo(uuid, uuid) from public, anon;
-grant execute on function private.can_read_family_player_photo(uuid, uuid) to authenticated;
+grant execute on function private.can_read_family_player_photo(uuid, uuid) to authenticated;;

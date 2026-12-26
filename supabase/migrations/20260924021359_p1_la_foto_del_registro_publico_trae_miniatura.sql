@@ -210,4 +210,4 @@ begin
      and routine_name in ('public_attach_prospect_photo','command_convert_prospect_to_player')
      and grantee in ('PUBLIC','anon','authenticated');
   if v <> 0 then raise exception 'las funciones de P1 quedaron con % permisos sueltos', v; end if;
-end $$;
+end $$;;

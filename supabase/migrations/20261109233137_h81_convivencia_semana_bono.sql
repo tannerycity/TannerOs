@@ -411,3 +411,4 @@ grant execute on function public.v2_convivencia(uuid) to authenticated;
 grant execute on function public.v2_bonus_month(uuid, date) to authenticated;
 grant execute on function public.v2_decide_bonus(uuid, uuid, date, text, text) to authenticated;
 grant execute on function public.v2_portal_week(uuid) to authenticated;
+;

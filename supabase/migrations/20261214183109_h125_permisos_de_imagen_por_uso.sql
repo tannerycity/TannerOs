@@ -253,4 +253,4 @@ begin
       order by r.requested_at desc limit 1)
   ) into v;
   return v;
-end $function$;
+end $function$;;

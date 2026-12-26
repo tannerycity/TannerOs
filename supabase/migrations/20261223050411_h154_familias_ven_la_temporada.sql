@@ -215,3 +215,4 @@ revoke all on function private.run_season_upkeep() from public, anon, authentica
 
 select cron.schedule('tanneros-temporadas', '19 14 * * *', 'select private.run_season_upkeep();')
  where not exists (select 1 from cron.job where jobname = 'tanneros-temporadas');
+;

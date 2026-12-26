@@ -26,3 +26,4 @@ begin
   if d = n0 then raise exception 'No se pudo parchar order_readiness'; end if;
   execute d;
 end $$;
+;

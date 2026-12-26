@@ -71,3 +71,4 @@ returns jsonb language sql security definer set search_path to 'pg_catalog','pri
 as $$ select private.query_player_story(organization_id, player_id) $$;
 revoke all on function public.v2_player_story(uuid,uuid) from public, anon;
 grant execute on function public.v2_player_story(uuid,uuid) to authenticated;
+;

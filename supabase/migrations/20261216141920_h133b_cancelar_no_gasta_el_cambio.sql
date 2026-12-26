@@ -70,3 +70,4 @@ begin
   return jsonb_build_object('aplicado', false, 'pending_plate', v_plate, 'pending_at', v_at);
 end
 $function$;
+;

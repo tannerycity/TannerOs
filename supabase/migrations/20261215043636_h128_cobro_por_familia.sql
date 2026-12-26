@@ -374,4 +374,4 @@ begin
 
   return jsonb_build_object('ok', true, 'permisos', private.imagen_por_uso(p_player_id));
 end $$;
-revoke all on function private.portal_decide_image_permissions(uuid, jsonb) from public, anon, authenticated;
+revoke all on function private.portal_decide_image_permissions(uuid, jsonb) from public, anon, authenticated;;

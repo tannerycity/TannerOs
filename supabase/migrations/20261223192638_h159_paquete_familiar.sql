@@ -1,37 +1,4 @@
 -- h159 · Paquete familiar: una cuota y un cobro por familia (23/12/2026).
---
--- Pedido de Presidencia: "a mí se me hace más fácil que paguen por familia".
--- Los hermanos se arman como una familia con su precio total (el del tarifario
--- 2027 o uno especial) y el club decide cuánto le toca a cada niño: el mayor
--- completo, mitad y mitad, o lo que se haya acordado. Lo que paga cada niño
--- sigue siendo su propia mensualidad: así cada mes, cada pago y cada beca se
--- siguen viendo por niño, y la familia se ve junta encima.
---
---   · app.family_groups / app.family_group_members: quién está en cada familia
---     y cuánto le toca. Un niño está en una sola familia.
---   · La parte de cada niño manda sobre su mensualidad: se escribe en
---     billing_profiles.base_monthly_fee al guardar, y sync_package_fee(s) la
---     respeta cada mes (un paquete no la pisa).
---   · Un recargo por familia y por mes, no uno por niño (assess_late_fees).
---     Si la familia tiene saldo a favor que cubre lo vencido de todos, no hay
---     recargo. Quien no está en una familia sigue exactamente igual.
---   · Lo que pasa ya cobrado no se toca: el cambio rige desde la siguiente
---     mensualidad que se genere.
---
--- Reverso (en este orden):
---   drop function if exists public.v2_family_groups(uuid);
---   drop function if exists public.v2_family_group(uuid, uuid);
---   drop function if exists public.v2_save_family_group(uuid, uuid, text, uuid, jsonb);
---   drop function if exists public.v2_dissolve_family_group(uuid, uuid);
---   drop function if exists private.query_family_groups(uuid);
---   drop function if exists private.query_family_group(uuid, uuid);
---   drop function if exists private.command_save_family_group(uuid, uuid, text, uuid, jsonb);
---   drop function if exists private.command_dissolve_family_group(uuid, uuid);
---   -- y volver a crear app.assess_late_fees, private.sync_package_fee,
---   -- private.sync_package_fees y private.query_player_family con su versión
---   -- anterior (en el manifiesto).
---   drop table if exists app.family_group_members; drop table if exists app.family_groups;
-
 create table if not exists app.family_groups (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id) on delete cascade,
@@ -50,7 +17,6 @@ create table if not exists app.family_group_members (
   organization_id uuid not null references public.organizations(id) on delete cascade,
   player_id uuid not null references app.players(id) on delete cascade,
   monthly_share numeric(12,2) not null check (monthly_share >= 0 and monthly_share <= 100000),
-  -- Lo que pagaba antes de entrar: se le regresa si sale de la familia.
   previous_fee numeric(12,2),
   created_at timestamptz not null default now(),
   primary key (family_group_id, player_id)
@@ -60,13 +26,11 @@ create index if not exists family_group_members_org_idx on app.family_group_memb
 alter table app.family_group_members enable row level security;
 revoke all on app.family_group_members from public, anon, authenticated;
 
--- Un club en modo demo (sólo lectura) tampoco arma familias.
 drop trigger if exists zz_club_read_only on app.family_groups;
 create trigger zz_club_read_only before insert or update or delete on app.family_groups for each row execute function private.guard_club_read_only();
 drop trigger if exists zz_club_read_only on app.family_group_members;
 create trigger zz_club_read_only before insert or update or delete on app.family_group_members for each row execute function private.guard_club_read_only();
 
--- ===== La parte de la familia manda sobre la mensualidad =====
 create or replace function private.sync_package_fee(p_organization_id uuid, p_player_id uuid, p_period date default null)
 returns numeric language plpgsql security definer set search_path to '' as $$
 declare v_pkg uuid; v_periodo date; v_precio numeric; v_cuota numeric; v_parte numeric;
@@ -113,11 +77,6 @@ begin
   return v_n;
 end $$;
 
--- ===== Un recargo por familia y por mes =====
--- Igual que antes para quien no está en una familia: un recargo por cargo
--- vencido, nada si su saldo a favor cubre lo vencido o si cumple su acuerdo.
--- En una familia: el saldo a favor y lo vencido se suman entre los hermanos, y
--- por cada mes se cobra un solo recargo (sobre la mensualidad del primero).
 create or replace function app.assess_late_fees(p_organization_id uuid, p_as_of date)
 returns integer language plpgsql security definer set search_path to 'pg_catalog', 'app', 'public' as $$
 declare v_policy app.billing_policies%rowtype; v_count integer:=0;
@@ -145,17 +104,12 @@ begin
   ), vencido as (
     select g, sum(debe) as debe from vencido_j group by 1
   ),
-  -- Quien ya pago: su dinero sin aplicar cubre todo lo que trae vencido. La
-  -- regla del club es "si no pagaron al dia 5"; lo que importa es si el club
-  -- tiene su dinero, no si un capturista alcanzo a aplicarlo. En una familia
-  -- cuenta el dinero y la deuda de todos los hermanos.
   al_corriente as (
     select v.g, v.debe, coalesce(cr.disponible,0) as disponible
     from vencido v
     left join credito cr on cr.g = v.g
     where coalesce(cr.disponible,0) >= v.debe
   ),
-  -- Quien cumple su acuerdo de pago (h26): mientras cumpla no hay recargo.
   con_acuerdo as (
     select a.player_id from app.payment_agreements a
     where a.organization_id = p_organization_id and a.cancelled_at is null
@@ -177,8 +131,6 @@ begin
       and coalesce(f.family_group_id, c.player_id) not in (select g from al_corriente)
       and c.player_id not in (select player_id from con_acuerdo)
   ),
-  -- h159: en una familia, uno por mes. Si ya hay un recargo de la familia en
-  -- ese mes (aunque se haya condonado), no se cobra otro.
   de_familia as (
     select distinct on (k.fam, k.billing_period) k.*
     from candidatos k
@@ -208,8 +160,6 @@ begin
     on conflict do nothing
     returning 1
   ),
-  -- Trazabilidad: queda la huella de a quien NO se le cobro mora y por que. Una
-  -- sola por jugador y fecha de corte: el motor puede correrse varias veces.
   huella as (
     insert into app.domain_events(organization_id,event_type,aggregate_type,aggregate_id,payload)
     select p_organization_id,'LateFeeSkippedPlayerHasCredit','player',vj.player_id,
@@ -243,7 +193,6 @@ begin
   return v_count;
 end $$;
 
--- ===== Ver la familia de un Tanner =====
 create or replace function private.query_family_group(p_organization_id uuid, p_player_id uuid)
 returns jsonb language plpgsql stable security definer
 set search_path to 'pg_catalog','app','public','private' as $$
@@ -274,7 +223,6 @@ begin
           where m.family_group_id = g.id))
       from app.family_groups g left join app.club_family_packages fp on fp.id = g.family_package_id
       where g.id = v_fam),
-    -- Con quién se puede armar: él mismo y sus hermanos (comparten tutor).
     'candidates', coalesce((
       select jsonb_agg(jsonb_build_object(
           'id', pl.id, 'name', btrim(concat_ws(' ', pl.first_name, pl.last_name)), 'category', pl.category,
@@ -299,9 +247,6 @@ begin
       from app.club_family_packages fp where fp.organization_id = p_organization_id and fp.active), '[]'::jsonb));
 end $$;
 
--- ===== El cobro junta a la familia =====
--- Los hermanos del cobro (h128) eran sólo los que comparten tutor. Ahora
--- también entra quien está en la misma familia, aunque no compartan tutor.
 create or replace function private.query_player_family(p_organization_id uuid, p_player_id uuid)
 returns jsonb language plpgsql stable security definer
 set search_path to 'pg_catalog', 'app', 'private' as $$
@@ -322,7 +267,6 @@ begin
                           where m1.player_id = p_player_id))), '[]');
 end $$;
 
--- ===== Todas las familias del club (para juntar a los hermanos en Dinero) =====
 create or replace function private.query_family_groups(p_organization_id uuid)
 returns jsonb language plpgsql stable security definer
 set search_path to 'pg_catalog','app','public','private' as $$
@@ -337,10 +281,6 @@ begin
     from app.family_groups g where g.organization_id = p_organization_id), '[]'::jsonb);
 end $$;
 
--- ===== Armar o cambiar una familia =====
--- members: [{"playerId": "...", "share": 550}, ...]. De 2 a 8 hermanos, cada
--- parte de 0 en adelante y el total mayor a cero. Rige desde la siguiente
--- mensualidad que se genere; lo ya cobrado no se toca.
 create or replace function private.command_save_family_group(
   p_organization_id uuid, p_family_id uuid, p_name text, p_package_id uuid, p_members jsonb)
 returns jsonb language plpgsql security definer
@@ -390,7 +330,6 @@ begin
       then raise exception 'Uno de los Tanners ya está en otra familia.'; end if;
     update app.family_groups set name = v_nombre, family_package_id = p_package_id, updated_at = now() where id = v_fam;
 
-    -- Quien sale de la familia regresa a lo que pagaba (o a su paquete).
     for r in select m.player_id, m.previous_fee from app.family_group_members m
               where m.family_group_id = v_fam and not (m.player_id = any(v_ids))
     loop
@@ -419,7 +358,6 @@ begin
   return jsonb_build_object('ok', true, 'familyId', v_fam, 'total', v_total, 'count', v_n);
 end $$;
 
--- ===== Deshacer la familia: cada niño regresa a lo que pagaba =====
 create or replace function private.command_dissolve_family_group(p_organization_id uuid, p_family_id uuid)
 returns jsonb language plpgsql security definer
 set search_path to 'pg_catalog','app','public','private' as $$
@@ -472,4 +410,4 @@ revoke all on function public.v2_dissolve_family_group(uuid, uuid) from public, 
 grant execute on function public.v2_family_group(uuid, uuid) to authenticated;
 grant execute on function public.v2_family_groups(uuid) to authenticated;
 grant execute on function public.v2_save_family_group(uuid, uuid, text, uuid, jsonb) to authenticated;
-grant execute on function public.v2_dissolve_family_group(uuid, uuid) to authenticated;
+grant execute on function public.v2_dissolve_family_group(uuid, uuid) to authenticated;;

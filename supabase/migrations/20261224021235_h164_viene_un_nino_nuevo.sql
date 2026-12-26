@@ -137,3 +137,4 @@ revoke all on function private.trial_category(uuid, text, date), private.notify_
   private.is_my_trial_photo(uuid, text), public.v2_upcoming_trials(uuid) from public, anon, authenticated;
 grant execute on function private.is_my_trial_photo(uuid, text), public.v2_upcoming_trials(uuid) to authenticated, service_role;
 notify pgrst, 'reload schema';
+;

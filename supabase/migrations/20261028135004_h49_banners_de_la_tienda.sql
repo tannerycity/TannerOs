@@ -219,3 +219,4 @@ returns jsonb language sql stable security definer set search_path to 'pg_catalo
 $$;
 revoke all on function public.v2_public_store_banners(text) from public;
 grant execute on function public.v2_public_store_banners(text) to anon, authenticated;
+;

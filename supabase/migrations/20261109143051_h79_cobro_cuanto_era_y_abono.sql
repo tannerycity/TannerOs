@@ -20,3 +20,4 @@ begin
                      where pa.charge_id = cb.id and pa.status = ''posted'' and py.status = ''posted'' and py.voided_at is null),');
   end if;
 end $$;
+;

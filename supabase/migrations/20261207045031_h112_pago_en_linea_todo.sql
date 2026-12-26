@@ -323,4 +323,4 @@ begin
     'whatsapp', nullif(regexp_replace(coalesce(v_s->>'whatsappNumber', ''), '\D', '', 'g'), ''),
     'online', case when private.cobra_en_linea(v_org) then 'mercadopago' end);
 end
-$$;
+$$;;

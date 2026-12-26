@@ -88,3 +88,4 @@ revoke all on function public.v2_order_player(uuid, uuid, text) from public, ano
 revoke all on function public.v2_link_order_player(uuid, uuid, uuid) from public, anon;
 grant execute on function public.v2_order_player(uuid, uuid, text) to authenticated;
 grant execute on function public.v2_link_order_player(uuid, uuid, uuid) to authenticated;
+;

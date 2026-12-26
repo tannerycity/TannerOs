@@ -107,3 +107,4 @@ create or replace function public.v2_prepare_demo_user(user_id uuid, perfil text
 returns jsonb language sql security definer set search_path = '' as $$ select private.prepare_demo_user(user_id, perfil, variante) $$;
 revoke all on function public.v2_prepare_demo_user(uuid, text, text) from public, anon, authenticated;
 grant execute on function public.v2_prepare_demo_user(uuid, text, text) to service_role;
+;

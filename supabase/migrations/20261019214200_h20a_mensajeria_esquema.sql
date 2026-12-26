@@ -52,4 +52,4 @@ create table if not exists app.chat_quick_replies (
   unique (organization_id, user_id, shortcut)
 );
 alter table app.chat_quick_replies enable row level security;
-revoke all on app.announcement_acks, app.chat_quick_replies from public, anon, authenticated;
+revoke all on app.announcement_acks, app.chat_quick_replies from public, anon, authenticated;;

@@ -139,3 +139,4 @@ begin
 end $$;
 revoke all on function public.v2_sports_pending(uuid) from public, anon;
 grant execute on function public.v2_sports_pending(uuid) to authenticated;
+;

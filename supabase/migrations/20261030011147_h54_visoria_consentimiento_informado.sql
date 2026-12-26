@@ -1589,3 +1589,4 @@ grant execute on function public.v2_visoria_verify(uuid, uuid, text, text), publ
   public.v2_visoria_template(uuid, text, text, text, text), public.v2_visoria_approve(uuid, uuid, text, text),
   public.v2_visoria_revoke_approval(uuid, uuid, text, text), public.v2_visoria_incident(uuid, uuid, jsonb),
   public.v2_visoria_incident_entry(uuid, uuid, text, text), public.v2_visoria_incidents(uuid, uuid) to authenticated;
+;

@@ -6,4 +6,4 @@ revoke all on function public.v2_set_sponsor_archived(uuid, uuid, boolean), publ
   public.v2_update_sponsor_movement(uuid, uuid, text, text, boolean), public.v2_update_social_metric(uuid, uuid, numeric, text, text, date, date, text, text, text, boolean),
   public.v2_clear_sponsor_asset_photo(uuid, uuid), public.v2_save_sponsor_quote(uuid, uuid, uuid, text, text, numeric, text, date, jsonb),
   public.v2_decide_sponsor_quote_discount(uuid, uuid, boolean, text), public.v2_set_sponsor_quote_status(uuid, uuid, text),
-  public.v2_archive_sponsor_quote(uuid, uuid), public.v2_sponsor_quotes(uuid) from public, anon;
+  public.v2_archive_sponsor_quote(uuid, uuid), public.v2_sponsor_quotes(uuid) from public, anon;;

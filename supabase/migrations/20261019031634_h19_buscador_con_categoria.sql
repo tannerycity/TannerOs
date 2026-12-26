@@ -33,6 +33,4 @@ begin
   ) t;
   return v;
 end $function$;
--- Ya estaba cerrada en la base (create or replace conserva los permisos:
--- sólo authenticated y service_role). Se deja explícito, como pide la barrera.
-revoke all on function public.v2_search_index(uuid) from public, anon;
+;

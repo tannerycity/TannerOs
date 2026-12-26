@@ -120,3 +120,4 @@ returns jsonb language sql stable security definer set search_path = ''
 as $$ select private.formation_catalog(organization_id) $$;
 revoke all on function public.v2_formation_catalog(uuid) from public, anon;
 grant execute on function public.v2_formation_catalog(uuid) to authenticated;
+;

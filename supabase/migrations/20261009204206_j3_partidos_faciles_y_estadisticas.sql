@@ -296,4 +296,4 @@ revoke all on function private.puede_ver_partidos(uuid) from public, anon;
 revoke all on function private.query_match_board(uuid) from public, anon;
 revoke all on function private.query_match_sheet(uuid, uuid) from public, anon;
 revoke all on function private.command_save_match_sheet(uuid, jsonb) from public, anon;
-revoke all on function private.query_match_stats(uuid, date, date, text) from public, anon;
+revoke all on function private.query_match_stats(uuid, date, date, text) from public, anon;;

@@ -240,4 +240,4 @@ begin
      and routine_name in ('es_responsable_de','query_evaluation_coverage','command_upsert_player_evaluation')
      and grantee in ('PUBLIC','anon','authenticated');
   if v <> 0 then raise exception 'las funciones de O1 quedaron con % permisos sueltos', v; end if;
-end $$;
+end $$;;

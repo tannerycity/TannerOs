@@ -97,4 +97,4 @@ begin
     if v_id is null then raise exception 'Not authorized'; end if;
   end if;
   return v_id;
-end $$;
+end $$;;

@@ -211,7 +211,7 @@ async function escudoGuardado() {
 }
 
 const ICONO_T = '<svg viewBox="0 0 512 512" aria-hidden="true"><path fill="#173d4c" d="M94 72c0-22.1 17.9-40 40-40h244c22.1 0 40 17.9 40 40v66c0 22.1-17.9 40-40 40h-72v221.8c0 14.4-7.7 27.7-20.2 34.8l-30 17.1-30-17.1a40 40 0 0 1-20.2-34.8V178H134c-22.1 0-40-17.9-40-40V72Z"/></svg>';
-const BALON = '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="bv" cx="36%" cy="30%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset=".65" stop-color="#f1ede3"/><stop offset="1" stop-color="#c9c2b1"/></radialGradient><clipPath id="bc"><circle cx="50" cy="50" r="47"/></clipPath></defs><circle cx="50" cy="50" r="47" fill="url(#bv)"/><g clip-path="url(#bc)"><g fill="#16222a"><polygon points="50.0,35.0 64.3,45.4 58.8,62.1 41.2,62.1 35.7,45.4"/><polygon points="50.0,17.0 36.7,7.3 41.8,-8.3 58.2,-8.3 63.3,7.3"/><polygon points="81.4,39.8 86.5,24.1 102.9,24.1 108.0,39.8 94.7,49.5"/><polygon points="69.4,76.7 85.9,76.7 90.9,92.4 77.6,102.0 64.3,92.4"/><polygon points="30.6,76.7 35.7,92.4 22.4,102.0 9.1,92.4 14.1,76.7"/><polygon points="18.6,39.8 5.3,49.5 -8.0,39.8 -2.9,24.1 13.5,24.1"/></g><path d="M50.0,35.0L50.0,17.0M36.7,7.3L94.7,49.5M64.3,45.4L81.4,39.8M86.5,24.1L64.3,92.4M58.8,62.1L69.4,76.7M85.9,76.7L14.1,76.7M41.2,62.1L30.6,76.7M35.7,92.4L13.5,24.1M35.7,45.4L18.6,39.8M5.3,49.5L63.3,7.3" stroke="#16222a" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".85"/></g><circle cx="50" cy="50" r="46.5" fill="none" stroke="#c9c2b1" stroke-width="1.5"/><ellipse cx="33" cy="25" rx="10" ry="5.5" fill="#fff" opacity=".55" transform="rotate(-32 33 25)"/></svg>';
+const BALON = '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="bc"><circle cx="50" cy="50" r="47"/></clipPath></defs><circle cx="50" cy="50" r="47" fill="#fffdf8"/><g clip-path="url(#bc)" fill="#0b1418"><polygon points="50.0,33.0 66.2,44.7 60.0,63.8 40.0,63.8 33.8,44.7"/><polygon points="50.0,18.0 34.8,6.9 40.6,-10.9 59.4,-10.9 65.2,6.9"/><polygon points="80.4,40.1 86.2,22.2 105.1,22.2 110.9,40.1 95.7,51.2"/><polygon points="68.8,75.9 87.6,75.9 93.4,93.8 78.2,104.8 63.0,93.8"/><polygon points="31.2,75.9 37.0,93.8 21.8,104.8 6.6,93.8 12.4,75.9"/><polygon points="19.6,40.1 4.3,51.2 -10.9,40.1 -5.1,22.2 13.8,22.2"/></g><circle cx="50" cy="50" r="46" fill="none" stroke="#fffdf8" stroke-width="4"/></svg>';
 
 function paginaSinSenal(modo, escudo) {
   const marca = escudo ? `<img src="${escudo}" alt="">` : ICONO_T;
@@ -230,7 +230,7 @@ function paginaSinSenal(modo, escudo) {
   .escudo img,.escudo svg{width:70px;height:70px;object-fit:contain}
   .juego{position:relative;width:230px;height:92px;margin:18px 0 10px}
   .balon{position:absolute;left:84px;top:0;width:52px;height:52px}
-  .balon svg{width:52px;height:52px;display:block;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+  .balon svg{width:52px;height:52px;display:block}
   .sombra{position:absolute;left:92px;bottom:6px;width:36px;height:7px;border-radius:50%;background:rgba(0,0,0,.45)}
   .porteria{position:absolute;right:0;bottom:6px;width:76px;height:58px;border:3px solid #fffdf8;border-bottom:0;border-radius:4px 4px 0 0;opacity:0;background:repeating-linear-gradient(90deg,rgba(255,253,248,.22) 0 2px,transparent 2px 9px),repeating-linear-gradient(0deg,rgba(255,253,248,.22) 0 2px,transparent 2px 9px)}
   [data-modo="lenta"] .balon{animation:bota 1s ease-in-out infinite}

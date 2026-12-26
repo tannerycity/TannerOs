@@ -405,9 +405,12 @@ function wireBell(ctx,navigation){
 //     cada 15 s; cada 30 s mientras está visible; oculta, no consulta.
 //   · si falla, espera el doble (hasta 5 min); un acierto o volver la red
 //     regresa a 30 s.
-const PULSO_MS=30000,PULSO_REGRESO_MS=15000,PULSO_MAX_MS=300000;
+//   · si nadie toca la pantalla en 2 min (la compu de la caja abierta), pregunta
+//     cada 2 min; al primer toque se pone al día y regresa a 30 s (26/12/2026).
+const PULSO_MS=30000,PULSO_REGRESO_MS=15000,PULSO_MAX_MS=300000,PULSO_QUIETO_MS=120000;
+const TOQUES=['pointerdown','keydown','wheel'];
 // detalle: el último {chats, avisos, total}, para que la campana abra la pestaña de lo nuevo.
-const pulso=()=>window.__tosPulso||(window.__tosPulso={llave:'',gen:0,timer:null,enVuelo:null,ultimo:0,espera:PULSO_MS,quita:null,total:null,detalle:null,reprograma:null});
+const pulso=()=>window.__tosPulso||(window.__tosPulso={llave:'',gen:0,timer:null,enVuelo:null,ultimo:0,espera:PULSO_MS,quita:null,total:null,detalle:null,reprograma:null,toque:0});
 // Apaga el pulso de la sesión actual (cerrar sesión, cambiar de cuenta o de club).
 export function detenPulso(){
   const s=window.__tosPulso;if(!s)return;
@@ -434,16 +437,19 @@ function pulsoMensajes(ctx){
   const llave=`${ctx.organization_id}:${ctx.user_id||''}`,s=pulso();
   if(s.llave===llave&&s.quita){consultaPulso(ctx);return;}
   detenPulso();
-  s.llave=llave;const gen=s.gen;
+  s.llave=llave;s.toque=Date.now();const gen=s.gen;
+  const quieto=()=>Date.now()-s.toque>=PULSO_QUIETO_MS;
   const ciclo=()=>{clearTimeout(s.timer);s.timer=setTimeout(async()=>{
     if(gen!==s.gen)return;
     if(document.visibilityState==='visible')await consultaPulso(ctx);
     if(gen===s.gen)ciclo();
-  },s.espera);};
-  const alVolver=()=>{if(document.visibilityState==='visible')consultaPulso(ctx,{deRegreso:true});};
+  },quieto()?Math.max(s.espera,PULSO_QUIETO_MS):s.espera);};
+  const alTocar=()=>{const dormia=quieto();s.toque=Date.now();if(dormia){ciclo();consultaPulso(ctx,{deRegreso:true});}};
+  const alVolver=()=>{if(document.visibilityState!=='visible')return;s.toque=Date.now();ciclo();consultaPulso(ctx,{deRegreso:true});};
   const enLinea=()=>{s.espera=PULSO_MS;s.ultimo=0;ciclo();consultaPulso(ctx);};
   document.addEventListener('visibilitychange',alVolver);window.addEventListener('online',enLinea);
-  s.quita=()=>{document.removeEventListener('visibilitychange',alVolver);window.removeEventListener('online',enLinea);};
+  TOQUES.forEach(t=>window.addEventListener(t,alTocar,{passive:true,capture:true}));
+  s.quita=()=>{document.removeEventListener('visibilitychange',alVolver);window.removeEventListener('online',enLinea);TOQUES.forEach(t=>window.removeEventListener(t,alTocar,{capture:true}));};
   s.reprograma=ciclo;
   consultaPulso(ctx);ciclo();
 }

@@ -65,12 +65,12 @@ await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const BASE = `http://127.0.0.1:${srv.address().port}`;
 const nav = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
 
-async function abre(ruta, { sesion = true, referer, instalada = false, colgado = false } = {}) {
+async function abre(ruta, { sesion = true, referer, instalada = false, colgado = false, familia = false, tambienStaff = false, guardada = false } = {}) {
   const ctx = await nav.newContext({ viewport: { width: 390, height: 844 } });
   const pg = await ctx.newPage();
   const errs = [];
   pg.on('pageerror', e => errs.push(e.message));
-  await pg.addInitScript(({ sesion, instalada, colgado }) => {
+  await pg.addInitScript(({ sesion, instalada, colgado, familia, tambienStaff, guardada }) => {
     if (colgado && navigator.serviceWorker) { const nunca = () => new Promise(() => {}); navigator.serviceWorker.getRegistrations = nunca; navigator.serviceWorker.register = nunca; }
     window.__salio = false; window.__oyentes = [];
     if (instalada) { const mm = window.matchMedia.bind(window); window.matchMedia = q => /display-mode: standalone/.test(q) ? { matches: true, media: q, addEventListener(){}, removeEventListener(){} } : mm(q); }
@@ -90,7 +90,9 @@ async function abre(ruta, { sesion = true, referer, instalada = false, colgado =
       rpc: async (name) => ({ data: R[name] ?? null, error: null }),
       channel: () => ({ on(){ return this; }, subscribe(){ return this; } }), removeChannel(){}
     };
-  }, { sesion, instalada, colgado });
+      if (familia) { s = { user: { id: 'u-papa', app_metadata: { portal: 'familias' }, user_metadata: { display_name: 'Ana López' } } }; if (!tambienStaff) R.v2_my_context = []; }
+    if (guardada) localStorage.setItem('sb-pacnegivzgxpanphrnwp-auth-token', JSON.stringify(s));
+  }, { sesion, instalada, colgado, familia, tambienStaff, guardada });
   await pg.route('**/v2/supabase-client.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export function createClient(){ return window.__fakeSupabase; }' }));
   await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await pg.goto(BASE + ruta, { waitUntil: 'domcontentloaded', ...(referer ? { referer } : {}) });
@@ -106,9 +108,9 @@ const staff = pg => pg.$eval('#abreStaff', b => `${b.querySelector('b').textCont
   const { ctx, pg, errs } = await abre('/');
   if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/entrada-con-sesion.png`, fullPage: true });
   revisa('1. de fuera con sesión: se ven las puertas, no el vestidor', await enPuertas(pg) && !(await enVestidor(pg)));
-  revisa('1. "Staff" dice "Entrar al vestidor" con el nombre', /^Entrar al vestidor\|Sesión abierta: Michel\. Un toque y entras$/.test(await staff(pg)), await staff(pg));
+  revisa('1. "Staff" dice "Entrar al vestidor" con el nombre', /^Entrar al vestidor\|Sesión abierta: Michel$/.test(await staff(pg)), await staff(pg));
   revisa('1. sale "¿No eres tú? Cerrar sesión"', await pg.isVisible('.tc-sesion-salir'));
-  revisa('1. las demás puertas siguen ahí (Familias, Tienda, Inscribe, Calendario, Centro Tanner)', (await pg.$$eval('.tc-puerta b', b => b.map(x => x.textContent))).slice(0, 5).join() === 'Familias,Tienda,Inscribe a tu hijo,Calendario,Centro Tanner');
+  revisa('1. las demás puertas siguen ahí y el vestidor va hasta arriba', (await pg.$$eval('.tc-puertas b', b => b.map(x => x.textContent))).slice(0, 6).join() === 'Entrar al vestidor,Ya soy familia Tanner,Quiero inscribir a mi hijo,Calendario,Tienda,Dudas');
   await pg.click('#abreStaff');
   await pg.waitForSelector('#appView:not(.hidden)', { timeout: 6000 }).catch(() => {});
   revisa('2. un toque entra al vestidor sin pedir contraseña', await enVestidor(pg) && !(await pg.isVisible('#authForm')));
@@ -138,7 +140,7 @@ for (const [nombre, ruta, op] of [['?vestidor', '/?vestidor', {}], ['referer de 
 // entrada — y aun así tienen que verse las puertas y pedir el toque.
 for (const [nombre, ruta] of [['de entrada normal', '/'], ['con ?vestidor guardado en el ícono', '/?vestidor']]) {
   const { ctx, pg, errs } = await abre(ruta, { instalada: true });
-  revisa(`3b. app instalada (${nombre}): se ven las puertas con Centro Tanner e Inscribe`, await enPuertas(pg) && !(await enVestidor(pg)) && /Centro Tanner/.test(await pg.textContent('.tc-puertas')) && /Inscribe/.test(await pg.textContent('.tc-puertas')));
+  revisa(`3b. app instalada (${nombre}): se ven las puertas con Centro Tanner e Inscribe`, await enPuertas(pg) && !(await enVestidor(pg)) && /Centro Tanner/.test(await pg.textContent('.tc-puertas')) && /inscribir/.test(await pg.textContent('.tc-puertas')));
   revisa(`3b. app instalada (${nombre}): "Entrar al vestidor" con un toque`, /^Entrar al vestidor/.test(await staff(pg)));
   await pg.click('#abreStaff');
   await pg.waitForSelector('#appView:not(.hidden)', { timeout: 6000 }).catch(() => {});
@@ -152,7 +154,7 @@ for (const [nombre, ruta] of [['de entrada normal', '/'], ['con ?vestidor guarda
   await pg.click('.tc-sesion-salir');
   await pg.waitForTimeout(400);
   revisa('4. "Cerrar sesión" cierra la sesión', await pg.evaluate(() => window.__salio));
-  revisa('4. la puerta vuelve a ser "Staff" y no queda la nota', (await staff(pg)) === 'Staff|Acceso del equipo del club' && !(await pg.$('.tc-sesion-nota')));
+  revisa('4. la puerta vuelve a ser "Staff" y no queda la nota', (await staff(pg)) === 'Soy del staff|Acceso del equipo del club' && !(await pg.$('.tc-sesion-nota')));
   await pg.click('#abreStaff');
   revisa('4. y "Staff" abre el login', await pg.isVisible('#authForm'));
   revisa('sin errores (cerrar sesión)', !errs.length, errs.join(' | '));
@@ -161,7 +163,7 @@ for (const [nombre, ruta] of [['de entrada normal', '/'], ['con ?vestidor guarda
 // 5. Sin sesión: como siempre.
 {
   const { ctx, pg, errs } = await abre('/', { sesion: false });
-  revisa('5. sin sesión: puertas con "Staff"', await enPuertas(pg) && (await staff(pg)) === 'Staff|Acceso del equipo del club' && !(await pg.$('.tc-sesion-nota')));
+  revisa('5. sin sesión: puertas con "Staff"', await enPuertas(pg) && (await staff(pg)) === 'Soy del staff|Acceso del equipo del club' && !(await pg.$('.tc-sesion-nota')));
   await pg.click('#abreStaff');
   revisa('5. "Staff" abre el login', await pg.isVisible('#authForm'));
   revisa('sin errores (sin sesión)', !errs.length, errs.join(' | '));
@@ -179,6 +181,43 @@ for (const [nombre, ruta] of [['de entrada normal', '/'], ['con ?vestidor guarda
   await pg.waitForTimeout(800);
   revisa('7. y "Entrar" sí intenta entrar (antes se quedaba trabado)', await pg.evaluate(() => window.__entro === true));
   revisa('sin errores (colgado)', !errs.length, errs.join(' | '));
+  await ctx.close();
+}
+// 8. La sesión es de un papá (26/12/2026): Home le habla a él, no al staff.
+const titulos = pg => pg.$$eval('.tc-puertas b', b => b.filter(x => x.offsetParent).map(x => x.textContent).join());
+const PAPA = 'Ver a mi Tanner,Calendario,Tienda,Dudas,Inscribir a otro hijo,Soy del staff';
+{
+  const { ctx, pg, errs } = await abre('/', { familia: true });
+  revisa('8. papá con sesión: "Ver a mi Tanner" arriba y nada de vestidor', (await titulos(pg)) === PAPA, await titulos(pg));
+  revisa('8. lo lleva al portal de familias', (await pg.getAttribute('.tc-puerta.principal', 'href')) === '/familias/');
+  await pg.evaluate(() => window.__oyentes.forEach(cb => cb('SIGNED_IN', {}))); await pg.waitForTimeout(400);
+  revisa('8. al volver a la pestaña se queda en Home (antes: "Acceso pendiente")', await enPuertas(pg) && !(await pg.isVisible('#pendingView')));
+  await pg.click('#abreStaff');
+  revisa('8. "Soy del staff" pide contraseña, no usa la sesión del papá', await pg.isVisible('#authForm'));
+  await pg.click('#cierraStaff'); await pg.click('.tc-sesion-salir'); await pg.waitForTimeout(300);
+  revisa('8. al cerrar sesión Home vuelve completo', (await titulos(pg)) === 'Ya soy familia Tanner,Quiero inscribir a mi hijo,Calendario,Tienda,Dudas,Soy del staff,Trabaja en Tannery' && /Bienvenido a casa/.test(await pg.textContent('.tc-titular')), await titulos(pg));
+  revisa('sin errores (papá)', !errs.length, errs.join(' | '));
+  await ctx.close();
+}
+{
+  const { ctx, pg } = await abre('/', { familia: true, tambienStaff: true });
+  revisa('8b. papá que también es staff: ve el vestidor', /^Entrar al vestidor/.test(await staff(pg)));
+  await ctx.close();
+}
+{
+  const { ctx, pg } = await abre('/');
+  await pg.evaluate(() => window.__oyentes.forEach(cb => cb('SIGNED_IN', {}))); await pg.waitForTimeout(400);
+  revisa('8c. staff que vuelve a la pestaña: sigue en Home, no entra solo', await enPuertas(pg) && !(await enVestidor(pg)));
+  await ctx.close();
+}
+// 9. Con la sesión guardada en el teléfono y la librería colgada: tocar no se pierde.
+{
+  const { ctx, pg, errs } = await abre('/', { colgado: true, guardada: true });
+  revisa('9. sale acomodado sin esperar a la librería', /^Entrar al vestidor/.test(await staff(pg)));
+  await pg.click('#abreStaff');
+  await pg.waitForSelector('#authForm', { state: 'visible', timeout: 9000 }).catch(() => {});
+  revisa('9. si la sesión no contesta, el toque abre el login', await pg.isVisible('#authForm'));
+  revisa('sin errores (guardada y colgada)', !errs.length, errs.join(' | '));
   await ctx.close();
 }
 await nav.close(); srv.close();

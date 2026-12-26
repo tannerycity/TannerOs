@@ -186,7 +186,7 @@ revisa('[entrada] abre "Tengo invitación"', await pg.$eval('#signUpTab', e => e
 const salidas = await pg.$$eval('.tc-familias a', a => a.map(x => x.getAttribute('href')));
 revisa('[entrada] otro club no ve la puerta de Costos (son precios de Tannery)', !salidas.some(h => h.startsWith('/costos')), JSON.stringify(salidas));
 revisa('[entrada] las puertas llevan a portal, tienda, registro, calendario, Centro Tanner y bolsa de trabajo de SU club',
-  JSON.stringify(salidas) === JSON.stringify(['/familias/?club=leon-norte', '/tienda/?club=leon-norte', '/registro/?club=leon-norte', '/agenda/?club=leon-norte', '/centro-tanner/?club=leon-norte', '/trabaja/?club=leon-norte']), JSON.stringify(salidas));
+  JSON.stringify(salidas) === JSON.stringify(['/familias/?club=leon-norte', '/registro/?club=leon-norte', '/agenda/?club=leon-norte', '/tienda/?club=leon-norte', '/centro-tanner/?club=leon-norte', '/trabaja/?club=leon-norte']), JSON.stringify(salidas));
 revisa('[entrada] con ?alta=1 el login de staff ya está abierto', await pg.isVisible('#authForm') && !(await pg.isVisible('.tc-puertas')));
 await pg.goto(BASE + '/', { waitUntil:'networkidle' });
 await pg.waitForTimeout(300);
@@ -200,8 +200,8 @@ revisa('[entrada] el botón de tienda se ve en el teléfono y nada se sale', awa
 // salga en la entrada (21/10/2026).
 // Tanner LIVE (25/11/2026): abajo, "muy pronto", sin abrir todavía.
 // Calendario (30/11/2026): "aquí no veo el calendario"; la agenda pública del mes.
-revisa('[puertas] Familias, Tienda, Inscribe, Calendario, Centro Tanner, Staff y Tanner LIVE, en ese orden',
-  JSON.stringify(await pg.$$eval('.tc-puerta b', b => b.map(x => x.textContent))) === JSON.stringify(['Familias', 'Tienda', 'Inscribe a tu hijo', 'Calendario', 'Centro Tanner', 'Staff', 'Tanner LIVE']));
+revisa('[puertas] primero familia e inscribir; luego Calendario, Tienda y Dudas; al pie, staff y trabajo',
+  JSON.stringify(await pg.$$eval('.tc-puertas b', b => b.map(x => x.textContent))) === JSON.stringify(['Ya soy familia Tanner', 'Quiero inscribir a mi hijo', 'Calendario', 'Tienda', 'Dudas', 'Soy del staff', 'Trabaja en Tannery']));
 revisa('[puertas] Calendario lleva a la agenda pública', /^\/agenda\/(\?|$)/.test(await pg.getAttribute('.tc-familias a[data-familia="calendario"]', 'href') || ''));
 revisa('[puertas] Centro Tanner lleva al Centro Tanner', /^\/centro-tanner\/(\?|$)/.test(await pg.getAttribute('.tc-familias a[data-familia="centro"]', 'href') || ''));
 revisa('[puertas] Costos aún no sale en la entrada', !(await pg.$('.tc-familias a[data-familia="costos"]')));

@@ -189,13 +189,14 @@ body:has(.tc-cristal:not(.hidden)){background:linear-gradient(160deg,var(--tos-b
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;
 }
 .tc-escudo{filter:drop-shadow(0 0 28px rgba(200,173,98,.45)) drop-shadow(0 14px 30px rgba(200,173,98,.25))!important}
-.tc-puerta.principal{box-shadow:0 14px 40px rgba(80,150,230,.35)}
-.tc-escena{grid-template-columns:1fr!important;justify-items:center;gap:22px!important;width:min(440px,100%)!important}
+.tc-escena{grid-template-columns:1fr!important;justify-items:center;gap:20px!important;width:min(440px,100%)!important}
+/* Escudo y nombre en un renglón: la marca pesa igual y las puertas suben. */
+.tc-firma{display:flex;align-items:center;gap:14px}
 .tc-marca{justify-items:center!important;text-align:center;gap:10px!important}
-.tc-escudo{width:64px!important}
-.tc-wordmark{width:140px!important}
+.tc-escudo{width:54px!important}
+.tc-wordmark{width:118px!important}
 .tc-titular{
-  margin-top:14px!important;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,system-ui,sans-serif!important;
+  margin-top:10px!important;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,system-ui,sans-serif!important;
   font-weight:700!important;font-size:30px!important;line-height:1.15!important;letter-spacing:-.02em!important;text-transform:none!important;color:#fff!important;
 }
 .tc-bajada{display:block!important;margin:0!important;color:rgba(255,255,255,.62)!important;font-size:15px!important}
@@ -212,7 +213,7 @@ body:has(.tc-cristal:not(.hidden)){background:linear-gradient(160deg,var(--tos-b
 }
 .tc-puerta:hover{background:rgba(255,255,255,.12)!important}
 .tc-puerta:active{transform:scale(.985)}
-.tc-puerta:focus-visible,.tc-trabaja:focus-visible{outline:2px solid #64a8ff;outline-offset:3px}
+.tc-puerta:focus-visible{outline:2px solid #64a8ff;outline-offset:3px}
 .tc-puerta.principal{background:#fff!important;color:#0a1d33!important;border-color:#fff!important}
 .tc-puerta.principal:hover{background:var(--tos-acento-suave)!important}
 .tc-icono{flex:0 0 46px;width:46px;height:46px;border-radius:13px;display:grid;place-items:center}
@@ -223,31 +224,67 @@ body:has(.tc-cristal:not(.hidden)){background:linear-gradient(160deg,var(--tos-b
 .tc-icono-centro{background:#bf5af2;color:#fff}
 .tc-icono-calendario{background:#fff;color:#b4532a}
 /* Sesión abierta en las puertas (04/11/2026). */
-#abreStaff[data-con-sesion="1"] .tc-icono-staff{background:#fff;color:#0a1d33}
+#abreStaff[data-con-sesion="1"] .tc-icono-staff{background:#0a1d33;color:#e2c977}
 .tc-sesion-nota{margin:-4px 0 0;text-align:center;font-size:13px;color:rgba(255,255,255,.7)}
 .tc-sesion-salir{border:0;background:none;color:#fff;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;padding:6px 4px}
 .tc-icono-costos{background:var(--tos-oro);color:#0a1d33}
 .tc-icono-staff{background:rgba(255,255,255,.14);color:#fff}
-/* Tanner LIVE (25/11/2026): ya se ve, todavía no abre. */
-.tc-icono-live{background:var(--tos-peligro);color:#fff}
-.tc-icono-live .tc-live-punto{fill:currentColor}
-.tc-puerta.tc-puerta-pronto{cursor:default}
-.tc-puerta.tc-puerta-pronto:hover{background:rgba(255,255,255,.08)!important}
-.tc-puerta.tc-puerta-pronto:active{transform:none}
-.tc-pronto{flex:0 0 auto;font-size:12px;font-weight:700;letter-spacing:.02em;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.12);color:rgba(255,255,255,.85)}
 .tc-puerta-txt{flex:1;display:grid;gap:2px;min-width:0}
 .tc-puerta-txt b{font-size:17px;font-weight:600;letter-spacing:-.01em}
 .tc-puerta-txt small{font-size:13.5px;opacity:.68;line-height:1.3}
 .tc-chevron{opacity:.45;font-size:24px;line-height:1}
-.tc-trabaja{
-  display:flex!important;align-items:center;justify-content:space-between!important;gap:12px;margin-top:4px;padding:12px 16px!important;
-  border-radius:16px!important;border:1px dashed rgba(255,255,255,.18)!important;background:none!important;
-  color:rgba(255,255,255,.82)!important;text-decoration:none;white-space:normal!important;min-height:0!important;
+/* Home (26/12/2026): inscribir en oro, segunda en peso después de la blanca. */
+.tc-puerta.principal{box-shadow:0 14px 40px rgba(80,150,230,.35);min-height:88px}
+.tc-puerta.principal .tc-puerta-txt b{font-size:18.5px}
+.tc-puerta.oro{background:var(--tos-oro)!important;border-color:var(--tos-oro)!important;color:#0a1d33!important}
+.tc-puerta.oro:hover{background:var(--tos-oro-claro)!important}
+.tc-puerta.oro .tc-icono{background:#0a1d33;color:#e2c977}
+.tc-puerta.principal .tc-puerta-txt small,.tc-puerta.oro .tc-puerta-txt small{opacity:.8}
+/* Lo que se consulta: tres botones chicos del mismo ancho. */
+.tc-puertas .tc-atajos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tc-puertas .tc-atajo{
+  display:grid;justify-items:center;align-content:start;gap:2px;min-width:0;min-height:0;padding:14px 6px 12px;text-align:center;white-space:normal;
+  border-radius:18px;border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.08);color:#fff;
+  transition:transform .15s ease,background .2s ease;
 }
-.tc-trabaja span{display:grid;gap:1px}
-.tc-trabaja b{font-size:14.5px;font-weight:600}
-.tc-trabaja small{font-size:12.5px;opacity:.65}
-.tc-trabaja:hover{border-color:rgba(255,255,255,.35)!important}
+.tc-puertas .tc-atajo[data-familia]{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.10);color:#fff}
+.tc-puertas .tc-atajo[data-familia]:hover{background:rgba(255,255,255,.14)}
+.tc-atajo:active{transform:scale(.97)}
+.tc-atajo .tc-icono{width:40px;height:40px;flex-basis:40px;border-radius:12px;margin-bottom:6px}
+.tc-atajo .tc-icono svg{width:21px;height:21px}
+.tc-atajo b{font-size:14.5px;font-weight:600}
+.tc-atajo small{font-size:12px;font-weight:400;color:rgba(255,255,255,.7)}
+/* Al pie: ligas, pero con 44 px para el dedo. */
+.tc-puertas .tc-enlaces{display:flex;flex-wrap:wrap;justify-content:center;gap:0 8px}
+.tc-puertas .tc-enlace{
+  flex:0 0 auto;display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:none;
+  color:rgba(255,255,255,.82);font:inherit;font-size:14px;text-decoration:none;cursor:pointer;
+}
+.tc-puertas .tc-enlace b{font-size:14px;font-weight:500!important;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:4px}
+.tc-puertas .tc-enlace:hover b{text-decoration-color:currentColor}
+.tc-enlace :is(small),.tc-enlace .tc-icono,.tc-enlace .tc-chevron{display:none}
+/* Con sesión ya no se ofrece trabajo: menos ruido. */
+.tc-puertas[data-sesion] .tc-trabaja{display:none}
+:is(.tc-atajo,.tc-enlace):focus-visible{outline:2px solid #64a8ff;outline-offset:3px}
+
+/* Computadora: la marca a la izquierda, las puertas a la derecha. Todo a la vista, sin bajar. */
+@media (min-width:960px){
+  .tc-escena{grid-template-columns:minmax(0,1fr) 460px!important;grid-template-rows:1fr auto auto 1fr;column-gap:clamp(56px,8vw,120px)!important;row-gap:0!important;width:min(1080px,100%)!important}
+  .tc-marca{grid-column:1;grid-row:2;justify-self:start;justify-items:start!important;text-align:left;gap:18px!important}
+  .tc-firma{gap:20px}
+  .tc-escudo{width:92px!important}
+  .tc-wordmark{width:196px!important}
+  .tc-titular{font-size:clamp(40px,3.8vw,52px)!important;line-height:1.08!important;letter-spacing:-.03em!important;margin-top:22px!important;white-space:nowrap}
+  .tc-bajada{font-size:20px!important}
+  .tc-puertas,.tc-entrada .auth-card{grid-column:2!important;grid-row:1/-1;align-self:center;width:100%}
+  .tc-puertas{gap:14px}
+  .tc-puerta.principal{min-height:104px;padding:20px 22px!important}
+  .tc-puerta.oro{min-height:88px;padding:16px 22px!important}
+  .tc-puerta:hover,.tc-atajo:hover{transform:translateY(-2px)}
+  .tc-social{grid-column:1!important;grid-row:3;justify-self:start!important;align-self:start;margin-top:36px!important}
+  .tc-pie{grid-column:1!important;grid-row:4;justify-self:start!important;align-self:start;margin-top:16px!important}
+}
+@media (prefers-reduced-motion:reduce){.tc-puerta,.tc-atajo{transition:none;transform:none!important}}
 
 /* El login de staff: sólo cuando se toca Staff. */
 .tc-entrada:not(.ver-staff) .auth-card{display:none!important}
@@ -274,8 +311,8 @@ body:has(.tc-cristal:not(.hidden)){background:radial-gradient(120% 70% at 50% 0%
 .tc-social-dot:hover{background:rgba(255,255,255,.14)}
 .tc-social-dot .tos-icon{width:19px;height:19px}
 @media (max-width:860px){.tc-titular{font-size:28px!important}}
-.tc-puerta-txt small,.tc-trabaja small{font-weight:400!important}
-.tc-puerta-txt b,.tc-trabaja b{font-weight:600!important}
+.tc-puerta-txt small{font-weight:400!important}
+.tc-puerta-txt b{font-weight:600!important}
 
 /* La orilla de arriba en iPhone (19/10/2026). iOS pinta la franja de la hora
    (y su difuminado) con el fondo de la PÁGINA, no con el de esta sección; la

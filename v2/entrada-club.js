@@ -42,8 +42,6 @@ async function pinta() {
   if (!club || club === 'tannery-city-fc') return;
   // /costos tiene los precios de Tannery: en la entrada de otro club no va.
   q('.tc-familias [data-familia="costos"]')?.remove();
-  // Tanner LIVE es de Tannery: otro club no lo ve (25/11/2026).
-  q('.tc-familias [data-puerta="live"]')?.remove();
   let ctx = null;
   try {
     const { data, error } = await supabase.rpc('v2_public_context', { club_key: club });
@@ -63,6 +61,11 @@ async function pinta() {
     h.textContent = nombre;
     firma.replaceWith(h);
   }
+  // "Tanner" es de Tannery: las puertas de otro club hablan de su club.
+  const portal = q('.tc-puertas:not([data-sesion="familia"]) [data-familia="portal"] b');
+  if (portal) portal.textContent = 'Ya soy del club';
+  if (q('.tc-trabaja b')) q('.tc-trabaja b').textContent = 'Trabaja con nosotros';
+  if (q('.tc-atajo[data-familia="centro"] small')) q('.tc-atajo[data-familia="centro"] small').textContent = 'Ayuda';
   if (q('.tc-titular')) q('.tc-titular').textContent = 'Bienvenido.';
   if (q('.tc-bajada')) q('.tc-bajada').textContent = t.bajada;
   if (q('.tc-pie')) q('.tc-pie').textContent = t.pie;
@@ -71,13 +74,17 @@ async function pinta() {
 }
 
 function entradaDePlataforma() {
-  ['.tc-escudo', '.tc-hashtag', '.tc-trabaja', '.tc-familias [data-puerta="live"]'].forEach(s => q(s)?.remove());
+  ['.tc-escudo', '.tc-hashtag', '.tc-trabaja'].forEach(s => q(s)?.remove());
   document.querySelectorAll('.tc-familias [data-familia]').forEach(a => a.remove());
   const firma = q('.tc-wordmark');
   if (firma) { const h = document.createElement('p'); h.className = 'tc-club-nombre'; h.textContent = PLATAFORMA.nombre; firma.replaceWith(h); }
   if (q('.tc-titular')) q('.tc-titular').textContent = 'La app de tu club.';
   if (q('.tc-bajada')) q('.tc-bajada').textContent = 'Cobranza, jugadores, asistencia, tienda y familias en un solo lugar.';
   const nav = q('.tc-familias');
+  // Aquí el staff es el público principal: su puerta va grande, no como liga.
+  q('.tc-atajos')?.remove();
+  const staff = q('#abreStaff');
+  if (nav && staff && !nav.dataset.sesion) { staff.className = 'tc-puerta'; nav.prepend(staff); }
   if (nav && !nav.querySelector('[data-puerta="demo"]')) {
     const demo = document.createElement('a');
     demo.className = 'tc-puerta principal'; demo.href = '/demo/'; demo.dataset.puerta = 'demo';

@@ -6,7 +6,7 @@ import { avisosDeIdeas, claveVistas } from '/v2/ideas/ideas.js';
 import { getSignedPhotoUrls, clearPhotoCache} from '/v2/photo-cache.js';
 import {credencialACorreo,mensajeDeCredencialRechazada,esTelefono} from '/v2/login-credencial.js';
 import {iniciarUsoStaff,apagaAlSalir} from '/v2/analitica-uso.js';
-import {entraDirecto,puertasConSesion,puertasSinSesion} from '/v2/entrada-sesion.js';
+import {entraDirecto,puertasConSesion,puertasSinSesion,quienEs} from '/v2/entrada-sesion.js';
 import {pintaMiSemana,pintaEquipo,pintaActivarAvisos} from '/v2/mi-semana.js';
 import {pintaHoyEntrenas} from '/v2/hoy-entrenas.js';
 import {pintaVienen} from '/v2/vienen.js';
@@ -821,15 +821,22 @@ else{
      de dentro de la app (o la app instalada, o ?vestidor) entra directo.
      v2/entrada-sesion.js (04/11/2026). */
   const alVestidor=async()=>{if(!new URLSearchParams(location.search).has('vestidor'))history.replaceState(null,'',`${location.pathname}?vestidor`);try{await loadAuthenticatedApp();}catch(error){console.error(error);showView('authView');setMessage(friendlyError(error));}};
-  const nombreDeSesion=s=>{const m=s?.user?.user_metadata||{};return String(m.display_name||m.full_name||m.name||'').trim().split(/\s+/)[0]||'';};
   if(session&&entraDirecto())await alVestidor();
-  else if(session){showView('authView');puertasConSesion({nombre:nombreDeSesion(session),entrar:alVestidor,salir:()=>supabase.auth.signOut()});}
-  else showView('authView');
+  else if(session){
+    showView('authView');
+    const quien=quienEs(session),puertas={...quien,entrar:alVestidor,salir:()=>supabase.auth.signOut()};
+    puertasConSesion(puertas);
+    // Un papá que además trabaja en el club: si tiene acceso de staff, ve las puertas del staff.
+    if(quien.tipo==='familia')rpc('v2_my_context').then(rows=>{if(rows?.length&&!ctx&&$('abreStaff')?.closest('[data-sesion="familia"]'))puertasConSesion({...puertas,tipo:'staff'});}).catch(()=>{});
+  }
+  else{showView('authView');puertasSinSesion();}
   supabase.auth.onAuthStateChange(event=>{
     if(event==='SIGNED_OUT'){
       apagaAlSalir();
       detenPulso(); // sin sesión no se pregunta por la campana
       ctx=null;navigation=[];loadGeneration++;resetHomeState();showView('authView');document.body.classList.remove('tos-body');puertasSinSesion();
-    }else if(event==='SIGNED_IN'&&!ctx){setTimeout(()=>loadAuthenticatedApp().catch(console.error),0);}
+    }else if(event==='SIGNED_IN'&&!ctx&&$('authView')?.classList.contains('ver-staff')){
+      // Sólo si estaba en el login. Supabase repite SIGNED_IN al volver a la pestaña: en Home metía solo al vestidor (26/12/2026).
+      setTimeout(()=>loadAuthenticatedApp().catch(console.error),0);}
   });
 }

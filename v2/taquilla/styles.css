@@ -893,3 +893,92 @@ button.cob-tile{cursor:pointer}
   .cob-mision .juego-puntos strong{font-size:19px}
   .cob-mision .juego-boton strong{font-size:17px}
 }
+
+/* Caja rediseñada (26/12/2026): lo que entró por método, la caja física y
+   movimientos en dos renglones con buscador. Colores ya usados en el sistema. */
+.caja-dia{margin:0 0 14px;padding:18px 18px 14px;border-radius:20px;background:white;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px -10px rgba(0,0,0,.18)}
+.caja-dia-cab{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.caja-dia-cab span{font-size:14px;font-weight:700;color:var(--tos-texto-medio)}
+.caja-dia-cab strong{font-size:30px;font-weight:800;letter-spacing:-.02em;color:var(--tos-texto);font-variant-numeric:tabular-nums}
+.caja-dia-cab strong.sem-ok{color:var(--tos-ok)}
+.caja-metodos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.caja-metodo{position:relative;display:grid;justify-items:start;gap:2px;min-height:118px;padding:12px 12px 16px;border:2px solid transparent;border-radius:16px;background:var(--tos-relleno);font:inherit;text-align:left;color:var(--tos-texto);cursor:pointer;overflow:hidden;transition:transform .12s ease,border-color .12s ease}
+.caja-metodo:active{transform:scale(.97)}
+.caja-metodo[data-metodo="efectivo"]{background:var(--tos-ok-suave)}
+.caja-metodo[data-metodo="transferencia"]{background:var(--tos-info-suave)}
+.caja-metodo[data-metodo="tarjeta"]{background:var(--tos-aviso-suave)}
+.caja-metodo[aria-pressed="true"]{border-color:var(--tos-texto)}
+.caja-metodo-ico{font-size:20px;line-height:1}
+.caja-metodo b{margin-top:4px;font-size:13px;font-weight:700;color:var(--tos-texto-medio)}
+.caja-metodo strong{font-size:19px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.caja-metodo small{font-size:11.5px;font-weight:600;color:var(--tos-texto-medio);line-height:1.25}
+.caja-metodo i{position:absolute;left:0;bottom:0;height:5px;width:var(--pct,0%);border-radius:0 4px 0 0;background:currentColor;opacity:.55}
+.caja-metodo[data-metodo="efectivo"] i{color:var(--tos-ok)}
+.caja-metodo[data-metodo="transferencia"] i{color:var(--tos-info)}
+.caja-metodo[data-metodo="tarjeta"] i{color:var(--tos-aviso)}
+.caja-otros{grid-column:1/-1;margin:0;font-size:12.5px;color:var(--tos-texto-suave)}
+.caja-dia-pie{display:flex;justify-content:space-between;gap:12px;margin:12px 2px 0;font-size:14px;color:var(--tos-texto-medio)}
+.caja-dia-pie b{font-variant-numeric:tabular-nums;color:var(--tos-texto)}
+.caja-dia-pie b.sem-ok{color:var(--tos-ok)}.caja-dia-pie b.sem-warn{color:var(--tos-aviso)}.caja-dia-pie b.sem-alert{color:var(--tos-peligro)}
+#expectedCash.negativo{color:var(--tos-peligro-suave)}
+.caja-btn{min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--tos-relleno);color:var(--tos-texto);font:inherit;font-size:14.5px;font-weight:700;cursor:pointer}
+.caja-btn:disabled{opacity:.6}
+.caja-btn-ok{background:var(--tos-ok);color:white}
+.caja-acciones{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 20px 16px}
+.caja-ajustes{list-style:none;margin:0;padding:0 20px 14px;display:grid;gap:6px}
+.caja-ajustes li{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;color:var(--tos-texto-medio)}
+.caja-ajustes li small{color:var(--tos-texto-suave)}
+.caja-ajustes b{font-variant-numeric:tabular-nums;color:var(--tos-texto)}
+.caja-msg{margin:0 20px 14px;font-size:13.5px;font-weight:700;color:var(--tos-ok)}
+.caja-msg[data-tipo="error"]{color:var(--tos-peligro)}
+.caja-movs{padding-top:16px}
+.caja-movs-cab{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.caja-movs-cab h2{margin:0;font-size:22px}
+.caja-buscar{display:flex;align-items:center;gap:8px;margin-top:12px;padding:0 12px;min-height:46px;border-radius:12px;background:var(--tos-relleno);color:var(--tos-texto-suave)}
+.caja-buscar svg{flex:0 0 18px;width:18px;height:18px}
+.caja-buscar input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:16px;color:var(--tos-texto);outline:0}
+.caja-buscar button{border:0;background:none;font-size:22px;line-height:1;color:var(--tos-texto-suave);cursor:pointer;padding:4px}
+.caja-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin-top:10px;padding:2px;border-radius:10px;background:var(--tos-relleno)}
+.caja-seg button{min-height:34px;border:0;border-radius:8px;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--tos-texto);cursor:pointer}
+.caja-seg button[aria-selected="true"]{background:white;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.caja-filtro{margin-top:10px}
+.caja-filtro button{min-height:32px;padding:0 12px;border:0;border-radius:999px;background:var(--tos-texto);color:white;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.caja-resumen{margin:12px 2px 0;font-size:13.5px;color:var(--tos-texto-medio)}
+.caja-resumen b{color:var(--tos-texto)}
+.caja-lista{margin-top:6px}
+.caja-dia-t{margin:16px 2px 6px;font-size:12.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--tos-texto-suave)}
+.mov{border-bottom:1px solid rgba(60,60,67,.12)}
+.mov.is-void{opacity:.55}
+.mov-main{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:8px 2px;border:0;background:none;font:inherit;text-align:left;color:inherit;cursor:pointer}
+.mov-ico{flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:17px;font-weight:800}
+.mov-ico.in{background:var(--tos-ok-suave);color:var(--tos-ok)}
+.mov-ico.out{background:var(--tos-peligro-suave);color:var(--tos-peligro)}
+.mov-txt{flex:1;min-width:0;display:grid;gap:2px}
+.mov-txt strong{font-size:15.5px;font-weight:700;color:var(--tos-texto);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mov-txt small{font-size:13px;color:var(--tos-texto-suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mov-monto{flex:0 0 auto;display:grid;justify-items:end;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+.mov-monto small{font-size:11px;font-weight:700;color:var(--tos-texto-suave)}
+.mov-mas{padding:0 2px 12px 48px;display:grid;gap:8px}
+.mov-datos{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0;font-size:12.5px;color:var(--tos-texto-suave)}
+.mov-acciones{display:flex;gap:8px}
+.mov-acciones .edit-move,.mov-acciones .void-income{margin-left:0;min-height:36px;padding:0 14px;font-size:13px}
+.mov.abierto{background:linear-gradient(white,white) padding-box}
+.caja-hoja{position:fixed;inset:0;z-index:1000;display:grid;align-items:end;justify-items:center;background:rgba(0,0,0,.35)}
+.caja-hoja-card{width:min(520px,100%);display:grid;gap:12px;padding:20px 18px calc(18px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:white}
+.caja-hoja-card h3{margin:0;font-size:19px}
+.caja-hoja-card p{margin:0;font-size:14px;line-height:1.4;color:var(--tos-texto-medio)}
+.caja-hoja-card label{display:grid;gap:6px;font-size:14px;font-weight:700}
+.caja-hoja-card input{min-height:48px;padding:0 14px;border:0;border-radius:12px;background:var(--tos-relleno);font:inherit;font-size:17px}
+.caja-hoja-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.caja-hoja-card .caja-msg{margin:0}
+@media (max-width:420px){.caja-metodo strong{font-size:16px}.caja-metodo{padding:10px 10px 14px;min-height:110px}}
+.caja-metodo-ico{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.7)}
+.caja-metodo-ico svg{width:19px;height:19px}
+.caja-metodo[data-metodo="efectivo"] .caja-metodo-ico{color:var(--tos-ok)}
+.caja-metodo[data-metodo="transferencia"] .caja-metodo-ico{color:var(--tos-info)}
+.caja-metodo[data-metodo="tarjeta"] .caja-metodo-ico{color:var(--tos-aviso)}
+.caja-estado select{min-height:36px;padding:0 30px 0 12px;border:0;border-radius:10px;background-color:var(--tos-relleno);font:inherit;font-size:14px;font-weight:700;color:var(--tos-texto)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.caja-buscar input#movBuscar{min-height:44px;height:44px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;-webkit-appearance:none;appearance:none}
+.caja-buscar input#movBuscar,.caja-buscar input#movBuscar:focus,.caja-buscar input#movBuscar:focus-visible{outline:0;box-shadow:none!important;background:none;border:0}
+.caja-buscar:focus-within{box-shadow:0 0 0 3px rgba(30,142,67,.28)}

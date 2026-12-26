@@ -301,6 +301,7 @@ const filas = p => p.$$eval('.cb-fila', els => els.map(e => `${e.querySelector('
   // Taquilla > Caja del día: corregir la fecha de un pago quita el recargo
   // si con esa fecha quedó a tiempo (09/11/2026, como en la ficha del Tanner).
   await p.click('#verTabs [data-vista="caja"]');
+  await p.click('[data-abre-mov="mv1"]');
   await p.click('.edit-move[data-edit="mv1"]');
   await p.fill('#editDate', '2026-11-05');
   await p.fill('#editReason', 'Pagó el jueves 5 en la noche');

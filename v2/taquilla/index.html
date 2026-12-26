@@ -165,34 +165,40 @@
         </section>
 
         <div id="vistaCaja" class="cashier-vista hidden">
-        <!-- Caja de hoy (19/11/2026, Taquilla fase 2). Antes: tres tarjetas de
-             "$0.00" (cobrado, pagado, caja) y otra de "efectivo contable
-             esperado". Ahora una sola tarjeta estilo Wallet: arriba, grande, lo
-             que debe haber en efectivo; abajo, lo que entró, salió y el neto; y
-             al final cuánto contaste, para saber si cuadra. Mismos ids y datos. -->
-        <section class="caja-hoy" aria-label="Caja de hoy">
+        <!-- Caja rediseñada (26/12/2026). Arriba lo que entró hoy partido en
+             Efectivo, Transferencia y Tarjeta (tocar una filtra la lista); luego
+             la caja física: lo que debe haber desde el último conteo, contar,
+             guardar el conteo y meter o sacar efectivo; abajo un buscador en
+             todo el historial y los movimientos en dos renglones, por día. -->
+        <section class="caja-dia" aria-label="Lo que entró hoy">
+          <div class="caja-dia-cab"><span>Entró en el día</span><strong id="incomeDay">$0.00</strong></div>
+          <div id="cajaMetodos" class="caja-metodos" role="group" aria-label="Por método"></div>
+          <p class="caja-dia-pie"><span>Salió <b id="expenseDay">$0.00</b></span><span>Neto <b id="netDay">$0.00</b></span></p>
+        </section>
+
+        <section class="caja-hoy" aria-label="Caja de efectivo">
           <div class="caja-hoy-top">
             <span>Debe haber en efectivo</span>
             <strong id="expectedCash">$0.00</strong>
-            <small>Efectivo acumulado hasta este día. Transferencias y tarjeta no entran aquí.</small>
+            <small id="cajaDesde">Efectivo acumulado hasta este día. Transferencias y tarjeta no entran aquí.</small>
           </div>
-          <dl class="caja-hoy-filas">
-            <div><dt>Entró</dt><dd id="incomeDay">$0.00</dd></div>
-            <div><dt>Salió</dt><dd id="expenseDay" class="sem-neutral">$0.00</dd></div>
-            <div class="caja-hoy-neto"><dt>Neto del día</dt><dd id="netDay">$0.00</dd></div>
-          </dl>
-          <div class="cashier-reconcile caja-hoy-cuenta"><label>¿Cuánto contaste?<input id="countedCash" type="number" min="0" step="0.01" inputmode="decimal" placeholder="El dinero físico de la caja"></label><div id="reconcileResult" class="reconcile-result hidden"></div></div>
+          <div class="cashier-reconcile caja-hoy-cuenta"><label>¿Cuánto contaste?<input id="countedCash" type="number" min="0" step="0.01" inputmode="decimal" placeholder="El dinero físico de la caja"></label><div id="reconcileResult" class="reconcile-result hidden"></div>
+            <button type="button" id="guardaConteo" class="caja-btn caja-btn-ok hidden">Guardar conteo · la caja arranca de aquí</button></div>
+          <div class="caja-acciones">
+            <button type="button" id="meterEfectivo" class="caja-btn" data-ajuste="deposit">＋ Meter efectivo</button>
+            <button type="button" id="sacarEfectivo" class="caja-btn" data-ajuste="withdrawal">− Sacar al banco</button>
+          </div>
+          <ul id="cajaAjustes" class="caja-ajustes hidden"></ul>
+          <p id="cajaMsg" class="caja-msg hidden" role="status"></p>
         </section>
 
-        <section class="cashier-panel">
-          <div class="cashier-panel-head"><div><h2>Caja del día por método</h2><p>Entradas y salidas publicadas del día seleccionado.</p></div></div>
-          <div class="cashier-table-wrap"><table class="cashier-table"><thead><tr><th>Método</th><th>Entró</th><th>Salió</th><th>Neto</th></tr></thead><tbody id="methodRows"></tbody></table></div>
-          <div id="methodsEmpty" class="cashier-empty hidden">Sin movimientos publicados en esta fecha.</div>
-        </section>
-
-        <section class="cashier-panel">
-          <div class="cashier-panel-head"><div><h2>Últimos movimientos</h2><p>Los movimientos se corrigen con una anulación o un reembolso para conservar el historial.</p></div><label class="movement-filter">Estado<select id="movementStatus"><option value="posted">Publicados</option><option value="all">Todos</option><option value="refunded">Reembolsados</option><option value="void">Anulados</option></select></label></div>
-          <div class="cashier-table-wrap"><table class="cashier-table movements"><thead><tr><th>Fecha</th><th>Movimiento</th><th>Categoría</th><th>Concepto</th><th>Quién</th><th>Método</th><th>Monto</th><th>Estado</th></tr></thead><tbody id="movementRows"></tbody></table></div>
+        <section class="cashier-panel caja-movs">
+          <div class="caja-movs-cab"><h2>Movimientos</h2><label class="caja-estado"><span class="sr-only">Estado</span><select id="movementStatus"><option value="posted">Publicados</option><option value="all">Todos</option><option value="refunded">Reembolsados</option><option value="void">Anulados</option></select></label></div>
+          <div class="caja-buscar"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="movBuscar" type="text" enterkeyhint="search" placeholder="Busca: Alexis, Brandon, renta…" autocomplete="off" aria-label="Buscar movimientos"><button type="button" id="movBuscarX" class="hidden" aria-label="Borrar búsqueda">×</button></div>
+          <div class="caja-seg" role="tablist" aria-label="Tipo de movimiento"><button type="button" role="tab" data-tipo="" aria-selected="true">Todos</button><button type="button" role="tab" data-tipo="income" aria-selected="false">Cobros</button><button type="button" role="tab" data-tipo="expense" aria-selected="false">Pagos</button></div>
+          <div id="movFiltro" class="caja-filtro hidden"></div>
+          <p id="movResumen" class="caja-resumen hidden"></p>
+          <div id="movementRows" class="caja-lista"></div>
           <div id="movementsEmpty" class="cashier-empty hidden">Sin movimientos.</div>
           <div id="movementsMessage" class="cashier-message hidden"></div>
         </section>
@@ -398,7 +404,7 @@
 
   <script type="module" src="/v2/branding-auto.js"></script>
   <script type="module" src="/v2/tos-dialog.js"></script>
-  <script type="module" src="/v2/taquilla/app.js?v=20261208a"></script>
+  <script type="module" src="/v2/taquilla/app.js?v=20261226a"></script>
 <datalist id="staffSugerencias"></datalist>
 </body>
 </html>

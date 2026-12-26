@@ -196,11 +196,6 @@ function uniqueCategories(type){
 function renderCategoryLists(){
   if($('incomeCategories'))$('incomeCategories').innerHTML=uniqueCategories('income').map(v=>`<option value="${esc(v)}"></option>`).join('');if($('expenseCategories'))$('expenseCategories').innerHTML=uniqueCategories('expense').map(v=>`<option value="${esc(v)}"></option>`).join('');
 }
-function renderMethods(){
-  const rows=snapshot?.methods||[],body=$('methodRows');body.innerHTML='';
-  $('methodsEmpty').classList.toggle('hidden',rows.length>0);
-  rows.forEach(r=>{const tr=document.createElement('tr');const net=Number(r.net||0);tr.innerHTML=`<td>${esc(methodLabel(r.method))}</td><td class="money-in">${money.format(Number(r.income||0))}</td><td class="money-out">${Number(r.expense||0)?money.format(Number(r.expense||0)):'—'}</td><td class="${net<0?'money-out':''}">${money.format(net)}</td>`;body.appendChild(tr);});
-}
 // Quién del club hizo el movimiento.
 //
 // Se guarda en el propio dispositivo y se vuelve a proponer la siguiente vez.
@@ -237,36 +232,204 @@ function llenaSugerencias(){
     .map(m=>m.registeredBy))].sort();
   lista.innerHTML=vistos.map(n=>`<option value="${esc(n)}"></option>`).join('');
 }
+/* ---------- Caja rediseñada (26/12/2026) ----------
+   Arriba: lo que entró por Efectivo, Transferencia y Tarjeta. Tocar uno filtra
+   los movimientos. Abajo: buscador en TODO el historial (v2_cashier_search);
+   si la base todavía no lo tiene, busca en los 60 que ya trajo la pantalla. */
+const METODOS_CAJA=[['Efectivo','efectivo'],['Transferencia','transferencia'],['Tarjeta','tarjeta']];
+const SVG_M=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICO_METODO={efectivo:SVG_M('<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v.01M18 14.5v.01"/>'),
+  transferencia:SVG_M('<path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.7 10v8M14.3 10v8M19 10v8M3 20h18"/>'),
+  tarjeta:SVG_M('<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/>')};
+const movFiltro={q:'',tipo:'',metodo:''};let movBusqueda=null,movBuscaSeq=0,movBuscaTimer=null,movSinServidor=false;
+function renderMethods(){
+  const rows=snapshot?.methods||[];
+  const por=Object.fromEntries(rows.map(r=>[methodLabel(r.method),r]));
+  const box=$('cajaMetodos');if(!box)return;
+  const total=rows.reduce((a,r)=>a+Number(r.income||0),0)||1;
+  box.innerHTML=METODOS_CAJA.map(([nom,clave])=>{
+    const r=por[nom]||{},inc=Number(r.income||0),n=Number(r.incomeCount??0);
+    const pct=Math.round(inc/total*100);
+    const on=movFiltro.metodo===nom;
+    return `<button type="button" class="caja-metodo" data-metodo="${clave}" data-nombre="${nom}" aria-pressed="${on}">
+      <span class="caja-metodo-ico" aria-hidden="true">${ICO_METODO[clave]}</span>
+      <b>${nom}</b><strong>${money.format(inc)}</strong>
+      <small>${!inc?'Sin cobros':r.incomeCount!=null?`${n} cobro${n===1?'':'s'} · ${pct}%`:`${pct}% del día`}</small>
+      <i style="--pct:${inc?Math.max(pct,4):0}%" aria-hidden="true"></i></button>`;
+  }).join('');
+  // Otros métodos (raros) no se esconden: van en una línea.
+  const otros=rows.filter(r=>!METODOS_CAJA.some(([n])=>n===methodLabel(r.method)));
+  if(otros.length)box.insertAdjacentHTML('beforeend',`<p class="caja-otros">${otros.map(r=>`${esc(methodLabel(r.method))} ${money.format(Number(r.income||0))}`).join(' · ')}</p>`);
+}
+const DIA_CAJA=d=>{
+  const iso=String(d||'').slice(0,10);if(!iso)return 'Sin fecha';
+  const hoy=isoToday(),ayer=new Date(`${hoy}T12:00:00`);ayer.setDate(ayer.getDate()-1);
+  if(iso===hoy)return 'Hoy';if(iso===ayer.toISOString().slice(0,10))return 'Ayer';
+  return new Intl.DateTimeFormat('es-MX',{weekday:'short',day:'numeric',month:'short',year:iso.slice(0,4)===hoy.slice(0,4)?undefined:'numeric'}).format(new Date(`${iso}T12:00:00`));
+};
+const normCaja=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function filtraLocal(lista){
+  const tokens=normCaja(movFiltro.q).split(/\s+/).filter(t=>t.length>=3);
+  return lista.filter(m=>(!movFiltro.tipo||m.type===movFiltro.tipo)
+    &&(!movFiltro.metodo||methodLabel(m.method)===movFiltro.metodo)
+    &&tokens.every(t=>normCaja([m.playerName,m.who,m.concept,m.category,m.registeredBy,m.reference].join(' ')).includes(t)));
+}
+const hayFiltro=()=>Boolean(movFiltro.q.trim()||movFiltro.tipo||movFiltro.metodo);
+function movimientosVisibles(){
+  const status=$('movementStatus').value;
+  const base=hayFiltro()&&movBusqueda&&!movSinServidor?movBusqueda.movements:filtraLocal(snapshot?.movements||[]);
+  return (base||[]).filter(m=>status==='all'||m.status===status);
+}
+function buscaMovimientos(){
+  clearTimeout(movBuscaTimer);
+  if(!hayFiltro()){movBusqueda=null;renderMovements();return;}
+  renderMovements();
+  if(movSinServidor)return;
+  movBuscaTimer=setTimeout(async()=>{
+    const seq=++movBuscaSeq;
+    try{
+      const r=await rpc('v2_cashier_search',{organization_id:org,query:movFiltro.q.trim()||null,
+        method:movFiltro.metodo?movFiltro.metodo.toLowerCase():null,movement_type:movFiltro.tipo||null,
+        status:$('movementStatus').value,until:$('businessDate').value||isoToday(),max_rows:150});
+      if(seq!==movBuscaSeq)return;movBusqueda=r;renderMovements();
+    }catch(e){
+      if(/v2_cashier_search|PGRST202|could not find|does not exist/i.test(String(e?.message||e?.code||e))){movSinServidor=true;renderMovements();}
+      else{const box=$('movementsMessage');box.textContent='No pude buscar. Intenta otra vez.';box.classList.remove('hidden');}
+    }
+  },movFiltro.q?280:0);
+}
+function botonesMovimiento(m){
+  const income=m.type==='income',vtan=income&&m.playerId,vk=vtan?'refund':(income?'void-income':'void-expense'),vlabel=vtan?'Reembolsar':'Borrar';
+  const corrige=m.status==='posted'&&(ctx.role==='Presidencia'||(income&&puedeCorregir));
+  const ebtn=corrige?'<button class="edit-move" data-edit="'+esc(m.id)+'">Editar</button>':'';
+  const vbtn=corrige?('<button class="void-income'+(vtan?' is-refund':'')+'" data-void="'+esc(m.id)+'" data-kind="'+vk+'" data-amt="'+Number(m.amount||0)+'" data-method="'+esc(m.method||'')+'" data-sum="'+esc((income?'Cobro':'Pago')+' · '+(m.category||'—')+' · '+money.format(Number(m.amount||0)))+'">'+vlabel+'</button>'):'';
+  return ebtn+vbtn;
+}
+function registroMovimiento(m){
+  const income=m.type==='income',importado=/^legacy/i.test(String(m.source||''));
+  // Un nombre TECLEADO no prueba nada: va con la pregunta que lo contesta con el dato duro.
+  const lupa=!importado&&m.status!=='void'?`<button type="button" class="movement-audit" data-audit="${esc(m.id)}" title="¿Desde qué cuenta se registró?">¿quién lo registró?</button>`:'';
+  return m.registeredBy
+    ?(m.registeredByIsAccount?`<span class="movement-registro is-cuenta">Desde ${esc(m.registeredBy)} · sin nombre</span>${lupa}`
+      :`<span class="movement-registro">${income?'Cobró':'Pagó'}: ${esc(m.registeredBy)} <small>(escrito)</small></span>${lupa}`)
+    :(importado?'<span class="movement-registro is-legacy">Del sistema anterior</span>':lupa);
+}
+const ESTADO_MOV={posted:'Publicado',void:'Anulado',refunded:'Reembolsado'};
 function renderMovements(){
-  const status=$('movementStatus').value,rows=(snapshot?.movements||[]).filter(m=>status==='all'||m.status===status),body=$('movementRows');body.innerHTML='';
+  const rows=movimientosVisibles(),body=$('movementRows');
+  $('movementsEmpty').textContent=hayFiltro()?'Nada coincide con tu búsqueda.':'Sin movimientos.';
   $('movementsEmpty').classList.toggle('hidden',rows.length>0);
-  rows.forEach(m=>{const income=m.type==='income',tr=document.createElement('tr');tr.className=m.status!=='posted'?'is-void':'';const vtan=income&&m.playerId,vk=vtan?'refund':(income?'void-income':'void-expense'),vlabel=vtan?'Reembolsar':'Borrar';const corrige=m.status==='posted'&&(ctx.role==='Presidencia'||(income&&puedeCorregir));const ebtn=corrige?('<button class="edit-move" data-edit="'+esc(m.id)+'">Editar</button>'):'';const vbtn=corrige?('<button class="void-income'+(vtan?' is-refund':'')+'" data-void="'+esc(m.id)+'" data-kind="'+vk+'" data-amt="'+Number(m.amount||0)+'" data-method="'+esc(m.method||'')+'" data-sum="'+esc((income?'Cobro':'Pago')+' · '+(m.category||'—')+' · '+money.format(Number(m.amount||0)))+'">'+vlabel+'</button>'):'';
-    const payerDiffers=m.playerName&&m.who&&m.who!=='—'&&m.who!==m.playerName;
-    // Quién del club entregó el pago. Es un dato distinto de "a quién se le
-    // pagó": en un egreso, m.who es el profe que cobró y esto es quien le
-    // entregó el dinero.
-    //
-    // Sale vacío mientras la base no devuelva el campo, y en los movimientos
-    // importados del sistema anterior, que nunca pasaron por TannerOS. En ese
-    // caso se dice de dónde vinieron en vez de dejar el hueco sin explicar.
-    const importado=/^legacy/i.test(String(m.source||''));
-    // Un nombre escrito a mano dice quién fue. Una cuenta compartida —el iPad,
-    // Presidencia— no: poner "Cobró: iPad" sería fingir que se sabe.
-    // Un nombre TECLEADO no prueba nada: el club reportó un egreso que decía
-    // "Pagó: Michel" y lo había registrado la cuenta iPad. Por eso el nombre
-    // escrito ya no se presenta a secas — lleva al lado la pregunta que lo
-    // contesta con el dato duro.
-    const auditable=!importado&&m.status!=='void';
-    const lupa=auditable?`<button type="button" class="movement-audit" data-audit="${esc(m.id)}" title="¿Desde qué cuenta se registró?">¿quién lo registró?</button>`:'';
-    const registro=m.registeredBy
-      ?(m.registeredByIsAccount
-        ?`<span class="movement-registro is-cuenta">Desde ${esc(m.registeredBy)} · sin nombre</span>${lupa}`
-        :`<span class="movement-registro">${income?'Cobró':'Pagó'}: ${esc(m.registeredBy)} <small>(escrito)</small></span>${lupa}`)
-      :(importado?'<span class="movement-registro is-legacy">Del sistema anterior</span>':lupa);
-    const whoCell=m.playerName
-      ?`<div class="movement-who"><strong>${esc(m.playerName)}</strong>${payerDiffers?`<span class="movement-payer">Pagó: ${esc(m.who)}</span>`:''}${registro}</div>`
-      :`<div class="movement-who"><strong>${esc(m.who||'—')}</strong>${registro}</div>`;
-    tr.innerHTML=`<td data-label="Fecha">${esc(m.date||'')}</td><td data-label="Movimiento"><span class="movement-pill ${income?'income':'expense'}">${income?'Cobro':'Pago'}</span></td><td data-label="Categoría">${esc(m.category||'—')}</td><td data-label="Concepto">${esc(m.concept||'—')}</td><td data-label="Quién">${whoCell}</td><td data-label="Método">${esc(methodLabel(m.method))}</td><td data-label="Monto" class="${income?'money-in':'money-out'}">${income?'+':'−'} ${money.format(Number(m.amount||0))}</td><td data-label="Estado"><span class="status-pill ${esc(m.status)}">${m.status==='posted'?'Publicado':m.status==='void'?'Anulado':m.status==='refunded'?'Reembolsado':esc(m.status)}</span>${ebtn}${vbtn}</td>`;body.appendChild(tr);});
+  $('movementsMessage').classList.add('hidden');
+  // Resumen de la búsqueda: cuántos y cuánto entró/salió.
+  const res=$('movResumen');
+  if(hayFiltro()){
+    const total=movBusqueda&&!movSinServidor?Number(movBusqueda.total||0):rows.length;
+    const ent=movBusqueda&&!movSinServidor?Number(movBusqueda.incomeTotal||0):rows.filter(m=>m.type==='income'&&m.status==='posted').reduce((a,m)=>a+Number(m.amount||0),0);
+    const sal=movBusqueda&&!movSinServidor?Number(movBusqueda.expenseTotal||0):rows.filter(m=>m.type==='expense'&&m.status==='posted').reduce((a,m)=>a+Number(m.amount||0),0);
+    res.innerHTML=`<b>${total} movimiento${total===1?'':'s'}</b>${ent?` · entró <span class="money-in">${money.format(ent)}</span>`:''}${sal?` · salió <span class="money-out">${money.format(sal)}</span>`:''}${movSinServidor?' · <small>buscando en los últimos 60</small>':''}`;
+    res.classList.remove('hidden');
+  }else res.classList.add('hidden');
+  const f=$('movFiltro');
+  f.innerHTML=movFiltro.metodo?`<button type="button" data-quita-metodo>${esc(movFiltro.metodo)} <span aria-hidden="true">×</span></button>`:'';
+  f.classList.toggle('hidden',!movFiltro.metodo);
+  $('movBuscarX')?.classList.toggle('hidden',!movFiltro.q);
+  let dia='';
+  body.innerHTML=rows.map(m=>{
+    const income=m.type==='income',d=String(m.date||'').slice(0,10);
+    const cab=d!==dia?`<h3 class="caja-dia-t">${esc(DIA_CAJA(d))}</h3>`:'';dia=d;
+    const quien=m.playerName||m.who||'—';
+    // Sin repetir: "Mensualidad · Mensualidad ene" queda en "Mensualidad ene".
+    const con=String(m.concept||'').trim(),cat=String(m.category||'').trim();
+    const que=con&&cat&&normCaja(con).includes(normCaja(cat))?con:[cat,con].filter(Boolean).join(' · ');
+    const linea2=[que,methodLabel(m.method)].filter(Boolean).join(' · ');
+    const pagador=m.playerName&&m.who&&m.who!=='—'&&m.who!==m.playerName?`Pagó: ${m.who}`:'';
+    return `${cab}<article class="mov${m.status!=='posted'?' is-void':''}" data-mov="${esc(m.id)}">
+      <button type="button" class="mov-main" data-abre-mov="${esc(m.id)}" aria-label="${esc(`${income?'Cobro':'Pago'} ${quien} ${money.format(Number(m.amount||0))}`)}">
+        <span class="mov-ico ${income?'in':'out'}" aria-hidden="true">${income?'↓':'↑'}</span>
+        <span class="mov-txt"><strong>${esc(quien)}</strong><small>${esc(linea2)}</small></span>
+        <span class="mov-monto ${income?'money-in':'money-out'}">${income?'+':'−'}${money.format(Number(m.amount||0))}${m.status!=='posted'?`<small>${esc(ESTADO_MOV[m.status]||m.status)}</small>`:''}</span>
+      </button>
+      <div class="mov-mas hidden">
+        <div class="movement-who">${pagador?`<span class="movement-payer">${esc(pagador)}</span>`:''}${registroMovimiento(m)}</div>
+        <p class="mov-datos"><span>${esc(DIA_CAJA(d))}</span>${m.reference?`<span>Ref. ${esc(m.reference)}</span>`:''}<span class="status-pill ${esc(m.status)}">${esc(ESTADO_MOV[m.status]||m.status)}</span></p>
+        <div class="mov-acciones">${botonesMovimiento(m)}</div>
+      </div></article>`;
+  }).join('');
+}
+// Tocar un movimiento lo abre ahí mismo (como Wallet): quién lo registró y qué se puede hacer.
+$('movementRows')?.addEventListener('click',e=>{
+  const b=e.target.closest('[data-abre-mov]');if(!b)return;
+  const art=b.closest('.mov'),mas=art.querySelector('.mov-mas'),abierto=!mas.classList.contains('hidden');
+  mas.classList.toggle('hidden',abierto);art.classList.toggle('abierto',!abierto);b.setAttribute('aria-expanded',String(!abierto));
+});
+$('cajaMetodos')?.addEventListener('click',e=>{
+  const b=e.target.closest('[data-nombre]');if(!b)return;
+  movFiltro.metodo=movFiltro.metodo===b.dataset.nombre?'':b.dataset.nombre;
+  renderMethods();buscaMovimientos();
+  if(movFiltro.metodo)document.querySelector('.caja-movs')?.scrollIntoView({behavior:'smooth',block:'start'});
+});
+$('movFiltro')?.addEventListener('click',e=>{if(e.target.closest('[data-quita-metodo]')){movFiltro.metodo='';renderMethods();buscaMovimientos();}});
+$('movBuscar')?.addEventListener('input',e=>{movFiltro.q=e.target.value;buscaMovimientos();});
+$('movBuscarX')?.addEventListener('click',()=>{$('movBuscar').value='';movFiltro.q='';buscaMovimientos();$('movBuscar').focus();});
+document.querySelector('.caja-seg')?.addEventListener('click',e=>{
+  const b=e.target.closest('[data-tipo]');if(!b)return;movFiltro.tipo=b.dataset.tipo;
+  document.querySelectorAll('.caja-seg [data-tipo]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));buscaMovimientos();
+});
+// Un movimiento puede venir de la búsqueda (no sólo de los 60 del día).
+const buscaMovimiento=id=>(snapshot?.movements||[]).find(x=>x.id===id)||(movBusqueda?.movements||[]).find(x=>x.id===id);
+
+/* La caja física: desde cuándo cuenta, guardar conteo, meter o sacar efectivo (h174). */
+const AJUSTE={deposit:['Metiste efectivo','+'],withdrawal:['Sacaste al banco','−'],count:['Conteo guardado','=']};
+function renderCajaFisica(){
+  const c=snapshot?.cash,desde=$('cajaDesde');
+  const fecha=d=>new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short'}).format(new Date(`${String(d).slice(0,10)}T12:00:00`));
+  if(desde){
+    if(c&&c.countDate)desde.textContent=`Desde el conteo del ${fecha(c.countDate)} (${money.format(Number(c.countAmount||0))}). Sólo efectivo.`;
+    else if(c&&'expected' in c)desde.textContent='Suma todo el efectivo desde el primer día. Cuenta la caja y guarda el conteo para arrancar limpio.';
+    else desde.textContent='Efectivo acumulado hasta este día. Transferencias y tarjeta no entran aquí.';
+  }
+  $('expectedCash').classList.toggle('negativo',Number(snapshot?.expectedCash||0)<0);
+  const aj=snapshot?.cashAdjustments||[],ul=$('cajaAjustes');
+  ul.innerHTML=aj.map(a=>`<li><span>${esc(AJUSTE[a.kind]?.[0]||a.kind)}${a.note?` · ${esc(a.note)}`:''}${a.by?` <small>${esc(a.by)}</small>`:''}</span><b>${esc(AJUSTE[a.kind]?.[1]||'')}${money.format(Number(a.amount||0))}</b></li>`).join('');
+  ul.classList.toggle('hidden',!aj.length);
+  const conServidor=Boolean(c&&'expected' in c);
+  ['meterEfectivo','sacarEfectivo'].forEach(id=>$(id)?.classList.toggle('hidden',!conServidor||!canCashWrite));
+  $('guardaConteo')?.classList.toggle('hidden',!conServidor||!canCashWrite||$('countedCash').value==='');
+}
+function cajaMsg(t,tipo='ok'){const m=$('cajaMsg');m.textContent=t;m.dataset.tipo=tipo;m.classList.toggle('hidden',!t);}
+async function guardaAjuste(kind,amount,note){
+  const r=await rpc('v2_cash_adjust',{organization_id:org,kind,amount,adjustment_date:$('businessDate').value||isoToday(),note:note||null});
+  await load();return r;
+}
+$('guardaConteo')?.addEventListener('click',async()=>{
+  const v=Number($('countedCash').value);if(!Number.isFinite(v)||v<0){cajaMsg('Escribe cuánto contaste.','error');return;}
+  const b=$('guardaConteo');b.disabled=true;
+  try{await guardaAjuste('count',v,null);$('countedCash').value='';renderReconcile();cajaMsg(`Listo: la caja arranca en ${money.format(v)}.`);}
+  catch(e){cajaMsg((e&&e.message)||'No se pudo guardar el conteo.','error');}
+  finally{b.disabled=false;}
+});
+document.querySelector('.caja-acciones')?.addEventListener('click',e=>{
+  const b=e.target.closest('[data-ajuste]');if(!b)return;abreAjuste(b.dataset.ajuste);
+});
+function abreAjuste(kind){
+  document.getElementById('cajaAjusteHoja')?.remove();
+  const meter=kind==='deposit';
+  const h=document.createElement('div');h.id='cajaAjusteHoja';h.className='caja-hoja';h.setAttribute('role','dialog');h.setAttribute('aria-modal','true');
+  h.innerHTML=`<form class="caja-hoja-card"><h3>${meter?'Meter efectivo a la caja':'Sacar efectivo al banco'}</h3>
+    <p>${meter?'Dinero que entra a la caja y no es un cobro: retiro del banco, fondo para cambio, dinero que puso alguien.':'Efectivo que sale de la caja y no es un pago: se deposita en el banco o lo guarda Presidencia.'}</p>
+    <label>¿Cuánto?<input id="ajMonto" type="number" min="1" step="0.01" inputmode="decimal" placeholder="$0.00"></label>
+    <label>¿De dónde o para qué? <small>(opcional)</small><input id="ajNota" type="text" maxlength="300" placeholder="${meter?'Ej. Retiro del banco para pagar la renta':'Ej. Depósito en BBVA'}"></label>
+    <p id="ajError" class="caja-msg hidden" data-tipo="error"></p>
+    <div class="caja-hoja-btns"><button type="button" class="caja-btn" data-cierra>Cancelar</button><button type="submit" class="caja-btn caja-btn-ok">${meter?'Meter':'Sacar'}</button></div></form>`;
+  document.body.appendChild(h);setTimeout(()=>h.querySelector('#ajMonto').focus(),30);
+  h.addEventListener('click',ev=>{if(ev.target===h||ev.target.closest('[data-cierra]'))h.remove();});
+  h.querySelector('form').addEventListener('submit',async ev=>{
+    ev.preventDefault();const v=Number(h.querySelector('#ajMonto').value);
+    const err=h.querySelector('#ajError');if(!(v>0)){err.textContent='Escribe cuánto.';err.classList.remove('hidden');return;}
+    const btn=h.querySelector('[type=submit]');btn.disabled=true;
+    try{await guardaAjuste(kind,v,h.querySelector('#ajNota').value.trim());h.remove();cajaMsg(`${meter?'Metiste':'Sacaste'} ${money.format(v)}.`);}
+    catch(e2){err.textContent=(e2&&e2.message)||'No se pudo guardar.';err.classList.remove('hidden');btn.disabled=false;}
+  });
 }
 function applyLedgerVisibility(){
   // La caja del día (KPIs, efectivo esperado, métodos y movimientos) ya no se
@@ -437,12 +600,13 @@ function render(){
   $('expenseDay').textContent=money.format(_exp);$('expenseDay').className='sem-neutral';
   $('netDay').textContent=money.format(_net);$('netDay').className=_net>=0?'sem-ok':(_net>-1000?'sem-warn':'sem-alert');
   $('expectedCash').textContent=money.format(Number(snapshot?.expectedCash||0));renderReconcile();
-  renderMethods();renderMovements();renderCategoryLists();llenaSugerencias();recuerdaQuien();
+  renderMethods();renderCajaFisica();if(hayFiltro())buscaMovimientos();else renderMovements();renderCategoryLists();llenaSugerencias();recuerdaQuien();
   const hasMovement=Number(snapshot?.incomeTotal||0)||Number(snapshot?.expenseTotal||0);setShellHealth(hasMovement?{state:'ok',label:'Caja actualizada'}:{state:'ok',label:'Sin movimientos hoy'});
 }
 function renderReconcile(){
   const exp=Number(snapshot?.expectedCash||0),box=$('reconcileResult');if(!box)return;
   const raw=$('countedCash')?.value;
+  $('guardaConteo')?.classList.toggle('hidden',raw===''||raw==null||!(snapshot?.cash&&'expected' in snapshot.cash)||!canCashWrite);
   if(raw===''||raw==null){box.className='reconcile-result hidden';box.textContent='';return;}
   const counted=Number(raw);if(!Number.isFinite(counted)){box.className='reconcile-result hidden';return;}
   const diff=counted-exp,abs=Math.abs(diff);let cls,txt;
@@ -1118,7 +1282,7 @@ async function exportaCortePdf(){
 }
 
 $('businessDate').value=isoToday();$('collectDate').value=isoToday();$('generalDate').value=isoToday();$('expenseDate').value=isoToday();
-$('businessDate').addEventListener('change',load);$('movementStatus').addEventListener('change',renderMovements);
+$('businessDate').addEventListener('change',load);$('movementStatus').addEventListener('change',buscaMovimientos);
 $('openCollect').disabled=!canCashWrite;$('openCollect').addEventListener('click',()=>{if(canCashWrite){resetCollectForm();modal('collectModal',true);cargaJugadoresTienda();}});
 if(!canPayWrite){$('openExpense').classList.add('disabled');$('openExpense').setAttribute('aria-disabled','true');$('paySubtitle').textContent='Sin permiso para pagar';}
 $('openExpense').addEventListener('click',()=>{if(canPayWrite){resetExpenseForm();modal('expenseModal',true);}});
@@ -1372,7 +1536,7 @@ async function saveEditMove(){
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest?.('.edit-move');
-  if(b&&b.dataset.edit){openEditMove((snapshot?.movements||[]).find(x=>x.id===b.dataset.edit));return;}
+  if(b&&b.dataset.edit){openEditMove(buscaMovimiento(b.dataset.edit));return;}
   if(e.target.closest?.('[data-close-edit]'))closeEditMove();
 });
 $('editSave')?.addEventListener('click',saveEditMove);

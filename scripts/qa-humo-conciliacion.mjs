@@ -389,6 +389,7 @@ async function corre(rol) {
      dato duro esté a un toque. */
   if (rol === 'Presidencia') {
     await pagina.click('[data-vista="caja"]');
+    await pagina.click('[data-abre-mov="mv1"]');
     await pagina.waitForSelector('[data-audit="mv1"]', { timeout: 6000 });
     const fila = (await pagina.textContent('#movementRows')).replace(/\s+/g, ' ');
     revisa(`[${rol}] el nombre tecleado se marca como escrito, no como prueba`,

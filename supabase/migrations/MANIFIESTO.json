@@ -1,7 +1,7 @@
 {
-  "migraciones": 758,
-  "bytes": 5163044,
-  "huella": "08e9d040189d954db16f9afc7812e423",
+  "migraciones": 760,
+  "bytes": 5180814,
+  "huella": "295167e3955add31c7005db93444afd2",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
   "ultima": "20261226140255_h173_catalogo_de_escuelas.sql",
   "verificadoContraLaBase": "2026-12-26"

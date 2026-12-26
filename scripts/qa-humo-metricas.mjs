@@ -66,6 +66,13 @@ async function abre(opts = {}) {
       v2_my_context: () => [{ user_id: 'u1', display_name: opts.rol ? 'Zul' : 'Mich', organization_id: ORG, organization_name: 'Tannery City FC', organization_slug: 'tannery-city-fc', role: opts.rol || 'Presidencia', is_owner: !opts.rol }],
       v2_my_navigation: () => (opts.sinModulo ? ['inicio', 'tienda'] : opts.sinPermiso ? ['inicio', 'tienda', 'metricas'] : opts.rol ? ['inicio', 'tienda', 'metricas'] : ['inicio', 'direccion', 'metricas', 'patrocinadores', 'usuarios']).map(c => ({ module_code: c, enabled: true, can_read: true, can_write: !opts.rol })),
       v2_bi_serie: () => { if (opts.sinPermiso) throw new Error('Not authorized'); return JSON.parse(JSON.stringify(SERIE)); },
+      v2_home_resumen: ({ days }) => { if (opts.sinPermiso) throw new Error('Not authorized');
+        const t = (evento, sin, fam, st) => [['sin_sesion', sin], ['familia', fam], ['staff', st]].flatMap(([quien, n]) => [{ evento, quien, aparato: 'celular', total: Math.round(n * .8) }, { evento, quien, aparato: 'web', total: n - Math.round(n * .8) }]);
+        const dia = n => { const d = new Date(`${HOY}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
+        return { desde: dia(days - 1), hasta: HOY, dias: days, midiendoDesde: dia(100), registros: 18, antes: { visita: 800, inscribir: 90, whatsapp: 40 },
+          visitas: Array.from({ length: days }, (_, i) => ({ dia: dia(days - 1 - i), valor: 24 + (i * 7) % 19 })),
+          toques: [...t('visita', 500, 400, 100), ...t('familias', 210, 330, 5), ...t('inscribir', 110, 10, 0), ...t('calendario', 60, 90, 5), ...t('tienda', 40, 50, 2), ...t('whatsapp', 45, 15, 0), ...t('entreno', 30, 85, 5), ...t('reglamento', 15, 10, 0), ...t('staff', 20, 0, 90), ...t('patrocinadores', 200, 120, 20)] }; },
+      v2_home_marcas: () => [{ nombre: 'Marca Uno', total: 34, web: true }, { nombre: 'Marca Dos', total: 12, web: true }, { nombre: 'Marca Tres', total: 0, web: false }],
       v2_sponsor_admin: () => ({ socialMetrics: opts.tiktok ? [{ entity: 'TC', channel: 'TikTok', metric: 'seguidores_total', value: 150, validation: 'CONFIRMADO', periodEnd: HOY }] : [] }),
       v2_bi_tablero: () => { if (opts.sinPermiso) throw new Error('Not authorized'); return { kpis: JSON.parse(JSON.stringify(KPIS)).filter(k => !(opts.rol && k.kpi === 'cobrado')) }; }
     };
@@ -91,8 +98,18 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n ===
 {
   const { p, ctx, errs, fuera } = await abre();
   if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/metricas-club.png`, fullPage: true });
-  // 18/12/2026: el dinero vive en /dinero/. Métricas es sólo Crecimiento, sin selector y sin pedir números de dinero.
-  revisa('[una hoja] sólo Crecimiento: sin Dinero ni Cobranza, sin selector', await p.$eval('#secCrecimiento', e => !e.hidden) && !(await p.$('#secDinero')) && !(await p.$('#secCobranza')) && await p.$eval('#metSecciones', e => e.hidden) && (await llamadas(p, 'v2_finance_analytics')).length === 0);
+  // 18/12/2026: el dinero vive en /dinero/. Métricas es Crecimiento y, desde el 26/12/2026, Home; sin pedir números de dinero.
+  revisa('[una hoja] Crecimiento y Home: sin Dinero ni Cobranza', await p.$eval('#secCrecimiento', e => !e.hidden) && !(await p.$('#secDinero')) && !(await p.$('#secCobranza')) && (await textos(p, '#metSecciones button')).join() === 'Todo,Crecimiento,Home' && (await llamadas(p, 'v2_finance_analytics')).length === 0);
+  // Home (h173): visitas, ranking y embudo, y el filtro por quién.
+  const home = (await textos(p, '#secHome')).join(' ').replace(/\s+/g, ' ');
+  revisa('home: visitas, celular, cambio y toques por cada 100', /1,000/.test(home) && /80% en celular/.test(home) && /\+25%/.test(home) && /12 de cada 100 visitas/.test(home), home.slice(0, 400));
+  revisa('home: toques por marca, y avisa a cuál le falta liga', /Marca Uno\s*34/.test((await textos(p, '#homeMarcas li'))[0]) && /Falta su página/.test((await textos(p, '#homeMarcas li'))[2]));
+  revisa('home: el botón más tocado va primero', /Ya soy familia Tanner/.test((await textos(p, '.met-home-lista li'))[0] || ''));
+  if (process.env.SHOTS) await p.locator('#secHome').screenshot({ path: `${process.env.SHOTS}/metricas-home-web.png`, style: '.v2-topbar,header.topbar,.fab,[class*=fab],[class*=topbar]{visibility:hidden!important}' });
+  revisa('home: los filtros sin elegir se leen sobre fondo claro', await p.$eval('#homeQuien [aria-pressed="false"]', b => getComputedStyle(b).color.match(/\d+/g).slice(0, 3).every(c => +c < 110)));
+  await p.click('#homeQuien [data-quien="staff"]');
+  revisa('home: con el filtro de staff, lo más tocado es Staff', /^Staff/.test(((await textos(p, '.met-home-lista li'))[0] || '').trim()));
+  await p.click('#homeQuien [data-quien="todos"]');
   // 24/12/2026: las redes del club y de TCP lado a lado, antes que todo.
   const fila = async (pg, k) => (await textos(pg, `#metRedes tr[data-fila="${k}"]`))[0] || '';
   revisa('0. redes: el total de cada negocio suma sus redes', /1,452.*787/.test((await textos(p, '#metRedes .met-total'))[0] || ''), (await textos(p, '#metRedes .met-total'))[0]);
@@ -184,6 +201,7 @@ const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n ===
 {
   const { p, ctx, errs } = await abre({ ancho: 390 });
   if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/metricas-390.png`, fullPage: true });
+  if (process.env.SHOTS) await p.locator('#secHome').screenshot({ path: `${process.env.SHOTS}/metricas-home-cel.png`, style: '.v2-topbar,header.topbar,.fab,[class*=fab],[class*=topbar]{visibility:hidden!important}' });
   const ancho = await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
   revisa('12. cabe a 390 px sin scroll horizontal', ancho);
   // Ningún texto se sale de su tarjeta (26/11/2026: "checa que no se vea así en todos los textos").

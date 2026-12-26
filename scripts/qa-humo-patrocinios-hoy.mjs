@@ -98,6 +98,7 @@ const FAKE = `
       if(n==='v2_my_modules')return ok([{module_code:'sponsors',enabled:true,can_read:true,can_write:true}]);
       if(n==='v2_sponsor_admin')return ok(window.__extraPagos?{...D,payments:D.payments.concat(window.__extraPagos)}:D);
       if(n==='v2_bi_serie')return window.__serie?ok(window.__serie):{data:null,error:{message:'Not authorized'}};
+      if(n==='v2_upsert_sponsor_admin')return ok(p.sponsor_id||'s-nueva');
       if(n==='v2_set_sponsor_logo')return ok({id:p.sponsor_id,logoPath:p.logo_path,logoBucket:'tanneros-private'});
       if(n==='v2_set_sponsor_item_fulfillment'){const i=D.agreementItems.find(x=>x.id===p.item_id);if(i)i.fulfilled=p.fulfilled;return ok(true);}
       if(n==='v2_sponsor_funded_players'||n==='v2_club_people'||n==='v2_billing_players')return ok([]);
@@ -382,6 +383,18 @@ const txt = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' ').
   revisa('Audiencia: seguidores de la lectura diaria, sin botón de Editar', /Seguidores 358/.test(dato) && !/Editar/.test(dato), dato);
   revisa('Audiencia: sin errores', !errs.length, errs.join(' | '));
   await pg.close();
+}
+{ // h174: el logo y la liga para Home se ponen en la ficha de la marca, esté o no en el uniforme.
+  const { pg, errs } = await abre(390);
+  await pg.click('#newSponsorButton'); await pg.waitForTimeout(150);
+  await pg.fill('#sponsorName', 'Marca Nueva'); await pg.fill('#sponsorWeb', 'javascript:alert(1)'); await pg.click('#saveSponsor'); await pg.waitForTimeout(150);
+  revisa('23. una liga mala no se guarda y lo dice', /Escribe la página/.test(await txt(pg, '#sponsorMessage')) && !(await pg.evaluate(() => window.__rpc.some(x => x.n === 'v2_upsert_sponsor_admin'))));
+  await pg.fill('#sponsorWeb', '@marca.nueva'); await pg.setInputFiles('#sponsorLogo', { name: 'l.png', mimeType: 'image/png', buffer: LOGO });
+  if (process.env.SHOTS) await pg.locator('#sponsorModal').screenshot({ path: `${process.env.SHOTS}/marca-ficha.png` });
+  await pg.click('#saveSponsor'); await pg.waitForTimeout(500);
+  const r = await pg.evaluate(() => window.__rpc.filter(x => /v2_set_sponsor_(web|logo)/.test(x.n)).map(x => [x.n, x.p.sponsor_id, x.p.website || x.p.logo_path]));
+  revisa('23. guarda liga y logo de la marca nueva', r.length === 2 && r[0][2] === 'https://www.instagram.com/marca.nueva' && r[1][1] === 's-nueva' && /sponsors\/logos\/s-nueva\/logo-\d+\.(webp|png)$/.test(r[1][2]), JSON.stringify(r));
+  revisa('23. la ficha cabe en el celular y sin errores', !errs.length && await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), errs.join()); await pg.close();
 }
 await nav.close(); srv.close();
 if (fallos) { console.error(`Patrocinios Hoy humo: ${fallos} de ${corridas} fallaron`); process.exit(1); }

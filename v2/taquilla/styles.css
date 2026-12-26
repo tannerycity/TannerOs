@@ -869,3 +869,27 @@ button.cob-tile{cursor:pointer}
    el monto puede ser más grande sin ese problema. */
 :is(#expenseForm,#collectForm) .pago-monto input{font-size:56px!important}
 @media(max-width:560px){:is(#expenseForm,#collectForm) .pago-monto input{font-size:52px!important}}
+
+/* Cobranza del mes como misión (26/12/2026), con las piezas de juego.css. */
+.cob-mision{display:grid;gap:14px;padding:16px;border-radius:24px;background:var(--tos-noche);color:#fff}
+.cob-mision .juego-boton{width:100%;text-align:left}
+.cob-mision .juego-lema b{color:var(--tos-oro-claro,var(--tos-oro))}
+.cob-mision-listo{margin:0;font-size:15px;font-weight:700;color:rgba(255,255,255,.9)}
+.cob-mision-ver{justify-self:start;min-height:48px;padding:0 18px;border:0;border-radius:14px;background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+.cob-mision-hecha{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px}
+.cob-mision-copa{display:grid;width:64px;height:64px;place-items:center;border-radius:20px;background:var(--tos-oro);color:var(--tos-noche);box-shadow:0 6px 0 color-mix(in srgb,var(--tos-oro) 55%,black);animation:cob-mision-pop .5s ease-out}
+.cob-mision-copa svg{width:36px;height:36px}
+.cob-mision-hecha small{display:block;font-size:11px;font-weight:900;letter-spacing:.12em;color:var(--tos-oro-claro,var(--tos-oro))}
+.cob-mision-hecha strong{display:block;font-size:26px;line-height:1.1;letter-spacing:-.03em}
+.cob-mision-hecha p{margin:4px 0 0;font-size:14px;color:rgba(255,255,255,.8)}
+@keyframes cob-mision-pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.cob-mision-copa{animation:none}}
+@media(max-width:430px){
+  .cob-mision{padding:14px;border-radius:20px}
+  .cob-mision .juego-nivel{gap:10px}
+  .cob-mision .juego-nivel-ico{width:44px;height:44px;border-radius:14px}
+  .cob-mision .juego-nivel-ico svg{width:24px;height:24px}
+  .cob-mision .juego-nivel strong{font-size:20px}
+  .cob-mision .juego-puntos strong{font-size:19px}
+  .cob-mision .juego-boton strong{font-size:17px}
+}

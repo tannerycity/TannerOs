@@ -14,7 +14,7 @@ import {abrirCobro,esCuentaCompartida} from '/v2/cobro/hoja.js';
 import {leeMonto,leeMontoOpcional,escribeMonto,parteDe,resta} from '/v2/dinero.js?v=20261113a';
 import {preparaCobro,ligaDeCobro} from '/v2/cobranza-whatsapp.js';
 import {conLigaDePago} from '/v2/liga-de-pago.js';
-import {resumenCobranza,filtraCobranza,textoEstado} from '/v2/taquilla/cobranza.js';
+import {resumenCobranza,filtraCobranza,textoEstado,misionCobranza,barraCobranza} from '/v2/taquilla/cobranza.js';
 import {pegaSelector} from '/v2/beneficiarios.js';
 import {ordenaCategorias,textoBoton,fechaDe,conceptoSugerido,OTRA,INGRESOS_FRECUENTES} from '/v2/taquilla/pagar.js';
 
@@ -328,7 +328,7 @@ function pintaResumen(t){
   if(!r){box.innerHTML='';return;}
   $('cobMes').textContent=`${r.mes.charAt(0).toUpperCase()}${r.mes.slice(1)}: cómo va y quién debe.`;
   const debenN=(t.players||[]).filter(p=>p.state==='atrasado').length;
-  box.innerHTML=`<div class="cob-pct"><div><strong>${r.pct}%</strong><span>cobrado de ${esc(r.mes)}</span></div><span class="cob-barra" role="progressbar" aria-valuenow="${r.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.min(100,r.pct)}%"></i></span></div>
+  box.innerHTML=`${htmlMision(t,r)}<div class="cob-pct"><div><strong>${r.pct}%</strong><span>cobrado de ${esc(r.mes)}</span></div><span class="cob-barra" role="progressbar" aria-valuenow="${r.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.min(100,r.pct)}%"></i></span></div>
     <div class="cob-tiles">
       <div class="cob-tile"><span>Esperado</span><b>${money.format(r.esperado)}</b></div>
       <div class="cob-tile" data-tono="ok"><span>Cobrado</span><b>${money.format(r.cobrado)}</b></div>
@@ -337,6 +337,34 @@ function pintaResumen(t){
     </div>
     ${debenN?`<button type="button" class="cob-recordar-todos" data-cob-recordar-todos>Recordar a los ${debenN} que deben</button>`:''}
     <div id="cobRecordarLista" class="cob-recordar-lista hidden"></div>`;
+}
+// Cobranza del mes como misión (26/12/2026): cuántas familias deben, a
+// cuántas ya se les recordó hoy y un botón grande a la siguiente. El botón es
+// la misma liga de Recordar de cada fila (data-cob-recordado), así que deja
+// el mismo seguimiento en la ficha del Tanner.
+const ICO_COB='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg>';
+const ICO_WA='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>';
+const ICO_COPA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/></svg>';
+function htmlMision(t,r){
+  const m=misionCobranza(t?.players||[],{recordadosHoy:recordados(),tieneWa:p=>!!ligaRecordar(p)});
+  const mes=esc(r.mes);
+  if(m.estado==='cobrado')return `<section id="cobMision" class="cob-mision" data-estado="cobrado"><div class="cob-mision-hecha"><span class="cob-mision-copa">${ICO_COPA}</span><div><small>COBRANZA DE ${mes.toUpperCase()}</small><strong>Mes cobrado</strong><p>Nadie tiene pagos atrasados. Así se juega.</p></div></div></section>`;
+  const barra=`<div class="juego-barra" aria-hidden="true">${barraCobranza(m).map(e=>`<i${e?` data-estado="${e}"`:''}></i>`).join('')}</div>`;
+  const cab=`<div class="juego-nivel"><span class="juego-nivel-ico">${ICO_COB}</span><div><small>COBRANZA DE ${mes.toUpperCase()}</small><strong>${m.deben===1?'1 familia debe':`${m.deben} familias deben`}</strong></div><div class="juego-puntos"><strong>${money.format(m.saldo)}</strong><small>ATRASADO</small></div></div>`;
+  const hoy=`<p class="juego-lema">Recordatorios de hoy: <b>${m.recordadas} de ${m.deben}</b>${m.sinWa?` · ${m.sinWa} sin WhatsApp`:''}</p>`;
+  let accion;
+  if(m.estado==='recordar'){
+    const p=m.siguiente,liga=ligaRecordar(p);
+    accion=`<a class="juego-boton cob-mision-boton" href="${esc(liga)}" target="_blank" rel="noopener" data-cob-recordado="${esc(p.playerId)}" data-liga-pago="${esc(p.playerId)}" data-cob-mision-sigue><span class="juego-boton-ico">${ICO_WA}</span><span><small>RECUÉRDALE A LA SIGUIENTE</small><strong>${esc(p.name)} · ${money.format(Number(p.overdue||0))}</strong></span></a>`;
+  }else{
+    accion=`<p class="cob-mision-listo">${m.sinWa?`Ya les recordaste a todas las que tienen WhatsApp. ${m.sinWa===1?'A 1 familia hay':`A ${m.sinWa} familias hay`} que llamarle.`:'Ya les recordaste a todas hoy. Mañana puedes volver a recordarles.'}</p><button type="button" class="cob-mision-ver" data-cob-ir="atrasado">Ver quién debe</button>`;
+  }
+  return `<section id="cobMision" class="cob-mision" data-estado="${m.estado}">${cab}${barra}${hoy}${accion}</section>`;
+}
+function pintaMision(){
+  const box=$('cobMision');if(!box||!tablero)return;
+  const r=resumenCobranza(tablero);if(!r)return;
+  box.outerHTML=htmlMision(tablero,r);
 }
 function pintaRecordarTodos(){
   const box=$('cobRecordarLista');if(!box)return;
@@ -1132,7 +1160,11 @@ document.addEventListener('click',e=>{
     // cuenta en la barra de quien cobra (h70) y se ve en su ficha.
     const id=rec.dataset.cobRecordado;
     if(!recordados().has(id))rpc('v2_add_collection_note',{organization_id:org,player_id:id,kind:'whatsapp',body:'WhatsApp: Recordatorio de pago'}).catch(e=>console.warn('seguimiento',e));
-    marcaRecordado(id);setTimeout(()=>{rec.textContent='Enviado';rec.classList.add('hecho');},50);
+    marcaRecordado(id);
+    if(rec.hasAttribute('data-cob-mision-sigue')){
+      // La misión avanza a la siguiente familia; la fila de abajo también queda en Enviado.
+      setTimeout(()=>{pintaMision();document.querySelectorAll(`.cob-wa[data-cob-recordado="${CSS.escape(id)}"]`).forEach(a=>{a.textContent='Enviado';a.classList.add('hecho');});},50);
+    }else setTimeout(()=>{rec.textContent='Enviado';rec.classList.add('hecho');pintaMision();},50);
   }
 });
 

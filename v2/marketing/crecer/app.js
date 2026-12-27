@@ -67,7 +67,7 @@ function pinta() {
         mensaje: mensajeGracias({ nombre: r.nombre, total: r.total, ...op, liga: ligaPublica('/registro/', boot.ctx, { utm_source: 'whatsapp', recomienda: r.nombre }) }) })).join('')}</div>` : vacio('Todavía nadie', 'Sale quien pongan los papás al registrarse, en "¿Quién te recomendó?".');
 }
 
-const carga = async () => { try { d = await rpc('v2_crecer', { organization_id: org }); pinta(); } catch (e) { console.error(e); $('crLista').innerHTML = /not authorized/i.test(String(e?.message)) ? vacio('Crecer es del equipo de Marketing', 'Aquí hay teléfonos de familias. Pide acceso a Presidencia.') : vacio('No se pudo cargar', 'Revisa tu internet y jala hacia abajo.'); } };
+const carga = async () => { try { const r = await rpc('v2_crecer', { organization_id: org }); if (!r) throw new Error('Sin respuesta'); d = r; pinta(); } catch (e) { console.warn('Crecer:', e); $('crLista').innerHTML = /not authorized/i.test(String(e?.message)) ? vacio('Crecer es del equipo de Marketing', 'Aquí hay teléfonos de familias. Pide acceso a Presidencia.') : vacio('No se pudo cargar', 'Revisa tu internet y jala hacia abajo.'); } };
 window.tosAlActualizar = carga;
 
 $('crFiltros').addEventListener('click', e => { const b = e.target.closest('[data-vista]'); if (!b) return; vista = b.dataset.vista; dice(''); pinta(); $('crFiltros').querySelector(`[data-vista="${vista}"]`).focus({ preventScroll: true }); });

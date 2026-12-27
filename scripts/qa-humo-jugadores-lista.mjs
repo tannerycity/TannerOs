@@ -191,9 +191,14 @@ const abierto = (p, id) => p.$eval(`.jrow[data-player-id="${id}"]`, b => b.paren
   const f = await p.$$eval('#playerList .jrow', bs => Object.fromEntries(bs.map(b => [b.dataset.playerId, { txt: b.innerText.replace(/\s+/g, ' ').trim(), punto: !!b.querySelector('.jrow-txt small.falta'), pos: b.querySelector('.jrow-pos')?.textContent || '', num: b.querySelector('.jrow-num')?.textContent || '', motivo: b.querySelector('.jrow-txt small')?.textContent || '' }])));
   revisa('R2 + separación: aunque la lista traiga saldo, Jugadores no enseña dinero', Object.values(f).every(x => !x.punto && !/Debe|\$/.test(x.txt)), f);
   revisa('partición de posición: POR, DEF, LAT, MED, EXT y texto libre (LIB)', f.t1?.pos === 'POR' && f.t2?.pos === 'DEF' && f.t3?.pos === 'LAT' && f.t4?.pos === 'MED' && f.t5?.pos === 'EXT' && f.t6?.pos === 'LIB', Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.pos])));
+  { // Un renglón aparte, para no mover los conteos de los demás casos.
+    const q = await abre('Taquilla', ctx, [{ ...JUG_H96[3], id:'m1', player_position:'Medio defensivo' }, { ...JUG_H96[1], id:'m2', player_position:'Defensa central' }]);
+    const pl = await q.$$eval('#playerList .jrow', bs => Object.fromEntries(bs.map(b => [b.dataset.playerId, b.querySelector('.jrow-pos')?.textContent])));
+    revisa('"Medio defensivo" dice MED y "Defensa central" sigue en DEF', pl.m1 === 'MED' && pl.m2 === 'DEF', pl); await q.close();
+  }
   // 24/12/2026: Mediocampista es posición buena; "Medio" cuenta ahí y no en "Etiqueta vieja".
-  const filtros = await p.$$eval('#facetBody button', bs => bs.map(b => b.textContent.replace(/\s+/g, ' ').trim()));
-  revisa('filtro de posición: "Medio" cuenta como Mediocampista', filtros.some(x => /^Mediocampistas ?1$/.test(x)), filtros);
+  const filtros = await p.$$eval('#filtrosRapidos .fr-pos button', bs => bs.map(b => b.getAttribute('aria-label')));
+  revisa('filtro de posición: cuatro, y "Medio" cuenta en Medios', filtros.length === 4 && filtros.includes('Medios, 1'), filtros);
   revisa('error típico: sin dorsal sale "–", no un hueco', f.t6?.num === '–', f.t6);
   await desliza(p, 't1', 220);
   revisa('R2: Taquilla desliza y ve WhatsApp, sin Cobrar', await p.isVisible('.jrow-wrap.abierto .jrow-acc.wa') && !(await p.$('.jrow-acc.cobrar')));
@@ -237,6 +242,63 @@ const abierto = (p, id) => p.$eval(`.jrow[data-player-id="${id}"]`, b => b.paren
   await p.click('#numPicker [data-close-num]');
   await p.click('[data-catmas="T12"]'); await p.keyboard.press('Escape');
   revisa('[Credencial] Escape cierra la hoja de la categoría', await p.isHidden('#catHoja'));
+  await ctx.close();
+}
+
+/* Filtros estilo Apple (26/12/2026): lo de diario en dos renglones que no se
+   mueven, lo demás en una hoja, y el conteo siempre igual a la lista. */
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: process.env.CAPTURAS ? 2 : 1 });
+  const J = [];
+  const mete = (n, cat, pos, x = {}) => { for (let i = 0; i < n; i++) J.push({ id: `f${J.length}`, code: `T${J.length}`, first_name: 'Niño', last_name: cat === 'Baby Tanner' ? 'Alejandro Montemayor Villalobos' : `Prueba ${J.length}`, status: 'active', status_value: 'active', category: cat, player_position: pos, jersey_number: String(J.length + 1), sex: 'M', birth_date: '2017-05-05', data_consent: true, has_guardian_email: true, photo_path: 'x', docs_missing: 0, ...x }); };
+  mete(2, 'Baby Tanner', 'Defensa'); mete(1, 'Baby Tanner', 'Portero', { sex: 'F' }); mete(2, 'T6', 'Mediocampista'); mete(3, 'T10', 'Portero', { docs_missing: 2 });
+  mete(1, 'T10', 'Medio defensivo'); mete(1, 'T10', 'Medio ofensivo', { benefit_active: true, benefit_type: 'scholarship_full' }); mete(2, 'T12', 'Delantero'); mete(1, 'T8', 'Defensa', { status: 'withdrawn', status_value: 'withdrawn' });
+  const p = await abre('Presidencia', ctx, J);
+  const ve = () => p.$$eval('#playerList [data-player-id]', b => b.length), dice = async () => Number((await p.textContent('.fsum-count')).match(/\d+/)[0]);
+  const lab = s => p.$$eval(`#filtrosRapidos ${s} button`, b => b.map(x => x.getAttribute('aria-label')).join('|'));
+  const foto = async n => { if (process.env.CAPTURAS) { await p.waitForTimeout(350); await p.screenshot({ path: `${process.env.CAPTURAS}/${n}.png` }); } };
+  revisa('[Filtros] categorías y posiciones a la vista, con su número', (await lab('.fr-cats')) === 'Todas las categorías, 12|Baby Tanner, 3|T6, 2|T10, 5|T12, 2' && (await lab('.fr-pos')) === 'Porteros, 4|Defensas, 2|Medios, 4|Delanteros, 2', [await lab('.fr-cats'), await lab('.fr-pos')]);
+  const alto = await p.$eval('#filterBar', e => e.getBoundingClientRect().height);
+  revisa('[Filtros] ocupan menos de 200 px y nada se desborda', alto < 200 && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), alto);
+  revisa('[Filtros] todo botón mide 44 px o más', await p.$$eval('.fr-busca button, #filterBar button', b => b.every(x => { const r = x.getBoundingClientRect(); return r.height >= 44 && r.width >= 44; })));
+  revisa('[Filtros] ningún texto sale cortado', await p.$$eval('#filtrosRapidos span', s => s.every(x => x.scrollWidth <= x.parentElement.clientWidth)));
+  await p.evaluate(() => document.querySelector('.plantilla-header').scrollIntoView()); await p.evaluate(() => scrollBy(0, -130)); await foto('j1-filtros');
+  const hueco = () => p.evaluate(() => document.querySelector('#playerList').getBoundingClientRect().top - document.querySelector('#filterBar').getBoundingClientRect().top);
+  revisa('[Plantilla] ningún nombre se corta, ni el más largo', await p.$$eval('#playerList .jcard-name', n => n.every(x => x.scrollWidth <= x.clientWidth && x.scrollHeight <= x.clientHeight + 2)));
+  revisa('[Plantilla] cada renglón dice posición y edad una sola vez', await p.$$eval('#playerList .jrow', r => r.every(x => x.querySelectorAll('.jrow-pos').length === 1 && /9 años/.test(x.textContent) && !/Defensa|Portero|Medio/.test(x.innerText))));
+  revisa('[Plantilla] T6 va antes que T10', (await p.$$eval('.cat-head h3', h => h.map(x => x.textContent.split(' ·')[0]).join())) === 'Baby Tanner,T6,T10,T12');
+  revisa('[Plantilla] en celular hay un solo buscador', await p.isHidden('#search') && await p.isVisible('#shellSearch'));
+  await p.evaluate(() => document.querySelectorAll('.cat-section')[2].scrollIntoView()); await p.waitForTimeout(150); await foto('k2-bajando');
+  revisa('[Plantilla] la categoría se queda pegada bajo la barra al bajar', await p.evaluate(() => { const b = document.querySelector('.tos-topbar').getBoundingClientRect().bottom; return [...document.querySelectorAll('.cat-head')].some(h => Math.abs(h.getBoundingClientRect().top - b) < 2); }));
+  await p.evaluate(() => scrollTo(0, 0)); await foto('k1-arriba');
+  const antes = await hueco();
+  await p.click('[data-filtro="cat:T10"]'); await p.click('[data-filtro="pos:Medio"]');
+  revisa('[Filtros] T10 + Medios junta los tres tipos de medio', await ve() === 2 && await dice() === 2, await ve());
+  revisa('[Filtros] al filtrar no brinca la pantalla', Math.abs(await hueco() - antes) < 2, [antes, await hueco()]);
+  await foto('j2-elegido');
+  await p.click('[data-filtro="pos:Medio"]'); revisa('[Filtros] tocar otra vez lo quita', await ve() === 5);
+  await p.click('[data-quitar="todo"]:visible'); revisa('[Filtros] Limpiar regresa a todos', await ve() === 12 && !(await p.$('#filterSummary .fsum-clear')));
+  await p.click('#abreFiltros'); await foto('j3-hoja');
+  revisa('[Filtros] la hoja abre con cinco entradas y sin repetir posiciones', (await p.$$('#facetTabs .facet-tab')).length === 5 && !/Cancha|Sin posición/.test(await p.innerText('#filtrosHoja')), await p.innerText('#filtrosHoja'));
+  revisa('[Filtros] dice cuántos tienen papeles pendientes', /3 con algo pendiente/.test(await p.textContent('[data-facet="expediente"]')));
+  await p.click('[data-facet="expediente"]'); await p.click('[data-filtro="stat:nodocs"]'); await foto('j4-papeles');
+  revisa('[Filtros] el botón dice cuántos verás', (await p.textContent('#fhVer')) === 'Ver 3 Tanners' && await p.isVisible('#fhLimpia'), await p.textContent('#fhVer'));
+  revisa('[Filtros] en la hoja no salen opciones en cero ni botones chicos', await p.$$eval('#filtrosHoja button', b => b.filter(x => x.offsetParent).every(x => x.getBoundingClientRect().height >= 44 && !x.disabled)));
+  await p.click('#fhAtras'); revisa('[Filtros] ‹ regresa sin perder lo elegido', await p.isVisible('[data-facet="imagen"]') && (await p.textContent('#fhVer')) === 'Ver 3 Tanners');
+  await p.click('#fhVer'); revisa('[Filtros] afuera queda marcado qué hay puesto', await p.isHidden('#filtrosHoja') && (await p.textContent('#filtrosN')) === '1' && /Sin documentos/.test(await p.textContent('#filterSummary')) && await ve() === 3);
+  await p.setViewportSize({ width: 1280, height: 844 });
+  await p.fill('#search', 'Prueba 5'); revisa('[Filtros] el conteo sigue a la búsqueda', await ve() === 1 && await dice() === 1, [await ve(), await dice()]);
+  await p.fill('#search', ''); await p.setViewportSize({ width: 390, height: 844 }); await p.click('.fsum-pill[data-quitar="stat"]'); revisa('[Filtros] la × quita sólo eso', await ve() === 12);
+  await p.click('#abreFiltros'); await p.click('[data-filtro="stat:withdrawn"]'); await p.keyboard.press('Escape');
+  revisa('[Filtros] Bajas con sus propias categorías; Escape cierra', await ve() === 1 && await p.isHidden('#filtrosHoja') && await p.isVisible('#search') && !(await p.$('.fr-cats')), await lab('.fr-pos'));
+  await p.click('#abreFiltros'); await p.click('[data-filtro="stat:active"]'); await p.click('[data-facet="perfil"]'); await p.click('[data-demo="sex:F"]'); await foto('j5-edad');
+  revisa('[Filtros] Niñas deja a la única', (await p.textContent('#fhVer')) === 'Ver 1 Tanner');
+  await p.mouse.click(195, 20); revisa('[Filtros] tocar afuera cierra la hoja', await p.isHidden('#filtrosHoja') && await ve() === 1);
+  await p.evaluate(() => document.querySelector('[data-quitar="demo"]').click());
+  for (const w of [320, 375, 1280]) { await p.setViewportSize({ width: w, height: 800 }); await p.waitForTimeout(120);
+    revisa(`[Filtros] a ${w} px no se corta ni se desborda`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.fr-pos span')].every(s => s.scrollWidth <= s.clientWidth)));
+    revisa(`[Plantilla] a ${w} px el título de categoría no tapa a su primer Tanner`, await p.evaluate(() => { scrollTo(0, 0); const s = document.querySelector('.cat-section'); return s.querySelector('.cat-head').getBoundingClientRect().bottom <= s.querySelector('.jrow').getBoundingClientRect().top + 1; }));
+    if (w !== 375) await foto(`j6-${w}`); }
   await ctx.close();
 }
 

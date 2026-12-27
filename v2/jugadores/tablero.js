@@ -84,8 +84,11 @@ export function estilosTablero() {
 @media (max-width:640px){
   .tb-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;margin:0 0 14px;padding:2px 0 6px;scrollbar-width:none}
   .tb-grid::-webkit-scrollbar{display:none}
-  .tb-card{flex:0 0 72%;scroll-snap-align:start}
-  .tb-completa{flex:0 0 auto}
-}`;
+  .tb-grid .tb-card{flex:0 0 66%;min-height:0;scroll-snap-align:start}
+  .tb-grid .tb-card .tb-sub{display:none}
+  .tb-grid .tb-completa{flex:0 0 auto}
+}
+/* Lo pendiente primero; lo que ya se ganó, chico y al final (26/12/2026). */
+.tb-grid{align-items:start}.tb-grid .tb-completa{order:2;min-height:0}`;
   document.head.appendChild(s);
 }

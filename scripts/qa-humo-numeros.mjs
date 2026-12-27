@@ -265,13 +265,13 @@ const PLANTEL = {
   revisa('[Tablero] sin venir, números y posición son tarjetas', ['verStale', 'abrirSinNumero', 'verPosicion'].every(id => cards.some(c => c.id === id)), JSON.stringify(cards));
   revisa('[Tablero] la de números trae las caras de los 3 que faltan', cards.find(c => c.id === 'abrirSinNumero')?.caras === 3, JSON.stringify(cards));
   revisa('[Tablero] sin venir va primero y en rojo', cards[0]?.id === 'verStale' && await p.$eval('#verStale', b => b.classList.contains('tb-rojo')));
-  revisa('[Tablero] posición: 1 sin posición y 2 porteros', /1 sin posición/.test(cards.find(c => c.id === 'verPosicion')?.t || '') && /2 porteros/.test(cards.find(c => c.id === 'verPosicion')?.t || ''));
+  revisa('[Tablero] posición: 1 sin posición (los 2 porteros se cuentan en su filtro)', /1 sin posición/.test(cards.find(c => c.id === 'verPosicion')?.t || ''));
   if (process.env.SHOTS) { await p.waitForTimeout(500); await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path:`${process.env.SHOTS}/tablero-plantilla.png` }); await p.setViewportSize({ width:1280, height:900 }); await p.waitForTimeout(400); await p.screenshot({ path:`${process.env.SHOTS}/tablero-plantilla-compu.png` }); await p.setViewportSize({ width:390, height:844 }); }
   revisa('[Tablero] la lista larga de sin venir queda plegada', await p.isHidden('#staleActivos'));
   await p.click('#verStale'); await p.waitForTimeout(300);
   revisa('[Tablero] al tocar la tarjeta se abre la lista', await p.isVisible('#staleActivos') && /Ángel Soto/.test(await p.innerText('#staleActivos')));
-  revisa('[Filtro] "Porteros 2" en la pestaña Plantilla', await p.$eval('#facetBody', e => /Porteros\s*2/.test(e.innerText)));
-  await p.click('#facetBody .fchip[data-filtro="pos:Portero"]'); await p.waitForTimeout(300);
+  revisa('[Filtro] los 2 porteros a la vista, sin abrir nada', (await p.getAttribute('#filtrosRapidos [data-filtro="pos:Portero"]', 'aria-label')) === 'Porteros, 2');
+  await p.click('#filtrosRapidos [data-filtro="pos:Portero"]'); await p.waitForTimeout(300);
   const nombres = await p.$$eval('#playerList .jcard-name, #playerList .jrow-nombre strong, #playerList strong', xs => xs.map(x => x.textContent.trim()).filter(Boolean));
   revisa('[Filtro] al tocarlo sólo quedan los porteros', nombres.some(n => /Mateo/.test(n)) && nombres.some(n => /Erick/.test(n)) && !nombres.some(n => /Sofía|Ángel/.test(n)), JSON.stringify(nombres));
   await p.click('#verPosicion'); await p.waitForTimeout(300);

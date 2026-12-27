@@ -10,7 +10,8 @@
  * A quien ya tiene cuenta se le manda la liga para elegir contraseña nueva.
  */
 import { bootstrapProtectedShell, rpc, $, setShellHealth } from '/v2/shell.js';
-import { mensajeDeInvitacion, ligaDeInvitacion, ligaWhatsApp, estadoDeFamilia, hijosEnTexto, conEspacios, primeraPalabra } from '/v2/invitaciones/invitaciones.js';
+import { mensajeDeInvitacion, ligaDeInvitacion, ligaWhatsApp, estadoDeFamilia, hijosEnTexto, conEspacios, primeraPalabra,
+  estadoDeFicha, hijosConFichaPendiente, resumenDeFichas, mensajeFicha, CAMPO_CORRECCION, pedidoEnTexto } from '/v2/invitaciones/invitaciones.js';
 
 const boot = await bootstrapProtectedShell({ active: 'invitaciones', title: 'Familias en el portal' });
 if (!boot) throw new Error('No access');
@@ -21,11 +22,12 @@ function msg(t = '', tipo = 'error') { const e = $('invMensaje'); e.textContent 
 
 const FILTROS = [
   { k: 'pendiente', t: 'Sin invitar' }, { k: 'invitada', t: 'Invitadas' },
-  { k: 'activa', t: 'Ya entran' }, { k: 'cuenta', t: 'Con cuenta' }, { k: 'sintel', t: 'Sin teléfono' }, { k: 'todas', t: 'Todas' }];
+  { k: 'activa', t: 'Ya entran' }, { k: 'cuenta', t: 'Con cuenta' }, { k: 'sintel', t: 'Sin teléfono' }, { k: 'ficha', t: 'Ficha pendiente' }, { k: 'todas', t: 'Todas' }];
 let datos = { tutores: [] }, filtro = 'pendiente', busqueda = '', cola = [], enCola = 0;
 
 const estado = t => estadoDeFamilia(t);
-const visibles = () => datos.tutores.filter(t => (filtro === 'todas' || estado(t).k === filtro)
+const enFiltro = (t, k) => k === 'todas' || (k === 'ficha' ? hijosConFichaPendiente(t.hijos).length > 0 : estado(t).k === k);
+const visibles = () => datos.tutores.filter(t => enFiltro(t, filtro)
   && (!busqueda || `${t.nombre} ${(t.hijos || []).map(h => `${h.nombre} ${h.categoria}`).join(' ')}`.toLocaleLowerCase('es-MX').includes(busqueda)));
 
 function pintaAvance() {
@@ -33,7 +35,8 @@ function pintaAvance() {
   $('invAvance').innerHTML = `<b>${cuenta}<small> de ${total}</small></b><span>familias con cuenta</span>
     <i class="inv-barra-pct"><i style="width:${pct}%"></i></i>
     <small>${datos.invitadas || 0} invitadas sin entrar todavía · ${datos.entraron30 || 0} entraron este mes</small>`;
-  const n = c => datos.tutores.filter(t => c === 'todas' || estado(t).k === c).length;
+  const n = c => datos.tutores.filter(t => enFiltro(t, c)).length;
+  pintaFichas();
   $('invFiltros').innerHTML = FILTROS.map(f => `<button type="button" role="tab" data-filtro="${f.k}" aria-selected="${filtro === f.k}" class="${filtro === f.k ? 'activo' : ''}">${f.t}<i>${n(f.k)}</i></button>`).join('');
   const faltan = datos.tutores.filter(t => estado(t).k === 'pendiente');
   $('invRapido').classList.toggle('hidden', !faltan.length);
@@ -52,8 +55,33 @@ function tarjeta(t) {
     <div class="inv-fam-cab"><strong>${esc(t.nombre || 'Tutor')}</strong><span class="inv-estado ${e.k}">${e.t}</span></div>
     <p class="inv-hijos">${esc(hijosEnTexto(t.hijos))}</p>
     <p class="inv-det">${detalle}</p>
-    <div class="inv-acciones">${accion}</div>
+    ${fichasDe(t)}
+    <div class="inv-acciones">${accion}${t.tieneCuenta && t.telefono && hijosConFichaPendiente(t.hijos).length ? `<button type="button" class="sec" data-ficha-wa="${esc(t.id)}">Recordar la ficha</button>` : ''}</div>
   </article>`;
+}
+
+/* Ficha del Tanner (h180): cómo va cada hijo, sin datos de salud, y las
+   correcciones que pidieron las familias (nombre, fecha, categoría). */
+function fichasDe(t) {
+  const hijos = (t.hijos || []).filter(h => h.ficha);
+  if (!hijos.length) return '';
+  return `<ul class="inv-fichas">${hijos.map(h => { const e = estadoDeFicha(h); return `<li><span>${esc(primeraPalabra(h.primerNombre || h.nombre))}</span><i class="inv-ficha ${e.k}">${esc(e.t)}</i></li>`; }).join('')}</ul>`;
+}
+function pintaFichas() {
+  const r = resumenDeFichas(datos.tutores), total = r.completa + r.a_medias + r.sin_empezar;
+  const sols = datos.solicitudes || [];
+  $('invFichas').innerHTML = !total ? '' : `<div class="inv-fichas-resumen" aria-label="Fichas de los Tanners">
+      <h2>Fichas de los Tanners</h2>
+      <div class="inv-fichas-nums"><span class="completa"><b>${r.completa}</b>completas</span><span class="a_medias"><b>${r.a_medias}</b>a medias</span><span class="sin_empezar"><b>${r.sin_empezar}</b>sin empezar</span></div>
+      <i class="inv-barra-pct"><i style="width:${Math.round(100 * r.completa / total)}%"></i></i>
+      ${sols.length ? `<h3>Correcciones por revisar</h3>${sols.map(s => `<article class="inv-sol" data-sol="${esc(s.id)}">
+          <p><strong>${esc(s.jugador)}</strong>${s.categoria ? ` · ${esc(s.categoria)}` : ''}</p>
+          <p class="inv-det">${esc(CAMPO_CORRECCION[s.campo] || s.campo)}: <s>${esc(s.campo === 'fecha_nacimiento' && s.actual ? s.actual.split('-').reverse().join('/') : s.actual || 'sin dato')}</s> <b>${esc(pedidoEnTexto(s))}</b></p>
+          ${s.nota ? `<p class="inv-det">"${esc(s.nota)}"</p>` : ''}
+          ${s.campo === 'categoria' ? '<p class="inv-det">Al aprobarla, cámbiala en su ficha de Jugadores: ahí queda su historial de categorías.</p>' : ''}
+          <div class="inv-acciones"><button type="button" data-aprobar="${esc(s.id)}">Aprobar</button><button type="button" class="sec" data-rechazar="${esc(s.id)}">Rechazar</button></div>
+        </article>`).join('')}` : ''}
+    </div>`;
 }
 
 function pintaLista() {
@@ -128,7 +156,29 @@ $('invEnvio').addEventListener('click', async e => {
 $('invRapido').addEventListener('click', abreEnvio);
 $('invFiltros').addEventListener('click', e => { const b = e.target.closest('[data-filtro]'); if (b) { filtro = b.dataset.filtro; pintaAvance(); pintaLista(); } });
 $('invBuscar').addEventListener('input', e => { busqueda = e.target.value.trim().toLocaleLowerCase('es-MX'); pintaLista(); });
+$('invFichas').addEventListener('click', async e => {
+  const b = e.target.closest('[data-aprobar],[data-rechazar]');
+  if (!b) return;
+  const aprobar = !!b.dataset.aprobar, id = b.dataset.aprobar || b.dataset.rechazar;
+  msg();
+  b.closest('.inv-sol').querySelectorAll('button').forEach(x => { x.disabled = true; });
+  try {
+    await rpc('v2_resolver_correccion_ficha', { organization_id: org, solicitud_id: id, aprobar, nota: null });
+    datos.solicitudes = (datos.solicitudes || []).filter(s => s.id !== id);
+    msg(aprobar ? 'Corrección aprobada.' : 'Corrección rechazada.', 'success');
+    pintaFichas();
+  } catch (err) { msg(err.message || 'No se pudo guardar.'); b.closest('.inv-sol')?.querySelectorAll('button').forEach(x => { x.disabled = false; }); }
+});
 $('invLista').addEventListener('click', async e => {
+  const fw = e.target.closest('[data-ficha-wa]');
+  if (fw) {
+    const t = datos.tutores.find(x => x.id === fw.dataset.fichaWa);
+    if (!t) return;
+    const url = ligaWhatsApp(t.telefono, mensajeFicha({ club, tutor: t.nombre, hijos: t.hijos, portal: `${location.origin}/familias/` }));
+    const ventana = window.open('', '_blank');
+    if (ventana && !ventana.closed) ventana.location.href = url; else location.href = url;
+    return;
+  }
   const env = e.target.closest('[data-enviar]'), cop = e.target.closest('[data-copiar]');
   const t = datos.tutores.find(x => x.id === (env || cop)?.dataset[env ? 'enviar' : 'copiar']);
   if (!t) return;

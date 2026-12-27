@@ -61,3 +61,22 @@ body.inv-modal{overflow:hidden}
 .inv-lista [data-enviar]{min-height:56px;font-size:17px;border-radius:16px;box-shadow:0 5px 0 color-mix(in srgb,var(--tos-noche) 60%,black);transition:transform .12s ease,box-shadow .12s ease}
 .inv-lista [data-enviar]:active{transform:translateY(4px);box-shadow:0 1px 0 color-mix(in srgb,var(--tos-noche) 60%,black)}
 @media(prefers-reduced-motion:reduce){.inv-lista [data-enviar]{transition:none}}
+
+/* Ficha del Tanner (h180) */
+.inv-fichas-caja:empty{display:none}
+.inv-fichas-resumen{display:grid;gap:10px;margin:0 0 14px;padding:16px;border-radius:16px;background:#fff;border:1px solid var(--tos-borde,#e3e7ea)}
+.inv-fichas-resumen h2{margin:0;font-size:17px}
+.inv-fichas-resumen h3{margin:6px 0 0;font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:var(--gris)}
+.inv-fichas-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.inv-fichas-nums span{display:grid;padding:10px;border-radius:12px;background:var(--crema);font-size:13px;color:var(--gris)}
+.inv-fichas-nums b{font-size:24px;line-height:1.1;color:var(--tos-texto,#14232a)}
+.inv-fichas-nums .completa b{color:var(--ok)}.inv-fichas-nums .a_medias b{color:var(--tos-aviso)}
+.inv-sol{display:grid;gap:4px;padding:12px;border-radius:12px;background:var(--crema)}
+.inv-sol p{margin:0}
+.inv-sol s{color:var(--gris)}
+.inv-fichas{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;padding:0;list-style:none}
+.inv-fichas li{display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.inv-ficha{font-style:normal;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--crema);color:var(--gris)}
+.inv-ficha.completa{background:#e2f1e6;color:var(--ok)}
+.inv-ficha.a_medias{background:var(--tos-aviso-suave);color:var(--tos-aviso)}
+.inv-ficha.sin_empezar{background:#f8e2dd;color:#a4352b}

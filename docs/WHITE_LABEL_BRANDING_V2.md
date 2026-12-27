@@ -20,6 +20,7 @@ Assets live in the public `tanneros-branding` Storage bucket under `organization
 
 ## Runtime
 - `/v2/branding.js`: normalizes and applies CSS variables, logos, meta tags, favicon/apple-touch icon and manifest URL.
+- App icon: Tannery uses the crest shipped in `/icon.svg`, `/icon-*.png`, `/favicon.ico` and `/apple-touch-icon.png`. Any other club uses the icon it uploaded, or `/icon-plataforma.svg` if it has none (same rule in `/api/manifest`).
 - `/v2/branding-auto.js`: loads the signed-in user's organization brand for V2 pages.
 - `/api/manifest.js`: serves an organization-specific PWA manifest using the safe public branding RPC.
 - `/v2/admin/branding/`: Brand Studio for Admin users.

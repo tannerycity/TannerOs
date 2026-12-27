@@ -19,6 +19,12 @@ export function brandingAssetUrl(path){
 }
 
 function ensureLink(rel,id){let link=document.getElementById(id);if(!link){link=document.createElement('link');link.id=id;link.rel=rel;document.head.appendChild(link);}return link;}
+// Cambia los íconos que ya declaró la página; si se agregaran otros, el navegador podría quedarse con el primero.
+export function ponIcono(propio){
+  document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(l=>l.remove());
+  const fav=ensureLink('icon','tosFavicon');fav.href=propio||'/icon-plataforma.svg';fav.type=propio?'image/png':'image/svg+xml';
+  if(propio){const apple=ensureLink('apple-touch-icon','tosAppleTouchIcon');apple.href=propio;apple.sizes='180x180';}
+}
 function ensureMeta(name){let meta=document.querySelector(`meta[name="${name}"]`);if(!meta){meta=document.createElement('meta');meta.name=name;document.head.appendChild(meta);}return meta;}
 function setImage(el,url,alt){if(!el||!url)return;el.innerHTML='';const img=document.createElement('img');img.src=url;img.alt=alt||'';img.decoding='async';img.style.width='100%';img.style.height='100%';img.style.objectFit='contain';el.appendChild(img);el.classList.add('has-brand-image');}
 
@@ -42,8 +48,8 @@ export function applyBranding(raw,{organizationId}={}){
   document.body?.style.setProperty('--brand-primary',c.primary);
   let runtime=document.getElementById('tosBrandRuntime');if(!runtime){runtime=document.createElement('style');runtime.id='tosBrandRuntime';document.head.appendChild(runtime);}runtime.textContent=`.tos-nav-item.active{background:color-mix(in srgb,var(--tos-teal) 72%,var(--tos-ink-deep))!important}.tos-welcome,.brand-hero,.hero{background:#fff!important;color:#17262c!important}.tos-brand-mark{background:#f2f4f3!important;color:var(--tos-ink-deep)!important}.primary{background:var(--tos-ink-deep)}`;
   ensureMeta('theme-color').content=c.primary;ensureMeta('apple-mobile-web-app-capable').content='yes';ensureMeta('apple-mobile-web-app-status-bar-style').content='black-translucent';ensureMeta('apple-mobile-web-app-title').content=brand.appName;
-  const icon180='/icon-180.png';
-  const apple=ensureLink('apple-touch-icon','tosAppleTouchIcon');apple.href=icon180;apple.sizes='180x180';const fav=ensureLink('icon','tosFavicon');fav.href='/icon.svg';fav.type='image/svg+xml';
+  // El ícono (27/12/2026): Tannery trae su escudo desde el HTML y no se toca. Otro club ve el suyo, y si no lo ha subido, el de la plataforma.
+  if(delClub.marca)ponIcono(brandingAssetUrl(brand.assets.appIcon180||brand.assets.appIcon192));
   if(organizationId){const manifest=ensureLink('manifest','tosManifest');manifest.href=`/api/manifest?org=${encodeURIComponent(organizationId)}&v=${encodeURIComponent(brand.updatedAt||Date.now())}`;}
   const markUrl=brandingAssetUrl(brand.assets.mark);
   document.querySelectorAll('.tos-brand-mark,.brand-mark').forEach(el=>{if(markUrl)setImage(el,markUrl,brand.brand);else if(!el.querySelector('img'))el.textContent=(brand.brand||'T').trim().charAt(0).toUpperCase();});

@@ -23,7 +23,10 @@ const CON_GUARDADO_MS = 1000;
        una huella nueva cuando cambian), así que se sirven primero del
        guardado y, si no están, de la red.
    Sólo misma origen, sólo GET, sólo con ?v=. Nada de datos ni de Supabase. */
-const ASSETS = 'tanneros-archivos-v1';
+/* v2 (26/12/2026): un archivo guardado dañado o de otra versión dejaba muertas
+   todas las pantallas menos el inicio, en cada visita. Cambiar el nombre tira
+   lo guardado en todos los teléfonos (ver 'activate'). */
+const ASSETS = 'tanneros-archivos-v2';
 const MAX_ASSETS = 220;
 
 self.addEventListener('install', (e) => {
@@ -98,14 +101,24 @@ function isFingerprintedAsset(request) {
   return url.searchParams.has('v') && /\.(css|js|mjs|png|svg|jpg|jpeg|webp|woff2)$/i.test(url.pathname);
 }
 
-async function cacheFirstAsset(request) {
-  const cache = await caches.open(ASSETS);
-  const hit = await cache.match(request);
-  if (hit) return hit;
+// Un script o un estilo que en realidad es una página (un aviso del servidor) no se guarda.
+const esLoQueDice = (r) => !/text\/html/i.test(r.headers.get('content-type') || '');
+
+async function guardaAsset(request, copia) {
+  try { const cache = await caches.open(ASSETS); await cache.put(request, copia); await trimAssets(cache); } catch (_) { /* sin espacio: se sirve igual */ }
+}
+
+async function cacheFirstAsset(event) {
+  const { request } = event;
+  // Si el guardado del teléfono falla o no contesta, se va a la red: nunca detiene.
+  const hit = await Promise.race([
+    caches.open(ASSETS).then((c) => c.match(request)).catch(() => null),
+    espera(1500).then(() => null)
+  ]);
+  if (hit && esLoQueDice(hit)) return hit;
   const fresh = await fetch(request);
-  if (fresh && fresh.ok && fresh.type === 'basic') {
-    try { await cache.put(request, fresh.clone()); await trimAssets(cache); } catch (_) { /* sin espacio: se sirve igual */ }
-  }
+  // Se guarda por detrás: la pantalla no espera al disco.
+  if (fresh && fresh.ok && fresh.type === 'basic' && esLoQueDice(fresh)) event.waitUntil(guardaAsset(request, fresh.clone()));
   return fresh;
 }
 
@@ -129,7 +142,7 @@ async function precacheShellAssets(html) {
     const cache = await caches.open(ASSETS);
     for (const u of assetsOf(html)) {
       if (await cache.match(u)) continue;
-      try { const r = await fetch(u); if (r.ok) await cache.put(u, r); } catch (_) { /* se intenta la próxima vez */ }
+      try { const r = await fetch(u); if (r.ok && esLoQueDice(r)) await cache.put(u, r); } catch (_) { /* se intenta la próxima vez */ }
     }
     await trimAssets(cache);
   } catch (_) { /* nunca tumba la navegación */ }
@@ -137,7 +150,7 @@ async function precacheShellAssets(html) {
 
 self.addEventListener('fetch', (event) => {
   if (isFingerprintedAsset(event.request)) {
-    event.respondWith(cacheFirstAsset(event.request));
+    event.respondWith(cacheFirstAsset(event));
     return;
   }
   if (!isInternalAppNavigation(event.request)) return;

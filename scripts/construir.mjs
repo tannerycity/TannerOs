@@ -67,6 +67,7 @@ function archivos(dir, rel = '') {
   return lista;
 }
 
+const RESCATE = '/v2/rescate.js';
 export function construir(destino = DESTINO) {
   const todos = archivos(RAIZ);
   const existe = new Set(todos);
@@ -80,6 +81,13 @@ export function construir(destino = DESTINO) {
       return existe.has(absoluta) ? `${from}${comilla}${absoluta}${comilla}` : todo;
     });
     if (texto !== antes) contenido.set(r, Buffer.from(texto));
+  }
+  // Cada pantalla con módulos lleva el rescate hasta arriba: si su código no carga
+  // (un guardado dañado en el teléfono), se repara sola. Home no: tiene el suyo.
+  for (const r of todos) {
+    if (!r.endsWith('.html') || r === '/index.html' || r === '/v2/index.html') continue;
+    const antes = contenido.get(r).toString('utf8');
+    if (/<script[^>]+type="module"/.test(antes) && !antes.includes(RESCATE)) contenido.set(r, Buffer.from(antes.replace(/<meta charset[^>]*>/i, m => `${m}<script src="${RESCATE}"></script>`)));
   }
   const deps = new Map();
   for (const r of todos) {

@@ -14,6 +14,7 @@ import { CENTRO, PROTOCOLO_PARTIDO, PASOS_BECA, AMONESTACIONES, CONDUCTA_TANNER,
 import { parcheHtml, numerosDeCampeon } from '/v2/parches/parches.js';
 import { llaveDeLiga } from '/v2/club-publico.js';
 import { pintaPreventas } from '/v2/familias/preventas.js';
+import { abreFicha, fichasInicioHtml, fichaTramiteHtml, faltanDe } from '/v2/familias/ficha.js';
 import { estadoUniforme, kitDelTanner, tallasConocidas, gruposDeTalla, conTallaDeTipo, conJersey, linea as lineaUniforme, carritoParaTienda, tipoDePieza } from '/v2/familias/uniforme.js';
 import { correoDeEntrada, tokenDeLiga, primeraPalabra, conEspacios } from '/v2/invitaciones/invitaciones.js';
 import {getSignedPhotoUrl, getSignedPhotoUrls, clearPhotoCache} from '/v2/photo-cache.js';
@@ -75,7 +76,7 @@ const VUELTA_PAGO=(()=>{const q=new URLSearchParams(location.search),e=q.get('es
 const VUELTA_INTENTO=new URLSearchParams(location.search).get('i')||'';
 const IR_A=(()=>{const v=new URLSearchParams(location.search).get('ir');return ['pagar','firmar','fotos','docs','avisos'].includes(v)?v:'';})();
 const TAB_INICIAL=IR_A?'inicio':VUELTA_PAGO?'cuenta':['inicio','cuenta','progreso','tienda','club'].includes(TAB_PEDIDA)?TAB_PEDIDA:['calendario','gafete','guia','adn'].includes(TAB_PEDIDA)?'club':'inicio';
-const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:['gafete','guia','adn'].includes(TAB_PEDIDA)?TAB_PEDIDA:'calendario',expediente:{},cuentaSub:'pagos',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},enLinea:{},familia:undefined,semanas:{},progress:{},paperwork:{},scholarships:{},tannerPorTanner:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},uniformes:{},uniOp:{},recompra:null};
+const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:['gafete','guia','adn'].includes(TAB_PEDIDA)?TAB_PEDIDA:'calendario',expediente:{},cuentaSub:'pagos',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},enLinea:{},familia:undefined,semanas:{},progress:{},paperwork:{},scholarships:{},tannerPorTanner:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},uniformes:{},uniOp:{},recompra:null,fichas:{}};
 
 const YA_ENTRO='tos:familias-ya-entro';
 function show(id){['loginView','passwordView','inviteView','appView'].forEach(v=>$(v)?.classList.toggle('hidden',v!==id));}
@@ -781,6 +782,10 @@ async function renderCuenta(){
     try{state.tannerPorTanner[p.id]=await rpc('v2_portal_scholarship_tanner_status',{player_id:p.id});}
     catch(_){state.tannerPorTanner[p.id]=null;}
   }
+  // Ficha del Tanner (h180): tampoco bloquea la cuenta.
+  if(!(p.id in state.fichas)){
+    try{state.fichas[p.id]=await rpc('v2_portal_ficha',{player_id:p.id});}catch(_){state.fichas[p.id]=null;}
+  }
   await cargaFamilia();
   const fam=familiaConSaldo();
   const st=state.statements[p.id],pw=state.paperwork[p.id],linea=state.enLinea[p.id];
@@ -790,7 +795,7 @@ async function renderCuenta(){
   // trámites. Cada pestaña dice si tiene algo pendiente.
   const sub=state.cuentaSub||'pagos';
   const pedidosPorPagar=(linea?.pedidos||[]).length>0;
-  const tramitesPend=pendientesDe([p],{[p.id]:st},{[p.id]:pw}).filter(x=>x.tipo!=='pago').length;
+  const tramitesPend=pendientesDe([p],{[p.id]:st},{[p.id]:pw}).filter(x=>x.tipo!=='pago').length+(faltanDe(state.fichas[p.id]).length?1:0);
   const movs=(st.ledger||[]).filter(m=>m.kind!=='payment'||m.status==='posted').length;
   const seg=`<div class="fam-seg fam-seg-4" role="tablist" aria-label="Cuenta">
     <button type="button" role="tab" data-cuenta="pagos" aria-selected="${sub==='pagos'}">Pagos${saldo>0.004?'<i class="fam-seg-dot" aria-label="con saldo"></i>':''}</button>
@@ -800,13 +805,13 @@ async function renderCuenta(){
   let cuerpo='';
   if(sub==='movimientos')cuerpo=ledgerBlock(st)||'<div class="fam-empty">Todavía no hay movimientos en tu cuenta.</div>';
   else if(sub==='becas')cuerpo=benefitBlock(pw,state.scholarships[p.id],p);
-  else if(sub==='tramites')cuerpo=`${lanzaMisionBlock(p)}${docsBlock(st)}${imagenBlock(pw,p)}${consentsBlock(pw)}${accesoBlock()}`;
+  else if(sub==='tramites')cuerpo=`${fichaTramiteHtml(p,state.fichas[p.id])}${lanzaMisionBlock(p)}${docsBlock(st)}${imagenBlock(pw,p)}${consentsBlock(pw)}${accesoBlock()}`;
   else cuerpo=`${fam?familiaBlock(fam):balanceBlock(st,linea)}${acuerdoBlock(state.acuerdos[p.id])}${saldo>0.004||pedidosPorPagar?comoPagarBlock(p,saldo,linea):''}${monthsBlock(st)}${puntualidadBlock(state.puntualidad[p.id])}`;
   $('famBody').innerHTML=seg+cuerpo;
   $('famBody').querySelector('[data-jugar-tanner]')?.addEventListener('click',()=>abreMisiones(misionesDe([p],{[p.id]:st},{[p.id]:pw})));
   $('famBody').querySelectorAll('[data-cuenta]').forEach(b=>b.addEventListener('click',()=>{state.cuentaSub=b.dataset.cuenta;paint();}));
   $('famBody').querySelector('[data-ir-pagar]')?.addEventListener('click',e=>{e.preventDefault();document.getElementById('famComoPagar')?.scrollIntoView({behavior:'smooth',block:'start'});});
-  cableaTramites(p);cableaAcceso();cableaComoPagar(p);cableaAcuerdo(p);cableaTannerPorTanner(p);
+  cableaTramites(p);cableaAcceso();cableaComoPagar(p);cableaAcuerdo(p);cableaTannerPorTanner(p);cableaFicha($('famBody'));
 }
 
 /* El acuerdo de pago que pactó el club. La familia lo ve con sus fechas y
@@ -1565,9 +1570,33 @@ function paint(){
 // Ir a una pestaña y, si se pide, a una sección de ella (los pendientes de Inicio).
 async function irA(tab,ancla,playerId){
   if(playerId&&playerId!==state.playerId){state.playerId=playerId;renderTabs();}
-  if(tab==='cuenta')state.cuentaSub=ancla==='famBecas'?'becas':['famPapeles','famFotos','famDocs','famAcceso'].includes(ancla)?'tramites':'pagos';
+  if(tab==='cuenta')state.cuentaSub=ancla==='famBecas'?'becas':['famPapeles','famFotos','famDocs','famAcceso','famFicha'].includes(ancla)?'tramites':'pagos';
   state.tab=tab;window.scrollTo(0,0);await paint();
   if(ancla){const el=document.getElementById(ancla);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('fam-resalta');setTimeout(()=>el.classList.remove('fam-resalta'),1800);}}
+}
+
+/* ---------- Completa la ficha de tu Tanner (h180, 27/12/2026) ----------
+   Un aviso por hijo en Inicio y su lugar fijo en Cuenta › Trámites. La
+   ventana (ficha.js) pregunta sólo lo que falta y guarda cada respuesta. */
+function cargaFichas(players){
+  return Promise.all(players.map(p=>p.id in state.fichas&&state.fichas[p.id]?null
+    :rpc('v2_portal_ficha',{player_id:p.id}).then(r=>{state.fichas[p.id]=r||null;}).catch(()=>{state.fichas[p.id]=null;})));
+}
+function cableaFicha(caja){
+  caja?.querySelectorAll('[data-ficha-abrir]').forEach(b=>b.addEventListener('click',()=>abrirFicha(b.dataset.fichaAbrir)));
+}
+async function abrirFicha(playerId){
+  const players=state.home?.players||[];
+  await cargaFichas(players);
+  const p=players.find(x=>String(x.id)===String(playerId));
+  if(!p||!state.fichas[p.id])return avisoBreve('No pudimos abrir la ficha. Revisa tu señal e inténtalo otra vez.');
+  const nombres=Object.fromEntries(players.map(x=>[x.id,x.first_name]));
+  abreFicha({player:p,fichas:state.fichas,nombres,rpc,
+    siguiente:id=>{const o=players.find(x=>String(x.id)!==String(id)&&faltanDe(state.fichas[x.id]).length);return o?{id:o.id,nombre:o.first_name}:null;},
+    alCerrar:(cambio,otro)=>{
+      if(otro)return abrirFicha(otro);
+      if(cambio){if(state.tab==='inicio')renderInicio();else if(state.tab==='cuenta')renderCuenta();}
+    }});
 }
 
 /* ---------- Inicio (fase 2, 18/10/2026) ----------
@@ -1669,6 +1698,7 @@ async function renderInicio(){
     // Pagar con tarjeta (h112): si falla, queda la transferencia.
     enLinea:porHijo(p=>p.id in state.enLinea,'v2_portal_online_payment',(p,r)=>{state.enLinea[p.id]=r;},p=>{state.enLinea[p.id]=null;}),
     familia:cargaFamilia(),
+    datosFicha:cargaFichas(players),
     becas:state.scholarshipCampaign!==undefined?null:rpc('v2_portal_scholarship_campaign').then(r=>{state.scholarshipCampaign=r?.campaign||null;}).catch(()=>{state.scholarshipCampaign=null;})
   };
   const todas=Promise.all(Object.values(pide));
@@ -1680,6 +1710,7 @@ async function renderInicio(){
     <section class="fam-inicio-hero">
       <h1>${esc(saludo())}${tutor?`, ${esc(tutor)}`:''}</h1>
     </section>
+    ${parte('fichaTanner')}
     ${parte('fichas',hueso(...players.map(()=>'alto')))}
     <div id="famPreventas" class="fam-pv-caja"></div>
     ${parte('tramites')}
@@ -1705,6 +1736,7 @@ async function renderInicio(){
     caja.innerHTML=html();cablea?.(caja);
   };
   const partes=[
+    cuando('fichaTanner',['datosFicha'],()=>fichasInicioHtml(players,state.fichas),cableaFicha),
     cuando('fichas',['progreso','papeles','semana','calendario'],
       ()=>`<section class="fam-fichas${players.length>1?' varias':''}" aria-label="${players.length>1?'Tus Tanners':'Tu Tanner'}">${players.map(fichaBlock).join('')}</section>`,
       caja=>caja.querySelectorAll('[data-hijo],[data-ficha]').forEach(b=>b.addEventListener('click',()=>irA('progreso',null,b.dataset.hijo||b.dataset.ficha)))),

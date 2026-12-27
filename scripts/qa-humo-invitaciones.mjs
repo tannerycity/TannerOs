@@ -44,10 +44,19 @@ async function abre(ruta, opts = {}) {
       { id: 'g3', nombre: 'Laura Gómez', primerNombre: 'Laura', telefono: '4775556677', hijos: [{ nombre: 'Ana Gómez', primerNombre: 'Ana', categoria: 'T6' }], tieneCuenta: false, invitada: '2026-10-17T10:00:00Z' },
       { id: 'g4', nombre: 'Mich Enríquez', primerNombre: 'Mich', telefono: '4779998877', hijos: [{ nombre: 'Gianluca', primerNombre: 'Gianluca', categoria: 'T10' }], tieneCuenta: true, usuario: '4779998877', ultimaEntrada: new Date().toISOString() },
       { id: 'g5', nombre: 'Sin Tel', primerNombre: 'Sin', telefono: null, hijos: [{ nombre: 'Max', primerNombre: 'Max', categoria: 'T12' }], tieneCuenta: false }];
+    // Ficha del Tanner (h180): cómo va cada hijo y las correcciones por revisar.
+    if (opts.fichas) {
+      const F = { g1: { estado: 'sin_empezar', faltan: 5 }, g2: { estado: 'a_medias', faltan: 2 }, g3: { estado: 'completa', faltan: 0 }, g4: { estado: 'a_medias', faltan: 3 }, g5: { estado: 'sin_empezar', faltan: 4 } };
+      tutores.forEach(t => t.hijos.forEach((h, i) => { h.id = `${t.id}-h${i}`; h.ficha = F[t.id]; }));
+    }
+    window.__solicitudes = opts.fichas ? [
+      { id: 's1', playerId: 'g4-h0', jugador: 'Gianluca', categoria: 'T10', campo: 'nombre', actual: 'Gianluca', pedido: { nombre: 'Gianluca Michel', apellidos: 'Enríquez' }, nota: 'Le falta su segundo nombre', at: '2026-12-27T10:00:00Z' },
+      { id: 's2', playerId: 'g3-h0', jugador: 'Ana Gómez', categoria: 'T6', campo: 'fecha_nacimiento', actual: '2019-02-10', pedido: { fecha: '2019-02-01' }, nota: null, at: '2026-12-27T11:00:00Z' }] : [];
     const R = {
+      v2_resolver_correccion_ficha: prm => { window.__solicitudes = window.__solicitudes.filter(x => x.id !== prm.solicitud_id); return { ok: true }; },
       v2_my_context: () => [{ user_id: 'u1', display_name: 'Mich', organization_id: ORG, organization_name: 'Tannery City FC', organization_slug: 'tannery-city-fc', role: opts.rol || 'Presidencia', is_owner: !opts.rol }],
       v2_my_navigation: () => ['inicio', 'usuarios'].map(c => ({ module_code: c, enabled: true, can_read: true, can_write: true })),
-      v2_family_portal_overview: () => { if (opts.rol) throw new Error('Not authorized'); return { total: 5, conCuenta: 1, entraron30: 1, invitadas: 1, tutores: JSON.parse(JSON.stringify(tutores)) }; },
+      v2_family_portal_overview: () => { if (opts.rol) throw new Error('Not authorized'); return { total: 5, conCuenta: 1, entraron30: 1, invitadas: 1, tutores: JSON.parse(JSON.stringify(tutores)), solicitudes: JSON.parse(JSON.stringify(window.__solicitudes)) }; },
       v2_family_invite_link: prm => { const t = tutores.find(x => x.id === prm.guardian_id); return { token: TOKEN, purpose: t.tieneCuenta ? 'reset' : 'invite', telefono: t.telefono, usuario: t.usuario || t.telefono }; },
       v2_public_context: () => ({ organizationId: ORG, organizationName: 'Tannery City FC', slug: 'tannery-city-fc', whatsappNumber: '524792651338' }),
       v2_public_family_invite: () => opts.usada ? { valid: false, reason: 'used' } : { valid: true, purpose: 'invite', primerNombre: 'Adriana Elizabeth Sánchez Alvarado', club: 'Tannery City FC', usuario: '4773979631', hijos: [{ primerNombre: 'Adrian Mateo', categoria: 'T6' }, { primerNombre: 'Jorge Alfonso', categoria: 'T10' }] },
@@ -142,6 +151,31 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   revisa('[staff] a quien ya tiene cuenta se le manda la liga de contraseña', /Mandar liga de contraseña/.test(await p.textContent('.inv-fam[data-id="g4"]')));
   revisa('[staff] sin teléfono: copiar la liga', (await p.locator('.inv-fam[data-id="g5"] [data-copiar]').count()) === 1);
   revisa('[staff] cabe a 390px', await cabe(p));
+  await p.close();
+}
+
+{ // Ficha del Tanner (h180): el club ve cómo va cada hijo, sin datos de salud
+  const p = await abre('/v2/invitaciones/index.html', { staff: true, fichas: true });
+  await p.waitForSelector('.inv-fichas-resumen', { timeout: 6000 });
+  const resumen = (await p.textContent('.inv-fichas-resumen')).replace(/\s+/g, ' ');
+  revisa('[ficha] conteo: 1 completa, 2 a medias, 2 sin empezar', /1\s*completas/.test(resumen) && /2\s*a medias/.test(resumen) && /2\s*sin empezar/.test(resumen), resumen);
+  revisa('[ficha] las correcciones dicen qué pidieron', /Gianluca Michel Enríquez/.test(resumen) && /01\/02\/2019/.test(resumen) && /Le falta su segundo nombre/.test(resumen), resumen);
+  await p.click('[data-filtro="ficha"]');
+  revisa('[ficha] filtro "Ficha pendiente": 4 familias', (await p.locator('.inv-fam').count()) === 4 && /Ficha pendiente\s*4/.test(await p.textContent('#invFiltros')));
+  revisa('[ficha] la tarjeta dice "A medias · faltan 3 datos"', /A medias · faltan 3 datos/.test(await p.textContent('.inv-fam[data-id="g4"]')));
+  revisa('[ficha] recordar sólo a quien ya tiene cuenta', (await p.locator('[data-ficha-wa]').count()) === 1 && (await p.locator('.inv-fam[data-id="g4"] [data-ficha-wa]').count()) === 1);
+  if (process.env.QA_CAPTURA) await p.screenshot({ path: process.env.QA_CAPTURA.replace(/\.png$/, '-fichas.png'), fullPage: true });
+  await p.click('[data-ficha-wa="g4"]');
+  await p.waitForFunction(() => window.__abiertas.length > 0, null, { timeout: 4000 });
+  const wa = decodeURIComponent(((await p.evaluate(() => window.__abiertas))[0] || '').split('text=')[1] || '');
+  revisa('[ficha] el recordatorio va a su WhatsApp, con el portal y sin datos de salud', (await p.evaluate(() => window.__abiertas))[0].startsWith('https://wa.me/524779998877') && /completar la ficha de Gianluca/.test(wa) && /\/familias\//.test(wa), wa);
+  await p.click('[data-aprobar="s1"]');
+  await p.waitForFunction(() => !document.querySelector('[data-sol="s1"]'), null, { timeout: 4000 });
+  revisa('[ficha] Aprobar manda la decisión al servidor y la quita de la lista', JSON.stringify((await llamadas(p, 'v2_resolver_correccion_ficha'))[0]) === JSON.stringify({ organization_id: ORG, solicitud_id: 's1', aprobar: true, nota: null }));
+  await p.click('[data-rechazar="s2"]');
+  await p.waitForFunction(() => !document.querySelector('.inv-sol'), null, { timeout: 4000 });
+  revisa('[ficha] Rechazar también', (await llamadas(p, 'v2_resolver_correccion_ficha'))[1]?.aprobar === false);
+  revisa('[ficha] cabe a 390px', await cabe(p));
   await p.close();
 }
 

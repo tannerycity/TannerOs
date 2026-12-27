@@ -655,3 +655,6 @@ for (const r of revisiones) { if (!r.ok) { mal++; console.error(` - ${r.nombre}$
 if (errores.length) { console.error('ERRORES DEL NAVEGADOR:'); errores.forEach(e => console.error('   ' + e)); }
 if (mal || errores.length) { console.error(`Humo Familias FAILED · ${mal} de ${revisiones.length}, ${errores.length} errores`); process.exit(1); }
 console.log(`Humo Familias OK · ${revisiones.length} revisiones en Chromium a 390px, 0 errores de consola`);
+
+// Completa la ficha de tu Tanner (h180): su propio humo, en el mismo job.
+await import('./humo-ficha.mjs');

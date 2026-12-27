@@ -1,4 +1,5 @@
-// Completa la ficha de tu Tanner (h180, 27/12/2026).
+// Completa la ficha de tu Tanner (h180, 27/12/2026). Lo corre qa-humo-familias.mjs al final
+// (así no suma una suite excluida más); también se puede correr solo: node scripts/humo-ficha.mjs
 //
 // Lo que protege este humo, como lo pidió Presidencia:
 //   · Inicio avisa por hijo ("Te faltan 5 datos de Mateo") y no molesta al

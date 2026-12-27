@@ -14,6 +14,8 @@
  *   8. /marketing/ (Cómo vamos): la noticia de la semana con su gráfica, lo que
  *      me toca, prospectos, seguidores, Google, ideas y marcas; si algo falla o
  *      no hay permiso de Métricas, lo demás se ve.
+ *   9. /marketing/crecer/: a quién escribirle hoy, en orden y con el WhatsApp hecho;
+ *      sólo cuenta si se dice que se envió; el encargado se puede cambiar.
  */
 import { chromium } from 'playwright-core';
 import { hoyMexico } from '../v2/metricas/metricas.js';
@@ -22,7 +24,7 @@ import http from 'node:http'; import fs from 'node:fs'; import path from 'node:p
 const RAIZ = path.resolve(new URL('..', import.meta.url).pathname);
 const T = { '.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp' };
 const srv = http.createServer((q, r) => {
-  let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/ideas/') p = '/v2/ideas/index.html'; if (p === '/marketing/') p = '/v2/marketing/index.html'; if (p.endsWith('/')) p += 'index.html';
+  let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/ideas/') p = '/v2/ideas/index.html'; if (p === '/marketing/crecer/') p = '/v2/marketing/crecer/index.html'; if (p === '/marketing/') p = '/v2/marketing/index.html'; if (p.endsWith('/')) p += 'index.html';
   const f = path.join(RAIZ, p);
   if (!f.startsWith(RAIZ) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end(); return; }
   r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f));
@@ -48,11 +50,21 @@ const SERIE = { cuentas:[{ fuente:'instagram', negocio:'club' },{ fuente:'instag
   filas:[...porSemana('instagram', 'club', 'alcance', ALC), ...porSemana('instagram', 'tcp', 'alcance', [100, 90, 80, 60, 40, 30, 13, 7]), ...porSemana('search_console', 'club', 'clics', CLICS),
     ...Array.from({ length:52 }, (_, n) => 51 - n).flatMap(n => [{ fuente:'instagram', negocio:'club', metrica:'seguidores', dia:hace(n), valor:1004 - Math.round(n / 4) }, { fuente:'facebook', negocio:'club', metrica:'seguidores', dia:hace(n), valor:484 - Math.round(n / 3) }, { fuente:'instagram', negocio:'tcp', metrica:'seguidores', dia:hace(n), valor:358 }])] };
 const MARCAS = { sponsors:[{ id:'s1', name:'Don Trapo', stage:'active' }], agreements:[] };
+const HACE = n => new Date(Date.now() - n * 864e5).toISOString();
+const reg = (id, name, dias, o = {}) => ({ id, name, firstName:name.split(' ')[0], guardian:'LAURA Ríos', phone:`47710000${id.slice(1).padStart(2, '0')}`, purpose:'Clase muestra', category:'T10', status:'new', createdAt:HACE(dias), step:1, ...o });
+const CRECER = { me:'u-zul', canAssign:true, owner:{ id:'u-zul', name:'Zul' }, people:[{ id:'u-ana', name:'Ana Ruiz' }, { id:'u-zul', name:'Zul' }], sentToday:0,
+  registros:[reg('r1', 'Mateo Prueba', 1), reg('r2', 'Sofía Prueba', 40, { phone:'4771112233' }), reg('r3', 'Leo Prueba', 40, { phone:'+52 477 111 2233' }), ...Array.from({ length:9 }, (_, n) => reg(`r${n + 10}`, `Niño${n} Prueba`, 60))],
+  tanners:[{ id:'t1', name:'Iker Prueba', firstName:'Iker', category:'T6', guardian:{ name:'Carmen Paz', phone:'4772223344' }, reason:'faltas', missed:2, attended:3, of:5, coaches:['Pepe Profe'], coachTurn:false },
+    { id:'t2', name:'Dana Prueba', firstName:'Dana', category:'T6', guardian:{ name:'Rosa Paz', phone:'4772223355' }, reason:'faltas', missed:2, attended:3, of:5, coaches:['Pepe Profe'], coachTurn:true }],
+  recomendados:[{ referral_name:'Rosa Paz', source_channel:'Recomendación', status:'converted' }, { referral_name:'rosa paz', source_channel:'Recomendación', status:'new' }], quienes:[{ key:'rosa paz', phone:'4772223355', thankedAt:null }], resultado:{ written:6, back:4, byCoach:2 } };
 const FAKE = ({ soloMias = false, falla = '', fallaFoto = false, nombre = 'Zul', rol = 'Operaciones', nav = null } = {}) => `
   window.__rpc=[];window.__st=[];const D=${JSON.stringify({ ...DATOS, seesAll: !soloMias, canWrite: !soloMias, ideas: soloMias ? DATOS.ideas.slice(0, 1) : DATOS.ideas })};const B=n=>D.ideas.find(x=>x.id===n)||{id:n,title:'x',status:'idea'};
   const st={upload:async(p)=>{window.__st.push('sube '+p);return ${fallaFoto}?{data:null,error:{message:'x'}}:{data:{path:p},error:null};},remove:async(p)=>{window.__st.push('borra '+p.join());return{data:[],error:null};},createSignedUrls:async(ps)=>({data:ps.map(p=>({path:p,signedUrl:'/icon-180.png?'+p})),error:null}),createSignedUrl:async(p)=>({data:{signedUrl:'/icon-180.png'},error:null})};
+  const CR=${JSON.stringify(CRECER)};
   export function createClient(){return{storage:{from:()=>st},auth:{getSession:async()=>({data:{session:{user:{id:'u-zul'}}}}),onAuthStateChange(){return{data:{subscription:{unsubscribe(){}}}}}},
     rpc:async(n,p={})=>{window.__rpc.push({n,p:JSON.parse(JSON.stringify(p))});const ok=d=>({data:d,error:null});if(n==='${falla}')return{data:null,error:{message:'boom'}};
+      if(n==='v2_crecer')return ok(CR);if(n==='v2_crecer_registro'){CR.registros=CR.registros.filter(r=>!p.prospect_ids.includes(r.id));CR.sentToday++;return ok(1);}
+      if(n==='v2_crecer_tanner'){CR.tanners=CR.tanners.filter(r=>r.id!==p.player_id);CR.sentToday++;return ok(true);}if(n==='v2_crecer_encargado'){CR.owner=CR.people.find(x=>x.id===p.user_id);return ok(null);}
       if(n==='v2_my_navigation')return ok(${JSON.stringify(nav || (soloMias ? ['inicio'] : ['inicio','patrocinadores','metricas','ideas']))}.map(c=>({module_code:c,enabled:true,can_read:true,can_write:true})));
       if(n==='v2_bi_serie')return ok(${JSON.stringify(SERIE)});if(n==='v2_sponsor_admin')return ok(${JSON.stringify(MARCAS)});
       if(n==='v2_vote_idea')return ok({votes:p.voted?1:0,voted:p.voted});
@@ -174,7 +186,7 @@ for (const [ancho, op] of [[390, {}], [1280, {}], [390, { falla:'v2_sponsor_admi
   revisa(`8. sin salirse ${T}`, !(await seSale(pg)));
   const chico = await pg.$$eval('.mk a:not(.cv-pie a),.mk button', bs => bs.filter(b => { const r = b.getBoundingClientRect(); return !b.closest('#tosSeccion') && r.width && (r.height < 44 || (r.width < 24)); }).map(b => b.className + b.textContent)); revisa(`8. se toca con el dedo ${T}`, !chico.length, chico.join('|'));
   if (redes) {
-    revisa('8. pestañas del área', (await pg.$$eval('#tosSeccion a', a => a.map(x => x.textContent).join())) === 'Cómo vamos,Ideas,Patrocinadores,Métricas');
+    revisa('8. pestañas del área', (await pg.$$eval('#tosSeccion a', a => a.map(x => x.textContent).join())) === 'Cómo vamos,Crecer,Ideas,Patrocinadores,Métricas');
     revisa('8. la noticia: Instagram subió 59%', /A Tannery lo vieron 59% más/.test(t) && await pg.textContent('#cvVistas .cv-lee strong') === '3,654' && (await pg.$$('#cvVistas .gr-col')).length === 8, t);
     revisa('8. prospectos y Google bajan, seguidores suben', /Llegan menos prospectos/.test(t) && /Te buscan menos en Google/.test(t) && /1,488/.test(t) && /▲ 16/.test(t) && /Igual que el/.test(t), t);
     await pg.focus('#cvVistas .gr-col:nth-child(2)'); revisa('8. tocar una columna dice su semana', await pg.textContent('#cvVistas .cv-lee strong') === '9,100' && /^Del /.test(await pg.textContent('#cvVistas .cv-lee span')));
@@ -184,11 +196,38 @@ for (const [ancho, op] of [[390, {}], [1280, {}], [390, { falla:'v2_sponsor_admi
   } else revisa(`8. sin redes no quedan gráficas vacías ${T}`, !(await pg.$('.gr-col')) && await pg.isHidden('#cvLlegaronC') && await pg.textContent('#cvTitulo') === 'Cómo vamos');
   revisa('8. sin errores', !errs.length, errs.join(' | ')); await pg.close();
 }
+for (const ancho of [390, 1280]) {
+  const { pg, errs } = await abre(ancho, { ruta:'/marketing/crecer/', espera:'.cr-carta', marco:true });
+  await pg.evaluate(() => { window.__wa = []; window.open = u => { window.__wa.push(u); return null; }; });
+  const titulos = () => pg.$$eval('.cr-carta h2', h => h.map(x => x.textContent)), l = await titulos(), wa = async () => decodeURIComponent((await pg.evaluate(() => window.__wa)).at(-1) || '');
+  if (process.env.SHOTS) { await pg.waitForTimeout(900); await pg.screenshot({ path:`${process.env.SHOTS}/crecer-${ancho}.png` }); }
+  revisa('9. ocho al día: el más fresco, luego quien falta; hermanos en una', await pg.textContent('#crTitulo') === 'Hoy te tocan 8 mensajes' && l.length === 8 && l[0] === 'Mateo Prueba' && l[1] === 'Iker Prueba' && l[2] === 'Sofía Prueba y Leo Prueba', JSON.stringify(l));
+  revisa('9. en las primeras 24 horas le toca al profe, no a Marketing', !l.includes('Dana Prueba'));
+  revisa('9. sin salirse y botones de 44', !(await seSale(pg)) && !(await pg.$$eval('.cr button,.cr select,.cr summary', b => b.filter(x => x.getBoundingClientRect().height < 44).length)));
+  await toca(pg, '[data-clave="r-r1"] [data-escribe]');
+  revisa('9. abre WhatsApp a la mamá, con su nombre y el del niño', /^https:\/\/wa\.me\/524771000001\?text=Hola Laura, soy Zul, de Tannery City FC\..*Mateo/s.test(await wa()), await wa());
+  revisa('9. abrir WhatsApp no cuenta como enviado', !(await llamadas(pg, 'v2_crecer_registro')).length && await pg.isVisible('[data-clave="r-r1"] [data-si]'));
+  if (process.env.SHOTS) await pg.screenshot({ path:`${process.env.SHOTS}/crecer-pregunta-${ancho}.png` });
+  await toca(pg, '[data-no]'); await toca(pg, '[data-clave="r-r2"] summary'); await pg.fill('[data-clave="r-r2"] textarea', 'Mi texto'); await toca(pg, '[data-clave="r-r2"] [data-escribe]'); revisa('9. manda lo que se cambió', /text=Mi texto$/.test(await wa()), await wa());
+  await toca(pg, '[data-si]'); await pg.waitForTimeout(200);
+  revisa('9. "Sí, lo envié" anota a los dos hermanos y baja la cuenta', JSON.stringify((await llamadas(pg, 'v2_crecer_registro'))[0]?.prospect_ids) === '["r2","r3"]' && await pg.textContent('#crTitulo') === 'Hoy te tocan 7 mensajes' && /1 enviado hoy/.test(await pg.textContent('#crAvance')), await pg.textContent('#crTitulo'));
+  await toca(pg, '[data-vista="tanners"]'); revisa('9. las dos listas de faltas, con su profe', /Escríbeles tú.*Iker.*Primero le toca a su profe.*Dana/s.test(await pg.textContent('#crLista')));
+  if (process.env.SHOTS) await pg.screenshot({ path:`${process.env.SHOTS}/crecer-faltan-${ancho}.png` });
+  await toca(pg, '[data-clave="t-t1"] [data-escribe]'); revisa('9. a la familia no se le reclaman faltas', /Hola Carmen/.test(await wa()) && !/falta/i.test(await wa()), await wa());
+  await toca(pg, '[data-si]'); await pg.waitForTimeout(200); revisa('9. queda anotado', (await llamadas(pg, 'v2_crecer_tanner'))[0]?.player_id === 't1');
+  await toca(pg, '[data-vista="recomendaron"]'); await toca(pg, '[data-escribe]'); revisa('9. gracias con su liga', /ya son 2 familias/.test(await wa()) && /\/registro\/\?.*recomienda=Rosa/.test(await wa()), await wa());
+  await pg.selectOption('#crQuien', 'u-ana'); await pg.waitForTimeout(200); revisa('9. el encargado se cambia y el título lo dice', (await llamadas(pg, 'v2_crecer_encargado')).length === 1 && /^A Ana le tocan/.test(await pg.textContent('#crTitulo')), await pg.textContent('#crTitulo'));
+  revisa('9. sin errores', !errs.length, errs.join(' | ')); await pg.close();
+}
+{
+  const { pg } = await abre(390, { ruta:'/marketing/', espera:'#cvMensajes:not([hidden])', marco:true }); revisa('9. Cómo vamos dice cuántos mensajes tocan', /Hoy te tocan 8 mensajes/.test(await pg.textContent('#cvMensajes'))); await pg.close();
+  const no = await abre(390, { ruta:'/marketing/crecer/', espera:'.cr-vacio', falla:'v2_crecer' }); revisa('9. si falla, lo dice', /No se pudo cargar/.test(await no.pg.textContent('#crLista'))); await no.pg.close();
+}
 if (process.env.SHOTS) for (const ancho of [390, 1280]) {
   const { pg } = await abre(ancho, { marco:true }); await pg.waitForTimeout(1200); const foto2 = n => pg.screenshot({ path:`${process.env.SHOTS}/${n}-${ancho}.png` });
   await foto2('marco-mias'); await toca(pg, '#idNav [data-vista="ideas"]'); await pg.waitForTimeout(300); await foto2('marco-ideas');
   await toca(pg, '#idNav [data-vista="mias"]'); await toca(pg, '[data-hecha]'); await pg.waitForTimeout(500); await foto2('marco-gol'); await pg.close();
 }
 await nav.close(); srv.close();
-console.log(fallos ? `Ideas humo FAILED · ${fallos} de ${corridas}` : `Ideas humo OK · ${corridas} revisiones: lo mío, sin dueño, asignar, foto, link, celular, permisos y Cómo vamos`);
+console.log(fallos ? `Ideas humo FAILED · ${fallos} de ${corridas}` : `Ideas humo OK · ${corridas} revisiones: lo mío, sin dueño, asignar, foto, link, celular, permisos, Cómo vamos y Crecer`);
 process.exit(fallos ? 1 : 0);

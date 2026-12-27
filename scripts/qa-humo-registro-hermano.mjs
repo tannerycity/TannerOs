@@ -209,6 +209,11 @@ const guardado = await pg.evaluate(() => { const t = []; for (const s of [localS
 revisa('6. nada de la familia queda guardado en el teléfono', !/Laura|4771234567|laura@example|Miraflores/.test(guardado), guardado.slice(0, 200));
 revisa('sin errores de página', !errs.length, errs.join(' | '));
 
+/* ---------- 18. La liga de quien recomendó (Crecer, 27/12/2026) ---------- */
+await pg.goto(`${BASE}/registro/?utm_source=whatsapp&recomienda=Rosa%20Paz`, { waitUntil: 'domcontentloaded' });
+await pg.waitForSelector('#regForm', { timeout: 8000 });
+revisa('18. ya trae quién lo recomendó, y se puede cambiar', await pg.inputValue('#source') === 'Recomendación' && await pg.inputValue('#referralName') === 'Rosa Paz' && await pg.isEditable('#referralName'));
+
 await browser.close(); srv.close();
 console.log(fallos ? `Registro hermano FAILED · ${fallos} de ${corridas}` : `Registro hermano OK · ${corridas} revisiones: papá, teléfono, correo, escuela y origen ya escritos; lo del niño y los permisos, de nuevo; nada en el teléfono`);
 process.exit(fallos ? 1 : 0);

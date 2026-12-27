@@ -84,6 +84,7 @@
     {"source":"/jugadores","destination":"/v2/jugadores/index.html"},{"source":"/jugadores/","destination":"/v2/jugadores/index.html"},
     {"source":"/asistencia","destination":"/v2/asistencia/index.html"},{"source":"/asistencia/","destination":"/v2/asistencia/index.html"},
     {"source":"/becas","destination":"/v2/becas/index.html"},{"source":"/becas/","destination":"/v2/becas/index.html"},
+    {"source":"/marketing/crecer","destination":"/v2/marketing/crecer/index.html"},{"source":"/marketing/crecer/","destination":"/v2/marketing/crecer/index.html"},
     {"source":"/marketing","destination":"/v2/marketing/index.html"},{"source":"/marketing/","destination":"/v2/marketing/index.html"},
     {"source":"/nuevo","destination":"/v2/nuevo/index.html"},{"source":"/nuevo/","destination":"/v2/nuevo/index.html"},
     {"source":"/ideas","destination":"/v2/ideas/index.html"},{"source":"/ideas/","destination":"/v2/ideas/index.html"},

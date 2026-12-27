@@ -94,3 +94,6 @@
   .cv-carta:has(#cvLlegaron),.cv-carta:has(#cvSeguidores),.cv-carta:has(#cvGoogle){grid-column:span 2}
 }
 @media(min-width:901px) and (max-width:1240px){.cv-carta:is(:has(#cvLlegaron),:has(#cvSeguidores)){grid-column:span 3}.cv-carta:has(#cvGoogle){grid-column:span 6}}
+
+/* Crecer: mensajes del día, arriba de las ideas */
+.cv-mensajes{background:var(--tos-tarjeta);box-shadow:inset 0 0 0 2px var(--tos-oro)}

@@ -454,3 +454,13 @@
 .as-mision-hecha p{margin:4px 0 0;font-size:14px;color:rgba(255,255,255,.8)}
 @keyframes as-mision-pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.as-mision-ok{animation:none}}
+
+/* Escríbele a su familia, al guardar la lista (27/12/2026) */
+.as-faltan h3{margin:0;font-size:22px;font-weight:900;outline:0}.as-faltan>p{margin:0;font-size:16px;line-height:1.4}
+#faltanLista{display:grid;gap:10px;max-height:52vh;overflow-y:auto}
+.as-falta{display:grid;gap:4px;padding:14px;border-radius:16px;background:var(--tos-relleno)}
+.as-falta strong{font-size:18px}.as-falta>span{font-size:15px;color:var(--tos-texto-medio)}
+.as-falta em{font-style:normal;font-weight:800;color:var(--tos-ok)}
+.as-falta>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.as-falta button{min-height:50px;margin-top:6px;border-radius:14px;font-size:16px;font-weight:800}
+.as-falta-btn{border:0;background:var(--tos-boton);color:var(--tos-tarjeta);cursor:pointer}

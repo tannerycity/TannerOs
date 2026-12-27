@@ -29,6 +29,7 @@ const FINAL_ROUTES=[
   ['/asistencia/','asistencia','Asistencia'],
   ['/becas/','becas','Becas'],
   ['/ideas/','ideas','Ideas'],
+  ['/marketing/crecer/','crecer','Crecer'],
   ['/marketing/','marketing','Marketing'],
   ['/cambios/','cambios','Cambios'],
   ['/visorias/','visorias','Visorías'],

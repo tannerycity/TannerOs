@@ -8,7 +8,8 @@ import { bootstrapProtectedShell, moduleAccess, rpc, $ } from '/v2/shell.js';
 import { nombreCorto } from '/v2/club.js';
 import { esTannery } from '/v2/plataforma.js';
 import { hoyMexico } from '/v2/metricas/metricas.js';
-import { textoFecha, equipoDeIdeas } from '/v2/ideas/ideas.js';
+import { deHoy } from '/v2/marketing/crecer/crecer.js';
+import { textoFecha, equipoDeIdeas, primerNombre } from '/v2/ideas/ideas.js';
 import { arteDelClub, quienEs } from '/v2/ideas/hero.js';
 import { columnas, linea, pares } from '/v2/marketing/grafica.js';
 import { resumenIdeas, resumenMarcas, semanas, contraAnterior, titular, seguidores, llegaron, google, conectado, masDias, num } from '/v2/marketing/marketing.js';
@@ -95,8 +96,14 @@ function pintaMarcas(d) {
     + nota(`${x.conNosotros} ${x.conNosotros === 1 ? 'marca activa' : 'marcas activas'} con el club`)
     + (x.primeras.length ? `<ul>${x.primeras.map(a => renglon('/patrocinadores/?vista=marcas', a.marca, a.texto)).join('')}</ul>` : '');
 }
+/* Crecer: a quién escribirle hoy. Quien no lleva Crecer no ve la franja. */
+const pintaMensajes = d => {
+  const h = deHoy(d), n = h.lista.length, mio = d.owner?.id === d.me, a = $('cvMensajes'), quien = primerNombre(d.owner?.name); a.hidden = !n && !h.hechos;
+  a.innerHTML = `<span><small>${mio || !quien ? 'Crecer' : `Crecer · ${esc(quien)}`}</small><strong>${!n ? 'Mensajes listos por hoy' : mio || !quien ? (n === 1 ? 'Hoy te toca 1 mensaje' : `Hoy te tocan ${n} mensajes`) : n === 1 ? 'Falta 1 mensaje hoy' : `Faltan ${n} mensajes hoy`}</strong><small>${n ? 'Ya están escritos' : `${h.hechos} ${h.hechos === 1 ? 'enviado' : 'enviados'}`}</small></span>${FLECHA}`;
+};
 const pon = (el, promesa, pinta) => promesa.then(pinta).catch(e => { console.error(e); $(el).innerHTML = nota('No se pudo cargar. Jala hacia abajo para intentar de nuevo.'); });
 const carga = () => Promise.all([
+  rpc('v2_crecer', { organization_id: org }).then(pintaMensajes).catch(() => { $('cvMensajes').hidden = true; }),
   pon('cvIdeas', rpc('v2_ideas', { organization_id: org }), pintaIdeas),
   pon('cvMarcas', rpc('v2_sponsor_admin', { organization_id: org }), pintaMarcas),
   veRedes ? pon('cvVistas', rpc('v2_bi_serie', { organization_id: org, desde: masDias(hoy, -62), hasta: hoy }), pintaSerie) : null

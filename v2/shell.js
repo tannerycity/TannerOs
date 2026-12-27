@@ -157,6 +157,9 @@ export const navItems=[
   // marketing y ahí tiene patrocinadores, ideas y así"): una sola entrada con
   // el nombre del área. No es módulo: la ve quien ve Patrocinadores.
   {code:'marketing',label:'Marketing',href:'/marketing/',group:'marketing',icon:'megafono',lee:['patrocinadores']},
+  // Crecer (27/12/2026): a quién escribirle hoy. Trae teléfonos de familias: la
+  // base sólo la abre a Presidencia y Marketing (h182).
+  {code:'crecer',label:'Crecer',href:'/marketing/crecer/',group:'marketing',icon:'chat',lee:['patrocinadores'],dentroDe:'marketing'},
   // Ideas: módulo por rol o por persona (Usuarios > persona > Ideas, h167), para
   // que cada club arme su equipo. Quien la tiene sin Patrocinadores la ve suelta.
   // A quien le asignan una, el aviso lo lleva a las suyas.

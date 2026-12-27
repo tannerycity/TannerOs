@@ -30,11 +30,11 @@ const revisiones = [], errores = [];
 const revisa = (n, ok, d = '') => revisiones.push({ nombre: n, ok, detalle: d });
 const nav = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
 
-async function abre({ mias = true, escribe = true, guardada = false, porteros = false, formacion = false, ayer = false, sinHoy = false } = {}) {
+async function abre({ mias = true, escribe = true, guardada = false, porteros = false, formacion = false, ayer = false, sinHoy = false, faltan = null } = {}) {
   const p = await nav.newPage({ viewport: { width: 390, height: 844 } });
   p.on('pageerror', e => errores.push(`pageerror: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error') errores.push(`console: ${m.text()}`); });
-  await p.addInitScript(({ mias, escribe, guardada, porteros, formacion, ayer, sinHoy }) => {
+  await p.addInitScript(({ mias, escribe, guardada, porteros, formacion, ayer, sinHoy, faltan }) => {
     const hoy = new Date(); hoy.setHours(18, 0, 0, 0);
     const nombres = ['Damián López Luna', 'Dario Montalvo Díaz', 'Iker Ramírez', 'Mateo Hernández'];
     let roster = nombres.map((n, i) => ({ player_id: 'p' + i, code: 'Tanner0' + (10 + i), player_name: n,
@@ -44,7 +44,7 @@ async function abre({ mias = true, escribe = true, guardada = false, porteros = 
     if (ayer) { const d = new Date(hoy); d.setDate(d.getDate() - 1); sesiones.push({ id: 's0', category_id: 'c1', title: 'Entrenamiento', category_name: 'Mini Baby Tanner', starts_at: d.toISOString(), roster_count: 4, present_count: 0, status: 'scheduled' }); }
     window.__llamadas = [];
     const R = {
-      v2_my_context: () => [{ organization_id: 'o1', organization_name: 'Tannery City FC', role: 'Formadores', is_owner: false }],
+      v2_my_context: () => [{ organization_id: 'o1', organization_name: 'Tannery City FC', role: 'Formadores', display_name: 'Pepe Profe', is_owner: false }],
       v2_my_modules: () => [{ module_code: 'attendance', enabled: true, can_read: true, can_write: escribe }, ...(formacion ? [{ module_code: 'formacion', enabled: true, can_read: true, can_write: true }] : [])],
       v2_my_today: () => ({ sessions: [{ sessionId: 's1', category: 'T10', startsAt: hoy.toISOString(), closure: null, week: { primary: 'uno_v_uno', behavior: 'Que se atrevan a encarar' }, plan: { status: 'ready', challenge: 'uno_v_uno', items: [{ block: 'calentar', taskId: 'tx' }, { block: 'tarea', taskId: 't1' }] } }] }),
       v2_formation_catalog: () => ({ concepts: [{ kind: 'reto', code: 'uno_v_uno', name: '1V1' }], tasks: [{ id: 't1', name: 'Dos Salidas' }] }),
@@ -63,6 +63,7 @@ async function abre({ mias = true, escribe = true, guardada = false, porteros = 
         { playerId: 'p2', academy: 'Academia de porteros', days: 'Martes', time: '5:00 a 6:00 pm', today: false }] : [],
       v2_save_attendance: prm => { const ses = sesiones.find(x => x.id === prm.session_id); if (ses) { ses.present_count = prm.records.filter(r => ['present', 'late'].includes(r.status)).length; ses.status = 'completed'; }
         const m = new Map(prm.records.map(r => [r.player_id, r.status])); roster = roster.map(x => ({ ...x, status: m.get(x.player_id) || x.status })); return prm.records.length; },
+      v2_lista_faltan: () => { if (faltan === 'truena') throw new Error('boom'); return faltan || []; }, v2_crecer_tanner: () => true,
       v2_request_player_withdrawal: () => true
     };
     window.__fakeSupabase = {
@@ -70,7 +71,7 @@ async function abre({ mias = true, escribe = true, guardada = false, porteros = 
       rpc: async (n, prm) => { window.__llamadas.push({ n, prm }); return { data: R[n] ? R[n](prm) : null, error: null }; },
       channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {}
     };
-  }, { mias, escribe, guardada, porteros, formacion, ayer, sinHoy });
+  }, { mias, escribe, guardada, porteros, formacion, ayer, sinHoy, faltan });
   await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await p.route('**/v2/supabase-client.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export function createClient(){ return window.__fakeSupabase; }' }));
   await p.route('**/v2/photo-cache.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: [
@@ -310,6 +311,28 @@ async function abreLista(p, cat) {
   await p.waitForTimeout(300);
   revisa('[misión] sólo lectura: no aparece', await p.isHidden('#asMision'));
   await p.close();
+}
+
+// --- Escribirle a la familia de quien lleva 2 faltas (27/12/2026) ---
+{
+  const p = await abre({ faltan: [{ id: 'p1', name: 'Dario Montalvo', firstName: 'Dario', missed: 2, guardian: { name: 'Elena Díaz', phone: '4771234567' } }, { id: 'p2', name: 'Iker Ramírez', firstName: 'Iker', missed: 3, guardian: { name: '', phone: '4771234568' } }] });
+  await p.evaluate(() => { window.__wa = []; window.open = u => { window.__wa.push(u); return null; }; });
+  await abreLista(p, 'c2'); await p.click('#saveAttendance'); await p.waitForSelector('#faltanSheet:not(.hidden)', { timeout: 4000 });
+  if (process.env.SHOTS) { await p.waitForTimeout(400); await p.screenshot({ path: `${process.env.SHOTS}/lista-faltan.png` }); }
+  await p.click('#faltanLista [data-i="0"] [data-escribe]');
+  const wa = decodeURIComponent((await p.evaluate(() => window.__wa))[0] || '');
+  revisa('[familia] al guardar abre WhatsApp a la mamá, de parte del profe', wa.startsWith('https://wa.me/524771234567?text=Hola Elena, soy Pepe, profe, de Tannery City FC.') && /Extrañamos a Dario/.test(wa), wa);
+  revisa('[familia] abrir no cuenta como enviado', (await llamadas(p, 'v2_crecer_tanner')).length === 0);
+  await p.click('#faltanLista [data-si]'); await p.waitForTimeout(100);
+  const c = (await llamadas(p, 'v2_crecer_tanner'))[0]?.prm;
+  revisa('[familia] "Sí, lo envié" lo anota con su lista', c?.player_id === 'p1' && c?.session_id === 's1' && /Listo, ya le escribiste/.test(await p.textContent('#faltanLista')), JSON.stringify(c));
+  revisa('[familia] botones de 44 y sin salirse', !(await p.$$eval('#faltanSheet button', b => b.filter(x => x.getBoundingClientRect().height < 44).length)) && !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
+  await p.click('#faltanCerrar'); revisa('[familia] "Ahora no" regresa a la lista guardada', await p.isHidden('#faltanSheet') && await p.isVisible('#rosterDrawer') && await p.isHidden('#statusBackdrop'));
+  await p.close();
+}
+{
+  const p = await abre(); await abreLista(p, 'c2'); await p.click('#saveAttendance'); await p.waitForTimeout(300);
+  revisa('[familia] si nadie lleva 2 faltas, no estorba', await p.isHidden('#faltanSheet') && /asistencias guardadas/.test(await p.textContent('#rosterMessage'))); await p.close();
 }
 
 await nav.close(); srv.close();

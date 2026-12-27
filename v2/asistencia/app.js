@@ -6,6 +6,8 @@ import { PERIODOS, rangoDe, estadoDeAsistencia, metaDe, confianza, tendencia,
          barrasDeSemanas, etiquetaDeSemana, textoUltimaVez, coberturaDeListas,
          mensajeDeFaltas, textoBotonFamilia }
   from '/v2/asistencia/estadisticas.js?v=20261202a';
+import { mensajeTanner, bonito } from '/v2/marketing/crecer/crecer.js';
+import { quienEs } from '/v2/ideas/hero.js';
 import { ligaWhatsApp } from '/v2/pedido-mensajes.js';
 import { cargaHoy, htmlHoy, activaCierre } from '/v2/hoy-entrenas.js?v=20261209a';
 import { listasDeHoy, barraDeHoy, plural } from '/v2/asistencia/listas-hoy.js';
@@ -326,9 +328,39 @@ async function saveAttendance(){
     renderRoster();
     const n=currentRoster.filter(p=>['present','late'].includes(statusOf(p))).length;
     msg('rosterMessage',`${count} asistencias guardadas: ${n} presentes de ${currentRoster.length}.`,'success');
+    ofreceEscribir(sesionId(currentSession));
     await loadSessions();
   }catch(e){msg('rosterMessage',friendly(e));updateRosterProgress();}
 }
+
+/* Los profes escriben desde su lista (27/12/2026). Presidencia: "¿cómo le vamos
+   a hacer para que los profes le escriban?". Al guardar, quien hoy faltó y ya
+   lleva 2 seguidas sale con el mensaje hecho para mamá, papá o tutor. Si no lo
+   hacen en 24 horas, le pasa al encargado de Crecer. Si esto falla, la lista ya
+   quedó guardada y no se estorba. */
+let faltan=[];
+async function ofreceEscribir(id){
+  let l=[];try{l=await rpc('v2_lista_faltan',{organization_id:ctx.organization_id,session_id:id})||[];}catch(e){console.warn('Faltas seguidas:',e);return;}
+  if(!l.length||sesionId(currentSession)!==id)return;
+  faltan=l.map(x=>({...x,sesion:id}));pintaFaltan();
+  $('faltanMsg').textContent='';$('faltanCerrar').textContent='Ahora no';$('statusBackdrop').classList.remove('hidden');$('faltanSheet').classList.remove('hidden');$('faltanTitulo').focus({preventScroll:true});
+}
+function pintaFaltan(){
+  $('faltanLista').innerHTML=faltan.map((x,i)=>`<div class="as-falta" data-i="${i}"><strong>${esc(x.name)}</strong><span>${x.missed} faltas seguidas</span>${
+    x.listo?'<em>Listo, ya le escribiste</em>':x.abierto?'<div><button type="button" class="as-falta-btn" data-si>Sí, lo envié</button><button type="button" class="secondary" data-no>Todavía no</button></div>'
+    :`<button type="button" class="as-falta-btn" data-escribe>${esc(x.guardian?.name?`Escribirle a ${bonito(x.guardian.name)}`:'Escribirle a su familia')}</button>`}</div>`).join('');
+}
+function cierraFaltan(){$('faltanSheet').classList.add('hidden');$('statusBackdrop').classList.add('hidden');faltan=[];$('saveAttendance').focus({preventScroll:true});}
+$('faltanCerrar')?.addEventListener('click',cierraFaltan);
+$('statusBackdrop')?.addEventListener('click',()=>{if(faltan.length)cierraFaltan();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&faltan.length){e.stopImmediatePropagation();cierraFaltan();}},true);
+$('faltanLista')?.addEventListener('click',async e=>{
+  const b=e.target.closest('button'),i=e.target.closest('[data-i]')?.dataset.i,x=faltan[i];if(!b||!x)return;
+  if(b.matches('[data-escribe]')){window.open(ligaWhatsApp(x.guardian.phone,mensajeTanner({nino:x.firstName,tutor:x.guardian.name,yo:quienEs(ctx.display_name,ctx.role)||'',club:ctx.organization_name||'el club',profe:ctx.role==='Formadores'})),'_blank','noopener');x.abierto=true;}
+  else if(b.matches('[data-no]'))x.abierto=false;
+  else{b.disabled=true;try{await rpc('v2_crecer_tanner',{organization_id:ctx.organization_id,player_id:x.id,session_id:x.sesion});x.listo=true;$('faltanMsg').textContent='';if(faltan.every(y=>y.listo))$('faltanCerrar').textContent='Terminar';}catch(err){console.error(err);b.disabled=false;$('faltanMsg').textContent='No se pudo anotar. Toca otra vez.';return;}}
+  pintaFaltan();$('faltanLista').querySelector(`[data-i="${i}"] button`)?.focus({preventScroll:true});
+});
 
 // === Más opciones de un Tanner ===
 let opcionesDe=null;

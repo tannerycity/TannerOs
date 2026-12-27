@@ -53,7 +53,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(title, {
     body: data.body || '',
     icon: '/icon-192.png',
-    badge: '/icon-192.png',
+    // La insignia de Android sólo usa la silueta: con un cuadro lleno sale una mancha blanca.
+    badge: '/icon-aviso-96.png',
     data: { url: data.url || '/' },
   }));
 });

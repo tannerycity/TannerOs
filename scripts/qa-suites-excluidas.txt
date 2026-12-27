@@ -137,3 +137,4 @@ qa-humo-calidad.mjs
 qa-humo-rendimiento.mjs
 qa-humo-permisos-guardados.mjs
 qa-humo-taquilla-no-se-traba.mjs
+qa-humo-rescate.mjs

@@ -65,8 +65,8 @@ if (!(await pg.evaluate(() => !!navigator.serviceWorker.controller))) { await pg
 revisa('el service worker controla el inicio', await pg.evaluate(() => !!navigator.serviceWorker.controller));
 // Una recarga con el service worker al mando: así guarda el inicio y sus archivos.
 await pg.reload({ waitUntil: 'load' });
-await pg.waitForFunction(async () => { const c = await caches.open('tanneros-archivos-v1'); const k = await c.keys(); return k.some(r => r.url.includes('entrada.css')) && k.some(r => r.url.includes('crest-gold.png')); }, null, { timeout: 15000 }).catch(() => {});
-const guardados = await pg.evaluate(async () => (await (await caches.open('tanneros-archivos-v1')).keys()).map(r => new URL(r.url).pathname));
+await pg.waitForFunction(async () => { const c = await caches.open('tanneros-archivos-v2'); const k = await c.keys(); return k.some(r => r.url.includes('entrada.css')) && k.some(r => r.url.includes('crest-gold.png')); }, null, { timeout: 15000 }).catch(() => {});
+const guardados = await pg.evaluate(async () => (await (await caches.open('tanneros-archivos-v2')).keys()).map(r => new URL(r.url).pathname));
 revisa('3. se guardaron los estilos, fuentes e imágenes del inicio', ['/v2/entrada.css', '/v2/styles.css', '/brand/crest-gold.png', '/brand/wordmark-gold-400.webp'].every(u => guardados.includes(u)), guardados.slice(0, 20));
 const conRed = await estado();
 revisa('con red: el inicio sale con su estilo', !/serif/i.test(conRed.fuente.replace(/sans-serif/gi, '')) && /gradient/.test(conRed.fondo), conRed);

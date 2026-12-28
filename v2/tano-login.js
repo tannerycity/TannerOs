@@ -230,16 +230,21 @@ function celebra(tano) {
   setTimeout(() => { tano.quita(); capa.remove(); }, 2800);
 }
 
+/* Las dos entradas: la del staff (index.html) y la de las familias. */
+const ENTRADAS = {
+  staff: { vista: 'authView', tarjeta: '.auth-card', antes: '.tabs', boton: 'authSubmit', mensaje: 'authMessage' },
+  familias: { vista: 'loginView', tarjeta: '.fam-auth-card', antes: '.fam-modo', boton: 'loginSubmit', mensaje: 'loginMessage' }
+};
 let montado = null;
-export function montaTano() {
-  montado ||= monta().catch(error => { console.warn('Tano', error); return null; });
+export function montaTano(entrada = 'staff') {
+  montado ||= monta(ENTRADAS[entrada]).catch(error => { console.warn('Tano', error); return null; });
   return montado;
 }
-async function monta() {
+async function monta(en) {
   const club = clubDeLaLiga();
   if ((club && club !== 'tannery-city-fc') || (!club && esDominioPlataforma())) return null; // Tano es la mascota de un solo club
-  const vista = document.getElementById('authView'), tarjeta = vista?.querySelector('.auth-card');
-  const pestanas = tarjeta?.querySelector('.tabs'), boton = document.getElementById('authSubmit'), mensaje = document.getElementById('authMessage');
+  const vista = document.getElementById(en.vista), tarjeta = vista?.querySelector(en.tarjeta);
+  const pestanas = tarjeta?.querySelector(en.antes), boton = document.getElementById(en.boton), mensaje = document.getElementById(en.mensaje);
   if (!pestanas || !boton || !mensaje) return null;
   const tano = creaTano();
   try { await listo(tano); } catch (error) { tano.quita(); throw error; }
@@ -253,7 +258,7 @@ async function monta() {
   function campoActivo() {
     const el = document.activeElement;
     if (!el || !tarjeta.contains(el)) return null;
-    const secreto = el.closest('.tc-pass')?.querySelector('input') || (el.matches('input[type="password"]') ? el : null);
+    const secreto = el.closest('.tc-pass,.fam-pass')?.querySelector('input') || (el.matches('input[type="password"]') ? el : null);
     if (secreto) return secreto.type === 'text' ? 'mostrar' : 'contrasena';
     return el.matches('input') ? 'texto' : null;
   }

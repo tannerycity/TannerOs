@@ -26,7 +26,8 @@ export async function casosTanoLogin({ navegador, base, revisa, errores }) {
     p.on('request', r => { if (/tano/.test(r.url())) pidio.push(r.url()); });
     await p.addInitScript(() => {
       let s = null;
-      const R = { v2_my_context: [{ user_id: 'u1', display_name: 'Ana', organization_id: 'o1', organization_name: 'Tannery City FC', role: 'Presidencia', is_owner: true }], v2_my_navigation: [] };
+      const R = { v2_my_context: [{ user_id: 'u1', display_name: 'Ana', organization_id: 'o1', organization_name: 'Tannery City FC', role: 'Presidencia', is_owner: true }], v2_my_navigation: [],
+        v2_public_context: { slug: 'tannery-city-fc', organizationName: 'Tannery City FC' }, v2_portal_home: { guardian: { name: 'Ana Prueba' }, organization: { name: 'Tannery City FC' }, players: [{ id: 'p1', first_name: 'Gael', last_name: 'Prueba', category: 'T10', balance: 0 }] } };
       window.__fakeSupabase = {
         auth: {
           getSession: async () => ({ data: { session: s } }), getUser: async () => ({ data: { user: s?.user || null } }),
@@ -37,7 +38,7 @@ export async function casosTanoLogin({ navegador, base, revisa, errores }) {
             s = { user: { id: 'u1', app_metadata: {} } }; return { data: {}, error: null };
           }
         },
-        rpc: async n => ({ data: R[n] ?? null, error: null }), channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {}
+        rpc: async n => ({ data: R[n] ?? null, error: null }), functions: { invoke: async () => ({ data: {} }) }, storage: { from: () => ({ createSignedUrl: async () => ({ data: null }) }) }, channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {}
       };
     });
     await p.route('**/v2/supabase-client.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export function createClient(){ return window.__fakeSupabase; }' }));
@@ -105,5 +106,20 @@ export async function casosTanoLogin({ navegador, base, revisa, errores }) {
     revisa('[tano] en otro club no sale', await p.evaluate(() => !document.querySelector('.tano-login')) && !pidio.some(u => /brand\/tano/.test(u)));
     await cierra();
   }
-  await Promise.all([completo(), roto('su código', '**/v2/tano-login.js'), roto('sus dibujos', '**/brand/tano/**'), quietecito(), otroClub()]);
+  async function familias() {
+    const { p, cierra } = await abre({ liga: '/v2/familias/' });
+    await p.waitForSelector('.fam-auth-card .tano-login svg', { timeout: 6000 });
+    revisa('[tano] familias: saluda desde "Es mi primera vez"', await p.isVisible('#modoNuevo') && await globo(p) === MENSAJES.bienvenida);
+    await p.click('.fam-modo [data-modo="entrar"]'); revisa('[tano] familias: teléfono o correo', await estado(p, 'correo'));
+    revisa('[tano] familias: no tapa las pestañas ni ensancha la página', await p.evaluate(() => { const t = document.querySelector('.fam-modo').getBoundingClientRect(); return document.elementFromPoint(t.right - 40, t.top + 10)?.matches('[data-modo="entrar"]') && document.documentElement.scrollWidth <= innerWidth; }));
+    await p.fill('#email', '4771234567'); await p.focus('#password'); revisa('[tano] familias: contraseña, se tapa', await estado(p, 'contrasena'));
+    await p.click('.fam-ver'); revisa('[tano] familias: "Ver", sigue tapado', await p.getAttribute('#password', 'type') === 'text' && !['correo', 'reposo'].includes(await p.getAttribute('.tano-login', 'data-estado')));
+    await p.click('.fam-ver'); await p.fill('#password', 'mala-mala'); await p.keyboard.press('Enter');
+    revisa('[tano] familias: valida, se entristece y anima', await estado(p, 'cargando') && await estado(p, 'fallo') && await estado(p, 'animo'));
+    await p.fill('#password', 'Buena-2026'); await p.keyboard.press('Enter');
+    const gol = await p.waitForSelector('.tano-gol', { state: 'attached', timeout: 6000 }).then(() => true, () => false);
+    revisa('[tano] familias: gol con el portal ya abierto', gol && await p.isVisible('#appView') && await globo(p) === MENSAJES.exito);
+    await cierra();
+  }
+  await Promise.all([familias(), completo(), roto('su código', '**/v2/tano-login.js'), roto('sus dibujos', '**/brand/tano/**'), quietecito(), otroClub()]);
 }

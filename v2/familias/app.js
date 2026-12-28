@@ -79,7 +79,11 @@ const TAB_INICIAL=IR_A?'inicio':VUELTA_PAGO?'cuenta':['inicio','cuenta','progres
 const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:['gafete','guia','adn'].includes(TAB_PEDIDA)?TAB_PEDIDA:'calendario',expediente:{},cuentaSub:'pagos',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},enLinea:{},familia:undefined,semanas:{},progress:{},paperwork:{},scholarships:{},tannerPorTanner:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},uniformes:{},uniOp:{},recompra:null,fichas:{}};
 
 const YA_ENTRO='tos:familias-ya-entro';
-function show(id){['loginView','passwordView','inviteView','appView'].forEach(v=>$(v)?.classList.toggle('hidden',v!==id));}
+function show(id){
+  ['loginView','passwordView','inviteView','appView'].forEach(v=>$(v)?.classList.toggle('hidden',v!==id));
+  // Tano acompaña la entrada. Es un extra: si no carga, todo sigue igual.
+  if(id==='loginView')import('/v2/tano-login.js').then(m=>m.montaTano('familias')).catch(()=>{});
+}
 function msg(id,text='',type='error'){
   const box=$(id);if(!box)return;
   box.textContent=text;box.dataset.type=type;box.classList.toggle('hidden',!text);

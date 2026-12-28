@@ -48,7 +48,7 @@ export function montaPase() {
 // Se pinta en la pantalla final, junto a su ficha Tanner.
 export async function pintaPase(caja, p) {
   if (!caja || !p) return;
-  const despues = '<p class="rg-pase-club"><b>¿Te gustó?</b> Al pagar su inscripción ya van incluidos tu Pase Tanner, un año sin pagar estacionamiento, y su seguro. Un coche extra cuesta $500 al año.</p>';
+  const despues = '<p class="rg-pase-club"><b>¿Te gustó?</b> Al pagar su inscripción ya van incluidos tu Pase Tanner, para no pagar estacionamiento hasta el 31 de diciembre, y su seguro. Un coche extra cuesta $500 al año.</p>';
   if (!p.token) {
     caja.innerHTML = `<h3>Estacionamiento</h3><p class="wc-hint">${p.estado === 'ya_tuvo' ? 'Este vehículo o este teléfono ya tuvo su pase de muestra. Se da una sola vez.' : 'No pudimos crear tu pase de estacionamiento. Tu registro sí quedó: pídelo por WhatsApp.'}</p>${despues}`;
     caja.classList.remove('hidden'); return;

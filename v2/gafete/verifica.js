@@ -15,7 +15,7 @@ const MUESTRA = {
   muestra_entra: { titulo: 'Hoy vale', tono: 'bien', texto: 'Enséñalo en la entrada: no pagas estacionamiento.' },
   muestra_ya_entro: { titulo: 'Ya se usó hoy', tono: 'neutro', texto: 'Vale una entrada por día.' },
   muestra_otro_dia: { titulo: 'Hoy no vale', tono: 'neutro', texto: 'Vale sólo los días de su clase.' },
-  muestra_terminada: { titulo: 'Ya terminó', tono: 'mal', texto: 'Al pagar su inscripción ya va incluido tu Pase Tanner: un año sin pagar estacionamiento.' },
+  muestra_terminada: { titulo: 'Ya terminó', tono: 'mal', texto: 'Al pagar su inscripción ya va incluido tu Pase Tanner, vigente hasta el 31 de diciembre.' },
 };
 
 export const codigoDeLiga = (hash) => {

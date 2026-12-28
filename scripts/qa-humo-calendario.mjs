@@ -201,6 +201,9 @@ async function abre(escribe = true, planMes = null) {
   await pg.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await pg.waitForTimeout(150);
   const caja = await pg.evaluate(() => { const r = document.querySelector('#publicaBar').getBoundingClientRect(); return { abajo: r.bottom <= innerHeight && r.top > innerHeight / 2, ancho: r.width }; });
   revisa('[publicar] sigue a la vista aunque bajes hasta el final', caja.abajo && caja.ancho > 200, JSON.stringify(caja));
+  // 28/12/2026 (PC): la barra flotante tapaba la agenda del día y no se podía editar.
+  const tapa = await pg.evaluate(() => { const b = document.querySelector('#publicaBar').getBoundingClientRect(); return [...document.querySelectorAll('.ic-day button, .ic-more button')].filter(x => x.offsetParent).some(x => { const r = x.getBoundingClientRect(); return r.bottom > b.top && r.top < b.bottom && r.right > b.left && r.left < b.right; }); });
+  revisa('[publicar] al final no tapa la agenda del día ni sus botones', !tapa);
   revisa('[publicar] nada se sale a 390px', await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   if (process.env.QA_FOTO) await pg.screenshot({ path: process.env.QA_FOTO + '-cal-publicar-barra.png' });
   await pg.click('#publicaBar');

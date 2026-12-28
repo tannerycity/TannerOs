@@ -564,9 +564,9 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
    Los profes veían 9 controles antes de la primera tarjeta. En Formación
    queda: ‹ atrás, título grande y campana. Las pestañas bajan a una barra
    de iPhone con íconos y la semana es un texto con dos flechitas.
-   El buscador, el botón + y las píldoras de estado sobran aquí: todo lo
-   que ofrecían ya está en la pantalla o en "Más". */
-.fm-app .tos-search-wrap,.fm-app .tos-health,.fm-app .tos-role,.fm-app .tos-fab,.fm-app .tos-fab-menu,.fm-app .tos-fab-backdrop{display:none!important}
+   El botón + y las píldoras de estado sobran aquí. El buscador volvió
+   (28/12/2026): Presidencia lo busca en todas las pantallas. */
+.fm-app .tos-health,.fm-app .tos-role,.fm-app .tos-fab,.fm-app .tos-fab-menu,.fm-app .tos-fab-backdrop{display:none!important}
 .fm-tabs svg{width:18px;height:18px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .fm-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .fm-tabs button[data-tab="mas"] svg{fill:currentColor;stroke:none}

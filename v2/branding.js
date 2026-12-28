@@ -28,6 +28,27 @@ export function ponIcono(propio){
 function ensureMeta(name){let meta=document.querySelector(`meta[name="${name}"]`);if(!meta){meta=document.createElement('meta');meta.name=name;document.head.appendChild(meta);}return meta;}
 function setImage(el,url,alt){if(!el||!url)return;el.innerHTML='';const img=document.createElement('img');img.src=url;img.alt=alt||'';img.decoding='async';img.style.width='100%';img.style.height='100%';img.style.objectFit='contain';el.appendChild(img);el.classList.add('has-brand-image');}
 
+/* El escudo del menú (28/12/2026). Presidencia: "se ve el escudo de Tannery
+   City incorrecto". Salía en gris (un filtro viejo de /polish.css), repetido
+   (el logo oscuro también es el escudo) y, al cargar, primero una "T".
+   Ahora: el escudo a color, una sola vez, y el último que se vio se pinta
+   desde el arranque, antes de pedir nada. La URL es pública (bucket de marca). */
+const MARCA_GUARDADA='tosMarcaUrl';
+function marcaSinFiltro(){if(document.getElementById('tosMarcaColor'))return;const st=document.createElement('style');st.id='tosMarcaColor';st.textContent='.tos-brand-mark img,.brand-mark img{filter:none!important}.tos-brand-mark.has-brand-image{background:transparent!important;overflow:hidden}';document.head.appendChild(st);}
+export function pintaMarcaGuardada(){
+  let url=null;try{url=localStorage.getItem(MARCA_GUARDADA);}catch(e){}
+  if(!url||!/^https:\/\//.test(url))return;
+  marcaSinFiltro();
+  document.querySelectorAll('.tos-brand-mark').forEach(el=>{if(!el.querySelector('img'))setImage(el,url,'');});
+}
+export function pintaMarca(raw){
+  const brand=normalizeBranding(raw),markUrl=brandingAssetUrl(brand.assets.mark);
+  marcaSinFiltro();
+  try{if(markUrl)localStorage.setItem(MARCA_GUARDADA,markUrl);else localStorage.removeItem(MARCA_GUARDADA);}catch(e){}
+  document.querySelectorAll('.tos-brand-mark,.brand-mark').forEach(el=>{if(markUrl){if(el.querySelector('img')?.getAttribute('src')!==markUrl)setImage(el,markUrl,brand.brand);}else if(!el.querySelector('img'))el.textContent=(brand.brand||'T').trim().charAt(0).toUpperCase();});
+  return markUrl;
+}
+
 // Los 4 colores de marca del club → --tos-marca-* (/tokens.css hace el resto).
 // Lo usan applyBranding (staff) y el portal de Familias. Un color que no sea
 // #RRGGBB no se escribe: se queda el de /tokens.css.
@@ -51,10 +72,9 @@ export function applyBranding(raw,{organizationId}={}){
   // El ícono (27/12/2026): Tannery trae su escudo desde el HTML y no se toca. Otro club ve el suyo, y si no lo ha subido, el de la plataforma.
   if(delClub.marca)ponIcono(brandingAssetUrl(brand.assets.appIcon180||brand.assets.appIcon192));
   if(organizationId){const manifest=ensureLink('manifest','tosManifest');manifest.href=`/api/manifest?org=${encodeURIComponent(organizationId)}&v=${encodeURIComponent(brand.updatedAt||Date.now())}`;}
-  const markUrl=brandingAssetUrl(brand.assets.mark);
-  document.querySelectorAll('.tos-brand-mark,.brand-mark').forEach(el=>{if(markUrl)setImage(el,markUrl,brand.brand);else if(!el.querySelector('img'))el.textContent=(brand.brand||'T').trim().charAt(0).toUpperCase();});
+  const markUrl=pintaMarca(raw);
   const lightLogo=brandingAssetUrl(brand.assets.logo),darkLogo=brandingAssetUrl(brand.assets.logoDark)||lightLogo,logoUrl=darkLogo||lightLogo;
-  document.querySelectorAll('.tos-brand').forEach(box=>{let word=box.querySelector('.tos-brand-wordmark');if(darkLogo){if(!word){word=document.createElement('img');word.className='tos-brand-wordmark';word.alt=brand.brand;const copy=box.querySelector(':scope > div:last-child');copy?.prepend(word);}word.src=darkLogo;word.style.display='block';word.style.maxWidth='145px';word.style.maxHeight='30px';word.style.objectFit='contain';word.style.objectPosition='left center';const strong=box.querySelector(':scope > div:last-child > strong');if(strong)strong.style.display='none';}else if(word){word.remove();const strong=box.querySelector(':scope > div:last-child > strong');if(strong)strong.style.display='block';}});
+  document.querySelectorAll('.tos-brand').forEach(box=>{let word=box.querySelector('.tos-brand-wordmark');if(darkLogo&&!markUrl){if(!word){word=document.createElement('img');word.className='tos-brand-wordmark';word.alt=brand.brand;const copy=box.querySelector(':scope > div:last-child');copy?.prepend(word);}word.src=darkLogo;word.style.display='block';word.style.maxWidth='145px';word.style.maxHeight='30px';word.style.objectFit='contain';word.style.objectPosition='left center';const strong=box.querySelector(':scope > div:last-child > strong');if(strong)strong.style.display='none';}else if(word){word.remove();const strong=box.querySelector(':scope > div:last-child > strong');if(strong)strong.style.display='block';}});
   document.querySelectorAll('[data-brand-logo]').forEach(el=>{if(logoUrl)setImage(el,logoUrl,brand.brand);});
   document.querySelectorAll('.brand-lockup').forEach(lock=>{const mark=lock.querySelector('.brand-mark');if(lightLogo&&lock.closest('.auth-wrap')){let img=lock.querySelector('.tos-login-logo');if(!img){img=document.createElement('img');img.className='tos-login-logo';lock.prepend(img);}img.src=lightLogo;img.alt=brand.brand;img.style.maxWidth='220px';img.style.maxHeight='72px';img.style.objectFit='contain';if(mark)mark.style.display='none';const copy=lock.querySelector(':scope > div:last-child');if(copy)copy.style.display='none';}});
   document.querySelectorAll('[data-brand-name]').forEach(el=>el.textContent=brand.brand);document.querySelectorAll('[data-brand-product]').forEach(el=>el.textContent=brand.product);document.querySelectorAll('[data-brand-tagline]').forEach(el=>el.textContent=brand.tagline||'');document.querySelectorAll('.tos-brand strong').forEach(el=>el.textContent=brand.product);

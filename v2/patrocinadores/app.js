@@ -2453,7 +2453,8 @@ async function sponsorReport() {
     // Si no se pueden leer las vistas en la app, el reporte sale sin esa parte.
     const enApp = await rpc('v2_sponsor_home_stats', { organization_id: ctx.organization_id, sponsor_id: sponsor.id }).catch(() => []);
     const tarjeta = await rpc('v2_tarjeta_usos_marca', { organization_id: ctx.organization_id, sponsor_id: sponsor.id }).catch(() => []);
-    const datos = datosDelReporte({ sponsor, agreements, items: agreementItems, evidence: itemEvidence, becados: fundedPlayers, enApp: enApp || [], tarjeta: tarjeta || [], hoy });
+    const sucursales = await rpc('v2_tarjeta_usos_sucursal', { organization_id: ctx.organization_id, sponsor_id: sponsor.id }).catch(() => []);
+    const datos = datosDelReporte({ sponsor, agreements, items: agreementItems, evidence: itemEvidence, becados: fundedPlayers, enApp: enApp || [], tarjeta: tarjeta || [], sucursales: sucursales || [], hoy });
     if (!datos.total && !datos.recibido.length && !datos.becados.length && !datos.enApp.length && !datos.tarjeta.length) {
       await tosAlert({ kicker: 'PATROCINIOS', title: 'Todavía no hay qué reportar', message: 'Captura en el acuerdo lo que le damos a la marca y palomea lo entregado. Con eso se arma el reporte.' });
       return;

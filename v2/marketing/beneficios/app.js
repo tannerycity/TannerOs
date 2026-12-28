@@ -22,7 +22,7 @@ const vacio = (t, s) => `<div class="cr-vacio"><strong>${t}</strong><p>${s}</p><
 const dice = t => { $('bnMsg').textContent = t || ''; };
 const sinAcentos = v => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const LLAVE = `tos:tarjeta:${org}`;
-let d = null, vista = 'beneficios', abierta = null, busca = '', periodo = '', paso = '', f = { marca: '', estado: '', tipo: '', uso: '' };
+let d = null, vista = 'beneficios', abierta = null, busca = '', periodo = '', suc = '', paso = '', f = { marca: '', estado: '', tipo: '', uso: '' };
 try { abierta = sessionStorage.getItem(LLAVE); if (abierta) vista = 'tarjetas'; } catch { /* sin almacenamiento */ }
 const recuerda = k => { abierta = k; try { k ? sessionStorage.setItem(LLAVE, k) : sessionStorage.removeItem(LLAVE); } catch { /* igual sirve */ } };
 
@@ -47,6 +47,8 @@ const cartaDe = (b, hoy) => {
 /* El escáner de cada marca, como su credencial: el negocio lo abre leyendo el
  * código con su cámara o con la liga que se le manda. */
 const ICONOS = { wa: '<path d="M4 20l1.300-4.200A8 8 0 1 1 8.300 18.800z"/><path d="M9 9.500c.3 2.800 2.700 5.200 5.500 5.500l1-1.700-2-1-.9.700a5 5 0 0 1-1.600-1.600l.7-.9-1-2z"/>', copia: '<rect x="8.500" y="8.500" width="11.500" height="11.500" rx="2.500"/><path d="M15.500 8.500V6A2 2 0 0 0 13.500 4H6a2 2 0 0 0-2 2v7.500a2 2 0 0 0 2 2h2.500"/>', abre: '<path d="M4 8V5.500A1.500 1.500 0 0 1 5.500 4H8M16 4h2.500A1.500 1.500 0 0 1 20 5.500V8M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500H16M8 20H5.500A1.500 1.500 0 0 1 4 18.500V16M7.500 12h9"/>', nueva: '<path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400L19.500 9M19.500 4.500V9H15"/>', bien: '<path d="m5 12.500 4.500 4.500L19 7.500"/>' };
+ICONOS.pin = '<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>';
+const nSucursales = n => n === 1 ? '1 sucursal' : `${n} sucursales`;
 const trazo = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[k]}</svg>`;
 let qrcode = null;
 import('/vendor/qrcode.mjs').then(x => { qrcode = x.default; if (d && vista === 'beneficios') pinta(); }).catch(e => console.warn('QR:', e));
@@ -57,10 +59,11 @@ function credencial(m) {
       <div class="bn-pase-q">${qrcode && m.token ? qrSvg(qrcode, liga).replace('Código QR del gafete', `Código para abrir el escáner de ${esc(m.name)}`) : ''}<small>Léelo para abrirlo</small></div></div>
     <div class="bn-usa"><p>${vivo ? `Envíaselo a ${esc(m.name)}. Con esto lee las tarjetas de las familias.` : 'Prende un beneficio de esta marca para enviarle su escáner.'}</p>
       ${vivo ? `<button type="button" class="bn-envia" data-instrucciones="${esc(m.id)}">${trazo('wa')}Enviar por WhatsApp</button>` : ''}
+      <button type="button" class="bn-sucs" data-sucursales="${esc(m.id)}">${trazo('pin')}${m.branches?.length ? nSucursales(m.branches.length) : 'Agregar sucursales'}</button>
       <div><button type="button" data-copia="${esc(m.id)}">${trazo('copia')}<span>Copiar liga</span></button><a href="${esc(liga)}" target="_blank" rel="noopener">${trazo('abre')}<span>Abrirlo</span></a><button type="button" data-clave="${esc(m.id)}">${trazo('nueva')}<span>Cambiar liga</span></button></div></div></section>`;
 }
 
-const usosVistos = () => d.uses.filter(u => (!f.marca || u.sponsorId === f.marca) && enPeriodo(u.at, periodo));
+const usosVistos = () => d.uses.filter(u => (!f.marca || u.sponsorId === f.marca) && enPeriodo(u.at, periodo) && (!suc || (u.branchId || 'sin') === suc));
 
 const VISTAS = {
   beneficios() {
@@ -79,10 +82,14 @@ const VISTAS = {
         : `${c.phone ? `<button type="button" class="cr-btn${c.sentAt ? ' claro' : ''}" data-envia${hay ? '' : ' disabled'}>${c.sentAt ? 'Enviar otra vez' : 'Enviar por WhatsApp'}</button>` : '<p class="cr-detalle">Falta su teléfono en la ficha.</p>'}${c.token ? `<a class="cr-btn claro bn-ver" href="/tarjeta/?de=club#${encodeURIComponent(c.token)}" target="_blank" rel="noopener">Ver su tarjeta</a>` : ''}<button type="button" class="bn-liga" data-renueva>Hacer una liga nueva</button>`}</article>`).join('')}</div>` : vacio(q || paso ? 'Nadie con ese filtro' : 'Todavía no hay tarjetas', q || paso ? 'Toca Limpiar para ver todas.' : 'Sale una por cada mamá, papá o tutor de un jugador activo.'));
   },
   usos() {
-    const l = usosVistos(), con = d.brands.filter(b => d.uses.some(u => u.sponsorId === b.id));
-    return d.uses.length ? `<div class="fr">${deMarcas(con, id => d.uses.filter(u => (!id || u.sponsorId === id) && enPeriodo(u.at, periodo)).length)}${deCuatro('Fecha', PERIODOS, 'periodo', periodo, k => d.uses.filter(u => (!f.marca || u.sponsorId === f.marca) && enPeriodo(u.at, k)).length)}</div>
-      ${linea(usosEnPalabras(l.length), f.marca || periodo, '', l.length ? '<button type="button" class="fr-abre" data-excel>Descargar</button>' : '')}
-      <ul class="bn-hist">${l.length ? '' : '<li><p>Ningún uso con ese filtro.</p></li>'}${l.map(u => `<li class="${u.voidedAt ? 'anulado' : ''}"><strong>${esc(u.benefit)}</strong><p>${esc(u.brand)} · ${fechaHora(u.at)}</p><p>${esc(u.name)} · ${esc(u.folio)}${u.by ? ` · Lo apuntó ${esc(u.by)}` : ''}${u.isNew ? ' · Cliente nuevo' : ''}</p>${u.voidedAt ? `<p>Anulado${u.voidedBy ? ` por ${esc(u.voidedBy)}` : ''}: ${esc(u.voidReason)}</p>` : `<button type="button" class="bn-liga" data-anula="${esc(u.id)}">Anular</button>`}</li>`).join('')}</ul>${d.uses.length >= 2000 ? '<p class="cr-ayuda">Se ven los 2,000 más recientes.</p>' : ''}`
+    const con = d.brands.filter(b => d.uses.some(u => u.sponsorId === b.id)), l = usosVistos(), ok = l.filter(u => !u.voidedAt), m = d.brands.find(x => x.id === f.marca) || (con.length === 1 ? con[0] : null);
+    // Las que ya se quitaron siguen saliendo si tienen usos.
+    const suyos = m ? d.uses.filter(u => u.sponsorId === m.id && enPeriodo(u.at, periodo)) : [], n = id => suyos.filter(u => (u.branchId || 'sin') === id).length, sucs = m ? [...(m.branches || []), ...d.uses.filter(u => u.sponsorId === m.id && u.branchId && !(m.branches || []).some(b => b.id === u.branchId)).map(u => ({ id: u.branchId, name: u.branch })).filter((x, i, a) => a.findIndex(y => y.id === x.id) === i)].sort((a, b) => n(b.id) - n(a.id)) : [];
+    const deSucs = sucs.length ? `<div class="fr-cats" role="group" aria-label="Sucursal">${opc('suc:', !suc, 'Todas', suyos.length)}${sucs.map(b => opc(`suc:${b.id}`, suc === b.id, b.name, n(b.id))).join('')}${n('sin') ? opc('suc:sin', suc === 'sin', 'Sin sucursal', n('sin')) : ''}</div>` : '', fam = new Set(ok.map(u => u.cardId)).size, nue = ok.filter(u => u.isNew).length;
+    return d.uses.length ? `<div class="fr">${deMarcas(con, id => d.uses.filter(u => (!id || u.sponsorId === id) && enPeriodo(u.at, periodo)).length)}${deCuatro('Fecha', PERIODOS, 'periodo', periodo, k => d.uses.filter(u => (!f.marca || u.sponsorId === f.marca) && enPeriodo(u.at, k)).length)}${deSucs}</div>
+      <div class="bn-tres">${[[ok.length, ok.length === 1 ? 'uso' : 'usos'], [fam, fam === 1 ? 'familia' : 'familias'], [nue, nue === 1 ? 'cliente nuevo' : 'clientes nuevos']].map(([a, t]) => `<div><strong>${a}</strong>${t}</div>`).join('')}</div>
+      ${linea(usosEnPalabras(l.length), f.marca || periodo || suc, '', l.length ? '<button type="button" class="fr-abre" data-excel>Descargar</button>' : '')}
+      <ul class="bn-hist">${l.length ? '' : '<li><p>Ningún uso con ese filtro.</p></li>'}${l.map(u => `<li class="${u.voidedAt ? 'anulado' : ''}"><strong>${esc(u.benefit)}</strong><p>${esc(u.brand)} · ${fechaHora(u.at)}</p><p>${esc(u.name)} · ${esc(u.folio)}${u.by ? ` · Lo apuntó ${esc(u.by)}` : ''}${u.isNew ? ' · Cliente nuevo' : ''}</p>${u.branch ? `<p>Sucursal ${esc(u.branch)}${u.attendedBy ? ` · Atendió ${esc(u.attendedBy)}` : ''}</p>` : ''}${u.voidedAt ? `<p>Anulado${u.voidedBy ? ` por ${esc(u.voidedBy)}` : ''}: ${esc(u.voidReason)}</p>` : `<button type="button" class="bn-liga" data-anula="${esc(u.id)}">Anular</button>`}</li>`).join('')}</ul>${d.uses.length >= 2000 ? '<p class="cr-ayuda">Se ven los 2,000 más recientes.</p>' : ''}`
       : vacio('Todavía no se usa ninguno', 'Cuando un negocio registre un beneficio, aquí sale la fecha, la marca y quién lo usó.');
   },
   cambios() {
@@ -172,7 +179,7 @@ function abreQuien(id, lado = 'faltan', q = '', nota = '') {
   hoja.innerHTML = `<div class="bn-cab" style="${colorTipo(b.kind)}"><span>${dibujo(b.kind, b.title)}</span><div><h2 id="bnHojaT">${esc(b.title)}</h2><p>${esc(m?.name || '')}${b.total ? ` · ${b.uses} de ${b.total} usados` : ''}</p></div></div>
     <div class="bn-lados" role="group" aria-label="Ver">${[['faltan', 'Faltan', r.faltan.length], ['usaron', 'Ya lo usaron', r.usaron.length]].map(([k, t, n]) => `<button type="button" data-lado="${k}" aria-pressed="${k === lado}">${t} <b>${n}</b></button>`).join('')}</div>
     <input type="search" class="bn-busca" placeholder="Buscar por nombre o folio" aria-label="Buscar por nombre o folio" value="${esc(q)}"><p class="cr-msg" role="status">${esc(nota)}</p>
-    <ul class="bn-gente">${(lado === 'faltan' ? r.faltan : r.usaron).map(x => `<li${casa(x) ? '' : ' hidden'} data-texto="${esc(sinAcentos(`${x.name} ${x.folio}`))}"><div><strong>${esc(x.name)}</strong><p>${lado === 'faltan' ? `${esc(x.folio)}${b.limitPer === 'nino' && x.kids > 1 ? ` · ${r.llevan(x)} de ${r.tope(x)} niños` : ''}` : `${fechaHora(x.at)} · ${x.by ? `Lo apuntó ${esc(x.by)}` : 'Lo registró el negocio'}`}</p></div>${lado === 'faltan' && hay ? `<div class="bn-acc">${x.phone ? `<button type="button" class="bn-liga" data-avisa="${esc(x.id)}">Avisarle</button>` : ''}<button type="button" class="bn-liga" data-apunta="${esc(x.id)}">Ya lo usó</button></div>` : ''}</li>`).join('') || `<li><p>${lado === 'faltan' ? 'Todos lo usaron.' : 'Nadie lo ha usado todavía.'}</p></li>`}</ul>
+    <ul class="bn-gente">${(lado === 'faltan' ? r.faltan : r.usaron).map(x => `<li${casa(x) ? '' : ' hidden'} data-texto="${esc(sinAcentos(`${x.name} ${x.folio}`))}"><div><strong>${esc(x.name)}</strong><p>${lado === 'faltan' ? `${esc(x.folio)}${b.limitPer === 'nino' && x.kids > 1 ? ` · ${r.llevan(x)} de ${r.tope(x)} niños` : ''}` : `${fechaHora(x.at)} · ${x.by ? `Lo apuntó ${esc(x.by)}` : `Lo registró el negocio${x.branch ? `, en ${esc(x.branch)}` : ''}`}`}</p></div>${lado === 'faltan' && hay ? `<div class="bn-acc">${x.phone ? `<button type="button" class="bn-liga" data-avisa="${esc(x.id)}">Avisarle</button>` : ''}<button type="button" class="bn-liga" data-apunta="${esc(x.id)}">Ya lo usó</button></div>` : ''}</li>`).join('') || `<li><p>${lado === 'faltan' ? 'Todos lo usaron.' : 'Nadie lo ha usado todavía.'}</p></li>`}</ul>
     <div class="bn-pie"><button type="button" class="cr-btn claro" data-cierra>Cerrar</button></div>`;
   if (!hoja.open) hoja.showModal();
   hoja.querySelector('[data-cierra]').onclick = () => hoja.close();
@@ -185,6 +192,24 @@ function abreQuien(id, lado = 'faltan', q = '', nota = '') {
     catch (e) { console.warn('Beneficios:', e); abreQuien(id, lado, q, 'No se pudo anotar. Intenta otra vez.'); }
   }; });
 }
+/* Las sucursales de la marca: salen en la tarjeta de la familia y en el escáner. */
+function abreSucursales(m) {
+  const fila = b => `<li data-id="${esc(b.id)}"><label>Sucursal<input data-n maxlength="60" autocomplete="off" placeholder="Centro" value="${esc(b.name)}"></label><label>Dirección<input data-d maxlength="160" autocomplete="off" placeholder="Calle, número, colonia y ciudad" value="${esc(b.address)}"></label><button type="button" class="fh-x" data-quita aria-label="Quitar ${esc(b.name || 'esta sucursal')}">×</button></li>`;
+  hoja.innerHTML = `<form class="bn-forma" novalidate><header class="bn-tope"><h2 id="bnHojaT">Sucursales de ${esc(m.name)}</h2><button type="button" class="fh-x" data-cierra aria-label="Cerrar">×</button></header>
+    <p class="cr-ayuda">El negocio elige la suya al escanear y las familias ven dónde ir.</p><ul class="bn-lugares">${(m.branches?.length ? m.branches : [{}]).map(fila).join('')}</ul><button type="button" class="cr-btn claro" data-otra-suc>+ Agregar otra</button>
+    <footer class="bn-fin"><p class="bn-error" role="alert"></p><div class="bn-pie"><button type="button" class="cr-btn claro" data-cierra>Cancelar</button><button class="cr-btn">Guardar</button></div></footer></form>`;
+  hoja.showModal(); hoja.scrollTop = 0; const ul = hoja.querySelector('.bn-lugares'), mal = (t, c) => { hoja.querySelector('.bn-error').textContent = t; c?.focus(); };
+  hoja.querySelectorAll('[data-cierra]').forEach(x => { x.onclick = () => hoja.close(); });
+  hoja.querySelector('[data-otra-suc]').onclick = () => { ul.insertAdjacentHTML('beforeend', fila({})); ul.lastElementChild.querySelector('input').focus(); };
+  ul.onclick = e => { const q = e.target.closest('[data-quita]'); if (q) { q.closest('li').remove(); hoja.querySelector('[data-otra-suc]').focus(); } };
+  hoja.querySelector('form').onsubmit = async e => {
+    e.preventDefault(); mal(''); const l = [...ul.children].map(li => ({ li, id: li.dataset.id || null, name: li.querySelector('[data-n]').value.trim(), address: li.querySelector('[data-d]').value.trim() })).filter(x => x.name || x.address), vistos = new Set();
+    for (const x of l) { const k = x.name.toLowerCase(), c = x.li.querySelector('[data-n]'); if (x.name.length < 2) return mal('Escribe el nombre de la sucursal.', c); if (vistos.has(k)) return mal(`${x.name} está repetida.`, c); vistos.add(k); }
+    const boton = hoja.querySelector('.bn-pie .cr-btn:last-child'); boton.disabled = true;
+    try { await rpc('v2_tarjeta_sucursales', { organization_id: org, sponsor_id: m.id, branches: l.map(({ id, name, address }) => ({ id, name, address })) }); hoja.close(); await carga(); dice(l.length ? `Listo: ${nSucursales(l.length)} de ${m.name}.` : `${m.name} quedó sin sucursales.`); }
+    catch (x) { console.warn('Beneficios:', x); boton.disabled = false; mal('No se pudo guardar. Intenta otra vez.'); }
+  };
+}
 const intenta = async (f, listo) => { try { await f(); await carga(); dice(listo); } catch (e) { console.warn('Beneficios:', e); dice('No se pudo. Intenta otra vez.'); } };
 const abreWa = (tel, texto) => window.open(tel ? ligaWhatsApp(tel, texto) : `https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
 
@@ -193,12 +218,12 @@ $('bnFiltros').addEventListener('click', e => { const b = e.target.closest('[dat
 $('bnLista').addEventListener('input', e => { if (e.target.id !== 'bnBusca') return; busca = e.target.value; const p = e.target.selectionStart; pinta(); const i = $('bnBusca'); i.focus({ preventScroll: true }); i.setSelectionRange(p, p); });
 /* Tocar lo marcado lo quita, como en Jugadores. El foco y el lugar no se mueven. */
 function pon(dato) {
-  const i = dato.indexOf(':'), k = dato.slice(0, i), v = dato.slice(i + 1), x = $('bnLista').querySelector('.fr-cats')?.scrollLeft || 0;
-  if (k === 'periodo') periodo = periodo === v ? '' : v; else if (k === 'paso') paso = paso === v ? '' : v; else f[k] = f[k] === v ? '' : v;
-  dice(''); pinta(); const cats = $('bnLista').querySelector('.fr-cats'); if (cats) cats.scrollLeft = x;
+  const i = dato.indexOf(':'), k = dato.slice(0, i), v = dato.slice(i + 1), x = [...$('bnLista').querySelectorAll('.fr-cats')].map(c => c.scrollLeft);
+  if (k === 'periodo') periodo = periodo === v ? '' : v; else if (k === 'suc') suc = suc === v ? '' : v; else if (k === 'paso') paso = paso === v ? '' : v; else { f[k] = f[k] === v ? '' : v; if (k === 'marca') suc = ''; }
+  dice(''); pinta(); $('bnLista').querySelectorAll('.fr-cats').forEach((c, j) => { c.scrollLeft = x[j] || 0; });
 }
 const enfoca = (caja, dato) => { const n = [...caja.querySelectorAll('[data-f]')].find(z => z.dataset.f === dato); (n || caja.querySelector('[data-abre-filtros],[data-f]'))?.focus({ preventScroll: true }); n?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
-const limpia = () => { f = { marca: '', estado: '', tipo: '', uso: '' }; periodo = ''; paso = ''; busca = ''; dice(''); pinta(); };
+const limpia = () => { f = { marca: '', estado: '', tipo: '', uso: '' }; periodo = ''; suc = ''; paso = ''; busca = ''; dice(''); pinta(); };
 function abreFiltros() {
   const hoy = hoyMexico(), h = $('bnFiltrosHoja'), n = filtra(d.benefits, f, hoy).length, ren = (k, v, t, icono = '') => { const c = d.benefits.filter(b => pasa(b, f, hoy, k) && (k === 'tipo' ? (b.kind || 'otro') === v : (v === 'con') === b.uses > 0)).length, on = f[k] === v; return `<button type="button" class="fchip" data-f="${k}:${v}" aria-pressed="${on}"${c || on ? '' : ' disabled'}>${icono}<span>${t}</span><b>${c}</b></button>`; };
   h.innerHTML = `<div class="fh-caja"><span class="fh-grab" aria-hidden="true"></span><header class="fh-cab"><h2 id="bnFhT">Filtros</h2><button type="button" class="fh-x" data-cierra aria-label="Cerrar">×</button></header>
@@ -220,7 +245,8 @@ $('bnLista').addEventListener('click', async e => {
   if (x.quien) return abreQuien(x.quien);
   if (x.escaner) { f = { marca: x.escaner, estado: '', tipo: '', uso: '' }; dice(''); pinta(); const c = document.querySelector('.bn-cred'); c?.scrollIntoView({ block: 'center' }); c?.querySelector('.bn-envia,[data-copia]')?.focus({ preventScroll: true }); return; }
   if (x.pausa) { b.disabled = true; await intenta(() => guarda({ ...ben, active: !ben.active }), ben.active ? `Apagado: ${ben.title}. Ya no sale en las tarjetas ni se puede registrar.` : `Activo: ${ben.title}. Ya sale en las tarjetas.`); b.disabled = false; $('bnLista').querySelector(`[data-pausa="${x.pausa}"]`)?.focus({ preventScroll: true }); return; }
-  if (x.instrucciones) return abreWa(m.phone, mensajeMarca({ contacto: m.contact, marca: m.name, ...op, liga: ligaDeEscaner(location.origin, m.token), beneficios: d.benefits.filter(y => y.sponsorId === m.id && y.live) }));
+  if (x.sucursales) return abreSucursales(d.brands.find(y => y.id === x.sucursales));
+  if (x.instrucciones) return abreWa(m.phone, mensajeMarca({ contacto: m.contact, marca: m.name, ...op, liga: ligaDeEscaner(location.origin, m.token), beneficios: d.benefits.filter(y => y.sponsorId === m.id && y.live), sucursales: m.branches?.length || 0 }));
   if (x.copia) { try { await navigator.clipboard.writeText(ligaDeEscaner(location.origin, m.token)); dice(`Liga copiada. Es sólo para el equipo de ${m.name}.`); b.classList.add('lista'); b.innerHTML = `${trazo('bien')}<span>Copiada</span>`; setTimeout(() => { if (b.isConnected) { b.classList.remove('lista'); b.innerHTML = `${trazo('copia')}<span>Copiar liga</span>`; } }, 2500); } catch { await window.tosPrompt({ title: 'Copia la liga', value: ligaDeEscaner(location.origin, m.token) }); } return; }
   if (x.clave) { if (await window.tosConfirm({ title: `¿Cambiar el escáner de ${m.name}?`, message: 'La liga y la clave anteriores dejan de servir. Hay que enviarle la nueva.', confirmText: 'Cambiar' })) await intenta(() => rpc('v2_tarjeta_clave', { organization_id: org, sponsor_id: m.id }), `Escáner nuevo para ${m.name}. Envíaselo.`); return; }
   if (x.anula) { const motivo = await window.tosPrompt({ title: '¿Por qué lo anulas?', message: 'No se borra: queda en el historial con tu nombre.', confirmText: 'Anular' }); if (motivo === null || motivo === undefined || motivo === false) return; if (String(motivo).trim().length < 3) { dice('Escribe el motivo para anularlo.'); return; } await intenta(() => rpc('v2_tarjeta_anula', { organization_id: org, use_id: x.anula, reason: String(motivo).trim() }), 'Anulado. Ya no cuenta para la marca ni para la familia.'); return; }

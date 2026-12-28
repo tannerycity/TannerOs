@@ -25,3 +25,12 @@ body{margin:0;min-height:100dvh;background:var(--tos-crema);color:var(--tos-noch
 .tf-acciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:10px;margin-top:12px}
 .tf-sec{display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;min-height:60px;padding:6px 8px;border:1.5px solid var(--tos-linea-fuerte);border-radius:16px;background:var(--tos-tarjeta);color:var(--tos-noche);font:inherit;font-size:16px;font-weight:700;line-height:1.2;cursor:pointer}.tf-sec:disabled{opacity:.6}
 .tf-sec svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+/* Sucursal y quién atiende (h196) */
+.tf-donde,.tf-sucs button{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 16px;border:1.5px solid var(--tos-linea-fuerte);border-radius:18px;background:var(--tos-tarjeta);color:var(--tos-noche);font:inherit;font-size:17px;text-align:left;cursor:pointer}
+.tf-donde span,.tf-sucs span{flex:1;min-width:0;overflow-wrap:break-word}.tf-donde i{flex:none;font-style:normal;font-weight:700;color:var(--tos-acento-texto)}.tf-donde.falta{border-color:var(--tos-oro);background:var(--tos-oro-claro)}
+:is(.tf-donde,.tf-sucs) svg{flex:none;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tf-sucs{display:grid;gap:10px}.tf-sucs button{min-height:76px}.tf-sucs b{display:block;font-size:19px}.tf-sucs small{display:block;font-size:15px;line-height:1.35;color:var(--tos-texto-medio)}
+.tf-sucs [aria-pressed=true]{background:var(--tf-1);color:var(--tos-tarjeta)}.tf-sucs [aria-pressed=true] small{color:inherit}
+.tf-atiende h2{line-height:1.1}.tf-atiende div{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0 20px}.tf-atiende div .tf-btn{min-height:64px;margin:0;padding:6px 10px;overflow-wrap:anywhere}.tf-atiende form{margin-top:14px}
+.tf input.texto{font-size:19px;font-weight:600;letter-spacing:0;text-align:left}
+.tf-caja .tf-aviso{margin-top:10px;font-weight:700;color:var(--tos-peligro)}

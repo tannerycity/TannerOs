@@ -9,6 +9,7 @@
      - Nombre, fecha de nacimiento y categoría no se cambian aquí: se piden y
        el club los aprueba.
    La regla vive en la base (private.portal_ficha_*); aquí sólo se pinta. */
+import { revisaTelefono } from '../telefono.js';
 
 export const SANGRE = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
 export const PREGUNTAS = ['alergias', 'sangre', 'emergencia', 'escuela', 'direccion'];
@@ -31,12 +32,9 @@ export function avisoFicha(ficha, nombre) {
 /* Teléfono: 10 dígitos. Acepta +52, espacios y guiones (como lo escribe la
    gente). Mismo criterio que private.ficha_telefono. */
 export function telefonoFicha(t) {
-  let d = String(t || '').replace(/\D/g, '');
-  if (d.length === 12 && d.startsWith('52')) d = d.slice(2);
-  else if (d.length === 13 && d.startsWith('521')) d = d.slice(3);
-  if (!d) return { ok: false, error: 'Escribe su teléfono' };
-  if (d.length !== 10) return { ok: false, error: `El teléfono debe tener 10 dígitos (llevas ${d.length})` };
-  return { ok: true, tel: d };
+  const r = revisaTelefono(t);
+  if (r.vacio) return { ok: false, error: 'Escribe su teléfono' };
+  return r.ok ? { ok: true, tel: r.numero } : { ok: false, error: r.error };
 }
 export const telefonoBonito = t => { const d = String(t || '').replace(/\D/g, '').slice(-10); return d.length === 10 ? `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}` : String(t || ''); };
 
@@ -154,7 +152,7 @@ export function abreFicha(opts) {
         <h2 id="famFichaT">¿A quién llamamos si no te localizamos?</h2>
         ${reuso.map((r, i) => `<button type="button" class="fam-ficha-reuso" data-f="reuso-emergencia" data-i="${i}"><b>Usar el mismo de ${esc(r.de)}</b><small>${esc(r.nombre)} · ${esc(telefonoBonito(r.telefono))}</small></button>`).join('')}
         <label class="fam-ficha-campo"><span>Nombre</span><input name="nombre" autocomplete="name" maxlength="${LARGO.emergenciaNombre}" placeholder="Ejemplo: Lupita García (tía)" value="${esc(borr.nombre ?? d.emergenciaNombre ?? '')}" data-borrador></label>
-        <label class="fam-ficha-campo"><span>Teléfono a 10 dígitos</span><input name="telefono" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="477 123 4567" value="${esc(borr.telefono ?? (d.emergenciaTelefono ? telefonoBonito(d.emergenciaTelefono) : ''))}" data-borrador></label>
+        <label class="fam-ficha-campo"><span>Teléfono a 10 dígitos</span><input name="telefono" data-tel type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="477 123 4567" value="${esc(borr.telefono ?? (d.emergenciaTelefono ? telefonoBonito(d.emergenciaTelefono) : ''))}" data-borrador></label>
         ${errorHtml()}
         <div class="fam-mision-acciones"><button type="button" class="fam-mision-btn" data-f="guardar">Guardar y seguir</button>${atras()}</div>`;
     }

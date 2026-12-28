@@ -12,6 +12,8 @@ import { textoDestino } from '/pedido/banners.js';
 import { CATEGORIAS_TIENDA, categoriaDe } from '/pedido/catalogo.js';
 import { ligaDe } from '/pedido/ligas.js';
 import { encodeVariant, THUMB_MAX_SIDE, THUMB_MAX_BYTES, FULL_MAX_SIDE, FULL_MAX_BYTES, UPLOAD_CACHE_CONTROL} from '/v2/image-encode.js';
+import { cuidaTelefonos, telefonosListos, numeroDe } from '/v2/telefono.js';
+cuidaTelefonos();
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',maximumFractionDigits:2});
@@ -1073,7 +1075,7 @@ function abreCodigo(c){
   $('cdFin').value=c?.endsOn||'';
   $('cdUsos').value=c?.maxUses||'';
   $('cdUnaVez').checked=c?Number(c.maxUsesPerCustomer||0)===1:true;
-  $('cdEmbNombre').value=c?.ambassadorName||'';$('cdEmbTel').value=c?.ambassadorPhone||'';
+  $('cdEmbNombre').value=c?.ambassadorName||'';$('cdEmbTel').value=String(c?.ambassadorPhone||'').replace(/^(?!52\d{10}$)(\d{11,})$/,'+$1');
   $('cdPremio').value=Number(c?.rewardPct||0)||'';
   marcaChipDe('cdPremioTipo','data-premio',c?.rewardKind||'dinero');
   $('cdEmbajador').open=!!(c?.ambassadorName||Number(c?.rewardPct||0));
@@ -1086,7 +1088,7 @@ function codigoDelForm(){
     discountType:tipo==='descuento'?elegido('cdComo')?.dataset.como:null,discountValue:tipo==='descuento'?Number($('cdValor').value||0):0,
     giftProductId:tipo==='regalo'?(regalo?.id||null):null,minPurchase:Number($('cdMin').value||0),endsOn:$('cdFin').value||null,
     maxUses:Number($('cdUsos').value||0)||null,maxUsesPerCustomer:$('cdUnaVez').checked?1:null,
-    ambassadorName:$('cdEmbNombre').value.trim()||null,ambassadorPhone:$('cdEmbTel').value.replace(/\D/g,'')||null,
+    ambassadorName:$('cdEmbNombre').value.trim()||null,ambassadorPhone:numeroDe($('cdEmbTel')).replace('+','')||null,
     rewardPct:Number($('cdPremio').value||0),rewardKind:elegido('cdPremioTipo')?.dataset.premio||'dinero',note:$('cdNota').value.trim()||null,
     _regalo:regalo};
 }
@@ -1125,6 +1127,8 @@ $('cdGuardar')?.addEventListener('click',async()=>{
   const c=codigoDelForm();
   const motivo=revisaCodigo(c,{esPresidencia:codigos.isPresidency,precioRegalo:Number(c._regalo?.price||0),tallasRegalo:tallasDeProd(c._regalo)});
   if(motivo){drawerMsg(motivo);return;}
+  if($('cdEmbTel').value.trim()&&!numeroDe($('cdEmbTel')))$('cdEmbajador').open=true;
+  if(!telefonosListos($('cdEmbTel')))return;
   const {_regalo,...store_code}=c;
   const btn=$('cdGuardar');btn.disabled=true;
   try{

@@ -43,7 +43,7 @@ const FAKE = `export function createClient(){
       if(name==='v2_public_register_enhanced'){const n=window.__llamadas.filter(l=>l.name===name).length;return{data:{id:'p'+n,folio:'TC-000'+n},error:null};}
       if(name==='v2_public_schools')return{data:['Colegio Miraflores','Instituto Lux','La Salle Peñitas'],error:null};
       if(name==='v2_public_class_times'){const m=await import('/registro/primera-clase.js');return{data:{[m.diasPrimeraClase()[0]]:'17:30'},error:null};}
-      if(name==='v2_public_pase_muestra'){const m=await import('/registro/primera-clase.js');const d=m.diasPrimeraClase();return{data:{estado:'muestra_otro_dia',token:'Pase'.repeat(8),placas:params.plate,vehiculo:(params.kind==='moto'?'Moto':'Coche')+' · '+params.color,total:4,usados:0,dias:[...d,new Date(Date.parse(d[2])+864e5).toISOString().slice(0,10)].map(dia=>({dia,usado:false}))},error:null};}
+      if(name==='v2_public_pase_muestra'){const m=await import('/registro/primera-clase.js');const d=m.diasPrimeraClase();return{data:{estado:'muestra_otro_dia',token:'Pase'.repeat(8),placas:params.plate,vehiculo:(params.kind==='moto'?'Moto':'Coche')+' · '+params.brand+' · '+params.color,total:4,usados:0,dias:[...d,new Date(Date.parse(d[2])+864e5).toISOString().slice(0,10)].map(dia=>({dia,usado:false}))},error:null};}
       if(name==='v2_public_ficha_liga')return{data:'ab12'.repeat(16),error:null};
       return{data:null,error:null};},
     storage:{from(){return{upload:async(ruta,b)=>{(window.__subidas=window.__subidas||[]).push({ruta,tipo:b.type,peso:b.size,blob:b});return{data:{},error:null}},createSignedUrls:async()=>({data:[]})}}},
@@ -148,8 +148,11 @@ await pg.selectOption('#vehiculo', 'no');
 revisa('18. sin vehículo no pide nada más', !(await pg.isVisible('#placa')));
 await pg.selectOption('#vehiculo', 'moto');
 await pg.click('#regSubmit'); await pg.waitForTimeout(150);
-revisa('18. con moto pide color y placas', /Color/.test(await pg.textContent('#formMessage')) && /Placas/.test(await pg.textContent('#formMessage')), await pg.textContent('#formMessage'));
+revisa('18. con moto pide marca, color y placas', /Marca/.test(await pg.textContent('#formMessage')) && /Color/.test(await pg.textContent('#formMessage')) && /Placas/.test(await pg.textContent('#formMessage')), await pg.textContent('#formMessage'));
 await pg.selectOption('#vehiculoColor', 'Rojo');
+await pg.fill('#vehiculoMarca', '   '); await pg.click('#regSubmit'); await pg.waitForTimeout(700);
+revisa('18. una marca de puros espacios no cuenta', /Marca/.test(await pg.textContent('#formMessage')), await pg.textContent('#formMessage'));
+await pg.fill('#vehiculoMarca', ' Italika ');
 await pg.fill('#placa', 'gt1');
 await pg.check('#regImageConsent');
 await pg.click('#regSubmit'); await pg.waitForTimeout(150);
@@ -176,7 +179,7 @@ const txt = ficha.searchParams.get('text') || '';
 revisa('8. la ficha va al WhatsApp del club', ficha.host === 'wa.me' && ficha.pathname === '/524790000000', ficha.href);
 await pg.waitForSelector('.rg-pase-qr svg', { timeout: 4000 }).catch(() => {});
 const pase = (await pg.textContent('#pasePase').catch(() => '')).replace(/\s+/g, ' ');
-revisa('18. sale su pase con placa, 4 días y lo que incluye la inscripción', /4 días de estacionamiento gratis/.test(pase) && /GTO-123-A/.test(pase) && /Moto · Rojo/.test(pase) && /Moto · Rojo · GTO-123-A/.test(txt) && (await pg.$$('#pasePase li')).length === 4 && /ya van incluidos tu Pase Tanner.*seguro.*\$500 al año/.test(pase), pase);
+revisa('18. sale su pase con placa, 4 días y lo que incluye la inscripción', /4 días de estacionamiento gratis/.test(pase) && /GTO-123-A/.test(pase) && /Moto · Italika · Rojo/.test(pase) && /Moto · Italika · Rojo · GTO-123-A/.test(txt) && (await pg.$$('#pasePase li')).length === 4 && /ya van incluidos tu Pase Tanner.*seguro.*\$500 al año/.test(pase), pase);
 revisa('18. la liga de la ficha va primero y la del pase después', txt.indexOf('/ficha/') > 0 && txt.indexOf('/gafete/#') > txt.indexOf('/ficha/'), txt);
 revisa('18. nada se sale de la pantalla', !(await pg.evaluate(() => document.documentElement.scrollWidth > innerWidth)));
 if (process.env.SHOTS) await pg.locator('#pasePase').screenshot({ path: `${process.env.SHOTS}/pase-final.png` });

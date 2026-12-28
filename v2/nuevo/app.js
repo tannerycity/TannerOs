@@ -7,6 +7,8 @@ import { ligaPublica } from '/v2/club-publico.js';
 import { fechaNacimiento } from '/v2/fecha-nacimiento.js';
 import { edadEnAnios } from '/v2/categoria-edad.js';
 import { nombreDelClub } from '/v2/club.js';
+import { cuidaTelefonos, numeroDe } from '/v2/telefono.js';
+cuidaTelefonos();
 
 const AVISO = '2026-08-19-v1'; // El mismo aviso de privacidad del registro público.
 const boot = await bootstrapProtectedShell({ active: 'inicio', title: 'Llegó un niño nuevo', marca: ['asistencia', 'scouting', 'prospectos'] });
@@ -14,7 +16,7 @@ if (!boot) throw new Error('No access');
 const { ctx } = boot;
 const params = new URLSearchParams(location.search);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const celular = () => $('nnCel').value.replace(/\D/g, '').replace(/^52(?=\d{10}$)/, '');
+const celular = () => numeroDe($('nnCel'));
 const nombre = () => $('nnNombre').value.trim().split(/\s+/)[0];
 let es = params.get('portero') === '1' ? 'portero' : '', enviando = false;
 
@@ -27,9 +29,9 @@ const faltan = () => [
   ['nnQuien', $('nnNombre').value.trim().length > 1 && $('nnApellidos').value.trim().length > 1, 'su nombre y apellidos', 'nnNombre'],
   ['nnEdadBox', !!$('nnNacio').value, 'cuándo nació', 'nnNacio'],
   ['nnQue', !!es, 'si es jugador o portero', 'nnQue'],
-  ['nnFam', $('nnPapa').value.trim().length > 1 && celular().length === 10 && $('nnOk').checked,
-    $('nnPapa').value.trim().length < 2 ? 'quién viene con él' : celular().length !== 10 ? 'un celular de 10 dígitos' : 'que su familia esté de acuerdo',
-    $('nnPapa').value.trim().length < 2 ? 'nnPapa' : celular().length !== 10 ? 'nnCel' : 'nnOk']
+  ['nnFam', $('nnPapa').value.trim().length > 1 && !!celular() && $('nnOk').checked,
+    $('nnPapa').value.trim().length < 2 ? 'quién viene con él' : !celular() ? 'un celular de 10 dígitos' : 'que su familia esté de acuerdo',
+    $('nnPapa').value.trim().length < 2 ? 'nnPapa' : !celular() ? 'nnCel' : 'nnOk']
 ];
 function pinta() {
   const f = faltan(), pend = f.filter(x => !x[1]), e = edadEnAnios($('nnNacio').value);

@@ -13,6 +13,8 @@ import { bootstrapProtectedShell, rpc, supabase, $, setShellHealth } from '/v2/s
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { fotoAttrs } from '/v2/foto-grande.js';
 import { encodeAmbas, UPLOAD_CACHE_CONTROL } from '/v2/image-encode.js';
+import { cuidaTelefonos, telefonosListos } from '/v2/telefono.js';
+cuidaTelefonos();
 
 const boot = await bootstrapProtectedShell({ active: 'staff', title: 'Staff' });
 if (!boot) throw new Error('No access');
@@ -122,7 +124,7 @@ function verFicha(m) {
       <div class="st-campo"><span>Área</span><div class="st-chips" id="fNivel">${NIVELES.map(n => `<button type="button" class="st-chip${m.level === n.code ? ' activo' : ''}" data-nivel="${n.code}">${esc(n.label)}</button>`).join('')}</div></div>
       <label><span>Reporta a</span><select id="fJefe"><option value="">Nadie</option>${otros.map(x => `<option value="${esc(x.id)}"${x.id === m.reportsTo ? ' selected' : ''}>${esc(x.fullName)} · ${esc(x.title)}</option>`).join('')}</select></label>
       <div class="st-campo"><span>Categorías</span><div class="st-chips" id="fCats">${(datos.categories || []).map(c => `<button type="button" class="st-chip${(m.categories || []).some(x => x.id === c.id) ? ' activo' : ''}" data-cat="${esc(c.id)}">${esc(c.name)}</button>`).join('') || '<small>Sin categorías activas.</small>'}</div></div>
-      <label><span>WhatsApp</span><input id="fTel" inputmode="tel" maxlength="20" value="${esc(m.phone || '')}"></label>
+      <label><span>WhatsApp</span><input id="fTel" data-tel inputmode="tel" maxlength="24" value="${esc(m.phone || '')}"></label>
       <div class="st-campo"><span>Carta de no antecedentes penales</span><div class="st-chips" id="fCarta">
         <button type="button" class="st-chip${m.backgroundCheck !== 'entregada' ? ' activo' : ''}" data-carta="pendiente">Pendiente</button>
         <button type="button" class="st-chip${m.backgroundCheck === 'entregada' ? ' activo' : ''}" data-carta="entregada">Entregada</button></div>
@@ -142,7 +144,7 @@ function verFicha(m) {
     if (attr === 'data-cat') { b.classList.toggle('activo'); return; }
     $(id).querySelectorAll(`[${attr}]`).forEach(x => x.classList.toggle('activo', x === b)); });
   marca('fNivel', 'data-nivel'); marca('fCats', 'data-cat'); marca('fCarta', 'data-carta');
-  $('fFicha').addEventListener('submit', e => { e.preventDefault(); guarda(m, {
+  $('fFicha').addEventListener('submit', e => { e.preventDefault(); if (!telefonosListos(e.target)) return; guarda(m, {
     fullName: $('fNombre').value.trim(), title: $('fPuesto').value.trim(),
     level: $('fNivel').querySelector('.activo')?.dataset.nivel || m.level,
     reportsTo: $('fJefe').value || null,
@@ -219,13 +221,13 @@ async function subeFoto(m, archivo) {
 function nuevo() {
   abreHoja('Agregar al staff', `<form id="nForm" class="st-form">
     <label><span>Nombre</span><input id="nNombre" required minlength="2" maxlength="120" placeholder="Juan Ruiz" autocomplete="off"></label>
-    <label><span>WhatsApp <small>opcional</small></span><input id="nTel" inputmode="tel" maxlength="20" placeholder="477 123 4567"></label>
+    <label><span>WhatsApp <small>opcional</small></span><input id="nTel" data-tel inputmode="tel" maxlength="24" placeholder="477 123 4567"></label>
     <div class="st-campo"><span>Puesto</span><div class="st-chips" id="nNivel">${[['formador', 'Formador'], ['coordinacion', 'Coordinación'], ['direccion', 'Dirección deportiva'], ['operacion', 'Operación']].map(([v, t], k) => `<button type="button" class="st-chip${k === 0 ? ' activo' : ''}" data-nivel="${v}">${t}</button>`).join('')}</div></div>
     <p id="fMsg" class="st-form-msg" role="alert"></p>
     <button type="submit" class="st-btn grande">Agregar</button></form>`);
   $('nNivel').addEventListener('click', e => { const b = e.target.closest('[data-nivel]'); if (!b) return; $('nNivel').querySelectorAll('[data-nivel]').forEach(x => x.classList.toggle('activo', x === b)); });
   $('nForm').addEventListener('submit', async e => {
-    e.preventDefault();
+    e.preventDefault(); if (!telefonosListos(e.target)) return;
     try {
       await rpc('v2_quick_add_staff', { organization_id: org, full_name: $('nNombre').value.trim(), phone: $('nTel').value.trim() || null, level: $('nNivel').querySelector('.activo')?.dataset.nivel || 'formador' });
       cierraHoja(); msg('Agregado al staff. Tócalo para completar su ficha.', 'success'); await carga();

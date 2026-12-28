@@ -728,7 +728,8 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
 .tp-ind{margin:0 0 18px}
 .tp-ind h2{margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--tos-texto-suave)}
 .tp-ind-grid{display:grid;gap:10px}
-@media (min-width:821px){.tp-ind-grid{grid-template-columns:repeat(3,1fr)}}
+@media (min-width:821px){.tp-ind-grid{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:1200px){.tp-ind-grid{grid-template-columns:repeat(4,1fr)}}
 .tp-ind-card{padding:14px;border-radius:18px;background:var(--tos-tarjeta);border:1px solid var(--tos-linea);display:grid;gap:8px;align-content:start}
 .tp-ind-card h3{margin:0;font-size:15px;font-weight:900;color:var(--tos-noche)}
 .tp-ind-lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
@@ -757,3 +758,29 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
 .tp-prop-btns{display:flex;gap:8px;margin-top:6px}
 .tp-prop-btns button{flex:1;min-height:44px;padding:10px 12px;border-radius:12px;border:0;font:inherit;font-size:15px;font-weight:800;cursor:pointer;background:var(--tos-tarjeta);color:var(--tos-noche)}
 .tp-prop-btns [data-tp-aprobar]{background:var(--tos-noche);color:var(--tos-crema)}
+/* Mis jugadores (h193) */
+.fm-mj-head h2{margin:4px 0 2px;font-size:28px;letter-spacing:-.02em;color:var(--tos-noche)}
+.fm-mj-head p{margin:0 0 12px;color:var(--tos-texto-medio);font-size:15px}
+.fm-mj-cats{margin:0 0 12px;max-width:100%;overflow-x:auto}
+.fm-mj-cargos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px}
+.fm-mj-cargo{display:flex;gap:10px;align-items:center;background:var(--tos-boton,#184159);color:#fff;border-radius:16px;padding:12px}
+.fm-mj-cargo.falta{background:#fff;color:var(--tos-noche);box-shadow:0 0 0 1px rgba(7,25,30,.1)}
+.fm-mj-cargo span:last-child{display:grid;gap:1px;min-width:0}
+.fm-mj-cargo small{font-size:12px;opacity:.8}.fm-mj-cargo b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fm-mj-chip{flex:none;display:inline-grid;place-items:center;min-width:34px;height:34px;padding:0 6px;border-radius:999px;font-weight:800;font-size:13px;background:var(--tos-oro);color:var(--tos-noche)}
+.fm-mj-chip.subcapitan{background:var(--tos-linea);color:var(--tos-noche)}
+.fm-mj-tip{margin:4px 0 10px;color:var(--tos-texto-medio);font-size:14px}
+.fm-mj-lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fm-mj-lista button{display:flex;gap:12px;align-items:center;width:100%;min-height:64px;text-align:left;border:0;border-radius:16px;background:#fff;padding:10px 12px;font:inherit;color:var(--tos-noche);cursor:pointer;box-shadow:0 0 0 1px rgba(7,25,30,.06)}
+.fm-mj-av{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--tos-noche);color:var(--tos-oro);font-weight:800}
+.fm-mj-txt{flex:1;display:grid;gap:2px;min-width:0}
+.fm-mj-txt b{font-size:16px}.fm-mj-txt b small{color:var(--tos-texto-medio);font-weight:600}
+.fm-mj-txt>small{color:var(--tos-texto-medio);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fm-mj-ops{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+.fm-mj-ops button{display:flex;gap:8px;align-items:center;justify-content:center;min-height:52px;border-radius:14px;border:2px solid var(--tos-linea,#dfe7e5);background:#fff;font:inherit;font-weight:800;color:var(--tos-noche);cursor:pointer}
+.fm-mj-ops button.activa{border-color:var(--tos-oro);background:var(--tos-crema)}
+.fm-mj-notas{display:grid;gap:8px;margin:10px 0}
+.fm-mj-notas article{background:var(--tos-fondo-2);border-radius:12px;padding:10px 12px}
+.fm-mj-notas p{margin:0 0 4px;font-size:15px}.fm-mj-notas small{color:var(--tos-texto-medio);font-size:12px}
+#fmMjNota{width:100%;font:inherit;font-size:16px;border-radius:12px;border:1px solid var(--tos-linea-fuerte,#cedbd8);padding:10px}
+.fm-mj-vacio{background:#fff;border-radius:18px;padding:20px}

@@ -322,8 +322,8 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   revisa('[pagar] "Copiar" copia la CLABE sin espacios', await p.evaluate(() => window.__copiado) === '167210000079567650' && /Copiada/.test(await p.textContent('[data-copiar-clabe]')));
   revisa('[pagar] cabe a 390px', await cabe(p));
   /* Reacomodo 15/12/2026: Calendario, Parking y Escuela en la barra de abajo. */
-  revisa('[barra] 6 secciones: Inicio, Mi Tanner, Calendario, Parking, Escuela y Cuenta',
-    JSON.stringify(await p.$$eval('.fam-nav-item', x => x.map(b => b.textContent.replace(/\d+/g, '').trim()))) === '["Inicio","Mi Tanner","Calendario","Parking","Escuela","Cuenta"]');
+  revisa('[barra] 6 secciones: Inicio, Mi Carrera, Calendario, Parking, Escuela y Cuenta',
+    JSON.stringify(await p.$$eval('.fam-nav-item', x => x.map(b => b.textContent.replace(/\d+/g, '').trim()))) === '["Inicio","Mi Carrera","Calendario","Parking","Escuela","Cuenta"]');
   await p.click('.fam-nav-item[data-sub="calendario"]');
   await p.waitForSelector('.fam-cal-grid', { timeout: 4000 });
   revisa('[club] el calendario trae el entrenamiento', /Entrenamiento T10/.test(await p.textContent('#famBody')));

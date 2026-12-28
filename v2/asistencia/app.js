@@ -9,7 +9,7 @@ import { PERIODOS, rangoDe, estadoDeAsistencia, metaDe, confianza, tendencia,
 import { mensajeTanner, bonito } from '/v2/marketing/crecer/crecer.js';
 import { quienEs } from '/v2/ideas/hero.js';
 import { ligaWhatsApp } from '/v2/pedido-mensajes.js';
-import { cargaHoy, htmlHoy, activaCierre } from '/v2/hoy-entrenas.js?v=20261209a';
+import { cargaHoy, htmlHoy, activaCierre, activaNoEntreno } from '/v2/hoy-entrenas.js?v=20261228a';
 import { listasDeHoy, barraDeHoy, plural } from '/v2/asistencia/listas-hoy.js';
 const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);let ctx=null,categories=[],sessions=[],currentSession=null,currentRoster=[],rosterQuery='';
@@ -436,6 +436,7 @@ $('rosterBackdrop')?.addEventListener('click',closeRoster);
 $('allPresent')?.addEventListener('click',()=>{if(!ctx.canWrite)return;currentRoster.forEach(p=>marca(p,'present'));currentRoster.forEach(pintaEstampa);updateRosterProgress();});
 $('rosterSearch')?.addEventListener('input',e=>{rosterQuery=sinAcentos(e.target.value.trim());renderRoster();});
 $('saveAttendance')?.addEventListener('click',saveAttendance);
+if($('rosterHoy'))activaNoEntreno($('rosterHoy'),{rpc,org:()=>ctx?.organization_id,alGuardar:()=>{hoyCache=null;sucio=false;guardada=true;updateRosterProgress();loadSessions().catch(()=>{});}});
 if($('rosterHoy'))activaCierre($('rosterHoy'),{rpc,org:()=>ctx?.organization_id,alGuardar:c=>{const x=hoyCache?.sesiones.find(y=>y.sessionId===sesionId(currentSession));if(x)x.closure=c;}});
 boot().catch(e=>{$('deniedText').textContent=friendly(e);show('deniedView');});
 

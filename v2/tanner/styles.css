@@ -655,3 +655,8 @@ button.tan-face:focus-visible{outline:3px solid var(--tos-oro);outline-offset:3p
 .arreglar-peligro strong{color:var(--tos-peligro)}
 .arreglar-peligro .arreglar-ico{background:#fbeceb;color:var(--tos-peligro)}
 .flujo-sigue.flujo-peligro{background:var(--tos-peligro)!important;border-color:var(--tos-peligro)!important}
+/* Notas del profe (h193) */
+.dep-nota-form{display:grid;gap:8px;padding:8px 18px 16px}
+.dep-nota-form textarea{width:100%;font:inherit;font-size:16px;border-radius:12px;border:1px solid var(--tos-linea-fuerte,#cedbd8);padding:10px;resize:vertical}
+.dep-nota-form button{justify-self:start}
+.dep-nota-form small{color:var(--tos-texto-suave);font-size:13px}

@@ -24,7 +24,7 @@ async function abre({ lenta = '', extra = 3000, debe = true, cambia = false, mue
     v2_portal_statement:{ summary:{ balance:debe ? 500 : 0 }, charges:[], payments:[], documents:[] }, v2_portal_paperwork:{ consents:[], image_consent:{ status:'autoriza' } },
     v2_portal_progress:{ attendance:{ present:9, absent:1, total:10, percent:90 }, recent:[{ date:'2026-12-20', status:'present', title:'Entrenamiento' }] },
     v2_portal_calendar:[{ kind:'session', title:'Entrenamiento T10', starts_at:manana, category:'T10' }], v2_portal_avisos:[{ id:'a1', title:'Aviso de prueba', body:'x', unread:true, publishedAt:manana }],
-    v2_portal_my_orders:[], v2_portal_scholarship_campaign:null, v2_portal_online_payment:{ enabled:false }, v2_portal_family_online_payment:null, v2_portal_week:null, v2_portal_tarjeta:tarjeta };
+    v2_portal_my_orders:[], v2_portal_scholarship_campaign:null, v2_portal_online_payment:{ enabled:false }, v2_portal_family_online_payment:null, v2_portal_week:null, v2_portal_tarjeta:tarjeta && { token:'T'.repeat(24) }, v2_public_tarjeta:tarjeta, v2_portal_parking:{ price:500, season:2026, passes:[] } };
   await p.addInitScript(d => { window.__d = d; window.__ll = []; window.__ve = {};
     // Cronómetro dentro de la página: esperar desde fuera redondea a saltos de 100 a 500 ms.
     new MutationObserver(() => { for (const s of d.mira) if (!(s in window.__ve) && document.querySelector(s)) window.__ve[s] = Math.round(performance.now()); }).observe(document, { childList:true, subtree:true }); }, { R, MS, lenta, extra, cambia, muere, mira:[FICHA, PEND, AVISO] });
@@ -71,13 +71,22 @@ for (const lenta of ['v2_portal_statement', 'v2_portal_paperwork']) { const p = 
 { const p = await abre(); await p.waitForSelector(AVISO); await p.click('[data-ficha],[data-hijo]'); await p.waitForTimeout(300);
   revisa('Tocar la ficha abre a su Tanner', await p.getAttribute('.fam-nav-item[data-tab="progreso"]', 'aria-current') === 'page');
   revisa('En el celular nada se sale', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await p.close(); }
-{ const p = await abre({ tarjeta:{ token:'T'.repeat(24), folio:'TF-0007', beneficios:1, marcas:['Sonrisas Prueba'] } }); await p.waitForSelector('#famBody .fam-tarjeta');
-  revisa('Inicio trae su Tarjeta Familia, con la marca', /1 beneficio con Sonrisas Prueba/.test(await p.textContent('.fam-tarjeta')) && await p.getAttribute('.fam-tarjeta', 'href') === `/tarjeta/?de=portal#${'T'.repeat(24)}`);
-  await p.waitForSelector(PEND); if (process.env.SHOTS) await p.screenshot({ path:`${process.env.SHOTS}/portal-inicio.png` });
-  await p.click('.fam-nav-item[data-tab="cuenta"]'); await p.waitForSelector('[data-tarjeta] .fam-tarjeta'); await p.waitForTimeout(400); revisa('Y también en Cuenta, sin salirse', await p.isVisible('.fam-tarjeta') && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  if (process.env.SHOTS) await p.screenshot({ path:`${process.env.SHOTS}/portal-cuenta.png` }); await p.close(); }
-{ const p = await abre(); await p.waitForSelector(AVISO); await p.waitForTimeout(500); revisa('Sin beneficios no sale la tarjeta', await p.locator('.fam-tarjeta').count() === 0); await p.close(); }
-{ const p = await abre({ muere:'v2_portal_tarjeta' }); await p.waitForSelector(AVISO); revisa('Si la tarjeta falla, Inicio sale igual', await p.isVisible(FICHA)); await p.close(); }
+const TARJETA = { estado:'vigente', marca:{ name:'Tannery City FC', brand:'Tannery City', organizationName:'Tannery City FC', playerNoun:{ singular:'Tanner' } }, club:'Tannery City FC', nombre:'Ana Prueba', folio:'TF-0007', codigo:'B'.repeat(24),
+  beneficios:[{ marca:'Sonrisas Prueba', titulo:'Limpieza dental gratis', tipo:'salud', limite:2, usados:0, periodo:'siempre', por:'nino', cada:1, quedan:null }], usos:[] };
+const CRED = '.fam-nav-item[data-sub="credencial"]';
+{ const p = await abre({ tarjeta:TARJETA }); await p.waitForSelector(PEND); await p.click(CRED); await p.waitForSelector('.fam-credencial .tf-qr svg');
+  revisa('Credencial: un toque abajo y sale el código con sus beneficios', /Limpieza dental gratis/.test(await p.textContent('.fam-credencial')) && await p.getAttribute(CRED, 'aria-current') === 'page');
+  revisa('Credencial: el código se ve completo sin deslizar y nada se sale', await p.evaluate(() => { const q = document.querySelector('.tf-qr svg').getBoundingClientRect(), b = document.querySelector('.fam-nav').getBoundingClientRect(); return q.width > 150 && q.top > 0 && q.bottom < b.top && document.documentElement.scrollWidth <= innerWidth; }));
+  revisa('Credencial: el código es el de su tarjeta', await p.evaluate(async () => { const { jsQR } = await import('/vendor/jsqr.mjs'), s = document.querySelector('.tf-qr svg'), c = document.createElement('canvas'), i = new Image(); c.width = c.height = 600;
+    const x = s.cloneNode(true); x.setAttribute('width', 600); x.setAttribute('height', 600); x.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); i.src = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(x)); await i.decode();
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 600, 600); g.drawImage(i, 20, 20, 560, 560); return jsQR(g.getImageData(0, 0, 600, 600).data, 600, 600)?.data; }) === `${BASE}/tarjeta/negocio/#${'B'.repeat(24)}`);
+  if (process.env.SHOTS) await p.screenshot({ path:`${process.env.SHOTS}/portal-credencial.png` });
+  await p.click('[data-cred="gafete"]'); await p.waitForSelector('#famPedirGafete'); revisa('Parking sigue ahí, a un toque', await p.getAttribute('[data-cred="gafete"]', 'aria-selected') === 'true' && await p.getAttribute(CRED, 'aria-current') === 'page');
+  if (process.env.SHOTS) await p.screenshot({ path:`${process.env.SHOTS}/portal-parking.png` });
+  await p.click('#famAtras'); await p.waitForSelector('.fam-credencial'); revisa('Atrás regresa a su credencial', true); await p.close(); }
+{ const p = await abre(); await p.waitForSelector(PEND); await p.click(CRED); await p.waitForSelector('#famPedirGafete'); revisa('Sin beneficios, Credencial abre Parking', await p.locator('[data-cred]').count() === 0); await p.close(); }
+{ const p = await abre({ muere:'v2_portal_tarjeta' }); await p.waitForSelector(PEND); await p.click(CRED); await p.waitForSelector('[data-cred-otra]'); await p.evaluate(() => { window.__d.muere = ''; }); await p.click('[data-cred-otra]'); await p.waitForSelector('#famPedirGafete'); revisa('Si falla lo dice y deja intentar otra vez', true); await p.close(); }
+{ const p = await abre({ tarjeta:TARJETA, ligas:'?tab=credencial' }); await p.waitForSelector('.fam-credencial'); revisa('La liga ?tab=credencial la abre directo', true); await p.close(); }
 if (process.env.FOTO) { const p = await abre({ lenta:'v2_portal_statement' }); await p.waitForSelector(AVISO); await p.waitForTimeout(400); await p.screenshot({ path:process.env.FOTO + '-1.png' }); await p.waitForSelector(PEND, { timeout:9000 }); await p.waitForTimeout(400); await p.screenshot({ path:process.env.FOTO + '-2.png', fullPage:true }); await p.close(); }
 revisa('Sin errores de página', !errores.length, errores.join(' | '));
 await nav.close(); srv.close();

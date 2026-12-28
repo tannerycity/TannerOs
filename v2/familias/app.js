@@ -77,8 +77,8 @@ const VUELTA_PAGO=(()=>{const q=new URLSearchParams(location.search),e=q.get('es
    tarjeta de Inicio, lista para resolverse con un toque. */
 const VUELTA_INTENTO=new URLSearchParams(location.search).get('i')||'';
 const IR_A=(()=>{const v=new URLSearchParams(location.search).get('ir');return ['pagar','firmar','fotos','docs','avisos'].includes(v)?v:'';})();
-const TAB_INICIAL=IR_A?'inicio':VUELTA_PAGO?'cuenta':['inicio','cuenta','progreso','tienda','club'].includes(TAB_PEDIDA)?TAB_PEDIDA:['calendario','gafete','guia','adn'].includes(TAB_PEDIDA)?'club':'inicio';
-const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:['gafete','guia','adn'].includes(TAB_PEDIDA)?TAB_PEDIDA:'calendario',expediente:{},cuentaSub:'pagos',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},enLinea:{},familia:undefined,semanas:{},progress:{},paperwork:{},scholarships:{},tannerPorTanner:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},uniformes:{},uniOp:{},recompra:null,fichas:{}};
+const TAB_INICIAL=IR_A?'inicio':VUELTA_PAGO?'cuenta':['inicio','cuenta','progreso','tienda','club'].includes(TAB_PEDIDA)?TAB_PEDIDA:['calendario','credencial','gafete','guia','adn'].includes(TAB_PEDIDA)?'club':'inicio';
+const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:['credencial','gafete','guia','adn'].includes(TAB_PEDIDA)?TAB_PEDIDA:'calendario',expediente:{},cuentaSub:'pagos',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},enLinea:{},familia:undefined,semanas:{},progress:{},paperwork:{},scholarships:{},tannerPorTanner:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},uniformes:{},uniOp:{},recompra:null,fichas:{}};
 
 const YA_ENTRO='tos:familias-ya-entro';
 function show(id){
@@ -642,18 +642,6 @@ function campanaBlock(){
 }
 // Auditoría 23/12/2026 (puntos 10 y 16): la convocatoria también se ve en
 // Inicio, sin buscarla. Una sola línea y un botón; sólo próxima o abierta.
-/* Tarjeta Familia (h193): la credencial que enseñan con las marcas, a un toque
-   desde Inicio y Cuenta. Sin beneficios prendidos el servidor no la manda. */
-async function cargaTarjeta(){
-  if(state.tarjeta!==undefined)return;
-  try{state.tarjeta=await rpc('v2_portal_tarjeta')||null;}catch(_){state.tarjeta=null;}
-}
-function tarjetaBlock(){
-  const t=state.tarjeta;if(!t?.token)return '';
-  const m=t.marcas||[],donde=m.length===1?m[0]:m.length===2?`${m[0]} y ${m[1]}`:`${m.length} marcas`;
-  return `<a class="fam-tarjeta" href="/tarjeta/?de=portal#${encodeURIComponent(t.token)}"><span class="fam-tarjeta-qr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.500v2.500H14zM17.500 17.500H20V20h-2.500z"/></svg></span>
-    <span class="fam-tarjeta-t"><strong>Tarjeta Familia</strong><small>${Number(t.beneficios)===1?'1 beneficio':`${Number(t.beneficios)} beneficios`} con ${esc(donde)}</small></span><b>Abrir</b></a>`;
-}
 function becasInicioBlock(){
   const c=state.scholarshipCampaign;
   if(!c||!['proxima','abierta'].includes(c.status))return '';
@@ -826,8 +814,7 @@ async function renderCuenta(){
   else if(sub==='becas')cuerpo=benefitBlock(pw,state.scholarships[p.id],p);
   else if(sub==='tramites')cuerpo=`${fichaTramiteHtml(p,state.fichas[p.id])}${lanzaMisionBlock(p)}${docsBlock(st)}${imagenBlock(pw,p)}${consentsBlock(pw)}${accesoBlock()}`;
   else cuerpo=`${fam?familiaBlock(fam):balanceBlock(st,linea)}${acuerdoBlock(state.acuerdos[p.id])}${saldo>0.004||pedidosPorPagar?comoPagarBlock(p,saldo,linea):''}${monthsBlock(st)}${puntualidadBlock(state.puntualidad[p.id])}`;
-  $('famBody').innerHTML=`<div data-tarjeta>${tarjetaBlock()}</div>${seg}${cuerpo}`;
-  if(state.tarjeta===undefined)cargaTarjeta().then(()=>{const c=$('famBody').querySelector('[data-tarjeta]');if(c)c.innerHTML=tarjetaBlock();});
+  $('famBody').innerHTML=seg+cuerpo;
   $('famBody').querySelector('[data-jugar-tanner]')?.addEventListener('click',()=>abreMisiones(misionesDe([p],{[p.id]:st},{[p.id]:pw})));
   $('famBody').querySelectorAll('[data-cuenta]').forEach(b=>b.addEventListener('click',()=>{state.cuentaSub=b.dataset.cuenta;paint();}));
   $('famBody').querySelector('[data-ir-pagar]')?.addEventListener('click',e=>{e.preventDefault();document.getElementById('famComoPagar')?.scrollIntoView({behavior:'smooth',block:'start'});});
@@ -1486,6 +1473,7 @@ async function renderGafete(){
   $('famBody').innerHTML=`${activos.length?`<div class="fam-pases">${activos.map(pase).join('')}</div>`:`<section class="fam-card fam-pase-vacio"><h2>Tu pase de estacionamiento</h2><p>Con el gafete no pagas estacionamiento en toda la temporada. Lo enseñas desde tu celular.</p></section>`}
     ${form}
     ${viejos.length?`<details class="fam-card fam-pase-viejos"><summary>Gafetes anteriores (${viejos.length})</summary>${viejos.map(p=>`<p><b>${esc(p.plate||'Sin placas')}</b> · ${esc(String(p.season))} · ${esc(ESTADO_PASE.vencido.t)}${p.close_reason?` · ${esc(p.close_reason)}`:''}</p>`).join('')}</details>`:''}`;
+  ponSegCredencial();
   const sel=$('gafetePlayer');
   (state.home?.players||[]).forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=[p.first_name,p.last_name].filter(Boolean).join(' ');sel.appendChild(o);});
   if(state.playerId)sel.value=state.playerId;
@@ -1574,7 +1562,7 @@ $('famAtras')?.addEventListener('click',()=>{
   if(pilaAtras>0)history.back();else{state.tab='inicio';window.scrollTo(0,0);paint();}
 });
 // Escuela de Papás y ADN Tanner son una sola sección abajo.
-const subDeBarra=s=>s==='adn'?'guia':s;
+const subDeBarra=s=>s==='adn'?'guia':s==='gafete'?'credencial':s;
 function paint(){
   const tabs=$('playerTabs');if(tabs)tabs.classList.toggle('hidden',(state.home?.players||[]).length<2||['inicio','club'].includes(state.tab));
   document.querySelectorAll('.fam-nav-item').forEach(b=>
@@ -1719,7 +1707,6 @@ async function renderInicio(){
     enLinea:porHijo(p=>p.id in state.enLinea,'v2_portal_online_payment',(p,r)=>{state.enLinea[p.id]=r;},p=>{state.enLinea[p.id]=null;}),
     familia:cargaFamilia(),
     datosFicha:cargaFichas(players),
-    tarjeta:cargaTarjeta(),
     becas:state.scholarshipCampaign!==undefined?null:rpc('v2_portal_scholarship_campaign').then(r=>{state.scholarshipCampaign=r?.campaign||null;}).catch(()=>{state.scholarshipCampaign=null;})
   };
   const todas=Promise.all(Object.values(pide));
@@ -1733,7 +1720,6 @@ async function renderInicio(){
     </section>
     ${parte('fichaTanner')}
     ${parte('fichas',hueso(...players.map(()=>'alto')))}
-    ${parte('tarjeta')}
     <div id="famPreventas" class="fam-pv-caja"></div>
     ${parte('tramites')}
     ${parte('becas')}
@@ -1762,7 +1748,6 @@ async function renderInicio(){
     cuando('fichas',['progreso','papeles','semana','calendario'],
       ()=>`<section class="fam-fichas${players.length>1?' varias':''}" aria-label="${players.length>1?'Tus Tanners':'Tu Tanner'}">${players.map(fichaBlock).join('')}</section>`,
       caja=>caja.querySelectorAll('[data-hijo],[data-ficha]').forEach(b=>b.addEventListener('click',()=>irA('progreso',null,b.dataset.hijo||b.dataset.ficha)))),
-    cuando('tarjeta',['tarjeta'],tarjetaBlock),
     cuando('tramites',['cuentas','papeles'],
       ()=>misionesDe(players,state.statements,state.paperwork).length?temporadaBlock(players):'',
       caja=>caja.querySelector('[data-jugar]')?.addEventListener('click',()=>abreMisiones(misionesDe(players,state.statements,state.paperwork)))),
@@ -2658,11 +2643,55 @@ async function pintaPush(){
   });
 }
 
+/* ---------- Credencial (28/12/2026) ----------
+   Presidencia: "que diga credencial, le piquen y ahí venga el código QR". Abajo
+   ya había 6 botones: aquí viven los dos códigos que se enseñan, el de los
+   beneficios (h193) y el del estacionamiento. Sin beneficios queda sólo Parking. */
+async function cargaTarjeta(otra=false){
+  if(state.tarjeta!==undefined&&!otra)return;
+  try{
+    const t=await rpc('v2_portal_tarjeta');
+    const r=t?.token?await rpc('v2_public_tarjeta',{token:t.token}):null;
+    state.tarjeta=r?.estado==='vigente'?r:null;state.tarjetaFalla=false;
+  }catch(e){console.warn('tarjeta',e);state.tarjetaFalla=!state.tarjeta;}
+}
+function ponSegCredencial(){
+  if(!state.tarjeta&&!state.tarjetaFalla)return;
+  const enParking=state.clubSub==='gafete';
+  $('famBody').insertAdjacentHTML('afterbegin',`<div class="fam-seg" role="tablist" aria-label="Credencial">
+    <button type="button" role="tab" data-cred="credencial" aria-selected="${!enParking}">Beneficios</button>
+    <button type="button" role="tab" data-cred="gafete" aria-selected="${enParking}">Parking</button></div>`);
+  $('famBody').querySelectorAll('[data-cred]').forEach(b=>b.addEventListener('click',()=>{state.clubSub=b.dataset.cred;window.scrollTo(0,0);paint();}));
+}
+async function renderCredencial(){
+  const aqui=()=>state.tab==='club'&&state.clubSub==='credencial';
+  const pinta=async()=>{
+    const {paseHtml}=await import('/tarjeta/pase.js');const {default:qrcode}=await import('/vendor/qrcode.mjs');
+    if(!aqui())return;
+    $('famBody').innerHTML=`<div class="tf fam-credencial">${paseHtml(state.tarjeta,qrcode)}</div>`;ponSegCredencial();
+  };
+  const falla=()=>{
+    $('famBody').innerHTML='<div class="fam-empty"><p>No se pudo abrir tu credencial. Revisa tu internet.</p><button type="button" class="fam-btn" data-cred-otra>Intentar otra vez</button></div>';ponSegCredencial();
+    $('famBody').querySelector('[data-cred-otra]').addEventListener('click',()=>{state.tarjeta=undefined;renderCredencial();});
+  };
+  try{
+    // La que ya tenía sale al instante; lo usado se pone al día por detrás.
+    const antes=state.tarjeta?JSON.stringify(state.tarjeta):'';
+    if(antes)await pinta(); else $('famBody').innerHTML='<div class="fam-empty">Abriendo tu credencial…</div>';
+    await cargaTarjeta(true);if(!aqui())return;
+    if(state.tarjeta){if(JSON.stringify(state.tarjeta)!==antes)await pinta();}
+    else if(state.tarjetaFalla)falla();
+    else await renderGafete();
+  }catch(e){console.warn('credencial',e);if(aqui()&&!$('famBody').querySelector('.tf-pase'))falla();}
+}
+// Al volver de enseñarla en el negocio, sale lo que ya se registró.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.tab==='club'&&state.clubSub==='credencial'&&state.tarjeta)renderCredencial();});
+
 /* ---------- Club: calendario y estacionamiento ---------- */
 async function renderClub(){
-  if(state.clubSub==='gafete')await renderGafete(); else if(state.clubSub==='guia')renderGuia(); else if(state.clubSub==='adn')renderAdn(); else await renderCalendario();
+  if(state.clubSub==='credencial')await renderCredencial(); else if(state.clubSub==='gafete'){await cargaTarjeta();if(state.clubSub==='gafete')await renderGafete();} else if(state.clubSub==='guia')renderGuia(); else if(state.clubSub==='adn')renderAdn(); else await renderCalendario();
   if(state.tab!=='club')return;
-  // Calendario y Parking ya están abajo; Escuela junta la guía y el ADN.
+  // Calendario y Credencial ya están abajo; Escuela junta la guía y el ADN.
   if(!['guia','adn'].includes(state.clubSub))return;
   $('famBody').insertAdjacentHTML('afterbegin',`<h1 class="fam-escuela-tit">Escuela de Papás Tanner</h1><div class="fam-seg" role="tablist" aria-label="Escuela de Papás Tanner">
     <button type="button" role="tab" data-club="guia" aria-selected="${state.clubSub==='guia'}">Guía para papás</button>

@@ -139,3 +139,4 @@ qa-humo-permisos-guardados.mjs
 qa-humo-taquilla-no-se-traba.mjs
 qa-humo-rescate.mjs
 qa-humo-tarjeta.mjs
+qa-humo-agenda-publica.mjs

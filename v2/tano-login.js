@@ -235,6 +235,15 @@ const ENTRADAS = {
   familias: { vista: 'loginView', tarjeta: '.fam-auth-card', antes: '.fam-modo', boton: 'loginSubmit', mensaje: 'loginMessage' }
 };
 let montado = null;
+/* Con el teclado abierto el teléfono sube la página para enseñar el campo y se
+   lleva a Tano. Dice cuánto moverla para verlos a los dos; si no caben, gana
+   el campo (y su botón, si cabe). Todo en px de la pantalla visible. */
+export function acomodo({ arriba, campo, boton = campo, alto }) {
+  const aire = 12, sobra = abajo => alto - aire - (abajo - arriba);
+  // Si sobra lugar, hasta 52px arriba: ahí van su globo y la hora del teléfono.
+  for (const abajo of [boton, campo]) if (sobra(abajo) >= aire) return Math.round(arriba - Math.min(52, sobra(abajo)));
+  return Math.round(campo + aire - alto);
+}
 export function montaTano(entrada = 'staff') {
   montado ||= monta(ENTRADAS[entrada]).catch(error => { console.warn('Tano', error); return null; });
   return montado;
@@ -288,6 +297,20 @@ async function monta(en) {
   const pronto = seguro(actualiza), alEscribir = seguro(() => { if (ve.fallo) olvidaFallo(); actualiza(); });
   const enFoco = () => setTimeout(pronto, 0);
 
+  /* Una vez por campo, cuando el teclado ya abrió: después manda el dedo. */
+  const visible = globalThis.visualViewport; let reloj = 0, falta = null;
+  const acomoda = seguro(() => {
+    const el = document.activeElement;
+    if (fin || !visible || !falta || el !== falta || visible.scale > 1.05 || visible.height > screen.height * .72) return;
+    falta = null;
+    const y = n => n - visible.offsetTop, caja = el.getBoundingClientRect();
+    const sigue = [...tarjeta.querySelectorAll('button[type="submit"],.fam-primera-wa')].find(b => b.offsetParent && b.getBoundingClientRect().top >= caja.bottom);
+    const mueve = acomodo({ arriba: y(tano.svg.getBoundingClientRect().top), campo: y(caja.bottom), boton: sigue ? y(sigue.getBoundingClientRect().bottom) : undefined, alto: visible.height });
+    if (Math.abs(mueve) > 4) scrollBy({ top: mueve, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+  const espera = () => { clearTimeout(reloj); reloj = setTimeout(acomoda, 260); };
+  const alCampo = e => { falta = e.target.matches('input') ? e.target : null; espera(); };
+
   /* Los resultados reales: los pone la app, aquí sólo se leen. */
   const observa = new MutationObserver(seguro(() => {
     if (fin) return;
@@ -306,6 +329,7 @@ async function monta(en) {
     actualiza();
   }));
   function suelta() {
+    clearTimeout(reloj); tarjeta.removeEventListener('focusin', alCampo); visible?.removeEventListener('resize', espera);
     observa.disconnect(); relojes.forEach(clearTimeout);
     tarjeta.removeEventListener('focusin', enFoco); tarjeta.removeEventListener('focusout', enFoco);
     tarjeta.removeEventListener('input', alEscribir); document.removeEventListener('selectionchange', pronto);
@@ -318,6 +342,7 @@ async function monta(en) {
   observa.observe(vista, { attributes: true, attributeFilter: ['class'] });
   if (document.getElementById('appView')) observa.observe(document.getElementById('appView'), { attributes: true, attributeFilter: ['class'] });
   observa.observe(tarjeta, { attributes: true, subtree: true, attributeFilter: ['type'] });
+  tarjeta.addEventListener('focusin', alCampo); visible?.addEventListener('resize', espera);
   tarjeta.addEventListener('focusin', enFoco); tarjeta.addEventListener('focusout', enFoco);
   tarjeta.addEventListener('input', alEscribir);
   document.addEventListener('selectionchange', pronto); document.addEventListener('visibilitychange', pronto);

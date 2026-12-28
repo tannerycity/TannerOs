@@ -28,7 +28,8 @@
 @media (prefers-reduced-motion:reduce){.fam-arranque i{animation:none}}
 
 /* Acceso */
-.fam-auth{min-height:100dvh;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom))}
+/* Arriba caben los 36px que el escudo sobresale de la tarjeta, y aire. */
+.fam-auth{min-height:100dvh;display:grid;place-items:center;padding:calc(56px + env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom))}
 .fam-auth-card{width:min(420px,100%);background:#fff;border:1px solid var(--fam-line);border-radius:24px;padding:26px 24px;
   box-shadow:0 1px 2px rgba(3,47,59,.05),0 18px 40px -20px rgba(3,47,59,.25)}
 .fam-auth-card h1{margin:16px 0 6px;font-size:24px;letter-spacing:-.024em}
@@ -1613,7 +1614,7 @@ button.fam-profile-photo:focus-visible{outline:3px solid var(--tc-gold);outline-
 .fam-modo{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 18px;border-radius:14px;background:var(--fam-bg)}
 .fam-modo button{min-height:42px;border:0;border-radius:11px;background:transparent;font:inherit;font-size:13.5px;font-weight:700;color:var(--fam-muted);cursor:pointer}
 .fam-modo button[aria-selected="true"]{background:#fff;color:var(--fam-ink);box-shadow:0 1px 3px rgba(7,25,30,.12)}
-.fam-primera-pasos{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:12px}
+.fam-primera-pasos{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:12px}
 .fam-primera-pasos li{display:flex;align-items:flex-start;gap:12px}
 .fam-primera-pasos li>span{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--fam-gold);color:#fff;font-weight:800;font-size:14px}
 .fam-primera-pasos b{display:block;font-size:15px;color:var(--fam-ink)}
@@ -1623,7 +1624,7 @@ button.fam-profile-photo:focus-visible{outline:3px solid var(--tc-gold);outline-
 .fam-primera-wa svg{flex:none}
 .fam-primera{display:block;background:none;border-radius:0;padding:0}
 .fam-sinwa{margin:12px 0 0!important;padding:12px;border-radius:12px;background:var(--fam-bg);font-size:13.5px!important;text-align:center}
-.fam-ya{display:flex;justify-content:center;width:100%;margin-top:14px;text-align:center}
+.fam-ya{display:flex;justify-content:center;width:100%;margin:14px 0 0;text-align:center}
 
 /* Pagar desde el rastreo (h143). */
 .fam-track-pago{display:grid;gap:8px}

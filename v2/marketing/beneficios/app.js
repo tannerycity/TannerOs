@@ -21,11 +21,13 @@ let d = null, vista = 'beneficios', abierta = null, busca = '', marca = '';
 try { abierta = sessionStorage.getItem(LLAVE); if (abierta) vista = 'tarjetas'; } catch { /* sin almacenamiento */ }
 const recuerda = k => { abierta = k; try { k ? sessionStorage.setItem(LLAVE, k) : sessionStorage.removeItem(LLAVE); } catch { /* igual sirve */ } };
 
+const usoDe = b => { const u = d.uses.find(x => x.benefitId === b.id && !x.voidedAt); return b.uses ? `<button type="button" class="bn-liga" data-de-marca="${esc(b.sponsorId)}">${usosEnPalabras(b.uses)}</button>${u ? `<p>Último: ${esc(u.name)}, ${fechaHora(u.at)}</p>` : ''}` : '<p>Nadie lo ha usado</p>'; };
+
 const VISTAS = {
   beneficios() {
     const l = porMarca(d), hoy = hoyMexico();
-    return l.length ? `<div class="cr-tarjetas">${l.map(m => `<article class="bn-marca"><h2>${esc(m.name)}</h2><ul>${m.beneficios.map(b => `<li class="${b.live ? '' : 'apagado'}"><strong>${esc(b.title)}</strong><p>${estadoDe(b, hoy)} · ${limiteEnPalabras(b.monthlyLimit)} · ${usosEnPalabras(b.uses)}</p>${b.conditions ? `<p>${esc(b.conditions)}</p>` : ''}${b.place ? `<p>${esc(b.place)}</p>` : ''}${b.live && b.endsOn ? `<p>Hasta el ${dia(b.endsOn)}</p>` : ''}
-        <div class="bn-acc"><button type="button" class="bn-liga" data-edita="${esc(b.id)}">Cambiar</button><button type="button" class="bn-liga" data-pausa="${esc(b.id)}">${b.active ? 'Pausar' : 'Activar'}</button></div></li>`).join('')}</ul>
+    return l.length ? `<div class="cr-tarjetas">${l.map(m => `<article class="bn-marca"><h2>${esc(m.name)}</h2><ul>${m.beneficios.map(b => `<li class="${b.live ? '' : 'apagado'}"><div class="bn-fila"><strong>${esc(b.title)}</strong><button type="button" class="bn-switch" role="switch" aria-checked="${!!b.active}" aria-label="${esc(b.title)}" data-pausa="${esc(b.id)}"><span>${b.active ? 'Activo' : 'Apagado'}</span><i></i></button></div><p>${b.active && !b.live ? `${estadoDe(b, hoy)} · ` : ''}${limiteEnPalabras(b.monthlyLimit)}</p>${usoDe(b)}${b.conditions ? `<p>${esc(b.conditions)}</p>` : ''}${b.place ? `<p>${esc(b.place)}</p>` : ''}${b.live && b.endsOn ? `<p>Hasta el ${dia(b.endsOn)}</p>` : ''}
+        <div class="bn-acc"><button type="button" class="bn-liga" data-edita="${esc(b.id)}">Cambiar</button></div></li>`).join('')}</ul>
         ${m.pin ? `<div class="bn-clave"><span>Clave del negocio<br><b>${esc(m.pin)}</b></span><button type="button" class="bn-liga" data-clave="${esc(m.id)}">Cambiar clave</button></div>` : ''}
         ${m.beneficios.some(b => b.live) ? `<button type="button" class="cr-btn claro" style="width:100%" data-instrucciones="${esc(m.id)}">Enviarle cómo funciona</button>` : ''}</article>`).join('')}</div>`
       : vacio('Todavía no hay beneficios', d.brands.length ? 'Agrega el primero: eliges la marca y escribes qué les da a las familias.' : 'Primero da de alta la marca en Patrocinadores. Después regresa aquí.');
@@ -93,7 +95,8 @@ $('bnLista').addEventListener('change', e => { if (e.target.id === 'bnMarca') { 
 $('bnLista').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const x = b.dataset, ben = d.benefits.find(y => y.id === (x.edita || x.pausa)), m = d.brands.find(y => y.id === (x.instrucciones || x.clave));
   if (x.edita) return abre(ben);
-  if (x.pausa) return intenta(() => guarda({ ...ben, active: !ben.active }), ben.active ? `En pausa: ${ben.title}. Ya no sale en las tarjetas.` : `Activo otra vez: ${ben.title}.`);
+  if ('deMarca' in x) { vista = 'usos'; marca = x.deMarca; dice(''); pinta(); return; }
+  if (x.pausa) { b.disabled = true; await intenta(() => guarda({ ...ben, active: !ben.active }), ben.active ? `Apagado: ${ben.title}. Ya no sale en las tarjetas ni se puede registrar.` : `Activo: ${ben.title}. Ya sale en las tarjetas.`); b.disabled = false; $('bnLista').querySelector(`[data-pausa="${x.pausa}"]`)?.focus({ preventScroll: true }); return; }
   if (x.instrucciones) return abreWa(m.phone, mensajeMarca({ contacto: m.contact, marca: m.name, ...op, clave: m.pin, beneficios: d.benefits.filter(y => y.sponsorId === m.id && y.live) }));
   if (x.clave) { if (await window.tosConfirm({ title: `¿Cambiar la clave de ${m.name}?`, message: 'La anterior deja de servir y hay que enviarle la nueva.', confirmText: 'Cambiar clave' })) await intenta(() => rpc('v2_tarjeta_clave', { organization_id: org, sponsor_id: m.id }), `Clave nueva para ${m.name}. Envíasela.`); return; }
   if (x.anula) { const motivo = await window.tosPrompt({ title: '¿Por qué lo anulas?', message: 'No se borra: queda en el historial con tu nombre.', confirmText: 'Anular' }); if (motivo === null || motivo === undefined || motivo === false) return; if (String(motivo).trim().length < 3) { dice('Escribe el motivo para anularlo.'); return; } await intenta(() => rpc('v2_tarjeta_anula', { organization_id: org, use_id: x.anula, reason: String(motivo).trim() }), 'Anulado. Ya no cuenta para la marca ni para la familia.'); return; }

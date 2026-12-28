@@ -10,7 +10,7 @@ export function resumen(d, ahora = new Date()) {
 export const porMarca = d => d.brands.map(m => ({ ...m, beneficios: d.benefits.filter(b => b.sponsorId === m.id) })).filter(m => m.beneficios.length)
   .sort((a, b) => b.beneficios.some(x => x.live) - a.beneficios.some(x => x.live) || a.name.localeCompare(b.name, 'es'));
 export function estadoDe(b, hoy) {
-  if (!b.active) return 'En pausa';
+  if (!b.active) return 'Apagado';
   if (b.startsOn > hoy) return `Empieza el ${dia(b.startsOn)}`;
   if (b.endsOn && b.endsOn < hoy) return `Terminó el ${dia(b.endsOn)}`;
   return b.live ? 'Activo' : 'No sale en la tarjeta';
@@ -21,8 +21,8 @@ const CAMPOS = { title: 'el nombre', conditions: 'las condiciones', place: 'el l
 export function cambioEnPalabras(e) {
   const x = e.data || {}, de = x.brand ? ` de ${x.brand}` : '';
   if (e.type === 'card_benefit.created') return `Agregó "${x.title}"${de}`;
-  if (e.type === 'card_benefit.paused') return `Pausó "${x.title}"${de}`;
-  if (e.type === 'card_benefit.resumed') return `Activó otra vez "${x.title}"${de}`;
+  if (e.type === 'card_benefit.paused') return `Apagó "${x.title}"${de}`;
+  if (e.type === 'card_benefit.resumed') return `Prendió "${x.title}"${de}`;
   if (e.type === 'card_benefit.updated') {
     const c = Object.keys(CAMPOS).filter(k => (x.before?.[k] ?? null) !== (x.after?.[k] ?? null)).map(k => CAMPOS[k]);
     return `Cambió ${c.length ? (c.length > 1 ? `${c.slice(0, -1).join(', ')} y ${c.at(-1)}` : c[0]) + ' de' : ''} "${x.after?.title || x.title}"${de}`.replace('  ', ' ');

@@ -82,8 +82,9 @@ for (const ancho of [390, 1280]) {
   await pg.fill('[name=ends]', ''); await pg.selectOption('[name=limit]', '2'); await pg.click('.bn-pie .cr-btn:last-child'); await pg.waitForFunction(() => document.querySelectorAll('.bn-marca').length === 2);
   const g = (await llam(pg, 'v2_tarjeta_beneficio'))[0]; revisa('1. guarda lo escrito', g.sponsor_id === 's2' && g.title === 'Café gratis' && g.monthly_limit === 2 && g.ends_on === null && g.active === true, JSON.stringify(g));
   await pg.click('[data-instrucciones="s1"]'); const m = await wa(pg); revisa('1. a la marca le llega su clave y sus pasos', /wa\.me\/524770001111/.test(m) && /482913/.test(m) && /Hola Luis/.test(m) && !/771204/.test(m), m);
-  await pg.click('[data-pausa="b1"]'); await pg.waitForSelector('[data-pausa="b1"]:text("Activar")'); revisa('1. pausar', (await llam(pg, 'v2_tarjeta_beneficio')).at(-1).active === false && /En pausa/.test(await msg(pg)));
-  await pg.click('[data-pausa="b1"]'); await pg.waitForSelector('[data-pausa="b1"]:text("Pausar")');
+  await pg.click('[data-pausa="b1"]'); await pg.waitForSelector('[data-pausa="b1"][aria-checked="false"]'); revisa('1. pausar', (await llam(pg, 'v2_tarjeta_beneficio')).at(-1).active === false && /Apagado/.test(await msg(pg)));
+  await pg.click('[data-pausa="b1"]'); await pg.waitForSelector('[data-pausa="b1"][aria-checked="true"]'); revisa('1. dice quién lo usó al último', /Último: Elena Ríos/.test(await pg.textContent('#bnLista')) && /Nadie lo ha usado/.test(await pg.textContent('#bnLista')));
+  await foto(pg, `beneficios-switch-${ancho}`);
   await pg.click('[data-clave="s1"]'); await pg.click('.tosdlg-ok'); await pg.waitForSelector('.bn-clave b:text("555555")'); revisa('1. clave nueva con confirmación', true);
 
   await pg.click('[data-vista="tarjetas"]'); revisa('2. sólo las vigentes, primero las que faltan', (await pg.$$eval('[data-card]', a => a.map(x => x.dataset.card).join())) === 'c1,c2'); await cabe(pg, `tarjetas ${ancho}`); await foto(pg, `beneficios-tarjetas-${ancho}`, false);
@@ -125,7 +126,7 @@ for (const [r, o, x] of [['/tarjeta/', {}, /Esta liga no abre/], [`/tarjeta/#${'
   revisa('negocio: sin errores', !errs.length, errs.join()); await cx.close(); }
 
 revisa('csv: una fórmula no se ejecuta', usosCsv([{ at: HACE(1), brand: '=HYPERLINK("x")', benefit: 'a"b', folio: 'F', name: 'N' }]).includes(`"'=HYPERLINK(""x"")"`));
-revisa('palabras: pausar', cambioEnPalabras({ type: 'card_benefit.paused', data: { title: 'X', brand: 'Y' } }) === 'Pausó "X" de Y');
+revisa('palabras: pausar', cambioEnPalabras({ type: 'card_benefit.paused', data: { title: 'X', brand: 'Y' } }) === 'Apagó "X" de Y');
 revisa('resumen no cuenta anulados', resumen({ ...DATOS, uses: [{ ...DATOS.uses[0], voidedAt: HACE(0) }] }).usos === 0);
 revisa('mensajes sin huecos', !/undefined|null/.test(mensajeFamilia({ nombre: '', liga: 'l' }) + mensajeMarca({ marca: 'M', clave: '1', beneficios: DATOS.benefits })));
 revisa('liga cortada', secretoDeLiga('#%E0%A4%A') === '' && quedan({ limite: null }) === '');

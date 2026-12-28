@@ -1,0 +1,129 @@
+/* TANNER CALENDAR · un solo calendario, oscuro (28/12/2026).
+   Lo comparten la agenda pública (/agenda/) y el calendario del staff
+   (/calendario/). Todo vive dentro de .tcal; los colores salen de la marca
+   del club (tokens) y de --cal-* (la agenda pública los toma del club). */
+.tcal{
+  --cal-bg:var(--tos-noche);--cal-text:var(--tos-crema);--cal-soft:rgba(246,242,232,.7);--cal-faint:rgba(246,242,232,.45);
+  --cal-card:rgba(255,255,255,.06);--cal-card-2:rgba(255,255,255,.1);--cal-line:rgba(255,255,255,.12);
+  /* Colores por tipo: mezclas de los del club (sin paleta propia). */
+  --cal-gold:var(--tos-oro);--cal-ent:color-mix(in srgb,var(--tos-marca-secundario) 60%,var(--tos-crema));
+  --cal-ev:color-mix(in srgb,#7b67a7 55%,var(--tos-crema));--cal-fecha:color-mix(in srgb,var(--tos-oro-claro) 45%,var(--tos-rojo-club));
+  --cal-cumple:color-mix(in srgb,var(--tos-rojo-club) 40%,var(--tos-crema));--cal-sin:var(--tos-rojo-club);--cal-sin-txt:color-mix(in srgb,var(--tos-rojo-club) 40%,var(--tos-crema));
+  color:var(--cal-text);display:grid;gap:12px;min-width:0
+}
+.tcal button{font:inherit;-webkit-tap-highlight-color:transparent}
+
+/* Vistas (segmentado) */
+.tcal-vistas{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--cal-card)}
+.tcal-vistas button{flex:1;min-height:40px;border:0;border-radius:11px;background:transparent;color:var(--cal-soft);font-weight:600;font-size:15px;cursor:pointer}
+.tcal-vistas button[aria-pressed="true"]{background:var(--cal-text);color:var(--cal-bg)}
+
+/* Filtros: categoría (se desliza) y tipos (se prenden y apagan) */
+.tcal-filtros{display:grid;gap:8px;min-width:0}
+.tcal-cats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
+.tcal-cats::-webkit-scrollbar{display:none}
+.tcal-cats button{flex:none;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--cal-line);background:transparent;color:var(--cal-text);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.tcal-cats button[aria-pressed="true"]{background:var(--cal-gold);border-color:var(--cal-gold);color:var(--cal-bg)}
+.tcal-tipos{display:flex;flex-wrap:wrap;gap:5px}
+.tcal-tipo{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 9px;border-radius:999px;border:0;background:var(--cal-card);color:var(--cal-text);font-size:12px;font-weight:600;cursor:pointer}
+.tcal-tipo i{width:9px;height:9px;border-radius:50%;background:var(--c,var(--cal-ent));box-shadow:0 0 0 1.5px var(--c,var(--cal-ent))}
+.tcal-tipo[aria-pressed="false"]{color:var(--cal-faint);background:transparent;box-shadow:inset 0 0 0 1px var(--cal-line)}
+.tcal-tipo[aria-pressed="false"] i{background:transparent}
+.tcal-tipo[data-tipo="entreno"]{--c:var(--cal-ent)}
+.tcal-tipo[data-tipo="partido"]{--c:var(--cal-gold)}
+.tcal-tipo[data-tipo="evento"]{--c:var(--cal-ev)}
+.tcal-tipo[data-tipo="fecha"]{--c:var(--cal-fecha)}
+.tcal-tipo[data-tipo="cumple"]{--c:var(--cal-cumple)}
+
+/* Mes */
+.tcal-mes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.tcal-wd{text-align:center;font-family:AgCond,sans-serif;font-weight:800;font-size:13px;color:var(--cal-soft);padding-bottom:2px}
+.tcal-dia{min-height:74px;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:5px 3px;border-radius:12px;border:0;background:var(--cal-card);color:var(--cal-text);cursor:pointer;text-align:center;min-width:0}
+.tcal-dia b{font-family:AgDisplay,sans-serif;font-weight:400;font-size:20px;line-height:1.1}
+.tcal-dia.finde{background:rgba(255,255,255,.035)}
+.tcal-dia.vacio b{color:var(--cal-soft)}
+.tcal-dia.hoy b{color:var(--cal-gold)}
+.tcal-dia.cerrado{background:color-mix(in srgb,var(--cal-sin) 18%,transparent)}
+.tcal-dia.con-final{box-shadow:inset 0 0 0 2px var(--cal-gold)}
+.tcal-dia.sel{background:var(--cal-text);color:var(--cal-bg)}
+.tcal-dia.sel b{color:var(--cal-bg)}
+.tcal-mks{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:0}
+.tcal-mk{display:block;font-style:normal;font-family:AgCond,sans-serif;font-weight:800;font-size:11px;line-height:1.35;border-radius:5px;padding:0 2px;white-space:nowrap;overflow:hidden}
+.tcal-mk.ent{background:color-mix(in srgb,var(--cal-ent) 28%,transparent);color:var(--cal-text)}
+.tcal-mk.par{color:var(--cal-gold);box-shadow:inset 0 0 0 1px var(--cal-gold)}
+.tcal-mk.par.final{background:var(--cal-gold);color:var(--cal-bg)}
+.tcal-mk.sin{background:var(--cal-sin);color:#fff}
+.tcal-mk.mas{color:var(--cal-soft)}
+.tcal-puntos{display:flex;justify-content:center;gap:3px;margin-top:1px}
+.tcal-pt{width:7px;height:7px;border-radius:50%;display:block}
+.tcal-pt.evento{background:var(--cal-ev)}
+.tcal-pt.fecha{background:var(--cal-fecha)}
+.tcal-pt.cumple{background:var(--cal-cumple)}
+.tcal-dia.sel .tcal-mk.ent{background:var(--tos-acento-texto);color:#fff}
+.tcal-dia.sel .tcal-mk.par{color:var(--cal-bg);box-shadow:inset 0 0 0 1px var(--cal-bg)}
+
+/* Semana: tira de 7 días y cada día abajo */
+.tcal-semtira{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;position:sticky;top:0;z-index:2;padding:6px 0;background:var(--cal-bg)}
+.tcal-sd{display:grid;justify-items:center;gap:2px;min-height:62px;padding:6px 0;border-radius:14px;border:0;background:var(--cal-card);color:var(--cal-text);cursor:pointer}
+.tcal-sd span{font-size:12px;font-weight:600;color:var(--cal-soft)}
+.tcal-sd b{font-family:AgDisplay,sans-serif;font-weight:400;font-size:22px;line-height:1}
+.tcal-sd.hoy b{color:var(--cal-gold)}
+.tcal-sd.cerrado{background:color-mix(in srgb,var(--cal-sin) 18%,transparent)}
+.tcal-sd.sel{background:var(--cal-text);color:var(--cal-bg)}
+.tcal-sd.sel span,.tcal-sd.sel b{color:var(--cal-bg)}
+.tcal-sd-pt{width:5px;height:5px;border-radius:50%}
+.tcal-sd-pt.si{background:var(--cal-ent)}
+.tcal-sd.fuera{background:transparent;cursor:default;opacity:.35}
+.tcal-semlista{display:grid;gap:8px;margin-top:8px}
+
+/* Tarjeta de día (Lista, Semana y detalle) */
+.tcal-lista{display:grid;gap:8px}
+.tcal-tdia{position:relative;display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:12px;border-radius:18px;background:var(--cal-card);scroll-margin-top:90px}
+.tcal-tdia.finde{background:rgba(255,255,255,.045)}
+.tcal-tdia.hoy{box-shadow:inset 0 0 0 2px var(--cal-gold)}
+.tcal-tdia.cerrado{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cal-sin) 55%,transparent)}
+.tcal-tdia.con-final{box-shadow:inset 0 0 0 2px var(--cal-gold)}
+.tcal-num{display:grid;justify-items:center;align-content:start;gap:2px;padding:6px 0;border-radius:14px;background:rgba(255,255,255,.05)}
+.tcal-num b{font-family:AgDisplay,sans-serif;font-weight:400;font-size:34px;line-height:1}
+.tcal-num span{font-family:AgCond,sans-serif;font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--cal-soft)}
+.tcal-num i{font-style:normal;font-family:AgCond,sans-serif;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--cal-bg);background:var(--cal-gold);padding:1px 6px;border-radius:6px;margin-top:3px}
+.tcal-tdia.vacio{grid-template-columns:64px minmax(0,1fr);align-items:center;padding:8px 12px;background:rgba(255,255,255,.025)}
+.tcal-tdia.vacio .tcal-num{background:transparent;padding:0}
+.tcal-tdia.vacio .tcal-num b{font-size:24px;color:var(--cal-soft)}
+.tcal-cosas{display:grid;gap:6px;min-width:0;align-content:start}
+.tcal-c{margin:0;min-width:0}
+.tcal-c-ent{display:flex;gap:8px;align-items:baseline;font-size:15px;line-height:1.3}
+.tcal-c-ent::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--cal-ent);transform:translateY(-1px)}
+.tcal-hora{font-family:AgCond,sans-serif;font-weight:800;font-size:17px;letter-spacing:.02em;flex:none}
+.tcal-c-par,.tcal-c-ev,.tcal-c-sin{display:grid;gap:1px;padding:8px 10px;border-radius:12px;border:2px solid var(--cal-gold);background:rgba(255,255,255,.04)}
+.tcal-c-par em,.tcal-c-ev em,.tcal-c-sin em{font-style:normal;font-family:AgCond,sans-serif;font-weight:800;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--cal-gold)}
+.tcal-c-par b,.tcal-c-ev b,.tcal-c-sin b{font-size:15px;line-height:1.25}
+.tcal-c-par small,.tcal-c-ev small,.tcal-c-sin small{font-size:13px;color:var(--cal-soft)}
+.tcal-c-par.final{background:var(--cal-gold);color:var(--cal-bg)}
+.tcal-c-par.final em,.tcal-c-par.final small{color:var(--cal-bg)}
+.tcal-c-ev{border-color:#7b67a7}
+.tcal-c-ev em{color:var(--cal-ev)}
+.tcal-c-sin{border-color:var(--cal-sin);background:color-mix(in srgb,var(--cal-sin) 15%,transparent)}
+.tcal-c-sin em{color:var(--cal-sin-txt)}
+.tcal-c-fecha{display:flex;gap:8px;align-items:baseline;font-size:14px;font-weight:600;color:var(--cal-fecha)}
+.tcal-c-fecha::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--cal-fecha);transform:translateY(-1px)}
+.tcal-c-nada,.tcal-c-fest{font-size:14px;color:var(--cal-soft);font-style:italic}
+
+/* Lo del día (bajo el mes) */
+.tcal-detalle:empty{display:none}
+.tcal-vacio-filtro{margin:0;padding:14px;border-radius:14px;background:var(--cal-card);color:var(--cal-soft);font-size:14px;text-align:center}
+
+/* Compu: celdas más grandes y la semana en 7 columnas */
+@media(min-width:900px){
+  .tcal-dia{min-height:110px;padding:8px 6px;text-align:left}
+  .tcal-dia b{font-size:24px}
+  .tcal-puntos{justify-content:flex-start}
+  .tcal-semlista{grid-template-columns:repeat(7,minmax(0,1fr));align-items:start}
+  .tcal-semlista .tcal-tdia{grid-template-columns:1fr;gap:8px;padding:10px}
+  .tcal-semlista .tcal-num{grid-auto-flow:column;justify-content:start;align-items:baseline;gap:8px;background:transparent;padding:0}
+  .tcal-semlista .tcal-num b{font-size:26px}
+  .tcal-semlista .tcal-c-ent{font-size:13px}
+  .tcal-semlista .tcal-hora{font-size:15px}
+}
+/* La fuente de los números no tiene negritas: que ninguna regla global las invente. */
+.tcal .tcal-dia b,.tcal .tcal-sd b,.tcal .tcal-num b{font-weight:400!important;font-synthesis:none;letter-spacing:0}

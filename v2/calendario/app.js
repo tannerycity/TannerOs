@@ -7,8 +7,13 @@ import { montaPlan } from '/v2/calendario/plan.js';
 import { montaAgregar } from '/v2/calendario/agregar.js';
 import { plazo, nombreMes, mesesParaPlanear, festivosMX, revisionAntesDePublicar } from '/v2/calendario/plan-logica.js';
 import {colorDeMundo,tintaSobre} from '/v2/formacion/motor.js?v=20261209d';
+import {preparar,filtrar,categorias,diasDelMes,semanaDe,htmlFiltros,htmlMes,htmlSemana,htmlTarjetaDia,leeFiltros,guardaFiltros} from '/v2/calendario/tanner-cal.js';
 const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id);let ctx=null,canWrite=false,puedePlanear=false,abrirPlan=null,abrirAgregar=null,alGuardarEvento=null,calendarItems=[],players=[],playersById={},items=[],selectedDay='',estadoEntrenos={},vista='cal';
+/* Tanner Calendar (28/12/2026): el mismo calendario que el público, oscuro,
+   con Mes · Semana · Lista (y Retos, solo staff) y filtros por categoría y
+   tipo que se recuerdan por persona. */
+let prep=[],modelo={offset:0,dias:[]},cat='',apagados=[],LLAVE='tcal:staff';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=v=>String(v).padStart(2,'0'),dayKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const nameOf=p=>[p?.first_name,p?.last_name].filter(Boolean).join(' ')||'Tanner';
@@ -47,6 +52,7 @@ async function boot(){
   canWrite=!!mod.can_write;
   // Plan del mes (fase 4): lo planean Dirección deportiva y Presidencia.
   puedePlanear=!!(ctx.is_owner||ctx.role==='Presidencia'||mods.find(m=>m.module_code==='formacion_direccion')?.can_write);
+  LLAVE=`tcal:staff:${ctx.organization_id}`;{const g=leeFiltros(LLAVE);cat=g.cat;apagados=g.apagados;if(['cal','semana','lista','retos'].includes(g.vista))vista=g.vista;}
   $('orgName').textContent=ctx.organization_name||'';
   $('roleBadge').textContent=ctx.is_owner?'Presidencia':ctx.role;
   // Agregar (partido, entrenamiento o evento) desde aquí mismo.
@@ -94,6 +100,7 @@ async function load(){
     }
     return x;
   }).sort((a,b)=>new Date(a.startsAt)-new Date(b.startsAt));
+  prep=preparar(items);
   // Reto de la semana y plan del profe (30/11/2026): SOLO Dirección deportiva y
   // Presidencia. El servidor le devuelve vacío a cualquier otro rol; las
   // familias y la agenda pública nunca reciben este dato.
@@ -121,17 +128,11 @@ const isEventLike=x=>x.source==='event'||x.source==='program'||x.source==='rule'
    salen como un punto más y en la lista del día; su pantalla es /cumpleanos. */
 const FAM_COLOR={sport:'var(--ic-sport)',community:'var(--ic-community)',admin:'var(--ic-admin)',store:'var(--ic-store)',internal:'var(--ic-internal)',birthday:'var(--ic-birthday)'};
 const colorDe=x=>x.source==='match'&&/\bfinal\b/i.test(`${x.title} ${x.detail}`)?'var(--ic-final)':(FAM_COLOR[familyOf(x)]||'var(--ic-community)');
-/* Entrenamientos cancelados (28/12/2026). Presidencia: "el 24 y el 31 ya los
-   quitamos y siguen saliendo a las 17:00". Ya no salen como entrenamiento: si
-   la categoría no tiene otro a esa hora, el día dice "Sin entrenamiento". */
-const cancelada=x=>x.source==='session'&&x.status==='cancelled';
-function itemsDelDia(key){
-  const del=items.filter(x=>dayKey(new Date(x.startsAt))===key),vivos=del.filter(x=>!cancelada(x));
-  const gemelo=x=>vivos.some(v=>v.source==='session'&&v.detail===x.detail&&v.startsAt===x.startsAt);
-  const cats=[...new Set(del.filter(x=>cancelada(x)&&!gemelo(x)).map(x=>x.detail||'Entrenamiento'))];
-  const out=cats.length?[...vivos,{source:'sin_entreno',title:'Sin entrenamiento',detail:cats.join(' · '),allDay:true,startsAt:`${key}T12:00:00`}]:vivos;
-  return out.sort((a,b)=>(b.allDay?1:0)-(a.allDay?1:0)||new Date(a.startsAt)-new Date(b.startsAt));
-}
+/* Lo de un día, ya con filtros. Los cancelados se vuelven "Sin entrenamiento"
+   (28/12/2026: "el 24 y el 31 ya los quitamos y siguen saliendo a las 17:00");
+   eso lo hace preparar() del Tanner Calendar, igual que en el público. */
+const diaDe=key=>modelo.dias.find(d=>d.clave===key);
+function itemsDelDia(key){return diaDe(key)?.items||[];}
 function diaPorOmision(){const {year,month}=monthBounds(),hoy=new Date();if(selectedDay&&selectedDay.startsWith(`${year}-${pad(month)}`))return selectedDay;return hoy.getFullYear()===year&&hoy.getMonth()+1===month?dayKey(hoy):`${year}-${pad(month)}-01`;}
 /* Mismo calendario que el público (30/11/2026): "que el que tenemos nosotros
    sea similar al público, con sus dos vistas, para no tener dos distintos".
@@ -147,28 +148,21 @@ function render(){
   $('monthName').textContent=nombre.charAt(0).toUpperCase()+nombre.slice(1);
   $('monthYear').textContent=String(from.getFullYear());
   selectedDay=diaPorOmision();
-  renderMonthGrid();renderRail();renderLista();renderRetos();
+  const cats=categorias(prep.filter(x=>x.source==='session'));if(cat&&!cats.includes(cat))cat='';
+  modelo=diasDelMes(filtrar(prep,{cat,apagados}),monthBounds());
+  $('tcalFiltros').innerHTML=htmlFiltros({cats,cat,apagados,staff:true});
+  renderMonthGrid();renderRail();renderSemana();renderLista();renderRetos();
+  $('view').dataset.vista=vista;
+  document.querySelectorAll('.ic-vistas [data-vista]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vista===vista)));
+  guardaFiltros(LLAVE,{cat,apagados,vista});
 }
-function chipsDelDia(del){
-  const horas=[...new Set(del.filter(x=>x.source==='session').map(x=>hhmm(new Date(x.startsAt))))].sort();
-  const partidos=del.filter(x=>x.source==='match');
-  const puntos=[...new Set(del.filter(x=>!['session','match','sin_entreno'].includes(x.source)).map(colorDe))].slice(0,3);
-  return (del.some(x=>x.source==='sin_entreno')?'<i class="ic-chip sin" title="Sin entrenamiento">Sin ent.</i>':'')+partidos.map(x=>{const fin=/\bfinal\b/i.test(`${x.title} ${x.detail}`);return `<i class="ic-chip par${fin?' final':''}">${fin?'Final':'Partido'}</i>`;}).join('')
-    +horas.slice(0,2).map(h=>`<i class="ic-chip ent">${h}</i>`).join('')
-    +(horas.length>2?`<i class="ic-chip mas">+${horas.length-2}</i>`:'')
-    +(puntos.length?`<span class="day-dots">${puntos.map(c=>`<i style="background:${c}"></i>`).join('')}</span>`:'');
+function renderMonthGrid(){$('monthGrid').innerHTML=htmlMes(modelo,{sel:selectedDay,hoy:dayKey(new Date())});}
+function renderSemana(){
+  const box=$('semanaMes');if(!box||!modelo.dias.length)return;
+  box.innerHTML=htmlSemana(semanaDe(modelo.dias,selectedDay),{sel:selectedDay,hoy:dayKey(new Date()),cosas:cosasDelDia});
 }
-function renderMonthGrid(){
-  const {year,month}=monthBounds(),first=new Date(year,month-1,1),days=new Date(year,month,0).getDate(),offset=(first.getDay()+6)%7,todayKey=dayKey(new Date()),box=$('monthGrid');
-  let html=['L','M','M','J','V','S','D'].map(x=>`<span class="weekday" aria-hidden="true">${x}</span>`).join('');
-  for(let i=0;i<offset;i++)html+='<span class="day blank" aria-hidden="true"></span>';
-  for(let n=1;n<=days;n++){
-    const key=`${year}-${pad(month)}-${pad(n)}`,del=itemsDelDia(key),finde=((offset+n-1)%7)>=5;
-    html+=`<button type="button" class="day${key===todayKey?' today':''}${key===selectedDay?' selected':''}${finde?' weekend':''}${del.length?'':' vacio'}" data-day="${key}" aria-pressed="${key===selectedDay}" aria-label="${n} de ${esc(first.toLocaleDateString('es-MX',{month:'long'}))}${del.length?`, ${del.length} ${del.length===1?'actividad':'actividades'}`:''}"><b>${n}</b><span class="ic-chips">${chipsDelDia(del)}</span></button>`;
-  }
-  box.innerHTML=html;
-  box.querySelectorAll('[data-day]').forEach(b=>b.addEventListener('click',()=>{selectedDay=b.dataset.day;renderMonthGrid();renderRail();}));
-}
+// Lo de un día con los renglones del staff (el mismo en Semana y Lista).
+function cosasDelDia(d){return d.items.length?d.items.map(filaHtml).join(''):`<p class="ic-nada">${esc(d.festivo||'Sin actividad')}</p>`;}
 // Un renglón de la agenda (el mismo en la agenda del día y en la Lista).
 function filaHtml(x){
   const meta=itemMeta(x.source,x),hora=horaDe(x);
@@ -177,7 +171,7 @@ function filaHtml(x){
     const url=x.player._photoUrl,foto=url?`<span class="rail-foto" style="background-image:url('${url.replace(/'/g,'%27')}')"></span>`:`<span class="rail-foto initials">${esc(initials(x.player))}</span>`;
     return `<a class="rail-card ic-row source-birthday has-photo" href="/tanner/?id=${encodeURIComponent(x.player.id)}" style="--c:${colorDe(x)}">${foto}<span class="rail-pie"><strong>${esc(x.title)}</strong><small>${esc(x.detail||'')}</small></span><span class="ic-time"><span class="tos-icon tos-icon-cake" aria-hidden="true"></span></span></a>`;
   }
-  if(x.source==='sin_entreno')return `<article class="rail-card ic-row source-sin_entreno"><span class="ic-bar" aria-hidden="true"></span><span class="ic-main"><strong>Sin entrenamiento</strong><small>${esc(x.detail)} · cancelado</small></span><span class="ic-time">Todo el día</span></article>`;
+  if(x.source==='sin_entreno')return `<article class="rail-card ic-row source-sin_entreno"><span class="ic-bar" aria-hidden="true"></span><span class="ic-main"><strong>Sin entrenamiento</strong><small>${esc([x.title&&x.title!=='Entrenamiento cancelado'?x.title:'',x.detail].filter(Boolean).join(' · '))} · cancelado</small></span><span class="ic-time">Todo el día</span></article>`;
   const sub=[meta.label,x.location,x.detail].filter(Boolean).join(' · ');
   // Tocar un partido abre su hoja (convocados, quién jugó, goles); tocar un
   // entrenamiento (solo quien supervisa) lleva a Formación.
@@ -200,24 +194,24 @@ function renderRail(){
   $('empty').textContent=canWrite?'Nada este día. Toca "+ Agregar" para poner algo.':'Nada este día.';
   box.innerHTML=rows.map(filaHtml).join('');
 }
-// Lista: una tarjeta grande por día, como la agenda pública.
+// Lista: una tarjeta grande por día, la misma del público.
 function renderLista(){
   const box=$('listaMes');if(!box)return;
-  const {year,month}=monthBounds(),days=new Date(year,month,0).getDate(),todayKey=dayKey(new Date());
-  const fest=Object.fromEntries(festivosMX(year).map(f=>[f.date,f.name]));
-  const WD=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
-  let html='';
-  for(let n=1;n<=days;n++){
-    const key=`${year}-${pad(month)}-${pad(n)}`,del=itemsDelDia(key),d=new Date(year,month-1,n),finde=d.getDay()===0||d.getDay()===6;
-    html+=`<article class="ic-dia${del.length?'':' vacio'}${key===todayKey?' hoy':''}${finde?' finde':''}" id="lista-${key}"><div class="ic-num"><b>${n}</b><span>${WD[d.getDay()]}</span>${key===todayKey?'<i>Hoy</i>':''}</div><div class="ic-dia-cosas">${del.length?del.map(filaHtml).join(''):`<p class="ic-nada">${esc(fest[key]||'Sin actividad')}</p>`}</div>${canWrite?`<button type="button" class="ic-dia-mas" data-agregar="${key}" aria-label="Agregar el ${n}">+</button>`:''}</article>`;
-  }
-  box.innerHTML=html;
-  box.querySelectorAll('[data-agregar]').forEach(b=>b.addEventListener('click',()=>{selectedDay=b.dataset.agregar;abrirAgregar?abrirAgregar(selectedDay):openEventModal(selectedDay);}));
+  const hoy=dayKey(new Date());
+  box.innerHTML=modelo.dias.map(d=>htmlTarjetaDia(d,{hoy,id:`lista-${d.clave}`,cosas:cosasDelDia,extra:canWrite?`<button type="button" class="ic-dia-mas" data-agregar="${d.clave}" aria-label="Agregar el ${d.dia}">+</button>`:''})).join('');
 }
 function cambiaVista(v){
-  vista=v;$('view').dataset.vista=v;
-  document.querySelectorAll('.ic-vistas [data-vista]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vista===v)));
+  vista=v;render();
   if(v==='lista'){const hoyEl=document.getElementById(`lista-${dayKey(new Date())}`);if(hoyEl)hoyEl.scrollIntoView({block:'start'});}
+}
+// Un solo escucha para el calendario: vistas, filtros, días y el + de la Lista.
+function alTocar(e){
+  const b=e.target.closest('button');if(!b||!$('tcal').contains(b))return;
+  if(b.dataset.vista){cambiaVista(b.dataset.vista);return;}
+  if('cat' in b.dataset){cat=b.dataset.cat;render();return;}
+  if(b.dataset.tipo){const t=b.dataset.tipo;apagados=apagados.includes(t)?apagados.filter(x=>x!==t):[...apagados,t];render();return;}
+  if(b.dataset.agregar){selectedDay=b.dataset.agregar;abrirAgregar?abrirAgregar(selectedDay):openEventModal(selectedDay);return;}
+  if(b.dataset.day){selectedDay=b.dataset.day;renderMonthGrid();renderRail();renderSemana();}
 }
 
 function openEventModal(dia=''){$('eventModal').classList.remove('hidden');
@@ -369,7 +363,7 @@ $('eventForm')?.addEventListener('submit',saveEvent);
 $('month')?.addEventListener('change',load);
 $('prevMonth')?.addEventListener('click',()=>shiftMonth(-1));
 $('nextMonth')?.addEventListener('click',()=>shiftMonth(1));
-document.querySelectorAll('.ic-vistas [data-vista]').forEach(b=>b.addEventListener('click',()=>cambiaVista(b.dataset.vista)));
+$('tcal')?.addEventListener('click',alTocar);
 $('todayButton')?.addEventListener('click',()=>{$('month').value=monthValue();selectedDay=dayKey(new Date());load();});
 $('addEventButton')?.addEventListener('click',()=>abrirAgregar?abrirAgregar(selectedDay):openEventModal(selectedDay));
 $('addOnDay')?.addEventListener('click',()=>abrirAgregar?abrirAgregar(selectedDay):openEventModal(selectedDay));

@@ -7,24 +7,47 @@ export function resumen(d, ahora = new Date()) {
   const usos = d.uses.filter(u => !u.voidedAt && mes(u.at) === mes(ahora));
   return { activos: d.benefits.filter(b => b.live).length, enviadas: d.cards.filter(c => c.valid && c.sentAt).length, tarjetas: d.cards.filter(c => c.valid).length, usos: usos.length };
 }
-export const porMarca = d => d.brands.map(m => ({ ...m, beneficios: d.benefits.filter(b => b.sponsorId === m.id) })).filter(m => m.beneficios.length)
-  .sort((a, b) => b.beneficios.some(x => x.live) - a.beneficios.some(x => x.live) || a.name.localeCompare(b.name, 'es'));
+export const agotado = b => !!b.total && b.uses >= b.total;
 export function estadoDe(b, hoy) {
   if (!b.active) return 'Apagado';
+  if (b.endsOn && b.endsOn < hoy) return 'Terminó';
+  if (agotado(b)) return 'Agotado';
   if (b.startsOn > hoy) return `Empieza el ${dia(b.startsOn)}`;
-  if (b.endsOn && b.endsOn < hoy) return `Terminó el ${dia(b.endsOn)}`;
   return b.live ? 'Activo' : 'No sale en la tarjeta';
 }
-export const limiteEnPalabras = n => !n ? 'Sin límite' : n === 1 ? '1 vez al mes por tarjeta' : `${n} veces al mes por tarjeta`;
+/* Filtros como en Jugadores: marca y estado a la vista, lo demás en la hoja. */
+export const ESTADOS = { activos: 'Activos', agotados: 'Agotados', terminados: 'Terminados', apagados: 'Apagados' };
+export const grupoDe = (b, hoy) => ({ Apagado: 'apagados', Agotado: 'agotados', Terminó: 'terminados' })[estadoDe(b, hoy)] || 'activos';
+export const pasa = (b, f, hoy, sin = '') => (sin === 'marca' || !f.marca || b.sponsorId === f.marca) && (sin === 'estado' || !f.estado || grupoDe(b, hoy) === f.estado)
+  && (sin === 'tipo' || !f.tipo || (b.kind || 'otro') === f.tipo) && (sin === 'uso' || !f.uso || (f.uso === 'con') === b.uses > 0);
+export const filtra = (l, f, hoy) => { const o = Object.keys(ESTADOS); return l.filter(b => pasa(b, f, hoy)).sort((a, b) => o.indexOf(grupoDe(a, hoy)) - o.indexOf(grupoDe(b, hoy))); };
+export const PERIODOS = { hoy: 'Hoy', mes: 'Este mes', pasado: 'Mes pasado', antes: 'Antes' };
+const diaMx = v => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date(v));
+/* "Hoy" también es "Este mes": son cortes para buscar, no una suma. */
+export function enPeriodo(v, p, ahora = new Date()) {
+  if (!p) return true; if (p === 'hoy') return diaMx(v) === diaMx(ahora);
+  const m = mes(ahora), [a, n] = m.split('-').map(Number), pas = n === 1 ? `${a - 1}-12` : `${a}-${String(n - 1).padStart(2, '0')}`, x = mes(v);
+  return p === 'mes' ? x === m : p === 'pasado' ? x === pas : x < pas;
+}
+export const PASOS = { falta: 'Falta enviar', enviada: 'Sin abrir', abierta: 'Abiertas', usada: 'Con usos' };
+export const enPaso = (c, p) => !p || (p === 'falta' ? !c.sentAt : p === 'enviada' ? !!c.sentAt && !c.openedAt : p === 'abierta' ? !!c.openedAt : c.uses > 0);
+export const limiteEnPalabras = (n, periodo = 'mes') => !n ? 'Sin límite por familia' : periodo === 'siempre' ? (n === 1 ? '1 sola vez por familia' : `${n} veces por familia`) : n === 1 ? '1 al mes por familia' : `${n} al mes por familia`;
+/* Quién ya lo usó y a quién le falta. Mamá y papá del mismo jugador son una
+ * familia: si uno lo usó, el otro ya no sale pendiente. */
+export function quienes(d, b, ahora = new Date()) {
+  const usos = d.uses.filter(u => u.benefitId === b.id && !u.voidedAt), cuentan = b.monthlyLimit && b.limitPeriod !== 'siempre' ? usos.filter(u => mes(u.at) === mes(ahora)) : usos;
+  const ya = new Set(cuentan.map(u => u.cardId));
+  return { usaron: usos, faltan: d.cards.filter(c => c.valid && !(c.family || [c.id]).some(f => ya.has(f))) };
+}
 export const usosEnPalabras = n => n === 1 ? '1 uso' : `${n} usos`;
-const CAMPOS = { title: 'el nombre', conditions: 'las condiciones', place: 'el lugar', starts_on: 'el inicio', ends_on: 'la fecha final', monthly_limit: 'el límite' };
+const CAMPOS = { title: 'el nombre', kind: 'el tipo', conditions: 'las condiciones', place: 'el lugar', starts_on: 'el inicio', ends_on: 'la fecha final', monthly_limit: 'el límite', limit_period: 'el límite', total_limit: 'cuántos hay' };
 export function cambioEnPalabras(e) {
   const x = e.data || {}, de = x.brand ? ` de ${x.brand}` : '';
   if (e.type === 'card_benefit.created') return `Agregó "${x.title}"${de}`;
   if (e.type === 'card_benefit.paused') return `Apagó "${x.title}"${de}`;
   if (e.type === 'card_benefit.resumed') return `Prendió "${x.title}"${de}`;
   if (e.type === 'card_benefit.updated') {
-    const c = Object.keys(CAMPOS).filter(k => (x.before?.[k] ?? null) !== (x.after?.[k] ?? null)).map(k => CAMPOS[k]);
+    const c = Object.keys(CAMPOS).filter(k => (x.before?.[k] ?? null) !== (x.after?.[k] ?? null)).map(k => CAMPOS[k]).filter((t, i, l) => l.indexOf(t) === i);
     return `Cambió ${c.length ? (c.length > 1 ? `${c.slice(0, -1).join(', ')} y ${c.at(-1)}` : c[0]) + ' de' : ''} "${x.after?.title || x.title}"${de}`.replace('  ', ' ');
   }
   if (e.type === 'family_card.sent') return `Envió la tarjeta ${x.folio}`;
@@ -35,5 +58,5 @@ export function cambioEnPalabras(e) {
 /* Para Excel. Una celda que empieza con = + - @ se ejecutaría como fórmula. */
 export function usosCsv(usos) {
   const c = v => { const s = String(v ?? ''); return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`; };
-  return '\ufeff' + [['Fecha', 'Marca', 'Beneficio', 'Folio', 'Titular', 'Estado', 'Motivo'], ...usos.map(u => [fechaHora(u.at), u.brand, u.benefit, u.folio, u.name, u.voidedAt ? 'Anulado' : 'Válido', u.voidReason])].map(f => f.map(c).join(',')).join('\r\n');
+  return '\ufeff' + [['Fecha', 'Marca', 'Beneficio', 'Folio', 'Titular', 'Estado', 'Motivo', 'Lo apuntó'], ...usos.map(u => [fechaHora(u.at), u.brand, u.benefit, u.folio, u.name, u.voidedAt ? 'Anulado' : 'Válido', u.voidReason, u.by || u.brand])].map(f => f.map(c).join(',')).join('\r\n');
 }

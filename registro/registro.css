@@ -111,3 +111,29 @@ body.reg{--rg-noche:color-mix(in srgb,var(--tos-marca-primario) 58%,#000);--rg-c
 @media(max-width:640px){.reg .form-grid{grid-template-columns:minmax(0,1fr)}.reg .span-2{grid-column:auto}}
 .rg-dias small:empty{display:none}
 .reg .enviar-ficha[aria-disabled=true]{opacity:.65;cursor:progress}
+
+/* ---------- Pase de muestra: estacionamiento ---------- */
+.rg-pase{display:grid;gap:14px;padding:18px;border:1.5px solid var(--rg-oro);border-radius:8px;background:#fff}
+.rg-pase.hidden,.rg-pase-final.hidden{display:none}
+.rg-pase-t{display:grid;gap:4px;margin:0;font-size:15px;line-height:1.45;color:var(--rg-texto)}
+.rg-pase-t b{font-family:var(--tos-font-titulo);font-size:25px;font-weight:800;line-height:1;text-transform:uppercase;color:var(--rg-noche)}
+.rg-pase #placa{text-transform:uppercase}
+.rg-pase #placa::placeholder{opacity:.55}
+.rg-pase-final{display:grid;gap:12px;margin:26px 0;padding-top:22px;border-top:1px solid var(--rg-raya);text-align:left}
+.rg-pase-final h3{margin:0;font-family:var(--tos-font-titulo);font-size:32px;font-weight:800;line-height:1;text-transform:uppercase;color:var(--rg-noche)}
+.rg-pase-tarjeta{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px 16px;align-items:center;padding:16px;border-radius:12px;background:var(--rg-noche);color:#fff}
+.rg-pase-qr{padding:6px;border-radius:8px;background:#fff;color:var(--rg-noche)}
+.rg-pase-qr svg{display:block;width:100%}
+.rg-pase-tarjeta small{display:block;font-size:14px}
+.rg-pase-tarjeta strong{display:block;font-size:clamp(23px,7vw,32px);letter-spacing:.03em;color:var(--rg-oro)}
+.rg-pase-tarjeta p{grid-column:1/-1;margin:0;font-size:15px}
+.rg-pase-tarjeta ol{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin:0;padding:0;list-style:none}
+.rg-pase-tarjeta li{display:grid;justify-items:center;padding:8px 2px;border:1px solid rgba(255,255,255,.3);border-radius:8px;font-size:14px}
+.rg-pase-tarjeta li b{font-family:var(--tos-font-titulo);font-size:20px;line-height:1.1;text-transform:uppercase;color:var(--rg-oro)}
+.rg-pase-final .wc-hint{margin:0;text-align:left}
+.rg-pase-club{margin:0;padding-left:14px;border-left:3px solid var(--rg-oro);font-size:15px;line-height:1.5;color:var(--rg-texto)}
+.rg-pase-abre{display:grid;place-items:center;min-height:48px;text-decoration:none}
+.rg-pase-dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rg-pase-dos.hidden{display:none}
+.rg-pase label{min-width:0}
+.rg-pase select,.rg-pase input{width:100%}

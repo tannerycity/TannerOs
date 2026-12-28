@@ -59,6 +59,8 @@ const RESP = {
   'JAL555B': { estado:'falta_pagar', placas:'JAL-555-B' },
   'MUL001A': { estado:'bloqueado', placas:'MUL-001-A', folio:'TC009', motivo:'Multa por doble fila' },
   'NUE777Z': { estado:'placa_en_espera', placas:'NUE-777-Z', activa:'2026-12-16T23:40:00Z' },
+  'MUE111A': { estado:'muestra_entra', placas:'MUE-111-A', vehiculo:'Moto · Rojo', pase:'11111111-1111-4111-8111-111111111111', usados:0, total:4 },
+  'MUE222B': { estado:'muestra_otro_dia', placas:'MUE-222-B', usados:0, total:3, dias:[{dia:'2026-12-28'},{dia:'2026-12-29'},{dia:'2026-12-30'}] },
   '12': { estado:'puede_entrar', por:'folio', placas:'SIN-PLACA', vehiculo:'Moto roja', folio:'TC012', tipo:'tanner', vence:'2026-12-31' },
 };
 const nav = await chromium.launch({ executablePath:process.env.CHROME_PATH||'/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args:['--no-sandbox'] });
@@ -87,6 +89,7 @@ async function abre(hash, { apagado = false } = {}) {
       if (apagado) return { data:{ estado:'link_no_valido' }, error:null };
       if (name === 'v2_public_caseta_qr') return { data:{ ...base, por:'qr', ...(params.gafete === TOKEN_QR
         ? { estado:'puede_entrar', placas:'GTO-123-A', vehiculo:'CR-V gris', folio:'TC001', tipo:'tanner', vence:'2026-12-31' } : { estado:'qr_no_valido' }) }, error:null };
+      if (name === 'v2_public_caseta_entrada') { const ya = window.__rpc.filter(c => c.name === name).length > 1; return { data:{ ...base, placas:'MUE-111-A', usados:1, total:4, pase:params.pase, entro:'2026-12-28T23:12:00Z', estado:ya ? 'muestra_ya_entro' : 'muestra_adentro' }, error:null }; }
       if (!params.placa) return { data:{ ...base, estado:'listo' }, error:null };
       const k = String(params.placa).replace(/[^A-Z0-9]/g, '');
       return { data:{ ...base, ...(RESP[k] || { estado:'sin_gafete', placas:params.placa }) }, error:null };
@@ -139,6 +142,24 @@ const rpcs = pg => pg.evaluate(() => window.__rpc);
   await pg.fill('#csPlaca', 'NUE777Z'); await pg.click('#csBtn'); await pg.waitForTimeout(250);
   const espera = (await pg.textContent('#csRes')).replace(/\s+/g, ' ');
   revisa('placa nueva antes de 2 h: amarillo "Todavía no" con la hora', await pg.getAttribute('#csRes', 'data-tono') === 'aviso' && /Todavía no/.test(espera) && /se activa a las/.test(espera) && /NUE-777-Z/.test(espera), espera);
+  await pg.click('#csOtra');
+  // h184: semana muestra. Revisar no gasta; sólo «dejar entrar» anota.
+  const ve = async p => { await pg.fill('#csPlaca', p); await pg.click('#csBtn'); await pg.waitForTimeout(250); return (await pg.textContent('#csRes')).replace(/\s+/g, ' '); };
+  const m1 = await ve('MUE111A');
+  revisa('muestra: verde, placa en grande, qué día va y el aviso de placas', /Puede entrar/.test(m1) && /MUE-111-A/.test(m1) && /Día 1 de 4/.test(m1) && /Moto · Rojo/.test(m1) && /Si no son estas placas, cobra/.test(m1), m1);
+  revisa('muestra: revisar no anota la entrada', !(await rpcs(pg)).some(c => c.name === 'v2_public_caseta_entrada'));
+  if (process.env.QA_CAPTURA) await pg.screenshot({ path:process.env.QA_CAPTURA.replace('.png','-muestra-1.png') });
+  await pg.click('#csEntra'); await pg.waitForTimeout(250);
+  const m2 = (await pg.textContent('#csRes')).replace(/\s+/g, ' ');
+  revisa('muestra: «dejar entrar» anota y lo dice', /Adelante/.test(m2) && /Lleva 1 de 4 días/.test(m2) && !(await pg.$('#csEntra')), m2);
+  revisa('muestra: en la lista es un solo auto', (await pg.$$eval('.cs-hist b', b => b.filter(x => x.textContent === 'MUE-111-A').length)) === 1);
+  await pg.click('#csOtra'); await ve('MUE111A'); await pg.click('#csEntra'); await pg.waitForTimeout(250);
+  const m3 = (await pg.textContent('#csRes')).replace(/\s+/g, ' ');
+  revisa('muestra: segunda vez el mismo día, rojo con la hora', await pg.getAttribute('#csRes', 'data-tono') === 'mal' && /Ya entró hoy/.test(m3) && /5:12/.test(m3), m3);
+  if (process.env.QA_CAPTURA) await pg.screenshot({ path:process.env.QA_CAPTURA.replace('.png','-muestra-2.png') });
+  await pg.click('#csOtra'); const m4 = await ve('MUE222B');
+  revisa('muestra: otro día dice cuáles son los suyos', /Hoy no le toca/.test(m4) && /lun 28, mar 29, mié 30/.test(m4) && !(await pg.$('#csEntra')), m4);
+  if (process.env.QA_CAPTURA) await pg.screenshot({ path:process.env.QA_CAPTURA.replace('.png','-muestra-3.png') });
   await pg.click('#csOtra');
   // Caseta v2: el auto no trae placa → folio del gafete.
   await pg.fill('#csPlaca', '12');

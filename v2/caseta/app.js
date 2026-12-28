@@ -68,27 +68,32 @@ function resultado(v) {
   clearInterval(reloj);
   const extra = v.estado === 'puede_entrar'
     ? [v.vehiculo, v.folio && `Folio ${v.folio}`, v.vence && `vence ${fecha(v.vence)}`].filter(Boolean).join(' · ')
-    : '';
-  const conPlaca = ['puede_entrar', 'falta_pagar', 'sin_gafete', 'bloqueado', 'placa_en_espera'].includes(v.estado) && !!v.placas;
+    : v.extra || '';
+  const conPlaca = (v.estado.startsWith('muestra_') || ['puede_entrar', 'falta_pagar', 'sin_gafete', 'bloqueado', 'placa_en_espera'].includes(v.estado)) && !!v.placas;
   // Pedido de Mich: con el QR (o el folio) el gafete puede venir de otro auto,
   // por ejemplo una captura de pantalla. Aviso grande: si no son las placas, cobra.
-  const ojo = v.estado === 'puede_entrar' && ['qr', 'folio'].includes(v.por)
+  const ojo = v.estado === 'muestra_entra' || (v.estado === 'puede_entrar' && ['qr', 'folio'].includes(v.por))
     ? `<div class="cs-ojo" role="alert"><strong>No te olvides de revisar las placas</strong><span>Si no son estas placas, cobra la entrada.</span></div>` : '';
   $('csForm').hidden = true;
   $('csRes').hidden = false;
   $('csRes').dataset.tono = v.tono;
-  $('csRes').innerHTML = `<span class="cs-ico">${ICONO[v.tono]}</span><h2>${esc(v.titulo)}</h2>${conPlaca ? placaDibujo(v.placas, v.estado === 'puede_entrar' ? v.tipo : null) : ''}${ojo}<p>${esc(v.texto)}</p>${extra ? `<small class="cs-extra">${esc(extra)}</small>` : ''}<button id="csOtra" class="cs-btn" type="button">Siguiente auto</button><div class="cs-timer" aria-hidden="true"><span></span></div>`;
+  $('csRes').innerHTML = `<span class="cs-ico">${ICONO[v.tono]}</span><h2>${esc(v.titulo)}</h2>${conPlaca ? placaDibujo(v.placas, v.estado === 'puede_entrar' ? v.tipo : null) : ''}${v.estado.startsWith('muestra_') && v.vehiculo ? `<strong class="cs-auto">${esc(v.vehiculo)}</strong>` : ''}${ojo}<p>${esc(v.texto)}</p>${extra ? `<small class="cs-extra">${esc(extra)}</small>` : ''}${v.pase ? '<button id="csEntra" class="cs-btn" type="button">Sí es: dejar entrar</button>' : ''}<button id="csOtra" class="cs-btn${v.pase ? ' cs-otra' : ''}" type="button">${v.pase ? 'No es ese vehículo' : 'Siguiente auto'}</button><div class="cs-timer" aria-hidden="true"><span></span></div>`;
   $('csOtra').addEventListener('click', siguiente);
-  $('csOtra').focus();
+  // Sólo «dejar entrar» gasta un día; revisar no.
+  $('csEntra')?.addEventListener('click', () => { if (enviando) return; $('csEntra').disabled = true; $('csEntra').textContent = 'Anotando…'; consulta('v2_public_caseta_entrada', { pase: v.pase }); });
+  ($('csEntra') || $('csOtra')).focus();
+  // La consulta y su entrada son el mismo auto: una sola línea.
+  if (v.estado === 'muestra_adentro' && historial[0]?.placa === v.placas) historial.shift();
   if (conPlaca || (v.estado === 'bloqueado' && v.folio)) {
     historial.unshift({ placa: v.placas || v.folio, tono: v.tono, titulo: v.titulo, hora: hora() });
     historial.splice(5);
     pintaHistorial();
   }
   // Se limpia sola para el siguiente auto (la barra dice cuánto falta).
-  let quedan = ESPERA;
+  const espera = v.pase ? ESPERA * 4 : ESPERA;
+  let quedan = espera;
   const barra = $('csRes').querySelector('.cs-timer span');
-  barra.style.transitionDuration = `${ESPERA}s`;
+  barra.style.transitionDuration = `${espera}s`;
   requestAnimationFrame(() => requestAnimationFrame(() => { barra.style.transform = 'scaleX(0)'; }));
   reloj = setInterval(() => { quedan -= 1; if (quedan <= 0) siguiente(); }, 1000);
 }

@@ -66,6 +66,11 @@ const shell = `
     if(name==='v2_parking_cambio_pendiente'){ if(params.aplicar && window.__pend) window.__edit = { plate:window.__pend.pending_plate, vehicle:window.__pend.pending_vehicle }; window.__pend = null; sessionStorage.removeItem('qa.pend'); return null; }
     if(name==='v2_parking_bloquear'){ window.__bloq = { id:params.pass_id, motivo:params.motivo }; return null; }
     if(name==='v2_parking_desbloquear'){ window.__bloq = null; return null; }
+    if(name==='v2_parking_trials'){ if(window.__muestraFalla) throw new Error('x');
+      const { hoyEnLeon } = await import('/v2/estacionamiento/muestra.js'); const h=hoyEnLeon(), d=n=>new Date(Date.parse(h)+n*864e5).toISOString().slice(0,10);
+      return [{placas:'GTO-123-A',vehiculo:'Moto · Rojo',nombre:'Mateo Pérez Luna',categoria:'T10',estado:'muestra_entra',total:4,usados:0,dias:[0,1,2,3].map(n=>({dia:d(n)})),entradas:[]},
+        {placas:'JAL-88-K',vehiculo:'Coche · Blanco',nombre:'Sofía Ruiz',categoria:'Baby Tanner',estado:'muestra_ya_entro',total:3,usados:2,dias:[-1,0,1].map(n=>({dia:d(n)})),entradas:[{dia:d(-1),at:d(-1)+'T23:05:00Z',quien:'Don Juan'},{dia:d(0),at:d(0)+'T22:58:00Z',quien:'Don Juan'}]},
+        {placas:'QRO-777-Z',vehiculo:'Coche · Gris',nombre:'Leo Gil',categoria:'T12',estado:'muestra_otro_dia',total:4,usados:0,dias:[5,6,7,8].map(n=>({dia:d(n)})),entradas:[]}]; }
     if(name==='v2_players') return [{id:'p1',first_name:'Matías',last_name:'Campos Rizo',category:'T10'},
                                     {id:'p7',first_name:'Gisele',last_name:'Sanchez Velazquez',category:'Mini Baby Tanner'}];
     // Caseta v2: un link por persona.
@@ -477,6 +482,25 @@ if (process.env.QA_CAPTURA) {
   const ya = await llamada(pg, 'v2_parking_cambio_pendiente');
   revisa('"Aplicar ya" lo aplica al momento', ya.length === 1 && ya[0].aplicar === true && /NUE-777-Z/.test(await pg.textContent('.pk-ficha')) && !(await pg.$('.pk-cambio')), JSON.stringify(ya));
   revisa('sin errores de consola (editar placa)', errs.length === 0, errs.join(' | '));
+  await pg.close();
+}
+
+/* ===== SEMANA MUESTRA (h184) ===== */
+{
+  const { pg, errs } = await abre();
+  revisa('la pestaña Muestra dice cuántos faltan por llegar hoy', /Muestra\s*1$/.test((await pg.textContent('[data-tab="muestra"]')).trim()));
+  await pg.click('[data-tab="muestra"]'); await pg.waitForTimeout(120);
+  const t = (await pg.$$eval('.pk-mu', e => e.map(x => x.textContent.replace(/\s+/g, ' '))));
+  revisa('primero quien falta por llegar, con su primer día, vehículo, placa y niño', t.length === 3 && /GTO-123-A.*Primer día.*Moto · Rojo.*Mateo Pérez Luna · T10/.test(t[0]), JSON.stringify(t));
+  revisa('quien ya entró trae la hora y quién lo dejó pasar, día por día', /Entró 4:58/.test(t[1]) && /5:05 p\.m.*Don Juan/.test(t[1]), t[1]);
+  revisa('los que siguen dicen cuándo es su primer día', /QRO-777-Z.*Primer día/.test(t[2]), t[2]);
+  const f = await pg.evaluate(async () => { const { reparte: r } = await import('/v2/estacionamiento/muestra.js'); const x = [{ estado:'muestra_otro_dia', dias:[{ dia:'2027-01-04' }, { dia:'2027-01-06' }], entradas:[] }];
+    const donde = d => { const g = r(x, d); return g.hoy.length ? (g.hoy[0].primero ? 'primero' : 'hoy') : g.siguen.length ? 'siguen' : 'listos'; };
+    return ['2027-01-03', '2027-01-04', '2027-01-05', '2027-01-06'].map(donde).join(); });
+  revisa('frontera: víspera, primer día, entre días y último', f === 'siguen,primero,siguen,hoy', f);
+  revisa('en teléfono no hay scroll horizontal (muestra)', await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  if (process.env.QA_CAPTURA) await pg.screenshot({ path: process.env.QA_CAPTURA.replace('.png','-muestra.png'), fullPage:true });
+  revisa('sin errores de consola (muestra)', errs.length === 0, errs.join(' | '));
   await pg.close();
 }
 

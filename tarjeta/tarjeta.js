@@ -7,16 +7,22 @@ export const ligaDeNegocio = (origen, codigo) => `${origen}/tarjeta/negocio/#${c
 export const apellidoDeFamilia = marca => String(marca?.playerNoun?.singular || '').trim() || 'del club';
 export const colorDe = (hex, def) => /^#[0-9a-f]{6}$/i.test(String(hex || '')) ? hex : def;
 export const fechaCorta = v => new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', timeZone: 'America/Mexico_City' }).format(new Date(/^\d{4}-\d\d-\d\d$/.test(v) ? `${v}T18:00:00Z` : v)).replace('.', '');
-/* Cuántas le quedan este mes; vacío si no tiene límite. */
-export function quedan({ limite, usados = 0 } = {}) {
-  if (!limite) return '';
-  const n = Math.max(0, limite - usados);
-  return n === 0 ? 'Ya lo usaste este mes' : n === 1 ? 'Te queda 1 este mes' : `Te quedan ${n} este mes`;
+/* Lo que le queda a la familia, en palabras. `quedan` es el cupo total (nulo: sin tope). */
+export function quedan({ limite, usados = 0, periodo = 'mes', quedan: cupo = null } = {}) {
+  const lleno = limite && usados >= limite;
+  if (lleno) return periodo === 'siempre' ? 'Ya lo usaste' : 'Ya lo usaste este mes';
+  if (cupo === 0) return 'Se agotó';
+  const n = limite ? limite - usados : 0, mio = !limite ? '' : periodo === 'siempre' ? (n === 1 ? '1 por familia' : `Te quedan ${n}`) : n === 1 ? 'Te queda 1 este mes' : `Te quedan ${n} este mes`;
+  return [mio, cupo ? (cupo === 1 ? 'Queda el último' : `Hay ${cupo} disponibles`) : ''].filter(Boolean).join('. ');
 }
+export const noDisponible = b => !!(b.limite && b.usados >= b.limite) || b.quedan === 0;
 const primero = v => String(v ?? '').trim().split(/\s+/)[0].toLocaleLowerCase('es-MX').replace(/^\p{L}/u, c => c.toLocaleUpperCase('es-MX'));
 export function mensajeFamilia({ nombre, yo = '', club = 'el club', liga, familia = '' }) {
   return `Hola${primero(nombre) ? ` ${primero(nombre)}` : ''}, ${yo ? `soy ${primero(yo)}, de ${club}` : `te escribimos de ${club}`}.\n\nYa está lista tu Tarjeta Familia${familia ? ` ${familia}` : ''}. Ábrela aquí y conoce tus beneficios:\n${liga}\n\nEnséñala antes de pagar. Es personal, no compartas la liga.`;
 }
 export function mensajeMarca({ contacto, marca, yo = '', club = 'el club', clave, beneficios = [] }) {
   return `Hola${primero(contacto) ? ` ${primero(contacto)}` : ''}, ${yo ? `soy ${primero(yo)}, de ${club}` : `te escribimos de ${club}`}.\n\nEsto es lo que ${marca} les da a nuestras familias:\n${beneficios.map(b => `• ${b.title}${b.conditions ? ` (${b.conditions})` : ''}`).join('\n')}\n\nCuando llegue una familia:\n1. Pídele su tarjeta y lee el código con la cámara de tu celular.\n2. Revisa que diga "Tarjeta vigente".\n3. Escribe tu clave: ${clave}. Sólo la primera vez en cada celular.\n4. Toca "Registrar" en el beneficio que le diste.\n\nTu clave es sólo para tu equipo. Así te decimos cada mes cuántas veces se usó.`;
+}
+export function mensajeBeneficio({ nombre, yo = '', club = 'el club', titulo, marca, condiciones = '', liga }) {
+  return `Hola${primero(nombre) ? ` ${primero(nombre)}` : ''}, ${yo ? `soy ${primero(yo)}, de ${club}` : `te escribimos de ${club}`}.\n\nTienes un beneficio que todavía no usas: ${titulo}, con ${marca}.${condiciones ? `\n${condiciones}` : ''}\n\nEnseña tu tarjeta para recibirlo:\n${liga}`;
 }

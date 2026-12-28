@@ -13,6 +13,7 @@ import { TANNER_DIMENSIONS, guidanceForCategory } from '/v2/evaluation-guidance.
 import { CENTRO, PROTOCOLO_PARTIDO, PASOS_BECA, AMONESTACIONES, CONDUCTA_TANNER, CAUSA_AVISO, nombreDeBeca, tiempoEnClub, resultadoProtocolo } from '/v2/familias/guia.js';
 import { parcheHtml, numerosDeCampeon } from '/v2/parches/parches.js';
 import { llaveDeLiga } from '/v2/club-publico.js';
+import {apartaLugar} from '/v2/tano-lugar.js';
 import { pintaPreventas } from '/v2/familias/preventas.js';
 import { abreFicha, fichasInicioHtml, fichaTramiteHtml, faltanDe } from '/v2/familias/ficha.js';
 import { estadoUniforme, kitDelTanner, tallasConocidas, gruposDeTalla, conTallaDeTipo, conJersey, linea as lineaUniforme, carritoParaTienda, tipoDePieza } from '/v2/familias/uniforme.js';
@@ -79,7 +80,12 @@ const TAB_INICIAL=IR_A?'inicio':VUELTA_PAGO?'cuenta':['inicio','cuenta','progres
 const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:['gafete','guia','adn'].includes(TAB_PEDIDA)?TAB_PEDIDA:'calendario',expediente:{},cuentaSub:'pagos',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},enLinea:{},familia:undefined,semanas:{},progress:{},paperwork:{},scholarships:{},tannerPorTanner:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},uniformes:{},uniOp:{},recompra:null,fichas:{}};
 
 const YA_ENTRO='tos:familias-ya-entro';
-function show(id){['loginView','passwordView','inviteView','appView'].forEach(v=>$(v)?.classList.toggle('hidden',v!==id));}
+function show(id){
+  if(id==='loginView')apartaLugar(document.querySelector('#loginView .fam-auth-card'));
+  ['loginView','passwordView','inviteView','appView'].forEach(v=>$(v)?.classList.toggle('hidden',v!==id));
+  // Tano acompaña la entrada. Es un extra: si no carga, todo sigue igual.
+  if(id==='loginView')import('/v2/tano-login.js').then(m=>m.montaTano('familias')).catch(()=>{});
+}
 function msg(id,text='',type='error'){
   const box=$(id);if(!box)return;
   box.textContent=text;box.dataset.type=type;box.classList.toggle('hidden',!text);
@@ -1461,8 +1467,8 @@ async function renderGafete(){
       ${editarAuto(p)}
     </article>`;
   };
-  const form=`<details class="fam-card fam-pase-pedir"${passes.length?'':' open'} id="famPedirGafete"><summary><span class="fam-pase-mas" aria-hidden="true">+</span><span><strong>${passes.length?'Solicitar otro gafete':'Solicitar un gafete'}</strong><small>${money.format(Number(price||0))} por la temporada ${esc(String(season))} · uno por vehículo</small></span></summary>
-    <form id="gafeteForm" class="fam-pass-form"><label>Para<select id="gafetePlayer"></select></label><label>Placas<input id="gafetePlate" maxlength="15" placeholder="ABC-123-X" autocapitalize="characters" required></label><label>Vehículo <span class="fam-muted">(opcional)</span><input id="gafeteVehicle" maxlength="60" placeholder="Mazda 3 gris"></label><p class="fam-muted" style="margin:0;font-size:12.5px">Se carga a tu estado de cuenta. En cuanto el club lo autorice y esté pagado, aquí aparece tu pase con QR.</p><button id="gafeteSubmit" class="fam-btn" type="submit">Solicitar por ${money.format(Number(price||0))}</button><div id="gafeteMessage" class="fam-message hidden"></div></form></details>`;
+  const form=`<details class="fam-card fam-pase-pedir"${passes.length?'':' open'} id="famPedirGafete"><summary><span class="fam-pase-mas" aria-hidden="true">+</span><span><strong>${passes.length?'Solicitar otro gafete':'Solicitar un gafete'}</strong><small>${money.format(Number(price||0))} por coche extra, al año · el primero va incluido en tu inscripción</small></span></summary>
+    <form id="gafeteForm" class="fam-pass-form"><label>Para<select id="gafetePlayer"></select></label><label>Placas<input id="gafetePlate" maxlength="15" placeholder="ABC-123-X" autocapitalize="characters" required></label><label>Vehículo <span class="fam-muted">(opcional)</span><input id="gafeteVehicle" maxlength="60" placeholder="Mazda 3 gris"></label><p class="fam-muted" style="margin:0;font-size:12.5px">Si es el primero, no se cobra: va incluido en tu inscripción y el club lo confirma. Un coche extra se carga a tu estado de cuenta. En cuanto el club lo autorice y esté pagado, aquí aparece tu pase con QR.</p><button id="gafeteSubmit" class="fam-btn" type="submit">Solicitar gafete</button><div id="gafeteMessage" class="fam-message hidden"></div></form></details>`;
   $('famBody').innerHTML=`${activos.length?`<div class="fam-pases">${activos.map(pase).join('')}</div>`:`<section class="fam-card fam-pase-vacio"><h2>Tu pase de estacionamiento</h2><p>Con el gafete no pagas estacionamiento en toda la temporada. Lo enseñas desde tu celular.</p></section>`}
     ${form}
     ${viejos.length?`<details class="fam-card fam-pase-viejos"><summary>Gafetes anteriores (${viejos.length})</summary>${viejos.map(p=>`<p><b>${esc(p.plate||'Sin placas')}</b> · ${esc(String(p.season))} · ${esc(ESTADO_PASE.vencido.t)}${p.close_reason?` · ${esc(p.close_reason)}`:''}</p>`).join('')}</details>`:''}`;

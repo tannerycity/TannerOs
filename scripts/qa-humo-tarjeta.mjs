@@ -8,7 +8,7 @@
  */
 import { chromium } from 'playwright-core';
 import { jsQR } from '../vendor/jsqr.mjs';
-import { usosCsv, cambioEnPalabras, resumen } from '../v2/marketing/beneficios/beneficios.js';
+import { usosCsv, cambioEnPalabras, resumen, enPeriodo } from '../v2/marketing/beneficios/beneficios.js';
 import { mensajeFamilia, mensajeMarca, quedan, secretoDeLiga } from '../tarjeta/tarjeta.js';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 
@@ -26,13 +26,13 @@ let corridas = 0, fallos = 0;
 const revisa = (t, ok, extra = '') => { corridas++; if (!ok) { fallos++; console.log(`✗ ${t} ${extra}`); } };
 const HACE = n => new Date(Date.now() - n * 6e4).toISOString();
 const MARCA = { brand: 'Tannery City', organizationName: 'Tannery City FC', playerNoun: { singular: 'Tanner', plural: 'Tanners' }, colors: { primary: '#184159', accent: '#C6AC5C' }, assets: {} };
-const ben = (id, sponsorId, title, o = {}) => ({ id, sponsorId, title, conditions: null, place: null, startsOn: '2026-01-01', endsOn: null, monthlyLimit: null, active: true, live: true, uses: 0, ...o });
-const DATOS = { brands: [{ id: 's1', name: 'Balones Prueba', contact: 'LUIS Pérez', phone: '4770001111', pin: '482913' }, { id: 's2', name: 'Café Prueba', contact: null, phone: null, pin: null }],
-  benefits: [ben('b1', 's1', '10% de descuento', { monthlyLimit: 1, uses: 2, conditions: 'No aplica con promociones' })],
-  cards: [{ id: 'c1', name: 'Elena Ríos', phone: '4771110000', folio: 'FAM-0001', token: 'A'.repeat(24), code: 'B'.repeat(20), valid: true, uses: 1 }, { id: 'c2', name: 'Óscar Paz', phone: '4771110001', folio: 'FAM-0002', token: 'C'.repeat(24), code: 'D'.repeat(20), valid: true, sentAt: HACE(90), uses: 0 }, { id: 'c3', name: 'Ya No', phone: '4771110002', folio: 'FAM-0003', token: 'E'.repeat(24), code: 'F'.repeat(20), valid: false, uses: 0 }],
-  uses: [{ id: 'u1', at: HACE(1), sponsorId: 's1', benefitId: 'b1', brand: 'Balones Prueba', benefit: '10% de descuento', folio: 'FAM-0001', name: 'Elena Ríos' }],
+const ben = (id, sponsorId, title, o = {}) => ({ id, sponsorId, title, conditions: null, place: null, startsOn: '2026-01-01', endsOn: null, monthlyLimit: null, limitPeriod: 'mes', total: null, kind: 'descuento', active: true, live: true, uses: 0, ...o });
+const DATOS = { brands: [{ id: 's1', name: 'Balones Prueba', contact: 'LUIS Pérez', phone: '4770001111', pin: '482913' }, { id: 's2', name: 'Café Prueba', contact: null, phone: null, pin: null }, { id: 's3', name: 'Dental Prueba', contact: 'Ana', phone: '4770002222', pin: '334455' }],
+  benefits: [ben('b1', 's1', '10% de descuento', { monthlyLimit: 1, uses: 2, conditions: 'No aplica con promociones' }), ben('b5', 's3', 'Limpieza dental gratis', { kind: 'salud', monthlyLimit: 1, limitPeriod: 'siempre', total: 20, uses: 1 })],
+  cards: [{ id: 'c1', name: 'Elena Ríos', phone: '4771110000', folio: 'FAM-0001', token: 'A'.repeat(24), code: 'B'.repeat(20), valid: true, uses: 1, family: ['c1', 'c4'] }, { id: 'c4', name: 'Raúl Ríos', phone: '4771110003', folio: 'FAM-0004', token: 'G'.repeat(24), code: 'H'.repeat(20), valid: true, sentAt: HACE(90), uses: 0, family: ['c4', 'c1'] }, { id: 'c2', name: 'Óscar Paz', phone: '4771110001', folio: 'FAM-0002', token: 'C'.repeat(24), code: 'D'.repeat(20), valid: true, sentAt: HACE(90), uses: 0 }, { id: 'c3', name: 'Ya No', phone: '4771110002', folio: 'FAM-0003', token: 'E'.repeat(24), code: 'F'.repeat(20), valid: false, uses: 0 }],
+  uses: [{ id: 'u1', at: HACE(1), sponsorId: 's1', benefitId: 'b1', brand: 'Balones Prueba', benefit: '10% de descuento', folio: 'FAM-0001', name: 'Elena Ríos', cardId: 'c1' }, { id: 'u2', at: HACE(3), sponsorId: 's3', benefitId: 'b5', brand: 'Dental Prueba', benefit: 'Limpieza dental gratis', folio: 'FAM-0004', name: 'Raúl Ríos', cardId: 'c4' }],
   log: [{ at: HACE(5), type: 'card_benefit.updated', actor: 'Zul', data: { brand: 'Balones Prueba', title: '10% de descuento', before: { title: '10% de descuento', monthly_limit: null }, after: { title: '10% de descuento', monthly_limit: 1 } } }] };
-const TARJETA = { estado: 'vigente', marca: MARCA, club: 'Tannery City FC', nombre: 'Elena Ríos', folio: 'FAM-0001', codigo: 'B'.repeat(20), beneficios: [{ marca: 'Balones Prueba', titulo: '10% de descuento', condiciones: 'No aplica con promociones', limite: 1, usados: 0, hasta: '2027-06-30' }, { marca: 'Café Prueba', titulo: 'Café gratis en tu primera compra', limite: 1, usados: 1 }], usos: [{ fecha: HACE(9), marca: 'Café Prueba', titulo: 'Café gratis en tu primera compra' }] };
+const TARJETA = { estado: 'vigente', marca: MARCA, club: 'Tannery City FC', nombre: 'Elena Ríos', folio: 'FAM-0001', codigo: 'B'.repeat(20), beneficios: [{ marca: 'Balones Prueba', titulo: '10% de descuento', condiciones: 'No aplica con promociones', limite: 1, usados: 0, hasta: '2027-06-30', tipo: 'descuento' }, { marca: 'Dental Prueba', titulo: 'Limpieza dental gratis', condiciones: 'Con cita', limite: 1, usados: 0, periodo: 'siempre', tipo: 'salud', quedan: 12 }, { marca: 'Café Prueba', titulo: 'Café gratis en tu primera compra', limite: 1, usados: 1, tipo: 'comida' }], usos: [{ fecha: HACE(9), marca: 'Café Prueba', titulo: 'Café gratis en tu primera compra' }] };
 const NEGOCIO = { estado: 'vigente', marca: MARCA, club: 'Tannery City FC', nombre: 'Elena', folio: 'FAM-0001' };
 const FAKE = (o = {}) => `
   const D=${JSON.stringify(DATOS)},TJ=${JSON.stringify(o.tarjeta || TARJETA)},N=${JSON.stringify(o.negocio || NEGOCIO)};window.__l=[];let usados=0;
@@ -45,9 +45,10 @@ const FAKE = (o = {}) => `
       if(n==='v2_context'||n==='v2_my_context')return ok([ctx]);
       if(n==='v2_my_navigation')return ok(['inicio','patrocinadores','ideas','metricas'].map(c=>({module_code:c,enabled:true,can_read:true,can_write:true})));
       if(n==='v2_tarjetas')return ok(JSON.parse(JSON.stringify(D)));
-      if(n==='v2_tarjeta_beneficio'){const b=D.benefits.find(x=>x.id===p.benefit_id);const v={title:p.title,conditions:p.conditions,place:p.place,endsOn:p.ends_on,monthlyLimit:p.monthly_limit,active:p.active,live:p.active};if(b)Object.assign(b,v);else{D.benefits.unshift({id:'b9',sponsorId:p.sponsor_id,startsOn:'2026-01-01',uses:0,...v});D.brands.find(x=>x.id===p.sponsor_id).pin||='771204';}return ok('b9');}
+      if(n==='v2_tarjeta_beneficio'){const b=D.benefits.find(x=>x.id===p.benefit_id);const v={title:p.title,conditions:p.conditions,place:p.place,endsOn:p.ends_on,monthlyLimit:p.monthly_limit,limitPeriod:p.limit_period,total:p.total_limit,kind:p.kind,active:p.active,live:p.active};if(b)Object.assign(b,v);else{D.benefits.unshift({id:'b9',sponsorId:p.sponsor_id,startsOn:'2026-01-01',uses:0,...v});D.brands.find(x=>x.id===p.sponsor_id).pin||='771204';}return ok('b9');}
       if(n==='v2_tarjeta_enviada'){D.cards.find(c=>c.id===p.card_id).sentAt=new Date().toISOString();return ok(null);}
-      if(n==='v2_tarjeta_anula'){Object.assign(D.uses[0],{voidedAt:new Date().toISOString(),voidReason:p.reason,voidedBy:'Zul'});return ok(null);}
+      if(n==='v2_tarjeta_anula'){Object.assign(D.uses.find(u=>u.id===p.use_id),{voidedAt:new Date().toISOString(),voidReason:p.reason,voidedBy:'Zul'});return ok(null);}
+      if(n==='v2_tarjeta_registra'){const c=D.cards.find(c=>c.id===p.card_id),b=D.benefits.find(b=>b.id===p.benefit_id);b.uses++;D.uses.unshift({id:'u9',at:new Date().toISOString(),sponsorId:b.sponsorId,benefitId:b.id,cardId:c.id,brand:'x',benefit:b.title,folio:c.folio,name:c.name,by:'Zul'});return ok('ok');}
       if(n==='v2_tarjeta_clave'){D.brands[0].pin='555555';return ok('555555');}
       if(n==='v2_public_tarjeta')return ok(TJ);
       if(n==='v2_public_tarjeta_negocio'){if(N.estado!=='vigente'||!p.pin)return ok(N);if(p.pin!=='482913')return ok({...N,clave:'mal'});const r={...N,clave:'ok',negocio:'Balones Prueba'};
@@ -71,24 +72,34 @@ const wa = pg => pg.evaluate(() => decodeURIComponent(window.__wa.at(-1) || ''))
 const msg = pg => pg.textContent('#bnMsg');
 
 for (const ancho of [390, 1280]) {
-  const { pg, errs } = await abre('/marketing/beneficios/', '.bn-marca', { ancho });
-  revisa('1. sale la marca con su beneficio y su clave', /10% de descuento/.test(await pg.textContent('.bn-marca')) && /482913/.test(await pg.textContent('.bn-clave')));
-  revisa('1. resumen', await pg.textContent('#bnResumen') === '1activo1 de 2tarjetas enviadas1uso este mes', await pg.textContent('#bnResumen'));
+  const { pg, errs } = await abre('/marketing/beneficios/', '.bn-carta', { ancho });
+  revisa('1. una card por beneficio y sin claves a la vista', (await pg.$$('.bn-carta')).length === 2 && !(await pg.$('.bn-clave')) && /1 de 20 usados/.test(await pg.textContent('#bnLista')));
+  revisa('1. resumen', await pg.textContent('#bnResumen') === '2activos2 de 3tarjetas enviadas2usos este mes', await pg.textContent('#bnResumen'));
   await cabe(pg, `beneficios ${ancho}`); await foto(pg, `beneficios-${ancho}`, false);
+  await foto(pg, `beneficios-cards-${ancho}`);
+  await pg.click('[data-quien="b5"]'); revisa('1. familia que ya lo usó no sale pendiente aunque sea el otro tutor', (await pg.$$eval('.bn-gente strong', a => a.map(x => x.textContent).join())) === 'Óscar Paz'); await cabe(pg, `quién ${ancho}`); await foto(pg, `beneficios-quien-${ancho}`, false);
+  await pg.click('[data-avisa="c2"]'); revisa('1. avisarle', /Limpieza dental gratis, con Dental Prueba/.test(await wa(pg)) && (await wa(pg)).includes(`#${'C'.repeat(24)}`), await wa(pg));
+  await pg.click('[data-apunta="c2"]'); await pg.waitForSelector('.bn-gente :text("Todos lo usaron.")'); revisa('1. apuntarlo a mano', (await llam(pg, 'v2_tarjeta_registra'))[0].card_id === 'c2' && /2 de 20/.test(await pg.textContent('.bn-cab')));
+  await pg.click('[data-lado="usaron"]'); revisa('1. dice quién lo apuntó', /Lo apuntó Zul/.test(await pg.textContent('.bn-gente')) && /Lo registró el negocio/.test(await pg.textContent('.bn-gente'))); await pg.click('[data-cierra]');
   await pg.click('[data-nuevo]'); await pg.click('.bn-pie .cr-btn:last-child');
   revisa('1. sin marca no guarda', /Elige la marca/.test(await pg.textContent('.bn-error')) && !(await llam(pg, 'v2_tarjeta_beneficio')).length);
   await pg.selectOption('[name=sponsor]', 's2'); await pg.fill('[name=title]', 'Café gratis'); await pg.fill('[name=ends]', '2020-01-01'); await pg.click('.bn-pie .cr-btn:last-child');
   revisa('1. fecha pasada no guarda', /ya pasó/.test(await pg.textContent('.bn-error'))); await cabe(pg, `hoja ${ancho}`); await foto(pg, `beneficios-hoja-${ancho}`, false);
-  await pg.fill('[name=ends]', ''); await pg.selectOption('[name=limit]', '2'); await pg.click('.bn-pie .cr-btn:last-child'); await pg.waitForFunction(() => document.querySelectorAll('.bn-marca').length === 2);
-  const g = (await llam(pg, 'v2_tarjeta_beneficio'))[0]; revisa('1. guarda lo escrito', g.sponsor_id === 's2' && g.title === 'Café gratis' && g.monthly_limit === 2 && g.ends_on === null && g.active === true, JSON.stringify(g));
-  await pg.click('[data-instrucciones="s1"]'); const m = await wa(pg); revisa('1. a la marca le llega su clave y sus pasos', /wa\.me\/524770001111/.test(m) && /482913/.test(m) && /Hola Luis/.test(m) && !/771204/.test(m), m);
+  await pg.fill('[name=ends]', ''); await pg.selectOption('[name=limit]', 'siempre-1'); await pg.fill('[name=total]', '0'); await pg.click('.bn-pie .cr-btn:last-child'); revisa('1. total en cero no guarda', /con un número/.test(await pg.textContent('.bn-error'))); await pg.fill('[name=total]', '30'); await pg.check('[name=kind][value=comida]', { force: true }); await pg.click('.bn-pie .cr-btn:last-child'); await pg.waitForSelector('.bn-clave b:text("771204")'); revisa('1. al guardar queda filtrada su marca', (await pg.$$('.bn-carta')).length === 1);
+  const g = (await llam(pg, 'v2_tarjeta_beneficio'))[0]; revisa('1. guarda lo escrito', g.sponsor_id === 's2' && g.title === 'Café gratis' && g.monthly_limit === 1 && g.limit_period === 'siempre' && g.total_limit === 30 && g.kind === 'comida' && g.ends_on === null && g.active === true, JSON.stringify(g));
+  await pg.click('#bnLista [data-limpia]'); revisa('1. limpiar regresa todo', (await pg.$$('.bn-carta')).length === 3 && !(await pg.$('#bnLista [data-limpia]')));
+  await pg.click('[data-abre-filtros]'); await cabe(pg, `hoja de filtros ${ancho}`); await foto(pg, `beneficios-hoja-filtros-${ancho}`, false);
+  await pg.click('.fh [data-f="tipo:salud"]'); revisa('1. la hoja dice cuántos quedan', /Ver 1 beneficio$/.test(await pg.textContent('.fh-ver')) && await pg.evaluate(() => document.activeElement.dataset.f) === 'tipo:salud'); await pg.click('.fh-ver');
+  revisa('1. filtro de la hoja se ve', (await pg.$$('.bn-carta')).length === 1 && /Salud/.test(await pg.textContent('.fsum-pill'))); await foto(pg, `beneficios-pastilla-${ancho}`, false); await pg.click('.fsum-pill'); revisa('1. y se quita', (await pg.$$('.bn-carta')).length === 3);
+  revisa('1. filtros de 44 px o más', !(await pg.$$eval('.fr button,.fr-linea button,#bnFiltros button', a => a.filter(x => x.getBoundingClientRect().height < 44).length)));
+  await pg.click('[data-f="marca:s1"]'); await foto(pg, `beneficios-filtro-${ancho}`); await pg.click('[data-instrucciones="s1"]'); const m = await wa(pg); revisa('1. a la marca le llega su clave y sus pasos', /wa\.me\/524770001111/.test(m) && /482913/.test(m) && /Hola Luis/.test(m) && !/771204/.test(m), m);
   await pg.click('[data-pausa="b1"]'); await pg.waitForSelector('[data-pausa="b1"][aria-checked="false"]'); revisa('1. pausar', (await llam(pg, 'v2_tarjeta_beneficio')).at(-1).active === false && /Apagado/.test(await msg(pg)));
-  await pg.click('[data-pausa="b1"]'); await pg.waitForSelector('[data-pausa="b1"][aria-checked="true"]'); revisa('1. dice quién lo usó al último', /Último: Elena Ríos/.test(await pg.textContent('#bnLista')) && /Nadie lo ha usado/.test(await pg.textContent('#bnLista')));
+  await pg.click('[data-pausa="b1"]'); await pg.waitForSelector('[data-pausa="b1"][aria-checked="true"]');
   await foto(pg, `beneficios-switch-${ancho}`);
   await pg.click('[data-clave="s1"]'); await pg.click('.tosdlg-ok'); await pg.waitForSelector('.bn-clave b:text("555555")'); revisa('1. clave nueva con confirmación', true);
 
-  await pg.click('[data-vista="tarjetas"]'); revisa('2. sólo las vigentes, primero las que faltan', (await pg.$$eval('[data-card]', a => a.map(x => x.dataset.card).join())) === 'c1,c2'); await cabe(pg, `tarjetas ${ancho}`); await foto(pg, `beneficios-tarjetas-${ancho}`, false);
-  await pg.fill('#bnBusca', 'oscar'); revisa('2. busca sin acentos', (await pg.$$('[data-card]')).length === 1); await pg.fill('#bnBusca', '');
+  await pg.click('[data-vista="tarjetas"]'); revisa('2. sólo las vigentes, primero las que faltan', (await pg.$$eval('[data-card]', a => a.map(x => x.dataset.card).join())) === 'c1,c2,c4'); await cabe(pg, `tarjetas ${ancho}`); await foto(pg, `beneficios-tarjetas-${ancho}`, false);
+  await pg.fill('#bnBusca', 'oscar'); revisa('2. busca sin acentos', (await pg.$$('[data-card]')).length === 1); await pg.fill('#bnBusca', ''); await pg.click('[data-f="paso:falta"]'); revisa('2. filtra las que faltan enviar', (await pg.$$('[data-card]')).length === 1); await pg.click('[data-f="paso:falta"]');
   await pg.click('[data-card="c1"] [data-envia]'); const f = await wa(pg);
   revisa('2. WhatsApp con la liga de esa familia', f.includes(`/tarjeta/#${'A'.repeat(24)}`) && /524771110000/.test(f) && /Hola Elena/.test(f), f); revisa('2. abrir no cuenta', !(await llam(pg, 'v2_tarjeta_enviada')).length);
   await pg.click('[data-si]'); await pg.waitForFunction(() => /Anotado/.test(document.getElementById('bnMsg').textContent)); revisa('2. confirmar sí cuenta', (await llam(pg, 'v2_tarjeta_enviada'))[0].card_id === 'c1');
@@ -96,8 +107,9 @@ for (const ancho of [390, 1280]) {
 
   await pg.click('[data-vista="usos"]'); await cabe(pg, `usos ${ancho}`); await foto(pg, `beneficios-usos-${ancho}`, false);
   const [baja] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-excel]')]); revisa('3. descarga', /^usos-tarjeta-.*\.csv$/.test(baja.suggestedFilename()));
-  await pg.click('[data-anula]'); await pg.fill('.tosdlg-field', 'Se registró por error'); await pg.click('.tosdlg-ok'); await pg.waitForSelector('.anulado');
-  revisa('3. anulado se queda con motivo y nombre', /Anulado por Zul: Se registró por error/.test(await pg.textContent('.anulado')) && /0\s*usos este mes/.test(await pg.textContent('#bnResumen')));
+  await pg.click('[data-f="periodo:hoy"]'); revisa('3. filtra por marca', (await pg.$$('.bn-hist li')).length === 1 && /^1 uso/.test(await pg.textContent('.fsum-count'))); await pg.click('[data-anula]'); await pg.fill('.tosdlg-field', 'Se registró por error'); await pg.click('.tosdlg-ok'); await pg.waitForSelector('.anulado');
+  revisa('3. anulado se queda con motivo y nombre', /Anulado por Zul: Se registró por error/.test(await pg.textContent('.anulado')) && /2\s*usos este mes/.test(await pg.textContent('#bnResumen')));
+  await pg.click('[data-vista="beneficios"]'); revisa('1. un estado sin nada no se puede tocar', await pg.isDisabled('[data-f="estado:apagados"]') && await pg.getAttribute('[data-f="marca:s1"]', 'aria-pressed') === 'true');
   await pg.click('[data-vista="cambios"]'); revisa('3. dice quién y qué cambió', /Cambió el límite de "10% de descuento" de Balones Prueba/.test(await pg.textContent('.bn-hist')) && /Zul/.test(await pg.textContent('.bn-hist')), await pg.textContent('.bn-hist'));
   revisa(`beneficios ${ancho}: sin errores`, !errs.length, errs.join()); await pg.close();
 }
@@ -129,7 +141,9 @@ revisa('csv: una fórmula no se ejecuta', usosCsv([{ at: HACE(1), brand: '=HYPER
 revisa('palabras: pausar', cambioEnPalabras({ type: 'card_benefit.paused', data: { title: 'X', brand: 'Y' } }) === 'Apagó "X" de Y');
 revisa('resumen no cuenta anulados', resumen({ ...DATOS, uses: [{ ...DATOS.uses[0], voidedAt: HACE(0) }] }).usos === 0);
 revisa('mensajes sin huecos', !/undefined|null/.test(mensajeFamilia({ nombre: '', liga: 'l' }) + mensajeMarca({ marca: 'M', clave: '1', beneficios: DATOS.benefits })));
-revisa('liga cortada', secretoDeLiga('#%E0%A4%A') === '' && quedan({ limite: null }) === '');
+revisa('liga cortada', secretoDeLiga('#%E0%A4%A') === '' && quedan({ limite: null }) === '' && quedan({ limite: 1, periodo: 'siempre', quedan: 0 }) === 'Se agotó' && quedan({ limite: 1, usados: 1, periodo: 'siempre', quedan: 0 }) === 'Ya lo usaste');
+const ENE = new Date('2027-01-01T05:30:00Z'), p = (v, k) => enPeriodo(v, k, ENE);
+revisa('fechas en hora de México y mes pasado', p('2026-12-31T20:00:00Z', 'hoy') && p('2026-12-01T06:00:00Z', 'mes') && !p('2026-12-01T05:59:00Z', 'mes') && p('2026-12-01T05:59:00Z', 'pasado') && p('2026-10-31T12:00:00Z', 'antes') && enPeriodo('2026-12-15T12:00:00Z', 'pasado', new Date('2027-01-10T12:00:00Z')));
 await nav.close(); srv.close();
 console.log(fallos ? `Tarjeta humo FAILED · ${fallos} de ${corridas}` : `Tarjeta humo OK · ${corridas} revisiones: beneficios, envío, usos, historial, familia y negocio`);
 process.exit(fallos ? 1 : 0);

@@ -15,7 +15,7 @@ export function mensajeFicha(d, club) {
   const datos = [['Folio', d.folio], ['Categoría', d.category || 'Por definir'], ['Registro', tipos[d.registrationType]], ['Papá, mamá o tutor', d.guardian], ['Teléfono', d.phone]]
     .filter(([, v]) => v).map(([k, v]) => `*${k}:* ${v}`).join('\n');
   // WhatsApp hace la imagen con la PRIMERA liga: la ficha va antes que el pase.
-  const pase = d.pase?.token ? `\n\nMi pase de estacionamiento (${d.pase.placas}):\n${ligaDeGafete(location.origin, d.pase.token)}` : '';
+  const pase = d.pase?.token ? `\n\nMi pase de estacionamiento (${[d.pase.vehiculo, d.pase.placas].filter(Boolean).join(' · ')}):\n${ligaDeGafete(location.origin, d.pase.token)}` : '';
   return `¡Hola, ${club}! ${pide}\n\n${datos}${d.fichaUrl ? `\n\n${d.fichaUrl}` : ''}${pase}`;
 }
 

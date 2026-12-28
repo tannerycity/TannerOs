@@ -16,6 +16,9 @@ create table app.parking_trial_passes (
   vehicle_plate text not null,
   plate_norm text not null,
   phone_norm text,
+  -- Coche o moto y color: el guardia lo reconoce de un vistazo.
+  vehicle_kind text not null check (vehicle_kind in ('coche', 'moto')),
+  vehicle_color text not null check (length(vehicle_color) between 3 and 30),
   created_at timestamptz not null default now()
 );
 create index parking_trial_passes_plate on app.parking_trial_passes(organization_id, plate_norm);
@@ -98,20 +101,53 @@ begin
     when v_hoy = any(v_dias) then 'muestra_entra'
     when v_hoy > v_dias[cardinality(v_dias)] then 'muestra_terminada'
     else 'muestra_otro_dia' end;
-  return jsonb_build_object('estado', v_estado, 'pase', t.id, 'placas', t.vehicle_plate, 'total', v_n,
+  return jsonb_build_object('estado', v_estado, 'pase', t.id, 'placas', t.vehicle_plate,
+    'vehiculo', initcap(t.vehicle_kind) || ' · ' || t.vehicle_color, 'total', v_n,
     'usados', cardinality(v_usados), 'entro', v_entro,
     'dias', coalesce((select jsonb_agg(jsonb_build_object('dia', d, 'usado', d = any(v_usados)) order by d) from unnest(v_dias) d), '[]'::jsonb));
 end $$;
 
+-- Aviso a quien ve Estacionamiento (Presidencia: "a nosotros en estacionamiento
+-- debe de llegarnos un aviso"). Avisar nunca tumba el pase de la familia.
+create or replace function private.notify_trial_pass(p_pass_id uuid)
+returns void language plpgsql security definer set search_path to '' as $$
+declare t app.parking_trial_passes; p app.prospects; v jsonb; v_dia date; v_texto text; v_user uuid;
+  v_titulo constant text := 'Estacionamiento: viene alguien nuevo';
+  v_dias text[] := array['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
+  v_meses text[] := array['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+begin
+  select * into t from app.parking_trial_passes where id = p_pass_id;
+  select * into p from app.prospects where id = t.prospect_id;
+  v := private.trial_parking_state(t.id);
+  v_dia := (v->'dias'->0->>'dia')::date;
+  v_texto := (v->>'vehiculo') || ', placas ' || t.vehicle_plate || '. Trae a ' || left(split_part(btrim(p.first_name), ' ', 1), 30) || ' a su semana muestra. '
+    || case when v_dia is null then 'Todavía no elige día.'
+            else 'Su primer día es el ' || v_dias[extract(isodow from v_dia)::int] || ' ' || extract(day from v_dia)::int || ' de ' || v_meses[extract(month from v_dia)::int] || '.' end;
+  for v_user in
+    select distinct m.user_id from public.organization_memberships m
+    left join public.role_module_permissions rp on rp.organization_id = m.organization_id and rp.role = m.role and rp.module_code = 'estacionamiento'
+    left join private.membership_module_overrides mo on mo.organization_id = m.organization_id and mo.membership_id = m.id and mo.module_code = 'estacionamiento'
+    where m.organization_id = t.organization_id and m.active and coalesce(mo.can_read, rp.can_read, false)
+  loop
+    insert into app.announcements(organization_id, title, body, source, source_id, audience_type, audience_value, expires_at)
+    values (t.organization_id, v_titulo, v_texto, 'parking_trial', t.id, 'user', v_user::text, now() + interval '14 days');
+    perform private.notify_push(t.organization_id, v_titulo, v_texto, 'user', v_user::text, '/estacionamiento/?ver=muestra');
+  end loop;
+exception when others then
+  raise warning 'notify_trial_pass: %', sqlerrm;
+end $$;
+
 -- La familia pide su pase al terminar el registro ------------------------------
-create or replace function public.v2_public_pase_muestra(club_key text, prospect_id uuid, plate text)
+create or replace function public.v2_public_pase_muestra(club_key text, prospect_id uuid, plate text, kind text, color text)
 returns jsonb language plpgsql security definer set search_path to '' as $$
 declare v_org uuid := private.public_organization(club_key); p app.prospects; t app.parking_trial_passes;
   v_plate text := upper(btrim(coalesce(plate, ''))); v_norm text := app.normalize_plate(plate); v_tel text;
+  v_color text := left(btrim(regexp_replace(coalesce(color, ''), '\s+', ' ', 'g')), 30);
 begin
   perform private.enforce_public_rate_limit('pase_muestra', 30, interval '1 hour');
   if not exists (select 1 from public.organizations o where o.id = v_org and o.slug = 'tannery-city-fc') then raise exception 'Club unavailable'; end if;
   if v_norm is null or length(v_norm) not between 5 and 12 or length(v_plate) > 15 then raise exception 'Plate not valid'; end if;
+  if coalesce(kind, '') not in ('coche', 'moto') or length(v_color) < 3 then raise exception 'Vehicle not valid'; end if;
   select * into p from app.prospects x
    where x.id = v2_public_pase_muestra.prospect_id and x.organization_id = v_org and x.source = 'public_form'
      and x.archived_at is null and x.created_at >= now() - interval '1 hour' and coalesce(x.purpose, '') !~* 'visor|informaci';
@@ -128,8 +164,9 @@ begin
        and (y.archived_at is null or exists (select 1 from app.parking_trial_entries e where e.pass_id = x.id))
      order by (x.plate_norm = v_norm and x.phone_norm is not distinct from v_tel) desc, x.created_at desc limit 1;
     if t.id is null then
-      insert into app.parking_trial_passes(organization_id, prospect_id, vehicle_plate, plate_norm, phone_norm)
-      values (v_org, p.id, v_plate, v_norm, v_tel) returning * into t;
+      insert into app.parking_trial_passes(organization_id, prospect_id, vehicle_plate, plate_norm, phone_norm, vehicle_kind, vehicle_color)
+      values (v_org, p.id, v_plate, v_norm, v_tel, kind, v_color) returning * into t;
+      perform private.notify_trial_pass(t.id);
     elsif t.plate_norm = v_norm and t.phone_norm is not distinct from v_tel and t.created_at > now() - interval '1 day' then
       -- Hermanos el mismo día, mismo coche: un solo pase, con los días del que viene más.
       if private.trial_days_allowed(v_org, p.category_interest, p.birth_date) >
@@ -157,7 +194,12 @@ begin
    order by x.created_at desc limit 1;
   if t.id is null then return r; end if;
   v := private.trial_parking_state(t.id);
-  return case when v is null then r else r || v end;
+  if v is null then return r; end if;
+  -- La bitácora de la caseta dice lo que vio el guardia, no «sin gafete».
+  update app.parking_gate_lookups l set result = v->>'estado', plate_norm = t.plate_norm
+   where l.id = (select x.id from app.parking_gate_lookups x join app.parking_gate_keys k on k.id = x.key_id
+                  where k.token = p_token order by x.id desc limit 1);
+  return r || v;
 end $$;
 
 create or replace function public.v2_public_caseta(token text, placa text default null)
@@ -200,6 +242,25 @@ begin
     'marca', private.normalized_branding(t.organization_id));
 end $$;
 
+-- Estacionamiento: quién viene, cuál es su primer día y cada entrada con su hora
+create or replace function public.v2_parking_trials(organization_id uuid)
+returns jsonb language plpgsql stable security definer set search_path to '' as $$
+begin
+  if not private.has_any_module_access(v2_parking_trials.organization_id, array['estacionamiento', 'billing', 'accounting'], false)
+    then raise exception 'Not authorized'; end if;
+  return coalesce((select jsonb_agg((s.v - 'entro') || jsonb_build_object(
+        'nombre', btrim(concat_ws(' ', p.first_name, p.last_name)),
+        'categoria', (select c.name from app.categories c where c.id = private.trial_category(p.organization_id, p.category_interest, p.birth_date)),
+        'registro', t.created_at,
+        'confirmado', p.status = 'trial_scheduled',
+        'entradas', coalesce((select jsonb_agg(jsonb_build_object('dia', e.entry_on, 'at', e.entered_at, 'quien', k.nombre) order by e.entry_on)
+            from app.parking_trial_entries e left join app.parking_gate_keys k on k.id = e.key_id where e.pass_id = t.id), '[]'::jsonb))
+      order by s.v->'dias'->0->>'dia' nulls last, t.created_at)
+    from app.parking_trial_passes t join app.prospects p on p.id = t.prospect_id
+    cross join lateral (select private.trial_parking_state(t.id) v) s
+    where t.organization_id = v2_parking_trials.organization_id and s.v is not null and t.created_at > now() - interval '90 days'), '[]'::jsonb);
+end $$;
+
 -- Fichajes ve la placa y cuántos días lleva ------------------------------------
 create or replace function public.v2_prospect_fichas(organization_id uuid)
 returns jsonb language plpgsql stable security definer set search_path to '' as $function$
@@ -207,7 +268,7 @@ begin
   if not private.has_module_access(v2_prospect_fichas.organization_id, 'prospects', false) then raise exception 'Not authorized'; end if;
   return coalesce((select jsonb_agg(jsonb_build_object('id', p.id,
              'firstClassOn', p.metadata->'ficha'->>'firstClassOn', 'whatsappAt', p.metadata->'ficha'->>'whatsappAt',
-             'pase', (select jsonb_build_object('placas', t.vehicle_plate,
+             'pase', (select jsonb_build_object('placas', t.vehicle_plate, 'vehiculo', initcap(t.vehicle_kind) || ' · ' || t.vehicle_color,
                  'usados', (select count(*) from app.parking_trial_entries e where e.pass_id = t.id),
                  'total', private.trial_days_allowed(p.organization_id, p.category_interest, p.birth_date))
                from app.parking_trial_passes t where t.prospect_id = p.id)))
@@ -217,8 +278,10 @@ end $function$;
 
 revoke all on function private.trial_days_allowed(uuid, text, date), private.trial_training_days(uuid, uuid, date, integer),
   private.trial_parking_state(uuid, timestamptz), private.caseta_con_muestra(text, text, text),
-  public.v2_public_pase_muestra(text, uuid, text), public.v2_public_caseta_entrada(text, uuid) from public, anon, authenticated;
-grant execute on function public.v2_public_pase_muestra(text, uuid, text), public.v2_public_caseta_entrada(text, uuid)
+  private.notify_trial_pass(uuid), public.v2_parking_trials(uuid),
+  public.v2_public_pase_muestra(text, uuid, text, text, text), public.v2_public_caseta_entrada(text, uuid) from public, anon, authenticated;
+grant execute on function public.v2_parking_trials(uuid) to authenticated, service_role;
+grant execute on function public.v2_public_pase_muestra(text, uuid, text, text, text), public.v2_public_caseta_entrada(text, uuid)
   to anon, authenticated, service_role;
 
 -- El reglamento dice lo mismo que el sistema -----------------------------------
@@ -227,7 +290,7 @@ declare v_org uuid; v_muestra text;
 begin
   select id into v_org from public.organizations where slug = 'tannery-city-fc';
   if v_org is null then return; end if;
-  v_muestra := 'Solo puede usarse una vez por jugador. Tanners: 4 entrenamientos. Baby Tanners: 3 entrenamientos. Incluye estacionamiento gratis esos días para un coche, con la placa que la familia registró. Durante la semana muestra se usa la indumentaria indicada por el club si aún no existe uniforme oficial.';
+  v_muestra := 'Solo puede usarse una vez por jugador. Tanners: 4 entrenamientos. Baby Tanners: 3 entrenamientos. Incluye estacionamiento gratis esos días para un coche o moto, con la placa que la familia registró. Durante la semana muestra se usa la indumentaria indicada por el club si aún no existe uniforme oficial.';
   update app.policies set short_answer = v_muestra, official_content = v_muestra where organization_id = v_org and policy_code = 'TC-016';
   update app.policies set
       short_answer = replace(short_answer, 'Costo de inscripción Tannery City: $800 MXN.', 'Costo de inscripción Tannery City: $800 MXN. Incluye un Pase Tanner de estacionamiento y el seguro, ambos anuales.'),

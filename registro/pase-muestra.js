@@ -18,21 +18,31 @@ export function diasDeMuestra(categoria, nace) {
   return e == null ? null : e <= 6 ? 3 : 4;
 }
 
-export const bloquePase = '<div id="paseMuestra" class="rg-pase span-2 hidden"><p class="rg-pase-t"><b id="paseDias"></b><span>Sin pagar entrada en su semana muestra. Es sólo para el coche con esta placa.</span></p><label>Placa de tu coche (si vienes en coche)<input id="placa" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="GTO-123-A"></label></div>';
+const COLORES = ['Blanco', 'Negro', 'Gris', 'Plata', 'Rojo', 'Azul', 'Verde', 'Amarillo', 'Naranja', 'Café', 'Beige', 'Otro color'];
+
+// Coche o moto, color y placa: con eso el guardia lo reconoce de un vistazo.
+export const bloquePase = `<div id="paseMuestra" class="rg-pase span-2 hidden"><p class="rg-pase-t"><b id="paseDias"></b><span>Sin pagar entrada en su semana muestra. Es sólo para el vehículo que registres aquí.</span></p><label>¿En qué vienen? *<select id="vehiculo"><option value="">Elige una opción</option><option value="coche">Coche</option><option value="moto">Moto</option><option value="no">No traemos vehículo</option></select></label><div id="paseVehiculo" class="rg-pase-dos hidden"><label>Color *<select id="vehiculoColor"><option value="">Elige</option>${COLORES.map(c => `<option>${c}</option>`).join('')}</select></label><label>Placas *<input id="placa" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="GTO-123-A"></label></div></div>`;
 
 export function montaPase() {
   const $ = id => document.getElementById(id), caja = $('paseMuestra');
   const aplica = () => Boolean($('purpose').value) && !/visor|informaci/i.test($('purpose').value);
+  const trae = () => aplica() && ['coche', 'moto'].includes($('vehiculo').value);
   const pinta = () => {
     caja.classList.toggle('hidden', !aplica());
+    $('paseVehiculo').classList.toggle('hidden', !trae());
     const n = diasDeMuestra($('category').value, $('birthDate').value);
     $('paseDias').textContent = n ? `${n} días de estacionamiento gratis` : 'Estacionamiento gratis';
   };
-  for (const id of ['purpose', 'category', 'birthDate']) $(id).addEventListener('change', pinta);
+  for (const id of ['purpose', 'category', 'birthDate', 'vehiculo']) $(id).addEventListener('change', pinta);
   $('birthDate').addEventListener('input', () => setTimeout(pinta));
   $('placa').addEventListener('change', () => { $('placa').value = $('placa').value.trim().toUpperCase(); });
   pinta();
-  return { valor: () => (aplica() && placaLimpia($('placa').value) ? $('placa').value.trim().toUpperCase() : null), campo: $('placa') };
+  // Igual que el día: lo avisa el formulario. Lo que no se ve no se exige.
+  const falta = () => (!aplica() ? [] : !$('vehiculo').value ? [['En qué vienen', $('vehiculo')]]
+    : !trae() ? [] : [['Color', $('vehiculoColor')], ['Placas', $('placa')]].filter(([, e]) => !e.value.trim()));
+  // Para registrar a otro hijo sin volver a escribirlo.
+  const elegido = () => ($('vehiculo').value ? { kind: $('vehiculo').value, color: $('vehiculoColor').value, plate: $('placa').value } : null);
+  return { falta, elegido, valor: () => (trae() ? { plate: $('placa').value.trim().toUpperCase(), kind: $('vehiculo').value, color: $('vehiculoColor').value } : null), campo: $('placa') };
 }
 
 // Se pinta en la pantalla final, junto a su ficha Tanner.
@@ -40,13 +50,13 @@ export async function pintaPase(caja, p) {
   if (!caja || !p) return;
   const despues = '<p class="rg-pase-club"><b>¿Te gustó?</b> Al pagar su inscripción ya van incluidos tu Pase Tanner, un año sin pagar estacionamiento, y su seguro. Un coche extra cuesta $500 al año.</p>';
   if (!p.token) {
-    caja.innerHTML = `<h3>Estacionamiento</h3><p class="wc-hint">${p.estado === 'ya_tuvo' ? 'Este coche o este teléfono ya tuvo su pase de muestra. Se da una sola vez.' : 'No pudimos crear tu pase de estacionamiento. Tu registro sí quedó: pídelo por WhatsApp.'}</p>${despues}`;
+    caja.innerHTML = `<h3>Estacionamiento</h3><p class="wc-hint">${p.estado === 'ya_tuvo' ? 'Este vehículo o este teléfono ya tuvo su pase de muestra. Se da una sola vez.' : 'No pudimos crear tu pase de estacionamiento. Tu registro sí quedó: pídelo por WhatsApp.'}</p>${despues}`;
     caja.classList.remove('hidden'); return;
   }
   const [{ qrSvg }, { default: qrcode }] = await Promise.all([import('/v2/familias/gafete.js'), import('/vendor/qrcode.mjs')]);
   const liga = ligaDeGafete(location.origin, p.token), dias = p.dias || [];
   caja.innerHTML = `<h3>${p.total} días de estacionamiento gratis</h3>
-    <div class="rg-pase-tarjeta"><div class="rg-pase-qr">${qrSvg(qrcode, liga)}</div><div><small>Sólo para la placa</small><strong>${esc(p.placas)}</strong></div>
+    <div class="rg-pase-tarjeta"><div class="rg-pase-qr">${qrSvg(qrcode, liga)}</div><div><small>Sólo para la placa</small><strong>${esc(p.placas)}</strong><small>${esc(p.vehiculo || '')}</small></div>
     ${dias.length ? `<ol>${dias.map(d => `<li><b>${dia(d.dia, { weekday: 'short' })}</b>${dia(d.dia, { day: 'numeric', month: 'short' })}</li>`).join('')}</ol>` : '<p>Empieza el primer día que venga a entrenar.</p>'}</div>
     <a class="secondary rg-pase-abre" href="${esc(liga)}" target="_blank" rel="noopener">Abrir mi pase</a>
     <p class="wc-hint">En la entrada enseña este QR o di tu placa. Vale una entrada por día.</p>${despues}`;

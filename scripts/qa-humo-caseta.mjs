@@ -59,7 +59,7 @@ const RESP = {
   'JAL555B': { estado:'falta_pagar', placas:'JAL-555-B' },
   'MUL001A': { estado:'bloqueado', placas:'MUL-001-A', folio:'TC009', motivo:'Multa por doble fila' },
   'NUE777Z': { estado:'placa_en_espera', placas:'NUE-777-Z', activa:'2026-12-16T23:40:00Z' },
-  'MUE111A': { estado:'muestra_entra', placas:'MUE-111-A', pase:'11111111-1111-4111-8111-111111111111', usados:0, total:4 },
+  'MUE111A': { estado:'muestra_entra', placas:'MUE-111-A', vehiculo:'Moto · Rojo', pase:'11111111-1111-4111-8111-111111111111', usados:0, total:4 },
   'MUE222B': { estado:'muestra_otro_dia', placas:'MUE-222-B', usados:0, total:3, dias:[{dia:'2026-12-28'},{dia:'2026-12-29'},{dia:'2026-12-30'}] },
   '12': { estado:'puede_entrar', por:'folio', placas:'SIN-PLACA', vehiculo:'Moto roja', folio:'TC012', tipo:'tanner', vence:'2026-12-31' },
 };
@@ -146,7 +146,7 @@ const rpcs = pg => pg.evaluate(() => window.__rpc);
   // h184: semana muestra. Revisar no gasta; sólo «dejar entrar» anota.
   const ve = async p => { await pg.fill('#csPlaca', p); await pg.click('#csBtn'); await pg.waitForTimeout(250); return (await pg.textContent('#csRes')).replace(/\s+/g, ' '); };
   const m1 = await ve('MUE111A');
-  revisa('muestra: verde, placa en grande, qué día va y el aviso de placas', /Puede entrar/.test(m1) && /MUE-111-A/.test(m1) && /Día 1 de 4/.test(m1) && /Si no son estas placas, cobra/.test(m1), m1);
+  revisa('muestra: verde, placa en grande, qué día va y el aviso de placas', /Puede entrar/.test(m1) && /MUE-111-A/.test(m1) && /Día 1 de 4/.test(m1) && /Moto · Rojo/.test(m1) && /Si no son estas placas, cobra/.test(m1), m1);
   revisa('muestra: revisar no anota la entrada', !(await rpcs(pg)).some(c => c.name === 'v2_public_caseta_entrada'));
   if (process.env.QA_CAPTURA) await pg.screenshot({ path:process.env.QA_CAPTURA.replace('.png','-muestra-1.png') });
   await pg.click('#csEntra'); await pg.waitForTimeout(250);

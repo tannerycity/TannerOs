@@ -77,7 +77,7 @@ function resultado(v) {
   $('csForm').hidden = true;
   $('csRes').hidden = false;
   $('csRes').dataset.tono = v.tono;
-  $('csRes').innerHTML = `<span class="cs-ico">${ICONO[v.tono]}</span><h2>${esc(v.titulo)}</h2>${conPlaca ? placaDibujo(v.placas, v.estado === 'puede_entrar' ? v.tipo : null) : ''}${ojo}<p>${esc(v.texto)}</p>${extra ? `<small class="cs-extra">${esc(extra)}</small>` : ''}${v.pase ? '<button id="csEntra" class="cs-btn" type="button">Es esa placa: dejar entrar</button>' : ''}<button id="csOtra" class="cs-btn${v.pase ? ' cs-otra' : ''}" type="button">${v.pase ? 'No es esa placa' : 'Siguiente auto'}</button><div class="cs-timer" aria-hidden="true"><span></span></div>`;
+  $('csRes').innerHTML = `<span class="cs-ico">${ICONO[v.tono]}</span><h2>${esc(v.titulo)}</h2>${conPlaca ? placaDibujo(v.placas, v.estado === 'puede_entrar' ? v.tipo : null) : ''}${v.estado.startsWith('muestra_') && v.vehiculo ? `<strong class="cs-auto">${esc(v.vehiculo)}</strong>` : ''}${ojo}<p>${esc(v.texto)}</p>${extra ? `<small class="cs-extra">${esc(extra)}</small>` : ''}${v.pase ? '<button id="csEntra" class="cs-btn" type="button">Sí es: dejar entrar</button>' : ''}<button id="csOtra" class="cs-btn${v.pase ? ' cs-otra' : ''}" type="button">${v.pase ? 'No es ese vehículo' : 'Siguiente auto'}</button><div class="cs-timer" aria-hidden="true"><span></span></div>`;
   $('csOtra').addEventListener('click', siguiente);
   // Sólo «dejar entrar» gasta un día; revisar no.
   $('csEntra')?.addEventListener('click', () => { if (enviando) return; $('csEntra').disabled = true; $('csEntra').textContent = 'Anotando…'; consulta('v2_public_caseta_entrada', { pase: v.pase }); });

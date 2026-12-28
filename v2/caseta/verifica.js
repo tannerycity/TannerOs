@@ -46,7 +46,7 @@ export function gafeteDeQR(texto) {
 
 const enLeon = (d, o) => new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', ...o }).format(d);
 function muestra(base, r) {
-  const v = { ...base, placas: String(r.placas || '').trim().toUpperCase() || null };
+  const v = { ...base, placas: String(r.placas || '').trim().toUpperCase() || null, vehiculo: String(r.vehiculo || '').trim().slice(0, 60) || null };
   const usados = Number(r.usados) || 0, total = Number(r.total) || 0;
   if (v.estado === 'muestra_entra') return { ...v, pase: /^[0-9a-f-]{36}$/.test(String(r.pase || '')) ? r.pase : null, extra: total ? `Día ${usados + 1} de ${total}` : '' };
   if (v.estado === 'muestra_adentro') return { ...v, extra: total ? `Lleva ${usados} de ${total} días` : '' };

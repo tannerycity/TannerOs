@@ -32,7 +32,7 @@ function pinta(r) {
   card.className = `cr-card ${v.tono}`;
   if (v.muestra) {
     const cuando = (d) => new Intl.DateTimeFormat('es-MX', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`)).replace(/[.,]/g, '');
-    card.innerHTML = encabezado + `<div class="gf-placas" aria-label="Placas">${esc(v.placas)}</div>` + sello + '<div class="gf-qr" id="gfQr"></div>'
+    card.innerHTML = encabezado + `<div class="gf-placas" aria-label="Placas">${esc(v.placas)}</div>${v.vehiculo ? `<p class="gf-auto">${esc(v.vehiculo)}</p>` : ''}` + sello + '<div class="gf-qr" id="gfQr"></div>'
       + (v.dias.length ? `<ul class="gf-dias">${v.dias.map((d) => `<li${d.usado ? ' class="usado"' : ''}><b>${esc(cuando(d.dia))}</b><small>${d.usado ? 'Usado' : 'Gratis'}</small></li>`).join('')}</ul>` : `<p class="gf-auto">Vale ${v.total} días. Empieza el primer día que venga a entrenar.</p>`) + reloj;
     // El QR se enseña desde aquí: así la familia no tiene que buscar otra pantalla.
     if (v.estado !== 'muestra_terminada') Promise.all([import('/v2/familias/gafete.js'), import('/vendor/qrcode.mjs')])

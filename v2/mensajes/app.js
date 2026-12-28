@@ -260,6 +260,7 @@ function destinoAviso(a){
   if(s==='staff')return {href:'/candidatos/',label:'Ver postulación'};
   if(s==='formacion')return {href:'/formacion/',label:'Abrir Formación'};
   if(s==='plataforma')return {href:'/admin/',label:'Ver plataforma'};
+  if(s==='parking_trial')return {href:'/estacionamiento/?ver=muestra',label:'Ver quién viene'};
   if(s==='registro')return {href:'/#vienen',label:'Ver su foto'};
   if(s.startsWith('prospect'))return {href:'/prospectos/',label:'Abrir Fichajes'};
   if(s.startsWith('idea_'))return {href:id?`/ideas/?idea=${encodeURIComponent(id)}`:'/ideas/',label:'Ver tu idea'};

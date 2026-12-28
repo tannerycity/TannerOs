@@ -26,7 +26,7 @@ export const codigoDeLiga = (hash) => {
 export function vistaDeGafete(r = {}) {
   if (MUESTRA[r?.estado]) return {
     estado: r.estado, ...MUESTRA[r.estado], club: String(r.club || '').trim() || null, muestra: true,
-    placas: String(r.placas || '').trim().toUpperCase() || null, usados: Number(r.usados) || 0, total: Number(r.total) || 0,
+    placas: String(r.placas || '').trim().toUpperCase() || null, vehiculo: String(r.vehiculo || '').trim() || null, usados: Number(r.usados) || 0, total: Number(r.total) || 0,
     dias: (Array.isArray(r.dias) ? r.dias : []).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(String(d?.dia || ''))).map(d => ({ dia: d.dia, usado: d.usado === true })),
   };
   const estado = ESTADOS[r?.estado] ? r.estado : 'no_valido';

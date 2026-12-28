@@ -1,1 +1,7 @@
 .auth-link-button{width:100%;margin-top:10px;border:0;background:transparent;color:var(--tos-acento-texto);font-weight:850;padding:8px 10px;text-decoration:underline;text-underline-offset:3px}.auth-link-button:hover{color:var(--tos-boton)}.auth-link-button:disabled{opacity:.55}.auth-card .preview-pill{background:rgba(36,124,143,.12);color:var(--tos-boton)}@media(max-width:600px){.auth-link-button{padding:10px}}
+
+/* El lugar de Tano (v2/tano-lugar.js): se aparta desde el principio para que nada se mueva cuando llega. */
+.auth-card.lugar-tano{--tano-ancho:148px}
+.auth-card.lugar-tano>h2,.auth-card.lugar-tano>p.muted{padding-right:calc(var(--tano-ancho) + 6px)}
+@media (max-width:860px){.auth-card.lugar-tano{--tano-ancho:124px}}
+@media (max-width:350px){.auth-card.lugar-tano{--tano-ancho:104px}.auth-card.lugar-tano>p.muted{font-size:14px}}

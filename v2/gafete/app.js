@@ -1,5 +1,5 @@
 import { createClient } from '/v2/supabase-client.js';
-import { codigoDeLiga, vistaDeGafete } from '/v2/gafete/verifica.js';
+import { codigoDeLiga, ligaDeGafete, vistaDeGafete } from '/v2/gafete/verifica.js';
 
 /* Gafete de estacionamiento · la página que abre el QR (09/12/2026, h117).
  * Sin cuenta. El código va después de # y nunca viaja en la URL que ve un
@@ -26,11 +26,19 @@ function pinta(r) {
   const marca = r?.marca || {};
   document.documentElement.style.setProperty('--cr-marca', color(marca?.colors?.primary, '#0b3d4a'));
   const escudo = escudoDe(marca);
-  const encabezado = `<header class="cr-club">${escudo ? `<img src="${esc(escudo)}" alt="" class="cr-escudo">` : ''}<div><span class="cr-eyebrow">Gafete de estacionamiento</span><strong>${esc(v.club || 'Club')}</strong></div></header>`;
+  const encabezado = `<header class="cr-club">${escudo ? `<img src="${esc(escudo)}" alt="" class="cr-escudo">` : ''}<div><span class="cr-eyebrow">${v.muestra ? 'Pase de muestra' : 'Gafete de estacionamiento'}</span><strong>${esc(v.club || 'Club')}</strong></div></header>`;
   const sello = `<div class="cr-sello ${v.tono}">${ICONO[v.tono]}<div><b>${esc(v.titulo)}</b><small>${esc(v.texto)}</small></div></div>`;
   const reloj = `<p class="cr-hora">Verificado <span id="crReloj">${esc(hora())}</span></p>`;
   card.className = `cr-card ${v.tono}`;
-  if (!v.placas && !v.folio) { card.innerHTML = encabezado + sello + reloj; }
+  if (v.muestra) {
+    const cuando = (d) => new Intl.DateTimeFormat('es-MX', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`)).replace(/[.,]/g, '');
+    card.innerHTML = encabezado + `<div class="gf-placas" aria-label="Placas">${esc(v.placas)}</div>${v.vehiculo ? `<p class="gf-auto">${esc(v.vehiculo)}</p>` : ''}` + sello + '<div class="gf-qr" id="gfQr"></div>'
+      + (v.dias.length ? `<ul class="gf-dias">${v.dias.map((d) => `<li${d.usado ? ' class="usado"' : ''}><b>${esc(cuando(d.dia))}</b><small>${d.usado ? 'Usado' : 'Gratis'}</small></li>`).join('')}</ul>` : `<p class="gf-auto">Vale ${v.total} días. Empieza el primer día que venga a entrenar.</p>`) + reloj;
+    // El QR se enseña desde aquí: así la familia no tiene que buscar otra pantalla.
+    if (v.estado !== 'muestra_terminada') Promise.all([import('/v2/familias/gafete.js'), import('/vendor/qrcode.mjs')])
+      .then(([{ qrSvg }, { default: qrcode }]) => { document.getElementById('gfQr').innerHTML = qrSvg(qrcode, ligaDeGafete(location.origin, codigoDeLiga(location.hash))); }).catch(() => {});
+  }
+  else if (!v.placas && !v.folio) { card.innerHTML = encabezado + sello + reloj; }
   else {
     const dato = (et, val) => (val ? `<div><small>${esc(et)}</small><b>${esc(val)}</b></div>` : '');
     card.innerHTML = encabezado + `<div class="gf-placas" aria-label="Placas">${esc(v.placas || 'Sin placas')}</div>${v.vehiculo ? `<p class="gf-auto">${esc(v.vehiculo)}</p>` : ''}` + sello

@@ -14,10 +14,11 @@
  *   · con usuario a secas NO se pregunta por teléfono: entra como siempre.
  */
 import { chromium } from 'playwright-core';
+import { casosTanoLogin } from './casos-tano-login.mjs';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 
 const RAIZ = path.resolve(new URL('..', import.meta.url).pathname);
-const T = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png' };
+const T = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp' };
 const srv = http.createServer((q, r) => {
   let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
   const f = path.join(RAIZ, p);
@@ -89,6 +90,8 @@ revisa('el mensaje es el mismo para un teléfono que no tiene cuenta', msgOtro =
 
 r = await entra(p, 'checo2097', 'Checo-2026');
 revisa('con usuario a secas no se pregunta por teléfono y entra como siempre', !r.llamadas.includes('v2_public_staff_login') && r.entradas[0] === 'checo2097@staff.tanneros.invalid', JSON.stringify(r));
+
+await casosTanoLogin({ navegador, base: 'http://127.0.0.1:4813', revisa, errores });
 
 await navegador.close(); srv.close();
 const malas = revisiones.filter((x) => !x.ok);

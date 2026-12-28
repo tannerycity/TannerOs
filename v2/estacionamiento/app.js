@@ -1,5 +1,6 @@
 import {bootstrapProtectedShell,rpc,money,$,moduleAccess,setShellHealth} from '/v2/shell.js';
 import { nombreDelClub } from '/v2/club.js';
+import { reparte, vistaMuestra } from '/v2/estacionamiento/muestra.js';
 
 // Estacionamiento como app de caseta. Pedido del club (05/10/2026): que
 // cualquiera de administración, sin saber de tecnología, dé un gafete en tres
@@ -15,9 +16,10 @@ if(!boot)throw new Error('No access');
 const {ctx,navigation}=boot;
 const puedeEscribir=moduleAccess(navigation,'estacionamiento',true)||moduleAccess(navigation,'contabilidad',true)||moduleAccess(navigation,'cobranza',true);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const TABS=['caseta','pendientes','padron'];
-const tabInicial=()=>{try{const t=localStorage.getItem('tos.park.tab');return TABS.includes(t)?t:'caseta';}catch(e){return 'caseta';}};
-const state={data:null,tab:tabInicial(),filtro:'vigentes',busca:'',caseta:'',tanners:null,hoja:null};
+const TABS=['caseta','pendientes','muestra','padron'];
+// El aviso de «viene alguien nuevo» abre directo su pestaña.
+const tabInicial=()=>{if(new URLSearchParams(location.search).get('ver')==='muestra')return 'muestra';try{const t=localStorage.getItem('tos.park.tab');return TABS.includes(t)?t:'caseta';}catch(e){return 'caseta';}};
+const state={data:null,muestra:null,tab:tabInicial(),filtro:'vigentes',busca:'',caseta:'',tanners:null,hoja:null};
 const TIPO={tanner:'Tanner Pass',vip:'VIP'};
 const PORTADOR={familia:'Familia',coach:'Profe',scout:'Visor',staff:'Staff',
   sponsor:'Patrocinador',vendor:'Proveedor',other:'Otro'};
@@ -74,6 +76,8 @@ async function load(){
     $('parkBody').innerHTML=`<div class="tos-empty">${esc(String(error?.message||error))}</div>`;
     return;
   }
+  // Aparte: si falla, los gafetes siguen funcionando.
+  state.muestra=await rpc('v2_parking_trials',{organization_id:ctx.organization_id}).then(r=>Array.isArray(r)?r:[]).catch(()=>null);
   render();
 }
 
@@ -256,7 +260,8 @@ async function abrirCaseta(){
 }
 // Caseta v2 (h132): un link por persona. Se apaga uno sin tumbar a los demás
 // y abajo se ve quién revisó cada auto.
-const RESULTADO={puede_entrar:['ok','Entra'],falta_pagar:['wait','Falta pagar'],sin_gafete:['off','Sin gafete'],bloqueado:['off','Bloqueado'],qr_no_valido:['off','QR no válido']};
+const RESULTADO={puede_entrar:['ok','Entra'],falta_pagar:['wait','Falta pagar'],sin_gafete:['off','Sin gafete'],bloqueado:['off','Bloqueado'],qr_no_valido:['off','QR no válido'],
+  muestra_entra:['ok','Semana muestra'],muestra_ya_entro:['off','Muestra: ya entró hoy'],muestra_otro_dia:['off','Muestra: no le toca'],muestra_terminada:['off','Muestra terminada']};
 function haceRato(iso){
   if(!iso)return '';
   const min=Math.round((Date.now()-new Date(iso).getTime())/60000);
@@ -336,9 +341,10 @@ function moverPildora(body){
 
 function render(){
   const s=state.data?.summary||{},pend=Number(s.requested||0)+Number(s.approved||0);
-  const tabs=[['caseta','Caseta'],['pendientes',`Pendientes${pend?` <i>${pend}</i>`:''}`],['padron','Padrón']]
+  const muHoy=reparte(state.muestra||[]).hoy.filter(t=>!t.entro).length;
+  const tabs=[['caseta','Caseta'],['pendientes',`Pendientes${pend?` <i>${pend}</i>`:''}`],['muestra',`Muestra${muHoy?` <i>${muHoy}</i>`:''}`],['padron','Padrón']]
     .map(([k,l])=>`<button type="button" role="tab" data-tab="${k}" aria-selected="${state.tab===k}">${l}</button>`).join('');
-  const cuerpo=state.tab==='pendientes'?vistaPendientes():state.tab==='padron'?vistaPadron():vistaCaseta();
+  const cuerpo=state.tab==='pendientes'?vistaPendientes():state.tab==='muestra'?vistaMuestra(state.muestra):state.tab==='padron'?vistaPadron():vistaCaseta();
   $('parkBody').innerHTML=`<div class="pk-app"><nav class="pk-tabs" role="tablist" aria-label="Secciones de estacionamiento">${tabs}</nav><div class="pk-view">${cuerpo}</div></div>`;
 
   $('parkPrint').innerHTML=hojaImpresa(filtrados(),state.busca?`${ETIQUETA[state.filtro]||'Gafetes'} · filtro "${state.busca}"`:(ETIQUETA[state.filtro]||'Gafetes'),state.data?.season);

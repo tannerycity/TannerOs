@@ -2,6 +2,8 @@
    entrada-sesion.js, que no depende de nada: si la librería de Supabase tarda o no carga, las puertas igual funcionan. */
 import { puertasConSesion, quienEs, sesionGuardada } from '/v2/entrada-sesion.js';
 const q = sel => document.querySelector(sel);
+// El lugar de Tano, listo antes de que toquen «Soy del staff». Si no carga, no pasa nada.
+const lugar = typeof document === 'undefined' ? null : import('/v2/tano-lugar.js').catch(() => null);
 
 /* Las puertas (13/10/2026): la entrada es un menú de cuatro puertas; el login
    de staff sube al tocar "Staff". Se abre directo cuando la liga lo pide
@@ -17,6 +19,9 @@ export function instalaPuertas() {
   if (!vista) return;
   const pon = (ver, empuja) => {
     vista.classList.toggle('ver-staff', ver);
+    // Tano acompaña el login. Es un extra: si no carga, todo sigue igual.
+    if (ver) lugar?.then(m => m?.apartaLugar(q('.auth-card')));
+    if (ver) import('/v2/tano-login.js').then(m => m.montaTano()).catch(() => {});
     if (empuja && ver && location.hash !== '#staff') history.pushState(null, '', `${location.pathname}${location.search}#staff`);
     // Sólo si nadie está escribiendo ya: si el foco ya está en un campo (p. ej. la
     // contraseña), no se lo robamos; si no, lo tecleado caería en el usuario.

@@ -13,11 +13,11 @@ export const colorDe = (hex, def) => /^#[0-9a-f]{6}$/i.test(String(hex || '')) ?
 export const fechaCorta = v => new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', timeZone: 'America/Mexico_City' }).format(new Date(/^\d{4}-\d\d-\d\d$/.test(v) ? `${v}T18:00:00Z` : v)).replace('.', '');
 export const fechaHora = v => new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Mexico_City' }).format(new Date(v));
 /* Lo que le queda a la familia, en palabras. `quedan` es el cupo total (nulo: sin tope). */
-export function quedan({ limite, usados = 0, periodo = 'mes', quedan: cupo = null } = {}) {
+export function quedan({ limite, usados = 0, periodo = 'mes', por = 'familia', cada = 1, quedan: cupo = null } = {}) {
   const lleno = limite && usados >= limite;
   if (lleno) return periodo === 'siempre' ? 'Ya lo usaste' : 'Ya lo usaste este mes';
   if (cupo === 0) return 'Se agotó';
-  const n = limite ? limite - usados : 0, mio = !limite ? '' : periodo === 'siempre' ? (n === 1 ? '1 por familia' : `Te quedan ${n}`) : n === 1 ? 'Te queda 1 este mes' : `Te quedan ${n} este mes`;
+  const n = limite ? limite - usados : 0, mio = !limite ? '' : por === 'nino' ? `${cada} por niño${periodo === 'mes' ? ' al mes' : ''}. ${n === 1 ? 'Te queda 1' : `Te quedan ${n}`}` : periodo === 'siempre' ? (n === 1 ? '1 por familia' : `Te quedan ${n}`) : n === 1 ? 'Te queda 1 este mes' : `Te quedan ${n} este mes`;
   return [mio, cupo ? (cupo === 1 ? 'Queda el último' : `Hay ${cupo} disponibles`) : ''].filter(Boolean).join('. ');
 }
 export const noDisponible = b => !!(b.limite && b.usados >= b.limite) || b.quedan === 0;

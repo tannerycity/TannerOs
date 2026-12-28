@@ -4,6 +4,7 @@
  * y escucha. */
 import { TARIFAS, aplicaPrecios, nombreOpcion, porClase } from '/costos/tarifas.js';
 import { cotiza, dinero, textoCotizacion, ligaWhatsApp, fechaLarga, fechaCorta, mesDe, mesSiguiente, leeFecha } from '/costos/calculo.js';
+import { cuidaTelefonos, telefonosListos, numeroDe } from '/v2/telefono.js';
 
 const $ = id => document.getElementById(id);
 // Modo staff (?para=familia, 21/10/2026): "a veces no estoy o no está quien
@@ -12,7 +13,7 @@ const $ = id => document.getElementById(id);
 // entra por el registro de siempre.
 const STAFF = new URLSearchParams(location.search).get('para') === 'familia';
 const registroUrl = () => `${location.origin}/registro/`;
-const telPapa = () => { const n = String($('coTelPapa')?.value || '').replace(/\D/g, ''); return n.length === 10 ? `52${n}` : n.length === 12 ? n : ''; };
+const telPapa = () => { const n = numeroDe($('coTelPapa')); return n.length === 10 && !n.startsWith('+') ? `52${n}` : n.replace('+', ''); };
 const ligaAlPapa = texto => `https://wa.me/${telPapa()}?text=${encodeURIComponent(`Hola, te comparto la cotización de Tannery City.\n\n${texto}\n\nPara inscribirlo: ${registroUrl()}`)}`;
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 let T = TARIFAS, CAT = T.categorias;
@@ -124,16 +125,17 @@ function pintaResultado() {
       <div class="co-barra-num"><small>${c.fecha ? 'Primer pago' : 'Cada mes'}</small><strong id="coTotal">${dinero(c.primerPago)}</strong>
         ${c.fecha ? `<span class="co-regular">luego <b id="coRegular">${dinero(c.mensualidadRegular)} ${T.moneda}</b> al mes</span>` : `<span class="co-regular hidden"><b id="coRegular">${dinero(c.mensualidadRegular)} ${T.moneda}</b></span>`}</div>
       ${STAFF
-        ? `<div class="co-acciones co-staff"><input id="coTelPapa" type="tel" inputmode="tel" autocomplete="off" placeholder="WhatsApp del papá" aria-label="WhatsApp del papá" value="${esc(estado.tel || '')}">
+        ? `<div class="co-acciones co-staff"><input id="coTelPapa" data-tel type="tel" maxlength="24" inputmode="tel" autocomplete="off" placeholder="WhatsApp del papá" aria-label="WhatsApp del papá" value="${esc(estado.tel || '')}">
             <a class="co-btn wa" id="coWhats" href="#" target="_blank" rel="noopener" aria-disabled="true">Mandar</a><button type="button" class="co-btn sec" id="coCopiar">Copiar</button></div>`
         : `<div class="co-acciones"><a class="co-btn wa" id="coWhats" href="${esc(ligaWhatsApp(textoCotizacion(c, T), T, c.detalle.length))}" target="_blank" rel="noopener">Pedir info por WhatsApp</a><button type="button" class="co-btn sec" id="coCopiar" aria-label="Copiar mi cotización">Copiar</button></div>`}
     </div><p class="co-copiado hidden" id="coCopiado" role="status">Cotización copiada.</p>`;
   $('coCopiar').addEventListener('click', () => copia(STAFF ? `${textoCotizacion(c, T)}\n\nPara inscribirlo: ${registroUrl()}` : textoCotizacion(c, T)));
   if (STAFF) {
+    cuidaTelefonos();
     const texto = textoCotizacion(c, T), wa = $('coWhats');
     const listo = () => { const ok = Boolean(telPapa()); wa.setAttribute('aria-disabled', String(!ok)); wa.href = ok ? ligaAlPapa(texto) : '#'; };
     $('coTelPapa').addEventListener('input', e => { estado.tel = e.target.value; listo(); });
-    wa.addEventListener('click', e => { if (!telPapa()) { e.preventDefault(); $('coTelPapa').focus(); } });
+    wa.addEventListener('click', e => { if (!telPapa()) { e.preventDefault(); if (telefonosListos($('coTelPapa'))) $('coTelPapa').focus(); } });
     listo();
   }
 }

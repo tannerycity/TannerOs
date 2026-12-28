@@ -9,6 +9,9 @@ import { quienEs } from '/v2/ideas/hero.js';
 import { ligaDeTarjeta, ligaDeEscaner, mensajeFamilia, mensajeMarca, mensajeBeneficio, apellidoDeFamilia } from '/tarjeta/tarjeta.js';
 import { TIPOS, colorTipo, dibujo } from '/tarjeta/tipos.js';
 import { resumen, filtra, pasa, grupoDe, ESTADOS, PERIODOS, enPeriodo, PASOS, enPaso, quienes, agotado, estadoDe, limiteEnPalabras, ejemploLimite, usosEnPalabras, cambioEnPalabras, usosCsv, fechaHora, dia } from '/v2/marketing/beneficios/beneficios.js';
+import { cuidaTelefonos } from '/v2/telefono.js';
+
+cuidaTelefonos();
 
 const boot = await bootstrapProtectedShell({ active: 'beneficios', title: 'Beneficios' });
 if (!boot) throw new Error('No access');
@@ -91,7 +94,7 @@ function abre(b = null, sponsorId = '') {
   const v = b || { kind: 'descuento', monthlyLimit: 1, limitPeriod: 'mes' }, n = v.monthlyLimit || 1, por = v.monthlyLimit ? v.limitPer || 'familia' : 'libre', detalles = !!(v.conditions || v.place || v.endsOn);
   hoja.innerHTML = `<form class="bn-forma" novalidate><header class="bn-tope"><h2 id="bnHojaT">${b ? 'Cambiar beneficio' : 'Agregar beneficio'}</h2><button type="button" class="fh-x" data-cierra aria-label="Cerrar">×</button></header>
     <label>Marca<select name="sponsor"${b ? ' disabled' : ''} required><option value="">Elige</option>${d.brands.map(m => `<option value="${esc(m.id)}"${m.id === (v.sponsorId || sponsorId) ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}${b ? '' : `<option value="nueva"${d.brands.length ? '' : ' selected'}>+ Agregar marca nueva</option>`}</select></label>
-    ${b ? '' : `<div class="bn-nueva"${d.brands.length ? ' hidden' : ''}><label>Nombre de la marca<input name="marca" maxlength="80" autocomplete="off" placeholder="Dental Sonrisas"></label><div class="bn-dos"><label>¿Con quién hablas?<input name="contacto" maxlength="80" autocomplete="off"></label><label>Su WhatsApp<input name="tel" type="tel" inputmode="tel" autocomplete="off" placeholder="477 123 4567"></label></div></div>`}
+    ${b ? '' : `<div class="bn-nueva"${d.brands.length ? ' hidden' : ''}><label>Nombre de la marca<input name="marca" maxlength="80" autocomplete="off" placeholder="Dental Sonrisas"></label><div class="bn-dos"><label>¿Con quién hablas?<input name="contacto" maxlength="80" autocomplete="off"></label><label>Su WhatsApp<input name="tel" data-tel type="tel" inputmode="tel" autocomplete="off" placeholder="477 123 4567"></label></div></div>`}
     <label>¿Qué les da?<input name="title" maxlength="80" required autocomplete="off" placeholder="Limpieza dental gratis" value="${esc(v.title)}"></label>
     <fieldset class="bn-tipos"><legend>Tipo</legend>${Object.entries(TIPOS).map(([k, t]) => `<label style="${colorTipo(k)}"><input type="radio" name="kind" value="${k}"${k === (v.kind || 'otro') ? ' checked' : ''}><span>${dibujo(k)}${t.t}</span></label>`).join('')}</fieldset>
     <fieldset class="bn-segm tres"><legend>¿Cuántos puede usar?</legend><div>${opcion('por', 'familia', `${n} por familia`, por === 'familia')}${opcion('por', 'nino', `${n} por niño`, por === 'nino')}${opcion('por', 'libre', 'Sin límite', por === 'libre')}</div></fieldset>

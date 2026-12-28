@@ -28,6 +28,8 @@ import { createClient } from '/v2/supabase-client.js';
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { encodeVariant, THUMB_MAX_SIDE, THUMB_MAX_BYTES, FULL_MAX_SIDE, FULL_MAX_BYTES, UPLOAD_CACHE_CONTROL } from '/v2/image-encode.js';
 import { esBaja, contarBajas, estadoAlAlternar, textoDelBoton, estadoAlGuardar, puedeDarseDeBaja } from '/v2/utileria-baja.js';
+import { cuidaTelefonos, telefonosListos } from '/v2/telefono.js';
+cuidaTelefonos();
 
 const supabase = createClient(
   'https://pacnegivzgxpanphrnwp.supabase.co',
@@ -526,7 +528,7 @@ function pasoQuien(item, unidad, desde) {
       ${puedeAlta ? '<button type="button" class="ut-persona ut-nuevo-profe" id="eNuevoProfe"><span class="ut-avatar grande">+</span><strong>Nuevo profe</strong><small>Se guarda en Staff</small></button>' : ''}</div>
     <form class="ut-alta hidden" id="eAlta">
       <label class="ut-campo"><span>Nombre</span><input id="eAltaNombre" required minlength="2" maxlength="120" placeholder="Juan Ruiz" autocomplete="off"></label>
-      <label class="ut-campo"><span>WhatsApp <small>opcional</small></span><input id="eAltaTel" inputmode="tel" maxlength="20" placeholder="477 123 4567" autocomplete="off"></label>
+      <label class="ut-campo"><span>WhatsApp <small>opcional</small></span><input id="eAltaTel" data-tel inputmode="tel" maxlength="24" placeholder="477 123 4567" autocomplete="off"></label>
       <div class="ut-campo"><span>Puesto</span><div class="ut-chips" role="radiogroup" aria-label="Puesto">${[['formador', 'Formador'], ['coordinacion', 'Coordinación'], ['operacion', 'Operación']].map(([v, t], k) => `<button type="button" class="ut-chip${k === 0 ? ' activa' : ''}" role="radio" aria-checked="${k === 0}" data-nivel="${v}">${t}</button>`).join('')}</div></div>
       <p class="ut-nota" id="eAltaMsg" role="alert"></p>
       <button type="submit" class="ut-btn">Guardar y entregar</button>
@@ -536,7 +538,7 @@ function pasoQuien(item, unidad, desde) {
   $('eNuevoProfe')?.addEventListener('click', () => { $('eAlta').classList.remove('hidden'); $('eNuevoProfe').classList.add('activo'); $('eAltaNombre').focus(); });
   cuerpo.querySelectorAll('[data-nivel]').forEach((b) => b.addEventListener('click', () => cuerpo.querySelectorAll('[data-nivel]').forEach((x) => { const on = x === b; x.classList.toggle('activa', on); x.setAttribute('aria-checked', String(on)); })));
   $('eAlta')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
+    e.preventDefault(); if (!telefonosListos(e.target)) return;
     const btn = e.target.querySelector('[type=submit]'); btn.disabled = true; $('eAltaMsg').textContent = '';
     try {
       const r = await rpc('v2_quick_add_staff', { organization_id: ctx.organization_id, full_name: $('eAltaNombre').value.trim(),

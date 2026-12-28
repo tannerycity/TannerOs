@@ -11,6 +11,7 @@
 import { createClient } from '/v2/supabase-client.js';
 import { llaveDeLiga, propagaClub } from '/v2/club-publico.js';
 import { encodeAmbas, UPLOAD_CACHE_CONTROL } from '/v2/image-encode.js';
+import { cuidaTelefonos, revisaTelefono } from '/v2/telefono.js';
 
 const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
   { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
@@ -26,10 +27,10 @@ function msg(t = '', tipo = 'error') { const e = $('formMessage'); if (!e) retur
 
 // Lo que se manda: limpio y con lo mínimo obligatorio. Exportado para probarlo.
 export function postulacionDelFormulario(f) {
-  const telefono = String(f.phone || '').replace(/\D/g, '');
+  const { ok, numero: telefono } = revisaTelefono(f.phone);
   const faltan = [];
   if (String(f.fullName || '').trim().length < 3) faltan.push('tu nombre completo');
-  if (telefono.length < 10) faltan.push('tu WhatsApp (10 dígitos)');
+  if (!(ok && telefono)) faltan.push('tu WhatsApp (10 dígitos)');
   if (!(f.positions || []).length) faltan.push('al menos un puesto');
   if (!f.photo) faltan.push('tu foto');
   else if (!/^image\//.test(f.photo.type || '')) faltan.push('una foto (JPG o PNG)');
@@ -94,7 +95,7 @@ function pinta(c) {
     <form id="tjForm" novalidate>
       <div class="un-bloque"><h3><i>1</i>Tus datos</h3>
         <label class="span-2">Nombre completo *<input id="tjNombre" maxlength="120" autocomplete="name" required></label>
-        <label>WhatsApp *<input id="tjTel" inputmode="tel" maxlength="20" placeholder="477 123 4567" autocomplete="tel" required></label>
+        <label>WhatsApp *<input id="tjTel" data-tel inputmode="tel" maxlength="20" placeholder="477 123 4567" autocomplete="tel" required></label>
         <label>Correo<input id="tjCorreo" type="email" maxlength="254" autocomplete="email"></label>
         <label>Edad<input id="tjEdad" type="number" min="16" max="80" inputmode="numeric"></label>
         <label>Colonia o ciudad<input id="tjCiudad" maxlength="80"></label>
@@ -118,6 +119,7 @@ function pinta(c) {
   </main>
   <footer class="un-pie"><b>${club.tannery ? 'Curtimos campeones del mundo' : esc(c.club)}</b>${club.tannery ? '#WeAreTanners · ' : ''}<a href="/aviso-de-privacidad/">Privacidad</a> · TannerOS</footer>`);
   propagaClub();
+  cuidaTelefonos();
   $('tjForm').addEventListener('submit', envia);
   $('tjFoto').addEventListener('change', () => {
     const f = $('tjFoto').files?.[0];

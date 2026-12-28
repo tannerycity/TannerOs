@@ -135,5 +135,7 @@ body.reg{--rg-noche:color-mix(in srgb,var(--tos-marca-primario) 58%,#000);--rg-c
 .rg-pase-abre{display:grid;place-items:center;min-height:48px;text-decoration:none}
 .rg-pase-dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .rg-pase-dos.hidden{display:none}
-.rg-pase label{min-width:0}
+.rg-pase label{min-width:0;align-content:start}
+.rg-pase select,.rg-pase input{height:52px;margin-block:0}
+.rg-pase-placa{grid-column:1/-1}
 .rg-pase select,.rg-pase input{width:100%}

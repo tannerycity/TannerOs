@@ -135,6 +135,8 @@ const llamada = (pg, n) => pg.evaluate(n => window.__rpc.filter(c => c.name === 
   await toca('[data-tanner="p7"]');                          // 2
   revisa('elegido el Tanner, el cursor va a las placas', await pg.evaluate(() => document.activeElement?.id) === 'pkPlaca');
   await pg.fill('#pkPlaca', 'gto-777-z');
+  revisa('sin la marca no deja entregar', /Escribe la marca/.test(await pg.textContent('#pkSheetBody')));
+  await pg.fill('#pkVehiculo', 'Nissan');
   const listo = await pg.textContent('#pkPay');
   revisa('Efectivo viene elegido y el botón dice cuánto', /Cobrar \$200(\.00)? y entregar/.test(listo), listo);
   if (process.env.QA_CAPTURA) await pg.screenshot({ path: process.env.QA_CAPTURA.replace('.png','-hoja.png') });
@@ -188,7 +190,7 @@ const llamada = (pg, n) => pg.evaluate(n => window.__rpc.filter(c => c.name === 
   await pg.click('[data-quien="otro"]');
   await pg.click('[data-kind="sponsor"]');
   await pg.fill('#pkNombre', 'Llantas del Bajío');
-  await pg.fill('#pkPlaca', 'GTO-100-P');
+  await pg.fill('#pkPlaca', 'GTO-100-P'); await pg.fill('#pkVehiculo', 'Honda');
   await pg.click('[data-pago="free"]');
   revisa('"Sin costo" no deja entregar sin motivo', await pg.isDisabled('#pkPay'), await pg.textContent('#pkPay'));
   await pg.click('[data-motivo="Patrocinio"]');
@@ -249,7 +251,7 @@ const llamada = (pg, n) => pg.evaluate(n => window.__rpc.filter(c => c.name === 
   revisa('el interruptor aparece para la familia de un Tanner', await pg.isVisible('#pkInsc'));
   await pg.fill('#pkTannerBusca', 'gise');
   await toca('[data-tanner="p7"]');                          // 2
-  await pg.fill('#pkPlaca', 'gto-321-q');
+  await pg.fill('#pkPlaca', 'gto-321-q'); await pg.fill('#pkVehiculo', 'Honda');
   await toca('#pkInsc');                                     // 3
   revisa('al prenderlo queda marcado', await pg.getAttribute('#pkInsc', 'aria-checked') === 'true');
   revisa('ya no pide cómo pagó', !(await pg.$('[data-pago]')));

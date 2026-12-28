@@ -19,6 +19,7 @@ import { relacion, telefonoBonito, telefonoWa } from '/v2/contacto.js';
 import { elegirDorsal, tableroDorsales } from '/v2/dorsal.js';
 import { estadoDeImagen } from '/v2/permiso-de-imagen.js';
 import { descargaCredencial, hojasDeGestion, programa } from '/v2/tanner/gestion.js';
+import { cuidaTelefonos, revisaTelefono } from '/v2/telefono.js';
 
 const DOCUMENTOS = [['birth_certificate', 'Acta de nacimiento'], ['curp', 'CURP'], ['studies', 'Constancia de estudios']];
 const PIERNA = [['', 'Por definir'], ['right', 'Derecha'], ['left', 'Izquierda'], ['both', 'Ambas']];
@@ -78,6 +79,7 @@ export function expedienteCon(perfil, cambios) {
 export function montaPerfil(api) {
   const { rpc, supabase, ctx, money, fotoGrande, org, playerId, esc, fila, grupo, fmtDate, datos, recarga, avisar } = api;
   const $ = id => document.getElementById(id);
+  cuidaTelefonos();
   const nb = t => String(t || '').replace(/ /g, '\u00a0');
   let permisos = { cancha: false, familia: false, ingreso: false, estado: false, evaluar: false, asistencia: false, beca: false }, h = null, regresaA = '';
 
@@ -247,13 +249,13 @@ export function montaPerfil(api) {
     salud: { pinta: j => ({ titulo: 'Salud', cuerpo: sel('blood_type', 'Tipo de sangre', lista(SANGRE), j.bloodType)
       + area('allergies', 'Alergias y condiciones', j.allergies, 'maxlength="500" placeholder="Déjalo vacío si no tiene"')
       + txt('emergency_contact_name', 'Contacto de emergencia', j.emergencyContactName, 'maxlength="120"')
-      + txt('emergency_contact_phone', 'Teléfono de emergencia', telefonoBonito(j.emergencyContactPhone), 'type="tel" inputmode="tel" maxlength="20"') }) },
+      + txt('emergency_contact_phone', 'Teléfono de emergencia', telefonoBonito(j.emergencyContactPhone), 'data-tel type="tel" inputmode="tel" maxlength="24"') }) },
     papa: { pinta: (j, pf) => {
       const g = h.papa ? (pf.guardians || []).find(x => x.id === h.papa) : null, primero = !(pf.guardians || []).length;
       if (h.papa && !g) return { titulo: 'Contacto', cuerpo: '' };
       return { titulo: g ? nombreDe(g) : 'Agregar contacto', boton: g ? 'Guardar' : 'Agregar',
         cuerpo: txt('name', 'Nombre completo', nombreDe(g), 'maxlength="120" required autocomplete="off"')
-          + dos(sel('relationship', '¿Quién es?', RELACIONES.map(r => [r, r]), relacion(g?.relationship) || 'Mamá'), txt('phone', 'Teléfono', telefonoBonito(g?.phone), 'type="tel" inputmode="tel" maxlength="20" required autocomplete="off"'))
+          + dos(sel('relationship', '¿Quién es?', RELACIONES.map(r => [r, r]), relacion(g?.relationship) || 'Mamá'), txt('phone', 'Teléfono', telefonoBonito(g?.phone), 'data-tel type="tel" inputmode="tel" maxlength="24" required autocomplete="off"'))
           + txt('email', 'Correo (opcional)', g?.email, 'type="email" maxlength="160" autocomplete="off"')
           + `<div class="pf-checks">${check('can_pickup', 'Puede recogerlo', g ? g.canPickup : true)}${check('receives_billing', 'Recibe la cobranza', g ? g.receivesBilling : primero)}${g?.isPrimary || primero ? '' : check('is_primary', 'Es el contacto principal', false)}</div>`
           + (g ? `<p class="pres-nota">${g.isPrimary ? `Es el contacto principal. ${pf.guardians.length > 1 ? 'Para cambiarlo, edita a otro y márcalo. ' : 'Para quitarlo, primero agrega a otro. '}` : ''}Si también es contacto de un hermano, su nombre, teléfono y correo cambian en los dos.</p>`
@@ -352,6 +354,8 @@ export function montaPerfil(api) {
       error(malo.validity.valueMissing ? `Falta: ${que}.` : malo.validity.rangeOverflow ? `${que}: no puede ser una fecha futura.` : `Revisa: ${que}.`);
       malo.focus(); return;
     }
+    const tel = [...form.querySelectorAll('[data-tel]')].find(x => !revisaTelefono(x.value).ok);
+    if (tel) { error(revisaTelefono(tel.value).error); tel.focus(); return; }
     const v = valores(), c = cambios(), t = h.tipo;
     if (!Object.keys(c).length && !HOJAS[t].siempre) { cierra(true); return; }
     if (HOJAS[t].guarda) { const g = HOJAS[t].guarda(v, c, h.perfil.player, h); if (g.error) { error(g.error); return; } await envia(g.hacer, g.dice); return; }

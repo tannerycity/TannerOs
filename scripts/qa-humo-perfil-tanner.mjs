@@ -164,7 +164,7 @@ async function papas() {
   await hoja(p, NUEVO);
   await guarda(p); revisa('[papá] vacío no se agrega', await error(p) === 'Falta: Nombre completo.', await error(p));
   await p.fill('[name="name"]', 'Beto Carpio'); await p.fill('[name="phone"]', '477 123'); await guarda(p);
-  revisa('[papá] teléfono corto no pasa', /10 dígitos/.test(await error(p)) && !(await llamadas(p, 'v2_save_player_guardian')).length);
+  revisa('[papá] teléfono corto no pasa', /Te faltan 4 dígitos: son 10/.test(await error(p)) && !(await llamadas(p, 'v2_save_player_guardian')).length);
   await p.fill('[name="phone"]', '477 300 4000'); await p.fill('[name="email"]', 'no-es'); await guarda(p);
   revisa('[papá] correo mal escrito no pasa', /Correo/.test(await error(p)));
   await p.fill('[name="email"]', ''); await p.selectOption('[name="relationship"]', 'Papá');

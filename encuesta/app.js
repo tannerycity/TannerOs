@@ -17,6 +17,7 @@
 import { createClient } from '/v2/supabase-client.js';
 import { llaveDeLiga } from '/v2/club-publico.js';
 import { TEMAS, ESCALA, VISITAS, ENCUESTA_COMUNIDAD } from '/v2/encuestas/encuestas.js';
+import { cuidaTelefonos, revisaTelefono } from '/v2/telefono.js';
 
 const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
   { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
@@ -44,8 +45,8 @@ export function respuestaDelFormulario(f) {
   for (const { k } of TEMAS) { const v = Number(f.ratings?.[k]); if (v >= 1 && v <= 5) ratings[k] = v; }
   const nps = f.nps === '' || f.nps == null ? null : Number(f.nps);
   if (!Object.keys(ratings).length && nps == null) faltan.push('al menos una calificación');
-  const tel = String(f.contactPhone || '').replace(/\D/g, '');
-  if (f.contact && tel.length < 10) faltan.push('tu WhatsApp (10 dígitos)');
+  const { ok, numero: tel } = revisaTelefono(f.contactPhone);
+  if (f.contact && !(ok && tel)) faltan.push('tu WhatsApp (10 dígitos)');
   return { faltan, datos: {
     survey: f.survey || 'general', respondent: f.respondent || null,
     club: f.respondent === 'visitante' ? (String(f.club || '').trim() || null) : null,
@@ -99,7 +100,7 @@ function pinta() {
       <label class="en-check"><input id="enContacto" type="checkbox"><span>Quiero que me contacten sobre mi comentario (opcional)</span></label>
       <div class="en-contacto hidden" id="enContactoCaja">
         <label class="en-campo">Tu nombre<input id="enNombre" maxlength="80" autocomplete="name"></label>
-        <label class="en-campo">WhatsApp<input id="enTel" inputmode="tel" maxlength="20" placeholder="477 123 4567" autocomplete="tel"></label>
+        <label class="en-campo">WhatsApp<input id="enTel" data-tel inputmode="tel" maxlength="20" placeholder="477 123 4567" autocomplete="tel"></label>
         <p class="en-ayuda">Sólo para responderte, según nuestro <a href="/aviso-de-privacidad/" target="_blank" rel="noopener">aviso de privacidad</a>.</p>
       </div>
       <div id="formMessage" class="en-msg hidden" role="alert"></div>
@@ -108,7 +109,7 @@ function pinta() {
   </form>
   </main>
   <footer class="en-pie">${club.tannery ? '<b>Curtimos campeones del mundo</b>#WeAreTanners · ' : ''}<a href="/aviso-de-privacidad/">Privacidad</a> · TannerOS</footer>`);
-  const form = $('enForm');
+  const form = $('enForm'); cuidaTelefonos();
   form.addEventListener('change', e => {
     if (e.target.name === 'quien') {
       $('enClubCaja').classList.toggle('hidden', e.target.value !== 'visitante');

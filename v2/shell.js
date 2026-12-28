@@ -160,6 +160,9 @@ export const navItems=[
   // Crecer (27/12/2026): a quién escribirle hoy. Trae teléfonos de familias: la
   // base sólo la abre a Presidencia y Marketing (h182).
   {code:'crecer',label:'Crecer',href:'/marketing/crecer/',group:'marketing',icon:'chat',lee:['patrocinadores'],dentroDe:'marketing'},
+  // Beneficios (28/12/2026, h186): lo que dan las marcas en la Tarjeta Familia y
+  // cada uso. Trae teléfonos de familias: mismo permiso que Crecer.
+  {code:'beneficios',label:'Beneficios',href:'/marketing/beneficios/',group:'marketing',icon:'star',lee:['patrocinadores'],dentroDe:'marketing'},
   // Ideas: módulo por rol o por persona (Usuarios > persona > Ideas, h167), para
   // que cada club arme su equipo. Quien la tiene sin Patrocinadores la ve suelta.
   // A quien le asignan una, el aviso lo lleva a las suyas.

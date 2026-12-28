@@ -26,8 +26,8 @@ export function estadoDelPase(p, hoy = new Date()) {
 export const ligaDelPase = (p, origen) => (p?.verify_token ? ligaDeGafete(origen, p.verify_token) : '');
 
 /* El QR como SVG (cuadritos), para que se vea nítido en cualquier pantalla. */
-export function qrSvg(qrcode, texto, { margen = 2 } = {}) {
-  const q = qrcode(0, 'M'); q.addData(texto); q.make();
+export function qrSvg(qrcode, texto, { margen = 2, nivel = 'M' } = {}) {
+  const q = qrcode(0, nivel); q.addData(texto); q.make();
   const n = q.getModuleCount(), t = n + margen * 2;
   let d = '';
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + margen} ${r + margen}h1v1h-1z`;

@@ -238,10 +238,12 @@ let montado = null;
 /* Con el teclado abierto el teléfono sube la página para enseñar el campo y se
    lleva a Tano. Dice cuánto moverla para verlos a los dos; si no caben, gana
    el campo (y su botón, si cabe). Todo en px de la pantalla visible. */
-export function acomodo({ arriba, campo, boton = campo, alto }) {
+export function acomodo({ arriba, campo, boton = campo, alto, barras = 0 }) {
   const aire = 12, sobra = abajo => alto - aire - (abajo - arriba);
-  // Si sobra lugar, hasta 52px arriba: ahí van su globo y la hora del teléfono.
-  for (const abajo of [boton, campo]) if (sobra(abajo) >= aire) return Math.round(arriba - Math.min(52, sobra(abajo)));
+  // barras: lo que Safari encima abajo (su dirección y la barra del teclado) sin
+  // descontarlo de lo visible. Tano sube hasta la orilla para dejarles lugar.
+  // Si aun así sobra, hasta 52px arriba: ahí van su globo y la hora del teléfono.
+  for (const abajo of [boton, campo]) if (sobra(abajo) >= aire) return Math.round(arriba - Math.max(4, Math.min(52, sobra(abajo) - barras)));
   return Math.round(campo + aire - alto);
 }
 export function montaTano(entrada = 'staff') {
@@ -298,18 +300,33 @@ async function monta(en) {
   const enFoco = () => setTimeout(pronto, 0);
 
   /* Una vez por campo, cuando el teclado ya abrió: después manda el dedo. */
-  const visible = globalThis.visualViewport; let reloj = 0, falta = null;
+  const visible = globalThis.visualViewport; let reloj = 0, falta = null, vueltas = 0, relleno = null;
+  const barras = /iP(hone|od)/.test(navigator.userAgent) ? 96 : 0;
+  const abierto = () => visible.height <= screen.height * .72;
+  // La página cabe entera y no tendría a dónde subir: el teléfono sólo desliza
+  // su ventana. Con este hueco al final sí se puede acomodar, sin mover nada.
+  const hueco = alto => {
+    if (!alto) { relleno?.remove(); relleno = null; return; }
+    if (!relleno) { relleno = document.createElement('div'); relleno.setAttribute('aria-hidden', 'true'); vista.after(relleno); }
+    relleno.style.height = `${alto}px`;
+  };
   const acomoda = seguro(() => {
+    if (fin || !visible || visible.scale > 1.05) return;
+    if (!abierto()) { hueco(0); return; }
     const el = document.activeElement;
-    if (fin || !visible || !falta || el !== falta || visible.scale > 1.05 || visible.height > screen.height * .72) return;
-    falta = null;
+    if (!falta || el !== falta) return;
     const y = n => n - visible.offsetTop, caja = el.getBoundingClientRect();
     const sigue = [...tarjeta.querySelectorAll('button[type="submit"],.fam-primera-wa')].find(b => b.offsetParent && b.getBoundingClientRect().top >= caja.bottom);
-    const mueve = acomodo({ arriba: y(tano.svg.getBoundingClientRect().top), campo: y(caja.bottom), boton: sigue ? y(sigue.getBoundingClientRect().bottom) : undefined, alto: visible.height });
-    if (Math.abs(mueve) > 4) scrollBy({ top: mueve, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    const mueve = acomodo({ arriba: y(tano.svg.getBoundingClientRect().top), campo: y(caja.bottom), boton: sigue ? y(sigue.getBoundingClientRect().bottom) : undefined, alto: visible.height, barras });
+    if (Math.abs(mueve) <= 4 || vueltas >= 3) { falta = null; return; }
+    vueltas++;
+    hueco(Math.max(160, Math.round(screen.height - visible.height)));
+    // Derecho, sin deslizar: el teléfono corta un deslizamiento a medias.
+    scrollTo(0, Math.max(0, scrollY + mueve));
+    reloj = setTimeout(acomoda, 220);
   });
   const espera = () => { clearTimeout(reloj); reloj = setTimeout(acomoda, 260); };
-  const alCampo = e => { falta = e.target.matches('input') ? e.target : null; espera(); };
+  const alCampo = e => { falta = e.target.matches('input') ? e.target : null; vueltas = 0; espera(); };
 
   /* Los resultados reales: los pone la app, aquí sólo se leen. */
   const observa = new MutationObserver(seguro(() => {
@@ -329,7 +346,7 @@ async function monta(en) {
     actualiza();
   }));
   function suelta() {
-    clearTimeout(reloj); tarjeta.removeEventListener('focusin', alCampo); visible?.removeEventListener('resize', espera);
+    clearTimeout(reloj); hueco(0); tarjeta.removeEventListener('focusin', alCampo); visible?.removeEventListener('resize', espera);
     observa.disconnect(); relojes.forEach(clearTimeout);
     tarjeta.removeEventListener('focusin', enFoco); tarjeta.removeEventListener('focusout', enFoco);
     tarjeta.removeEventListener('input', alEscribir); document.removeEventListener('selectionchange', pronto);

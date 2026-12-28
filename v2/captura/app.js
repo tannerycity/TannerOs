@@ -6,6 +6,8 @@ import { gruposDeTallas } from '/pedido/catalogo.js';
 // Tallas de niño de la escala del club: si todo el kit va en estas, es precio Niño.
 const TALLAS_NINO=new Set(['2','4','6','8','10','12','14','16']);
 import { elegirDorsal, tableroDorsales, libresDe, pintaChipsDorsal } from '/v2/dorsal.js';
+import { cuidaTelefonos, telefonosListos } from '/v2/telefono.js';
+cuidaTelefonos();
 const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -556,6 +558,7 @@ async function createOrder(){
     if(name.length<2){createMsg('Captura el nombre del cliente.','error',$('capManual'));return;}
     if(!phone){createMsg('Captura el teléfono.','error',$('capManual'));return;}
   }
+  if(!telefonosListos($('custPhone')))return;
   if(!cart.length){createMsg('Agrega al menos una pieza al pedido.');return;}
   const lines=cart.map(item=>item.kind==='bundle'
     ?{kind:'bundle',bundleId:item.bundleId,tier:item.tier,personalizationName:item.personalizationName,number:item.number,sleeve:item.sleeve||null,pieces:item.pieces}

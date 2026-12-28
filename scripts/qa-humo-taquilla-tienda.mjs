@@ -296,7 +296,7 @@ async function abre(puedeTienda, ruta = '/v2/taquilla/', veCobranza = true) {
   await pg.click('#gafetePlayerResults .tsearch-opt'); await pg.waitForTimeout(200);
   revisa('si el Tanner no tiene gafete pedido, se abre el alta solo', await pg.isVisible('#gafetePlaca'));
   revisa('sin placas no deja cobrar', !(await pg.isVisible('#saveCollect')));
-  await pg.fill('#gafetePlaca', 'gto-777-z');
+  await pg.fill('#gafetePlaca', 'gto-777-z'); await pg.fill('#gafeteVehiculo', 'Nissan');
   await pg.click('#saveCollect'); await pg.waitForTimeout(400);
   const n = (await pg.evaluate(() => window.__rpc.filter(c => c.name === 'v2_parking_express').map(c => c.params)))[1] || {};
   revisa('el gafete nuevo va para ese Tanner, con placas en mayúsculas y en efectivo',

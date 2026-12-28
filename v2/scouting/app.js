@@ -4,6 +4,8 @@ import { fotoAttrs } from '/v2/foto-grande.js';
 import { nombreDelClub } from '/v2/club.js';
 import { fechaNacimiento } from '/v2/fecha-nacimiento.js';
 import { encodeVariant, THUMB_MAX_SIDE, THUMB_MAX_BYTES, FULL_MAX_SIDE, FULL_MAX_BYTES, UPLOAD_CACHE_CONTROL} from '/v2/image-encode.js';
+import { cuidaTelefonos, telefonosListos } from '/v2/telefono.js';
+cuidaTelefonos();
 
 const supabase=createClient(
   'https://pacnegivzgxpanphrnwp.supabase.co',
@@ -332,6 +334,7 @@ async function saveScoutEdit(){
   if(birthDate&&new Date(`${birthDate}T12:00:00`)>new Date()){message('editMessage','La fecha de nacimiento no puede estar en el futuro.');$('editBirthDate').focus();return;}
   if(scores.some(value=>value!=null&&(!Number.isFinite(value)||value<0||value>10))){message('editMessage','Las calificaciones deben estar entre 0 y 10.');return;}
   if(height!=null&&(!Number.isFinite(height)||height<0||height>230)){message('editMessage','La estatura debe estar entre 0 y 230 cm.');$('editHeightCm').focus();return;}
+  if(!telefonosListos($('editContactPhone')))return;
   const id=current.id,button=$('saveScoutEdit');button.disabled=true;button.textContent='Guardando cambios…';message('editMessage');
   try{
     await rpc('v2_edit_scouting_report',{
@@ -362,6 +365,7 @@ async function saveScout(){
   const name=$('observedName').value.trim();if(!name){message('createMessage','Escribe el nombre del jugador.');return;}
   const scores=['technicalScore','physicalScore','tacticalScore','mentalScore'].map(id=>score($(id).value));
   if(scores.some(v=>v!=null&&(!Number.isFinite(v)||v<0||v>10))){message('createMessage','Los cuatro pilares deben estar entre 0 y 10.');return;}
+  if(!telefonosListos($('contactPhone')))return;
   const btn=$('saveScout');btn.disabled=true;message('createMessage');
   try{
     const id=await rpc('v2_create_scouting_report',{
@@ -431,7 +435,7 @@ function mountPhotoUi(){
         <label>Pie hábil<input id="editDominantFoot" type="text" maxlength="40" list="scoutingFeet" placeholder="Por definir"></label>
         <label>Estatura (cm)<input id="editHeightCm" type="number" min="0" max="230" step="0.1" inputmode="decimal"></label>
         <label>Nombre del tutor<input id="editGuardianName" type="text" maxlength="120"></label>
-        <label>Teléfono del tutor<input id="editContactPhone" type="tel" maxlength="20" inputmode="tel"></label>
+        <label>Teléfono del tutor<input id="editContactPhone" data-tel type="tel" maxlength="24" inputmode="tel"></label>
         <label>¿Cuándo lo viste?<input id="editObservedAt" type="datetime-local"></label>
         <label>¿Dónde lo viste?<input id="editObservedLocation" type="text" maxlength="160" placeholder="Cancha, torneo o escuela"></label>
       </div>

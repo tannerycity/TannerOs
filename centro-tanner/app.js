@@ -1,6 +1,8 @@
 import { createClient } from '/v2/supabase-client.js';
 import { llaveDeLiga, conClub, propagaClub } from '/v2/club-publico.js';
 import { instalaVocabulario } from '/v2/vocabulario.js';
+import { cuidaTelefonos, telefonosListos, numeroDe } from '/v2/telefono.js';
+cuidaTelefonos();
 
 const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG');
 // De qué club es este Centro: ?club=<slug>; sin él, Tannery (v2/club-publico.js).
@@ -288,7 +290,7 @@ function solicitudApoyoHtml(modality, cuota) {
     <form id="bkSolicitudForm" class="bk-solicitud hidden">
       ${avisoCuota}
       <label>Tu nombre<input id="bsGuardian" required minlength="3" maxlength="120" placeholder="Nombre del papá, mamá o tutor"></label>
-      <label>Tu WhatsApp<input id="bsPhone" type="tel" required placeholder="10 dígitos"></label>
+      <label>Tu WhatsApp<input id="bsPhone" data-tel type="tel" inputmode="tel" autocomplete="tel" maxlength="24" required placeholder="477 123 4567"></label>
       <label>Nombre de tu hijo(a)<input id="bsChild" required minlength="2" maxlength="120" placeholder="Nombre del jugador o futura jugadora"></label>
       <label>¿Ya está inscrito en ${esc(clubNombre || 'el club')}?
         <select id="bsChildStatus"><option value="sin_inscribir">Todavía no</option><option value="inscrito">Sí, ya está inscrito</option></select>
@@ -306,12 +308,13 @@ function wireSolicitudApoyo(modality) {
   btn.addEventListener('click', () => { btn.classList.add('hidden'); form.classList.remove('hidden'); $('bsGuardian').focus(); });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!telefonosListos(form)) return;
     const msg = $('bkSolicitudMsg');
     msg.classList.remove('hidden'); msg.dataset.type = ''; msg.textContent = 'Enviando…';
     const submitBtn = form.querySelector('button[type="submit"]'); submitBtn.disabled = true;
     try {
       const r = await rpc('v2_public_scholarship_request', { club_key: CLUB_KEY, request: {
-        guardianName: $('bsGuardian').value, phone: $('bsPhone').value, childName: $('bsChild').value,
+        guardianName: $('bsGuardian').value, phone: numeroDe($('bsPhone')), childName: $('bsChild').value,
         childStatus: $('bsChildStatus').value, modality, reason: $('bsReason').value,
         consent: { dataAccepted: $('bsConsent').checked },
       } });

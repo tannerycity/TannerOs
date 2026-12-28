@@ -15,6 +15,7 @@
  */
 import { chromium } from 'playwright-core';
 import { casosTanoLogin } from './casos-tano-login.mjs';
+import { casosTelefono } from './casos-telefono.mjs';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 
 const RAIZ = path.resolve(new URL('..', import.meta.url).pathname);
@@ -92,6 +93,7 @@ r = await entra(p, 'checo2097', 'Checo-2026');
 revisa('con usuario a secas no se pregunta por teléfono y entra como siempre', !r.llamadas.includes('v2_public_staff_login') && r.entradas[0] === 'checo2097@staff.tanneros.invalid', JSON.stringify(r));
 
 await casosTanoLogin({ navegador, base: 'http://127.0.0.1:4813', revisa, errores });
+await casosTelefono({ navegador, base: 'http://127.0.0.1:4813', revisa, errores });
 
 await navegador.close(); srv.close();
 const malas = revisiones.filter((x) => !x.ok);

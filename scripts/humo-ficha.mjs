@@ -145,18 +145,18 @@ const llamadas = (pg, nombre) => pg.evaluate(n => window.__llamadas.filter(x => 
   await pg.fill('[name="nombre"]', 'Abuela Rosa');
   await pg.fill('[name="telefono"]', '477 123 456');
   await pg.click('[data-f="guardar"]');
-  revisa('[teléfono] 9 dígitos: avisa y no manda', /10 dígitos/.test(await pg.textContent('.fam-ficha-error')) && (await llamadas(pg, 'v2_portal_ficha_guardar')).length === antes);
+  revisa('[teléfono] 9 dígitos: avisa y no manda', /Te falta 1 dígito: son 10/.test(await pg.textContent('.fam-ficha-error')) && (await llamadas(pg, 'v2_portal_ficha_guardar')).length === antes);
   await foto(pg, '06-telefono-9-390');
   await pg.fill('[name="telefono"]', '477 123 456 78');
   await pg.click('[data-f="guardar"]');
-  revisa('[teléfono] 11 dígitos: avisa y no manda', /10 dígitos/.test(await pg.textContent('.fam-ficha-error')) && (await llamadas(pg, 'v2_portal_ficha_guardar')).length === antes);
+  revisa('[teléfono] 11 dígitos: avisa y no manda', /Sobra 1 dígito: son 10/.test(await pg.textContent('.fam-ficha-error')) && (await llamadas(pg, 'v2_portal_ficha_guardar')).length === antes);
   // Sin señal
   await pg.fill('[name="telefono"]', '+52 477 555 0101');
   await pg.evaluate(() => { window.__sinSenal = true; });
   await pg.click('[data-f="guardar"]');
   await pg.waitForSelector('.fam-ficha-error');
   revisa('[sin señal] dice que no se guardó', /Sin señal/.test(await pg.textContent('.fam-ficha-error')));
-  revisa('[sin señal] lo escrito sigue en el campo', (await pg.inputValue('[name="telefono"]')) === '+52 477 555 0101');
+  revisa('[sin señal] lo escrito sigue en el campo', (await pg.inputValue('[name="telefono"]')) === '477 555 0101', await pg.inputValue('[name="telefono"]'));
   await foto(pg, '07-sin-senal-390');
   await pg.evaluate(() => { window.__sinSenal = false; });
   await pg.click('[data-f="guardar"]');

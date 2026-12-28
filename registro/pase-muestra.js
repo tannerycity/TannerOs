@@ -20,8 +20,8 @@ export function diasDeMuestra(categoria, nace) {
 
 const COLORES = ['Blanco', 'Negro', 'Gris', 'Plata', 'Rojo', 'Azul', 'Verde', 'Amarillo', 'Naranja', 'Café', 'Beige', 'Otro color'];
 
-// Coche o moto, color y placa: con eso el guardia lo reconoce de un vistazo.
-export const bloquePase = `<div id="paseMuestra" class="rg-pase span-2 hidden"><p class="rg-pase-t"><b id="paseDias"></b><span>Sin pagar entrada en su semana muestra. Es sólo para el vehículo que registres aquí.</span></p><label>¿En qué vienen? *<select id="vehiculo"><option value="">Elige una opción</option><option value="coche">Coche</option><option value="moto">Moto</option><option value="no">No traemos vehículo</option></select></label><div id="paseVehiculo" class="rg-pase-dos hidden"><label>Color *<select id="vehiculoColor"><option value="">Elige</option>${COLORES.map(c => `<option>${c}</option>`).join('')}</select></label><label>Placas *<input id="placa" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="GTO-123-A"></label></div></div>`;
+// Coche o moto, marca, color y placa: con eso el guardia lo reconoce de un vistazo.
+export const bloquePase = `<div id="paseMuestra" class="rg-pase span-2 hidden"><p class="rg-pase-t"><b id="paseDias"></b><span>Sin pagar entrada en su semana muestra. Es sólo para el vehículo que registres aquí.</span></p><label>¿En qué vienen? *<select id="vehiculo"><option value="">Elige una opción</option><option value="coche">Coche</option><option value="moto">Moto</option><option value="no">No traemos vehículo</option></select></label><div id="paseVehiculo" class="rg-pase-dos hidden"><label>Marca *<input id="vehiculoMarca" maxlength="30" autocapitalize="words" autocomplete="off" spellcheck="false" placeholder="Ej. Mazda"></label><label>Color *<select id="vehiculoColor"><option value="">Elige</option>${COLORES.map(c => `<option>${c}</option>`).join('')}</select></label><label class="rg-pase-placa">Placas *<input id="placa" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="GTO-123-A"></label></div></div>`;
 
 export function montaPase() {
   const $ = id => document.getElementById(id), caja = $('paseMuestra');
@@ -37,12 +37,13 @@ export function montaPase() {
   $('birthDate').addEventListener('input', () => setTimeout(pinta));
   $('placa').addEventListener('change', () => { $('placa').value = $('placa').value.trim().toUpperCase(); });
   pinta();
+  const marca = () => $('vehiculoMarca').value.trim().replace(/\s+/g, ' ');
   // Igual que el día: lo avisa el formulario. Lo que no se ve no se exige.
   const falta = () => (!aplica() ? [] : !$('vehiculo').value ? [['En qué vienen', $('vehiculo')]]
-    : !trae() ? [] : [['Color', $('vehiculoColor')], ['Placas', $('placa')]].filter(([, e]) => !e.value.trim()));
+    : !trae() ? [] : [['Marca', $('vehiculoMarca')], ['Color', $('vehiculoColor')], ['Placas', $('placa')]].filter(([, e]) => e.value.trim().length < (e.id === 'vehiculoMarca' ? 2 : 1)));
   // Para registrar a otro hijo sin volver a escribirlo.
-  const elegido = () => ($('vehiculo').value ? { kind: $('vehiculo').value, color: $('vehiculoColor').value, plate: $('placa').value } : null);
-  return { falta, elegido, valor: () => (trae() ? { plate: $('placa').value.trim().toUpperCase(), kind: $('vehiculo').value, color: $('vehiculoColor').value } : null), campo: $('placa') };
+  const elegido = () => ($('vehiculo').value ? { kind: $('vehiculo').value, brand: marca(), color: $('vehiculoColor').value, plate: $('placa').value } : null);
+  return { falta, elegido, valor: () => (trae() ? { plate: $('placa').value.trim().toUpperCase(), kind: $('vehiculo').value, brand: marca(), color: $('vehiculoColor').value } : null), campo: $('placa') };
 }
 
 // Se pinta en la pantalla final, junto a su ficha Tanner.

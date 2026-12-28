@@ -28,6 +28,7 @@ import { llaveDeLiga } from '/v2/club-publico.js';
 import { renderWelcomeCard } from '/welcome-card.js';
 import { encodeVariant, FULL_MAX_BYTES, THUMB_MAX_SIDE, THUMB_MAX_BYTES, UPLOAD_CACHE_CONTROL } from '/v2/image-encode.js';
 import { RIESGOS, PREGUNTAS_SALUD, PARENTESCOS, mensajeDeError, rellenaFirmante, faltaEnSalud, faltaEnDecisiones, trazoValido, estadoParaFamilia } from '/visoria/consentimiento.js';
+import { cuidaTelefonos, revisaTelefono } from '/v2/telefono.js';
 
 const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
   { auth: { persistSession: false, autoRefreshToken: false } });
@@ -73,9 +74,11 @@ const chips = (campo, opciones, valor) => `<div class="vi-chips" role="radiogrou
   `<button type="button" role="radio" data-v="${esc(v)}" aria-checked="${valor === v}">${esc(t)}</button>`).join('')}</div>`;
 // Lo obligatorio lleva su estrella dorada; lo opcional lo dice (29/10/2026).
 const campo = (id, label, attrs = '', ayuda = '', opcional = /opcional|si la sabes/.test(label)) => `<label class="vi-campo${opcional ? ' opc' : ''}"><span>${label}</span><input id="${id}" ${attrs}>${ayuda ? `<small>${ayuda}</small>` : ''}</label>`;
-const diez = v => String(v || '').replace(/\D/g, '').replace(/^52(?=\d{10}$)/, '');
+// 10 dígitos de México, o + y su lada si es de otro país. '' si no está completo.
+const diez = v => revisaTelefono(v).numero;
 
 function pinta(html) { $('cargando').classList.add('hidden'); const c = $('contenido'); c.classList.remove('hidden'); c.innerHTML = html; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+if (typeof document !== 'undefined') cuidaTelefonos();
 const NOMBRES = { nino: 'Tu hijo', familia: 'Su familia', salud: 'Salud', autoriza: 'Autorizaciones', firma: 'Firma' };
 function barra() {
   const i = pasos.indexOf(paso) + 1;
@@ -107,7 +110,7 @@ function terminada() {
       <label class="vi-campo"><span>Apellidos de tu hijo</span><input id="viPxApellido" maxlength="80" autocomplete="off"></label>
       <label class="vi-campo"><span>Fecha de nacimiento</span><input id="viPxNace" type="date"></label>
       <label class="vi-campo"><span>Tu nombre</span><input id="viPxTutor" maxlength="120" autocomplete="name"></label>
-      <label class="vi-campo"><span>Tu WhatsApp (10 dígitos)</span><input id="viPxTel" inputmode="tel" maxlength="16" autocomplete="tel"></label>
+      <label class="vi-campo"><span>Tu WhatsApp (10 dígitos)</span><input id="viPxTel" data-tel inputmode="tel" maxlength="24" autocomplete="tel"></label>
       <p class="vi-pie">Usamos estos datos sólo para avisarte de la próxima visoría. <a href="/aviso-de-privacidad/" target="_blank" rel="noopener">Aviso de privacidad</a>.</p>
       <div id="viAviso" class="vi-aviso hidden" role="alert"></div>
       <button type="button" class="vi-boton" data-proxima>Avísame</button>
@@ -123,7 +126,7 @@ function leeProxima() {
   if (d.apellido.length < 2) return [null, 'Escribe los apellidos de tu hijo.'];
   if (!d.nace || d.nace > new Date().toISOString().slice(0, 10)) return [null, 'Escribe su fecha de nacimiento.'];
   if (d.tutor.length < 2) return [null, 'Escribe tu nombre.'];
-  if (d.tel.length !== 10) return [null, 'Tu WhatsApp debe tener 10 dígitos.'];
+  if (!d.tel) return [null, 'Tu WhatsApp debe tener 10 dígitos.'];
   return [d, ''];
 }
 async function mandaProxima(btn) {
@@ -221,13 +224,13 @@ function pasoFamilia() {
   pinta(`${barra()}<section class="vi-paso"><h2>Su familia</h2><p class="vi-intro">Por aquí te mandamos su pase y cualquier aviso.</p>
     ${campo('viTutor', 'Tu nombre completo', `autocomplete="name" autocapitalize="words" maxlength="120" value="${esc(t.name || '')}"`)}
     <div class="vi-grupo"><span>Eres su</span>${chips('relationship', PARENTESCOS, t.relationship)}</div>
-    ${campo('viTel', 'Tu WhatsApp', `type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="477 123 4567" value="${esc(t.phone || '')}"`, 'Por aquí te mandamos el pase y los avisos.')}
+    ${campo('viTel', 'Tu WhatsApp', `data-tel type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="477 123 4567" value="${esc(t.phone || '')}"`, 'Por aquí te mandamos el pase y los avisos.')}
     ${campo('viCorreo', 'Correo <em>opcional</em>', `type="email" autocomplete="email" maxlength="160" value="${esc(t.email || '')}"`)}
     <div class="vi-grupo"><span>¿Cómo te enteraste?</span>${chips('channel', [['Instagram', 'Instagram'], ['Facebook', 'Facebook'], ['WhatsApp', 'WhatsApp'], ['Recomendación', 'Recomendación'], ['Otro', 'Otro']], t.channel)}</div>
     <div id="viRefWrap" class="${t.channel === 'Recomendación' ? '' : 'hidden'}">${campo('viRef', '¿Quién te recomendó?', `maxlength="120" value="${esc(t.referral || '')}"`)}</div>
     <h3 class="vi-sub">Si algo pasa</h3>
     ${campo('viEmNombre', 'Otro contacto de emergencia', `autocomplete="off" maxlength="120" placeholder="Nombre" value="${esc(em.nombre || '')}"`, 'Alguien distinto a ti, por si no te localizamos.')}
-    ${campo('viEmTel', 'Su teléfono', `type="tel" inputmode="tel" maxlength="16" placeholder="477 123 4567" value="${esc(em.telefono || '')}"`)}
+    ${campo('viEmTel', 'Su teléfono', `data-tel type="tel" inputmode="tel" maxlength="24" placeholder="477 123 4567" value="${esc(em.telefono || '')}"`)}
     ${campo('viRecoge', '¿Quién más puede recogerlo? <em>opcional</em>', `maxlength="300" placeholder="Nombre y parentesco" value="${esc(datos.recoge || '')}"`)}
     <div id="viAviso" class="vi-aviso hidden" role="alert"></div>
     <button type="button" class="vi-boton" data-aparta>${textoAparta()}</button>
@@ -239,12 +242,12 @@ function leeFamilia() {
   em.nombre = $('viEmNombre').value.trim(); em.telefono = $('viEmTel').value.trim(); datos.recoge = $('viRecoge').value.trim();
   if (t.name.length < 5 || !/\S+\s+\S+/.test(t.name)) return 'Escribe tu nombre y apellido.';
   if (!t.relationship) return 'Dinos si eres su mamá, papá o tutor.';
-  if (diez(t.phone).length !== 10) return 'Tu WhatsApp debe tener 10 dígitos.';
+  if (!diez(t.phone)) return 'Tu WhatsApp debe tener 10 dígitos.';
   if (t.email && !/^\S+@\S+\.\S+$/.test(t.email)) return 'Revisa el correo.';
   if (!t.channel) return 'Dinos cómo te enteraste.';
   if (t.channel === 'Recomendación' && t.referral.length < 2) return 'Dinos quién te recomendó.';
   if (em.nombre.length < 3) return 'Falta el otro contacto de emergencia.';
-  if (diez(em.telefono).length !== 10) return 'El teléfono de emergencia debe tener 10 dígitos.';
+  if (!diez(em.telefono)) return 'El teléfono de emergencia debe tener 10 dígitos.';
   if (diez(em.telefono) === diez(t.phone)) return 'El contacto de emergencia debe ser otra persona, con otro teléfono.';
   return '';
 }
@@ -399,10 +402,10 @@ function pasoFirma() {
     ${campo('viFirmante', 'Nombre completo de quien firma', `autocomplete="name" autocapitalize="words" maxlength="120" value="${esc(f.name || firmaCtx.prospect.guardian || '')}"`)}
     <div class="vi-grupo"><span>Eres su</span>${chips('firmante', PARENTESCOS, f.relationship || firmaCtx.prospect.relationship || '')}</div>
     <div id="viOtroWrap" class="${(f.relationship || '') === 'otro' ? '' : 'hidden'}">${campo('viOtro', '¿Qué parentesco o representación tienes?', `maxlength="120" value="${esc(f.relationshipDetail || '')}"`, 'El club revisará tus facultades antes de autorizarlo.')}</div>
-    ${campo('viFirmaTel', 'Tu WhatsApp', `type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="477 123 4567" value="${esc(f.phone || '')}"`, 'Desde este número le mandas el pase al club: así verificamos que eres tú.')}
+    ${campo('viFirmaTel', 'Tu WhatsApp', `data-tel type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="477 123 4567" value="${esc(f.phone || '')}"`, 'Desde este número le mandas el pase al club: así verificamos que eres tú.')}
     ${campo('viFirmaCorreo', 'Correo <em>opcional</em>', `type="email" autocomplete="email" maxlength="160" value="${esc(f.email || '')}"`)}
     ${campo('viEmNombre', 'Otro contacto de emergencia', `maxlength="120" value="${esc(em.nombre || '')}"`)}
-    ${campo('viEmTel', 'Su teléfono', `type="tel" inputmode="tel" maxlength="16" value="${esc(em.telefono || '')}"`)}
+    ${campo('viEmTel', 'Su teléfono', `data-tel type="tel" inputmode="tel" maxlength="24" value="${esc(em.telefono || '')}"`)}
     ${campo('viRecoge', '¿Quién más puede recogerlo? <em>opcional</em>', `maxlength="300" value="${esc(datos.recoge || firmaCtx.prospect.recoge || '')}"`)}
     <div class="vi-firma"><div class="vi-firma-cab"><b>Firma aquí con tu dedo <i class="vi-req">*</i></b><button type="button" class="vi-mini" data-borra>Borrar</button></div>
       <canvas id="viLienzo" aria-label="Recuadro para firmar"></canvas><small class="vi-nota">Tu firma queda ligada a este documento y a esta versión; no sirve para otro.</small></div>
@@ -437,9 +440,9 @@ function leeFirma() {
   if (f.name.length < 5 || !/\S+\s+\S+/.test(f.name)) return 'Escribe el nombre y apellido de quien firma.';
   if (!f.relationship) return 'Dinos si eres su mamá, papá, tutor legal u otro.';
   if (f.relationship === 'otro' && f.relationshipDetail.length < 3) return 'Dinos qué parentesco o representación tienes.';
-  if (diez(f.phone).length !== 10) return 'Tu WhatsApp debe tener 10 dígitos.';
+  if (!diez(f.phone)) return 'Tu WhatsApp debe tener 10 dígitos.';
   if (f.email && !/^\S+@\S+\.\S+$/.test(f.email)) return 'Revisa el correo.';
-  if (datos.emergencia.nombre.length < 3 || diez(datos.emergencia.telefono).length !== 10) return 'Falta el otro contacto de emergencia (nombre y 10 dígitos).';
+  if (datos.emergencia.nombre.length < 3 || !diez(datos.emergencia.telefono)) return 'Falta el otro contacto de emergencia (nombre y 10 dígitos).';
   if (diez(datos.emergencia.telefono) === diez(f.phone)) return 'El contacto de emergencia debe ser otra persona, con otro teléfono.';
   if (!trazoValido(trazo)) return 'Falta tu firma en el recuadro.';
   if (!datos.decisiones.guardian_authority?.value) return 'Marca que estás legalmente facultado(a) para autorizar.';

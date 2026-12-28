@@ -14,6 +14,7 @@ import { CENTRO, PROTOCOLO_PARTIDO, PASOS_BECA, AMONESTACIONES, CONDUCTA_TANNER,
 import { parcheHtml, numerosDeCampeon } from '/v2/parches/parches.js';
 import { llaveDeLiga } from '/v2/club-publico.js';
 import {apartaLugar} from '/v2/tano-lugar.js';
+import {cuidaTelefonos,telefonosListos} from '/v2/telefono.js';
 import { pintaPreventas } from '/v2/familias/preventas.js';
 import { abreFicha, fichasInicioHtml, fichaTramiteHtml, faltanDe } from '/v2/familias/ficha.js';
 import { estadoUniforme, kitDelTanner, tallasConocidas, gruposDeTalla, conTallaDeTipo, conJersey, linea as lineaUniforme, carritoParaTienda, tipoDePieza } from '/v2/familias/uniforme.js';
@@ -1441,7 +1442,7 @@ async function renderGafete(){
     return `<details class="fam-pase-editar"><summary><span aria-hidden="true">⇄</span>Cambié de auto o de placa</summary>
       <form class="fam-pase-editar-form" data-cambio="${esc(p.id)}" autocomplete="off">
         <label>Placas nuevas<input name="plate" maxlength="15" placeholder="ABC-123-X" autocapitalize="characters" required value="${esc(p.plate||'')}"></label>
-        <label>Vehículo <span>(opcional)</span><input name="vehicle" maxlength="60" placeholder="Mazda 3 gris" value="${esc(p.vehicle||'')}"></label>
+        <label>Marca<input name="vehicle" maxlength="60" placeholder="Ej. Mazda" autocapitalize="words" required value="${esc(p.vehicle||'')}"></label>
         ${espera?'<p class="fam-pase-regla"><b>Por seguridad, la placa nueva se activa 2 horas después de guardarla.</b> Mientras, sigue valiendo la anterior. Puedes cambiarla una vez por semana.</p>':'<p class="fam-pase-regla">Tu gafete está en revisión: el cambio se guarda al momento.</p>'}
         <button class="fam-btn" type="submit">Guardar cambio</button>
         <div class="fam-message hidden" data-cambio-msg></div>
@@ -1468,7 +1469,7 @@ async function renderGafete(){
     </article>`;
   };
   const form=`<details class="fam-card fam-pase-pedir"${passes.length?'':' open'} id="famPedirGafete"><summary><span class="fam-pase-mas" aria-hidden="true">+</span><span><strong>${passes.length?'Solicitar otro gafete':'Solicitar un gafete'}</strong><small>${money.format(Number(price||0))} por coche extra, al año · el primero va incluido en tu inscripción</small></span></summary>
-    <form id="gafeteForm" class="fam-pass-form"><label>Para<select id="gafetePlayer"></select></label><label>Placas<input id="gafetePlate" maxlength="15" placeholder="ABC-123-X" autocapitalize="characters" required></label><label>Vehículo <span class="fam-muted">(opcional)</span><input id="gafeteVehicle" maxlength="60" placeholder="Mazda 3 gris"></label><p class="fam-muted" style="margin:0;font-size:12.5px">Si es el primero, no se cobra: va incluido en tu inscripción y el club lo confirma. Un coche extra se carga a tu estado de cuenta. En cuanto el club lo autorice y esté pagado, aquí aparece tu pase con QR.</p><button id="gafeteSubmit" class="fam-btn" type="submit">Solicitar gafete</button><div id="gafeteMessage" class="fam-message hidden"></div></form></details>`;
+    <form id="gafeteForm" class="fam-pass-form"><label>Para<select id="gafetePlayer"></select></label><label>Placas<input id="gafetePlate" maxlength="15" placeholder="ABC-123-X" autocapitalize="characters" required></label><label>Marca<input id="gafeteVehicle" maxlength="60" placeholder="Ej. Mazda" autocapitalize="words" required></label><p class="fam-muted" style="margin:0;font-size:12.5px">Si es el primero, no se cobra: va incluido en tu inscripción y el club lo confirma. Un coche extra se carga a tu estado de cuenta. En cuanto el club lo autorice y esté pagado, aquí aparece tu pase con QR.</p><button id="gafeteSubmit" class="fam-btn" type="submit">Solicitar gafete</button><div id="gafeteMessage" class="fam-message hidden"></div></form></details>`;
   $('famBody').innerHTML=`${activos.length?`<div class="fam-pases">${activos.map(pase).join('')}</div>`:`<section class="fam-card fam-pase-vacio"><h2>Tu pase de estacionamiento</h2><p>Con el gafete no pagas estacionamiento en toda la temporada. Lo enseñas desde tu celular.</p></section>`}
     ${form}
     ${viejos.length?`<details class="fam-card fam-pase-viejos"><summary>Gafetes anteriores (${viejos.length})</summary>${viejos.map(p=>`<p><b>${esc(p.plate||'Sin placas')}</b> · ${esc(String(p.season))} · ${esc(ESTADO_PASE.vencido.t)}${p.close_reason?` · ${esc(p.close_reason)}`:''}</p>`).join('')}</details>`:''}`;
@@ -2250,7 +2251,7 @@ function tptBlock(p,modality){
       <label class="fam-sr" for="tptContactName">Nombre del contacto</label>
       <input id="tptContactName" placeholder="Nombre del contacto" maxlength="120" required>
       <label class="fam-sr" for="tptContactPhone">Teléfono</label>
-      <input id="tptContactPhone" type="tel" placeholder="Teléfono (opcional)" maxlength="20">
+      <input id="tptContactPhone" data-tel type="tel" inputmode="tel" placeholder="Teléfono (opcional)" maxlength="24">
       <label class="fam-sr" for="tptContactCompany">Empresa</label>
       <input id="tptContactCompany" placeholder="Empresa (si aplica)" maxlength="120">
       <label class="fam-sr" for="tptContactRelationship">Relación</label>
@@ -2301,6 +2302,7 @@ function cableaTannerPorTanner(p){
     }else{
       const contactName=$('tptContactName').value.trim();
       if(contactName.length<2){msg('famTptMsg','Escribe el nombre del contacto.');return;}
+      if(!telefonosListos(form))return;
       details={contactName,contactPhone:$('tptContactPhone').value.trim(),contactCompany:$('tptContactCompany').value.trim(),
         contactRelationship:$('tptContactRelationship').value.trim(),notes:$('tptContactNotes').value.trim()};
     }
@@ -2881,7 +2883,10 @@ function ponModo(m){
   if(!nuevo)setTimeout(()=>$('email')?.focus(),0);
 }
 document.querySelectorAll('#loginView [data-modo]').forEach(b=>b.addEventListener('click',()=>ponModo(b.dataset.modo)));
+cuidaTelefonos();
 $('telNuevo')?.addEventListener('input',pintaAyudaAcceso);
+// Un número a medias no se manda: el club no tendría a quién contestarle.
+$('pideLiga')?.addEventListener('click',e=>{if(!telefonosListos($('telNuevo')))e.preventDefault();});
 {let ya=false;try{ya=localStorage.getItem(YA_ENTRO)==='1';}catch(_){ya=false;}ponModo(ya?'entrar':'nuevo');}
 $('passwordForm')?.addEventListener('submit',handlePassword);
 $('signOut')?.addEventListener('click',async()=>{await clearPhotoCache();await supabase.auth.signOut();location.reload();});

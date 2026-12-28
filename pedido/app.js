@@ -34,6 +34,7 @@ import { llaveDeLiga, propagaClub } from '/v2/club-publico.js';
 import { instalaVocabulario } from '/v2/vocabulario.js';
 import { AsYouType, getCountries, getCountryCallingCode, parsePhoneNumberFromString }
   from '/vendor/libphonenumber-js.mjs';
+import { conPais, cuantosFaltan } from '/v2/telefono.js';
 import { textoHasta, recargoDe, recargoPersDe, extraEstampadoKit, jerseysDeKit, llevaEstampado, llevaManga as tieneManga, precioDeProducto, precioDeEtiqueta, precioNinoDe, sugerenciasDeKit, textoSugerencia, quitaUnaPieza, preparaLinea, preparaKit, tiersDeKit, ranurasDeKit, ranuraElegida, nombreCorto, precioDeKit, aceptaPersonalizacion, llevaManga,
          tallasDe, tallaUnica, agregaAlCarrito, quitaDelCarrito, totalDelCarrito, piezasDelCarrito,
          admiteVariasTallas, preparaLineasPorTalla, cambiaCantidadDeTalla, ahorroDeKit }
@@ -192,13 +193,18 @@ function wirePhone() {
   $('countryBtn').onclick = e => { e.stopPropagation(); $('countryPicker').classList.toggle('hidden'); $('countrySearch').value = ''; renderCountries(); };
   $('countrySearch').oninput = e => renderCountries(e.target.value);
   $('countryPicker').onclick = e => e.stopPropagation();
-  $('customerPhone').oninput = e => { e.target.value = new AsYouType(phoneCountry).input(e.target.value); };
+  let digitos = $('customerPhone').value.replace(/\D/g, '').length;
+  $('customerPhone').oninput = e => {
+    const r = conPais(e.target.value, phoneCountry, digitos, { AsYouType, parsePhoneNumberFromString });
+    e.target.value = r.valor; digitos = r.valor.replace(/\D/g, '').length;
+    if (r.pais !== phoneCountry) { phoneCountry = r.pais; renderCountryButton(); }
+  };
   document.addEventListener('click', () => $('countryPicker')?.classList.add('hidden'));
 }
 function validatePhone(throwOnError = true) {
   const raw = $('customerPhone').value.trim(), parsed = parsePhoneNumberFromString(raw, phoneCountry), hint = $('phoneHint');
   if (!parsed?.isValid()) {
-    hint.textContent = `Número inválido para ${countryName(phoneCountry)}.`;
+    hint.textContent = cuantosFaltan(raw, phoneCountry) || `Número inválido para ${countryName(phoneCountry)}.`;
     hint.className = 'phone-hint bad';
     if (throwOnError) throw new Error('Escribe un teléfono válido.');
     return null;

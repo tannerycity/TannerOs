@@ -1690,3 +1690,11 @@ button.fam-profile-photo:focus-visible{outline:3px solid var(--tc-gold);outline-
 .fam-ficha-tramite .fam-accion{margin-top:6px;min-height:44px}
 @media(max-width:360px){.fam-ficha{padding:14px}.fam-ficha-cuerpo h2{font-size:21px}.fam-ficha-sangre{gap:6px}.fam-ficha-op{font-size:16px}}
 .fam-ficha-ventana .fam-mision-x{margin-left:auto;width:44px;height:44px}
+
+/* El lugar de Tano (v2/tano-lugar.js): se aparta desde el principio para que nada se mueva cuando llega. */
+.fam-auth-card.lugar-tano{--tano-ancho:128px}
+.fam-auth-card.lugar-tano>.fam-auth-escudo{margin-left:0}
+.fam-auth-card.lugar-tano>.fam-auth-club,.fam-auth-card.lugar-tano>h1,.fam-auth-card.lugar-tano>p.fam-muted{text-align:left;padding-right:calc(var(--tano-ancho) + 16px)}
+.fam-auth-card.lugar-tano>.fam-auth-club{letter-spacing:.1em}
+.fam-auth-card.lugar-tano>.fam-modo{position:relative}
+@media (max-width:374px){.fam-auth-card.lugar-tano{--tano-ancho:108px}}

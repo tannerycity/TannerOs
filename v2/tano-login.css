@@ -1,16 +1,8 @@
-/* Tano en el inicio de sesión (28/12/2026). Lo pide v2/tano-login.js; la
-   tarjeta sólo cambia cuando Tano ya está listo (.con-tano). */
+/* Tano en el inicio de sesión (28/12/2026). Lo pide v2/tano-login.js; el
+   lugar en la tarjeta (.lugar-tano) vive en auth-gate.css y familias/styles.css. */
 .tano-login{position:relative;height:0;pointer-events:none;-webkit-user-select:none;user-select:none}
 .tano-login svg{position:absolute;right:0;bottom:var(--tano-pie,-8px);width:var(--tano-ancho,132px);height:auto;overflow:visible;display:block}
-.auth-card.con-tano{--tano-ancho:148px}
-.auth-card.con-tano>h2,.auth-card.con-tano>p.muted{padding-right:calc(var(--tano-ancho) + 6px)}
 
-/* La entrada de las familias: tarjeta blanca, texto a la izquierda de Tano. */
-.fam-auth-card.con-tano{--tano-ancho:128px}
-.fam-auth-card.con-tano>.fam-auth-escudo{margin-left:0}
-.fam-auth-card.con-tano>.fam-auth-club,.fam-auth-card.con-tano>h1,.fam-auth-card.con-tano>p.fam-muted{text-align:left;padding-right:calc(var(--tano-ancho) + 16px)}
-.fam-auth-card.con-tano>.fam-auth-club{letter-spacing:.1em}
-.fam-auth-card.con-tano>.fam-modo{position:relative}
 .fam-auth-card .tano-globo{background:var(--tos-noche);color:var(--tos-crema)}
 
 .tano-login [data-o],.tano-login [data-b]{opacity:0;transition:opacity .14s ease}
@@ -32,9 +24,8 @@
 .tano-gol.adios{opacity:0;transform:translateY(40px)}
 @keyframes tano-entra{from{opacity:0;transform:translateY(120px)}to{opacity:1;transform:none}}
 
-@media (max-width:860px){.auth-card.con-tano{--tano-ancho:124px}}
-@media (max-width:374px){.fam-auth-card.con-tano{--tano-ancho:108px}.fam-auth-card .tano-globo{right:0;max-width:124px;font-size:13px;padding:7px 9px}}
-@media (max-width:350px){.auth-card.con-tano{--tano-ancho:104px}.auth-card.con-tano>p.muted{font-size:14px}.auth-card .tano-globo{right:0;max-width:112px;font-size:13px;padding:7px 9px}}
+@media (max-width:374px){.fam-auth-card .tano-globo{right:0;max-width:124px;font-size:13px;padding:7px 9px}}
+@media (max-width:350px){.auth-card .tano-globo{right:0;max-width:112px;font-size:13px;padding:7px 9px}}
 @media (prefers-reduced-motion:reduce){
   .tano-login [data-respira],.tano-login [data-salta],.tano-gol{animation:none!important}
   .tano-login [data-o],.tano-login [data-b],.tano-globo,.tano-gol{transition:none}

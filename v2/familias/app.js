@@ -13,6 +13,7 @@ import { TANNER_DIMENSIONS, guidanceForCategory } from '/v2/evaluation-guidance.
 import { CENTRO, PROTOCOLO_PARTIDO, PASOS_BECA, AMONESTACIONES, CONDUCTA_TANNER, CAUSA_AVISO, nombreDeBeca, tiempoEnClub, resultadoProtocolo } from '/v2/familias/guia.js';
 import { parcheHtml, numerosDeCampeon } from '/v2/parches/parches.js';
 import { llaveDeLiga } from '/v2/club-publico.js';
+import {apartaLugar} from '/v2/tano-lugar.js';
 import { pintaPreventas } from '/v2/familias/preventas.js';
 import { abreFicha, fichasInicioHtml, fichaTramiteHtml, faltanDe } from '/v2/familias/ficha.js';
 import { estadoUniforme, kitDelTanner, tallasConocidas, gruposDeTalla, conTallaDeTipo, conJersey, linea as lineaUniforme, carritoParaTienda, tipoDePieza } from '/v2/familias/uniforme.js';
@@ -80,6 +81,7 @@ const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:['gafete','guia','adn
 
 const YA_ENTRO='tos:familias-ya-entro';
 function show(id){
+  if(id==='loginView')apartaLugar(document.querySelector('#loginView .fam-auth-card'));
   ['loginView','passwordView','inviteView','appView'].forEach(v=>$(v)?.classList.toggle('hidden',v!==id));
   // Tano acompaña la entrada. Es un extra: si no carga, todo sigue igual.
   if(id==='loginView')import('/v2/tano-login.js').then(m=>m.montaTano('familias')).catch(()=>{});

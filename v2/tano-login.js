@@ -12,8 +12,7 @@
 
    La cabeza, el uniforme y los guantes son el arte oficial (brand/tano), sin
    redibujar. En SVG va lo que se mueve: pupilas, párpados, boca y mangas. */
-import { clubDeLaLiga } from './club-publico.js';
-import { esDominioPlataforma } from './plataforma.js';
+import { esCasaDeTano, apartaLugar } from './tano-lugar.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const quieto = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -241,11 +240,11 @@ export function montaTano(entrada = 'staff') {
   return montado;
 }
 async function monta(en) {
-  const club = clubDeLaLiga();
-  if ((club && club !== 'tannery-city-fc') || (!club && esDominioPlataforma())) return null; // Tano es la mascota de un solo club
+  if (!esCasaDeTano()) return null;
   const vista = document.getElementById(en.vista), tarjeta = vista?.querySelector(en.tarjeta);
   const pestanas = tarjeta?.querySelector(en.antes), boton = document.getElementById(en.boton), mensaje = document.getElementById(en.mensaje);
   if (!pestanas || !boton || !mensaje) return null;
+  apartaLugar(tarjeta);
   const tano = creaTano();
   try { await listo(tano); } catch (error) { tano.quita(); throw error; }
   pestanas.before(tano.caja);

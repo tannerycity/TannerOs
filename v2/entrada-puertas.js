@@ -17,6 +17,8 @@ export function instalaPuertas() {
   if (!vista) return;
   const pon = (ver, empuja) => {
     vista.classList.toggle('ver-staff', ver);
+    // Tano acompaña el login. Es un extra: si no carga, todo sigue igual.
+    if (ver) import('/v2/tano-login.js').then(m => m.montaTano()).catch(() => {});
     if (empuja && ver && location.hash !== '#staff') history.pushState(null, '', `${location.pathname}${location.search}#staff`);
     // Sólo si nadie está escribiendo ya: si el foco ya está en un campo (p. ej. la
     // contraseña), no se lo robamos; si no, lo tecleado caería en el usuario.

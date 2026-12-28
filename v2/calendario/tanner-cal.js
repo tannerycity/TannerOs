@@ -84,6 +84,9 @@ export function preparar(items, { publico = false } = {}) {
   const visibles = lista.filter((x) => {
     if (publico && (x.source === 'birthday' || ['birthday', 'internal'].includes(familiaDe(x)))) return false;
     if (x.status === 'cancelled' && x.source !== 'session') return false;
+    // Cancelada sin cancelación detrás = copia vieja de un horario que cambió
+    // (el servidor manda exceptionId desde el 28/12/2026): no es "sin entreno".
+    if (x.source === 'session' && x.status === 'cancelled' && 'exceptionId' in x && !x.exceptionId) return false;
     return true;
   });
   const vivos = visibles.filter((x) => !(x.source === 'session' && x.status === 'cancelled'));
@@ -92,10 +95,13 @@ export function preparar(items, { publico = false } = {}) {
     const gemelo = vivos.some((v) => v.source === 'session' && v.detail === x.detail && v.startsAt === x.startsAt);
     if (gemelo) return;
     const k = claveDia(new Date(x.startsAt));
-    if (!sinPorDia.has(k)) sinPorDia.set(k, new Set());
-    sinPorDia.get(k).add(String(x.detail || 'Entrenamiento').trim());
+    if (!sinPorDia.has(k)) sinPorDia.set(k, { cats: new Set(), motivos: new Set(), cancelados: [] });
+    const g = sinPorDia.get(k), cat = String(x.detail || 'Entrenamiento').trim();
+    g.cats.add(cat);
+    if (x.reason) g.motivos.add(String(x.reason).trim());
+    g.cancelados.push({ cat, exceptionId: x.exceptionId || '', reason: x.reason || '', todoElClub: !!x.exceptionAll });
   });
-  const sinteticos = [...sinPorDia.entries()].map(([k, cats]) => ({ source: 'sin_entreno', title: 'Entrenamiento cancelado', detail: [...cats].join(' · '), allDay: true, startsAt: new Date(`${k}T12:00:00`).toISOString(), family: 'closed' }));
+  const sinteticos = [...sinPorDia.entries()].map(([k, g]) => ({ source: 'sin_entreno', title: [...g.motivos].join(' · ') || 'Entrenamiento cancelado', detail: [...g.cats].join(' · '), allDay: true, startsAt: new Date(`${k}T12:00:00`).toISOString(), family: 'closed', cancelados: g.cancelados }));
   return [...vivos, ...sinteticos]
     .map((x) => ({ ...x, _d: new Date(x.startsAt), _tipo: tipoDe(x), _cats: catsDe(x, conocidas) }))
     .sort((a, b) => a._d - b._d);

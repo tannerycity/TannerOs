@@ -280,7 +280,9 @@ export default function comprobar() {
   // necesitan navegador; corren en navegador-qa.
   // Sube a 108 por qa-humo-familias-por-partes.mjs (26/12/2026): igual.
   // Sube a 109 por qa-humo-taquilla-no-se-traba.mjs (26/12/2026): igual.
-  const MAX_EXCLUIDAS = 110;
+  // Sube a 111 por qa-humo-tarjeta.mjs (28/12/2026): la Tarjeta Familia y
+  // Beneficios en Chromium. La corre navegador-qa.
+  const MAX_EXCLUIDAS = 111;
   if (excluidas.length > MAX_EXCLUIDAS)
     errors.push(`Suites: hay ${excluidas.length} excluidas y el tope son ${MAX_EXCLUIDAS}. `
       + 'Excluir una suite es ocultarla: arregla lo que falla o sube el tope a proposito.');

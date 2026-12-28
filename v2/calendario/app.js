@@ -121,7 +121,17 @@ const isEventLike=x=>x.source==='event'||x.source==='program'||x.source==='rule'
    salen como un punto más y en la lista del día; su pantalla es /cumpleanos. */
 const FAM_COLOR={sport:'var(--ic-sport)',community:'var(--ic-community)',admin:'var(--ic-admin)',store:'var(--ic-store)',internal:'var(--ic-internal)',birthday:'var(--ic-birthday)'};
 const colorDe=x=>x.source==='match'&&/\bfinal\b/i.test(`${x.title} ${x.detail}`)?'var(--ic-final)':(FAM_COLOR[familyOf(x)]||'var(--ic-community)');
-const itemsDelDia=key=>items.filter(x=>dayKey(new Date(x.startsAt))===key).sort((a,b)=>(b.allDay?1:0)-(a.allDay?1:0)||new Date(a.startsAt)-new Date(b.startsAt));
+/* Entrenamientos cancelados (28/12/2026). Presidencia: "el 24 y el 31 ya los
+   quitamos y siguen saliendo a las 17:00". Ya no salen como entrenamiento: si
+   la categoría no tiene otro a esa hora, el día dice "Sin entrenamiento". */
+const cancelada=x=>x.source==='session'&&x.status==='cancelled';
+function itemsDelDia(key){
+  const del=items.filter(x=>dayKey(new Date(x.startsAt))===key),vivos=del.filter(x=>!cancelada(x));
+  const gemelo=x=>vivos.some(v=>v.source==='session'&&v.detail===x.detail&&v.startsAt===x.startsAt);
+  const cats=[...new Set(del.filter(x=>cancelada(x)&&!gemelo(x)).map(x=>x.detail||'Entrenamiento'))];
+  const out=cats.length?[...vivos,{source:'sin_entreno',title:'Sin entrenamiento',detail:cats.join(' · '),allDay:true,startsAt:`${key}T12:00:00`}]:vivos;
+  return out.sort((a,b)=>(b.allDay?1:0)-(a.allDay?1:0)||new Date(a.startsAt)-new Date(b.startsAt));
+}
 function diaPorOmision(){const {year,month}=monthBounds(),hoy=new Date();if(selectedDay&&selectedDay.startsWith(`${year}-${pad(month)}`))return selectedDay;return hoy.getFullYear()===year&&hoy.getMonth()+1===month?dayKey(hoy):`${year}-${pad(month)}-01`;}
 /* Mismo calendario que el público (30/11/2026): "que el que tenemos nosotros
    sea similar al público, con sus dos vistas, para no tener dos distintos".
@@ -142,8 +152,8 @@ function render(){
 function chipsDelDia(del){
   const horas=[...new Set(del.filter(x=>x.source==='session').map(x=>hhmm(new Date(x.startsAt))))].sort();
   const partidos=del.filter(x=>x.source==='match');
-  const puntos=[...new Set(del.filter(x=>x.source!=='session'&&x.source!=='match').map(colorDe))].slice(0,3);
-  return partidos.map(x=>{const fin=/\bfinal\b/i.test(`${x.title} ${x.detail}`);return `<i class="ic-chip par${fin?' final':''}">${fin?'Final':'Partido'}</i>`;}).join('')
+  const puntos=[...new Set(del.filter(x=>!['session','match','sin_entreno'].includes(x.source)).map(colorDe))].slice(0,3);
+  return (del.some(x=>x.source==='sin_entreno')?'<i class="ic-chip sin" title="Sin entrenamiento">Sin ent.</i>':'')+partidos.map(x=>{const fin=/\bfinal\b/i.test(`${x.title} ${x.detail}`);return `<i class="ic-chip par${fin?' final':''}">${fin?'Final':'Partido'}</i>`;}).join('')
     +horas.slice(0,2).map(h=>`<i class="ic-chip ent">${h}</i>`).join('')
     +(horas.length>2?`<i class="ic-chip mas">+${horas.length-2}</i>`:'')
     +(puntos.length?`<span class="day-dots">${puntos.map(c=>`<i style="background:${c}"></i>`).join('')}</span>`:'');
@@ -167,6 +177,7 @@ function filaHtml(x){
     const url=x.player._photoUrl,foto=url?`<span class="rail-foto" style="background-image:url('${url.replace(/'/g,'%27')}')"></span>`:`<span class="rail-foto initials">${esc(initials(x.player))}</span>`;
     return `<a class="rail-card ic-row source-birthday has-photo" href="/tanner/?id=${encodeURIComponent(x.player.id)}" style="--c:${colorDe(x)}">${foto}<span class="rail-pie"><strong>${esc(x.title)}</strong><small>${esc(x.detail||'')}</small></span><span class="ic-time"><span class="tos-icon tos-icon-cake" aria-hidden="true"></span></span></a>`;
   }
+  if(x.source==='sin_entreno')return `<article class="rail-card ic-row source-sin_entreno"><span class="ic-bar" aria-hidden="true"></span><span class="ic-main"><strong>Sin entrenamiento</strong><small>${esc(x.detail)} · cancelado</small></span><span class="ic-time">Todo el día</span></article>`;
   const sub=[meta.label,x.location,x.detail].filter(Boolean).join(' · ');
   // Tocar un partido abre su hoja (convocados, quién jugó, goles); tocar un
   // entrenamiento (solo quien supervisa) lleva a Formación.
@@ -181,6 +192,9 @@ function renderRail(){
   const key=selectedDay,rows=itemsDelDia(key),box=$('agendaRail'),fecha=new Date(`${key}T12:00:00`),esHoy=key===dayKey(new Date());
   const largo=fecha.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});
   $('agendaTitle').textContent=esHoy?`Hoy · ${fecha.toLocaleDateString('es-MX',{day:'numeric',month:'long'})}`:largo.charAt(0).toUpperCase()+largo.slice(1);
+  // Quien planea edita el día ahí mismo: quitar entrenamientos (con motivo),
+  // cerrar el club o poner un partido. Abre el Plan del mes en ese día.
+  const edit=$('editDay');if(edit){edit.classList.toggle('hidden',!puedePlanear||!abrirPlan||key<hoyLocal());edit.textContent=rows.some(x=>x.source==='session')?'Quitar o cambiar entrenamientos':'Cambiar este día';}
   const add=$('addOnDay');add.classList.toggle('hidden',!canWrite);add.textContent=`+ Agregar el ${fecha.toLocaleDateString('es-MX',{day:'numeric',month:'short'}).replace('.','')}`;
   $('empty').classList.toggle('hidden',rows.length>0);
   $('empty').textContent=canWrite?'Nada este día. Toca "+ Agregar" para poner algo.':'Nada este día.';
@@ -217,7 +231,9 @@ async function montaPlanDelMes(){
   if(!puedePlanear)return;
   abrirPlan=montaPlan({rpc,ctx,abrirEvento:(dia,cb)=>{alGuardarEvento=cb;openEventModal(dia);},alCambiar:()=>{load().catch(()=>{});pintaAvisoPlan();}});
   $('planButton').classList.remove('hidden');
-  $('planButton').addEventListener('click',()=>abrirPlan());
+  $('planButton').addEventListener('click',()=>abrirPlan(`${$('month').value}-01`));
+  $('editDay')?.addEventListener('click',()=>abrirPlan(`${selectedDay.slice(0,7)}-01`,selectedDay));
+  renderRail();
   $('publicaBar')?.addEventListener('click',abrePublicar);
   pintaAvisoPlan();
 }

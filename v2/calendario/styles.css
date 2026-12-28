@@ -259,3 +259,12 @@ body.con-publica main.shell{padding-bottom:110px}
 .pb-botones{display:grid;gap:8px}
 .pb-botones .primary,.pb-botones .secondary{min-height:50px;font-size:16px;font-weight:800}
 .pb-link{border:0;background:none;color:var(--tos-boton);font:inherit;font-weight:700;min-height:40px;cursor:pointer;text-decoration:underline}
+/* Quitar o cambiar entrenamientos del día (quien planea, 28/12/2026) */
+.ic-edit{display:block;width:100%;min-height:48px;margin-top:10px;border-radius:14px;border:1px dashed var(--tos-borde,rgba(0,0,0,.18));background:transparent;color:var(--tos-texto);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.ic-edit.hidden{display:none}
+/* Sin entrenamiento (cancelado) */
+.ic-chip.sin{background:var(--tos-peligro-suave);color:var(--tos-peligro)}
+.ic-grid .day.selected .ic-chip.sin{background:var(--tos-peligro);color:#fff}
+.source-sin_entreno{background:var(--tos-peligro-suave)}
+.source-sin_entreno .ic-bar{background:var(--tos-peligro)}
+.source-sin_entreno strong,.source-sin_entreno .ic-time{color:var(--tos-peligro)}

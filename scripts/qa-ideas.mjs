@@ -2,7 +2,7 @@
  * Se prueba la lógica de v2/ideas/ideas.js sin pantalla: a quién le toca cada
  * idea, filtros, fechas de un toque, links, nombres del equipo y pendientes. */
 import assert from 'node:assert/strict';
-import { AREAS, filtra, reparte, vence, progreso, tonoDeArea, iniciales, avisosDeIdeas, partesDeIdea, fechasRapidas, textoFecha, linkLimpio, linkDeIdea, sitioDelLink, equipoDeIdeas, primerNombre } from '../v2/ideas/ideas.js';
+import { AREAS, SIN_AREA, areasDe, nombreDeArea, sugiereArea, filtra, reparte, vence, progreso, tonoDeArea, iniciales, avisosDeIdeas, partesDeIdea, fechasRapidas, textoFecha, linkLimpio, linkDeIdea, sitioDelLink, equipoDeIdeas, primerNombre } from '../v2/ideas/ideas.js';
 import { resumenIdeas, resumenMarcas, semanas, titular, seguidores, llegaron, masDias } from '../v2/marketing/marketing.js';
 
 let corridas = 0, fallos = 0;
@@ -91,6 +91,15 @@ prueba('Cómo vamos: prospectos de 28 días contra los 28 anteriores', () => {
 prueba('resumen: una marca con varios avisos cuenta una vez', () => {
   const r = resumenMarcas({ sponsors: [{ id: 'm', name: 'Marca', stage: 'active' }], agreements: [{ id: 'a', sponsorId: 'm', status: 'active', endsOn: '2026-12-01', monetaryValue: 1000 }] }, '2026-12-24');
   assert.equal(r.porAtender, 1); assert.equal(r.conNosotros, 1); assert.deepEqual(resumenMarcas(null, '2026-12-24').primeras, []);
+});
+prueba('áreas: cuántas quedarían al tocar cada una, con la persona ya elegida', () => {
+  const l = [{ title: 'a', area: 'Redes', ownerId: 'x' }, { title: 'b', area: 'Redes' }, { title: 'c', area: 'Porristas', ownerId: 'x' }, { title: 'd' }];
+  assert.deepEqual(areasDe(l), { total: 4, areas: [{ area: 'Redes', n: 2 }, { area: 'Porristas', n: 1 }, { area: SIN_AREA, n: 1 }] });
+  assert.deepEqual(areasDe(l, { quien: 'x', area: 'Redes' }), { total: 2, areas: [{ area: 'Redes', n: 1 }, { area: 'Porristas', n: 1 }, { area: SIN_AREA, n: 0 }] });
+  assert.equal(filtra(l, { area: SIN_AREA })[0].title, 'd'); assert.equal(filtra(l, { q: 'contenido' }).length, 2); assert.equal(nombreDeArea('Redes'), 'Contenido y redes');
+});
+prueba('áreas: la sugiere por lo que escribió; si no sabe, no inventa', () => {
+  assert.deepEqual(['Grabar un reel con Tanner', 'Patrocinio de una marca de agua', 'Torneo de papás', 'Jersey de portero', 'Pintar el baño', 'Lona en la glorieta', 'Hacer algo padre'].map(sugiereArea), ['Redes', 'Patrocinios', 'Eventos', 'Tienda', 'Instalaciones', 'Marketing', '']);
 });
 
 console.log(fallos ? `Ideas QA FAILED · ${fallos} de ${corridas}` : `Ideas QA OK · ${corridas} casos: a quién le toca, filtros, fechas, links, equipo y pendientes`);

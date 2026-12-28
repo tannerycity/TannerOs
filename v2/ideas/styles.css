@@ -13,8 +13,32 @@
 .id-herr{grid-column:1/-1;display:none;gap:8px}.id-herr.abierta{display:grid}
 .id-buscar{display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--tos-linea-control);border-radius:14px;background:#fff}
 .id-buscar input{flex:1;width:100%!important;min-height:46px;border:0!important;box-shadow:none!important;outline:0;padding:0!important;font-size:16px;background:none}
-.id-herr select{width:100%;min-height:48px;font-size:16px}
 .id-buscar:focus-within{outline:2px solid var(--tos-acento)}
+
+/* Filtros en cards (28/12/2026): se deslizan en el celular, se acomodan en la computadora. */
+.id-filtro{grid-column:1/-1;min-width:0}
+.id-filtro h2{margin:0 0 8px;font-size:17px;font-weight:800;color:var(--tos-noche)}
+.id-areas,.id-gente{display:flex;gap:10px;margin:0 -12px;padding:3px 12px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding:12px}
+.id-areas::-webkit-scrollbar,.id-gente::-webkit-scrollbar{display:none}
+.id-area{position:relative;flex:0 0 106px;display:grid;align-content:start;justify-items:start;gap:8px;min-width:0;min-height:96px;padding:10px;border:1px solid var(--tos-linea-fuerte);border-radius:18px;background:#fff;color:var(--tos-noche);font:inherit;text-align:left;scroll-snap-align:start;cursor:pointer}
+.id-area i{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--tono);color:#fff}
+.id-area svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.id-area b{max-width:100%;font-size:14.5px;line-height:1.15;overflow-wrap:anywhere}
+.id-area small{position:absolute;top:17px;right:12px;font-size:17px;font-weight:800}
+.id-area[aria-pressed="true"]{border-color:var(--tono);background:var(--tono);color:#fff}
+.id-area[aria-pressed="true"] i{background:#fff;color:var(--tono)}
+.id-area:disabled{cursor:default}
+.id-gente button{flex:none;display:flex;align-items:center;gap:8px;min-height:52px;padding:6px 14px 6px 7px;border:1px solid var(--tos-linea-fuerte);border-radius:16px;background:#fff;color:var(--tos-noche);font:inherit;font-size:16px;scroll-snap-align:start;cursor:pointer}
+.id-gente [data-de=""]{padding-left:14px}
+.id-gente i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--tos-marca-primario);color:#fff;font-size:15px;font-weight:800;font-style:normal}
+.id-gente small{font-size:16px;font-weight:800;color:var(--tos-texto-medio)}
+.id-gente [aria-pressed="true"]{border-color:var(--tos-marca-primario);background:var(--tos-marca-primario);color:#fff}
+.id-gente [aria-pressed="true"] i{background:#fff;color:var(--tos-noche)}.id-gente [aria-pressed="true"] small{color:#fff}
+.id-cuenta{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px}
+.id-cuenta p{margin:0;min-width:0;font-size:16px;line-height:1.3;color:var(--tos-noche);overflow-wrap:anywhere}.id-cuenta .id-b2{flex:none;min-height:48px}
+.id-elige{display:grid;gap:10px}
+.id-areas.elige{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;padding:0;overflow:visible}
+.elige .id-area{justify-items:center;gap:6px;min-height:84px;padding:9px 5px;text-align:center}
 
 /* Una lista en el celular; muro en la computadora, la primera más grande. */
 .id-lista{display:grid;gap:14px;margin-top:14px}
@@ -126,7 +150,8 @@
   .id-nav{position:static;display:inline-grid;grid-template-columns:repeat(3,auto);margin-bottom:16px;padding:6px;border:1px solid var(--tos-linea-fuerte);border-radius:20px}
   .id-nav button{min-width:130px;min-height:48px}
   .id-pestanas{display:flex}.id-pestanas button{padding:0 18px}
-  .id-herr.abierta{grid-template-columns:1fr 240px}
+  .id-areas:not(.elige){flex-wrap:wrap;overflow:visible;margin:0;padding:0}.id-gente{flex-wrap:wrap;overflow:visible;margin:0;padding:0}
+  .id-areas:not(.elige) .id-area{flex:0 1 128px}
   .id-lista{grid-template-columns:repeat(auto-fill,minmax(290px,1fr));align-items:stretch}
   .id-carta.primera{grid-column:span 2}.id-carta.primera .id-abre{font-size:52px}.id-carta.primera .id-b{flex:0 1 200px}.id-b{font-size:16px}
   .id-props{grid-template-columns:1fr 1fr}

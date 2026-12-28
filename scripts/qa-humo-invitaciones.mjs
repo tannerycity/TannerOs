@@ -322,14 +322,14 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   revisa('[pagar] "Copiar" copia la CLABE sin espacios', await p.evaluate(() => window.__copiado) === '167210000079567650' && /Copiada/.test(await p.textContent('[data-copiar-clabe]')));
   revisa('[pagar] cabe a 390px', await cabe(p));
   /* Reacomodo 15/12/2026: Calendario, Parking y Escuela en la barra de abajo. */
-  revisa('[barra] 6 secciones: Inicio, Mi Tanner, Calendario, Parking, Escuela y Cuenta',
-    JSON.stringify(await p.$$eval('.fam-nav-item', x => x.map(b => b.textContent.replace(/\d+/g, '').trim()))) === '["Inicio","Mi Tanner","Calendario","Parking","Escuela","Cuenta"]');
+  revisa('[barra] 6 secciones: Inicio, Mi Tanner, Calendario, Credencial, Escuela y Cuenta',
+    JSON.stringify(await p.$$eval('.fam-nav-item', x => x.map(b => b.textContent.replace(/\d+/g, '').trim()))) === '["Inicio","Mi Tanner","Calendario","Credencial","Escuela","Cuenta"]');
   await p.click('.fam-nav-item[data-sub="calendario"]');
   await p.waitForSelector('.fam-cal-grid', { timeout: 4000 });
   revisa('[club] el calendario trae el entrenamiento', /Entrenamiento T10/.test(await p.textContent('#famBody')));
-  await p.click('.fam-nav-item[data-sub="gafete"]');
+  await p.click('.fam-nav-item[data-sub="credencial"]');
   await p.waitForSelector('#famPedirGafete', { timeout: 4000 }).catch(() => {});
-  revisa('[club] Parking directo desde la barra', await p.isVisible('#famPedirGafete') && await p.getAttribute('.fam-nav-item[data-sub="gafete"]', 'aria-current') === 'page');
+  revisa('[club] sin beneficios, Credencial abre Parking', await p.isVisible('#famPedirGafete') && await p.getAttribute('.fam-nav-item[data-sub="credencial"]', 'aria-current') === 'page');
   revisa('[atrás] se ve el botón Atrás fuera de Inicio', await p.isVisible('#famAtras'));
   await p.click('#famAtras');
   await p.waitForSelector('.fam-cal-grid', { timeout: 4000 }).catch(() => {});
@@ -488,7 +488,7 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   await p.waitForFunction(m => document.querySelector('.fam-cal-cab h2')?.textContent !== m, mes, { timeout: 4000 }).catch(() => {});
   revisa('[calendario] cambia de mes y pide sólo ese mes', (await p.textContent('.fam-cal-cab h2')) !== mes && (await llamadas(p, 'v2_portal_calendar')).some(x => new Date(x.from_at).getDate() === 1));
   revisa('[calendario] cabe a 390px', await cabe(p));
-  await p.click('.fam-nav-item[data-sub="gafete"]');
+  await p.click('.fam-nav-item[data-sub="credencial"]');
   await p.waitForSelector('.fam-pase', { timeout: 5000 }).catch(() => {});
   const pases = await p.$$eval('.fam-pase', x => x.map(e => e.dataset.estado));
   revisa('[gafete] pases vigentes primero, el cancelado va a "anteriores"', JSON.stringify(pases) === '["vigente","por_pagar"]' && /OLD111/.test(await p.textContent('.fam-pase-viejos')), JSON.stringify(pases));

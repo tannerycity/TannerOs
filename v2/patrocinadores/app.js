@@ -11,6 +11,7 @@ import { hoyMexico } from '/v2/metricas/metricas.js';
 import { datosDeHoja, hojaPdf, nombreDeHoja } from '/v2/patrocinadores/propuesta-mensual.js';
 import { esTannery } from '/v2/plataforma.js';
 import { encodeVariant, THUMB_MAX_SIDE, THUMB_MAX_BYTES, FULL_MAX_SIDE, FULL_MAX_BYTES, UPLOAD_CACHE_CONTROL} from '/v2/image-encode.js';
+import { cuidaTelefonos, revisaTelefono } from '/v2/telefono.js';
 
 const supabase = createClient(
   'https://pacnegivzgxpanphrnwp.supabase.co',
@@ -310,13 +311,6 @@ function mxPhoneDisplayFromStored(value) {
   if (raw.startsWith('+52') && digits.length === 12) return formatMxPhoneDisplay(digits.slice(2));
   if (!raw.startsWith('+') && digits.length === 10) return formatMxPhoneDisplay(digits);
   return raw;
-}
-function bindPhoneMask(input) {
-  input.addEventListener('input', () => {
-    if (input.value.trim().startsWith('+')) return;
-    const digits = input.value.replace(/\D/g, '').slice(0, 10);
-    input.value = formatMxPhoneDisplay(digits);
-  });
 }
 function toggleLostReasonField(stage) {
   const isLost = stage === 'lost';
@@ -1937,15 +1931,9 @@ async function saveSponsor(event) {
   event.preventDefault();
   message('sponsorMessage');
   const phoneRaw = $('sponsorPhone').value.trim();
-  let phoneValue = phoneRaw || null;
-  if (phoneRaw && !phoneRaw.startsWith('+')) {
-    const phoneDigits = phoneRaw.replace(/\D/g, '');
-    if (phoneDigits.length !== 10) {
-      message('sponsorMessage', 'El teléfono debe tener 10 dígitos. Ejemplo: 477 274 6136.');
-      return;
-    }
-    phoneValue = phoneDigits;
-  }
+  const phone = revisaTelefono(phoneRaw);
+  if (!phone.ok) { message('sponsorMessage', phone.error); $('sponsorPhone').focus(); return; }
+  const phoneValue = phone.numero || null;
   let web = null;
   try { web = ligaDeMarca($('sponsorWeb').value); }
   catch (error) { message('sponsorMessage', error.message); return; }
@@ -2644,7 +2632,7 @@ $('evidenceUploadInput').addEventListener('change', (event) => {
   uploadItemEvidence(input.files?.[0]).finally(() => { input.value = ''; });
 });
 $('sponsorStage').addEventListener('change', () => toggleLostReasonField($('sponsorStage').value));
-bindPhoneMask($('sponsorPhone'));
+cuidaTelefonos();
 $('exportSponsorKit').addEventListener('click', exportSponsorKit);
 document.querySelectorAll('.pt-vigencia [data-meses]').forEach((b) => b.addEventListener('click', () => ponVigencia(b.dataset.meses)));
 $('trackForm').addEventListener('submit', saveTrack);

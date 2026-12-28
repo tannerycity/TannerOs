@@ -19,6 +19,8 @@ import { ligaWhatsApp } from '/v2/pedido-mensajes.js';
 import { PASOS, CATEGORIAS_SUGERIDAS, slugDe, faltantes, datosParaAlta, mensajeBienvenida } from '/v2/admin/clubes/alta.js';
 import { ingresoMensual, usoDelPlan } from '/v2/admin/plan.js';
 import { montaComercial } from '/v2/admin/clubes/comercial.js';
+import { cuidaTelefonos, telefonosListos } from '/v2/telefono.js';
+cuidaTelefonos();
 
 const boot = await bootstrapProtectedShell({ active: 'admin', title: 'Portal' });
 if (!boot) throw new Error('No access');
@@ -261,7 +263,7 @@ function pintaPaso() {
     c.innerHTML = `
       <label class="az-campo">Nombre del dueño<input id="aDueno" maxlength="80" value="${esc(d.owner.name)}" placeholder="Quién preside el club" autocomplete="off"></label>
       <label class="az-campo">Correo<input id="aCorreo" type="email" maxlength="120" value="${esc(d.owner.email)}" placeholder="dueño@club.com" autocomplete="off"><small>Con este correo crea su cuenta y entra como Presidencia.</small></label>
-      <label class="az-campo">WhatsApp<input id="aTel" inputmode="tel" maxlength="20" value="${esc(d.owner.phone)}" placeholder="477 123 4567"><small>Para mandarle su bienvenida.</small></label>`;
+      <label class="az-campo">WhatsApp<input id="aTel" data-tel inputmode="tel" maxlength="24" value="${esc(d.owner.phone)}" placeholder="477 123 4567"><small>Para mandarle su bienvenida.</small></label>`;
     $('aDueno').addEventListener('input', e => { d.owner.name = e.target.value; });
     $('aCorreo').addEventListener('input', e => { d.owner.email = e.target.value; });
     $('aTel').addEventListener('input', e => { d.owner.phone = e.target.value; });
@@ -283,6 +285,7 @@ async function siguiente() {
   if (paso < PASOS.length) {
     const f = faltantes(paso, d);
     if (f.length) { msg('azMsg', f.join(' ')); return; }
+    if (!telefonosListos($('azFondo'))) return;
     paso++; pintaPaso(); return;
   }
   const btn = $('azSig'); btn.disabled = true; btn.textContent = 'Creando…';

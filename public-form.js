@@ -11,6 +11,7 @@ import { bloqueDeIndicaciones } from '/v2/indicaciones.js';
 import { mideRegistro } from '/v2/toques-publicos.js';
 import { montaEscuela } from '/v2/escuela-campo.js';
 import { fechaNacimiento } from '/v2/fecha-nacimiento.js';
+import { conPais, cuantosFaltan } from '/v2/telefono.js';
 import { edadEnAnios, categoriaParaEdad } from '/v2/categoria-edad.js';
 import { puedeCompartirse, motivoSinCompartir } from '/credencial.js';
 import { encodeVariant, FULL_MAX_BYTES, THUMB_MAX_SIDE, THUMB_MAX_BYTES, UPLOAD_CACHE_CONTROL} from '/v2/image-encode.js';
@@ -113,8 +114,8 @@ function refreshCountryTrigger(id){const state=phoneStates.get(id);if(!state)ret
 function selectCountry(id,country){const state=phoneStates.get(id);if(!state)return;state.country=country;const input=$(id);input.value='';closeCountryPicker(id);refreshCountryTrigger(id);input.focus();}
 function openCountryPicker(id){document.querySelectorAll('.country-picker:not(.hidden)').forEach(el=>{if(el.id!==`${id}Picker`)el.classList.add('hidden')});const picker=$(`${id}Picker`),btn=$(`${id}CountryBtn`);picker.classList.remove('hidden');btn.setAttribute('aria-expanded','true');$(`${id}CountrySearch`).value='';renderCountryList(id);setTimeout(()=>$(`${id}CountrySearch`)?.focus(),30);}
 function closeCountryPicker(id){$(`${id}Picker`)?.classList.add('hidden');$(`${id}CountryBtn`)?.setAttribute('aria-expanded','false');}
-function formatNationalPhone(id){const state=phoneStates.get(id),input=$(id);if(!state||!input)return;let digits=input.value.replace(/\D/g,'');const maxDigits=['MX','US','CA','AR'].includes(state.country)?10:15;digits=digits.slice(0,maxDigits);input.value=new AsYouType(state.country).input(digits);const hint=$(`${id}Hint`);hint.classList.remove('bad','good');hint.textContent='';}
-function validatePhoneField(id,{silent=false}={}){const state=phoneStates.get(id),input=$(id);if(!state||!input)return null;const raw=input.value.trim();const hint=$(`${id}Hint`);if(!raw){if(!silent){hint.textContent='Escribe el número de WhatsApp.';hint.className='phone-hint bad';}return null;}const parsed=parsePhoneNumberFromString(raw,state.country);if(!parsed?.isValid()){if(!silent){hint.textContent=`Número inválido para ${countryName(state.country)}.`;hint.className='phone-hint bad';}return null;}if(!silent){hint.textContent=parsed.formatInternational();hint.className='phone-hint good';}return parsed.number;}
+function formatNationalPhone(id){const state=phoneStates.get(id),input=$(id);if(!state||!input)return;const r=conPais(input.value,state.country,state.digitos||0,{AsYouType,parsePhoneNumberFromString});input.value=r.valor;state.digitos=r.valor.replace(/\D/g,'').length;if(r.pais!==state.country){state.country=r.pais;refreshCountryTrigger(id);}const hint=$(`${id}Hint`);hint.classList.remove('bad','good');hint.textContent='';}
+function validatePhoneField(id,{silent=false}={}){const state=phoneStates.get(id),input=$(id);if(!state||!input)return null;const raw=input.value.trim();const hint=$(`${id}Hint`);if(!raw){if(!silent){hint.textContent='Escribe el número de WhatsApp.';hint.className='phone-hint bad';}return null;}const parsed=parsePhoneNumberFromString(raw,state.country);if(!parsed?.isValid()){if(!silent){hint.textContent=cuantosFaltan(raw,state.country)||`Número inválido para ${countryName(state.country)}.`;hint.className='phone-hint bad';}return null;}if(!silent){hint.textContent=parsed.formatInternational();hint.className='phone-hint good';}return parsed.number;}
 function requirePhone(id){const value=validatePhoneField(id);if(!value)throw new Error(`Escribe un teléfono válido en ${countryName(phoneStates.get(id)?.country||'MX')}.`);return value;}
 function wirePhoneField(id,defaultCountry='MX'){phoneStates.delete(id);phoneStates.set(id,{country:defaultCountry});const input=$(id),btn=$(`${id}CountryBtn`),search=$(`${id}CountrySearch`);refreshCountryTrigger(id);btn.addEventListener('click',e=>{e.stopPropagation();$(`${id}Picker`).classList.contains('hidden')?openCountryPicker(id):closeCountryPicker(id)});search.addEventListener('input',()=>renderCountryList(id,search.value));input.addEventListener('input',()=>formatNationalPhone(id));input.addEventListener('blur',()=>validatePhoneField(id));$(`${id}Picker`).addEventListener('click',e=>e.stopPropagation());}
 document.addEventListener('click',()=>phoneStates.forEach((_,id)=>closeCountryPicker(id)));
@@ -322,7 +323,7 @@ async function registrarOtroHijo(){
   const pon=(id,v)=>{const el=$(id);if(el&&v!=null&&v!=='')el.value=v;};
   pon('lastName',f.lastName);pon('guardian',f.guardian);pon('email',f.email);pon('school',f.school);pon('source',f.source);
   $('source')?.dispatchEvent(new Event('change'));pon('referralName',f.referral);
-  if(f.vehiculo){pon('vehiculo',f.vehiculo.kind);pon('vehiculoColor',f.vehiculo.color);pon('placa',f.vehiculo.plate);}
+  if(f.vehiculo){pon('vehiculo',f.vehiculo.kind);pon('vehiculoMarca',f.vehiculo.brand);pon('vehiculoColor',f.vehiculo.color);pon('placa',f.vehiculo.plate);}
   if(f.phoneCountry&&f.phoneCountry!=='MX')selectCountry('phone',f.phoneCountry);
   pon('phone',f.phone);formatNationalPhone('phone');validatePhoneField('phone',{silent:true});
   const aviso=document.createElement('p');aviso.className='otro-hijo-aviso span-2';aviso.setAttribute('role','status');

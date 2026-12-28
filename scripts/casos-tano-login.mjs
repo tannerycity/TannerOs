@@ -19,6 +19,8 @@ export async function casosTanoLogin({ navegador, base, revisa, errores }) {
   // El teclado: valores frontera (arriba de Tano, campo y botón, alto visible).
   for (const [e, va, que] of [
     [{ arriba: -100, campo: 170, boton: 230, alto: 435 }, -152, 'sobra lugar: baja y deja 52 arriba'],
+    [{ arriba: 153, campo: 421, boton: 491, alto: 472, barras: 96 }, 127, 'el iPhone de la captura: caben los dos sobre las barras'],
+    [{ arriba: 153, campo: 421, boton: 491, alto: 375, barras: 96 }, 149, 'si Safari ya descontó sus barras, también'],
     [{ arriba: 0, campo: 200, boton: 276, alto: 300 }, -12, 'el botón cabe exacto'],
     [{ arriba: 0, campo: 200, boton: 277, alto: 300 }, -52, 'por 1px no cabe: se queda el campo'],
     [{ arriba: 0, campo: 276, alto: 300 }, -12, 'el campo cabe exacto'],
@@ -28,15 +30,19 @@ export async function casosTanoLogin({ navegador, base, revisa, errores }) {
   const codigo = fs.readFileSync(new URL('../v2/tano-login.js', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
   revisa('[tano] nunca lee lo escrito, ni guarda, ni manda nada', !/\.value\b|FormData|localStorage|sessionStorage|fetch\(|sendBeacon|supabase/i.test(codigo));
 
-  async function abre({ liga = '/', reducido = false, corta = null, tarda = 0 } = {}) {
-    const ctx = await navegador.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: reducido ? 'reduce' : 'no-preference' });
+  async function abre({ liga = '/', reducido = false, corta = null, tarda = 0, iphone = false } = {}) {
+    const ctx = await navegador.newContext({ viewport: { width: 390, height: iphone ? 760 : 844 }, ...(iphone && { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1' }), reducedMotion: reducido ? 'reduce' : 'no-preference' });
     const p = await ctx.newPage(); const pidio = [];
     p.on('pageerror', e => errores.push('[tano] pageerror: ' + e.message));
     p.on('request', r => { if (/tano/.test(r.url()) && !/tano-lugar/.test(r.url())) pidio.push(r.url()); });
+    if (iphone) await p.addInitScript(() => {
+      const v = Object.assign(new EventTarget(), { height: 760, width: 390, offsetTop: 0, offsetLeft: 0, scale: 1 });
+      Object.defineProperty(window, 'visualViewport', { value: v }); Object.defineProperty(screen, 'height', { get: () => 852 });
+    });
     await p.addInitScript(() => {
       let s = null;
       const R = { v2_my_context: [{ user_id: 'u1', display_name: 'Ana', organization_id: 'o1', organization_name: 'Tannery City FC', role: 'Presidencia', is_owner: true }], v2_my_navigation: [],
-        v2_public_context: { slug: 'tannery-city-fc', organizationName: 'Tannery City FC' }, v2_portal_home: { guardian: { name: 'Ana Prueba' }, organization: { name: 'Tannery City FC' }, players: [{ id: 'p1', first_name: 'Gael', last_name: 'Prueba', category: 'T10', balance: 0 }] } };
+        v2_public_context: { slug: 'tannery-city-fc', organizationName: 'Tannery City FC', whatsappNumber: '524770000000' }, v2_portal_home: { guardian: { name: 'Ana Prueba' }, organization: { name: 'Tannery City FC' }, players: [{ id: 'p1', first_name: 'Gael', last_name: 'Prueba', category: 'T10', balance: 0 }] } };
       window.__fakeSupabase = {
         auth: {
           getSession: async () => ({ data: { session: s } }), getUser: async () => ({ data: { user: s?.user || null } }),
@@ -122,6 +128,21 @@ export async function casosTanoLogin({ navegador, base, revisa, errores }) {
     await cierra();
   }
   // Con el teclado abierto se ven los dos: Tano y lo que se escribe (28/12/2026).
+  // El iPhone de verdad no encoge la página: tapa su mitad de abajo y encima flotan
+  // la dirección de Safari y la barra del teclado. La página cabe entera, así que
+  // si no se le hace lugar no tiene a dónde subir.
+  async function iPhone(liga, campo, boton, corrido) {
+    const { p, cierra } = await abre({ liga, iphone: true });
+    await p.waitForSelector('.tano-login svg'); await p.waitForTimeout(400);
+    await p.evaluate(([c, o]) => { const v = window.visualViewport; v.height = 472; v.offsetTop = o; document.querySelector(c).focus({ preventScroll: true }); v.dispatchEvent(new Event('resize')); }, [campo, corrido]);
+    await p.waitForTimeout(900);
+    const m = await p.evaluate(([c, b]) => { const y = s => document.querySelector(s).getBoundingClientRect(), o = window.visualViewport.offsetTop; return [y('.tano-login svg').top - o, y(c).bottom - o, y(b).bottom - o, scrollY]; }, [campo, boton]);
+    revisa(`[tano] iPhone${corrido ? ' ya corrido' : ''}, ${campo}: Tano, el campo y el botón quedan sobre las barras`, m[0] >= 0 && m[2] <= 472 - 96 + 4, m.map(Math.round).join());
+    if (process.env.SHOTS && !corrido) await p.screenshot({ path: `${process.env.SHOTS}/iphone${campo.replace('#', '-')}.png`, clip: { x: 0, y: 0, width: 390, height: 472 } });
+    await p.evaluate(() => { const v = window.visualViewport; v.height = 760; v.offsetTop = 0; v.dispatchEvent(new Event('resize')); }); await p.waitForTimeout(400);
+    revisa(`[tano] iPhone, ${campo}: al cerrar el teclado se quita el hueco`, await p.evaluate(() => !document.querySelector('.tano-login') || document.documentElement.scrollHeight < 1100), await p.evaluate(() => document.documentElement.scrollHeight));
+    await cierra();
+  }
   async function conTeclado(liga, campo, prepara) {
     const { p, cierra } = await abre({ liga });
     await p.evaluate(() => Object.defineProperty(screen, 'height', { get: () => 844 }));
@@ -155,5 +176,5 @@ export async function casosTanoLogin({ navegador, base, revisa, errores }) {
     await cierra();
   }
   const entrar = p => p.click('.fam-modo [data-modo="entrar"]');
-  await Promise.all([conTeclado('/v2/familias/', '#telNuevo', async () => {}), conTeclado('/v2/familias/', '#password', entrar), conTeclado('/', '#password', login), llegaTarde('/', '#authSubmit', login), llegaTarde('/v2/familias/', '#loginSubmit', p => p.click('.fam-modo [data-modo="entrar"]')), familias(), completo(), roto('su código', '**/v2/tano-login.js'), roto('sus dibujos', '**/brand/tano/**'), quietecito(), otroClub()]);
+  await Promise.all([iPhone('/v2/familias/', '#telNuevo', '#pideLiga', 0), iPhone('/v2/familias/', '#telNuevo', '#pideLiga', 60), conTeclado('/v2/familias/', '#telNuevo', async () => {}), conTeclado('/v2/familias/', '#password', entrar), conTeclado('/', '#password', login), llegaTarde('/', '#authSubmit', login), llegaTarde('/v2/familias/', '#loginSubmit', p => p.click('.fam-modo [data-modo="entrar"]')), familias(), completo(), roto('su código', '**/v2/tano-login.js'), roto('sus dibujos', '**/brand/tano/**'), quietecito(), otroClub()]);
 }

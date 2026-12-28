@@ -935,7 +935,7 @@ function gafeteListo(){
   if($('gafetePase')?.value)return true;
   if(!gafeteNuevo)return false;
   if(!$('gafetePlayer').value&&!$('gafeteNombre').value.trim())return false;
-  return String($('gafetePlaca').value||'').replace(/[^A-Za-z0-9]/g,'').length>=5;
+  return String($('gafetePlaca').value||'').replace(/[^A-Za-z0-9]/g,'').length>=5&&Boolean($('gafeteVehiculo').value.trim());
 }
 function montoGafete(){
   const id=$('gafetePase')?.value;
@@ -966,7 +966,7 @@ $('gafetePendientes')?.addEventListener('click',e=>{
   if(e.target.closest('#gafeteNuevoBtn')){abreGafeteNuevo();return;}
   const b=e.target.closest('[data-gafete]');if(b)eligeGafete(b.dataset.gafete);
 });
-['gafetePlaca','gafeteNombre'].forEach(id=>$(id)?.addEventListener('input',refrescaGafete));
+['gafetePlaca','gafeteNombre','gafeteVehiculo'].forEach(id=>$(id)?.addEventListener('input',refrescaGafete));
 $('gafeteTipo')?.addEventListener('change',refrescaGafete);
 $('tabGafete')?.classList.toggle('hidden',!canGafete);
 // Otro ingreso · Estacionamiento: el dinero entraría a caja pero el gafete no se enteraría.
@@ -1084,7 +1084,7 @@ async function postCollect(){
         collected_by_name:quienDelClub('tiendaCollectedBy'),idempotency_key:key('cashier-order')});
       pedidosCargados=false;
     }else if(collectMode==='gafete'){
-      if(!gafeteListo())throw new Error('Elige el gafete o completa nombre y placas.');
+      if(!gafeteListo())throw new Error('Elige el gafete o completa nombre, placas y marca.');
       const id=$('gafetePase').value,p=id?(gafetes||[]).find(x=>String(x.id)===String(id)):null;
       const player=$('gafetePlayer').value||null,nombreNuevo=$('gafeteNombre').value.trim();
       const quien=p?gafeteNombreDe(p):(player?$('gafetePlayerSearch').value.trim():nombreNuevo);

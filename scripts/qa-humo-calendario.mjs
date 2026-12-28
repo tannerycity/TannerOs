@@ -80,11 +80,19 @@ async function abre(escribe = true, planMes = null) {
   revisa('[vistas] el día trae sus chips: hora de entrenamiento y Partido', await pg.evaluate(() => { const d = document.querySelector('.day[data-day$="-13"]'); return !!d && /18:00/.test(d.textContent) && /Partido/.test(d.textContent); }));
   await pg.click('.ic-vistas [data-vista="lista"]');
   await pg.waitForTimeout(200);
-  const lista = await pg.evaluate(() => ({ dias: document.querySelectorAll('#listaMes .ic-dia').length, mes: document.getElementById('monthGrid').offsetParent !== null, cumple: !!document.querySelector('#listaMes .source-birthday') }));
+  const lista = await pg.evaluate(() => ({ dias: document.querySelectorAll('#listaMes .tcal-tdia').length, mes: document.getElementById('monthGrid').offsetParent !== null, cumple: !!document.querySelector('#listaMes .source-birthday') }));
   revisa('[vistas] Lista: una tarjeta por día, con cumpleaños, y el mes se esconde', lista.dias >= 28 && !lista.mes && lista.cumple, JSON.stringify(lista));
   if (process.env.QA_CAPTURA) await pg.screenshot({ path: process.env.QA_CAPTURA.replace('.png', '-lista.png') });
+  // Tanner Calendar (28/12/2026): el mismo que el público, con Semana y filtros.
+  await pg.click('.ic-vistas [data-vista="semana"]'); await pg.waitForTimeout(150);
+  const sem = await pg.evaluate(() => ({ tira: document.querySelectorAll('#semanaMes .tcal-semtira > *').length, tarjetas: document.querySelectorAll('#semanaMes .tcal-tdia').length, mes: document.getElementById('monthGrid').offsetParent !== null, filtros: !!document.querySelector('#tcalFiltros .tcal-tipos') }));
+  revisa('[semana] tira de 7 días, tarjetas del día y el mes se esconde', sem.tira === 7 && sem.tarjetas >= 1 && !sem.mes && sem.filtros, JSON.stringify(sem));
+  revisa('[filtros] el staff ve Cumpleaños entre los tipos', await pg.isVisible('#tcalFiltros [data-tipo="cumple"]'));
   await pg.click('.ic-vistas [data-vista="cal"]');
   await pg.waitForTimeout(150);
+  await pg.click('#tcalFiltros [data-tipo="partido"]'); await pg.waitForTimeout(100);
+  revisa('[filtros] apagar Partidos lo quita del 13 y se puede volver a prender', !/Partido/.test(await pg.textContent('.day[data-day$="-13"]')));
+  await pg.click('#tcalFiltros [data-tipo="partido"]'); await pg.waitForTimeout(100);
   revisa('[ios] sin filtros ni panel de cumpleaños que estorben', !(await pg.$('[data-filter]')) && !(await pg.$('#birthdayLead')));
 
   // El día del cumpleaños: la foto al lado del nombre, sin taparle la cara.

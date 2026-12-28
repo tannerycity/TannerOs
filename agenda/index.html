@@ -23,7 +23,8 @@
   <link rel="preload" href="/fonts/anton-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/fonts.css">
   <link rel="stylesheet" href="/tokens.css">
-  <link rel="stylesheet" href="/agenda/styles.css" />
+  <link rel="stylesheet" href="/v2/calendario/tanner-cal.css?v=20261228b" />
+  <link rel="stylesheet" href="/agenda/styles.css?v=20261228b" />
   <link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png">
 </head>
 <body class="ag">
@@ -45,15 +46,14 @@
 
       <p id="agPrepara" class="ag-prepara hidden"><b>Calendario en preparación</b><span>Dirección deportiva está armando los partidos y entrenamientos de este mes. Mientras, aquí están las fechas importantes.</span></p>
 
-      <div class="ag-vistas" role="group" aria-label="Vista">
-        <button type="button" data-vista="cal" aria-pressed="true">Calendario</button>
-        <button type="button" data-vista="lista" aria-pressed="false">Lista</button>
+      <div class="tcal" id="agTcal">
+        <div id="agVistas" class="tcal-vistas" role="group" aria-label="Vista"></div>
+        <div id="agFiltros" class="tcal-filtros"></div>
+        <section id="agMesGrid" class="tcal-mes" aria-label="Mes en calendario"></section>
+        <section id="agDetalle" class="tcal-detalle" aria-live="polite"></section>
+        <section id="agSemana" class="tcal-semana hidden" aria-label="La semana"></section>
+        <section id="agCal" class="tcal-lista hidden" aria-label="Días del mes"></section>
       </div>
-      <div class="ag-leyenda" aria-hidden="true"><span data-tipo="sport">Entrenamiento</span><span data-tipo="final">Partido</span><span data-tipo="community">Evento</span><span data-tipo="admin">Fechas de pago</span><span data-tipo="closed">Sin entreno</span></div>
-      <div class="ag-cal-wd" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
-      <section id="agMesGrid" class="ag-mgrid" aria-label="Mes en calendario"></section>
-      <section id="agDetalle" class="ag-detalle" aria-live="polite"></section>
-      <section id="agCal" class="ag-cal" aria-label="Días del mes"></section>
 
       <section class="ag-resumen">
         <div id="agFechas" class="ag-box hidden"></div>
@@ -67,6 +67,6 @@
     </div>
     <p class="ag-foot"><a href="/aviso-de-privacidad/">Privacidad</a> · TannerOS</p>
   </main>
-  <script type="module" src="/agenda/app.js"></script>
+  <script type="module" src="/agenda/app.js?v=20261228b"></script>
 </body>
 </html>

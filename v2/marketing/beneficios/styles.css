@@ -1,7 +1,6 @@
 /* Beneficios (28/12/2026). Se apoya en Cómo vamos y Crecer. */
 .bn-resumen{display:flex;flex-wrap:wrap;gap:12px 30px}.bn-resumen div{font-size:16px;font-weight:600}.bn-resumen strong{display:block;font-family:var(--tos-font-titulo);font-size:42px;line-height:1}
 .cr-btn.bn-nuevo{justify-self:start;margin:4px 0 0;background:var(--tos-oro);color:var(--tos-noche)}
-.bn-marca{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 16px}.bn-marca .bn-clave{flex:1 1 300px;margin:0;background:var(--tos-tarjeta)}.bn-marca .cr-btn{flex:1 1 240px;margin:0}
 .bn-hoja h2{margin:0;font-size:28px!important;line-height:1.05!important;color:var(--tos-noche);overflow-wrap:break-word}
 .bn-hist li{padding:14px 0;border-top:1px solid var(--tos-linea)}.bn-hist strong{display:block;font-size:18px;line-height:1.3}
 .bn-hist p{margin:2px 0 0;font-size:15px;line-height:1.4;color:var(--tos-texto-medio)}
@@ -103,3 +102,19 @@
 .bn-segm span{display:grid;place-items:center;min-height:50px;padding:0 4px;border-radius:12px;font-size:16px;font-weight:700;text-align:center;color:var(--tos-texto-medio)}.bn-segm input:checked+span{background:var(--tos-boton);color:var(--tos-tarjeta)}.bn-segm input:focus-visible+span{outline:3px solid var(--tos-acento);outline-offset:2px}
 .bn-ejemplo{margin:-4px 0 0;padding:12px 14px;border-radius:14px;background:var(--tos-fondo);font-size:16px;line-height:1.4}
 .bn-mas{border:1.5px solid var(--tos-linea-control);border-radius:16px}.bn-mas summary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 10px;min-height:52px;padding:6px 16px;font-size:16px;font-weight:700;cursor:pointer}.bn-mas summary small{font-size:14px;font-weight:400;color:var(--tos-texto-medio)}.bn-mas>div{display:grid;gap:16px;padding:6px 14px 16px}
+/* El escáner de la marca, como credencial. */
+.bn-cred{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,1fr);gap:16px;margin:0 0 20px}
+.bn-pase{display:grid;grid-template-columns:minmax(0,1fr) 156px;grid-template-rows:auto 1fr;gap:14px 20px;padding:22px 24px;border-radius:26px;background:linear-gradient(135deg,var(--tos-marca-primario),var(--tos-noche));color:var(--tos-tarjeta);box-shadow:0 14px 34px rgba(7,25,30,.2)}
+.bn-pase-t{display:flex;align-items:center;gap:10px;min-width:0;font-size:16px;font-weight:600}.bn-pase-t img{width:36px;height:36px;object-fit:contain}
+.bn-pase-n{align-self:end;min-width:0}.bn-pase-n small{font-size:15px;font-weight:600;color:var(--tos-oro-claro)}
+.bn-pase-n h2{margin:2px 0 10px;font-size:46px!important;line-height:.95!important;text-transform:uppercase;color:var(--tos-tarjeta);overflow-wrap:anywhere}
+.bn-pase-n p{margin:0;font-size:15px}.bn-pase-n b{display:inline-block;margin-left:4px;font-size:18px;letter-spacing:.1em;font-variant-numeric:tabular-nums}
+.bn-pase-q{grid-column:2;grid-row:1/3;align-self:center;padding:8px 8px 9px;border-radius:18px;background:var(--tos-tarjeta);color:var(--tos-noche);text-align:center}.bn-pase .bn-pase-q svg{display:block;width:100%!important;height:auto!important;stroke:none!important}.bn-pase-q small{font-size:14px;font-weight:700}
+.bn-usa{display:grid;align-content:center;gap:12px;padding:20px;border-radius:26px;background:var(--tos-tarjeta)}.bn-usa p{margin:0;font-size:16px;line-height:1.4}
+.bn-usa :is(button,a){box-sizing:border-box;border:0;border-radius:16px;background:var(--tos-relleno);color:var(--tos-noche);font:inherit;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer}
+.bn-usa svg{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bn-usa .bn-envia{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;background:var(--tos-oro);font-size:18px}
+.bn-usa>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.bn-usa>div>*{display:grid;justify-items:center;align-content:center;gap:5px;min-height:74px;padding:8px 4px;text-align:center}
+.bn-usa .lista{background:var(--tos-ok);color:var(--tos-tarjeta)}.bn-usa :is(button,a):focus-visible{outline:3px solid var(--tos-acento);outline-offset:2px}
+@media(max-width:900px){.bn-cred{grid-template-columns:minmax(0,1fr);gap:12px}}
+@media(max-width:600px){.bn-pase{grid-template-columns:minmax(0,1fr) 128px;gap:12px 14px;padding:18px}.bn-pase-n h2{font-size:36px!important}.bn-pase-n b{display:block;margin:2px 0 0}}

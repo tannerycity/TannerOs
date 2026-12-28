@@ -5,14 +5,15 @@ import { secretoDeLiga, ligaDeNegocio, apellidoDeFamilia, fechaCorta, quedan, no
 import { colorTipo, dibujo } from '/tarjeta/tipos.js';
 import { qrSvg } from '/v2/familias/gafete.js';
 
-const token = secretoDeLiga(location.hash);
+const token = secretoDeLiga(location.hash), de = new URLSearchParams(location.search).get('de');
+const volver = de === 'portal' ? '<a class="tf-volver" href="/familias/">Volver a mi portal</a>' : de === 'club' ? '<p class="tf-caja" role="note">Así la ve la familia. Sólo es para revisarla.</p>' : '';
 let ultima = '';
 function pinta(r, qrcode) {
   pintaMarca(r.marca);
   const apellido = apellidoDeFamilia(r.marca), escudo = escudoDe(r.marca), club = r.club || 'Club', img = escudo ? `<img src="${esc(escudo)}" alt="">` : '';
   document.title = `Tarjeta Familia ${apellido}`;
   const b = r.beneficios || [], u = r.usos || [];
-  tf.innerHTML = `<section class="tf-pase" aria-label="Tarjeta Familia ${esc(apellido)}"><div class="tf-top">${img}<strong>${esc(club)}</strong><div><small>Folio</small><b>${esc(r.folio)}</b></div></div>
+  tf.innerHTML = `${volver}<section class="tf-pase" aria-label="Tarjeta Familia ${esc(apellido)}"><div class="tf-top">${img}<strong>${esc(club)}</strong><div><small>Folio</small><b>${esc(r.folio)}</b></div></div>
     <div class="tf-franja">${img}<p>Familia <i>${esc(apellido)}</i></p></div>
     <div class="tf-campos"><div><small>Titular</small><b>${esc(r.nombre)}</b></div><div><small>Estado</small><b>Vigente</b></div></div>
     <div class="tf-qr">${qrSvg(qrcode, ligaDeNegocio(location.origin, r.codigo), { nivel: 'Q' }).replace('Código QR del gafete', 'Código de tu tarjeta')}Enséñalo antes de pagar, con el brillo alto</div></section>

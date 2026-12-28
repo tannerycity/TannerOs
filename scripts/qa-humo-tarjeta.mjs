@@ -123,6 +123,7 @@ for (const ancho of [390, 1280]) {
   await pg.click('[data-card="c1"] [data-envia]'); const f = await wa(pg);
   revisa('2. WhatsApp con la liga de esa familia', f.includes(`/tarjeta/#${'A'.repeat(24)}`) && /524771110000/.test(f) && /Hola Elena/.test(f), f); revisa('2. abrir no cuenta', !(await llam(pg, 'v2_tarjeta_enviada')).length);
   await pg.click('[data-si]'); await pg.waitForFunction(() => /Anotado/.test(document.getElementById('bnMsg').textContent)); revisa('2. confirmar sí cuenta', (await llam(pg, 'v2_tarjeta_enviada'))[0].card_id === 'c1');
+  revisa('2. el club puede verla como la ve la familia', /^\/tarjeta\/\?de=club#.+/.test(await pg.getAttribute('[data-card="c1"] .bn-ver', 'href') || ''));
   await pg.click('[data-card="c1"] [data-renueva]'); await pg.click('.tosdlg-cancel'); revisa('2. cancelar no cambia la liga', !(await llam(pg, 'v2_tarjeta_renueva')).length);
 
   await pg.click('[data-vista="usos"]'); await cabe(pg, `usos ${ancho}`); await foto(pg, `beneficios-usos-${ancho}`, false);

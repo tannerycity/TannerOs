@@ -642,6 +642,18 @@ function campanaBlock(){
 }
 // Auditoría 23/12/2026 (puntos 10 y 16): la convocatoria también se ve en
 // Inicio, sin buscarla. Una sola línea y un botón; sólo próxima o abierta.
+/* Tarjeta Familia (h193): la credencial que enseñan con las marcas, a un toque
+   desde Inicio y Cuenta. Sin beneficios prendidos el servidor no la manda. */
+async function cargaTarjeta(){
+  if(state.tarjeta!==undefined)return;
+  try{state.tarjeta=await rpc('v2_portal_tarjeta')||null;}catch(_){state.tarjeta=null;}
+}
+function tarjetaBlock(){
+  const t=state.tarjeta;if(!t?.token)return '';
+  const m=t.marcas||[],donde=m.length===1?m[0]:m.length===2?`${m[0]} y ${m[1]}`:`${m.length} marcas`;
+  return `<a class="fam-tarjeta" href="/tarjeta/?de=portal#${encodeURIComponent(t.token)}"><span class="fam-tarjeta-qr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.500v2.500H14zM17.500 17.500H20V20h-2.500z"/></svg></span>
+    <span class="fam-tarjeta-t"><strong>Tarjeta Familia</strong><small>${Number(t.beneficios)===1?'1 beneficio':`${Number(t.beneficios)} beneficios`} con ${esc(donde)}</small></span><b>Abrir</b></a>`;
+}
 function becasInicioBlock(){
   const c=state.scholarshipCampaign;
   if(!c||!['proxima','abierta'].includes(c.status))return '';
@@ -814,7 +826,8 @@ async function renderCuenta(){
   else if(sub==='becas')cuerpo=benefitBlock(pw,state.scholarships[p.id],p);
   else if(sub==='tramites')cuerpo=`${fichaTramiteHtml(p,state.fichas[p.id])}${lanzaMisionBlock(p)}${docsBlock(st)}${imagenBlock(pw,p)}${consentsBlock(pw)}${accesoBlock()}`;
   else cuerpo=`${fam?familiaBlock(fam):balanceBlock(st,linea)}${acuerdoBlock(state.acuerdos[p.id])}${saldo>0.004||pedidosPorPagar?comoPagarBlock(p,saldo,linea):''}${monthsBlock(st)}${puntualidadBlock(state.puntualidad[p.id])}`;
-  $('famBody').innerHTML=seg+cuerpo;
+  $('famBody').innerHTML=`<div data-tarjeta>${tarjetaBlock()}</div>${seg}${cuerpo}`;
+  if(state.tarjeta===undefined)cargaTarjeta().then(()=>{const c=$('famBody').querySelector('[data-tarjeta]');if(c)c.innerHTML=tarjetaBlock();});
   $('famBody').querySelector('[data-jugar-tanner]')?.addEventListener('click',()=>abreMisiones(misionesDe([p],{[p.id]:st},{[p.id]:pw})));
   $('famBody').querySelectorAll('[data-cuenta]').forEach(b=>b.addEventListener('click',()=>{state.cuentaSub=b.dataset.cuenta;paint();}));
   $('famBody').querySelector('[data-ir-pagar]')?.addEventListener('click',e=>{e.preventDefault();document.getElementById('famComoPagar')?.scrollIntoView({behavior:'smooth',block:'start'});});
@@ -1706,6 +1719,7 @@ async function renderInicio(){
     enLinea:porHijo(p=>p.id in state.enLinea,'v2_portal_online_payment',(p,r)=>{state.enLinea[p.id]=r;},p=>{state.enLinea[p.id]=null;}),
     familia:cargaFamilia(),
     datosFicha:cargaFichas(players),
+    tarjeta:cargaTarjeta(),
     becas:state.scholarshipCampaign!==undefined?null:rpc('v2_portal_scholarship_campaign').then(r=>{state.scholarshipCampaign=r?.campaign||null;}).catch(()=>{state.scholarshipCampaign=null;})
   };
   const todas=Promise.all(Object.values(pide));
@@ -1719,6 +1733,7 @@ async function renderInicio(){
     </section>
     ${parte('fichaTanner')}
     ${parte('fichas',hueso(...players.map(()=>'alto')))}
+    ${parte('tarjeta')}
     <div id="famPreventas" class="fam-pv-caja"></div>
     ${parte('tramites')}
     ${parte('becas')}
@@ -1747,6 +1762,7 @@ async function renderInicio(){
     cuando('fichas',['progreso','papeles','semana','calendario'],
       ()=>`<section class="fam-fichas${players.length>1?' varias':''}" aria-label="${players.length>1?'Tus Tanners':'Tu Tanner'}">${players.map(fichaBlock).join('')}</section>`,
       caja=>caja.querySelectorAll('[data-hijo],[data-ficha]').forEach(b=>b.addEventListener('click',()=>irA('progreso',null,b.dataset.hijo||b.dataset.ficha)))),
+    cuando('tarjeta',['tarjeta'],tarjetaBlock),
     cuando('tramites',['cuentas','papeles'],
       ()=>misionesDe(players,state.statements,state.paperwork).length?temporadaBlock(players):'',
       caja=>caja.querySelector('[data-jugar]')?.addEventListener('click',()=>abreMisiones(misionesDe(players,state.statements,state.paperwork)))),

@@ -50,3 +50,5 @@ body{margin:0;min-height:100dvh;background:var(--tos-crema);color:var(--tos-noch
 .tf-acciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:10px;margin-top:12px}
 .tf-sec{display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;min-height:60px;padding:6px 8px;border:1.5px solid var(--tos-linea-fuerte);border-radius:16px;background:var(--tos-tarjeta);color:var(--tos-noche);font:inherit;font-size:16px;font-weight:700;line-height:1.2;cursor:pointer}.tf-sec:disabled{opacity:.6}
 .tf-sec svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+.tf-volver{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;border-radius:14px;background:var(--tos-relleno);color:var(--tos-noche);font-size:16px;font-weight:700;text-decoration:none}.tf-volver::before{content:"";width:9px;height:9px;border:solid currentColor;border-width:0 0 2.5px 2.5px;transform:rotate(45deg)}

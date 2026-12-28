@@ -118,3 +118,5 @@
 .bn-usa .lista{background:var(--tos-ok);color:var(--tos-tarjeta)}.bn-usa :is(button,a):focus-visible{outline:3px solid var(--tos-acento);outline-offset:2px}
 @media(max-width:900px){.bn-cred{grid-template-columns:minmax(0,1fr);gap:12px}}
 @media(max-width:600px){.bn-pase{grid-template-columns:minmax(0,1fr) 128px;gap:12px 14px;padding:18px}.bn-pase-n h2{font-size:36px!important}.bn-pase-n b{display:block;margin:2px 0 0}}
+
+.bn-ver{display:grid;place-items:center;text-decoration:none}

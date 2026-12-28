@@ -1699,3 +1699,11 @@ button.fam-profile-photo:focus-visible{outline:3px solid var(--tc-gold);outline-
 .fam-auth-card.lugar-tano>.fam-auth-club{letter-spacing:.1em}
 .fam-auth-card.lugar-tano>.fam-modo{position:relative}
 @media (max-width:374px){.fam-auth-card.lugar-tano{--tano-ancho:108px}}
+
+/* Tarjeta Familia (h193): se ve como la credencial que es. */
+.fam-tarjeta{display:flex;align-items:center;gap:14px;margin:12px 0;padding:14px 16px;border-radius:20px;background:linear-gradient(120deg,var(--tos-noche),var(--tos-marca-primario));color:#fff;text-decoration:none}
+.fam-tarjeta-qr{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:#fff;color:var(--tos-noche)}
+.fam-tarjeta-qr svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2}
+.fam-tarjeta-t{flex:1;min-width:0}.fam-tarjeta strong{display:block;font-size:19px;line-height:1.15;color:#fff}.fam-tarjeta small{display:block;margin-top:3px;font-size:15px;line-height:1.3;color:#fff;overflow-wrap:anywhere}
+.fam-tarjeta b{flex:none;display:grid;place-items:center;min-height:44px;padding:0 16px;border-radius:13px;background:var(--tos-oro);color:var(--tos-noche);font-size:16px}
+.fam-tarjeta:focus-visible{outline:3px solid var(--tos-oro);outline-offset:3px}

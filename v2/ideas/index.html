@@ -39,14 +39,17 @@
     <header id="idCab" class="id-cab hidden">
       <h1>Ideas</h1>
       <div class="id-cab-acc">
-        <button type="button" id="idFiltros" class="id-ic" aria-label="Buscar y filtrar" aria-expanded="false" aria-controls="idHerr"><span class="tos-icon tos-icon-search" aria-hidden="true"></span></button>
+        <button type="button" id="idFiltros" class="id-ic" aria-label="Buscar" aria-expanded="false" aria-controls="idHerr"><span class="tos-icon tos-icon-search" aria-hidden="true"></span></button>
         <button type="button" id="idMas2" class="id-btn oro">Tengo una idea</button>
       </div>
       <div id="idPestanas" class="id-pestanas" role="group" aria-label="Qué ideas ver"></div>
       <div id="idHerr" class="id-herr">
         <label class="id-buscar"><span class="tos-icon tos-icon-search" aria-hidden="true"></span><input id="idBuscar" type="search" placeholder="Buscar" aria-label="Buscar ideas" autocomplete="off"></label>
-        <select id="idArea" aria-label="Área" data-native-select><option value="">Todas las áreas</option></select>
       </div>
+      <!-- Filtros en cards (28/12/2026): de qué es y de quién es. -->
+      <div class="id-filtro"><h2 id="idAreasH">¿De qué es?</h2><div id="idAreas" class="id-areas" role="group" aria-labelledby="idAreasH"></div></div>
+      <div class="id-filtro"><h2 id="idGenteH">¿Quién la hace?</h2><div id="idGente" class="id-gente" role="group" aria-labelledby="idGenteH"></div></div>
+      <div id="idCuenta" class="id-cuenta hidden"></div>
     </header>
     <div id="idMensaje" class="inline-message hidden" role="alert"></div>
     <section id="idLista" class="id-lista" aria-label="Ideas"></section>

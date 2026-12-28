@@ -16,7 +16,7 @@ const MS = { v2_portal_home:72, v2_portal_statement:88, v2_portal_paperwork:61, 
 const DOS = [{ id:'p1', first_name:'Gael', last_name:'Prueba', category:'T10', balance:500 }, { id:'p2', first_name:'Sofía', last_name:'Prueba', category:'T12', balance:0 }];
 const manana = new Date(Date.now() + 864e5).toISOString();
 const FICHA = '.fam-ficha,[data-ficha]', PEND = '.fam-pendientes', AVISO = '#famAvisos';
-async function abre({ lenta = '', extra = 3000, debe = true, cambia = false, muere = '', ligas = '' } = {}) {
+async function abre({ lenta = '', extra = 3000, debe = true, cambia = false, muere = '', ligas = '', tarjeta = null } = {}) {
   const cx = await nav.newContext({ viewport:{ width:390, height:844 }, serviceWorkers:'block' }), p = await cx.newPage();
   p.on('pageerror', e => errores.push(e.message));
   const players = debe ? DOS : [{ ...DOS[1] }];
@@ -24,7 +24,7 @@ async function abre({ lenta = '', extra = 3000, debe = true, cambia = false, mue
     v2_portal_statement:{ summary:{ balance:debe ? 500 : 0 }, charges:[], payments:[], documents:[] }, v2_portal_paperwork:{ consents:[], image_consent:{ status:'autoriza' } },
     v2_portal_progress:{ attendance:{ present:9, absent:1, total:10, percent:90 }, recent:[{ date:'2026-12-20', status:'present', title:'Entrenamiento' }] },
     v2_portal_calendar:[{ kind:'session', title:'Entrenamiento T10', starts_at:manana, category:'T10' }], v2_portal_avisos:[{ id:'a1', title:'Aviso de prueba', body:'x', unread:true, publishedAt:manana }],
-    v2_portal_my_orders:[], v2_portal_scholarship_campaign:null, v2_portal_online_payment:{ enabled:false }, v2_portal_family_online_payment:null, v2_portal_week:null };
+    v2_portal_my_orders:[], v2_portal_scholarship_campaign:null, v2_portal_online_payment:{ enabled:false }, v2_portal_family_online_payment:null, v2_portal_week:null, v2_portal_tarjeta:tarjeta };
   await p.addInitScript(d => { window.__d = d; window.__ll = []; window.__ve = {};
     // Cronómetro dentro de la página: esperar desde fuera redondea a saltos de 100 a 500 ms.
     new MutationObserver(() => { for (const s of d.mira) if (!(s in window.__ve) && document.querySelector(s)) window.__ve[s] = Math.round(performance.now()); }).observe(document, { childList:true, subtree:true }); }, { R, MS, lenta, extra, cambia, muere, mira:[FICHA, PEND, AVISO] });
@@ -71,6 +71,13 @@ for (const lenta of ['v2_portal_statement', 'v2_portal_paperwork']) { const p = 
 { const p = await abre(); await p.waitForSelector(AVISO); await p.click('[data-ficha],[data-hijo]'); await p.waitForTimeout(300);
   revisa('Tocar la ficha abre a su Tanner', await p.getAttribute('.fam-nav-item[data-tab="progreso"]', 'aria-current') === 'page');
   revisa('En el celular nada se sale', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await p.close(); }
+{ const p = await abre({ tarjeta:{ token:'T'.repeat(24), folio:'TF-0007', beneficios:1, marcas:['Sonrisas Prueba'] } }); await p.waitForSelector('#famBody .fam-tarjeta');
+  revisa('Inicio trae su Tarjeta Familia, con la marca', /1 beneficio con Sonrisas Prueba/.test(await p.textContent('.fam-tarjeta')) && await p.getAttribute('.fam-tarjeta', 'href') === `/tarjeta/?de=portal#${'T'.repeat(24)}`);
+  await p.waitForSelector(PEND); if (process.env.SHOTS) await p.screenshot({ path:`${process.env.SHOTS}/portal-inicio.png` });
+  await p.click('.fam-nav-item[data-tab="cuenta"]'); await p.waitForSelector('[data-tarjeta] .fam-tarjeta'); await p.waitForTimeout(400); revisa('Y también en Cuenta, sin salirse', await p.isVisible('.fam-tarjeta') && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  if (process.env.SHOTS) await p.screenshot({ path:`${process.env.SHOTS}/portal-cuenta.png` }); await p.close(); }
+{ const p = await abre(); await p.waitForSelector(AVISO); await p.waitForTimeout(500); revisa('Sin beneficios no sale la tarjeta', await p.locator('.fam-tarjeta').count() === 0); await p.close(); }
+{ const p = await abre({ muere:'v2_portal_tarjeta' }); await p.waitForSelector(AVISO); revisa('Si la tarjeta falla, Inicio sale igual', await p.isVisible(FICHA)); await p.close(); }
 if (process.env.FOTO) { const p = await abre({ lenta:'v2_portal_statement' }); await p.waitForSelector(AVISO); await p.waitForTimeout(400); await p.screenshot({ path:process.env.FOTO + '-1.png' }); await p.waitForSelector(PEND, { timeout:9000 }); await p.waitForTimeout(400); await p.screenshot({ path:process.env.FOTO + '-2.png', fullPage:true }); await p.close(); }
 revisa('Sin errores de página', !errores.length, errores.join(' | '));
 await nav.close(); srv.close();

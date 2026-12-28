@@ -9,7 +9,7 @@
  * A quien le asignan una sin ser del equipo, sólo le salen las suyas.
  */
 import { createClient } from '/v2/supabase-client.js';
-import { AREAS, TOPE_SUGERIDO, filtra, reparte, vence, progreso, tonoDeArea, iniciales, claveVistas, partesDeIdea, fechasRapidas, textoFecha, linkLimpio, linkDeIdea, sitioDelLink, equipoDeIdeas, primerNombre } from '/v2/ideas/ideas.js';
+import { AREAS, SIN_AREA, TOPE_SUGERIDO, areasDe, dibujoDeArea, nombreDeArea, sugiereArea, filtra, reparte, vence, progreso, tonoDeArea, iniciales, claveVistas, partesDeIdea, fechasRapidas, textoFecha, linkLimpio, linkDeIdea, sitioDelLink, equipoDeIdeas, primerNombre } from '/v2/ideas/ideas.js';
 import { ponArte, ponTitulo, saludo } from '/v2/ideas/hero.js';
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { fotoAttrs } from '/v2/foto-grande.js';
@@ -26,7 +26,7 @@ const LINK = ico('<path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 1
 const CAMARA = ico('<path d="M4 7.5h3l1.4-2h7.200l1.4 2h3v11H4z"/><circle cx="12" cy="13" r="3.3"/>');
 
 let ctx = null, datos = { ideas: [], people: [], me: null }, gente = { equipo: [], otros: [] };
-let vista = 'mias', lista = 'libres', area = '', q = '', abierta = null, original = '', reciente = null, toastT = null, regresaA = null, vuelta = 0;
+let vista = 'mias', lista = 'libres', area = '', quien = '', q = '', abierta = null, original = '', reciente = null, toastT = null, regresaA = null, vuelta = 0;
 const fotos = new Map();
 
 const org = () => ctx.organization_id;
@@ -56,7 +56,7 @@ async function restaura(previa) {
 /* ---------- Las tarjetas ---------- */
 function tarjeta(i, n, donde) {
   const p = progreso(i.checklist), url = linkDeIdea(i), mia = i.ownerId === datos.me, votos = Number(i.votes || 0), v = vence(i.dueDate, hoy(), i.status);
-  const arriba = [i.area ? esc(i.area) : '', donde === 'libres' && i.status !== 'idea' ? 'Ya elegida' : '', donde !== 'hechas' && i.priority === 'alta' ? 'Urge' : ''].filter(Boolean).join(' · ');
+  const arriba = [esc(nombreDeArea(i.area)), donde === 'libres' && i.status !== 'idea' ? 'Ya elegida' : '', donde !== 'hechas' && i.priority === 'alta' ? 'Urge' : ''].filter(Boolean).join(' · ');
   const cuando = donde === 'hechas' || donde === 'libres' ? '' : `<span class="id-cuando${v === 'vencida' ? ' vencida' : ''}">${esc(textoFecha(i.dueDate, hoy()))}</span>`;
   const quien = donde === 'marcha' || donde === 'hechas' ? `<span class="id-quien"><i>${esc(iniciales(corto(i.ownerId) || i.ownerName || i.createdByName))}</i>${esc(corto(i.ownerId) || primerNombre(i.ownerName) || 'Equipo')}</span>` : '';
   const pie = donde === 'mias' || (mia && donde === 'marcha') ? '<button type="button" class="id-b" data-hecha>Ya la hice</button>'
@@ -76,6 +76,24 @@ const VACIAS = {
   marcha: 'Nadie más tiene ideas pendientes.', hechas: 'Aquí van a quedar las que terminen.'
 };
 
+/* ---------- Filtros en cards ---------- */
+const cardArea = (a, n, activa, attr = 'data-area') => `<button type="button" class="id-area" ${attr}="${esc(a)}" aria-pressed="${activa}" style="--tono:${a && a !== SIN_AREA ? tonoDeArea(a) : 'var(--tos-marca-primario)'}"><i>${a === '' ? ico('<path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/>') : ico(dibujoDeArea(a))}</i><b>${a === '' ? 'Todas' : esc(nombreDeArea(a))}</b>${n === null ? '' : `<small>${n}</small>`}</button>`;
+function pintaFiltros(r) {
+  const base = r[lista], ar = areasDe(base, { q, area, quien }, datos.ideas);
+  const donde = $('idAreas').scrollLeft, dondeG = $('idGente').scrollLeft;
+  $('idAreas').innerHTML = cardArea('', ar.total, !area) + ar.areas.map(x => cardArea(x.area, x.n, x.area === area)).join('');
+  // Las que nadie tiene no son de nadie: tocar a alguien lleva a lo que tiene en marcha.
+  const suyas = lista === 'hechas' ? r.hechas : r.marcha, con = [...gente.equipo, ...gente.otros.filter(p => suyas.some(i => i.ownerId === p.id))];
+  const orden = [...con].sort((a, b) => Number(b.id === datos.me) - Number(a.id === datos.me)), n = id => filtra(suyas, { q, area, quien: id }).length;
+  $('idGente').innerHTML = (lista === 'libres' ? '' : `<button type="button" data-de="" aria-pressed="${!quien}"><b>Todos</b></button>`)
+    + orden.map(p => `<button type="button" data-de="${esc(p.id)}" aria-pressed="${p.id === quien}"><i>${esc(iniciales(p.corto))}</i><b>${p.id === datos.me ? 'Yo' : esc(p.corto)}</b><small>${n(p.id)}</small></button>`).join('');
+  $('idAreas').scrollLeft = donde; $('idGente').scrollLeft = dondeG;
+  $('idGenteH').textContent = lista === 'hechas' ? '¿Quién la hizo?' : '¿Quién la hace?';
+  const hay = filtra(base, { q, area, quien }).length, partes = [area && nombreDeArea(area), quien && (quien === datos.me ? 'Tuyas' : corto(quien)), q && `“${q.trim()}”`].filter(Boolean);
+  $('idCuenta').classList.toggle('hidden', !partes.length);
+  $('idCuenta').innerHTML = partes.length ? `<p role="status"><b>${hay} ${hay === 1 ? 'idea' : 'ideas'}</b> · ${esc(partes.join(' · '))}</p><button type="button" class="id-b2" data-limpia>Quitar filtros</button>` : '';
+}
+
 function pinta() {
   const r = reparte(datos.ideas, datos.me), solo = !veTodo();
   if (solo) vista = 'mias';
@@ -88,16 +106,16 @@ function pinta() {
   $('idNav').classList.toggle('hidden', solo);
   $('idNav').querySelectorAll('[data-vista]').forEach(b => { if (b.dataset.vista === vista) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   $('idCuantas').textContent = r.mias.length || ''; $('idMas').classList.toggle('hidden', !escribe()); $('idMas2').classList.toggle('hidden', !escribe());
+  // En Ideas, "En marcha" trae también lo mío: así "Todos" sí son todos.
+  if (!enMias) r.marcha = [...r.mias, ...r.marcha].sort((a, b) => String(a.dueDate || '9999').localeCompare(String(b.dueDate || '9999')));
   let que = r[enMias ? 'mias' : lista], donde = enMias ? 'mias' : lista;
   if (!enMias) {
     $('idPestanas').innerHTML = [['libres', 'Sin dueño'], ['marcha', 'En marcha'], ['hechas', 'Hechas']].map(([k, t]) => `<button type="button" data-lista="${k}" aria-pressed="${k === lista}">${t}<b>${r[k].length}</b></button>`).join('');
-    que = filtra(que, { q, area });
-    const areas = [...new Set([...AREAS, ...datos.ideas.map(i => i.area).filter(Boolean)])].filter(a => datos.ideas.some(i => i.area === a)), sel = $('idArea');
-    sel.innerHTML = '<option value="">Todas las áreas</option>' + areas.map(a => `<option${a === area ? ' selected' : ''}>${esc(a)}</option>`).join('');
-    $('idFiltros').classList.toggle('activo', Boolean(q || area));
+    que = filtra(que, { q, area, quien }); pintaFiltros(r);
+    $('idFiltros').classList.toggle('activo', Boolean(q));
   }
   $('idLista').dataset.donde = donde;
-  $('idLista').innerHTML = que.map((i, n) => tarjeta(i, n, donde)).join('') || (enMias ? '' : `<p class="id-vacia">${q || area ? 'Nada con ese filtro.' : VACIAS[donde]}</p>`);
+  $('idLista').innerHTML = que.map((i, n) => tarjeta(i, n, donde)).join('') || (enMias ? '' : `<p class="id-vacia">${q || area || quien ? 'Nada con ese filtro.' : VACIAS[donde]}</p>`);
   // Quien no es del equipo también ve las que propuso y nadie ha tomado.
   if (solo) { const otras = [...r.libres, ...r.marcha]; if (otras.length) $('idLista').insertAdjacentHTML('beforeend', `<h2 class="id-sub">Las que propusiste</h2>${otras.map((i, n) => tarjeta(i, n + 1, 'marcha')).join('')}`); }
   ponFotos($('idLista'));
@@ -132,18 +150,33 @@ function cierra() {
 const cabeza = t => `<div class="id-hoja-cab"><span>${t}</span><button type="button" class="id-cerrar" data-cerrar aria-label="Cerrar">&times;</button></div>`;
 function dice(t, ok = false) { const m = $('hMsg'); if (!m) { toast(t); return; } m.textContent = t; m.classList.toggle('ok', ok); m.classList.toggle('hidden', !t); if (t) m.scrollIntoView({ block: 'nearest' }); }
 
-/* ---------- Idea nueva: un campo, y si quieres foto o link ---------- */
+/* ---------- El área, en cards ---------- */
+const areaPropia = a => Boolean(a) && !AREAS.includes(a);
+function pintaElige() {
+  const a = abierta.area || '', otra = abierta.otra || areaPropia(a), puede = abierta.rapida || edita(abierta);
+  $('hAreas').innerHTML = AREAS.map(x => cardArea(x, null, !otra && x === a, 'data-elige')).join('') + cardArea('Otra', null, otra, 'data-elige');
+  if (!puede) $('hAreas').querySelectorAll('button').forEach(b => { b.disabled = true; });
+  $('hOtraCaja').classList.toggle('hidden', !otra);
+}
+const eligeArea = t => `<div class="id-elige"><h2 class="id-que" id="hAreasH">${t}</h2><div id="hAreas" class="id-areas elige" role="group" aria-labelledby="hAreasH"></div>
+  <label id="hOtraCaja" class="id-campo hidden">¿Cuál?<input id="hOtra" maxlength="40" placeholder="Si no sabes, déjalo vacío" autocomplete="off" value="${esc(areaPropia(abierta.area) ? abierta.area : '')}"${abierta.rapida || edita(abierta) ? '' : ' disabled'}></label></div>`;
+const areaElegida = () => abierta.otra || areaPropia(abierta.area) ? $('hOtra').value.trim() : abierta.area || '';
+
+/* ---------- Idea nueva: qué se te ocurrió y de qué área es ---------- */
 function abreRapida(texto = '') {
-  abierta = { rapida: true, archivo: null, vistaPrevia: null };
+  // Si estaba viendo un área, la idea nueva empieza en esa.
+  const fija = vista === 'ideas' && area && area !== SIN_AREA ? area : '';
+  abierta = { rapida: true, archivo: null, vistaPrevia: null, area: fija, tocada: Boolean(fija) };
   abreHoja(`${cabeza('Idea nueva')}
     <label class="id-que" for="hRapida">¿Qué se te ocurrió?</label>
     <textarea id="hRapida" rows="3" maxlength="4000" placeholder="Escríbela o díctala">${esc(texto)}</textarea>
+    ${eligeArea('¿De qué área es?')}
     <div id="hAdjunto" class="id-adjunto"></div>
     <label id="hLinkCaja" class="id-campo hidden">Link del video o la publicación<input id="hLink" type="url" inputmode="url" maxlength="1000" placeholder="Pega aquí el link" autocomplete="off"></label>
     <div class="id-dos"><label class="id-b2">${CAMARA}<span>Foto</span><input type="file" accept="image/*" data-foto></label><button type="button" class="id-b2" data-ver-link>${LINK}<span>Link</span></button></div>
     <p id="hMsg" class="id-hoja-msg hidden" role="alert"></p>
     <button type="button" class="id-btn ancho" data-guardar-rapida>Guardar idea</button>`, 'Idea nueva');
-  $('hRapida').focus();
+  pintaElige(); $('hRapida').focus({ preventScroll: true });
 }
 function pintaAdjunto() {
   $('hAdjunto').innerHTML = abierta?.vistaPrevia ? `<div class="id-foto"><img src="${esc(abierta.vistaPrevia)}" alt="La foto que elegiste"></div><button type="button" class="id-link neutro" data-sin-foto>Quitar foto</button>` : '';
@@ -152,8 +185,9 @@ async function guardaRapida(btn) {
   const partes = partesDeIdea($('hRapida').value), escrito = $('hLink').value.trim(), url = linkLimpio(escrito), archivo = abierta.archivo;
   if (!partes.title && !(url && escrito)) { dice('Escribe tu idea.'); $('hRapida').focus(); return; }
   if (escrito && !url) { dice('Ese link no se ve completo. Cópialo otra vez y pégalo.'); $('hLink').focus(); return; }
+  if (!abierta.area && !abierta.otra) { dice('Elige de qué área es. Si no sabes, toca Otra.'); return; }
   if (btn.disabled) return; btn.disabled = true; btn.textContent = archivo ? 'Subiendo foto…' : 'Guardando…';
-  const base = { ...partes, title: partes.title || `Idea de ${sitioDelLink(url)}`, linkUrl: url || partes.linkUrl, status: 'idea' };
+  const base = { ...partes, title: partes.title || `Idea de ${sitioDelLink(url)}`, linkUrl: url || partes.linkUrl, area: areaElegida(), status: 'idea' };
   // Si había dos links, el que venía en el texto no se pierde.
   if (url && partes.linkUrl && url !== partes.linkUrl) base.notes = [partes.notes, partes.linkUrl].filter(Boolean).join('\n');
   let r;
@@ -161,7 +195,7 @@ async function guardaRapida(btn) {
   catch { dice('No se pudo guardar. Tu texto sigue aquí: intenta de nuevo.'); btn.disabled = false; btn.textContent = 'Guardar idea'; return; }
   let fallo = false;
   if (archivo) try { r = await subeFoto(supabase, rpc, org(), r, archivo); } catch { fallo = true; }
-  reemplaza(r); cierra(); vista = 'ideas'; lista = 'libres'; reciente = r.id; q = ''; area = ''; $('idBuscar').value = ''; pinta();
+  reemplaza(r); cierra(); vista = 'ideas'; lista = 'libres'; reciente = r.id; q = ''; area = ''; quien = ''; $('idBuscar').value = ''; pinta();
   toast(fallo ? 'Guardé tu idea, pero la foto no subió. Ábrela para intentar otra vez.' : 'Listo, ya está en Ideas');
   $('idLista').querySelector(`[data-id="${CSS.escape(r.id)}"]`)?.scrollIntoView({ block: 'center' });
 }
@@ -221,7 +255,7 @@ function cierraGol() { $('idGol').classList.add('hidden'); document.body.classLi
 /* ---------- La idea completa ---------- */
 function abre(i) {
   if (!i) return;
-  abierta = JSON.parse(JSON.stringify(i)); abierta.linkUrl = i.linkUrl || '';
+  abierta = JSON.parse(JSON.stringify(i)); abierta.area = i.area || ''; abierta.linkUrl = i.linkUrl || '';
   const a = abierta, puede = edita(i), hecha = a.status === 'done', url = linkDeIdea(a), archiva = a.createdBy === datos.me || a.ownerId === datos.me || datos.isPresidency;
   const no = puede ? '' : ' disabled', todos = [...gente.equipo, ...gente.otros];
   const paso = hecha ? (puede ? '<button type="button" class="id-b2" data-regresa>Todavía no está lista</button>' : '')
@@ -232,12 +266,12 @@ function abre(i) {
     <textarea id="hTitulo" class="id-titulo" rows="1" maxlength="160" aria-label="La idea"${no}>${esc(a.title)}</textarea>
     ${url ? `<a class="id-b2 ancho" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${LINK}<span>Ver en ${esc(sitioDelLink(url))}</span></a>` : ''}
     ${paso ? `<div class="id-dos">${paso}</div>` : ''}
+    ${eligeArea('Área')}
     <label class="id-campo">Link del video o la publicación<input id="hLink" type="url" inputmode="url" maxlength="1000" value="${esc(a.linkUrl)}" placeholder="Pega aquí el link" autocomplete="off"${no}></label>
     <label class="id-campo">Notas<textarea id="hNotas" rows="3" maxlength="8000" placeholder="Detalles, a quién contactar…"${no}>${esc(a.notes || '')}</textarea></label>
     <div class="id-pend"><h3>Pasos</h3><ul id="hLista"></ul>
       ${puede ? '<form id="hNuevoPend" class="id-pend-nuevo"><input maxlength="200" placeholder="+ Agregar un paso" aria-label="Agregar un paso"></form>' : ''}</div>
-    <details class="id-mas-datos"><summary>Más datos</summary><div class="id-props">
-      <label class="id-campo">Área<input id="hArea" list="hAreas" maxlength="40" value="${esc(a.area || '')}" placeholder="Redes, Eventos…"${no}><datalist id="hAreas">${AREAS.map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
+    <details class="id-mas-datos"><summary>Quién, fecha y si urge</summary><div class="id-props">
       <label class="id-campo">Quién la hace<select id="hQuien"${no}><option value="">Nadie todavía</option>${todos.map(p => `<option value="${esc(p.id)}"${p.id === a.ownerId ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
       <label class="id-campo">Para cuándo<input id="hFecha" type="date" value="${esc(a.dueDate || '')}"${no}></label>
       <label class="id-urge"><input id="hUrge" type="checkbox"${a.priority === 'alta' ? ' checked' : ''}${no}><span>Urge</span></label>
@@ -245,7 +279,7 @@ function abre(i) {
     <p id="hMsg" class="id-hoja-msg hidden" role="alert"></p>
     ${puede ? `<div class="id-hoja-pie">${archiva ? '<button type="button" class="id-link" data-archivar>Archivar</button>' : '<span></span>'}<button type="button" class="id-btn" data-guardar>Guardar cambios</button></div>` : ''}
     <p class="id-hoja-meta">La propuso ${esc(a.createdByName || 'alguien del equipo')}</p>`, a.title);
-  pintaFoto(); pintaPendientes(); lee(); original = JSON.stringify(abierta); $('idHoja').querySelector('[data-cerrar]').focus({ preventScroll: true });
+  pintaElige(); pintaFoto(); pintaPendientes(); lee(); original = JSON.stringify(abierta); $('idHoja').querySelector('[data-cerrar]').focus({ preventScroll: true });
 }
 function pintaFoto() {
   const a = abierta, puede = edita(a), caja = $('hFoto'); if (!caja) return;
@@ -270,7 +304,7 @@ function pintaPendientes() {
 }
 function lee() {
   const quien = $('hQuien').value || null;
-  Object.assign(abierta, { title: $('hTitulo').value.trim(), area: $('hArea').value.trim(), ownerId: quien, dueDate: $('hFecha').value || null,
+  Object.assign(abierta, { title: $('hTitulo').value.trim(), area: areaElegida(), ownerId: quien, dueDate: $('hFecha').value || null,
     priority: $('hUrge').checked ? 'alta' : abierta.priority === 'alta' ? 'media' : abierta.priority, notes: $('hNotas').value, linkUrl: $('hLink').value.trim() });
   // La columna sale sola: con dueño va en marcha; sin dueño queda libre.
   if (abierta.status !== 'done') abierta.status = quien ? 'doing' : abierta.status === 'doing' ? 'idea' : abierta.status;
@@ -312,8 +346,13 @@ function cablea() {
   $('idNav').addEventListener('click', e => { const b = e.target.closest('[data-vista]'); if (b) ve(b.dataset.vista); else if (e.target.closest('#idMas')) abreRapida(); });
   $('idMas2').addEventListener('click', () => abreRapida()); $('idIr').addEventListener('click', () => { lista = 'libres'; ve('ideas'); });
   $('idFiltros').addEventListener('click', () => { const v = $('idHerr').classList.toggle('abierta'); $('idFiltros').setAttribute('aria-expanded', String(v)); if (v) $('idBuscar').focus(); });
-  $('idPestanas').addEventListener('click', e => { const b = e.target.closest('[data-lista]'); if (!b) return; lista = b.dataset.lista; pinta(); $('idPestanas').querySelector(`[data-lista="${lista}"]`)?.focus({ preventScroll: true }); });
-  $('idArea').addEventListener('change', e => { area = e.target.value; pinta(); });
+  $('idPestanas').addEventListener('click', e => { const b = e.target.closest('[data-lista]'); if (!b) return; lista = b.dataset.lista; if (lista === 'libres') quien = ''; pinta(); $('idPestanas').querySelector(`[data-lista="${lista}"]`)?.focus({ preventScroll: true }); });
+  $('idCab').addEventListener('click', e => {
+    const a = e.target.closest('[data-area]'), g = e.target.closest('[data-de]');
+    if (a) { area = a.dataset.area === area ? '' : a.dataset.area; pinta(); $('idAreas').querySelector(`[data-area="${CSS.escape(area)}"]`)?.focus({ preventScroll: true }); }
+    else if (g) { quien = g.dataset.de === quien ? '' : g.dataset.de; if (quien && lista === 'libres') lista = 'marcha'; pinta(); $('idGente').querySelector(`[data-de="${CSS.escape(quien)}"]`)?.focus({ preventScroll: true }); }
+    else if (e.target.closest('[data-limpia]')) { area = quien = q = ''; $('idBuscar').value = ''; pinta(); $('idAreas').querySelector('button')?.focus({ preventScroll: true }); }
+  });
   $('idBuscar').addEventListener('input', e => { q = e.target.value; pinta(); });
   $('idLista').addEventListener('click', e => {
     const c = e.target.closest('.id-carta'); if (!c || e.target.closest('a')) return; const i = idea(c.dataset.id); if (!i) return;
@@ -336,6 +375,11 @@ function cablea() {
     const t = s => e.target.closest(s);
     if (t('[data-cerrar]')) { cierra(); return; }
     const gr = t('[data-guardar-rapida]'); if (gr) { guardaRapida(gr); return; }
+    const el = t('[data-elige]'); if (el) {
+      const k = el.dataset.elige; abierta.tocada = true; dice('');
+      if (k === 'Otra') { abierta.otra = true; abierta.area = ''; } else { abierta.otra = false; abierta.area = k; $('hOtra').value = ''; }
+      pintaElige(); (k === 'Otra' ? $('hOtra') : hoja.querySelector(`[data-elige="${CSS.escape(k)}"]`)).focus({ preventScroll: k !== 'Otra' }); return;
+    }
     if (t('[data-ver-link]')) { $('hLinkCaja').classList.remove('hidden'); $('hLink').focus(); return; }
     if (t('[data-sin-foto]')) { URL.revokeObjectURL(abierta.vistaPrevia); abierta.archivo = abierta.vistaPrevia = null; pintaAdjunto(); return; }
     const p = t('[data-quien]'); if (p) { abierta.quien = p.dataset.quien; dice(''); pintaCaras(); hoja.querySelector(`[data-quien="${CSS.escape(abierta.quien)}"]`)?.focus({ preventScroll: true }); return; }
@@ -359,6 +403,11 @@ function cablea() {
       if (!await window.tosConfirm({ kicker: 'IDEAS', title: 'Archivar esta idea', message: 'Sale de las listas; no se borra.', confirmText: 'Archivar' })) return;
       try { reemplaza(await rpc('v2_archive_idea', { organization_id: org(), idea_id: id, archived: true })); cierra(); pinta(); } catch { dice('No se pudo archivar.'); }
     }
+  });
+  // Mientras escribe, se marca el área que parece; si ya eligió una, no se toca.
+  hoja.addEventListener('input', e => {
+    if (e.target.id !== 'hRapida' || abierta?.tocada) return;
+    const s = sugiereArea(e.target.value); if (s !== abierta.area) { abierta.area = s; pintaElige(); }
   });
   hoja.addEventListener('change', e => {
     if (e.target.id === 'hDia') { abierta.fecha = e.target.value || null; hoja.querySelectorAll('[data-fecha]').forEach(x => x.setAttribute('aria-pressed', 'false')); return; }

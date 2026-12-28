@@ -2,11 +2,16 @@
  * El secreto va después de # y nunca llega a un servidor web. */
 export const secretoDeLiga = hash => { let c = ''; try { c = decodeURIComponent(String(hash || '').replace(/^#/, '')).trim(); } catch { /* liga cortada */ } return /^[A-Za-z0-9_-]{16,40}$/.test(c) ? c : ''; };
 export const ligaDeTarjeta = (origen, token) => `${origen}/tarjeta/#${token}`;
+// La liga privada de cada marca: abre su escáner sin clave.
+export const ligaDeEscaner = (origen, token) => `${origen}/tarjeta/negocio/#m=${token}`;
+// Lo que trae el código leído con la cámara; vacío si no es una tarjeta.
+export const codigoDeQR = texto => { const m = /\/tarjeta\/negocio\/?#([^#?\s]+)$/.exec(String(texto || '').trim()); return m ? secretoDeLiga(m[1]) : ''; };
 export const ligaDeNegocio = (origen, codigo) => `${origen}/tarjeta/negocio/#${codigo}`;
 // "Familia Tanner" en Tannery; en otro club, como le diga a sus jugadores.
 export const apellidoDeFamilia = marca => String(marca?.playerNoun?.singular || '').trim() || 'del club';
 export const colorDe = (hex, def) => /^#[0-9a-f]{6}$/i.test(String(hex || '')) ? hex : def;
 export const fechaCorta = v => new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', timeZone: 'America/Mexico_City' }).format(new Date(/^\d{4}-\d\d-\d\d$/.test(v) ? `${v}T18:00:00Z` : v)).replace('.', '');
+export const fechaHora = v => new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Mexico_City' }).format(new Date(v));
 /* Lo que le queda a la familia, en palabras. `quedan` es el cupo total (nulo: sin tope). */
 export function quedan({ limite, usados = 0, periodo = 'mes', quedan: cupo = null } = {}) {
   const lleno = limite && usados >= limite;
@@ -20,8 +25,8 @@ const primero = v => String(v ?? '').trim().split(/\s+/)[0].toLocaleLowerCase('e
 export function mensajeFamilia({ nombre, yo = '', club = 'el club', liga, familia = '' }) {
   return `Hola${primero(nombre) ? ` ${primero(nombre)}` : ''}, ${yo ? `soy ${primero(yo)}, de ${club}` : `te escribimos de ${club}`}.\n\nYa está lista tu Tarjeta Familia${familia ? ` ${familia}` : ''}. Ábrela aquí y conoce tus beneficios:\n${liga}\n\nEnséñala antes de pagar. Es personal, no compartas la liga.`;
 }
-export function mensajeMarca({ contacto, marca, yo = '', club = 'el club', clave, beneficios = [] }) {
-  return `Hola${primero(contacto) ? ` ${primero(contacto)}` : ''}, ${yo ? `soy ${primero(yo)}, de ${club}` : `te escribimos de ${club}`}.\n\nEsto es lo que ${marca} les da a nuestras familias:\n${beneficios.map(b => `• ${b.title}${b.conditions ? ` (${b.conditions})` : ''}`).join('\n')}\n\nCuando llegue una familia:\n1. Pídele su tarjeta y lee el código con la cámara de tu celular.\n2. Revisa que diga "Tarjeta vigente".\n3. Escribe tu clave: ${clave}. Sólo la primera vez en cada celular.\n4. Toca "Registrar" en el beneficio que le diste.\n\nTu clave es sólo para tu equipo. Así te decimos cada mes cuántas veces se usó.`;
+export function mensajeMarca({ contacto, marca, yo = '', club = 'el club', liga, beneficios = [] }) {
+  return `Hola${primero(contacto) ? ` ${primero(contacto)}` : ''}, ${yo ? `soy ${primero(yo)}, de ${club}` : `te escribimos de ${club}`}.\n\nEste es el escáner de ${marca}:\n${liga}\n\n1. Ábrelo en tu celular. No necesitas cuenta ni descargar nada.\n2. Cuando llegue una familia, toca "Escanear tarjeta" y apunta a su código.\n3. Si sale verde, dale su beneficio. Si ya lo usó, te avisa.\n\nLo que das:\n${beneficios.map(b => `• ${b.title}${b.conditions ? ` (${b.conditions})` : ''}`).join('\n')}\n\nAhí mismo ves cuántas familias han ido. Compártelo sólo con tu equipo.`;
 }
 export function mensajeBeneficio({ nombre, yo = '', club = 'el club', titulo, marca, condiciones = '', liga }) {
   return `Hola${primero(nombre) ? ` ${primero(nombre)}` : ''}, ${yo ? `soy ${primero(yo)}, de ${club}` : `te escribimos de ${club}`}.\n\nTienes un beneficio que todavía no usas: ${titulo}, con ${marca}.${condiciones ? `\n${condiciones}` : ''}\n\nEnseña tu tarjeta para recibirlo:\n${liga}`;

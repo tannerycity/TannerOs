@@ -6,7 +6,7 @@ import { nombreDelClub } from '/v2/club.js';
 import { ligaWhatsApp } from '/v2/pedido-mensajes.js';
 import { hoyMexico } from '/v2/metricas/metricas.js';
 import { quienEs } from '/v2/ideas/hero.js';
-import { ligaDeTarjeta, mensajeFamilia, mensajeMarca, mensajeBeneficio, apellidoDeFamilia } from '/tarjeta/tarjeta.js';
+import { ligaDeTarjeta, ligaDeEscaner, mensajeFamilia, mensajeMarca, mensajeBeneficio, apellidoDeFamilia } from '/tarjeta/tarjeta.js';
 import { TIPOS, colorTipo, dibujo } from '/tarjeta/tipos.js';
 import { resumen, filtra, pasa, grupoDe, ESTADOS, PERIODOS, enPeriodo, PASOS, enPaso, quienes, agotado, estadoDe, limiteEnPalabras, usosEnPalabras, cambioEnPalabras, usosCsv, fechaHora, dia } from '/v2/marketing/beneficios/beneficios.js';
 
@@ -48,7 +48,7 @@ const VISTAS = {
     const hoy = hoyMexico(), l = filtra(d.benefits, f, hoy), m = d.brands.find(x => x.id === f.marca), extra = [f.tipo && pastilla('tipo', TIPOS[f.tipo].t), f.uso && pastilla('uso', USO[f.uso])].filter(Boolean), icono = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>';
     return `<div class="fr">${deMarcas(conBeneficio(), id => d.benefits.filter(b => (!id || b.sponsorId === id) && pasa(b, f, hoy, 'marca')).length)}${deCuatro('Estado', ESTADOS, 'estado', f.estado, k => d.benefits.filter(b => pasa(b, f, hoy, 'estado') && grupoDe(b, hoy) === k).length)}</div>
       ${linea(cuantos(l.length), Object.values(f).some(Boolean), extra.join(''), `<button type="button" class="fr-abre" data-abre-filtros aria-haspopup="dialog" aria-label="Filtros${extra.length ? `, ${extra.length} puestos` : ''}">${icono}Filtros${extra.length ? `<b>${extra.length}</b>` : ''}</button>`)}
-      ${m?.pin ? `<section class="bn-marca" aria-label="${esc(m.name)}"><div class="bn-clave"><span>Clave de ${esc(m.name)}<br><b>${esc(m.pin)}</b></span><button type="button" class="bn-liga" data-clave="${esc(m.id)}">Cambiar clave</button></div>${d.benefits.some(b => b.sponsorId === m.id && b.live) ? `<button type="button" class="cr-btn claro" data-instrucciones="${esc(m.id)}">Enviarle cómo funciona</button>` : ''}</section>` : ''}
+      ${m?.pin ? `<section class="bn-marca" aria-label="${esc(m.name)}"><div class="bn-clave"><span><strong>Escáner de ${esc(m.name)}</strong><br>Clave de respaldo: <b>${esc(m.pin)}</b></span><span class="bn-acc"><button type="button" class="bn-liga" data-copia="${esc(m.id)}">Copiar liga</button><button type="button" class="bn-liga" data-clave="${esc(m.id)}">Cambiarla</button></span></div>${d.benefits.some(b => b.sponsorId === m.id && b.live) ? `<button type="button" class="cr-btn claro" data-instrucciones="${esc(m.id)}">Enviarle su escáner</button>` : ''}</section>` : ''}
       ${l.length ? `<div class="bn-cartas">${l.map(b => cartaDe(b, hoy)).join('')}</div>` : vacio('Nada con ese filtro', 'Toca Limpiar para ver todos.')}`;
   },
   tarjetas() {
@@ -62,7 +62,7 @@ const VISTAS = {
     const l = usosVistos(), con = d.brands.filter(b => d.uses.some(u => u.sponsorId === b.id));
     return d.uses.length ? `<div class="fr">${deMarcas(con, id => d.uses.filter(u => (!id || u.sponsorId === id) && enPeriodo(u.at, periodo)).length)}${deCuatro('Fecha', PERIODOS, 'periodo', periodo, k => d.uses.filter(u => (!f.marca || u.sponsorId === f.marca) && enPeriodo(u.at, k)).length)}</div>
       ${linea(usosEnPalabras(l.length), f.marca || periodo, '', l.length ? '<button type="button" class="fr-abre" data-excel>Descargar</button>' : '')}
-      <ul class="bn-hist">${l.length ? '' : '<li><p>Ningún uso con ese filtro.</p></li>'}${l.map(u => `<li class="${u.voidedAt ? 'anulado' : ''}"><strong>${esc(u.benefit)}</strong><p>${esc(u.brand)} · ${fechaHora(u.at)}</p><p>${esc(u.name)} · ${esc(u.folio)}${u.by ? ` · Lo apuntó ${esc(u.by)}` : ''}</p>${u.voidedAt ? `<p>Anulado${u.voidedBy ? ` por ${esc(u.voidedBy)}` : ''}: ${esc(u.voidReason)}</p>` : `<button type="button" class="bn-liga" data-anula="${esc(u.id)}">Anular</button>`}</li>`).join('')}</ul>${d.uses.length >= 2000 ? '<p class="cr-ayuda">Se ven los 2,000 más recientes.</p>' : ''}`
+      <ul class="bn-hist">${l.length ? '' : '<li><p>Ningún uso con ese filtro.</p></li>'}${l.map(u => `<li class="${u.voidedAt ? 'anulado' : ''}"><strong>${esc(u.benefit)}</strong><p>${esc(u.brand)} · ${fechaHora(u.at)}</p><p>${esc(u.name)} · ${esc(u.folio)}${u.by ? ` · Lo apuntó ${esc(u.by)}` : ''}${u.isNew ? ' · Cliente nuevo' : ''}</p>${u.voidedAt ? `<p>Anulado${u.voidedBy ? ` por ${esc(u.voidedBy)}` : ''}: ${esc(u.voidReason)}</p>` : `<button type="button" class="bn-liga" data-anula="${esc(u.id)}">Anular</button>`}</li>`).join('')}</ul>${d.uses.length >= 2000 ? '<p class="cr-ayuda">Se ven los 2,000 más recientes.</p>' : ''}`
       : vacio('Todavía no se usa ninguno', 'Cuando un negocio registre un beneficio, aquí sale la fecha, la marca y quién lo usó.');
   },
   cambios() {
@@ -106,7 +106,7 @@ function abre(b = null, sponsorId = '') {
     if (total !== null && !(Number.isInteger(total) && total >= 1 && total <= 9999)) { mal('Escribe cuántos hay con un número, o déjalo vacío.'); c.total.focus(); return; }
     if (b && total !== null && total < b.uses) { mal(`Ya se usaron ${b.uses}. El total no puede ser menor.`); c.total.focus(); return; }
     const boton = hoja.querySelector('.bn-pie .cr-btn:last-child'); boton.disabled = true;
-    try { await guarda({ ...v, sponsorId: s, title: titulo, conditions: c.conditions.value, place: c.place.value, monthlyLimit: Number(n) || null, limitPeriod: Number(n) ? per : 'mes', total, kind: c.kind.value, endsOn: c.ends.value || null }); hoja.close(); vista = 'beneficios'; if (!b) f = { marca: s, estado: '', tipo: '', uso: '' }; await carga(); dice(b ? 'Listo, ya cambió en todas las tarjetas.' : 'Listo, ya sale en todas las tarjetas. Falta enviarle a la marca cómo funciona.'); }
+    try { await guarda({ ...v, sponsorId: s, title: titulo, conditions: c.conditions.value, place: c.place.value, monthlyLimit: Number(n) || null, limitPeriod: Number(n) ? per : 'mes', total, kind: c.kind.value, endsOn: c.ends.value || null }); hoja.close(); vista = 'beneficios'; if (!b) f = { marca: s, estado: '', tipo: '', uso: '' }; await carga(); dice(b ? 'Listo, ya cambió en todas las tarjetas.' : 'Listo, ya sale en todas las tarjetas. Falta enviarle a la marca su escáner.'); }
     catch (x) { console.warn('Beneficios:', x); boton.disabled = false; mal('No se pudo guardar. Intenta otra vez.'); }
   };
 }
@@ -160,15 +160,16 @@ $('bnFiltrosHoja').addEventListener('click', e => {
   abreFiltros(); h.querySelector('.fh-cuerpo').scrollTop = y; b.dataset.f ? enfoca(h, b.dataset.f) : h.querySelector('.fh-ver').focus();
 });
 $('bnLista').addEventListener('click', async e => {
-  const b = e.target.closest('button'); if (!b) return; const x = b.dataset, ben = d.benefits.find(y => y.id === (x.edita || x.pausa)), m = d.brands.find(y => y.id === (x.instrucciones || x.clave));
+  const b = e.target.closest('button'); if (!b) return; const x = b.dataset, ben = d.benefits.find(y => y.id === (x.edita || x.pausa)), m = d.brands.find(y => y.id === (x.instrucciones || x.clave || x.copia));
   if (x.edita) return abre(ben);
   if ('abreFiltros' in x) return abreFiltros();
   if ('limpia' in x) { limpia(); $('bnLista').querySelector('[data-f]')?.focus({ preventScroll: true }); return; }
   if (x.f) { pon(x.f); enfoca($('bnLista'), x.f); return; }
   if (x.quien) return abreQuien(x.quien);
   if (x.pausa) { b.disabled = true; await intenta(() => guarda({ ...ben, active: !ben.active }), ben.active ? `Apagado: ${ben.title}. Ya no sale en las tarjetas ni se puede registrar.` : `Activo: ${ben.title}. Ya sale en las tarjetas.`); b.disabled = false; $('bnLista').querySelector(`[data-pausa="${x.pausa}"]`)?.focus({ preventScroll: true }); return; }
-  if (x.instrucciones) return abreWa(m.phone, mensajeMarca({ contacto: m.contact, marca: m.name, ...op, clave: m.pin, beneficios: d.benefits.filter(y => y.sponsorId === m.id && y.live) }));
-  if (x.clave) { if (await window.tosConfirm({ title: `¿Cambiar la clave de ${m.name}?`, message: 'La anterior deja de servir y hay que enviarle la nueva.', confirmText: 'Cambiar clave' })) await intenta(() => rpc('v2_tarjeta_clave', { organization_id: org, sponsor_id: m.id }), `Clave nueva para ${m.name}. Envíasela.`); return; }
+  if (x.instrucciones) return abreWa(m.phone, mensajeMarca({ contacto: m.contact, marca: m.name, ...op, liga: ligaDeEscaner(location.origin, m.token), beneficios: d.benefits.filter(y => y.sponsorId === m.id && y.live) }));
+  if (x.copia) { try { await navigator.clipboard.writeText(ligaDeEscaner(location.origin, m.token)); dice(`Liga copiada. Es sólo para el equipo de ${m.name}.`); } catch { await window.tosPrompt({ title: 'Copia la liga', value: ligaDeEscaner(location.origin, m.token) }); } return; }
+  if (x.clave) { if (await window.tosConfirm({ title: `¿Cambiar el escáner de ${m.name}?`, message: 'La liga y la clave anteriores dejan de servir. Hay que enviarle la nueva.', confirmText: 'Cambiar' })) await intenta(() => rpc('v2_tarjeta_clave', { organization_id: org, sponsor_id: m.id }), `Escáner nuevo para ${m.name}. Envíaselo.`); return; }
   if (x.anula) { const motivo = await window.tosPrompt({ title: '¿Por qué lo anulas?', message: 'No se borra: queda en el historial con tu nombre.', confirmText: 'Anular' }); if (motivo === null || motivo === undefined || motivo === false) return; if (String(motivo).trim().length < 3) { dice('Escribe el motivo para anularlo.'); return; } await intenta(() => rpc('v2_tarjeta_anula', { organization_id: org, use_id: x.anula, reason: String(motivo).trim() }), 'Anulado. Ya no cuenta para la marca ni para la familia.'); return; }
   if ('excel' in x) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([usosCsv(usosVistos())], { type: 'text/csv;charset=utf-8' })); a.download = `usos-tarjeta-${hoyMexico()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return; }
   const c = d.cards.find(y => y.id === b.closest('[data-card]')?.dataset.card); if (!c) return;

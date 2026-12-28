@@ -52,11 +52,11 @@ export function cambioEnPalabras(e) {
   }
   if (e.type === 'family_card.sent') return `Envió la tarjeta ${x.folio}`;
   if (e.type === 'family_card.renewed') return `Hizo una liga nueva para la tarjeta ${x.folio}`;
-  if (e.type === 'card_partner.key_changed') return `Cambió la clave${de}`;
+  if (e.type === 'card_partner.key_changed') return `Cambió el escáner${de}`;
   return 'Hizo un cambio';
 }
 /* Para Excel. Una celda que empieza con = + - @ se ejecutaría como fórmula. */
 export function usosCsv(usos) {
   const c = v => { const s = String(v ?? ''); return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`; };
-  return '\ufeff' + [['Fecha', 'Marca', 'Beneficio', 'Folio', 'Titular', 'Estado', 'Motivo', 'Lo apuntó'], ...usos.map(u => [fechaHora(u.at), u.brand, u.benefit, u.folio, u.name, u.voidedAt ? 'Anulado' : 'Válido', u.voidReason, u.by || u.brand])].map(f => f.map(c).join(',')).join('\r\n');
+  return '\ufeff' + [['Fecha', 'Marca', 'Beneficio', 'Folio', 'Titular', 'Estado', 'Motivo', 'Lo apuntó', 'Cliente nuevo'], ...usos.map(u => [fechaHora(u.at), u.brand, u.benefit, u.folio, u.name, u.voidedAt ? 'Anulado' : 'Válido', u.voidReason, u.by || u.brand, u.isNew == null ? '' : u.isNew ? 'Sí' : 'No'])].map(f => f.map(c).join(',')).join('\r\n');
 }

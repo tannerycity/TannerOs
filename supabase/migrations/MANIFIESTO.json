@@ -1,8 +1,8 @@
 {
-  "migraciones": 748,
-  "bytes": 5117300,
-  "huella": "49482d966d7dec258cbddc03fd699062",
+  "migraciones": 749,
+  "bytes": 5124476,
+  "huella": "b565d1618f44a8ea1c4e458f18471bea",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
-  "ultima": "20261228140501_h187_tarjeta_una_vez_y_cupo.sql",
+  "ultima": "20261228141800_h188_escaner_del_negocio.sql",
   "verificadoContraLaBase": "2026-12-28"
 }

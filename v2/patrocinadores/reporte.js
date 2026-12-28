@@ -40,7 +40,7 @@ export function datosDelReporte({ sponsor, agreements = [], items = [], evidence
     fotos: hechos.reduce((n, h) => n + h.fotos.length, 0),
     hechos, vienen, recibido,
     // Cuántas veces salió su logo en la app, mes por mes (h177). Los 6 más recientes.
-    tarjeta: tarjeta.slice(0, 6).map(m => ({ mes: `${MESES[Number(String(m.mes).slice(5, 7)) - 1]} de ${String(m.mes).slice(0, 4)}`, usos: Number(m.usos) || 0, familias: Number(m.familias) || 0 })),
+    tarjeta: tarjeta.slice(0, 6).map(m => ({ mes: `${MESES[Number(String(m.mes).slice(5, 7)) - 1]} de ${String(m.mes).slice(0, 4)}`, usos: Number(m.usos) || 0, familias: Number(m.familias) || 0, nuevos: Number(m.nuevos) || 0 })),
     enApp: enApp.filter(m => Number(m.vistas) || Number(m.toques)).slice(0, 6).map(m => ({ mes: `${MESES[Number(String(m.mes).slice(5, 7)) - 1]} de ${String(m.mes).slice(0, 4)}`, vistas: Number(m.vistas) || 0, toques: Number(m.toques) || 0 })),
     becados: becados.map(b => ({ nombre: b.player_name || b.name || '', aporte: b.funding_mode === 'percentage' ? `${Number(b.sponsor_value)}% de su mensualidad` : `$${Math.round(Number(b.sponsor_value) || 0).toLocaleString('es-MX')} al mes` })).filter(b => b.nombre),
   };
@@ -174,7 +174,7 @@ export async function reportePdf({ datos, club, fotos = {}, jsPDF = null }) {
       doc.setFillColor(...C.suave); doc.roundedRect(M, y - 14, W - 2 * M, 30, 8, 8, 'F');
       doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.setTextColor(...C.tinta); doc.text(m.mes, M + 14, y + 5);
       doc.setFont('helvetica', 'normal'); doc.setTextColor(...C.gris);
-      doc.text(`${m.usos} ${m.usos === 1 ? 'uso' : 'usos'} · ${m.familias} ${m.familias === 1 ? 'familia' : 'familias'}`, W - M - 14, y + 5, { align: 'right' });
+      doc.text(`${m.usos} ${m.usos === 1 ? 'uso' : 'usos'} · ${m.familias} ${m.familias === 1 ? 'familia' : 'familias'}${m.nuevos ? ` · ${m.nuevos} ${m.nuevos === 1 ? 'cliente nuevo' : 'clientes nuevos'}` : ''}`, W - M - 14, y + 5, { align: 'right' });
       y += 36;
     });
   }

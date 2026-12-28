@@ -8,7 +8,7 @@
 .bn-acc{display:flex;flex-wrap:wrap;gap:0 18px}
 .bn-liga{min-height:44px;padding:0;border:0;background:none;color:var(--tos-acento-texto);font:inherit;font-size:16px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .bn-clave{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 14px;margin-top:4px;padding:12px 16px;border-radius:16px;background:var(--tos-fondo-2);font-size:16px}
-.bn-clave b{font-size:22px;letter-spacing:.12em;font-variant-numeric:tabular-nums}
+.bn-clave strong{font-size:18px}.bn-clave b{letter-spacing:.08em;font-variant-numeric:tabular-nums}
 .bn-hist{list-style:none;margin:0;padding:4px 18px;border-radius:24px;background:var(--tos-tarjeta);color:var(--tos-noche)}.bn-hist li:first-child{border:0}
 .bn-hist .anulado strong{text-decoration:line-through;color:var(--tos-texto-medio)}
 .bn-barra{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}

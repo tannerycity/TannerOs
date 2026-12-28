@@ -1,4 +1,4 @@
--- h193 · Mis jugadores: capitán, subcapitán y nota rápida; ¿se entrenó? (28/12/2026)
+-- h196 · Mis jugadores: capitán, subcapitán y nota rápida; ¿se entrenó? (28/12/2026)
 --
 -- Presidencia (28/12/2026), después de la auditoría para capacitar a los
 -- formadores:

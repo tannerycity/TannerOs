@@ -134,7 +134,7 @@ async function abre({ direccion, vacio = false, pasada = false, presidencia = fa
           cambios: { semanas: 48, cambiadas: 3, motivos: [{ motivo: 'Nos metieron muchos goles', n: 2 }, { motivo: 'Ya lo dominan', n: 1 }],
             categorias: [{ name: 'T10', n: 3 }], conCambio: { n: 4, si: 3 }, conBase: { n: 12, si: 6 } },
           evolucion: { inicial: 10, final: 8, vertientes: [{ key: 'tecnica', n: 8, delta: 0.6, sube: 5, baja: 0 }, { key: 'mentalidad', n: 8, delta: -0.4, sube: 1, baja: 2 }] } }) } : {}),
-      // h193: Mis jugadores (capitán, subcapitán, nota rápida) y ¿se entrenó?
+      // h196: Mis jugadores (capitán, subcapitán, nota rápida) y ¿se entrenó?
       v2_my_players: () => ({ season: { id: 'sc', name: 'Clausura 2027' }, categories: (window.__mj ||= [
         { id: 'c10', name: 'T10', players: [{ id: 'j1', firstName: 'Damián', lastName: 'López', jersey: 7, role: 'capitan', notes: 1, lastNote: { body: 'Encaró sin miedo', at: '2026-12-20T18:00:00Z' } },
           { id: 'j2', firstName: 'Dario', lastName: 'Montalvo', jersey: 9, role: null, notes: 0, lastNote: null },
@@ -893,7 +893,7 @@ revisa('sin errores de consola', errores.length === 0, errores.join('\n   '));
   revisa('[temporada] el Formador la encuentra en Más', /Temporada/.test(await f.textContent('.fm-mas-grid')));
   await f.close();
 }
-// Mis jugadores (h193, 28/12/2026): "estos son tus jugadores registrados, así
+// Mis jugadores (h196, 28/12/2026): "estos son tus jugadores registrados, así
 // como asignar a tu capitán y a tu subcapitán" y una nota rápida por niño.
 {
   const plano = t => String(t || '').replace(/\s+/g, ' ');

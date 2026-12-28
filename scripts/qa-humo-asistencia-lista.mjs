@@ -248,7 +248,7 @@ async function abreLista(p, cat) {
   if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-asistencia-hoy.png' });
   await p.close();
 }
-// ¿No se entrenó? (h193): con motivo, y la sesión deja de pedir lista.
+// ¿No se entrenó? (h196): con motivo, y la sesión deja de pedir lista.
 {
   const p = await abre({ formacion: true });
   await abreLista(p, 'c2');

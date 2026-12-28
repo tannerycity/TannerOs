@@ -493,9 +493,9 @@ if (process.env.SHOTS) await (await pagina.$('#famMisPedidos')).screenshot({ pat
 await pagina.click('.fam-nav-item[data-tab="inicio"]');
 await pagina.waitForSelector('.fam-track', { timeout: 5000 }).catch(() => {});
 await pagina.goto('http://127.0.0.1:4601/v2/familias/?tab=gafete', { waitUntil: 'networkidle' });
-await pagina.waitForSelector('.fam-nav-item[data-sub="gafete"][aria-current="page"]', { timeout: 8000 }).catch(() => {});
+await pagina.waitForSelector('.fam-nav-item[data-sub="credencial"][aria-current="page"]', { timeout: 8000 }).catch(() => {});
 revisa('la liga vieja ?tab=gafete abre Parking, marcado en la barra',
-  await pagina.getAttribute('.fam-nav-item[data-sub="gafete"]', 'aria-current') === 'page');
+  await pagina.getAttribute('.fam-nav-item[data-sub="credencial"]', 'aria-current') === 'page');
 
 // h133 (16/12/2026): el papá avisa «cambié de auto o de placa» en 2 toques; la
 // placa nueva se activa 2 horas después y mientras sigue valiendo la anterior.

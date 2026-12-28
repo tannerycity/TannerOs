@@ -110,7 +110,7 @@ export function montaDeportivo(api) {
     if (d.gk) filas.push(fila({ icono: 'shield', tono: 'azul', titulo: d.gk.inAcademy ? 'Entrena con porteros' : 'Portero, sin entrenamiento de porteros', sub: d.gk.inAcademy ? [d.academia?.schedule?.days, d.academia?.schedule?.time].filter(Boolean).join(' ') : '', accion: false }));
     return grupo('Actividad', filas);
   }
-  /* Notas del profe (h193): observación continua entre evaluaciones. Sólo
+  /* Notas del profe (h196): observación continua entre evaluaciones. Sólo
      staff de su categoría y Dirección; la familia nunca las ve. Sin permiso,
      la sección no sale. */
   function notasProfe() {

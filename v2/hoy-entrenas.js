@@ -53,7 +53,7 @@ export async function pintaHoyEntrenas({ rpc, ctx, puede }) {
   activaNoEntreno(box, { rpc, org: ctx.organization_id });
 }
 
-/* ¿No se entrenó? (h193, 28/12/2026). Guardar la lista ya marca la sesión
+/* ¿No se entrenó? (h196, 28/12/2026). Guardar la lista ya marca la sesión
    como impartida. Si no hubo entrenamiento, el profe lo dice con su motivo y
    la sesión deja de pedir lista (usa la cancelación con motivo que ya existía,
    v2_cancel_attendance_session). Falta de lista ≠ no se entrenó. */

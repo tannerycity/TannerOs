@@ -287,7 +287,7 @@ export async function montaTemporada(v, d) {
         return `<li><span>${nom}</span>${barra(50 + d * 12.5, d > 0.25 ? 'ok' : d < -0.25 ? 'ojo' : '')}<b>${txt}</b><small>${x.sube} ${x.sube === 1 ? 'subió' : 'subieron'}</small></li>`; }).join('')}</ul>
         <p class="tp-ind-sub">Promedio del equipo, de la inicial a la final (escala 1 a 5). ${ev.final || 0} con las dos evaluaciones.</p>`
       : vacio(ev.inicial ? `${ev.inicial} con evaluación inicial. La comparación aparece con la final.` : 'Aparece con la evaluación inicial y la final.');
-    // 0) ¿Se entrenó? (h193): lo planeado contra lo que pasó. Sin lista no es
+    // 0) ¿Se entrenó? (h196): lo planeado contra lo que pasó. Sin lista no es
     // "no se entrenó": es un registro que falta.
     const entreno = !ses || !ses.total ? vacio('Aparece cuando pasen las primeras sesiones de la temporada.')
       : `<p class="tp-ind-num"><b>${ses.impartidas}</b> de ${ses.total} sesiones impartidas · ${pct(ses.impartidas, ses.total)}%</p>

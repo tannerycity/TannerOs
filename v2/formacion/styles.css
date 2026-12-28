@@ -758,7 +758,7 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
 .tp-prop-btns{display:flex;gap:8px;margin-top:6px}
 .tp-prop-btns button{flex:1;min-height:44px;padding:10px 12px;border-radius:12px;border:0;font:inherit;font-size:15px;font-weight:800;cursor:pointer;background:var(--tos-tarjeta);color:var(--tos-noche)}
 .tp-prop-btns [data-tp-aprobar]{background:var(--tos-noche);color:var(--tos-crema)}
-/* Mis jugadores (h193) */
+/* Mis jugadores (h196) */
 .fm-mj-head h2{margin:4px 0 2px;font-size:28px;letter-spacing:-.02em;color:var(--tos-noche)}
 .fm-mj-head p{margin:0 0 12px;color:var(--tos-texto-medio);font-size:15px}
 .fm-mj-cats{margin:0 0 12px;max-width:100%;overflow-x:auto}

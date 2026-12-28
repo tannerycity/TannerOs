@@ -5,10 +5,47 @@ export const AREAS = ['Marketing', 'Redes', 'Patrocinios', 'Tienda', 'Eventos', 
 
 const sinAcentos = v => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-export function filtra(ideas, { q = '', area = '' } = {}) {
+/* Las áreas como cards (28/12/2026, Presidencia: "filtrar por ideas de marketing,
+ * de contenido, de patrocinios... y que desde el inicio te pregunte en qué área va").
+ * Se guarda la misma área de siempre; "Redes" se lee como contenido y redes. */
+const DIBUJOS = {
+  Marketing: '<path d="M4 10v4h3l8 4.5v-13L7 10z"/><path d="M18.5 9.5a4 4 0 0 1 0 5M8 14.5 9.5 20"/>',
+  Redes: '<path d="M4 7.5h3l1.4-2h7.2l1.4 2h3v11H4z"/><path d="m10.5 10.5 4 2.5-4 2.5z"/>',
+  Patrocinios: '<path d="M4 9.5 7.5 6l4.5 2 4.5-2L20 9.5l-3.5 6-4.5 3.5-4.5-3.5z"/><path d="m12 8-3 3.5 2 1.5 2.5-2 3 3"/>',
+  Tienda: '<path d="m8.5 4.5-5 3 2 4 2-1v9h9v-9l2 1 2-4-5-3a3.5 3.5 0 0 1-7 0z"/>',
+  Eventos: '<path d="M7.5 4.5h9v5a4.5 4.5 0 0 1-9 0zM7.5 6H4.5c0 3 1 4.5 3.2 4.8M16.5 6h3c0 3-1 4.5-3.2 4.8M12 14v3.5M8.5 19.5h7"/>',
+  Club: '<path d="M12 4 5 6.5v5c0 4 3 6.8 7 8.5 4-1.7 7-4.5 7-8.5v-5z"/>',
+  Academia: '<path d="m2.5 9.5 9.5-4.5 9.5 4.5L12 14z"/><path d="M6.5 11.5V16c3 2.5 8 2.5 11 0v-4.5"/>',
+  Instalaciones: '<rect x="3.5" y="6" width="17" height="12" rx="1"/><path d="M12 6v12"/><circle cx="12" cy="12" r="2.3"/>'
+};
+const OTRO = '<path d="M12 4a5.5 5.5 0 0 0-3 10.1V16h6v-1.9A5.5 5.5 0 0 0 12 4zM10 19.5h4"/>';
+export const dibujoDeArea = area => DIBUJOS[area] || OTRO;
+export const SIN_AREA = '·sin';
+export const nombreDeArea = area => area === 'Redes' ? 'Contenido y redes' : area === SIN_AREA ? 'Sin área' : area || '';
+
+// Al escribirla se sugiere el área; siempre se puede cambiar con un toque.
+const PISTAS = [
+  ['Patrocinios', /patrocin|sponsor|convenio|alianza|\bmarcas?\b/], ['Tienda', /jersey|uniforme|playera|gorra|tienda|producto|balones|vender/],
+  ['Eventos', /torneo|evento|fiesta|posada|convivencia|viaje|visita|partido/], ['Redes', /foto|video|reel|publica|\bpost\b|instagram|tiktok|youtu|facebook|contenido|historia|entrevista/],
+  ['Instalaciones', /cancha|bano|estacionamiento|iluminacion|pasto|vestidor|gradas/], ['Academia', /entrenamiento|entrenar|clase|profe|categoria|visoria|formacion/],
+  ['Marketing', /campana|anuncio|promocion|publicidad|volante|\blonas?\b|descuento/], ['Club', /staff|reglamento|himno|contrato|junta|proceso/]
+];
+export const sugiereArea = texto => { const t = sinAcentos(texto); return PISTAS.find(([, r]) => r.test(t))?.[0] || ''; };
+
+const enArea = (i, area) => !area || (area === SIN_AREA ? !i.area : i.area === area);
+const deQuien = (i, quien) => !quien || i.ownerId === quien;
+// Cuántas hay de cada área, con lo demás ya filtrado: el número es lo que saldría al tocarla.
+// `todas`: el banco completo, para que las cards no brinquen al cambiar de pestaña.
+export function areasDe(ideas, filtro = {}, todas = ideas) {
+  const l = filtra(ideas, { ...filtro, area: '' }), hay = [...new Set((todas || []).map(i => i.area || SIN_AREA))];
+  const orden = [...AREAS, ...hay.filter(a => a !== SIN_AREA && !AREAS.includes(a)).sort((a, b) => a.localeCompare(b, 'es')), SIN_AREA];
+  return { total: l.length, areas: orden.filter(a => hay.includes(a) || a === filtro.area).map(a => ({ area: a, n: l.filter(i => enArea(i, a)).length })) };
+}
+
+export function filtra(ideas, { q = '', area = '', quien = '' } = {}) {
   const busca = sinAcentos(q).trim();
-  return (ideas || []).filter(i => (!area || i.area === area)
-    && (!busca || sinAcentos(`${i.title} ${i.notes || ''} ${i.area || ''} ${i.ownerName || ''}`).includes(busca)));
+  return (ideas || []).filter(i => enArea(i, area) && deQuien(i, quien)
+    && (!busca || sinAcentos(`${i.title} ${i.notes || ''} ${i.area || ''} ${nombreDeArea(i.area)} ${i.ownerName || ''}`).includes(busca)));
 }
 
 /* Para un equipo chico (24/12/2026, Presidencia: "ahora me toca hacer este

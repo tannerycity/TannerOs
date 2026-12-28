@@ -1,4 +1,4 @@
-/* Mis jugadores (h193, 28/12/2026). Presidencia: "que los profes pudieran ver,
+/* Mis jugadores (h196, 28/12/2026). Presidencia: "que los profes pudieran ver,
    estos son tus jugadores registrados, así como asignar a tu capitán y a tu
    subcapitán" y "una nota rápida por niño".
 

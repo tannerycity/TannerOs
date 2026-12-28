@@ -42,12 +42,13 @@ function apaga() { cancelAnimationFrame(buscando); buscando = 0; camara?.getTrac
 async function escanea() {
   const SIN = 'Permite usar la cámara en esta página. O lee el código con la cámara normal de tu celular: también funciona.';
   if (!navigator.mediaDevices?.getUserMedia) { falla('Sin cámara', SIN, escanea); return; }
-  tf.innerHTML = '<section class="tf-camara"><video playsinline muted></video><i aria-hidden="true"></i></section><p class="tf-apunta" role="status">Apunta al código de la tarjeta</p><button type="button" class="tf-btn claro" data-inicio>Cancelar</button>';
+  tf.innerHTML = '<section class="tf-camara"><video playsinline muted></video><i aria-hidden="true"></i></section><p class="tf-apunta" role="status">Apunta al código de la tarjeta</p><p class="tf-caja tf-ayuda" role="status" hidden></p><button type="button" class="tf-btn claro" data-inicio>Cancelar</button>';
   scrollTo(0, 0); const video = tf.querySelector('video');
   try {
     const [{ jsQR }, stream] = await Promise.all([import('/vendor/jsqr.mjs'), navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })]);
     if (!video.isConnected) { stream.getTracks().forEach(t => t.stop()); return; }
     camara = stream; video.srcObject = stream; await video.play();
+    setTimeout(() => { const a = tf.querySelector('.tf-ayuda'); if (!a || !video.isConnected) return; a.hidden = false; a.textContent = '¿No lo lee? Pide que le suba el brillo a su celular y evita reflejos. También puedes leerlo con la cámara normal de tu teléfono.'; }, 7000);
     const lienzo = document.createElement('canvas'), g = lienzo.getContext('2d', { willReadFrequently: true }); let ultimo = 0;
     const mira = t => {
       if (!camara) return; buscando = requestAnimationFrame(mira);
@@ -76,6 +77,8 @@ async function lector() {
 }
 const AVISO = { mal: 'Esa clave no es correcta. Revísala con el club.', espera: 'Demasiados intentos con esta tarjeta. Usa tu liga de escáner o espera una hora.' };
 function registrado(r) {
+  // Otra vez la misma tarjeta en 2 minutos: puede ser una captura. No sale en verde.
+  if (r.repetido) { tf.innerHTML = `${cabeza(r)}${estado('ojo', 'Ya está registrado', `${r.registrado}. ${r.nombre}, hace un momento. Vale por uno solo.`)}${otra()}${(r.beneficios || []).length > 1 ? '<button type="button" class="tf-liga" data-otro>Darle otro beneficio</button>' : ''}`; tf.querySelector('[data-otro]')?.addEventListener('click', () => pinta({ ...r, registro: '' })); return; }
   tf.innerHTML = `${cabeza(r)}${estado('bien', 'Listo, dale su beneficio', `${r.registrado}. ${r.nombre}, folio ${r.folio.replace('-', '\u2011')}.`)}<p class="tf-aviso" role="alert"></p>
     ${r.uso ? '<section class="tf-caja tf-nuevo"><strong>¿Es cliente nuevo?</strong><div><button type="button" class="tf-btn claro" data-uso="nuevo">Sí, es nuevo</button><button type="button" class="tf-btn claro" data-uso="ya_venia">Ya venía</button></div></section>' : ''}
     ${otra()}${(r.beneficios || []).length > 1 ? '<button type="button" class="tf-liga" data-otro>Darle otro beneficio</button>' : ''}${r.uso ? '<button type="button" class="tf-liga" data-uso="deshace">Fue un error, deshacer</button>' : ''}`;

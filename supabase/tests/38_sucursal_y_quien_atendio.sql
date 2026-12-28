@@ -25,7 +25,7 @@ begin
     v_r := public.v2_public_tarjeta_negocio(v_c->>'code', v_tok, v_b, 1, v_d, '  Dra.   Ruiz ');
     if v_r->>'registro' = 'ok' and v_r->>'sucursal' = 'Delta' and v_r->>'atendio' = 'Dra. Ruiz' then v_ok := v_ok + 1; else v_fallas := v_fallas || 'no guardó dónde y quién'::text; end if;
     v_r := public.v2_public_negocio(v_tok);
-    if v_r->'usos'->0->>'sucursal' = 'Delta' and v_r->'sucursales'->0->'gente' = '["Dra. Ruiz"]' and (v_r->'por_sucursal'->0->>'usos')::int = 1 then v_ok := v_ok + 1; else v_fallas := v_fallas || 'el negocio no lo ve'::text; end if;
+    if v_r->'sucursales'->0->'gente' = '["Dra. Ruiz"]' and not (v_r ?| array['mes', 'usos', 'por_sucursal']) and not (v_r->'beneficios'->0 ?| array['total', 'quedan']) then v_ok := v_ok + 1; else v_fallas := v_fallas || 'el negocio ve de más o de menos (h197)'::text; end if;
     select x into v_r from jsonb_array_elements(public.v2_public_tarjeta(v_c->>'token')->'beneficios') x where x->>'titulo' = 'Limpieza de prueba';
     if jsonb_array_length(v_r->'sucursales') = 2 and v_r->'sucursales'->0->>'direccion' = 'Blvd. Delta 109' and v_r::text !~ 'Ruiz|gente' then v_ok := v_ok + 1; else v_fallas := v_fallas || 'la familia ve de más o de menos'::text; end if;
     -- La sucursal de otra marca no se apunta.

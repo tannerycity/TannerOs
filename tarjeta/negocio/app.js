@@ -1,10 +1,11 @@
 /* Tarjeta Familia · el negocio (h186-h188). Dos entradas a la misma página:
- *   #m=<liga>   su escáner: botón grande, sus beneficios y sus números.
+ *   #m=<liga>   su escáner: botón grande y sus beneficios. Sin totales ni historial: lo
+ *               usan empleados. Los números los tiene el club (h197).
  *   #<código>   leyó la tarjeta con la cámara normal del celular.
  * La liga se recuerda en el celular, así la cámara normal también sirve. La clave
  * de 6 dígitos queda de respaldo. Con un solo beneficio, escanear lo registra. */
 import { supabase, esc, tf, escudoDe, pintaMarca, estado } from '/tarjeta/comun.js';
-import { secretoDeLiga, codigoDeQR, noDisponible, quedan, fechaCorta, fechaHora } from '/tarjeta/tarjeta.js';
+import { secretoDeLiga, codigoDeQR, noDisponible, quedan, fechaCorta } from '/tarjeta/tarjeta.js';
 import { colorTipo, dibujo } from '/tarjeta/tipos.js';
 
 const LLAVE = 'tos:tarjeta:clave';
@@ -36,18 +37,15 @@ const otra = (...mas) => `${conLiga() ? botonEscanea('Escanear otra') : ''}${acc
 const falla = (t, d, f) => { tf.innerHTML = `${estado('', t, d)}<button type="button" class="tf-btn" data-otra-vez>Intentar otra vez</button>${acciones(alInicio())}`; tf.querySelector('[data-otra-vez]').onclick = f; };
 const avisa = t => { const a = tf.querySelector('.tf-aviso'); if (a) a.textContent = t; };
 
-/* ── Inicio: su escáner y sus números ── */
+/* ── Inicio: su escáner ── */
 async function inicio() {
   apaga(); code = '';
   let r; try { r = await llama('v2_public_negocio', { token: pin }); } catch (e) { console.warn('Tarjeta:', e); falla('No se pudo abrir', 'Revisa tu internet e intenta otra vez.', inicio); return; }
   if (r.estado !== 'ok') { pin = ''; guarda(''); tf.innerHTML = estado('mal', 'Esta liga ya no sirve', 'Pide otra al club por WhatsApp.'); return; }
   guarda(pin); pintaMarca(r.marca); document.title = `${r.negocio} · Escáner`;
-  const m = r.mes || {}, b = r.beneficios || [], u = r.usos || [];
+  const b = r.beneficios || [];
   tf.innerHTML = `${cabeza(r)}<h1 class="tf-negocio">${esc(r.negocio)}</h1>${hay(r) ? donde(r) : ''}${botonEscanea('Escanear tarjeta')}<p class="tf-aviso" role="alert"></p>
-    <section class="tf-numeros" aria-label="Este mes">${[[m.usos, m.usos === 1 ? 'uso' : 'usos'], [m.familias, m.familias === 1 ? 'familia' : 'familias'], [m.nuevos, m.nuevos === 1 ? 'cliente nuevo' : 'clientes nuevos']].map(([n, t]) => `<div><strong>${n || 0}</strong>${t}</div>`).join('')}<p>Este mes</p></section>
-    <section><h2>Lo que das</h2>${b.length ? `<ul class="tf-lista">${b.map(x => `<li class="tf-ben" style="${colorTipo(x.tipo)}"><span class="tf-icono">${dibujo(x.tipo, x.titulo)}</span><div><strong>${esc(x.titulo)}</strong>${x.condiciones ? `<p>${esc(x.condiciones)}</p>` : ''}<p class="quedan">${x.total ? `${x.usos} de ${x.total} usados` : x.usos === 1 ? '1 uso' : `${x.usos} usos`}</p></div></li>`).join('')}</ul>` : '<p class="tf-caja" style="margin-top:12px">No tienes beneficios activos. Habla con el club.</p>'}</section>
-    ${r.por_sucursal?.length ? `<details><summary>Por sucursal, este mes</summary><ul>${r.por_sucursal.map(x => `<li><span>${esc(x.nombre)}</span><span>${x.usos === 1 ? '1 uso' : `${x.usos} usos`}${x.nuevos ? `, ${x.nuevos === 1 ? '1 nuevo' : `${x.nuevos} nuevos`}` : ''}</span></li>`).join('')}</ul></details>` : ''}
-    ${u.length ? `<details><summary>Últimos usos</summary><ul>${u.map(x => `<li><span>${esc(x.nombre)} · ${esc(x.folio)}<br>${esc(x.titulo)}${x.sucursal ? `<br>${esc(x.sucursal)}${x.atendio ? `, atendió ${esc(x.atendio)}` : ''}` : ''}</span><span>${esc(fechaHora(x.fecha))}</span></li>`).join('')}</ul></details>` : ''}
+    <section><h2>Lo que das</h2>${b.length ? `<ul class="tf-lista">${b.map(x => `<li class="tf-ben" style="${colorTipo(x.tipo)}"><span class="tf-icono">${dibujo(x.tipo, x.titulo)}</span><div><strong>${esc(x.titulo)}</strong>${x.condiciones ? `<p>${esc(x.condiciones)}</p>` : ''}</div></li>`).join('')}</ul>` : '<p class="tf-caja" style="margin-top:12px">No tienes beneficios activos. Habla con el club.</p>'}</section>
     <p class="tf-caja">Esta liga es sólo para tu equipo. Agrégala a tu pantalla de inicio para tenerla a la mano.</p>`;
   tf.querySelector('[data-donde]')?.addEventListener('click', () => eligeSucursal(r, inicio));
 }

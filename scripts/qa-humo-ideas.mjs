@@ -5,7 +5,8 @@
  * revisa:
  *   1. Al abrir sale lo mío, con su fecha y "Ya la hice"; al terminar, ¡Gooool!
  *      y Deshacer la deja como estaba.
- *   2. Ideas: sin dueño, en marcha y hechas; buscar, votar y tomarla.
+ *   2. Ideas: sin dueño, en marcha y hechas; buscar, votar y tomarla; filtros
+ *      en cards por área y por persona, con su conteo.
  *   3. Pasársela a alguien: equipo del club, todo el staff, fecha y aviso.
  *   4. Idea nueva: un campo, con foto y link; si la foto falla, la idea queda.
  *   5. La hoja: guardar, foto (agregar, cambiar, quitar) y archivar.
@@ -114,6 +115,16 @@ for (const ancho of [390, 1280]) {
   await toca(pg, '[data-id="i2"] [data-voto]');
   revisa('2. Me late vota sin abrir la hoja', (await llamadas(pg, 'v2_vote_idea'))[0]?.voted === true && await pg.isHidden('#idHoja'));
   await toca(pg, '#idFiltros'); await pg.fill('#idBuscar', 'papa'); revisa('2. busca sin acentos', await visto(pg, '.id-carta') === 'i3'); await pg.fill('#idBuscar', '');
+  const cards = s => pg.$$eval(s, l => l.map(b => b.innerText.replace(/\s+/g, ' ').trim()).join('|'));
+  revisa('2. un área por card, con cuántas hay', await cards('#idAreas button') === 'Todas 2|Contenido y redes 1|Patrocinios 0|Tienda 0|Eventos 1', await cards('#idAreas button'));
+  await toca(pg, '[data-area="Redes"]'); revisa('2. filtra por área y lo dice', await visto(pg, '.id-carta') === 'i3' && /1 idea · Contenido y redes/.test(await pg.textContent('#idCuenta')) && await pg.getAttribute('[data-area="Redes"]', 'aria-pressed') === 'true');
+  revisa(`2. filtros sin salirse y con el dedo ${T}`, !await seSale(pg) && !(await chicos(pg)).length, (await chicos(pg)).join('|'));
+  if (process.env.SHOTS) await pg.screenshot({ path:`${process.env.SHOTS}/ideas-filtros-${ancho}.png` });
+  await toca(pg, '[data-area="Redes"]'); revisa('2. otro toque la quita', await visto(pg, '.id-carta') === 'i2,i3' && await pg.isHidden('#idCuenta'));
+  await toca(pg, '[data-de="u-mich"]'); revisa('2. tocar a alguien enseña lo que tiene en marcha', await visto(pg, '.id-carta') === 'i4' && await pg.getAttribute('[data-lista="marcha"]', 'aria-pressed') === 'true' && /1 idea · Mich/.test(await pg.textContent('#idCuenta')));
+  revisa('2. cada persona con las suyas', await cards('#idGente button') === 'Todos|Z Yo 1|A Ana 0|M Mich 1' || /Yo 1.*Ana 0.*Mich 1/.test(await cards('#idGente button')), await cards('#idGente button'));
+  await toca(pg, '[data-area="Eventos"]'); revisa('2. área y persona juntas; sin nada lo dice', /Nada con ese filtro/.test(await pg.textContent('#idLista')));
+  await toca(pg, '[data-limpia]'); revisa('2. Quitar filtros; En marcha trae también lo mío', await visto(pg, '.id-carta') === 'i1,i4', await visto(pg, '.id-carta')); await toca(pg, '[data-lista="libres"]');
   await toca(pg, '[data-lista="marcha"]'); revisa('2. en marcha dice quién y para cuándo', /Mich/.test(await pg.textContent('[data-id="i4"]')) && /30 de enero/.test(await pg.textContent('[data-id="i4"]')) && !(await pg.$('[data-id="i4"] [data-hecha]')));
   await toca(pg, '[data-lista="libres"]'); await toca(pg, '[data-id="i2"] [data-pasa]');
   revisa('3. salen las caras del equipo, yo primero', await pg.$$eval('.id-cara b', b => b.map(x => x.textContent).join()) === 'Yo,Ana,Mich');
@@ -130,6 +141,7 @@ for (const ancho of [390, 1280]) {
   await toca(pg, '[data-id="i3"] .id-abre');
   revisa('5. la hoja trae la foto, que abre en grande', await pg.getAttribute('#hFoto .id-foto', 'data-foto-grande') === R('i3') + '.webp');
   if (process.env.SHOTS) await pg.screenshot({ path:`${process.env.SHOTS}/hoja-${ancho}.png` });
+  revisa('5. el área también son cards', await pg.getAttribute('[data-elige="Redes"]', 'aria-pressed') === 'true'); await toca(pg, '[data-elige="Marketing"]');
   await pg.fill('#hNotas', 'Con balón'); await pg.setInputFiles('#hFoto [data-foto]', await foto('n.png')); await pg.waitForTimeout(500);
   const f1 = (await llamadas(pg, 'v2_set_idea_photo'))[0], s1 = await pg.evaluate(() => window.__st);
   revisa('5. cambiar foto: sube, guarda y borra la anterior', /^organizations\/o1\/ideas\/i3\/foto-\d+\.\w+$/.test(f1?.photo_path || '') && s1.filter(x => /^sube/.test(x)).length === 2 && s1.at(-1).includes(R('i3') + '.webp'), JSON.stringify([f1, s1]));
@@ -139,7 +151,7 @@ for (const ancho of [390, 1280]) {
   await pg.fill('#hLink', 'javascript:alert(1)'); await toca(pg, '[data-guardar]'); revisa('5. un link raro no se guarda', /no se ve completo/.test(await pg.textContent('#hMsg')));
   await pg.fill('#hLink', 'tiktok.com/@x/1'); await pg.fill('#hNuevoPend input', 'Pedir permiso'); await pg.press('#hNuevoPend input', 'Enter'); await toca(pg, '[data-guardar]');
   const g = (await llamadas(pg, 'v2_save_idea')).at(-1)?.idea;
-  revisa('5. guarda link, notas y pasos sin cambiarla de lugar', g?.linkUrl === 'https://tiktok.com/@x/1' && g.notes === 'Con balón' && g.checklist.length === 1 && g.status === 'idea', JSON.stringify(g));
+  revisa('5. guarda link, notas y pasos sin cambiarla de lugar', g?.linkUrl === 'https://tiktok.com/@x/1' && g.notes === 'Con balón' && g.area === 'Marketing' && g.checklist.length === 1 && g.status === 'idea', JSON.stringify(g));
   await toca(pg, '#idNav [data-vista="mias"]'); await toca(pg, '[data-id="i1"] .id-abre'); await toca(pg, '[data-archivar]'); await pg.waitForSelector('.tosdlg-ok'); await pg.click('.tosdlg-ok'); await pg.waitForTimeout(250);
   revisa('5. archivar confirma y sale; queda al día', (await llamadas(pg, 'v2_archive_idea'))[0]?.idea_id === 'i1' && await pg.textContent('#idHola') === 'Zul, vas al día' && await pg.isVisible('#idIr'));
   revisa(`sin errores ${T}`, !errs.length, errs.join(' | ')); await pg.close();
@@ -148,17 +160,21 @@ for (const fallaFoto of [false, true]) {
   const { pg, errs } = await abre(390, { ruta:'/ideas/?nueva=1', fallaFoto });
   await toca(pg, '[data-guardar-rapida]'); revisa('4. ?nueva=1 abre el campo; vacía no se guarda', /Escribe tu idea/.test(await pg.textContent('#hMsg')));
   await pg.fill('#hRapida', 'Reto de dominadas\nhttps://ejemplo.mx/reel'); await pg.setInputFiles('#idHoja [data-foto]', await foto('r.png')); await toca(pg, '[data-ver-link]');
+  await pg.fill('#hRapida', 'Reto de dominadas');
+  await toca(pg, '[data-guardar-rapida]'); revisa('4. sin área no se guarda y dice qué hacer', /Elige de qué área es/.test(await pg.textContent('#hMsg')) && !(await llamadas(pg, 'v2_save_idea')).length);
+  await pg.fill('#hRapida', 'Reto de dominadas para un torneo\nhttps://ejemplo.mx/reel'); revisa('4. al escribir sugiere el área', await pg.getAttribute('[data-elige="Eventos"]', 'aria-pressed') === 'true');
+  await toca(pg, fallaFoto ? '[data-elige="Otra"]' : '[data-elige="Marketing"]'); if (fallaFoto) await pg.fill('#hOtra', 'Porristas'); await pg.fill('#hRapida', 'Reto de dominadas\nhttps://ejemplo.mx/reel');
   revisa('4. se ve la foto elegida', await pg.isVisible('#hAdjunto img') && !(await chicos(pg)).length, (await chicos(pg)).join('|'));
   if (process.env.SHOTS && !fallaFoto) await pg.screenshot({ path:`${process.env.SHOTS}/nueva.png` });
   await toca(pg, '[data-guardar-rapida]'); await pg.waitForTimeout(500);
   const n = (await llamadas(pg, 'v2_save_idea'))[0]?.idea;
-  revisa('4. título y link cada uno en su lugar', n?.title === 'Reto de dominadas' && n.linkUrl === 'https://ejemplo.mx/reel' && !n.notes, JSON.stringify(n));
+  revisa('4. título y link cada uno en su lugar', n?.title === 'Reto de dominadas' && n.linkUrl === 'https://ejemplo.mx/reel' && !n.notes && n.area === (fallaFoto ? 'Porristas' : 'Marketing'), JSON.stringify(n));
   revisa(`4. ${fallaFoto ? 'si la foto falla se dice y la idea queda' : 'y la foto se sube'}`, fallaFoto ? /la foto no subió/.test(await pg.textContent('#idToast')) && (await visto(pg, '.id-carta')).includes('nueva-') : (await llamadas(pg, 'v2_set_idea_photo')).length === 1);
   revisa('4. sin errores', !errs.length, errs.join(' | ')); await pg.close();
 }
 {
   const { pg } = await abre(390, { ruta:'/ideas/?nueva=1', falla:'v2_save_idea' });
-  await pg.fill('#hRapida', 'No me pierdas'); await toca(pg, '[data-guardar-rapida]');
+  await pg.fill('#hRapida', 'No me pierdas'); await toca(pg, '[data-elige="Club"]'); await toca(pg, '[data-guardar-rapida]');
   revisa('4. si no se guarda, el texto sigue ahí', await pg.inputValue('#hRapida') === 'No me pierdas' && /sigue aquí/.test(await pg.textContent('#hMsg'))); await pg.close();
 }
 {

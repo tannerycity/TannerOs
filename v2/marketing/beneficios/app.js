@@ -5,10 +5,11 @@ import { bootstrapProtectedShell, rpc, $ } from '/v2/shell.js';
 import { nombreDelClub } from '/v2/club.js';
 import { ligaWhatsApp } from '/v2/pedido-mensajes.js';
 import { hoyMexico } from '/v2/metricas/metricas.js';
-import { quienEs } from '/v2/ideas/hero.js';
+import { quienEs, arteDelClub } from '/v2/ideas/hero.js';
 import { ligaDeTarjeta, ligaDeEscaner, mensajeFamilia, mensajeMarca, mensajeBeneficio, apellidoDeFamilia } from '/tarjeta/tarjeta.js';
 import { TIPOS, colorTipo, dibujo } from '/tarjeta/tipos.js';
 import { resumen, filtra, pasa, grupoDe, ESTADOS, PERIODOS, enPeriodo, PASOS, enPaso, quienes, agotado, estadoDe, limiteEnPalabras, ejemploLimite, usosEnPalabras, cambioEnPalabras, usosCsv, fechaHora, dia } from '/v2/marketing/beneficios/beneficios.js';
+import { qrSvg } from '/v2/familias/gafete.js';
 import { cuidaTelefonos } from '/v2/telefono.js';
 
 cuidaTelefonos();
@@ -40,18 +41,34 @@ const cartaDe = (b, hoy) => {
     <div class="bn-cuerpo"><p class="bn-de">${esc(m?.name || 'Marca dada de baja')}</p><h2>${esc(b.title)}</h2><p>${limiteEnPalabras(b.monthlyLimit, b.limitPeriod, b.limitPer)}${b.live && b.endsOn ? `, hasta el ${dia(b.endsOn)}` : ''}</p>
     ${b.total ? `<div class="bn-avance"><strong>${b.uses} de ${b.total} usados</strong><div aria-hidden="true"><i style="width:${p}%"></i></div></div>` : `<p class="bn-cuantos">${b.uses ? usosEnPalabras(b.uses) : 'Nadie lo ha usado'}</p>`}
     <button type="button" class="cr-btn" data-quien="${esc(b.id)}">Ver quién lo usó</button>
-    <div class="bn-fila"><button type="button" class="bn-liga" data-edita="${esc(b.id)}">Cambiar</button><button type="button" class="bn-switch" role="switch" aria-checked="${!!b.active}" aria-label="${esc(b.title)}" data-pausa="${esc(b.id)}"><span>${b.active ? 'Prendido' : 'Apagado'}</span><i></i></button></div></div></article>`;
+    <div class="bn-fila"><button type="button" class="bn-liga" data-edita="${esc(b.id)}">Cambiar</button>${m?.pin && !f.marca && conBeneficio().length > 1 ? `<button type="button" class="bn-liga" data-escaner="${esc(m.id)}">Escáner</button>` : ''}<button type="button" class="bn-switch" role="switch" aria-checked="${!!b.active}" aria-label="${esc(b.title)}" data-pausa="${esc(b.id)}"><span>${b.active ? 'Prendido' : 'Apagado'}</span><i></i></button></div></div></article>`;
 };
+
+/* El escáner de cada marca, como su credencial: el negocio lo abre leyendo el
+ * código con su cámara o con la liga que se le manda. */
+const ICONOS = { wa: '<path d="M4 20l1.300-4.200A8 8 0 1 1 8.300 18.800z"/><path d="M9 9.500c.3 2.800 2.700 5.200 5.500 5.500l1-1.700-2-1-.9.700a5 5 0 0 1-1.600-1.600l.7-.9-1-2z"/>', copia: '<rect x="8.500" y="8.500" width="11.500" height="11.500" rx="2.500"/><path d="M15.500 8.500V6A2 2 0 0 0 13.500 4H6a2 2 0 0 0-2 2v7.500a2 2 0 0 0 2 2h2.500"/>', abre: '<path d="M4 8V5.500A1.500 1.500 0 0 1 5.500 4H8M16 4h2.500A1.500 1.500 0 0 1 20 5.500V8M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500H16M8 20H5.500A1.500 1.500 0 0 1 4 18.500V16M7.500 12h9"/>', nueva: '<path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400L19.500 9M19.500 4.500V9H15"/>', bien: '<path d="m5 12.500 4.500 4.500L19 7.500"/>' };
+const trazo = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[k]}</svg>`;
+let qrcode = null;
+import('/vendor/qrcode.mjs').then(x => { qrcode = x.default; if (d && vista === 'beneficios') pinta(); }).catch(e => console.warn('QR:', e));
+function credencial(m) {
+  const liga = ligaDeEscaner(location.origin, m.token), sello = arteDelClub(window.__tosBranding).sello, vivo = d.benefits.some(b => b.sponsorId === m.id && b.live);
+  return `<section class="bn-cred" aria-label="Escáner de ${esc(m.name)}"><div class="bn-pase"><div class="bn-pase-t">${sello ? `<img src="${esc(sello)}" alt="">` : ''}<span>${esc(op.club)}</span></div>
+      <div class="bn-pase-n"><small>Escáner del negocio</small><h2>${esc(m.name)}</h2><p>Clave de respaldo <b>${esc(m.pin)}</b></p></div>
+      <div class="bn-pase-q">${qrcode && m.token ? qrSvg(qrcode, liga).replace('Código QR del gafete', `Código para abrir el escáner de ${esc(m.name)}`) : ''}<small>Léelo para abrirlo</small></div></div>
+    <div class="bn-usa"><p>${vivo ? `Envíaselo a ${esc(m.name)}. Con esto lee las tarjetas de las familias.` : 'Prende un beneficio de esta marca para enviarle su escáner.'}</p>
+      ${vivo ? `<button type="button" class="bn-envia" data-instrucciones="${esc(m.id)}">${trazo('wa')}Enviar por WhatsApp</button>` : ''}
+      <div><button type="button" data-copia="${esc(m.id)}">${trazo('copia')}<span>Copiar liga</span></button><a href="${esc(liga)}" target="_blank" rel="noopener">${trazo('abre')}<span>Abrirlo</span></a><button type="button" data-clave="${esc(m.id)}">${trazo('nueva')}<span>Cambiar liga</span></button></div></div></section>`;
+}
 
 const usosVistos = () => d.uses.filter(u => (!f.marca || u.sponsorId === f.marca) && enPeriodo(u.at, periodo));
 
 const VISTAS = {
   beneficios() {
     if (!d.benefits.length) return vacio('Todavía no hay beneficios', 'Agrega el primero: eliges la marca y escribes qué les da a las familias.');
-    const hoy = hoyMexico(), l = filtra(d.benefits, f, hoy), m = d.brands.find(x => x.id === f.marca), extra = [f.tipo && pastilla('tipo', TIPOS[f.tipo].t), f.uso && pastilla('uso', USO[f.uso])].filter(Boolean), icono = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>';
+    const hoy = hoyMexico(), l = filtra(d.benefits, f, hoy), con = conBeneficio(), m = d.brands.find(x => x.id === f.marca) || (con.length === 1 ? con[0] : null), extra = [f.tipo && pastilla('tipo', TIPOS[f.tipo].t), f.uso && pastilla('uso', USO[f.uso])].filter(Boolean), icono = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>';
     return `<div class="fr">${deMarcas(conBeneficio(), id => d.benefits.filter(b => (!id || b.sponsorId === id) && pasa(b, f, hoy, 'marca')).length)}${deCuatro('Estado', ESTADOS, 'estado', f.estado, k => d.benefits.filter(b => pasa(b, f, hoy, 'estado') && grupoDe(b, hoy) === k).length)}</div>
       ${linea(cuantos(l.length), Object.values(f).some(Boolean), extra.join(''), `<button type="button" class="fr-abre" data-abre-filtros aria-haspopup="dialog">${icono}Filtros${extra.length ? `<b>${extra.length}</b>` : ''}</button>`)}
-      ${m?.pin ? `<section class="bn-marca" aria-label="${esc(m.name)}"><div class="bn-clave"><span><strong>Escáner de ${esc(m.name)}</strong><br>Clave de respaldo: <b>${esc(m.pin)}</b></span><span class="bn-acc"><button type="button" class="bn-liga" data-copia="${esc(m.id)}">Copiar liga</button><button type="button" class="bn-liga" data-clave="${esc(m.id)}">Cambiarla</button></span></div>${d.benefits.some(b => b.sponsorId === m.id && b.live) ? `<button type="button" class="cr-btn claro" data-instrucciones="${esc(m.id)}">Enviarle su escáner</button>` : ''}</section>` : ''}
+      ${m?.pin ? credencial(m) : ''}
       ${l.length ? `<div class="bn-cartas">${l.map(b => cartaDe(b, hoy)).join('')}</div>` : vacio('Nada con ese filtro', 'Toca Limpiar para ver todos.')}`;
   },
   tarjetas() {
@@ -59,7 +76,7 @@ const VISTAS = {
     return `${hay ? '' : '<p class="cr-ayuda">Agrega al menos un beneficio antes de enviar las tarjetas. Así la familia no la abre vacía.</p>'}<div class="fr"><input id="bnBusca" class="bn-busca" type="search" placeholder="Buscar por nombre o folio" aria-label="Buscar por nombre o folio" value="${esc(busca)}">${deCuatro('Paso', PASOS, 'paso', paso, k => v.filter(c => enPaso(c, k)).length)}</div>${linea(l.length === 1 ? '1 tarjeta' : `${l.length} tarjetas`, paso || busca)}`
       + (l.length ? `<div class="cr-tarjetas">${l.map(c => `<article class="cr-carta" data-card="${esc(c.id)}"><h2>${esc(c.name)}</h2><p class="cr-detalle">${esc(c.folio)} · ${usosEnPalabras(c.uses)}</p><p class="cr-porque">${c.openedAt ? `La abrió el ${dia(c.openedAt)}` : c.sentAt ? `Enviada el ${dia(c.sentAt)}, falta que la abra` : 'Falta enviarla'}</p>
         ${abierta === c.id ? '<div class="cr-pregunta" role="group" aria-label="¿La enviaste?"><strong>¿La enviaste?</strong><div><button type="button" class="cr-btn" data-si>Sí, la envié</button><button type="button" class="cr-btn claro" data-no>Todavía no</button></div></div>'
-        : `${c.phone ? `<button type="button" class="cr-btn${c.sentAt ? ' claro' : ''}" data-envia${hay ? '' : ' disabled'}>${c.sentAt ? 'Enviar otra vez' : 'Enviar por WhatsApp'}</button>` : '<p class="cr-detalle">Falta su teléfono en la ficha.</p>'}<button type="button" class="bn-liga" data-renueva>Hacer una liga nueva</button>`}</article>`).join('')}</div>` : vacio(q || paso ? 'Nadie con ese filtro' : 'Todavía no hay tarjetas', q || paso ? 'Toca Limpiar para ver todas.' : 'Sale una por cada mamá, papá o tutor de un jugador activo.'));
+        : `${c.phone ? `<button type="button" class="cr-btn${c.sentAt ? ' claro' : ''}" data-envia${hay ? '' : ' disabled'}>${c.sentAt ? 'Enviar otra vez' : 'Enviar por WhatsApp'}</button>` : '<p class="cr-detalle">Falta su teléfono en la ficha.</p>'}${c.token ? `<a class="cr-btn claro bn-ver" href="/tarjeta/?de=club#${encodeURIComponent(c.token)}" target="_blank" rel="noopener">Ver su tarjeta</a>` : ''}<button type="button" class="bn-liga" data-renueva>Hacer una liga nueva</button>`}</article>`).join('')}</div>` : vacio(q || paso ? 'Nadie con ese filtro' : 'Todavía no hay tarjetas', q || paso ? 'Toca Limpiar para ver todas.' : 'Sale una por cada mamá, papá o tutor de un jugador activo.'));
   },
   usos() {
     const l = usosVistos(), con = d.brands.filter(b => d.uses.some(u => u.sponsorId === b.id));
@@ -201,9 +218,10 @@ $('bnLista').addEventListener('click', async e => {
   if ('limpia' in x) { limpia(); $('bnLista').querySelector('[data-f]')?.focus({ preventScroll: true }); return; }
   if (x.f) { pon(x.f); enfoca($('bnLista'), x.f); return; }
   if (x.quien) return abreQuien(x.quien);
+  if (x.escaner) { f = { marca: x.escaner, estado: '', tipo: '', uso: '' }; dice(''); pinta(); const c = document.querySelector('.bn-cred'); c?.scrollIntoView({ block: 'center' }); c?.querySelector('.bn-envia,[data-copia]')?.focus({ preventScroll: true }); return; }
   if (x.pausa) { b.disabled = true; await intenta(() => guarda({ ...ben, active: !ben.active }), ben.active ? `Apagado: ${ben.title}. Ya no sale en las tarjetas ni se puede registrar.` : `Activo: ${ben.title}. Ya sale en las tarjetas.`); b.disabled = false; $('bnLista').querySelector(`[data-pausa="${x.pausa}"]`)?.focus({ preventScroll: true }); return; }
   if (x.instrucciones) return abreWa(m.phone, mensajeMarca({ contacto: m.contact, marca: m.name, ...op, liga: ligaDeEscaner(location.origin, m.token), beneficios: d.benefits.filter(y => y.sponsorId === m.id && y.live) }));
-  if (x.copia) { try { await navigator.clipboard.writeText(ligaDeEscaner(location.origin, m.token)); dice(`Liga copiada. Es sólo para el equipo de ${m.name}.`); } catch { await window.tosPrompt({ title: 'Copia la liga', value: ligaDeEscaner(location.origin, m.token) }); } return; }
+  if (x.copia) { try { await navigator.clipboard.writeText(ligaDeEscaner(location.origin, m.token)); dice(`Liga copiada. Es sólo para el equipo de ${m.name}.`); b.classList.add('lista'); b.innerHTML = `${trazo('bien')}<span>Copiada</span>`; setTimeout(() => { if (b.isConnected) { b.classList.remove('lista'); b.innerHTML = `${trazo('copia')}<span>Copiar liga</span>`; } }, 2500); } catch { await window.tosPrompt({ title: 'Copia la liga', value: ligaDeEscaner(location.origin, m.token) }); } return; }
   if (x.clave) { if (await window.tosConfirm({ title: `¿Cambiar el escáner de ${m.name}?`, message: 'La liga y la clave anteriores dejan de servir. Hay que enviarle la nueva.', confirmText: 'Cambiar' })) await intenta(() => rpc('v2_tarjeta_clave', { organization_id: org, sponsor_id: m.id }), `Escáner nuevo para ${m.name}. Envíaselo.`); return; }
   if (x.anula) { const motivo = await window.tosPrompt({ title: '¿Por qué lo anulas?', message: 'No se borra: queda en el historial con tu nombre.', confirmText: 'Anular' }); if (motivo === null || motivo === undefined || motivo === false) return; if (String(motivo).trim().length < 3) { dice('Escribe el motivo para anularlo.'); return; } await intenta(() => rpc('v2_tarjeta_anula', { organization_id: org, use_id: x.anula, reason: String(motivo).trim() }), 'Anulado. Ya no cuenta para la marca ni para la familia.'); return; }
   if ('excel' in x) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([usosCsv(usosVistos())], { type: 'text/csv;charset=utf-8' })); a.download = `usos-tarjeta-${hoyMexico()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return; }

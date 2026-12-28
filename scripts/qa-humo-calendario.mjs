@@ -213,6 +213,46 @@ async function abre(escribe = true, planMes = null) {
   await f.close();
 }
 
+// Entrenamientos cancelados (28/12/2026): "el 24 y el 31 ya los quitamos y
+// siguen saliendo a las 17:00". Ya no salen como hora; el día dice "Sin
+// entrenamiento". Y desde el día, quien planea abre el Plan del mes ahí mismo.
+{
+  const mm = `${Y}-${pad(M + 1)}`;
+  ITEMS.push(
+    { source:'session', sourceId:'c1', startsAt: iso(26, 17), title:'Entrenamiento', detail:'T12', status:'cancelled' },
+    { source:'session', sourceId:'c2', startsAt: iso(27, 17), title:'Entrenamiento', detail:'T10', status:'cancelled' },
+    { source:'session', sourceId:'c3', startsAt: iso(27, 17), title:'Entrenamiento', detail:'T10', status:'scheduled' });
+  const planMes = { canPlan: true, deadline: `${mm}-28`, categories: [{ id: 'c10', name: 'T10' }], sessions: [{ categoryId: 'c10', date: `${mm}-26`, start: '17:00', end: '18:30', slotId: 'sl1', origin: 'horario' }], exceptions: [], matches: [], events: [] };
+  const pg = await abre(true, planMes);
+  await pg.waitForTimeout(300);
+  const celdas = await pg.evaluate(() => { const t = (k) => document.querySelector(`.day[data-day$="-${k}"]`)?.textContent || ''; return { d26: t('26'), d27: t('27') }; });
+  revisa('[cancelado] el día cancelado dice "Sin entreno" y no la hora', /Sin ent/.test(celdas.d26) && !/17:00/.test(celdas.d26), JSON.stringify(celdas));
+  revisa('[cancelado] si se volvió a programar, sale una sola vez la hora y sin aviso', /17:00/.test(celdas.d27) && !/Sin ent/.test(celdas.d27), JSON.stringify(celdas));
+  await pg.click('.day[data-day$="-26"]'); await pg.waitForTimeout(150);
+  const rail = ((await pg.textContent('#agendaRail')) || '').replace(/\s+/g, ' ');
+  revisa('[cancelado] en el día: "Sin entrenamiento · T12 · cancelado"', /Sin entrenamiento/.test(rail) && /T12 · cancelado/.test(rail), rail);
+  if (process.env.QA_FOTO) await pg.screenshot({ path: process.env.QA_FOTO + '-cal-cancelado.png', fullPage: true });
+  await pg.click(`.day[data-day$="-${pad(hoy.getDate())}"]`); await pg.waitForTimeout(150);
+  {
+    revisa('[editar día] quien planea ve "Cambiar este día" o "Quitar o cambiar" en hoy', await pg.isVisible('#editDay'));
+  revisa('[editar día] en un día que ya pasó no sale', hoy.getDate() === 1 || await pg.evaluate(async () => { document.querySelector('.day[data-day$="-01"]')?.click(); await new Promise(r => setTimeout(r, 100)); const oculto = document.getElementById('editDay').classList.contains('hidden'); document.querySelector('.day.today, .day[aria-current]')?.click(); return oculto; }));
+  await pg.click(`.day[data-day$="-${pad(hoy.getDate())}"]`); await pg.waitForTimeout(100);
+    await pg.click('#editDay');
+    await pg.waitForSelector('#plDia h3', { timeout: 3000 }).catch(() => {});
+    const pedido = await pg.evaluate(() => window.__rpc.filter(x => x.n === 'v2_month_plan').map(x => x.p.month).pop());
+    if (process.env.QA_FOTO) await pg.screenshot({ path: process.env.QA_FOTO + '-cal-editar-dia.png' });
+    const diaPlan = ((await pg.textContent('#plDia h3').catch(() => '')) || '');
+    revisa('[editar día] abre el Plan del mes en ese mes y con el día escogido', pedido === `${mm}-01` && new RegExp(`\\b${hoy.getDate()}\\b`).test(diaPlan), `${pedido} · ${diaPlan}`);
+  }
+  await pg.close();
+  const f = await abre(false, planMes);
+  await f.waitForTimeout(300);
+  await f.click(`.day[data-day$="-${pad(hoy.getDate())}"]`); await f.waitForTimeout(100);
+  revisa('[editar día] un formador no ve el botón', await f.isHidden('#editDay'));
+  await f.close();
+  ITEMS.splice(-3);
+}
+
 await nav.close(); srv.close();
 let mal = 0; for (const r of revisiones) if (!r.ok) { mal++; console.error(` - ${r.n}${r.d ? ' :: ' + r.d : ''}`); }
 if (errores.length) { console.error('ERRORES:'); errores.forEach(e => console.error('   ' + e)); }

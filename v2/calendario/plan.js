@@ -155,11 +155,18 @@ export function montaPlan({ rpc, ctx, abrirEvento, alCambiar }) {
     });
   }
 
-  return async function abrir(mes) {
+  /* abrir(mes, dia): desde un día del calendario (28/12/2026) abre ese mes con
+     el día ya escogido, listo para quitar entrenamientos o poner un partido.
+     Presidencia: "decidimos ayer cancelar algunos entrenamientos y ahí no
+     puedo quitarlos". Sin mes: el siguiente, como antes. */
+  return async function abrir(mes, dia = '') {
     box.classList.remove('hidden');
     box.innerHTML = '<div class="pl-card"><p class="muted">Cargando el plan…</p></div>';
-    st.dia = ''; st.cat = ''; st.formPartido = false;
-    try { await carga(mes || mesesParaPlanear(hoyIso())[1]); }
+    st.dia = dia || ''; st.cat = ''; st.formPartido = false;
+    try {
+      await carga(mes || (dia ? `${dia.slice(0, 7)}-01` : mesesParaPlanear(hoyIso())[1]));
+      if (dia) box.querySelector('#plDia')?.scrollIntoView({ block: 'start' });
+    }
     catch (e) { box.innerHTML = `<div class="pl-card"><p>${esc(amable(e))}</p><button type="button" class="secondary" data-cerrar>Cerrar</button></div>`; box.querySelector('[data-cerrar]').addEventListener('click', cierra); }
   };
 }

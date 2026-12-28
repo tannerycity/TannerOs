@@ -9,6 +9,9 @@ import { quienEs } from '/v2/ideas/hero.js';
 import { ligaDeTarjeta, ligaDeEscaner, mensajeFamilia, mensajeMarca, mensajeBeneficio, apellidoDeFamilia } from '/tarjeta/tarjeta.js';
 import { TIPOS, colorTipo, dibujo } from '/tarjeta/tipos.js';
 import { resumen, filtra, pasa, grupoDe, ESTADOS, PERIODOS, enPeriodo, PASOS, enPaso, quienes, agotado, estadoDe, limiteEnPalabras, usosEnPalabras, cambioEnPalabras, usosCsv, fechaHora, dia } from '/v2/marketing/beneficios/beneficios.js';
+import { cuidaTelefonos } from '/v2/telefono.js';
+
+cuidaTelefonos();
 
 const boot = await bootstrapProtectedShell({ active: 'beneficios', title: 'Beneficios' });
 if (!boot) throw new Error('No access');
@@ -88,7 +91,7 @@ function abre(b = null, sponsorId = '') {
   if (!OP.some(([k]) => k === limite)) OP.push([limite, limiteEnPalabras(v.monthlyLimit, v.limitPeriod)]);
   hoja.innerHTML = `<h2 id="bnHojaT">${b ? 'Cambiar beneficio' : 'Agregar beneficio'}</h2><form novalidate>
     <label>Marca<select name="sponsor"${b ? ' disabled' : ''} required><option value="">Elige</option>${d.brands.map(m => `<option value="${esc(m.id)}"${m.id === (v.sponsorId || sponsorId) ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}${b ? '' : `<option value="nueva"${d.brands.length ? '' : ' selected'}>+ Agregar marca nueva</option>`}</select></label>
-    ${b ? '' : `<div class="bn-nueva"${d.brands.length ? ' hidden' : ''}><label>Nombre de la marca<input name="marca" maxlength="80" autocomplete="off" placeholder="Dental Sonrisas"></label><div class="bn-dos"><label>¿Con quién hablas?<input name="contacto" maxlength="80" autocomplete="off"></label><label>Su WhatsApp<input name="tel" type="tel" inputmode="tel" autocomplete="off" placeholder="477 123 4567"></label></div></div>`}
+    ${b ? '' : `<div class="bn-nueva"${d.brands.length ? ' hidden' : ''}><label>Nombre de la marca<input name="marca" maxlength="80" autocomplete="off" placeholder="Dental Sonrisas"></label><div class="bn-dos"><label>¿Con quién hablas?<input name="contacto" maxlength="80" autocomplete="off"></label><label>Su WhatsApp<input name="tel" data-tel type="tel" inputmode="tel" autocomplete="off" placeholder="477 123 4567"></label></div></div>`}
     <label>¿Qué les da?<input name="title" maxlength="80" required placeholder="Limpieza dental gratis" value="${esc(v.title)}"></label>
     <fieldset class="bn-tipos"><legend>Tipo</legend>${Object.entries(TIPOS).map(([k, t]) => `<label style="${colorTipo(k)}"><input type="radio" name="kind" value="${k}"${k === (v.kind || 'otro') ? ' checked' : ''}><span>${dibujo(k)}${t.t}</span></label>`).join('')}</fieldset>
     <div class="bn-dos"><label>¿Cuántas veces?<select name="limit">${OP.map(([k, t]) => `<option value="${k}"${k === limite ? ' selected' : ''}>${t}</option>`).join('')}</select><small class="bn-ojo"${limite ? ' hidden' : ''}>Para regalos, mejor pon un límite: así nadie lo usa de más.</small></label>

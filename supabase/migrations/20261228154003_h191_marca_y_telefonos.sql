@@ -1,4 +1,4 @@
--- h186 · La marca del vehículo y los teléfonos completos (28/12/2026)
+-- h191 · La marca del vehículo y los teléfonos completos (28/12/2026)
 --
 -- Presidencia: "es importante también tener la marca del auto... que lo escriban
 -- a mano"; y de los teléfonos: "casi siempre son 10". Los gafetes ya guardaban
@@ -49,7 +49,7 @@ begin
     ('private.quick_add_staff(uuid,text,text,text)', 'v_phone !~ ''^\+?[0-9]{8,15}$''', 'not private.telefono_completo(v_phone)')
   ) x(f, antes, ahora) loop
     d := pg_get_functiondef(c.f::regprocedure);
-    if (length(d) - length(replace(d, c.antes, ''))) <> length(c.antes) then raise exception 'h186: % no es la función esperada', c.f; end if;
+    if (length(d) - length(replace(d, c.antes, ''))) <> length(c.antes) then raise exception 'h191: % no es la función esperada', c.f; end if;
     execute replace(d, c.antes, c.ahora);
   end loop;
 end $$;

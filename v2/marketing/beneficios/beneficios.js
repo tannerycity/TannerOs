@@ -31,16 +31,19 @@ export function enPeriodo(v, p, ahora = new Date()) {
 }
 export const PASOS = { falta: 'Falta enviar', enviada: 'Sin abrir', abierta: 'Abiertas', usada: 'Con usos' };
 export const enPaso = (c, p) => !p || (p === 'falta' ? !c.sentAt : p === 'enviada' ? !!c.sentAt && !c.openedAt : p === 'abierta' ? !!c.openedAt : c.uses > 0);
-export const limiteEnPalabras = (n, periodo = 'mes') => !n ? 'Sin límite por familia' : periodo === 'siempre' ? (n === 1 ? '1 sola vez por familia' : `${n} veces por familia`) : n === 1 ? '1 al mes por familia' : `${n} al mes por familia`;
+export const limiteEnPalabras = (n, periodo = 'mes', por = 'familia') => { const q = por === 'nino' ? 'niño' : 'familia'; return !n ? 'Sin límite por familia' : periodo === 'siempre' ? (n === 1 ? `1 sola vez por ${q}` : `${n} veces por ${q}`) : `${n} al mes por ${q}`; };
+export const ejemploLimite = (n, periodo, por) => { const c = periodo === 'siempre' ? 'y ya no se repite' : 'cada mes';
+  return !n ? 'Cada familia lo usa las veces que quiera. Para regalos, mejor pon un límite.' : por === 'nino' ? `Ejemplo: una familia con 3 niños recibe ${n * 3}, ${c}.` : `Ejemplo: una familia con 3 niños recibe ${n}, no ${n * 3}, ${c}.`; };
 /* Quién ya lo usó y a quién le falta. Mamá y papá del mismo jugador son una
  * familia: si uno lo usó, el otro ya no sale pendiente. */
 export function quienes(d, b, ahora = new Date()) {
   const usos = d.uses.filter(u => u.benefitId === b.id && !u.voidedAt), cuentan = b.monthlyLimit && b.limitPeriod !== 'siempre' ? usos.filter(u => mes(u.at) === mes(ahora)) : usos;
-  const ya = new Set(cuentan.map(u => u.cardId));
-  return { usaron: usos, faltan: d.cards.filter(c => c.valid && !(c.family || [c.id]).some(f => ya.has(f))) };
+  // Por niño: la familia sigue pendiente mientras le falte un hermano.
+  const llevan = c => cuentan.filter(u => (c.family || [c.id]).includes(u.cardId)).length, tope = c => b.limitPer === 'nino' && b.monthlyLimit ? b.monthlyLimit * Math.max(1, c.kids || 1) : 1;
+  return { usaron: usos, faltan: d.cards.filter(c => c.valid && llevan(c) < tope(c)), llevan, tope };
 }
 export const usosEnPalabras = n => n === 1 ? '1 uso' : `${n} usos`;
-const CAMPOS = { title: 'el nombre', kind: 'el tipo', conditions: 'las condiciones', place: 'el lugar', starts_on: 'el inicio', ends_on: 'la fecha final', monthly_limit: 'el límite', limit_period: 'el límite', total_limit: 'cuántos hay' };
+const CAMPOS = { title: 'el nombre', kind: 'el tipo', conditions: 'las condiciones', place: 'el lugar', starts_on: 'el inicio', ends_on: 'la fecha final', monthly_limit: 'el límite', limit_period: 'el límite', limit_per: 'el límite', total_limit: 'cuántos hay' };
 export function cambioEnPalabras(e) {
   const x = e.data || {}, de = x.brand ? ` de ${x.brand}` : '';
   if (e.type === 'card_benefit.created') return `Agregó "${x.title}"${de}`;

@@ -19,8 +19,13 @@ const pide = (p = {}) => llama('v2_public_tarjeta_negocio', { code, ...p });
 const cabeza = r => { const e = escudoDe(r.marca, true); return `<header class="tf-club">${e ? `<img src="${esc(e)}" alt="">` : ''}<span>${esc(r.club || 'Club')}</span></header>`; };
 const ESCANEA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>';
 const botonEscanea = t => `<button type="button" class="tf-btn tf-escanea" data-escanea>${ESCANEA}${t}</button>`;
-const otra = () => conLiga() ? `${botonEscanea('Escanear otra')}<button type="button" class="tf-liga" data-inicio>Volver al inicio</button>` : '';
-const falla = (t, d, f) => { tf.innerHTML = `${estado('', t, d)}<button type="button" class="tf-btn" data-otra-vez>Intentar otra vez</button>${conLiga() ? '<button type="button" class="tf-liga" data-inicio>Volver al inicio</button>' : ''}`; tf.querySelector('[data-otra-vez]').onclick = f; };
+// Botones secundarios parejos, con dibujo, debajo del principal.
+const ICONO = { inicio: '<path d="m4 11 8-7 8 7v9h-5.500v-6h-5v6H4z"/>', deshace: '<path d="M8.500 5 4 9.500 8.500 14M4 9.500h10a5.250 5.250 0 0 1 0 10.500H9"/>', otro: '<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C9 7 7 6 7 4.500S8.500 2.500 10 3.500 12 7 12 7ZM12 7c3 0 5-1 5-2.500S15.500 2.500 14 3.500 12 7 12 7Z"/>' };
+const boton2 = (data, i, t) => `<button type="button" class="tf-sec" ${data}>${i ? `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONO[i]}</svg>` : ''}${t}</button>`;
+const alInicio = () => conLiga() ? boton2('data-inicio', 'inicio', 'Ir al inicio') : '';
+const acciones = (...l) => l.some(Boolean) ? `<div class="tf-acciones">${l.filter(Boolean).join('')}</div>` : '';
+const otra = (...mas) => `${conLiga() ? botonEscanea('Escanear otra') : ''}${acciones(alInicio(), ...mas)}`;
+const falla = (t, d, f) => { tf.innerHTML = `${estado('', t, d)}<button type="button" class="tf-btn" data-otra-vez>Intentar otra vez</button>${acciones(alInicio())}`; tf.querySelector('[data-otra-vez]').onclick = f; };
 const avisa = t => { const a = tf.querySelector('.tf-aviso'); if (a) a.textContent = t; };
 
 /* ── Inicio: su escáner y sus números ── */
@@ -71,17 +76,26 @@ async function lector() {
     if (r.clave === 'mal') { pin = ''; guarda(''); }
     // Sólo con la liga del negocio, y se borra el código de la dirección antes:
     // recargar la página no debe registrar otra vez.
-    if (r.clave === 'ok' && conLiga()) { history.replaceState(null, '', `#m=${pin}`); if (r.beneficios.length === 1) { pinta(await pide({ pin, benefit_id: r.beneficios[0].id })); return; } }
+    if (r.clave === 'ok' && conLiga()) { history.replaceState(null, '', `#m=${pin}`); if (r.beneficios.length === 1) { if (puede(r.beneficios[0]) > 1) cuantos(r, r.beneficios[0]); else pinta(await pide({ pin, benefit_id: r.beneficios[0].id })); return; } }
     pinta(r);
   } catch (e) { console.warn('Tarjeta:', e); falla('No se registró', 'Revisa tu internet e intenta otra vez.', lector); }
+}
+/* Beneficio por niño: con hermanos presentes se registran juntos, en un escaneo.
+ * Sólo se dice cuántos puede dar; nunca quiénes son. */
+const puede = b => b.por === 'nino' && b.limite ? Math.min(b.limite - b.usados, b.quedan ?? 99, 10) : 1;
+function cuantos(r, b) {
+  const n = puede(b);
+  tf.innerHTML = `${cabeza(r)}${estado('bien', 'Tarjeta vigente', `${r.nombre}, folio ${r.folio.replace('-', '\u2011')}.`)}<p class="tf-aviso" role="alert"></p><section class="tf-caja tf-cuantos"><h2>¿Para cuántos niños?</h2><p>${esc(b.titulo)}. Es uno por niño y a esta familia le quedan ${n}.</p><div>${Array.from({ length: n }, (_, i) => `<button type="button" class="tf-btn" data-n="${i + 1}">${i + 1}</button>`).join('')}</div></section>${acciones(conLiga() && boton2('data-inicio', '', 'Cancelar'))}`;
+  scrollTo(0, 0);
+  tf.querySelectorAll('[data-n]').forEach(x => { x.onclick = () => va(x, { pin, benefit_id: b.id, cuantos: Number(x.dataset.n) }); });
 }
 const AVISO = { mal: 'Esa clave no es correcta. Revísala con el club.', espera: 'Demasiados intentos con esta tarjeta. Usa tu liga de escáner o espera una hora.' };
 function registrado(r) {
   // Otra vez la misma tarjeta en 2 minutos: puede ser una captura. No sale en verde.
-  if (r.repetido) { tf.innerHTML = `${cabeza(r)}${estado('ojo', 'Ya está registrado', `${r.registrado}. ${r.nombre}, hace un momento. Vale por uno solo.`)}${otra()}${(r.beneficios || []).length > 1 ? '<button type="button" class="tf-liga" data-otro>Darle otro beneficio</button>' : ''}`; tf.querySelector('[data-otro]')?.addEventListener('click', () => pinta({ ...r, registro: '' })); return; }
-  tf.innerHTML = `${cabeza(r)}${estado('bien', 'Listo, dale su beneficio', `${r.registrado}. ${r.nombre}, folio ${r.folio.replace('-', '\u2011')}.`)}<p class="tf-aviso" role="alert"></p>
+  if (r.repetido) { tf.innerHTML = `${cabeza(r)}${estado('ojo', 'Ya está registrado', `${r.registrado}. ${r.nombre}, hace un momento. No lo entregues otra vez.`)}${otra((r.beneficios || []).length > 1 && boton2('data-otro', 'otro', 'Dar otro'))}`; tf.querySelector('[data-otro]')?.addEventListener('click', () => pinta({ ...r, registro: '' })); return; }
+  tf.innerHTML = `${cabeza(r)}${estado('bien', r.cuantos > 1 ? `Listo, dale ${r.cuantos}` : 'Listo, dale su beneficio', `${r.registrado}. ${r.nombre}, folio ${r.folio.replace('-', '\u2011')}.`)}<p class="tf-aviso" role="alert"></p>
     ${r.uso ? '<section class="tf-caja tf-nuevo"><strong>¿Es cliente nuevo?</strong><div><button type="button" class="tf-btn claro" data-uso="nuevo">Sí, es nuevo</button><button type="button" class="tf-btn claro" data-uso="ya_venia">Ya venía</button></div></section>' : ''}
-    ${otra()}${(r.beneficios || []).length > 1 ? '<button type="button" class="tf-liga" data-otro>Darle otro beneficio</button>' : ''}${r.uso ? '<button type="button" class="tf-liga" data-uso="deshace">Fue un error, deshacer</button>' : ''}`;
+    ${otra((r.beneficios || []).length > 1 && boton2('data-otro', 'otro', 'Dar otro'), r.uso && boton2('data-uso="deshace"', 'deshace', 'Deshacer'))}`;
   tf.querySelector('[data-otro]')?.addEventListener('click', () => pinta({ ...r, registro: '' }));
   tf.querySelectorAll('[data-uso]').forEach(b => { b.onclick = async () => {
     const accion = b.dataset.uso; b.disabled = true;
@@ -98,7 +112,7 @@ function pinta(r) {
   if (r.registro === 'ok') { registrado(r); return; }
   if (r.registro && (r.beneficios || []).length < 2) {
     const b = r.beneficios?.[0];
-    tf.innerHTML = `${cabeza(r)}${r.registro === 'limite' ? estado('mal', 'Ya lo usó', `${r.nombre} ya usó ${b?.titulo || 'este beneficio'}${b?.periodo === 'mes' ? ' este mes' : ''}${r.ultimo ? `, el ${fechaCorta(r.ultimo)}` : ''}.`) : r.registro === 'agotado' ? estado('mal', 'Se agotó', 'Ya se entregaron todos. Habla con el club si quieres dar más.') : estado('mal', 'No está activo', 'Ese beneficio está apagado o ya terminó. Habla con el club.')}${otra()}`; return;
+    tf.innerHTML = `${cabeza(r)}${r.registro === 'limite' ? estado('mal', 'Ya lo usó', `${r.nombre} ya usó ${b?.titulo || 'este beneficio'}${b?.por === 'nino' && b.limite > 1 ? ' para todos sus niños' : ''}${b?.periodo === 'mes' ? ' este mes' : ''}${r.ultimo ? `, el ${fechaCorta(r.ultimo)}` : ''}.`) : r.registro === 'agotado' ? estado('mal', 'Se agotó', 'Ya se entregaron todos. Habla con el club si quieres dar más.') : estado('mal', 'No está activo', 'Ese beneficio está apagado o ya terminó. Habla con el club.')}${otra()}`; return;
   }
   const alerta = r.registro === 'limite' ? 'Esta familia ya usó ese beneficio.' : r.registro === 'agotado' ? 'Ese beneficio ya se agotó.' : r.registro === 'no_disponible' ? 'Ese beneficio ya no está activo.' : '';
   tf.innerHTML = `${cabeza(r)}${estado('bien', 'Tarjeta vigente', `${r.nombre} · ${r.folio}`)}<p class="tf-aviso" role="alert">${alerta || AVISO[r.clave] || ''}</p>`
@@ -107,7 +121,7 @@ function pinta(r) {
       : `<form class="tf-caja"><label for="tfClave">Clave de tu negocio</label><input id="tfClave" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required><button class="tf-btn">Continuar</button><p style="margin-top:12px">¿Tienes la liga de tu escáner? Ábrela una vez en este celular y ya no te pedirá la clave.</p></form>`);
   tf.querySelector('form')?.addEventListener('submit', async e => { e.preventDefault(); pin = tf.querySelector('#tfClave').value.trim(); await va(e.target.querySelector('button'), { pin }); });
   tf.querySelector('[data-salir]')?.addEventListener('click', () => { pin = ''; guarda(''); pinta({ ...r, clave: '' }); tf.querySelector('#tfClave').focus(); });
-  tf.querySelectorAll('[data-b]').forEach(b => { b.onclick = () => va(b, { pin, benefit_id: b.dataset.b }); });
+  tf.querySelectorAll('[data-b]').forEach(b => { b.onclick = () => { const x = r.beneficios.find(y => y.id === b.dataset.b); if (puede(x) > 1) cuantos(r, x); else va(b, { pin, benefit_id: x.id }); }; });
 }
 async function va(boton, p) {
   if (ocupado) return; ocupado = true;

@@ -8,7 +8,7 @@ import { hoyMexico } from '/v2/metricas/metricas.js';
 import { quienEs } from '/v2/ideas/hero.js';
 import { ligaDeTarjeta, ligaDeEscaner, mensajeFamilia, mensajeMarca, mensajeBeneficio, apellidoDeFamilia } from '/tarjeta/tarjeta.js';
 import { TIPOS, colorTipo, dibujo } from '/tarjeta/tipos.js';
-import { resumen, filtra, pasa, grupoDe, ESTADOS, PERIODOS, enPeriodo, PASOS, enPaso, quienes, agotado, estadoDe, limiteEnPalabras, usosEnPalabras, cambioEnPalabras, usosCsv, fechaHora, dia } from '/v2/marketing/beneficios/beneficios.js';
+import { resumen, filtra, pasa, grupoDe, ESTADOS, PERIODOS, enPeriodo, PASOS, enPaso, quienes, agotado, estadoDe, limiteEnPalabras, ejemploLimite, usosEnPalabras, cambioEnPalabras, usosCsv, fechaHora, dia } from '/v2/marketing/beneficios/beneficios.js';
 
 const boot = await bootstrapProtectedShell({ active: 'beneficios', title: 'Beneficios' });
 if (!boot) throw new Error('No access');
@@ -34,7 +34,7 @@ const cuantos = n => n === 1 ? '1 beneficio' : `${n} beneficios`;
 const cartaDe = (b, hoy) => {
   const e = estadoDe(b, hoy), m = d.brands.find(x => x.id === b.sponsorId), p = b.total ? Math.min(100, Math.round(b.uses / b.total * 100)) : 0;
   return `<article class="bn-carta${b.live && !agotado(b) ? '' : ' apagado'}" style="${colorTipo(b.kind)}"><div class="bn-arte">${dibujo(b.kind, b.title)}<span>${e}</span></div>
-    <div class="bn-cuerpo"><p class="bn-de">${esc(m?.name || 'Marca dada de baja')}</p><h2>${esc(b.title)}</h2><p>${limiteEnPalabras(b.monthlyLimit, b.limitPeriod)}${b.live && b.endsOn ? `, hasta el ${dia(b.endsOn)}` : ''}</p>
+    <div class="bn-cuerpo"><p class="bn-de">${esc(m?.name || 'Marca dada de baja')}</p><h2>${esc(b.title)}</h2><p>${limiteEnPalabras(b.monthlyLimit, b.limitPeriod, b.limitPer)}${b.live && b.endsOn ? `, hasta el ${dia(b.endsOn)}` : ''}</p>
     ${b.total ? `<div class="bn-avance"><strong>${b.uses} de ${b.total} usados</strong><div aria-hidden="true"><i style="width:${p}%"></i></div></div>` : `<p class="bn-cuantos">${b.uses ? usosEnPalabras(b.uses) : 'Nadie lo ha usado'}</p>`}
     <button type="button" class="cr-btn" data-quien="${esc(b.id)}">Ver quién lo usó</button>
     <div class="bn-fila"><button type="button" class="bn-liga" data-edita="${esc(b.id)}">Cambiar</button><button type="button" class="bn-switch" role="switch" aria-checked="${!!b.active}" aria-label="${esc(b.title)}" data-pausa="${esc(b.id)}"><span>${b.active ? 'Prendido' : 'Apagado'}</span><i></i></button></div></div></article>`;
@@ -83,49 +83,66 @@ async function carga() {
 window.tosAlActualizar = carga;
 
 const hoja = $('bnHoja');
+/* Lo de siempre a la vista; condiciones, lugar y fecha, en "Más detalles". El límite
+ * se elige con dos preguntas y abajo se dice con un ejemplo qué va a pasar. */
+const TIPO_POR_TEXTO = [['salud', /dent|diente|medic|doctor|consulta|salud|lentes|optic|nutri|fisio|terapia/], ['comida', /cafe|helado|pizza|comida|taco|desayuno|bebida|postre|hambur|nieve/], ['descuento', /%|descuento|2x1|rebaja/], ['deporte', /balon|tenis|uniforme|cancha|gym|gimnasio|entren/], ['regalo', /gratis|regalo|cortesia/]];
+const opcion = (n, v, t, on) => `<label><input type="radio" name="${n}" value="${v}"${on ? ' checked' : ''}><span>${t}</span></label>`;
 function abre(b = null, sponsorId = '') {
-  const v = b || { kind: 'descuento', monthlyLimit: 1, limitPeriod: 'mes' }, limite = v.monthlyLimit ? `${v.limitPeriod || 'mes'}-${v.monthlyLimit}` : '', OP = [['siempre-1', '1 sola vez por familia'], ['mes-1', '1 al mes'], ['mes-2', '2 al mes'], ['mes-3', '3 al mes'], ['mes-4', '4 al mes'], ['', 'Sin límite']];
-  if (!OP.some(([k]) => k === limite)) OP.push([limite, limiteEnPalabras(v.monthlyLimit, v.limitPeriod)]);
-  hoja.innerHTML = `<h2 id="bnHojaT">${b ? 'Cambiar beneficio' : 'Agregar beneficio'}</h2><form novalidate>
+  const v = b || { kind: 'descuento', monthlyLimit: 1, limitPeriod: 'mes' }, n = v.monthlyLimit || 1, por = v.monthlyLimit ? v.limitPer || 'familia' : 'libre', detalles = !!(v.conditions || v.place || v.endsOn);
+  hoja.innerHTML = `<form class="bn-forma" novalidate><header class="bn-tope"><h2 id="bnHojaT">${b ? 'Cambiar beneficio' : 'Agregar beneficio'}</h2><button type="button" class="fh-x" data-cierra aria-label="Cerrar">×</button></header>
     <label>Marca<select name="sponsor"${b ? ' disabled' : ''} required><option value="">Elige</option>${d.brands.map(m => `<option value="${esc(m.id)}"${m.id === (v.sponsorId || sponsorId) ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}${b ? '' : `<option value="nueva"${d.brands.length ? '' : ' selected'}>+ Agregar marca nueva</option>`}</select></label>
     ${b ? '' : `<div class="bn-nueva"${d.brands.length ? ' hidden' : ''}><label>Nombre de la marca<input name="marca" maxlength="80" autocomplete="off" placeholder="Dental Sonrisas"></label><div class="bn-dos"><label>¿Con quién hablas?<input name="contacto" maxlength="80" autocomplete="off"></label><label>Su WhatsApp<input name="tel" type="tel" inputmode="tel" autocomplete="off" placeholder="477 123 4567"></label></div></div>`}
-    <label>¿Qué les da?<input name="title" maxlength="80" required placeholder="Limpieza dental gratis" value="${esc(v.title)}"></label>
+    <label>¿Qué les da?<input name="title" maxlength="80" required autocomplete="off" placeholder="Limpieza dental gratis" value="${esc(v.title)}"></label>
     <fieldset class="bn-tipos"><legend>Tipo</legend>${Object.entries(TIPOS).map(([k, t]) => `<label style="${colorTipo(k)}"><input type="radio" name="kind" value="${k}"${k === (v.kind || 'otro') ? ' checked' : ''}><span>${dibujo(k)}${t.t}</span></label>`).join('')}</fieldset>
-    <div class="bn-dos"><label>¿Cuántas veces?<select name="limit">${OP.map(([k, t]) => `<option value="${k}"${k === limite ? ' selected' : ''}>${t}</option>`).join('')}</select><small class="bn-ojo"${limite ? ' hidden' : ''}>Para regalos, mejor pon un límite: así nadie lo usa de más.</small></label>
-    <label>¿Cuántos hay en total?<input name="total" type="number" inputmode="numeric" min="1" max="9999" placeholder="Sin tope" value="${esc(v.total)}"></label></div>
-    <label>Condiciones<textarea name="conditions" maxlength="300" placeholder="Con cita, de lunes a viernes">${esc(v.conditions)}</textarea></label>
-    <div class="bn-dos"><label>¿Dónde?<input name="place" maxlength="160" placeholder="Dirección o en línea" value="${esc(v.place)}"></label>
-    <label>Hasta<input name="ends" type="date" value="${esc(v.endsOn)}"><small>Vacío: sin fecha final</small></label></div>
-    <p class="bn-error" role="alert"></p><div class="bn-pie"><button type="button" class="cr-btn claro" data-cierra>Cancelar</button><button class="cr-btn">Guardar</button></div></form>`;
-  hoja.showModal();
-  hoja.querySelector('[data-cierra]').onclick = () => hoja.close();
-  hoja.querySelector('[name=limit]').onchange = e => { hoja.querySelector('.bn-ojo').hidden = !!e.target.value; };
-  hoja.querySelector('[name=sponsor]').onchange = e => { const n = hoja.querySelector('.bn-nueva'); if (!n) return; n.hidden = e.target.value !== 'nueva'; if (!n.hidden) n.querySelector('input').focus(); };
-  hoja.querySelector('form').onsubmit = async e => {
-    e.preventDefault(); const c = e.target.elements, mal = t => { hoja.querySelector('.bn-error').textContent = t; }, titulo = c.title.value.trim(); let s = c.sponsor.value;
+    <fieldset class="bn-segm tres"><legend>¿Cuántos puede usar?</legend><div>${opcion('por', 'familia', `${n} por familia`, por === 'familia')}${opcion('por', 'nino', `${n} por niño`, por === 'nino')}${opcion('por', 'libre', 'Sin límite', por === 'libre')}</div></fieldset>
+    <fieldset class="bn-segm" data-cada><legend>¿Cada cuándo?</legend><div>${opcion('cada', 'siempre', 'Una sola vez', v.limitPeriod === 'siempre')}${opcion('cada', 'mes', 'Cada mes', v.limitPeriod !== 'siempre')}</div></fieldset>
+    <p class="bn-ejemplo" role="status"></p>
+    <label>¿Cuántos hay en total?<input name="total" type="number" inputmode="numeric" min="1" max="9999" placeholder="Sin tope" value="${esc(v.total)}"><small>Al llegar a ese número, se agota solo.</small></label>
+    <details class="bn-mas"${detalles ? ' open' : ''}><summary>Condiciones, lugar y fecha final<small>Opcional</small></summary><div>
+      <label>Condiciones<textarea name="conditions" maxlength="300" placeholder="Con cita, de lunes a viernes">${esc(v.conditions)}</textarea></label>
+      <label>¿Dónde?<input name="place" maxlength="160" placeholder="Dirección o en línea" value="${esc(v.place)}"></label>
+      <label>¿Hasta cuándo?<input name="ends" type="date" value="${esc(v.endsOn)}"><small>Vacío: sin fecha final</small></label></div></details>
+    <footer class="bn-fin"><p class="bn-error" role="alert"></p><div class="bn-pie"><button type="button" class="cr-btn claro" data-cierra>Cancelar</button><button class="cr-btn">Guardar</button></div></footer></form>`;
+  hoja.showModal(); hoja.scrollTop = 0;
+  const form = hoja.querySelector('form'), c = form.elements; let tocoTipo = !!b, tocoCada = !!b;
+  const ejemplo = () => { hoja.querySelector('[data-cada]').hidden = c.por.value === 'libre'; hoja.querySelector('.bn-ejemplo').textContent = ejemploLimite(c.por.value === 'libre' ? null : n, c.cada.value, c.por.value); };
+  // Un regalo suele ser una vez; un descuento, cada mes. Lo que la persona toque manda.
+  const sugiere = () => { if (!tocoCada) c.cada.value = ['regalo', 'salud'].includes(c.kind.value) ? 'siempre' : 'mes'; ejemplo(); };
+  c.title.oninput = () => { if (tocoTipo) return; const t = sinAcentos(c.title.value), k = TIPO_POR_TEXTO.find(([, r]) => r.test(t)); if (k) c.kind.value = k[0]; sugiere(); };
+  form.onchange = e => {
+    if (e.target.name === 'kind') { tocoTipo = true; sugiere(); } if (e.target.name === 'cada') tocoCada = true; if (e.target.name === 'por' || e.target.name === 'cada') ejemplo();
+    if (e.target.name === 'sponsor' && !b) { const x = hoja.querySelector('.bn-nueva'); x.hidden = e.target.value !== 'nueva'; if (!x.hidden) c.marca.focus(); }
+  };
+  ejemplo(); form.addEventListener('input', () => { hoja.querySelector('.bn-error').textContent = ''; });
+  hoja.querySelectorAll('[data-cierra]').forEach(x => { x.onclick = () => hoja.close(); });
+  form.onsubmit = async e => {
+    e.preventDefault(); const mal = (t, campo) => { hoja.querySelector('.bn-error').textContent = t; if (campo?.closest('details')) campo.closest('details').open = true; campo?.focus(); }, titulo = c.title.value.trim(); let s = c.sponsor.value;
+    mal('');
+    if (!s) return mal('Elige la marca.', c.sponsor);
     if (s === 'nueva') {
-      const n = c.marca.value.trim(), ya = d.brands.find(m => sinAcentos(m.name).trim() === sinAcentos(n)), tel = c.tel.value.replace(/\D/g, '');
-      if (n.length < 2) { mal('Escribe el nombre de la marca.'); c.marca.focus(); return; } if (ya) { mal(`${ya.name} ya está en la lista. Elígela arriba.`); c.sponsor.focus(); return; }
-      if (tel && tel.length !== 10 && !c.tel.value.trim().startsWith('+')) { mal('El WhatsApp debe tener 10 dígitos.'); c.tel.focus(); return; }
+      const m = c.marca.value.trim(), ya = d.brands.find(x => sinAcentos(x.name).trim() === sinAcentos(m)), tel = c.tel.value.replace(/\D/g, '');
+      if (m.length < 2) return mal('Escribe el nombre de la marca.', c.marca); if (ya) return mal(`${ya.name} ya está en la lista. Elígela arriba.`, c.sponsor);
+      if (tel && tel.length !== 10 && !c.tel.value.trim().startsWith('+')) return mal('El WhatsApp debe tener 10 dígitos.', c.tel);
     }
-    if (!s) { mal('Elige la marca.'); c.sponsor.focus(); return; } if (titulo.length < 3) { mal('Escribe qué les da.'); c.title.focus(); return; }
-    if (c.ends.value && c.ends.value < (v.startsOn && v.startsOn > hoyMexico() ? v.startsOn : hoyMexico())) { mal('La fecha final ya pasó.'); c.ends.focus(); return; }
-    const total = c.total.value ? Number(c.total.value) : null, [per, n] = c.limit.value.split('-');
-    if (total !== null && !(Number.isInteger(total) && total >= 1 && total <= 9999)) { mal('Escribe cuántos hay con un número, o déjalo vacío.'); c.total.focus(); return; }
-    if (b && total !== null && total < b.uses) { mal(`Ya se usaron ${b.uses}. El total no puede ser menor.`); c.total.focus(); return; }
+    if (titulo.length < 3) return mal('Escribe qué les da.', c.title);
+    const total = c.total.value ? Number(c.total.value) : null, libre = c.por.value === 'libre';
+    if (c.total.validity.badInput || total !== null && !(Number.isInteger(total) && total >= 1 && total <= 9999)) return mal('Escribe cuántos hay con un número, o déjalo vacío.', c.total);
+    if (b && total !== null && total < b.uses) return mal(`Ya se usaron ${b.uses}. El total no puede ser menor.`, c.total);
+    if (c.ends.value && c.ends.value < (v.startsOn && v.startsOn > hoyMexico() ? v.startsOn : hoyMexico())) return mal('La fecha final ya pasó.', c.ends);
     const boton = hoja.querySelector('.bn-pie .cr-btn:last-child'); boton.disabled = true;
     try {
       if (s === 'nueva') {
-        const n = c.marca.value.trim(), t = c.tel.value.trim();
-        s = await rpc('v2_upsert_sponsor_admin', { organization_id: org, sponsor_id: null, name: n, sponsor_type: 'Convenio / beneficio', contact_name: c.contacto.value.trim() || null, phone: t ? (t.startsWith('+') ? t : t.replace(/\D/g, '')) : null, email: null, status: 'active', tier: null, relationship_type: 'benefit_agreement', stage: 'active', potential_value: null, next_action: null, next_action_at: null, notes: null });
+        const m = c.marca.value.trim(), t = c.tel.value.trim();
+        s = await rpc('v2_upsert_sponsor_admin', { organization_id: org, sponsor_id: null, name: m, sponsor_type: 'Convenio / beneficio', contact_name: c.contacto.value.trim() || null, phone: t ? (t.startsWith('+') ? t : t.replace(/\D/g, '')) : null, email: null, status: 'active', tier: null, relationship_type: 'benefit_agreement', stage: 'active', potential_value: null, next_action: null, next_action_at: null, notes: null });
         // Si lo siguiente falla, al reintentar ya no se duplica la marca.
-        c.sponsor.add(new Option(n, s, true, true)); hoja.querySelector('.bn-nueva').hidden = true;
+        c.sponsor.add(new Option(m, s, true, true)); hoja.querySelector('.bn-nueva').hidden = true;
       }
-      await guarda({ ...v, sponsorId: s, title: titulo, conditions: c.conditions.value, place: c.place.value, monthlyLimit: Number(n) || null, limitPeriod: Number(n) ? per : 'mes', total, kind: c.kind.value, endsOn: c.ends.value || null }); hoja.close(); vista = 'beneficios'; if (!b) f = { marca: s, estado: '', tipo: '', uso: '' }; await carga(); dice(b ? 'Listo, ya cambió en todas las tarjetas.' : 'Listo, ya sale en todas las tarjetas. Falta enviarle a la marca su escáner.'); }
-    catch (x) { console.warn('Beneficios:', x); boton.disabled = false; mal('No se pudo guardar. Intenta otra vez.'); }
+      await guarda({ ...v, sponsorId: s, title: titulo, conditions: c.conditions.value, place: c.place.value, monthlyLimit: libre ? null : n, limitPeriod: libre ? 'mes' : c.cada.value, limitPer: libre ? 'familia' : c.por.value, total, kind: c.kind.value, endsOn: c.ends.value || null });
+      hoja.close(); vista = 'beneficios'; if (!b) f = { marca: s, estado: '', tipo: '', uso: '' }; await carga(); dice(b ? 'Listo, ya cambió en todas las tarjetas.' : 'Listo, ya sale en todas las tarjetas. Falta enviarle a la marca su escáner.');
+    } catch (x) { console.warn('Beneficios:', x); boton.disabled = false; mal('No se pudo guardar. Intenta otra vez.'); }
   };
 }
-const guarda = b => rpc('v2_tarjeta_beneficio', { organization_id: org, benefit_id: b.id || null, sponsor_id: b.sponsorId, title: b.title, conditions: b.conditions || null, place: b.place || null, starts_on: b.startsOn || null, ends_on: b.endsOn || null, monthly_limit: b.monthlyLimit || null, active: b.active ?? true, kind: b.kind || 'otro', limit_period: b.limitPeriod || 'mes', total_limit: b.total || null });
+const guarda = b => rpc('v2_tarjeta_beneficio', { organization_id: org, benefit_id: b.id || null, sponsor_id: b.sponsorId, title: b.title, conditions: b.conditions || null, place: b.place || null, starts_on: b.startsOn || null, ends_on: b.endsOn || null, monthly_limit: b.monthlyLimit || null, active: b.active ?? true, kind: b.kind || 'otro', limit_period: b.limitPeriod || 'mes', limit_per: b.limitPer || 'familia', total_limit: b.total || null });
 
 /* Quién ya lo usó y a quién le falta: el orden que se lleva en una libreta. */
 const AVISO_USO = { limite: 'Esa familia ya lo usó.', agotado: 'Ya se agotó.', no_disponible: 'Está apagado o la tarjeta no está vigente.' };
@@ -135,7 +152,7 @@ function abreQuien(id, lado = 'faltan', q = '', nota = '') {
   hoja.innerHTML = `<div class="bn-cab" style="${colorTipo(b.kind)}"><span>${dibujo(b.kind, b.title)}</span><div><h2 id="bnHojaT">${esc(b.title)}</h2><p>${esc(m?.name || '')}${b.total ? ` · ${b.uses} de ${b.total} usados` : ''}</p></div></div>
     <div class="bn-lados" role="group" aria-label="Ver">${[['faltan', 'Faltan', r.faltan.length], ['usaron', 'Ya lo usaron', r.usaron.length]].map(([k, t, n]) => `<button type="button" data-lado="${k}" aria-pressed="${k === lado}">${t} <b>${n}</b></button>`).join('')}</div>
     <input type="search" class="bn-busca" placeholder="Buscar por nombre o folio" aria-label="Buscar por nombre o folio" value="${esc(q)}"><p class="cr-msg" role="status">${esc(nota)}</p>
-    <ul class="bn-gente">${(lado === 'faltan' ? r.faltan : r.usaron).map(x => `<li${casa(x) ? '' : ' hidden'} data-texto="${esc(sinAcentos(`${x.name} ${x.folio}`))}"><div><strong>${esc(x.name)}</strong><p>${lado === 'faltan' ? esc(x.folio) : `${fechaHora(x.at)} · ${x.by ? `Lo apuntó ${esc(x.by)}` : 'Lo registró el negocio'}`}</p></div>${lado === 'faltan' && hay ? `<div class="bn-acc">${x.phone ? `<button type="button" class="bn-liga" data-avisa="${esc(x.id)}">Avisarle</button>` : ''}<button type="button" class="bn-liga" data-apunta="${esc(x.id)}">Ya lo usó</button></div>` : ''}</li>`).join('') || `<li><p>${lado === 'faltan' ? 'Todos lo usaron.' : 'Nadie lo ha usado todavía.'}</p></li>`}</ul>
+    <ul class="bn-gente">${(lado === 'faltan' ? r.faltan : r.usaron).map(x => `<li${casa(x) ? '' : ' hidden'} data-texto="${esc(sinAcentos(`${x.name} ${x.folio}`))}"><div><strong>${esc(x.name)}</strong><p>${lado === 'faltan' ? `${esc(x.folio)}${b.limitPer === 'nino' && x.kids > 1 ? ` · ${r.llevan(x)} de ${r.tope(x)} niños` : ''}` : `${fechaHora(x.at)} · ${x.by ? `Lo apuntó ${esc(x.by)}` : 'Lo registró el negocio'}`}</p></div>${lado === 'faltan' && hay ? `<div class="bn-acc">${x.phone ? `<button type="button" class="bn-liga" data-avisa="${esc(x.id)}">Avisarle</button>` : ''}<button type="button" class="bn-liga" data-apunta="${esc(x.id)}">Ya lo usó</button></div>` : ''}</li>`).join('') || `<li><p>${lado === 'faltan' ? 'Todos lo usaron.' : 'Nadie lo ha usado todavía.'}</p></li>`}</ul>
     <div class="bn-pie"><button type="button" class="cr-btn claro" data-cierra>Cerrar</button></div>`;
   if (!hoja.open) hoja.showModal();
   hoja.querySelector('[data-cierra]').onclick = () => hoja.close();

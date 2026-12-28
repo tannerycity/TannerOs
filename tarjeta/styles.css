@@ -46,3 +46,7 @@ body{margin:0;min-height:100dvh;background:var(--tos-crema);color:var(--tos-noch
 .tf-apunta{font-size:20px;font-weight:700;text-align:center}
 .tf-nuevo strong{font-size:19px}.tf-nuevo div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tf-estado.ojo{background:var(--tos-oro-claro);color:var(--tos-noche)}
+.tf-cuantos h2{margin:0 0 8px;line-height:1.15}.tf-cuantos div{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:10px;margin-top:14px}.tf-cuantos .tf-btn{min-height:76px;margin:0;font-size:32px}
+.tf-acciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:10px;margin-top:12px}
+.tf-sec{display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;min-height:60px;padding:6px 8px;border:1.5px solid var(--tos-linea-fuerte);border-radius:16px;background:var(--tos-tarjeta);color:var(--tos-noche);font:inherit;font-size:16px;font-weight:700;line-height:1.2;cursor:pointer}.tf-sec:disabled{opacity:.6}
+.tf-sec svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}

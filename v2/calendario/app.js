@@ -163,6 +163,8 @@ function renderSemana(){
 }
 // Lo de un día con los renglones del staff (el mismo en Semana y Lista).
 function cosasDelDia(d){return d.items.length?d.items.map(filaHtml).join(''):`<p class="ic-nada">${esc(d.festivo||'Sin actividad')}</p>`;}
+const claveDe=x=>x.plannedDate||dayKey(new Date(x.startsAt));
+const puedeCancelar=x=>puedePlanear&&x.source==='session'&&x.status!=='cancelled'&&!!x.categoryId&&!!x.slotId&&claveDe(x)>=hoyLocal();
 // Un renglón de la agenda (el mismo en la agenda del día y en la Lista).
 function filaHtml(x){
   const meta=itemMeta(x.source,x),hora=horaDe(x);
@@ -171,7 +173,13 @@ function filaHtml(x){
     const url=x.player._photoUrl,foto=url?`<span class="rail-foto" style="background-image:url('${url.replace(/'/g,'%27')}')"></span>`:`<span class="rail-foto initials">${esc(initials(x.player))}</span>`;
     return `<a class="rail-card ic-row source-birthday has-photo" href="/tanner/?id=${encodeURIComponent(x.player.id)}" style="--c:${colorDe(x)}">${foto}<span class="rail-pie"><strong>${esc(x.title)}</strong><small>${esc(x.detail||'')}</small></span><span class="ic-time"><span class="tos-icon tos-icon-cake" aria-hidden="true"></span></span></a>`;
   }
-  if(x.source==='sin_entreno')return `<article class="rail-card ic-row source-sin_entreno"><span class="ic-bar" aria-hidden="true"></span><span class="ic-main"><strong>Sin entrenamiento</strong><small>${esc([x.title&&x.title!=='Entrenamiento cancelado'?x.title:'',x.detail].filter(Boolean).join(' · '))} · cancelado</small></span><span class="ic-time">Todo el día</span></article>`;
+  if(x.source==='sin_entreno'){
+    const fila=`<article class="rail-card ic-row source-sin_entreno"><span class="ic-bar" aria-hidden="true"></span><span class="ic-main"><strong>Sin entrenamiento</strong><small>${esc([x.title&&x.title!=='Entrenamiento cancelado'?x.title:'',x.detail].filter(Boolean).join(' · '))} · cancelado</small></span></article>`;
+    // Regresar: quita la cancelación y el entrenamiento vuelve en todos lados.
+    const ids=[...new Map((x.cancelados||[]).filter(c=>c.exceptionId).map(c=>[c.exceptionId,c])).values()];
+    if(!puedePlanear||!ids.length||claveDe(x)<hoyLocal())return fila;
+    return `<div class="ic-fila-acc">${fila}<span class="ic-acc">${ids.map(c=>`<button type="button" class="ic-regresar" data-regresar="${esc(c.exceptionId)}" data-que="${esc(c.todoElClub?'todo el club':c.cat)}">Regresar${ids.length>1?` ${esc(c.todoElClub?'todos':c.cat)}`:''}</button>`).join('')}</span></div>`;
+  }
   const sub=[meta.label,x.location,x.detail].filter(Boolean).join(' · ');
   // Tocar un partido abre su hoja (convocados, quién jugó, goles); tocar un
   // entrenamiento (solo quien supervisa) lleva a Formación.
@@ -180,7 +188,11 @@ function filaHtml(x){
   const PLAN={ready:['listo','Plan listo'],draft:['borrador','Plan en borrador'],none:['pendiente','Sin plan del profe']};
   const extra=est?`<span class="ic-plan">${est.challenge?`<em class="ic-reto">Reto: ${esc(est.challenge)}</em>`:'<em class="ic-reto sin">Sin Reto publicado</em>'}<em class="ic-estado" data-plan="${esc(PLAN[est.plan]?.[0]||'pendiente')}">${esc(PLAN[est.plan]?.[1]||'Sin plan del profe')}</em></span>`:'';
   const tag=liga?'a':'article';
-  return `<${tag} class="rail-card ic-row source-${esc(x.source)} fam-${esc(familyOf(x))}${liga?' ic-link':''}"${liga?` href="${esc(liga)}"`:''} style="--c:${colorDe(x)}"><span class="ic-bar" aria-hidden="true"></span><span class="ic-main"><strong>${esc(x.title||meta.label)}</strong><small>${esc(sub)}</small>${extra}</span><span class="ic-time">${esc(hora)}${fin?`<small>${esc(fin)}</small>`:''}</span>${liga?'<span class="ic-chevron" aria-hidden="true">›</span>':''}</${tag}>`;
+  const fila=`<${tag} class="rail-card ic-row source-${esc(x.source)} fam-${esc(familyOf(x))}${liga?' ic-link':''}"${liga?` href="${esc(liga)}"`:''} style="--c:${colorDe(x)}"><span class="ic-bar" aria-hidden="true"></span><span class="ic-main"><strong>${esc(x.title||meta.label)}</strong><small>${esc(sub)}</small>${extra}</span><span class="ic-time">${esc(hora)}${fin?`<small>${esc(fin)}</small>`:''}</span>${liga?'<span class="ic-chevron" aria-hidden="true">›</span>':''}</${tag}>`;
+  // Cancelar ahí mismo (28/12/2026): la misma cancelación del Plan del mes,
+  // así sale en el calendario, la agenda pública y el póster.
+  if(!puedeCancelar(x))return fila;
+  return `<div class="ic-fila-acc">${fila}<span class="ic-acc"><button type="button" class="ic-cancelar" data-cancelar="${esc(x.sourceId)}" aria-label="Cancelar ${esc(x.detail||'entrenamiento')} ${esc(hora)}">Cancelar</button></span></div>`;
 }
 function renderRail(){
   const key=selectedDay,rows=itemsDelDia(key),box=$('agendaRail'),fecha=new Date(`${key}T12:00:00`),esHoy=key===dayKey(new Date());
@@ -188,7 +200,9 @@ function renderRail(){
   $('agendaTitle').textContent=esHoy?`Hoy · ${fecha.toLocaleDateString('es-MX',{day:'numeric',month:'long'})}`:largo.charAt(0).toUpperCase()+largo.slice(1);
   // Quien planea edita el día ahí mismo: quitar entrenamientos (con motivo),
   // cerrar el club o poner un partido. Abre el Plan del mes en ese día.
-  const edit=$('editDay');if(edit){edit.classList.toggle('hidden',!puedePlanear||!abrirPlan||key<hoyLocal());edit.textContent=rows.some(x=>x.source==='session')?'Quitar o cambiar entrenamientos':'Cambiar este día';}
+  const edit=$('editDay');if(edit){edit.classList.toggle('hidden',!puedePlanear||!abrirPlan||key<hoyLocal());edit.textContent='Más cambios del día (partido, evento, plan)';}
+  const vivos=rows.filter(puedeCancelar),cd=$('cancelDay');
+  if(cd){cd.classList.toggle('hidden',vivos.length<2);cd.textContent=`Cancelar los ${vivos.length} entrenos del día`;}
   const add=$('addOnDay');add.classList.toggle('hidden',!canWrite);add.textContent=`+ Agregar el ${fecha.toLocaleDateString('es-MX',{day:'numeric',month:'short'}).replace('.','')}`;
   $('empty').classList.toggle('hidden',rows.length>0);
   $('empty').textContent=canWrite?'Nada este día. Toca "+ Agregar" para poner algo.':'Nada este día.';
@@ -211,7 +225,41 @@ function alTocar(e){
   if('cat' in b.dataset){cat=b.dataset.cat;render();return;}
   if(b.dataset.tipo){const t=b.dataset.tipo;apagados=apagados.includes(t)?apagados.filter(x=>x!==t):[...apagados,t];render();return;}
   if(b.dataset.agregar){selectedDay=b.dataset.agregar;abrirAgregar?abrirAgregar(selectedDay):openEventModal(selectedDay);return;}
+  if(b.dataset.cancelar){cancelarEntreno(b.dataset.cancelar,b);return;}
+  if(b.dataset.regresar){regresarEntreno(b.dataset.regresar,b.dataset.que,b);return;}
+  if(b.id==='cancelDay'){cancelarDia(b);return;}
   if(b.dataset.day){selectedDay=b.dataset.day;renderMonthGrid();renderRail();renderSemana();}
+}
+/* Cancelar y regresar entrenamientos desde el calendario (28/12/2026).
+   Una sola cancelación (app.schedule_exceptions), la misma del Plan del mes:
+   de ahí salen el calendario del staff, la agenda pública y el póster. */
+function fechaLarga(k){return new Date(`${k}T12:00:00`).toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});}
+async function pideMotivo(titulo,mensaje){
+  if(!window.tosPrompt)return 'Cancelado desde el calendario';
+  return window.tosPrompt({kicker:'CANCELAR ENTRENAMIENTO',title:titulo,message:mensaje,placeholder:'Ej. Lluvia, cancha ocupada, Navidad',required:true,requiredText:'Escribe el motivo',maxlength:160,confirmText:'Cancelar entreno',cancelText:'No, dejarlo',danger:true});
+}
+async function guarda(btn,fn,ok){
+  if(btn)btn.disabled=true;
+  try{await fn();toast(ok);await load();}
+  catch(err){toast(/Not authorized/.test(err?.message||'')?'Solo Dirección deportiva o Presidencia pueden cancelar.':friendly(err));if(btn)btn.disabled=false;}
+}
+async function cancelarEntreno(id,btn){
+  const x=calendarItems.find(i=>i.source==='session'&&i.sourceId===id);if(!x||!puedeCancelar(x))return;
+  const k=claveDe(x),hora=hhmm(new Date(x.startsAt));
+  const motivo=await pideMotivo(`¿Cancelar ${x.detail||'el entrenamiento'} de las ${hora}?`,`${fechaLarga(k)}. Se quita del calendario, de la agenda pública y del póster. El motivo lo ven las familias.`);
+  if(!motivo)return;
+  guarda(btn,()=>rpc('v2_add_schedule_exception',{organization_id:ctx.organization_id,exception:{date:k,kind:'cancelacion',categoryId:x.categoryId,slotId:x.slotId,reason:motivo}}),`${x.detail||'Entrenamiento'} cancelado. Ya sale en rojo en todos lados.`);
+}
+async function cancelarDia(btn){
+  const vivos=itemsDelDia(selectedDay).filter(puedeCancelar);if(!vivos.length)return;
+  const motivo=await pideMotivo(`¿Cancelar los ${vivos.length} entrenos del día?`,`${fechaLarga(selectedDay)}: ${[...new Set(vivos.map(x=>x.detail).filter(Boolean))].join(', ')}. Se cierra el día para todo el club y sale en rojo en el calendario, la agenda pública y el póster.`);
+  if(!motivo)return;
+  guarda(btn,()=>rpc('v2_add_schedule_exception',{organization_id:ctx.organization_id,exception:{date:selectedDay,kind:'cancelacion',reason:motivo}}),'Día cancelado para todo el club.');
+}
+async function regresarEntreno(id,que,btn){
+  const ok=window.tosConfirm?await window.tosConfirm({kicker:'CALENDARIO',title:`¿Regresar el entrenamiento de ${que||'ese día'}?`,message:'Vuelve a salir en el calendario, la agenda pública y el póster.',confirmText:'Sí, regresarlo',cancelText:'No'}):true;
+  if(!ok)return;
+  guarda(btn,()=>rpc('v2_void_schedule_exception',{organization_id:ctx.organization_id,exception_id:id,reason:'Se regresa desde el calendario'}),'Listo, el entrenamiento regresó.');
 }
 
 function openEventModal(dia=''){$('eventModal').classList.remove('hidden');

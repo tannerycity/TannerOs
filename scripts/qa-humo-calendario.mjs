@@ -264,6 +264,48 @@ async function abre(escribe = true, planMes = null) {
   ITEMS.splice(-3);
 }
 
+// Cancelar desde el calendario (28/12/2026): "todavía es un pedo darle click
+// para cancelar… que se pueda hacer desde ahí, y se cancele en todos lados".
+{
+  const d = hoy.getDate(), k = `${Y}-${pad(M + 1)}-${pad(d)}`;
+  ITEMS.push(
+    { source:'session', sourceId:'k1', startsAt: iso(d, 17), title:'Entrenamiento', detail:'T6', status:'scheduled', categoryId:'c6', slotId:'s6', plannedDate:k, exceptionId:null },
+    { source:'session', sourceId:'k2', startsAt: iso(d, 18), title:'Entrenamiento', detail:'T10', status:'scheduled', categoryId:'c10', slotId:'s10', plannedDate:k, exceptionId:null },
+    { source:'session', sourceId:'k3', startsAt: iso(d, 17), title:'Entrenamiento', detail:'T12', status:'cancelled', categoryId:'c12', slotId:'s12', plannedDate:k, exceptionId:'e12', reason:'Lluvia' },
+    { source:'session', sourceId:'k4', startsAt: iso(d, 16), title:'Entrenamiento', detail:'T6', status:'cancelled', categoryId:'c6', slotId:'s6viejo', plannedDate:k, exceptionId:null });
+  const pg = await abre(true);
+  await pg.waitForTimeout(300);
+  await pg.click(`.day[data-day="${k}"]`); await pg.waitForTimeout(150);
+  const botones = await pg.$$eval('#agendaRail [data-cancelar]', (b) => b.map((x) => x.dataset.cancelar));
+  revisa('[cancelar] cada entreno del día trae su botón Cancelar', botones.join(',') === 'k1,k2', botones.join(','));
+  revisa('[cancelar] "Cancelar los 2 entrenos del día"', await pg.isVisible('#cancelDay') && /los 2/.test(await pg.textContent('#cancelDay')));
+  const sin = ((await pg.textContent('#agendaRail .source-sin_entreno').catch(() => '')) || '').replace(/\s+/g, ' ');
+  revisa('[cancelar] lo cancelado dice el motivo y la categoría; la copia vieja de un horario no cuenta', /Lluvia/.test(sin) && /T12/.test(sin) && !/T6/.test(sin), sin);
+  revisa('[cancelar] lo cancelado se puede regresar', await pg.isVisible('#agendaRail [data-regresar="e12"]'));
+  if (process.env.QA_FOTO) await pg.screenshot({ path: process.env.QA_FOTO + '-cal-cancelar.png', fullPage: true });
+  await pg.click('#agendaRail [data-cancelar="k1"]');
+  await pg.waitForSelector('.tosdlg-field', { timeout: 3000 }).catch(() => {});
+  if (process.env.QA_FOTO) { await pg.waitForTimeout(500); await pg.screenshot({ path: process.env.QA_FOTO + '-cal-cancelar-motivo.png' }); }
+  const titulo = (await pg.textContent('.tosdlg-title').catch(() => '')) || '';
+  revisa('[cancelar] pregunta el motivo nombrando la categoría y la hora', /T6/.test(titulo) && /17:00/.test(titulo), titulo);
+  await pg.fill('.tosdlg-field', 'Cancha ocupada'); await pg.click('.tosdlg-ok'); await pg.waitForTimeout(300);
+  const alta = await pg.evaluate(() => window.__rpc.filter((x) => x.n === 'v2_add_schedule_exception').map((x) => x.p.exception).pop());
+  revisa('[cancelar] guarda la misma cancelación del Plan del mes (día, categoría, horario y motivo)', !!alta && alta.date === k && alta.kind === 'cancelacion' && alta.categoryId === 'c6' && alta.slotId === 's6' && alta.reason === 'Cancha ocupada', JSON.stringify(alta));
+  await pg.click(`.day[data-day="${k}"]`).catch(() => {}); await pg.waitForTimeout(150);
+  await pg.click('#agendaRail [data-regresar="e12"]');
+  await pg.waitForSelector('.tosdlg-ok', { timeout: 3000 }).catch(() => {});
+  await pg.click('.tosdlg-ok'); await pg.waitForTimeout(300);
+  const baja = await pg.evaluate(() => window.__rpc.filter((x) => x.n === 'v2_void_schedule_exception').map((x) => x.p.exception_id).pop());
+  revisa('[cancelar] Regresar quita esa cancelación', baja === 'e12', String(baja));
+  await pg.close();
+  const f = await abre(false);
+  await f.waitForTimeout(300);
+  await f.click(`.day[data-day="${k}"]`); await f.waitForTimeout(100);
+  revisa('[cancelar] un formador no ve Cancelar ni Regresar', (await f.$$('#agendaRail [data-cancelar], #agendaRail [data-regresar], #cancelDay:not(.hidden)')).length === 0);
+  await f.close();
+  ITEMS.splice(-4);
+}
+
 await nav.close(); srv.close();
 let mal = 0; for (const r of revisiones) if (!r.ok) { mal++; console.error(` - ${r.n}${r.d ? ' :: ' + r.d : ''}`); }
 if (errores.length) { console.error('ERRORES:'); errores.forEach(e => console.error('   ' + e)); }

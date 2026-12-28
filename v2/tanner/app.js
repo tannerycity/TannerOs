@@ -7,7 +7,7 @@ import {montaCobranza} from '/v2/tanner/cobranza.js';
 import {montaCorte} from '/v2/tanner/corte.js';
 import {seccionParches} from '/v2/parches/parches.js';
 import {amable as amableFicha,montaPerfil} from '/v2/tanner/perfil.js';
-import {montaDeportivo} from '/v2/tanner/deportivo.js?v=20261228a';
+import {montaDeportivo} from '/v2/tanner/deportivo.js?v=20261228b';
 import {desglosePago,cargoDeLinea} from '/v2/tanner/pago-desglose.js';
 import {debe as seDebe,resumenMes,estadoCargo,seleccionRapida,totalSeleccion,maximoMover,validaMover,MOTIVOS_CONDONAR,MOTIVOS_MOVER} from '/v2/tanner/mes.js';
 import {repartoMayorCompleto,repartoIgual,sumaPartes,ahorro,validaReparto,nombreSugerido,deudaFamilia,ordenMayorPrimero} from '/v2/tanner/familia.js';

@@ -120,7 +120,7 @@ export function montaDeportivo(api) {
       : '<li class="dep-vacio">Sin notas todavía. Lo que observes entre evaluaciones va aquí.</li>';
     return `<section class="tan-grupo dep-notas"><div class="tan-grupo-cab"><h2 class="tan-grupo-tit">Notas del profe</h2></div>
       <ol class="tan-lista dep-linea">${lista}</ol>
-      <form class="dep-nota-form" data-nota-form><textarea name="nota" maxlength="280" rows="2" placeholder="Nota rápida: lo que viste hoy" aria-label="Nota rápida"></textarea>
+      <form class="dep-nota-form" data-dep-nota><textarea name="nota" maxlength="280" rows="2" placeholder="Nota rápida: lo que viste hoy" aria-label="Nota rápida"></textarea>
       <button type="submit" class="tan-pill">Guardar nota</button><small>La ven sus profes y Dirección. La familia no.</small></form></section>`;
   }
   function historia() {
@@ -139,7 +139,7 @@ export function montaDeportivo(api) {
     evaluacion.abre(); if (aviso) evaluacion.avisa(aviso);
   }
   document.addEventListener('submit', async e => {
-    const f = e.target.closest?.('[data-nota-form]'); if (!f) return;
+    const f = e.target.closest?.('[data-dep-nota]'); if (!f) return;
     e.preventDefault();
     const t = f.nota.value.trim(); if (!t) return;
     const b = f.querySelector('button'); b.disabled = true;

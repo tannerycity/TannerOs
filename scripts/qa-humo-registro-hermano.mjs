@@ -43,6 +43,7 @@ const FAKE = `export function createClient(){
       if(name==='v2_public_register_enhanced'){const n=window.__llamadas.filter(l=>l.name===name).length;return{data:{id:'p'+n,folio:'TC-000'+n},error:null};}
       if(name==='v2_public_schools')return{data:['Colegio Miraflores','Instituto Lux','La Salle Peñitas'],error:null};
       if(name==='v2_public_class_times'){const m=await import('/registro/primera-clase.js');return{data:{[m.diasPrimeraClase()[0]]:'17:30'},error:null};}
+      if(name==='v2_public_pase_muestra'){const m=await import('/registro/primera-clase.js');const d=m.diasPrimeraClase();return{data:{estado:'muestra_otro_dia',token:'Pase'.repeat(8),placas:params.plate,total:4,usados:0,dias:[...d,new Date(Date.parse(d[2])+864e5).toISOString().slice(0,10)].map(dia=>({dia,usado:false}))},error:null};}
       if(name==='v2_public_ficha_liga')return{data:'ab12'.repeat(16),error:null};
       return{data:null,error:null};},
     storage:{from(){return{upload:async(ruta,b)=>{(window.__subidas=window.__subidas||[]).push({ruta,tipo:b.type,peso:b.size,blob:b});return{data:{},error:null}},createSignedUrls:async()=>({data:[]})}}},
@@ -134,7 +135,19 @@ await pg.click('#regSubmit');
 await pg.waitForSelector('#formMessage:not(.hidden)', { timeout: 3000 }).catch(() => {});
 revisa('9. sin día elegido, lo pide y no se manda', /Día de tu primera clase/.test(await pg.textContent('#formMessage')) && !(await pg.evaluate(() => window.__llamadas.some(l => l.name === 'v2_public_register_enhanced'))));
 revisa('13. el día dice la hora de su categoría, y sin horario no inventa', /5:30 pm/.test(await pg.textContent('#diasOpciones label:nth-child(1)')) && !/pm|am/.test(await pg.textContent('#diasOpciones label:nth-child(2)')), await pg.textContent('#diasOpciones'));
+/* ---------- 18. Pase de muestra: estacionamiento ---------- */
+revisa('18. a un T10 le ofrece 4 días de estacionamiento', /4 días/.test(await pg.textContent('#paseDias')) && await pg.isVisible('#placa'), await pg.textContent('#paseDias'));
+const dm = await pg.evaluate(async () => { const { diasDeMuestra: d, placaVale: v } = await import('/registro/pase-muestra.js'); const a = n => { const f = new Date(); f.setFullYear(f.getFullYear() - n); return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`; };
+  return { d: [d('Baby Tanner'), d('T6'), d('T8'), d('T12'), d('', a(6)), d('', a(7)), d('', '')].join(), v: ['ABCD', 'ABCDE', 'GTO-123-A', 'A'.repeat(12), 'A'.repeat(13), '-----'].map(v).join() }; });
+revisa('18. Baby y T6 son 3, los demás 4; frontera en 6 y 7 años', dm.d === '3,3,4,4,3,4,', dm);
+revisa('18. frontera de la placa: 5 a 12 letras y números', dm.v === 'false,true,true,true,false,false', dm);
 await pg.click('#diasOpciones label:first-child');
+await pg.fill('#placa', 'gt1');
+await pg.check('#regImageConsent');
+await pg.click('#regSubmit'); await pg.waitForTimeout(150);
+revisa('18. una placa a medias se avisa y no se manda', /Revisa la placa/.test(await pg.textContent('#formMessage')) && !(await pg.evaluate(() => window.__llamadas.some(l => l.name === 'v2_public_register_enhanced'))));
+await pg.fill('#placa', 'gto-123-a');
+if (process.env.SHOTS) { await pg.locator('#paseMuestra').evaluate(e => e.scrollIntoView({ block: 'center' })); await pg.screenshot({ path: `${process.env.SHOTS}/pase-campo.png` }); }
 await pg.check('#regImageConsent');
 await pg.click('#regSubmit');
 await pg.waitForSelector('#otroHijo', { timeout: 15000 }).catch(() => {});
@@ -153,11 +166,17 @@ await pg.waitForSelector('#enviarFicha:not([aria-disabled])', { timeout: 10000 }
 const ficha = new URL(await pg.getAttribute('#enviarFicha', 'href').catch(() => null) || 'https://x/');
 const txt = ficha.searchParams.get('text') || '';
 revisa('8. la ficha va al WhatsApp del club', ficha.host === 'wa.me' && ficha.pathname === '/524790000000', ficha.href);
+await pg.waitForSelector('.rg-pase-qr svg', { timeout: 4000 }).catch(() => {});
+const pase = (await pg.textContent('#pasePase').catch(() => '')).replace(/\s+/g, ' ');
+revisa('18. sale su pase con placa, 4 días y lo que incluye la inscripción', /4 días de estacionamiento gratis/.test(pase) && /GTO-123-A/.test(pase) && (await pg.$$('#pasePase li')).length === 4 && /ya van incluidos tu Pase Tanner.*seguro.*\$500 al año/.test(pase), pase);
+revisa('18. la liga de la ficha va primero y la del pase después', txt.indexOf('/ficha/') > 0 && txt.indexOf('/gafete/#') > txt.indexOf('/ficha/'), txt);
+revisa('18. nada se sale de la pantalla', !(await pg.evaluate(() => document.documentElement.scrollWidth > innerWidth)));
+if (process.env.SHOTS) await pg.locator('#pasePase').screenshot({ path: `${process.env.SHOTS}/pase-final.png` });
 revisa('8. con los datos ya escritos y sin huecos', ['TC-0001', 'Mateo Pérez Luna', 'T10', 'Laura Luna', '4771234567'].every(x => txt.includes(x)) && !/undefined|null/.test(txt), txt);
 revisa('8. pide confirmar día y hora', /confirmar la primera clase de \*Mateo Pérez Luna\* el \*lunes \d+ de [a-z]+ a las 5:30 pm\*\. ¿Nos esperan\?/.test(txt), txt);
 const subida = await pg.evaluate(() => { const f = window.__subidas.filter(x => /ficha\.jpg$/.test(x.ruta)); return { n: f.length, ...f[0], blob: null }; });
 const conFoto = await pg.evaluate(() => window.__llamadas.some(l => l.name === 'v2_public_ficha_liga'));
-revisa('14. con permiso de imagen, la credencial va en la liga al final', subida.n === 1 && subida.ruta === 'organizations/o1/prospects/p1/ficha.jpg' && subida.tipo === 'image/jpeg' && subida.peso < 300000 && conFoto && txt.endsWith('/ficha/' + 'ab12'.repeat(16)), { ...subida, txt });
+revisa('14. con permiso de imagen, la credencial va en la liga al final', subida.n === 1 && subida.ruta === 'organizations/o1/prospects/p1/ficha.jpg' && subida.tipo === 'image/jpeg' && subida.peso < 300000 && conFoto && txt.includes('/ficha/' + 'ab12'.repeat(16)), { ...subida, txt });
 if (process.env.QA_FOTO) { const b = await pg.evaluate(async () => { const f = window.__subidas.find(x => /ficha/.test(x.ruta)).blob; return [...new Uint8Array(await f.arrayBuffer())]; }); fs.writeFileSync(process.env.QA_FOTO + '-ficha.jpg', Buffer.from(b)); }
 const M = await pg.evaluate(async () => { const { mensajeFicha: m } = await import('/registro/ficha-whatsapp.js'); const { hora12 } = await import('/registro/primera-clase.js');
   const d = { firstName: 'Leo', lastName: 'Ruiz', purpose: 'Clase muestra', firstClassOn: '2026-12-28' };

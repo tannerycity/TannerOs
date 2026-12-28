@@ -2,6 +2,7 @@
    Presidencia: "me gustaría confirmar la ida de mi hijo a tal día, tal hora",
    y que llegue con la imagen de su credencial. */
 import { diaLargo, hora12 } from '/registro/primera-clase.js';
+import { ligaDeGafete } from '/v2/gafete/verifica.js';
 
 export function mensajeFicha(d, club) {
   const tipos = { player: 'Jugador', goalkeeper: 'Portero', general: 'Academia / otra actividad' };
@@ -13,8 +14,9 @@ export function mensajeFicha(d, club) {
     : `Me gustaría confirmar la primera clase de *${nombre}* el *${diaLargo(d.firstClassOn)}*. ¿A qué hora nos esperan?`;
   const datos = [['Folio', d.folio], ['Categoría', d.category || 'Por definir'], ['Registro', tipos[d.registrationType]], ['Papá, mamá o tutor', d.guardian], ['Teléfono', d.phone]]
     .filter(([, v]) => v).map(([k, v]) => `*${k}:* ${v}`).join('\n');
-  // La liga va sola y al final: así WhatsApp la convierte en la imagen.
-  return `¡Hola, ${club}! ${pide}\n\n${datos}${d.fichaUrl ? `\n\n${d.fichaUrl}` : ''}`;
+  // WhatsApp hace la imagen con la PRIMERA liga: la ficha va antes que el pase.
+  const pase = d.pase?.token ? `\n\nMi pase de estacionamiento (${d.pase.placas}):\n${ligaDeGafete(location.origin, d.pase.token)}` : '';
+  return `¡Hola, ${club}! ${pide}\n\n${datos}${d.fichaUrl ? `\n\n${d.fichaUrl}` : ''}${pase}`;
 }
 
 const carga = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });

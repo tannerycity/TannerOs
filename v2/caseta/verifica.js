@@ -14,6 +14,12 @@ export const ESTADOS = {
   qr_no_valido: { tono: 'mal', titulo: 'QR no válido', texto: 'Ese QR no es un gafete del club. Revisa la placa o el folio.' },
   placa_corta: { tono: 'neutro', titulo: 'Falta la placa', texto: 'Escribe la placa completa o el número de folio.' },
   espera: { tono: 'neutro', titulo: 'Espera un momento', texto: 'Se hicieron muchas consultas seguidas. Intenta en un minuto.' },
+  // Semana muestra (h184): el pase es de la placa y vale una entrada por día.
+  muestra_entra: { tono: 'bien', titulo: 'Puede entrar', texto: 'Viene a su semana muestra: no paga estacionamiento.' },
+  muestra_adentro: { tono: 'bien', titulo: 'Adelante', texto: 'Entrada anotada.' },
+  muestra_ya_entro: { tono: 'mal', titulo: 'Ya entró hoy', texto: 'Su pase vale una entrada por día. Cobra la entrada normal.' },
+  muestra_otro_dia: { tono: 'mal', titulo: 'Hoy no le toca', texto: 'Su pase sólo vale los días de su clase. Cobra la entrada normal.' },
+  muestra_terminada: { tono: 'mal', titulo: 'Ya terminó su muestra', texto: 'Cobra la entrada normal. Al inscribirse recibe su Pase Tanner.' },
   link_no_valido: { tono: 'mal', titulo: 'Este link ya no sirve', texto: 'Pide el link nuevo a la oficina del club.' },
 };
 
@@ -38,9 +44,23 @@ export function gafeteDeQR(texto) {
   return /^[A-Za-z0-9_-]{16,64}$/.test(c) ? c : '';
 }
 
+const enLeon = (d, o) => new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', ...o }).format(d);
+function muestra(base, r) {
+  const v = { ...base, placas: String(r.placas || '').trim().toUpperCase() || null };
+  const usados = Number(r.usados) || 0, total = Number(r.total) || 0;
+  if (v.estado === 'muestra_entra') return { ...v, pase: /^[0-9a-f-]{36}$/.test(String(r.pase || '')) ? r.pase : null, extra: total ? `Día ${usados + 1} de ${total}` : '' };
+  if (v.estado === 'muestra_adentro') return { ...v, extra: total ? `Lleva ${usados} de ${total} días` : '' };
+  const entro = new Date(String(r.entro || ''));
+  if (v.estado === 'muestra_ya_entro' && !Number.isNaN(entro.getTime())) return { ...v, texto: `Entró a las ${enLeon(entro, { hour: 'numeric', minute: '2-digit' }).replace(/\.$/, '')}. Su pase vale una entrada por día: cobra la entrada normal.` };
+  const dias = (Array.isArray(r.dias) ? r.dias : []).map((d) => String(d?.dia || '')).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
+  if (v.estado === 'muestra_otro_dia' && dias.length) return { ...v, texto: `Su pase es para: ${dias.map((d) => enLeon(new Date(`${d}T18:00:00Z`), { weekday: 'short', day: 'numeric' }).replace(/[.,]/g, '')).join(', ')}. Cobra la entrada normal.` };
+  return v;
+}
+
 export function vistaDeCaseta(r = {}) {
   const estado = ESTADOS[r?.estado] ? r.estado : 'link_no_valido';
   const base = { estado, ...ESTADOS[estado], club: String(r?.club || '').trim() || null, por: ['placa', 'folio', 'qr'].includes(r?.por) ? r.por : null };
+  if (estado.startsWith('muestra_')) return muestra(base, r);
   if (!['puede_entrar', 'falta_pagar', 'sin_gafete', 'bloqueado', 'placa_en_espera'].includes(estado)) return base;
   const placas = String(r.placas || '').trim().toUpperCase() || null;
   if (estado === 'sin_gafete' && base.por === 'folio') return { ...base, placas, texto: 'Ese folio no está en la lista. Revisa el número o cobra la entrada normal.' };

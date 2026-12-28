@@ -721,6 +721,7 @@ function fpFamilia(p){
   const wa=waUrl(p.phone),l=[[p.guardian_name||'Sin nombre',telefonoBonito(p.phone)||'Sin teléfono',wa]];
   if(p.purpose)l.push(['Viene a',p.purpose]);
   const f=fichas.get(p.id)?.firstClassOn;if(f)l.push(['Pidió venir',fxDiaLargo(new Date(`${f}T12:00:00`))]);
+  const e=fichas.get(p.id)?.pase;if(e)l.push(['Estacionamiento gratis',`${e.placas} · ${e.usados} de ${e.total} días`]);
   l.push(p.referral_name?['Lo recomendó',p.referral_name]:['Nos conoció por',sourceName(p.source_channel||p.source)]);
   $('fpFamilia').innerHTML=l.map(([a,b],i)=>`<p${i?'':' class="fp-tutor"'}><span>${esc(a)}</span><b>${esc(b)}</b></p>`).join('');
 }

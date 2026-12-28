@@ -1,0 +1,134 @@
+/* TARJETA FAMILIA Y BENEFICIOS (28/12/2026, h186) en Chromium.
+ *   1. Marketing > Beneficios: agregar, cambiar, pausar, clave e instrucciones a la marca.
+ *   2. Tarjetas: abrir WhatsApp no cuenta como enviada; liga nueva pide confirmar.
+ *   3. Usos: filtrar, anular con motivo y descargar; Cambios dice quién y qué.
+ *   4. La familia abre su tarjeta: folio, código que se lee, beneficios y lo que le queda.
+ *   5. El negocio: vigente sin clave; clave una sola vez; registrar; límite; sin red no miente.
+ *   6. Liga cortada, vencida o vieja lo dicen. Nada se sale a 390px. Otro club no ve a Tannery.
+ */
+import { chromium } from 'playwright-core';
+import { jsQR } from '../vendor/jsqr.mjs';
+import { usosCsv, cambioEnPalabras, resumen } from '../v2/marketing/beneficios/beneficios.js';
+import { mensajeFamilia, mensajeMarca, quedan, secretoDeLiga } from '../tarjeta/tarjeta.js';
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+
+const RAIZ = path.resolve(new URL('..', import.meta.url).pathname);
+const T = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+const srv = http.createServer((q, r) => {
+  let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/marketing/beneficios/') p = '/v2/marketing/beneficios/'; if (p.endsWith('/')) p += 'index.html';
+  const f = path.join(RAIZ, p);
+  if (!f.startsWith(RAIZ) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end(); return; }
+  r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f));
+});
+await new Promise(r => srv.listen(0, '127.0.0.1', r));
+const BASE = `http://127.0.0.1:${srv.address().port}`;
+let corridas = 0, fallos = 0;
+const revisa = (t, ok, extra = '') => { corridas++; if (!ok) { fallos++; console.log(`✗ ${t} ${extra}`); } };
+const HACE = n => new Date(Date.now() - n * 6e4).toISOString();
+const MARCA = { brand: 'Tannery City', organizationName: 'Tannery City FC', playerNoun: { singular: 'Tanner', plural: 'Tanners' }, colors: { primary: '#184159', accent: '#C6AC5C' }, assets: {} };
+const ben = (id, sponsorId, title, o = {}) => ({ id, sponsorId, title, conditions: null, place: null, startsOn: '2026-01-01', endsOn: null, monthlyLimit: null, active: true, live: true, uses: 0, ...o });
+const DATOS = { brands: [{ id: 's1', name: 'Balones Prueba', contact: 'LUIS Pérez', phone: '4770001111', pin: '482913' }, { id: 's2', name: 'Café Prueba', contact: null, phone: null, pin: null }],
+  benefits: [ben('b1', 's1', '10% de descuento', { monthlyLimit: 1, uses: 2, conditions: 'No aplica con promociones' })],
+  cards: [{ id: 'c1', name: 'Elena Ríos', phone: '4771110000', folio: 'FAM-0001', token: 'A'.repeat(24), code: 'B'.repeat(20), valid: true, uses: 1 }, { id: 'c2', name: 'Óscar Paz', phone: '4771110001', folio: 'FAM-0002', token: 'C'.repeat(24), code: 'D'.repeat(20), valid: true, sentAt: HACE(90), uses: 0 }, { id: 'c3', name: 'Ya No', phone: '4771110002', folio: 'FAM-0003', token: 'E'.repeat(24), code: 'F'.repeat(20), valid: false, uses: 0 }],
+  uses: [{ id: 'u1', at: HACE(1), sponsorId: 's1', benefitId: 'b1', brand: 'Balones Prueba', benefit: '10% de descuento', folio: 'FAM-0001', name: 'Elena Ríos' }],
+  log: [{ at: HACE(5), type: 'card_benefit.updated', actor: 'Zul', data: { brand: 'Balones Prueba', title: '10% de descuento', before: { title: '10% de descuento', monthly_limit: null }, after: { title: '10% de descuento', monthly_limit: 1 } } }] };
+const TARJETA = { estado: 'vigente', marca: MARCA, club: 'Tannery City FC', nombre: 'Elena Ríos', folio: 'FAM-0001', codigo: 'B'.repeat(20), beneficios: [{ marca: 'Balones Prueba', titulo: '10% de descuento', condiciones: 'No aplica con promociones', limite: 1, usados: 0, hasta: '2027-06-30' }, { marca: 'Café Prueba', titulo: 'Café gratis en tu primera compra', limite: 1, usados: 1 }], usos: [{ fecha: HACE(9), marca: 'Café Prueba', titulo: 'Café gratis en tu primera compra' }] };
+const NEGOCIO = { estado: 'vigente', marca: MARCA, club: 'Tannery City FC', nombre: 'Elena', folio: 'FAM-0001' };
+const FAKE = (o = {}) => `
+  const D=${JSON.stringify(DATOS)},TJ=${JSON.stringify(o.tarjeta || TARJETA)},N=${JSON.stringify(o.negocio || NEGOCIO)};window.__l=[];let usados=0;
+  const ok=data=>({data,error:null});
+  const ctx={organization_id:'o1',organization_name:'Tannery City FC',organization_slug:'tc',user_id:'u-zul',display_name:'Zul',role:'Marketing',membership_id:'m1'};
+  export function createClient(){return{auth:{getSession:async()=>ok({session:{user:{id:'u-zul'},access_token:'x'}}),getUser:async()=>ok({user:{id:'u-zul'}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>ok(null)},
+    channel:()=>({on(){return this},subscribe(){return this},unsubscribe(){}}),removeChannel(){},storage:{from:()=>({getPublicUrl:()=>({data:{publicUrl:''}}),createSignedUrl:async()=>ok({signedUrl:''})})},functions:{invoke:async()=>ok({})},
+    from:()=>{const q=new Proxy({},{get:(_,k)=>k==='then'?r=>r(ok([])):()=>q});return q},
+    rpc:async(n,p)=>{window.__l.push([n,p]);if(window.__sinRed||${JSON.stringify(o.falla || '')}===n)return{data:null,error:{message:'fetch failed'}};
+      if(n==='v2_context'||n==='v2_my_context')return ok([ctx]);
+      if(n==='v2_my_navigation')return ok(['inicio','patrocinadores','ideas','metricas'].map(c=>({module_code:c,enabled:true,can_read:true,can_write:true})));
+      if(n==='v2_tarjetas')return ok(JSON.parse(JSON.stringify(D)));
+      if(n==='v2_tarjeta_beneficio'){const b=D.benefits.find(x=>x.id===p.benefit_id);const v={title:p.title,conditions:p.conditions,place:p.place,endsOn:p.ends_on,monthlyLimit:p.monthly_limit,active:p.active,live:p.active};if(b)Object.assign(b,v);else{D.benefits.unshift({id:'b9',sponsorId:p.sponsor_id,startsOn:'2026-01-01',uses:0,...v});D.brands.find(x=>x.id===p.sponsor_id).pin||='771204';}return ok('b9');}
+      if(n==='v2_tarjeta_enviada'){D.cards.find(c=>c.id===p.card_id).sentAt=new Date().toISOString();return ok(null);}
+      if(n==='v2_tarjeta_anula'){Object.assign(D.uses[0],{voidedAt:new Date().toISOString(),voidReason:p.reason,voidedBy:'Zul'});return ok(null);}
+      if(n==='v2_tarjeta_clave'){D.brands[0].pin='555555';return ok('555555');}
+      if(n==='v2_public_tarjeta')return ok(TJ);
+      if(n==='v2_public_tarjeta_negocio'){if(N.estado!=='vigente'||!p.pin)return ok(N);if(p.pin!=='482913')return ok({...N,clave:'mal'});const r={...N,clave:'ok',negocio:'Balones Prueba'};
+        if(p.benefit_id==='b1'){if(usados>=1)r.registro='limite';else{usados++;r.registro='ok';r.registrado='10% de descuento';}}
+        r.beneficios=[{id:'b1',titulo:'10% de descuento',limite:1,usados},{id:'b2',titulo:'Inflado gratis',limite:null,usados:0}];return ok(r);}
+      return ok(null);}}}`;
+const nav = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
+async function abre(ruta, espera, { ancho = 390, ...o } = {}) {
+  const cx = await nav.newContext({ viewport: { width: ancho, height: 844 }, deviceScaleFactor: Number(process.env.ESCALA) || 1, acceptDownloads: true, serviceWorkers: 'block' }), pg = await cx.newPage(), errs = [];
+  pg.on('pageerror', e => errs.push(e.message));
+  await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
+  await pg.route(/\/v2\/supabase-client\.js(\?.*)?$/, r => r.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE(o) }));
+  await pg.addInitScript(() => { window.__wa = []; window.open = u => { window.__wa.push(u); return null; }; });
+  await pg.goto(BASE + ruta); await pg.waitForSelector(espera, { timeout: 9000 }).catch(async e => { console.log(errs, (await pg.textContent('body')).slice(0, 300)); throw e; });
+  return { pg, errs, cx };
+}
+const foto = (pg, n, full = true) => process.env.SHOTS ? pg.waitForTimeout(500).then(() => pg.screenshot({ path: `${process.env.SHOTS}/${n}.png`, fullPage: full })) : null;
+const cabe = async (pg, t) => { const x = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth); revisa(`${t}: no se sale de lado`, x <= 0, x); };
+const llam = (pg, n) => pg.evaluate(k => window.__l.filter(x => x[0] === k).map(x => x[1]), n);
+const wa = pg => pg.evaluate(() => decodeURIComponent(window.__wa.at(-1) || ''));
+const msg = pg => pg.textContent('#bnMsg');
+
+for (const ancho of [390, 1280]) {
+  const { pg, errs } = await abre('/marketing/beneficios/', '.bn-marca', { ancho });
+  revisa('1. sale la marca con su beneficio y su clave', /10% de descuento/.test(await pg.textContent('.bn-marca')) && /482913/.test(await pg.textContent('.bn-clave')));
+  revisa('1. resumen', await pg.textContent('#bnResumen') === '1activo1 de 2tarjetas enviadas1uso este mes', await pg.textContent('#bnResumen'));
+  await cabe(pg, `beneficios ${ancho}`); await foto(pg, `beneficios-${ancho}`, false);
+  await pg.click('[data-nuevo]'); await pg.click('.bn-pie .cr-btn:last-child');
+  revisa('1. sin marca no guarda', /Elige la marca/.test(await pg.textContent('.bn-error')) && !(await llam(pg, 'v2_tarjeta_beneficio')).length);
+  await pg.selectOption('[name=sponsor]', 's2'); await pg.fill('[name=title]', 'Café gratis'); await pg.fill('[name=ends]', '2020-01-01'); await pg.click('.bn-pie .cr-btn:last-child');
+  revisa('1. fecha pasada no guarda', /ya pasó/.test(await pg.textContent('.bn-error'))); await cabe(pg, `hoja ${ancho}`); await foto(pg, `beneficios-hoja-${ancho}`, false);
+  await pg.fill('[name=ends]', ''); await pg.selectOption('[name=limit]', '2'); await pg.click('.bn-pie .cr-btn:last-child'); await pg.waitForFunction(() => document.querySelectorAll('.bn-marca').length === 2);
+  const g = (await llam(pg, 'v2_tarjeta_beneficio'))[0]; revisa('1. guarda lo escrito', g.sponsor_id === 's2' && g.title === 'Café gratis' && g.monthly_limit === 2 && g.ends_on === null && g.active === true, JSON.stringify(g));
+  await pg.click('[data-instrucciones="s1"]'); const m = await wa(pg); revisa('1. a la marca le llega su clave y sus pasos', /wa\.me\/524770001111/.test(m) && /482913/.test(m) && /Hola Luis/.test(m) && !/771204/.test(m), m);
+  await pg.click('[data-pausa="b1"]'); await pg.waitForSelector('[data-pausa="b1"]:text("Activar")'); revisa('1. pausar', (await llam(pg, 'v2_tarjeta_beneficio')).at(-1).active === false && /En pausa/.test(await msg(pg)));
+  await pg.click('[data-pausa="b1"]'); await pg.waitForSelector('[data-pausa="b1"]:text("Pausar")');
+  await pg.click('[data-clave="s1"]'); await pg.click('.tosdlg-ok'); await pg.waitForSelector('.bn-clave b:text("555555")'); revisa('1. clave nueva con confirmación', true);
+
+  await pg.click('[data-vista="tarjetas"]'); revisa('2. sólo las vigentes, primero las que faltan', (await pg.$$eval('[data-card]', a => a.map(x => x.dataset.card).join())) === 'c1,c2'); await cabe(pg, `tarjetas ${ancho}`); await foto(pg, `beneficios-tarjetas-${ancho}`, false);
+  await pg.fill('#bnBusca', 'oscar'); revisa('2. busca sin acentos', (await pg.$$('[data-card]')).length === 1); await pg.fill('#bnBusca', '');
+  await pg.click('[data-card="c1"] [data-envia]'); const f = await wa(pg);
+  revisa('2. WhatsApp con la liga de esa familia', f.includes(`/tarjeta/#${'A'.repeat(24)}`) && /524771110000/.test(f) && /Hola Elena/.test(f), f); revisa('2. abrir no cuenta', !(await llam(pg, 'v2_tarjeta_enviada')).length);
+  await pg.click('[data-si]'); await pg.waitForFunction(() => /Anotado/.test(document.getElementById('bnMsg').textContent)); revisa('2. confirmar sí cuenta', (await llam(pg, 'v2_tarjeta_enviada'))[0].card_id === 'c1');
+  await pg.click('[data-card="c1"] [data-renueva]'); await pg.click('.tosdlg-cancel'); revisa('2. cancelar no cambia la liga', !(await llam(pg, 'v2_tarjeta_renueva')).length);
+
+  await pg.click('[data-vista="usos"]'); await cabe(pg, `usos ${ancho}`); await foto(pg, `beneficios-usos-${ancho}`, false);
+  const [baja] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-excel]')]); revisa('3. descarga', /^usos-tarjeta-.*\.csv$/.test(baja.suggestedFilename()));
+  await pg.click('[data-anula]'); await pg.fill('.tosdlg-field', 'Se registró por error'); await pg.click('.tosdlg-ok'); await pg.waitForSelector('.anulado');
+  revisa('3. anulado se queda con motivo y nombre', /Anulado por Zul: Se registró por error/.test(await pg.textContent('.anulado')) && /0\s*usos este mes/.test(await pg.textContent('#bnResumen')));
+  await pg.click('[data-vista="cambios"]'); revisa('3. dice quién y qué cambió', /Cambió el límite de "10% de descuento" de Balones Prueba/.test(await pg.textContent('.bn-hist')) && /Zul/.test(await pg.textContent('.bn-hist')), await pg.textContent('.bn-hist'));
+  revisa(`beneficios ${ancho}: sin errores`, !errs.length, errs.join()); await pg.close();
+}
+{ const { pg } = await abre('/marketing/beneficios/', '.cr-vacio', { falla: 'v2_tarjetas' }); revisa('3. si falla, lo dice', /No se pudo cargar/.test(await pg.textContent('#bnLista'))); await pg.close(); }
+
+{ const { pg, errs } = await abre(`/tarjeta/#${'A'.repeat(24)}`, '.tf-pase'); const t = await pg.textContent('#tf');
+  revisa('4. familia: titular, folio, beneficio y lo que queda', /Elena Ríos/.test(t) && /FAM-0001/.test(t) && /Te queda 1 este mes/.test(t) && /Ya lo usaste este mes/.test(t) && /Familia Tanner/.test(t));
+  await cabe(pg, 'tarjeta'); await foto(pg, 'tarjeta-familia');
+  const q = await pg.evaluate(async () => { const s = document.querySelector('.tf-qr svg').cloneNode(true); s.setAttribute('width', 400); s.setAttribute('height', 400); s.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); s.style.color = '#000'; const i = new Image(); i.src = 'data:image/svg+xml,' + encodeURIComponent(s.outerHTML); await i.decode(); const c = document.createElement('canvas'); c.width = c.height = 400; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 400, 400); g.drawImage(i, 0, 0, 400, 400); return [...g.getImageData(0, 0, 400, 400).data]; });
+  const leido = jsQR(new Uint8ClampedArray(q), 400, 400)?.data; revisa('4. el código se lee y lleva al negocio, sin el secreto de la familia', leido === `${BASE}/tarjeta/negocio/#${'B'.repeat(20)}`, leido);
+  revisa('tarjeta: sin errores', !errs.length, errs.join()); await pg.close(); }
+{ const { pg } = await abre(`/tarjeta/#${'A'.repeat(24)}`, '.tf-pase', { tarjeta: { ...TARJETA, club: 'Club Norte', marca: { brand: 'Club Norte', playerNoun: { singular: 'Halcón' }, colors: { primary: '#7a1020' }, assets: {} } } });
+  const h = await pg.innerHTML('#tf'); revisa('6. otro club: su nombre y sin escudo de Tannery', /Halcón/.test(h) && !/Tanner|crest/.test(h) && await pg.evaluate(() => getComputedStyle(document.querySelector('.tf-pase')).backgroundColor) === 'rgb(122, 16, 32)'); await pg.close(); }
+for (const [r, o, x] of [['/tarjeta/', {}, /Esta liga no abre/], [`/tarjeta/#${'A'.repeat(24)}`, { tarjeta: { estado: 'no_valida' } }, /ya no sirve/], [`/tarjeta/#${'A'.repeat(24)}`, { tarjeta: { estado: 'vencida', marca: MARCA, club: 'Tannery City FC' } }, /no vigente/], ['/tarjeta/negocio/', {}, /incompleto/], [`/tarjeta/negocio/#${'B'.repeat(20)}`, { negocio: { ...NEGOCIO, estado: 'vencida' } }, /No está vigente/]]) {
+  const { pg } = await abre(r, '.tf-estado', o); revisa(`6. ${r} ${x}`, x.test(await pg.textContent('#tf')) && !(await pg.$('.tf-qr'))); await pg.close(); }
+
+{ const { pg, errs, cx } = await abre(`/tarjeta/negocio/#${'B'.repeat(20)}`, '#tfClave');
+  revisa('5. vigente antes de pedir la clave', /Tarjeta vigente/.test(await pg.textContent('#tf'))); await cabe(pg, 'negocio'); await foto(pg, 'tarjeta-negocio');
+  await pg.fill('#tfClave', '000000'); await pg.click('.tf-btn'); await pg.waitForFunction(() => /no es correcta/.test(document.getElementById('tf').textContent)); revisa('5. clave mala no se guarda', !(await pg.evaluate(() => localStorage.getItem('tos:tarjeta:clave'))));
+  await pg.fill('#tfClave', '482913'); await pg.click('.tf-btn'); await pg.waitForSelector('[data-b]'); await foto(pg, 'tarjeta-negocio-lista');
+  await pg.evaluate(() => { window.__sinRed = true; }); await pg.click('[data-b="b1"]'); await pg.waitForFunction(() => /No se registró/.test(document.querySelector('.tf-aviso').textContent)); revisa('5. sin red no dice que registró', !/Registrado/.test(await pg.textContent('#tf')));
+  await pg.evaluate(() => { window.__sinRed = false; }); await pg.click('[data-b="b1"]'); await pg.waitForSelector('[data-otro]'); revisa('5. registra', /Registrado/.test(await pg.textContent('#tf')) && (await llam(pg, 'v2_public_tarjeta_negocio')).at(-1).benefit_id === 'b1'); await foto(pg, 'tarjeta-registrado');
+  await pg.click('[data-otro]'); revisa('5. al límite el botón se apaga', await pg.isDisabled('[data-b="b1"]') && await pg.isEnabled('[data-b="b2"]'));
+  await pg.reload(); await pg.waitForSelector('[data-b]'); revisa('5. la clave se pide una sola vez', !(await pg.$('#tfClave')));
+  await pg.click('[data-salir]'); revisa('5. cambiar clave', !!(await pg.$('#tfClave')) && !(await pg.evaluate(() => localStorage.getItem('tos:tarjeta:clave'))));
+  revisa('negocio: sin errores', !errs.length, errs.join()); await cx.close(); }
+
+revisa('csv: una fórmula no se ejecuta', usosCsv([{ at: HACE(1), brand: '=HYPERLINK("x")', benefit: 'a"b', folio: 'F', name: 'N' }]).includes(`"'=HYPERLINK(""x"")"`));
+revisa('palabras: pausar', cambioEnPalabras({ type: 'card_benefit.paused', data: { title: 'X', brand: 'Y' } }) === 'Pausó "X" de Y');
+revisa('resumen no cuenta anulados', resumen({ ...DATOS, uses: [{ ...DATOS.uses[0], voidedAt: HACE(0) }] }).usos === 0);
+revisa('mensajes sin huecos', !/undefined|null/.test(mensajeFamilia({ nombre: '', liga: 'l' }) + mensajeMarca({ marca: 'M', clave: '1', beneficios: DATOS.benefits })));
+revisa('liga cortada', secretoDeLiga('#%E0%A4%A') === '' && quedan({ limite: null }) === '');
+await nav.close(); srv.close();
+console.log(fallos ? `Tarjeta humo FAILED · ${fallos} de ${corridas}` : `Tarjeta humo OK · ${corridas} revisiones: beneficios, envío, usos, historial, familia y negocio`);
+process.exit(fallos ? 1 : 0);

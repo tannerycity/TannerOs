@@ -1,8 +1,8 @@
 {
-  "migraciones": 744,
-  "bytes": 5050271,
-  "huella": "53c6fd43d16ef2e72c2d6cbf5f1a3420",
+  "migraciones": 745,
+  "bytes": 5075225,
+  "huella": "be07b2338f4efc9375ff172a648e6cc1",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
-  "ultima": "20261227191949_h183_crecer_aviso_diario.sql",
-  "verificadoContraLaBase": "2026-12-27"
+  "ultima": "20261228043550_h186_tarjeta_familia_beneficios.sql",
+  "verificadoContraLaBase": "2026-12-28"
 }

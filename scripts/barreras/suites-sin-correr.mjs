@@ -282,7 +282,9 @@ export default function comprobar() {
   // Sube a 109 por qa-humo-taquilla-no-se-traba.mjs (26/12/2026): igual.
   // Sube a 111 por qa-humo-tarjeta.mjs (28/12/2026): la Tarjeta Familia y
   // Beneficios en Chromium. La corre navegador-qa.
-  const MAX_EXCLUIDAS = 111;
+  // Sube a 112 por qa-humo-agenda-publica.mjs (28/12/2026): el Tanner Calendar
+  // público (Mes · Semana · Lista y filtros) en Chromium. La corre navegador-qa.
+  const MAX_EXCLUIDAS = 112;
   if (excluidas.length > MAX_EXCLUIDAS)
     errors.push(`Suites: hay ${excluidas.length} excluidas y el tope son ${MAX_EXCLUIDAS}. `
       + 'Excluir una suite es ocultarla: arregla lo que falla o sube el tope a proposito.');

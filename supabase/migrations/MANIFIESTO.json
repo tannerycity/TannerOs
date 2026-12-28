@@ -1,8 +1,8 @@
 {
-  "migraciones": 752,
-  "bytes": 5139035,
-  "huella": "8cd9d6921e17500d792c286038919f5b",
+  "migraciones": 753,
+  "bytes": 5140873,
+  "huella": "8e6cfd76056bb000b2552d7146559565",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
-  "ultima": "20261228154003_h191_marca_y_telefonos.sql",
+  "ultima": "20261228181015_h192_uniforme_si_tiene_ambiguo.sql",
   "verificadoContraLaBase": "2026-12-28"
 }

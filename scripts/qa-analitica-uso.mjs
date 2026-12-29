@@ -5,7 +5,7 @@
  *   - Cada evento lleva únicamente sus parámetros permitidos; la "página" es
  *     una ruta sintética por módulo, nunca la URL real.
  *   - Sin navegador no truena. */
-import { ID_USO, GA4_STAFF_HABILITADO, CATALOGO, ERRORES, MODULOS, FUNCIONES, PARAMETROS, rolMedible, moduloValido, funcionValida, hostMedible, paginaDe, redondeaMs, limpiaEvento, iniciarUsoStaff, usaFuncion } from '../v2/analitica-uso.js';
+import { ID_USO, GA4_STAFF_HABILITADO, CATALOGO, ERRORES, MODULOS, FUNCIONES, PARAMETROS, rolMedible, moduloValido, funcionValida, hostMedible, paginaDe, redondeaMs, limpiaEvento, iniciarUsoStaff, usaFuncion, motivoDe, limpiaMotivo } from '../v2/analitica-uso.js';
 import fs from 'node:fs';
 
 let fallas = 0, n = 0;
@@ -61,6 +61,13 @@ revisa('GA4 del staff apagado hasta que el aviso cubra al personal', GA4_STAFF_H
 revisa('un evento desconocido no sale', limpiaEvento('login', { method: 'x' }) === null);
 revisa('ningún parámetro permitido suena a dato personal', Object.values(PARAMETROS).flat().every(k => !/name$|email|phone|tel|user|player|jugador|nombre|salud|monto|amount/i.test(k) || k === 'module_name'));
 revisa('sin navegador: iniciar y medir no truenan', (() => { try { iniciarUsoStaff({ role: 'Presidencia', modulo: 'club' }); usaFuncion('busqueda'); return true; } catch { return false; } })());
+
+// 29/12/2026: el motivo de la falla, sin datos de nadie.
+const sucio = limpiaMotivo('No cargó "Juan Pérez" juan@x.com https://x.mx/t?k=9 477 123 4567 11111111-1111-4111-8111-111111111111 fin');
+revisa('el motivo sale sin nombres entre comillas, correos, ligas, teléfonos ni ids', !/Juan|@|https|4567|1111/.test(sucio) && /fin$/.test(sucio), sucio);
+const err = Object.assign(new TypeError("Cannot read properties of undefined (reading 'x')"), { stack: 'TypeError: x\n    at f (https://app.tannerycity.com/v2/inicio/app.js?v=1:120:9)' });
+revisa('el motivo dice tipo y archivo, sin la liga completa', JSON.stringify(motivoDe(err)) === '{"kind":"js","reason":"Cannot read properties of undefined (reading …)","place":"/v2/inicio/app.js:120"}', JSON.stringify(motivoDe(err)));
+revisa('sin internet, promesa y vacío', motivoDe(new TypeError('Load failed'), true).kind === 'red' && motivoDe({ message: 'Not authorized' }, true).kind === 'promesa' && motivoDe(undefined) === null && motivoDe({}) === null);
 
 // 26/12/2026: una pantalla del menú que falta en las rutas se cuenta como Inicio.
 const fuente = f => fs.readFileSync(new URL(`../v2/${f}`, import.meta.url), 'utf8');

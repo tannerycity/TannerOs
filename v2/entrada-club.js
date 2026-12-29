@@ -58,8 +58,6 @@ async function pinta() {
   if (!nombre) return;
   const numero = String(ctx?.whatsappNumber || '').replace(/\D/g, '');
   if (wa && numero) { wa.dataset.numero = numero; wa.href = `https://wa.me/${numero}`; wa.hidden = false; }
-  // Lo demás que diga "Tanner" o traiga el escudo: con el nombre del club.
-  aplicaMarcaPublica(ctx);
   const t = textosDeEntrada(nombre);
   // Fuera el escudo y la firma de Tannery; el nombre del club en su lugar.
   q('.tc-escudo')?.remove();
@@ -81,12 +79,14 @@ async function pinta() {
   if (q('.tc-titular')) q('.tc-titular').textContent = 'Bienvenido.';
   if (q('.tc-bajada')) q('.tc-bajada').textContent = t.bajada;
   if (q('.tc-pie')) q('.tc-pie').textContent = t.pie;
+  // Lo demás que diga "Tanner" o traiga el escudo: con el nombre del club.
+  // Al final: la firma ya es el nombre del club (.tc-club-nombre).
+  aplicaMarcaPublica(ctx);
   document.title = t.titulo;
   document.documentElement.dataset.club = club;
 }
 
 function entradaDePlataforma() {
-  aplicaMarcaPublica({ brand: PLATAFORMA.nombre });
   ['.tc-escudo', '.tc-hashtag', '.tc-trabaja', '.tc-social'].forEach(s => q(s)?.remove());
   document.querySelectorAll('.tc-familias [data-familia]').forEach(a => a.remove());
   const firma = q('.tc-wordmark');
@@ -106,6 +106,7 @@ function entradaDePlataforma() {
     nav.prepend(demo);
   }
   if (q('.tc-pie')) q('.tc-pie').textContent = `${PLATAFORMA.nombre} · software para clubes y academias de fútbol`;
+  aplicaMarcaPublica({ brand: PLATAFORMA.nombre });
   document.title = `${PLATAFORMA.nombre} · La app de tu club de fútbol`;
   document.documentElement.dataset.plataforma = '1';
 }

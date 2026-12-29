@@ -78,10 +78,11 @@ export async function marcaDeLaLiga(win = globalThis.window) {
   let ctx = {};
   if (club_key) {
     try {
-      const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/v2_public_context`, {
-        method: 'POST', headers: { apikey: SUPABASE_LLAVE, 'Content-Type': 'application/json' }, body: JSON.stringify({ club_key })
-      });
-      if (r.ok) ctx = (await r.json()) || {};
+      // El mismo cliente que usan las páginas (una sola copia, /vendor/).
+      const { createClient } = await import('/v2/supabase-client.js');
+      const supabase = createClient(SUPABASE_URL, SUPABASE_LLAVE, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+      const { data, error } = await supabase.rpc('v2_public_context', { club_key });
+      if (!error) ctx = data || {};
     } catch { /* sin red: la página sigue como está */ }
   }
   return aplicaMarcaPublica(ctx, win) ? ctx : null;

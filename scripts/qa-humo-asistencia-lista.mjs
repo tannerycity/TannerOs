@@ -30,11 +30,7 @@ const revisiones = [], errores = [];
 const revisa = (n, ok, d = '') => revisiones.push({ nombre: n, ok, detalle: d });
 const nav = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
 
-<<<<<<< HEAD
-async function abre({ mias = true, escribe = true, guardada = false, porteros = false, formacion = false, ayer = false, sinHoy = false, faltan = null, avisos = false } = {}) {
-=======
-async function abre({ liga = '', mias = true, escribe = true, guardada = false, porteros = false, formacion = false, ayer = false, sinHoy = false, faltan = null } = {}) {
->>>>>>> origin/main
+async function abre({ liga = '', mias = true, escribe = true, guardada = false, porteros = false, formacion = false, ayer = false, sinHoy = false, faltan = null, avisos = false } = {}) {
   const p = await nav.newPage({ viewport: { width: 390, height: 844 } });
   p.on('pageerror', e => errores.push(`pageerror: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error') errores.push(`console: ${m.text()}`); });

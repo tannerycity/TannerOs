@@ -1,94 +1,95 @@
-/* MÉTRICAS: TODO EN UNA HOJA (26/11/2026).
- * Presidencia: "tenemos contabilidad, otra que se llama finanzas... siento que
- * está muy dispersa toda la información... vamos a concentrar todo en una
- * hoja". Métricas es para VER; Contabilidad y Taquilla para HACER.
- *   - Dinero (antes Gráficas del dinero): entró, salió, quedó, a quién se le
- *     paga, nómina semana por semana, proveedores y uniformes.
- *   - Cobranza: cómo va el mes, lo que urge y quién debe por categoría.
- *   - Crecimiento (la Métricas de marketing de antes): embudo y fuentes.
- * Cada quien ve sólo lo suyo, con los permisos que ya existen: Presidencia
- * todo, Contabilidad dinero y cobranza, Marketing sólo crecimiento. La base
- * vuelve a revisar cada número (si dice Not authorized, la sección se va).
- * Arriba, un selector deslizante para ver todo o una sola sección.
- * 18/12/2026: Dinero y Cobranza se fueron a /dinero/ ("que no se me dupliquen
- * pantallas ni información"). Aquí queda Crecimiento.
- * 24/12/2026: es pestaña de Marketing y abre con las redes del club y de TCP
- * lado a lado. */
-import { bootstrapProtectedShell, moduleAccess, $ } from '/v2/shell.js';
-// Desde el 18/12/2026 el dinero y la cobranza viven en /dinero/ (una sola
-// pantalla, sin duplicar números). Las ligas viejas llegan allá.
+/* MÉTRICAS: EL TABLERO (29/12/2026).
+ * Presidencia: "me lo mandas todo en una lista enorme... me pierdo bien duro.
+ * Tienen que ser tablas interactivas estilo Business Intelligence... un
+ * dashboard inteligente que se vaya actualizando... por secciones".
+ *   - Una sección a la vez, cada una con pocas gráficas y todas se tocan.
+ *   - Arriba, un solo periodo para todo. Tocar un número cambia la gráfica.
+ *   - Lo de detalle vive en una hoja, no en la página.
+ *   - Se actualiza solo cada 5 minutos mientras la pantalla está a la vista.
+ * Cada quien ve lo suyo: la base revisa cada número. Dinero vive en /dinero/. */
+import { bootstrapProtectedShell, moduleAccess, rpc, $ } from '/v2/shell.js';
 import { segmentos } from '/v2/segmento.js';
-if (['#dinero', '#cobranza', '#cobrar'].includes(location.hash)) location.replace(location.hash === '#dinero' ? '/dinero/' : '/dinero/#cobrar');
+import { PERIODOS, rango, hoyMexico } from '/v2/metricas/metricas.js';
+import { SECCIONES } from '/v2/metricas/secciones.js';
+import { esc } from '/v2/metricas/graficas.js';
 
+if (['#dinero', '#cobranza', '#cobrar'].includes(location.hash)) location.replace(location.hash === '#dinero' ? '/dinero/' : '/dinero/#cobrar');
 const boot = await bootstrapProtectedShell({ active: 'metricas', title: 'Métricas' });
 if (!boot) throw new Error('No access');
-const { ctx, navigation } = boot;
-const org = ctx.organization_id;
-
-export const SECCIONES = Object.freeze([
-  { k: 'crecimiento', t: 'Crecimiento', el: 'secCrecimiento' },
-  { k: 'home', t: 'Home', el: 'secHome' },
-  { k: 'registro', t: 'Registro', el: 'secRegistro' },
-  { k: 'tienda', t: 'Tienda', el: 'secTienda' },
-  { k: 'equipo', t: 'Equipo', el: 'secEquipo' },
-]);
+const { ctx, navigation } = boot, org = ctx.organization_id, CADA = 5 * 60e3;
 const leer = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
 const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } };
+const puede = { equipo: moduleAccess(navigation, 'admin') || ctx.role === 'Presidencia', presidencia: ctx.role === 'Presidencia', audiencia: moduleAccess(navigation, 'patrocinadores') };
 
-const veCrecimiento = moduleAccess(navigation, 'metricas');
-const montar = [];
-const recargas = [];
-if (veCrecimiento) montar.push(import('/v2/metricas/crecimiento.js').then(async (m) => ({ k: 'crecimiento', ok: await m.montaCrecimiento({ org, nombre: ctx.organization_name, veAudiencia: moduleAccess(navigation, 'patrocinadores') }), recarga: m.recargaCrecimiento })));
-if (veCrecimiento) montar.push(import('/v2/metricas/home.js').then(async (m) => ({ k: 'home', ok: await m.montaHome({ org }), recarga: m.recargaHome })));
-
-for (const [k, monta, ve] of [['registro', 'montaRegistro', veCrecimiento], ['tienda', 'montaTienda', veCrecimiento], ['equipo', 'montaEquipo', moduleAccess(navigation, 'admin') || ctx.role === 'Presidencia']])
-  if (ve) montar.push(import('/v2/metricas/decidir.js').then(async (m) => ({ k, ok: await m[monta]({ ctx }), recarga: m.recarga(k) })));
-
-const resultados = (await Promise.allSettled(montar)).map((r) => r.status === 'fulfilled' ? r.value : null).filter(Boolean);
-const disponibles = SECCIONES.filter((s) => resultados.some((r) => r.k === s.k && r.ok));
-resultados.filter((r) => r.ok).forEach((r) => recargas.push(r.recarga));
-$('metCargando')?.remove();
-
-if (!disponibles.length) {
-  $('metDenied').classList.remove('hidden');
-} else {
-  const hayCobranza = disponibles.some((s) => s.k === 'cobranza');
-  const desdeLiga = location.hash.replace('#', '');
-  let vista = ['todo', ...disponibles.map((s) => s.k)].includes(desdeLiga) ? desdeLiga : leer('tos-metricas-vista', 'todo');
-  if (vista !== 'todo' && !disponibles.some((s) => s.k === vista)) vista = 'todo';
-  const tabs = $('metSecciones');
-  const pinta = () => {
-    for (const s of SECCIONES) $(s.el).hidden = !disponibles.some((d) => d.k === s.k) || (vista !== 'todo' && vista !== s.k);
-    tabs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vista === vista)));
-  };
-  // Con una sola sección (Marketing) no hace falta el selector.
-  if (disponibles.length > 1) {
-    tabs.innerHTML = [{ k: 'todo', t: 'Todo' }, ...disponibles].map((s) => '<button type="button" data-vista="' + s.k + '">' + s.t + '</button>').join('');
-    tabs.hidden = false;
-    tabs.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-vista]'); if (!b || b.dataset.vista === vista) return;
-      vista = b.dataset.vista; guardar('tos-metricas-vista', vista);
-      history.replaceState(null, '', vista === 'todo' ? location.pathname : '#' + vista);
-      pinta(); window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-  }
-  // Ligas dentro de la hoja (#cobrar desde Para decidir): enseñan su sección y bajan suave.
-  const irA = (id) => {
-    const el = document.getElementById(id); if (!el) return false;
-    if (el.closest('[hidden]') && hayCobranza) { vista = 'todo'; pinta(); }
-    el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-    return true;
-  };
-  document.addEventListener('click', (e) => {
-    const a = e.target.closest('a[href^="#"]'); if (!a) return;
-    const id = a.getAttribute('href').slice(1);
-    if (['todo', 'dinero', 'cobranza', 'crecimiento', 'home', 'registro', 'tienda', 'equipo'].includes(id) || !document.getElementById(id)) return;
-    e.preventDefault(); irA(id);
-  });
-  if (desdeLiga === 'cobrar') setTimeout(() => irA('cobrar'), 600);
-  // Una cifra de Dinero que lleva a una gráfica de Cobranza (o al revés).
-  window.tosMetricasMuestra = () => { vista = 'todo'; pinta(); };
-  pinta();
-  segmentos();
+/* Lo que se sabe pedir. Cada dato se pide una vez por periodo. */
+const PIDE = {
+  bi: r => rpc('v2_bi_serie', { organization_id: org, desde: r.antesDesde, hasta: r.hoy }),
+  tablero: r => rpc('v2_bi_tablero', { organization_id: org, desde: r.desde, hasta: r.hasta }),
+  manuales: () => puede.audiencia ? rpc('v2_sponsor_admin', { organization_id: org }).then(x => Array.isArray(x?.socialMetrics) ? x.socialMetrics : []) : [],
+  home: r => rpc('v2_home_resumen', { organization_id: org, days: r.dias }),
+  marcas: r => rpc('v2_home_marcas', { organization_id: org, days: r.dias }),
+  registro: r => rpc('v2_publico_resumen', { organization_id: org, lugar: 'registro', days: r.dias }),
+  tienda: r => rpc('v2_publico_resumen', { organization_id: org, lugar: 'tienda', days: r.dias }),
+  cancha: r => rpc('v2_registro_a_cancha', { organization_id: org, days: r.dias }),
+  uso: r => puede.equipo ? rpc('v2_usage_summary', { organization_id: org, days: r.dias }) : null,
+  salud: r => puede.equipo ? rpc('v2_usage_health_summary', { organization_id: org, days: r.dias }) : null,
+  gente: () => puede.presidencia ? rpc('v2_staff_entradas', { organization_id: org }) : null
+};
+const guardado = new Map();
+async function trae(claves, r) {
+  const out = {};
+  await Promise.all(claves.map(async k => {
+    const id = `${k}:${r.dias}:${r.hoy}`;
+    if (!guardado.has(id)) guardado.set(id, Promise.resolve().then(() => PIDE[k](r)));
+    try { out[k] = await guardado.get(id); }
+    catch (e) { guardado.delete(id); out[k] = null; (out.fallo ||= []).push(k); if (/not authorized/i.test(e?.message || '')) out.negado = k === 'bi' || out.negado; else console.warn('Métricas:', k, e?.message); }
+  }));
+  return out;
 }
-window.tosAlActualizar = () => Promise.all(recargas.map((f) => f()));
+
+const disponibles = SECCIONES.filter(s => s.k !== 'tanneros' || puede.equipo);
+const VIEJAS = { crecimiento: 'redes', home: 'marketing', equipo: 'tanneros', todo: 'resumen' };
+const deLiga = () => { const h = location.hash.slice(1), k = VIEJAS[h] || h; return disponibles.some(s => s.k === k) ? k : 'resumen'; };
+let dias = PERIODOS.some(p => String(p.k) === leer('tos-metricas-periodo')) ? Number(leer('tos-metricas-periodo')) : 28;
+let vista = deLiga(), vuelta = 0, huella = '', ultima = 0;
+const hoja = $('tbHoja'), cuerpo = $('tbCuerpo');
+/* Lo que la persona elige dentro del tablero. */
+const filtro = { negocio: ['ambos', 'club', 'tcp'].includes(leer('tos-metricas-negocio')) ? leer('tos-metricas-negocio') : 'ambos', red: '', redes: 'vistas', marketing: 'clics_google', quien: 'todos', gente: 'todos' };
+
+const abreHoja = (titulo, pinta) => { hoja.innerHTML = `<header><h2 id="tbHojaT">${esc(titulo)}</h2><button type="button" data-cierra aria-label="Cerrar">×</button></header><div id="tbHojaC"></div>`; pinta($('tbHojaC')); hoja.showModal(); hoja.scrollTop = 0; };
+hoja.addEventListener('click', e => { if (e.target === hoja || e.target.closest('[data-cierra]')) hoja.close(); });
+
+function controles() {
+  $('tbPeriodo').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.periodo) === dias)));
+  $('tbSecciones').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vista === vista)));
+}
+const ir = k => { if (!disponibles.some(s => s.k === k)) return; vista = k; history.replaceState(null, '', k === 'resumen' ? location.pathname : `#${k}`); controles(); $('tbSecciones').querySelector(`[data-vista="${k}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center' }); window.scrollTo({ top: 0 }); muestra(); };
+
+async function muestra({ callado = false } = {}) {
+  const mia = ++vuelta, s = disponibles.find(x => x.k === vista), r = rango(dias, hoyMexico());
+  if (!callado) { cuerpo.setAttribute('aria-busy', 'true'); huella = ''; }
+  const d = await trae(s.usa, r); if (mia !== vuelta) return;
+  cuerpo.removeAttribute('aria-busy');
+  if (d.negado) { $('metDenied').classList.remove('hidden'); $('tbTablero').hidden = true; return; }
+  ultima = Date.now(); $('tbHora').textContent = `Actualizado a las ${new Intl.DateTimeFormat('es-MX', { hour: 'numeric', minute: '2-digit' }).format(ultima)}`;
+  const nueva = JSON.stringify([vista, dias, filtro, d]); if (nueva === huella) return; huella = nueva;
+  const pinta = () => {
+    cuerpo.dataset.vista = vista;
+    s.pinta({ cuerpo, d, r, filtro, ctx, puede, ir, abreHoja, repinta: foco => { guardar('tos-metricas-negocio', filtro.negocio); huella = JSON.stringify([vista, dias, filtro, d]); pinta(); if (foco) cuerpo.querySelector(foco)?.focus({ preventScroll: true }); } });
+    if (d.fallo) cuerpo.insertAdjacentHTML('afterbegin', '<p class="tb-aviso">Algunos números no cargaron. Se vuelve a intentar solo en unos minutos.</p>');
+    segmentos();
+  };
+  pinta();
+}
+const refresca = () => { guardado.clear(); return muestra({ callado: true }); };
+
+$('tbPeriodo').innerHTML = PERIODOS.map(p => `<button type="button" data-periodo="${p.k}">${p.t}</button>`).join('');
+$('tbSecciones').innerHTML = disponibles.map(s => `<button type="button" data-vista="${s.k}">${s.t}</button>`).join('');
+$('tbSecciones').addEventListener('click', e => { const b = e.target.closest('[data-vista]'); if (b && b.dataset.vista !== vista) ir(b.dataset.vista); });
+$('tbPeriodo').addEventListener('click', e => { const b = e.target.closest('[data-periodo]'); if (!b || Number(b.dataset.periodo) === dias) return; dias = Number(b.dataset.periodo); guardar('tos-metricas-periodo', String(dias)); controles(); muestra(); });
+window.addEventListener('hashchange', () => { const k = deLiga(); if (k !== vista) ir(k); });
+controles(); $('tbTablero').hidden = false; segmentos(); await muestra();
+/* Solo, sin que nadie lo pida; nunca encima de una hoja abierta. */
+const toca = () => { if (!document.hidden && !hoja.open && Date.now() - ultima >= CADA) refresca(); };
+setInterval(toca, 30e3); document.addEventListener('visibilitychange', toca);
+window.tosAlActualizar = refresca;

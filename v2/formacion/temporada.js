@@ -257,7 +257,9 @@ export async function montaTemporada(v, d) {
   async function indicadores(id) {
     const caja = v.querySelector('#tpIndicadores'); if (!caja) return;
     let ins;
-    try { ins = await rpc('v2_season_insights', { organization_id: org, season_id: id }); }
+    let ses = null;
+    try { [ins, ses] = await Promise.all([rpc('v2_season_insights', { organization_id: org, season_id: id }),
+      rpc('v2_season_sessions', { organization_id: org, season_id: id }).catch(() => null)]); }
     catch { caja.remove(); return; }
     if (!ins || id !== seasonId || !caja.isConnected) return;
     caja.removeAttribute('aria-busy');
@@ -285,11 +287,18 @@ export async function montaTemporada(v, d) {
         return `<li><span>${nom}</span>${barra(50 + d * 12.5, d > 0.25 ? 'ok' : d < -0.25 ? 'ojo' : '')}<b>${txt}</b><small>${x.sube} ${x.sube === 1 ? 'subió' : 'subieron'}</small></li>`; }).join('')}</ul>
         <p class="tp-ind-sub">Promedio del equipo, de la inicial a la final (escala 1 a 5). ${ev.final || 0} con las dos evaluaciones.</p>`
       : vacio(ev.inicial ? `${ev.inicial} con evaluación inicial. La comparación aparece con la final.` : 'Aparece con la evaluación inicial y la final.');
+    // 0) ¿Se entrenó? (h196): lo planeado contra lo que pasó. Sin lista no es
+    // "no se entrenó": es un registro que falta.
+    const entreno = !ses || !ses.total ? vacio('Aparece cuando pasen las primeras sesiones de la temporada.')
+      : `<p class="tp-ind-num"><b>${ses.impartidas}</b> de ${ses.total} sesiones impartidas · ${pct(ses.impartidas, ses.total)}%</p>
+        <ul class="tp-ind-chips"><li>No se entrenó <b>${ses.noSeEntreno}</b></li><li>Sin lista <b>${ses.sinRegistro}</b></li></ul>
+        ${(ses.motivos || []).length ? `<p class="tp-ind-sub">${ses.motivos.map(m => `${esc(m.motivo)} ${m.n}`).join(' · ')}</p>` : ''}`;
     caja.innerHTML = `<h2>Indicadores</h2>
       <div class="tp-ind-grid">
         <article class="tp-ind-card"><h3>¿Qué les funcionó?</h3>${funciono}</article>
         <article class="tp-ind-card"><h3>Cambios a la base</h3>${cambios}</article>
         <article class="tp-ind-card"><h3>¿Mejoraron?</h3>${evolucion}</article>
+        <article class="tp-ind-card"><h3>¿Se entrenó?</h3>${entreno}</article>
       </div>`;
   }
 

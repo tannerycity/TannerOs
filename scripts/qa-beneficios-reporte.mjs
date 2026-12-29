@@ -1,0 +1,26 @@
+// Reporte mensual para el dueño de la marca (28/12/2026): qué cuenta y qué NO lleva.
+import { datosDelMes, mensualPdf, mesesConUsos, nombreDelMensual } from '../v2/marketing/beneficios/reporte.js';
+import fs from 'node:fs';
+let casos = 0, fallos = 0; const ok = (n, c, d) => { casos++; if (!c) { fallos++; console.error(` - ${n}`, d === undefined ? '' : JSON.stringify(d)); } };
+const NOMBRES = ['Cumbres de la Pradera', 'Medina', 'Presitas', 'Sion', 'Delta', 'Atotonilco', 'Río Mayo', 'San Pedro', 'Pradera', 'Santa Julia'];
+const marca = { id: 's', name: 'Dental Prueba', contact: 'LUIS Pérez', branches: NOMBRES.map((name, i) => ({ id: `x${i}`, name })) };
+const cards = Array.from({ length: 63 }, (_, i) => ({ id: `c${i}`, name: `Mamá Secreta ${i}`, phone: '4771112222', folio: `FAM-${i}`, valid: i < 60, family: i < 2 ? ['c0', 'c1'] : [`c${i}`] }));
+const u = (i, at, o = {}) => ({ id: `u${i}`, at, sponsorId: 's', cardId: `c${i}`, benefit: 'Limpieza dental gratis', name: 'Mamá Secreta', folio: `FAM-${i}`, branchId: `x${[4, 4, 1, 4, 8, 1, 4, 7][i % 8]}`, branch: 'Vieja', attendedBy: ['Dra. Ruiz', 'Dr. Soto', 'Dra. Ruiz'][i % 3], isNew: i % 3 !== 0, ...o });
+const uses = [...Array.from({ length: 24 }, (_, i) => u(i, `2026-12-${String(1 + i % 7 * 3).padStart(2, '0')}T${i % 2 ? '16' : '23'}:00:00Z`)), u(30, '2026-12-01T05:00:00Z'), u(31, '2026-11-12T16:00:00Z'), u(32, '2026-12-05T16:00:00Z', { voidedAt: 'x' }), u(33, '2026-12-05T16:00:00Z', { sponsorId: 'otra' })];
+const d = { cards, uses, brands: [marca] }, r = datosDelMes({ d, marca, mes: '2026-12', hoy: '2026-12-28', enApp: [{ mes: '2026-12', vistas: 1240, toques: 12 }] });
+ok('meses en hora de México, sin anulados ni otra marca', mesesConUsos(d, 's').join() === '2026-12,2026-11' && r.usos === 24 && r.antes.usos === 2, [r.usos, r.antes]);
+ok('mamá y papá son una familia', r.familias === 23 && r.alcance === 59, [r.familias, r.alcance]);
+ok('faltan: quien nunca lo ha usado', r.faltan === 59 - 25, r.faltan);
+ok('sucursal con su nombre de hoy, también las vacías', r.sucursales.length === 10 && r.sucursales[0].nombre === 'Delta' && r.sucursales.at(-1).usos === 0 && !r.sucursales.some(s => s.nombre === 'Vieja'), r.sucursales);
+ok('días y horas suman lo mismo', r.dias.reduce((a, x) => a + x.usos, 0) === 24 && r.horas.reduce((a, x) => a + x.usos, 0) === 24, [r.dias, r.horas]);
+ok('dice hasta dónde va el mes', r.corte === 'Corte al 28 de diciembre de 2026' && datosDelMes({ d, marca, mes: '2026-11', hoy: '2026-12-28' }).corte === 'Mes completo');
+ok('con pocos usos no presume un día fuerte', !datosDelMes({ d, marca, mes: '2026-11', hoy: '2026-12-28' }).ideas.some(x => /día fuerte/.test(x.t)));
+ok('sin marcar no cuenta como que ya venía', (x => x.sinMarcar === 1 && x.yaVenian === 0 && x.ideas.some(i => /Marquen/.test(i.t)))(datosDelMes({ d: { ...d, uses: [u(1, '2026-12-02T16:00:00Z', { isNew: null })] }, marca, mes: '2026-12', hoy: '2026-12-28' })));
+ok('no lleva datos de las familias', !/Secreta|FAM-|477/.test(JSON.stringify(r)));
+ok('saluda por su nombre, sin gritar', r.contacto === 'Luis', r.contacto);
+ok('archivo sin acentos', nombreDelMensual('Café Ñandú', '2026-12') === 'Reporte-Cafe-Nandu-2026-12.pdf');
+const { jsPDF } = await import('../vendor/jspdf.mjs'), sello = fs.existsSync('brand/crest-gold.png') ? { data: `data:image/png;base64,${fs.readFileSync('brand/crest-gold.png').toString('base64')}`, w: 100, h: 100 } : null;
+const pdf = async (x, n) => { const doc = await mensualPdf({ r: x, club: 'Tannery City FC', sello, jsPDF }), b = Buffer.from(doc.output('arraybuffer')); if (process.env.SHOTS) fs.writeFileSync(`${process.env.SHOTS}/${n}.pdf`, b); return { b, n: doc.internal.getNumberOfPages(), t: doc.output() }; };
+const lleno = await pdf(r, 'mensual-lleno'); ok('PDF de 2 páginas', lleno.b.subarray(0, 5).toString() === '%PDF-' && lleno.n === 2 && !/undefined|NaN|null\b.*Tj/.test(lleno.t), lleno.n);
+const chico = await pdf(datosDelMes({ d: { cards, uses: [u(3, '2026-12-28T22:42:00Z', { isNew: true, branchId: null, branch: null, attendedBy: null })] }, marca, mes: '2026-12', hoy: '2026-12-28' }), 'mensual-chico'); ok('con un solo uso también sale bien', chico.n <= 2 && !/undefined|NaN/.test(chico.t), chico.n);
+console.log(fallos ? `Reporte mensual FAILED · ${fallos} de ${casos}` : `Reporte mensual QA OK · ${casos} casos: totales, familias, sucursales, sin datos personales y PDF`); process.exit(fallos ? 1 : 0);

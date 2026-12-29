@@ -234,9 +234,42 @@ function alTocar(e){
    Una sola cancelación (app.schedule_exceptions), la misma del Plan del mes:
    de ahí salen el calendario del staff, la agenda pública y el póster. */
 function fechaLarga(k){return new Date(`${k}T12:00:00`).toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});}
-async function pideMotivo(titulo,mensaje){
-  if(!window.tosPrompt)return 'Cancelado desde el calendario';
-  return window.tosPrompt({kicker:'CANCELAR ENTRENAMIENTO',title:titulo,message:mensaje,placeholder:'Ej. Lluvia, cancha ocupada, Navidad',required:true,requiredText:'Escribe el motivo',maxlength:160,confirmText:'Cancelar entreno',cancelText:'No, dejarlo',danger:true});
+/* Confirmación ahí mismo (29/12/2026): Presidencia, "que saliera como un
+   pop-up… ¿quieres cancelar el entrenamiento? y que le piques sí, y ya… no que
+   te tengas que ir hasta abajo". Un cuadrito pegado al botón, con motivos de un
+   toque (el último que usaste ya viene elegido) y Sí / No. */
+const MOTIVOS=['Lluvia','Cancha ocupada','Festivo','Torneo','Clima'];
+const LLAVE_MOTIVO='tcal:motivo';
+function cierraPop(){const p=document.getElementById('icPop');if(p){p.classList.remove('abierto');p.classList.add('cerrando');setTimeout(()=>p.remove(),140);}document.removeEventListener('pointerdown',fueraPop,true);document.removeEventListener('keydown',escPop,true);if(cierraPop._r){const r=cierraPop._r;cierraPop._r=null;r(null);}}
+function fueraPop(e){const p=document.getElementById('icPop');if(p&&!p.contains(e.target))cierraPop();}
+function escPop(e){if(e.key==='Escape')cierraPop();}
+function confirmaAqui(btn,{titulo,texto='',motivo=false,si='Sí, cancelar',peligro=true}){
+  document.getElementById('icPop')?.remove();if(cierraPop._r){cierraPop._r(null);cierraPop._r=null;}
+  let ultimo='';try{ultimo=localStorage.getItem(LLAVE_MOTIVO)||'';}catch{}
+  const elegido=motivo?(ultimo||MOTIVOS[0]):'';
+  const otros=motivo&&ultimo&&!MOTIVOS.includes(ultimo)?[ultimo,...MOTIVOS]:MOTIVOS;
+  const pop=document.createElement('div');pop.id='icPop';pop.className='ic-pop';pop.setAttribute('role','dialog');pop.setAttribute('aria-label',titulo);
+  pop.innerHTML=`<p class="ic-pop-t">${esc(titulo)}</p>${texto?`<p class="ic-pop-x">${esc(texto)}</p>`:''}${motivo?`<div class="ic-pop-motivos" role="group" aria-label="Motivo">${otros.map(m=>`<button type="button" data-motivo="${esc(m)}" aria-pressed="${m===elegido}">${esc(m)}</button>`).join('')}<button type="button" data-motivo="" aria-pressed="false">Otro…</button></div><input class="ic-pop-otro hidden" maxlength="160" placeholder="Escribe el motivo" aria-label="Otro motivo"><small class="ic-pop-nota">Las familias ven el motivo.</small>`:''}<div class="ic-pop-acc"><button type="button" class="ic-pop-no">No</button><button type="button" class="ic-pop-si${peligro?' peligro':''}">${esc(si)}</button></div>`;
+  document.body.appendChild(pop);
+  // Se acomoda debajo del botón (o arriba si no cabe), sin salirse de la pantalla.
+  const r=btn.getBoundingClientRect(),w=Math.min(320,innerWidth-24);pop.style.width=w+'px';
+  const h=pop.offsetHeight,abajo=r.bottom+8+h<=innerHeight||r.top-8-h<0;
+  pop.style.left=Math.max(12,Math.min(innerWidth-w-12,r.right-w))+scrollX+'px';
+  pop.style.top=(abajo?r.bottom+8:r.top-8-h)+scrollY+'px';
+  pop.style.transformOrigin=`${Math.round(r.left+r.width/2-parseFloat(pop.style.left)+scrollX)}px ${abajo?'0':'100%'}`;
+  requestAnimationFrame(()=>pop.classList.add('abierto'));
+  let actual=elegido;const otro=pop.querySelector('.ic-pop-otro');
+  pop.querySelectorAll('[data-motivo]').forEach(b=>b.addEventListener('click',()=>{actual=b.dataset.motivo;pop.querySelectorAll('[data-motivo]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));otro?.classList.toggle('hidden',actual!=='');if(actual==='')otro?.focus();}));
+  return new Promise(res=>{
+    cierraPop._r=res;
+    pop.querySelector('.ic-pop-no').addEventListener('click',cierraPop);
+    pop.querySelector('.ic-pop-si').addEventListener('click',()=>{
+      let v=true;
+      if(motivo){v=(actual||otro.value||'').trim();if(!v){otro.classList.remove('hidden');otro.focus();otro.classList.add('falta');return;}try{localStorage.setItem(LLAVE_MOTIVO,v);}catch{}}
+      cierraPop._r=null;cierraPop();res(v);
+    });
+    setTimeout(()=>{document.addEventListener('pointerdown',fueraPop,true);document.addEventListener('keydown',escPop,true);pop.querySelector('.ic-pop-si').focus({preventScroll:true});},0);
+  });
 }
 async function guarda(btn,fn,ok){
   if(btn)btn.disabled=true;
@@ -246,18 +279,18 @@ async function guarda(btn,fn,ok){
 async function cancelarEntreno(id,btn){
   const x=calendarItems.find(i=>i.source==='session'&&i.sourceId===id);if(!x||!puedeCancelar(x))return;
   const k=claveDe(x),hora=hhmm(new Date(x.startsAt));
-  const motivo=await pideMotivo(`¿Cancelar ${x.detail||'el entrenamiento'} de las ${hora}?`,`${fechaLarga(k)}. Se quita del calendario, de la agenda pública y del póster. El motivo lo ven las familias.`);
+  const motivo=await confirmaAqui(btn,{titulo:`¿Cancelar ${x.detail||'el entrenamiento'} de las ${hora}?`,texto:'Sale en rojo en el calendario, la agenda pública y el póster.',motivo:true});
   if(!motivo)return;
-  guarda(btn,()=>rpc('v2_add_schedule_exception',{organization_id:ctx.organization_id,exception:{date:k,kind:'cancelacion',categoryId:x.categoryId,slotId:x.slotId,reason:motivo}}),`${x.detail||'Entrenamiento'} cancelado. Ya sale en rojo en todos lados.`);
+  guarda(btn,()=>rpc('v2_add_schedule_exception',{organization_id:ctx.organization_id,exception:{date:k,kind:'cancelacion',categoryId:x.categoryId,slotId:x.slotId,reason:motivo}}),`${x.detail||'Entrenamiento'} cancelado · ${motivo}`);
 }
 async function cancelarDia(btn){
   const vivos=itemsDelDia(selectedDay).filter(puedeCancelar);if(!vivos.length)return;
-  const motivo=await pideMotivo(`¿Cancelar los ${vivos.length} entrenos del día?`,`${fechaLarga(selectedDay)}: ${[...new Set(vivos.map(x=>x.detail).filter(Boolean))].join(', ')}. Se cierra el día para todo el club y sale en rojo en el calendario, la agenda pública y el póster.`);
+  const motivo=await confirmaAqui(btn,{titulo:`¿Cancelar los ${vivos.length} entrenos del ${new Date(`${selectedDay}T12:00:00`).toLocaleDateString('es-MX',{day:'numeric',month:'short'}).replace('.','')}?`,texto:`${[...new Set(vivos.map(x=>x.detail).filter(Boolean))].join(', ')}. Se cierra el día para todo el club.`,motivo:true,si:'Sí, cancelar todo'});
   if(!motivo)return;
-  guarda(btn,()=>rpc('v2_add_schedule_exception',{organization_id:ctx.organization_id,exception:{date:selectedDay,kind:'cancelacion',reason:motivo}}),'Día cancelado para todo el club.');
+  guarda(btn,()=>rpc('v2_add_schedule_exception',{organization_id:ctx.organization_id,exception:{date:selectedDay,kind:'cancelacion',reason:motivo}}),`Día cancelado para todo el club · ${motivo}`);
 }
 async function regresarEntreno(id,que,btn){
-  const ok=window.tosConfirm?await window.tosConfirm({kicker:'CALENDARIO',title:`¿Regresar el entrenamiento de ${que||'ese día'}?`,message:'Vuelve a salir en el calendario, la agenda pública y el póster.',confirmText:'Sí, regresarlo',cancelText:'No'}):true;
+  const ok=await confirmaAqui(btn,{titulo:`¿Regresar el entrenamiento de ${que||'ese día'}?`,texto:'Vuelve a salir en el calendario, la agenda pública y el póster.',si:'Sí, regresarlo',peligro:false});
   if(!ok)return;
   guarda(btn,()=>rpc('v2_void_schedule_exception',{organization_id:ctx.organization_id,exception_id:id,reason:'Se regresa desde el calendario'}),'Listo, el entrenamiento regresó.');
 }

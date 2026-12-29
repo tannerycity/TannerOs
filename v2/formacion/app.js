@@ -16,7 +16,8 @@ import { montaConvivencia, montaBono } from '/v2/convivencia/convivencia.js?v=20
 import { recomienda, recomiendaConPorque, verMas, semanaEnDias, bloquesDeSesion, faltaParaLista, resumenSemana, pasosDeSemana, colorDeMundo, estiloMundo, NIVEL_NUM, filtraAlbum, planDelMes, propuestaDeCategoria, armaSemana, cuentaRegresiva, cicloDe, revisaReto, sugiereReto, CICLO } from '/v2/formacion/motor.js?v=20261209d';
 
 import { guiaDeReto, ejerciciosDelBanco, ICONOS_RETO, LEMA_RETOS, conductaDe } from '/v2/formacion/guia-retos.js?v=20261209a';
-import { montaTemporada } from '/v2/formacion/temporada.js?v=20261223b';
+import { montaTemporada } from '/v2/formacion/temporada.js?v=20261228a';
+import { montaJugadores } from '/v2/formacion/jugadores.js?v=20261228a';
 
 const boot = await bootstrapProtectedShell({ active: 'formacion', title: 'Formación' });
 if (!boot) throw new Error('No access');
@@ -27,7 +28,7 @@ const esPresidencia = ctx.role === 'Presidencia' || !!ctx.is_owner;
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const URLQ = new URLSearchParams(location.search);
-const TAB_URL = ['convivencia', 'banco', 'temporada', ...(esPresidencia ? ['bono'] : [])].includes(URLQ.get('tab')) ? URLQ.get('tab') : null;
+const TAB_URL = ['convivencia', 'banco', 'temporada', 'jugadores', ...(esPresidencia ? ['bono'] : [])].includes(URLQ.get('tab')) ? URLQ.get('tab') : null;
 let catalogo = { concepts: [], tasks: [] }, semana = null, tab = TAB_URL || (esDireccion ? 'semana' : 'sesiones'), tz = 'America/Mexico_City';
 let dataDir = null, dataMia = null, dataHoy = null, borrador = {};
 // h117: el Plan del mes vive en Planear (Semana | Mes) y el Formador cambia jugadas antes de confirmar.
@@ -93,7 +94,7 @@ const errorDe = e => String(e?.message || e || 'Algo falló').replace(/^.*?:\s*/
 /* ---------- Pestañas (h117, 09/12/2026) ----------
    "Menos botones es mejor": tres lugares y nada más. Planear (o Mi semana),
    Jugadas y Más. Convivencia, Bono, Parches y la Práctica viven en Más. */
-const EN_MAS = ['mas', 'convivencia', 'bono'];
+const EN_MAS = ['mas', 'convivencia', 'bono', 'jugadores'];
 /* Temporada (h145): Dirección la ve en Planear (Semana · Mes · Temporada);
    los Formadores, desde Más. */
 const tabActiva = k => tab === k || (k === 'mas' && (EN_MAS.includes(tab) || (tab === 'temporada' && !esDireccion))) || (k === 'semana' && tab === 'temporada' && esDireccion);
@@ -502,6 +503,7 @@ window.addEventListener('tos:seccion', () => { if (tab === 'mas') pinta(); });
 function pintaMas() {
   const t = (attrs, ico, titulo, sub) => `<button type="button" class="fm-tile" ${attrs}><span class="fm-tile-ico">${ico}</span><span><b>${titulo}</b><small>${sub}</small></span>${ICO.flecha}</button>`;
   return `<section class="fm-mas-grid">
+    ${t('data-tab="jugadores"', ICO.escudo, 'Mis jugadores', 'Tu lista, capitán, subcapitán y notas')}
     ${t('data-tab="temporada"', ICO.copa, 'Temporada', 'Apertura y Clausura: el plan del semestre')}
     ${t('data-tab="convivencia"', ICO.escudo, 'Convivencia', 'Código, reportes y casos')}
     ${esPresidencia ? t('data-tab="bono"', ICO.estrella, 'Bono TannerOS', 'Quién planeó a tiempo este mes') : ''}
@@ -1052,6 +1054,7 @@ function pinta({ reportar = false } = {}) {
   v.onclick = null;
   if (tab === 'convivencia') { montaConvivencia(v, { rpc, org, abrirReporte: reportar }); return; }
   if (tab === 'bono') { montaBono(v, { rpc, org }); return; }
+  if (tab === 'jugadores') { montaJugadores(v, { rpc, org, esc, abreHoja, cierraHoja, aviso, errorDe, top: '' }); return; }
   if (tab === 'temporada') {
     montaTemporada(v, { rpc, org, esc, concepto, nombreDe, estiloMundo, iconoMundo, abreHoja, cierraHoja, aviso, errorDe, conductaDe,
       catalogo: () => catalogo, alCambiar: () => { ciclo = {}; borrador = {}; },

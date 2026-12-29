@@ -6,7 +6,7 @@
 do $$
 declare
   v_org uuid := '3776f3a6-8c3d-4f46-bd03-5f1e59deb6f8';
-  v_pres uuid; v_s uuid; v_s2 uuid; v_b uuid; k app.card_partner_keys; k2 app.card_partner_keys; a app.family_cards; v_r jsonb; v_u uuid; v_si boolean; v_ok int := 0; v_fallas text[] := '{}';
+  v_pres uuid; v_s uuid; v_s2 uuid; v_b uuid; k app.card_partner_keys; k2 app.card_partner_keys; a app.family_cards; v_r jsonb; v_u uuid; v_si boolean; v_ok int := 0; v_usos int; v_fallas text[] := '{}';
 begin
   select m.user_id into v_pres from public.organization_memberships m where m.organization_id = v_org and m.active and m.role = 'Presidencia' order by m.user_id limit 1;
   if v_pres is null then raise notice 'PRUEBA OMITIDA · falta Presidencia'; return; end if;
@@ -32,7 +32,8 @@ begin
     if v_r->>'registro' = 'ok' and v_u is not null then v_ok := v_ok + 1; else v_fallas := v_fallas || 'no registró con la liga'::text; end if;
     -- 3. Cliente nuevo y deshacer: sólo la marca del uso.
     if not public.v2_public_negocio_uso(k2.token, v_u, 'deshace') and not public.v2_public_negocio_uso('', v_u, 'deshace') and public.v2_public_negocio_uso(k.token, v_u, 'nuevo') then v_ok := v_ok + 1; else v_fallas := v_fallas || 'otra marca tocó el uso'::text; end if;
-    if (public.v2_public_negocio(k.token)->'mes'->>'nuevos')::int = 1 then v_ok := v_ok + 1; else v_fallas := v_fallas || 'no contó al nuevo'::text; end if;
+    perform set_config('role', 'postgres', true); select count(*) into v_usos from app.card_uses u where u.sponsor_id = v_s and u.voided_at is null and u.is_new; perform set_config('role', 'anon', true);
+    if v_usos = 1 then v_ok := v_ok + 1; else v_fallas := v_fallas || 'no contó al nuevo'::text; end if;
     perform set_config('role', 'postgres', true);
     update app.card_uses set used_at = now() - interval '20 minutes' where id = v_u;
     if not public.v2_public_negocio_uso(k.token, v_u, 'deshace') then v_ok := v_ok + 1; else v_fallas := v_fallas || 'deshizo tarde'::text; end if;

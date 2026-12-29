@@ -24,7 +24,7 @@ const PALETAS_PENDIENTES = new Set([
   'pagar/styles.css', 'pedido/tienda.css', 'precios/estilos.css', 'trabaja/styles.css',
   'v2/admin/clubes/styles.css', 'v2/asistencia/styles.css', 'v2/becas/styles.css', 'v2/calendario/styles.css',
   'v2/candidatos/styles.css', 'v2/encuestas/styles.css', 'v2/entrada.css', 'v2/estacionamiento/styles.css',
-  'v2/invitaciones/styles.css', 'v2/live/styles.css', 'v2/metricas/styles.css', 'v2/partidos/styles.css',
+  'v2/invitaciones/styles.css', 'v2/live/styles.css', 'v2/partidos/styles.css',
   'v2/pedidos/tienda.css', 'v2/programas/styles.css', 'v2/qa/styles.css', 'v2/shell.css',
   'v2/taquilla/styles.css', 'v2/utileria/styles.css', 'v2/visorias/styles.css', 'v2/vitrina.css',
   'visoria/styles.css',

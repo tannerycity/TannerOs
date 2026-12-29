@@ -1,10 +1,11 @@
 /* Tarjeta Familia · el negocio (h186-h188). Dos entradas a la misma página:
- *   #m=<liga>   su escáner: botón grande, sus beneficios y sus números.
+ *   #m=<liga>   su escáner: botón grande y sus beneficios. Sin totales ni historial: lo
+ *               usan empleados. Los números los tiene el club (h197).
  *   #<código>   leyó la tarjeta con la cámara normal del celular.
  * La liga se recuerda en el celular, así la cámara normal también sirve. La clave
  * de 6 dígitos queda de respaldo. Con un solo beneficio, escanear lo registra. */
 import { supabase, esc, tf, escudoDe, pintaMarca, estado } from '/tarjeta/comun.js';
-import { secretoDeLiga, codigoDeQR, noDisponible, quedan, fechaCorta, fechaHora } from '/tarjeta/tarjeta.js';
+import { secretoDeLiga, codigoDeQR, noDisponible, quedan, fechaCorta } from '/tarjeta/tarjeta.js';
 import { colorTipo, dibujo } from '/tarjeta/tipos.js';
 
 const LLAVE = 'tos:tarjeta:clave';
@@ -12,6 +13,14 @@ const lee = () => { try { return localStorage.getItem(LLAVE) || ''; } catch { re
 const guarda = v => { try { v ? localStorage.setItem(LLAVE, v) : localStorage.removeItem(LLAVE); } catch { /* igual sirve */ } };
 const mia = /^#m=/.test(location.hash) ? secretoDeLiga(location.hash.slice(3)) : '';
 let pin = mia || lee(), code = mia ? '' : secretoDeLiga(location.hash), camara = null, buscando = 0, ocupado = false;
+/* La sucursal se elige una vez por celular; quién atiende, en cada escaneo (h196). */
+const LLAVE_SUC = 'tos:tarjeta:sucursal';
+const hay = r => (r.sucursales || []).length > 0;
+const guardaSuc = id => { sucId = id; try { localStorage.setItem(LLAVE_SUC, id); } catch { /* igual sirve */ } };
+let sucId = ''; try { sucId = localStorage.getItem(LLAVE_SUC) || ''; } catch { /* sin almacenamiento */ }
+const miSucursal = r => r.sucursales?.length === 1 ? r.sucursales[0] : (r.sucursales || []).find(s => s.id === sucId);
+const PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+const donde = r => { const s = miSucursal(r); return r.sucursales?.length === 1 ? '' : `<button type="button" class="tf-donde${s ? '' : ' falta'}" data-donde>${PIN}<span>${s ? `Sucursal <b>${esc(s.nombre)}</b>` : '<b>Elige tu sucursal</b>'}</span>${s ? '<i>Cambiar</i>' : ''}</button>`; };
 const conLiga = () => pin.length >= 20;
 const llama = async (f, p) => { const { data, error } = await supabase.rpc(f, p); if (error || data === null || data === undefined) throw error || new Error('Sin respuesta'); return data; };
 const pide = (p = {}) => llama('v2_public_tarjeta_negocio', { code, ...p });
@@ -28,18 +37,17 @@ const otra = (...mas) => `${conLiga() ? botonEscanea('Escanear otra') : ''}${acc
 const falla = (t, d, f) => { tf.innerHTML = `${estado('', t, d)}<button type="button" class="tf-btn" data-otra-vez>Intentar otra vez</button>${acciones(alInicio())}`; tf.querySelector('[data-otra-vez]').onclick = f; };
 const avisa = t => { const a = tf.querySelector('.tf-aviso'); if (a) a.textContent = t; };
 
-/* ── Inicio: su escáner y sus números ── */
+/* ── Inicio: su escáner ── */
 async function inicio() {
   apaga(); code = '';
   let r; try { r = await llama('v2_public_negocio', { token: pin }); } catch (e) { console.warn('Tarjeta:', e); falla('No se pudo abrir', 'Revisa tu internet e intenta otra vez.', inicio); return; }
   if (r.estado !== 'ok') { pin = ''; guarda(''); tf.innerHTML = estado('mal', 'Esta liga ya no sirve', 'Pide otra al club por WhatsApp.'); return; }
   guarda(pin); pintaMarca(r.marca); document.title = `${r.negocio} · Escáner`;
-  const m = r.mes || {}, b = r.beneficios || [], u = r.usos || [];
-  tf.innerHTML = `${cabeza(r)}<h1 class="tf-negocio">${esc(r.negocio)}</h1>${botonEscanea('Escanear tarjeta')}<p class="tf-aviso" role="alert"></p>
-    <section class="tf-numeros" aria-label="Este mes">${[[m.usos, m.usos === 1 ? 'uso' : 'usos'], [m.familias, m.familias === 1 ? 'familia' : 'familias'], [m.nuevos, m.nuevos === 1 ? 'cliente nuevo' : 'clientes nuevos']].map(([n, t]) => `<div><strong>${n || 0}</strong>${t}</div>`).join('')}<p>Este mes</p></section>
-    <section><h2>Lo que das</h2>${b.length ? `<ul class="tf-lista">${b.map(x => `<li class="tf-ben" style="${colorTipo(x.tipo)}"><span class="tf-icono">${dibujo(x.tipo, x.titulo)}</span><div><strong>${esc(x.titulo)}</strong>${x.condiciones ? `<p>${esc(x.condiciones)}</p>` : ''}<p class="quedan">${x.total ? `${x.usos} de ${x.total} usados` : x.usos === 1 ? '1 uso' : `${x.usos} usos`}</p></div></li>`).join('')}</ul>` : '<p class="tf-caja" style="margin-top:12px">No tienes beneficios activos. Habla con el club.</p>'}</section>
-    ${u.length ? `<details><summary>Últimos usos</summary><ul>${u.map(x => `<li><span>${esc(x.nombre)} · ${esc(x.folio)}<br>${esc(x.titulo)}</span><span>${esc(fechaHora(x.fecha))}</span></li>`).join('')}</ul></details>` : ''}
+  const b = r.beneficios || [];
+  tf.innerHTML = `${cabeza(r)}<h1 class="tf-negocio">${esc(r.negocio)}</h1>${hay(r) ? donde(r) : ''}${botonEscanea('Escanear tarjeta')}<p class="tf-aviso" role="alert"></p>
+    <section><h2>Lo que das</h2>${b.length ? `<ul class="tf-lista">${b.map(x => `<li class="tf-ben" style="${colorTipo(x.tipo)}"><span class="tf-icono">${dibujo(x.tipo, x.titulo)}</span><div><strong>${esc(x.titulo)}</strong>${x.condiciones ? `<p>${esc(x.condiciones)}</p>` : ''}</div></li>`).join('')}</ul>` : '<p class="tf-caja" style="margin-top:12px">No tienes beneficios activos. Habla con el club.</p>'}</section>
     <p class="tf-caja">Esta liga es sólo para tu equipo. Agrégala a tu pantalla de inicio para tenerla a la mano.</p>`;
+  tf.querySelector('[data-donde]')?.addEventListener('click', () => eligeSucursal(r, inicio));
 }
 
 /* ── Cámara ── */
@@ -76,7 +84,7 @@ async function lector() {
     if (r.clave === 'mal') { pin = ''; guarda(''); }
     // Sólo con la liga del negocio, y se borra el código de la dirección antes:
     // recargar la página no debe registrar otra vez.
-    if (r.clave === 'ok' && conLiga()) { history.replaceState(null, '', `#m=${pin}`); if (r.beneficios.length === 1) { if (puede(r.beneficios[0]) > 1) cuantos(r, r.beneficios[0]); else pinta(await pide({ pin, benefit_id: r.beneficios[0].id })); return; } }
+    if (r.clave === 'ok' && conLiga()) { history.replaceState(null, '', `#m=${pin}`); if (r.beneficios.length === 1) { if (puede(r.beneficios[0]) > 1) cuantos(r, r.beneficios[0]); else if (hay(r) && !noDisponible(r.beneficios[0])) atiende(r, r.beneficios[0], 1); else pinta(await pide({ pin, benefit_id: r.beneficios[0].id })); return; } }
     pinta(r);
   } catch (e) { console.warn('Tarjeta:', e); falla('No se registró', 'Revisa tu internet e intenta otra vez.', lector); }
 }
@@ -87,13 +95,31 @@ function cuantos(r, b) {
   const n = puede(b);
   tf.innerHTML = `${cabeza(r)}${estado('bien', 'Tarjeta vigente', `${r.nombre}, folio ${r.folio.replace('-', '\u2011')}.`)}<p class="tf-aviso" role="alert"></p><section class="tf-caja tf-cuantos"><h2>¿Para cuántos niños?</h2><p>${esc(b.titulo)}. Es uno por niño y a esta familia le quedan ${n}.</p><div>${Array.from({ length: n }, (_, i) => `<button type="button" class="tf-btn" data-n="${i + 1}">${i + 1}</button>`).join('')}</div></section>${acciones(conLiga() && boton2('data-inicio', '', 'Cancelar'))}`;
   scrollTo(0, 0);
-  tf.querySelectorAll('[data-n]').forEach(x => { x.onclick = () => va(x, { pin, benefit_id: b.id, cuantos: Number(x.dataset.n) }); });
+  tf.querySelectorAll('[data-n]').forEach(x => { x.onclick = () => { const k = Number(x.dataset.n); if (hay(r)) atiende(r, b, k); else va(x, { pin, benefit_id: b.id, cuantos: k }); }; });
+}
+function eligeSucursal(r, luego) {
+  const s = miSucursal(r);
+  tf.innerHTML = `${cabeza(r)}<h1 class="tf-negocio">¿En qué sucursal estás?</h1><p>Se queda guardada en este celular.</p><div class="tf-sucs">${r.sucursales.map(x => `<button type="button" data-suc="${esc(x.id)}" aria-pressed="${x.id === s?.id}">${PIN}<span><b>${esc(x.nombre)}</b>${x.direccion ? `<small>${esc(x.direccion)}</small>` : ''}</span></button>`).join('')}</div>${acciones(alInicio())}`;
+  scrollTo(0, 0); tf.querySelectorAll('[data-suc]').forEach(b => { b.onclick = () => { guardaSuc(b.dataset.suc); luego(); }; });
+}
+/* Todavía no se registra nada: al tocar a quien atiende queda todo junto. */
+function atiende(r, b, n) {
+  const s = miSucursal(r), otra = () => atiende(r, b, n); if (!s) { eligeSucursal(r, otra); return; }
+  const g = (s.gente || []).slice(0, 6);
+  tf.innerHTML = `${cabeza(r)}${estado('bien', 'Tarjeta vigente', `${r.nombre}. ${b.titulo}${n > 1 ? `, para ${n} niños` : ''}.`)}${donde(r)}
+    <section class="tf-caja tf-atiende"><h2>¿Quién lo atiende?</h2>${g.length ? `<div>${g.map(x => `<button type="button" class="tf-btn" data-quien="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}
+      <form><label for="tfQuien">${g.length ? 'Otra persona' : 'Nombre de quien atiende'}</label><input id="tfQuien" class="texto" maxlength="60" autocomplete="off" autocapitalize="words" placeholder="Ana Ruiz"><button class="tf-btn${g.length ? ' claro' : ''}">Registrar</button></form><p class="tf-aviso" role="alert"></p></section>${acciones(conLiga() && boton2('data-inicio', '', 'Cancelar'))}`;
+  scrollTo(0, 0);
+  const manda = (boton, quien) => va(boton, { pin, benefit_id: b.id, cuantos: n, branch_id: s.id, attended_by: quien });
+  tf.querySelector('[data-donde]')?.addEventListener('click', () => eligeSucursal(r, otra));
+  tf.querySelectorAll('[data-quien]').forEach(x => { x.onclick = () => manda(x, x.dataset.quien); });
+  tf.querySelector('form').onsubmit = e => { e.preventDefault(); const c = tf.querySelector('#tfQuien'), v = c.value.trim().replace(/\s+/g, ' '); if (v.length < 2) { avisa('Escribe quién lo atiende.'); c.focus(); return; } manda(e.target.querySelector('button'), v); };
 }
 const AVISO = { mal: 'Esa clave no es correcta. Revísala con el club.', espera: 'Demasiados intentos con esta tarjeta. Usa tu liga de escáner o espera una hora.' };
 function registrado(r) {
   // Otra vez la misma tarjeta en 2 minutos: puede ser una captura. No sale en verde.
   if (r.repetido) { tf.innerHTML = `${cabeza(r)}${estado('ojo', 'Ya está registrado', `${r.registrado}. ${r.nombre}, hace un momento. No lo entregues otra vez.`)}${otra((r.beneficios || []).length > 1 && boton2('data-otro', 'otro', 'Dar otro'))}`; tf.querySelector('[data-otro]')?.addEventListener('click', () => pinta({ ...r, registro: '' })); return; }
-  tf.innerHTML = `${cabeza(r)}${estado('bien', r.cuantos > 1 ? `Listo, dale ${r.cuantos}` : 'Listo, dale su beneficio', `${r.registrado}. ${r.nombre}, folio ${r.folio.replace('-', '\u2011')}.`)}<p class="tf-aviso" role="alert"></p>
+  tf.innerHTML = `${cabeza(r)}${estado('bien', r.cuantos > 1 ? `Listo, dale ${r.cuantos}` : 'Listo, dale su beneficio', `${r.registrado}. ${r.nombre}, folio ${r.folio.replace('-', '\u2011')}.${r.sucursal ? ` ${r.sucursal}${r.atendio ? `, atiende ${r.atendio}` : ''}.` : ''}`)}<p class="tf-aviso" role="alert"></p>
     ${r.uso ? '<section class="tf-caja tf-nuevo"><strong>¿Es cliente nuevo?</strong><div><button type="button" class="tf-btn claro" data-uso="nuevo">Sí, es nuevo</button><button type="button" class="tf-btn claro" data-uso="ya_venia">Ya venía</button></div></section>' : ''}
     ${otra((r.beneficios || []).length > 1 && boton2('data-otro', 'otro', 'Dar otro'), r.uso && boton2('data-uso="deshace"', 'deshace', 'Deshacer'))}`;
   tf.querySelector('[data-otro]')?.addEventListener('click', () => pinta({ ...r, registro: '' }));
@@ -121,7 +147,7 @@ function pinta(r) {
       : `<form class="tf-caja"><label for="tfClave">Clave de tu negocio</label><input id="tfClave" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required><button class="tf-btn">Continuar</button><p style="margin-top:12px">¿Tienes la liga de tu escáner? Ábrela una vez en este celular y ya no te pedirá la clave.</p></form>`);
   tf.querySelector('form')?.addEventListener('submit', async e => { e.preventDefault(); pin = tf.querySelector('#tfClave').value.trim(); await va(e.target.querySelector('button'), { pin }); });
   tf.querySelector('[data-salir]')?.addEventListener('click', () => { pin = ''; guarda(''); pinta({ ...r, clave: '' }); tf.querySelector('#tfClave').focus(); });
-  tf.querySelectorAll('[data-b]').forEach(b => { b.onclick = () => { const x = r.beneficios.find(y => y.id === b.dataset.b); if (puede(x) > 1) cuantos(r, x); else va(b, { pin, benefit_id: x.id }); }; });
+  tf.querySelectorAll('[data-b]').forEach(b => { b.onclick = () => { const x = r.beneficios.find(y => y.id === b.dataset.b); if (puede(x) > 1) cuantos(r, x); else if (hay(r)) atiende(r, x, 1); else va(b, { pin, benefit_id: x.id }); }; });
 }
 async function va(boton, p) {
   if (ocupado) return; ocupado = true;

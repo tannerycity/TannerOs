@@ -4,8 +4,8 @@
  * /v2/pedidos/entrega.js. */
 
 .ent-capa {
-  --ent-accion: var(--tos-boton); --ent-oro: var(--tos-oro); --ent-fondo: var(--tos-fondo-2); --ent-texto: var(--tos-texto);
-  --ent-gris: var(--tos-texto-suave); --ent-gris-2: var(--tos-texto-suave); --ent-linea: var(--tos-relleno); --ent-apagado: var(--tos-texto-tenue); --ent-relleno: var(--tos-linea-fuerte);
+  --ent-accion: var(--tos-boton); --ent-oro: var(--tos-oro); --ent-fondo: oklab(from var(--tos-fondo-2) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b); --ent-texto: oklab(from var(--tos-texto) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);
+  --ent-gris: oklab(from var(--tos-texto-suave) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b); --ent-gris-2: oklab(from var(--tos-texto-suave) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b); --ent-linea: oklab(from var(--tos-relleno) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b); --ent-apagado: var(--tos-texto-tenue); --ent-relleno: oklab(from var(--tos-linea-fuerte) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);
   position: fixed; inset: 0; z-index: 1000; display: flex; align-items: flex-end; justify-content: center;
   background: rgba(0, 0, 0, 0); transition: background .25s ease;
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -27,7 +27,7 @@ body.ent-sin-scroll { overflow: hidden; }
 .ent-barra { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 52px; padding: 10px 8px 0; }
 .ent-barra b { font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
 .ent-barra > :last-child { justify-self: end; }
-.ent-texto { justify-self: start; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--ent-accion); font: inherit; font-size: 17px; cursor: pointer; border-radius: 10px; }
+.ent-texto { justify-self: start; min-height: 44px; padding: 0 12px; border: 0; background: none; color: oklab(from var(--ent-accion) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b); font: inherit; font-size: 17px; cursor: pointer; border-radius: 10px; }
 .ent-texto.fuerte { font-weight: 600; }
 .ent-texto.ancho { width: 100%; margin-top: 4px; }
 .ent-texto:focus-visible, .ent-cta:focus-visible, .ent-fila:focus-visible, .ent-segmento button:focus-visible { outline: 2px solid var(--ent-oro); outline-offset: 2px; }
@@ -42,7 +42,7 @@ body.ent-sin-scroll { overflow: hidden; }
 .ent-seccion { margin: 22px 16px 7px; font-size: 13px; color: var(--ent-gris); text-transform: uppercase; letter-spacing: .02em; text-align: left; }
 .ent-pie-grupo { margin: 7px 16px 0; font-size: 13px; line-height: 1.35; color: var(--ent-gris); text-align: left; }
 .ent-cuerpo.centro .ent-pie-grupo { text-align: center; }
-.ent-grupo { list-style: none; margin: 0; padding: 0; background: #fff; border-radius: 12px; overflow: hidden; }
+.ent-grupo { list-style: none; margin: 0; padding: 0; background: oklab(from #fff max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b); border-radius: 12px; overflow: hidden; }
 .ent-fila { position: relative; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 16px; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .15s ease; }
 .ent-fila + .ent-fila::before { content: ''; position: absolute; top: 0; left: 52px; right: 0; height: 1px; background: var(--ent-linea); }
 .ent-fila:active { background: var(--ent-linea); }
@@ -62,7 +62,7 @@ body.ent-sin-scroll { overflow: hidden; }
 .ent-estado:empty { display: none; }
 .ent-paso-cant { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 9px; background: var(--ent-fondo); }
 .ent-paso-cant button { width: 34px; height: 30px; border: 0; border-radius: 7px; background: transparent; color: var(--ent-texto); font: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
-.ent-paso-cant button:active { background: #fff; }
+.ent-paso-cant button:active { background: oklab(from #fff max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b); }
 .ent-paso-cant output { min-width: 52px; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--ent-gris); text-align: center; }
 
 .ent-campo { display: block; width: 100%; min-height: 50px; padding: 0 16px; border: 0; background: transparent; font: inherit; font-size: 17px; color: var(--ent-texto); box-sizing: border-box; }
@@ -72,14 +72,14 @@ body.ent-sin-scroll { overflow: hidden; }
 /* Control segmentado. */
 .ent-segmento { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; margin-top: 10px; padding: 2px; border-radius: 9px; background: var(--ent-linea); }
 .ent-segmento button { min-height: 32px; padding: 0 6px; border: 0; border-radius: 7px; background: transparent; color: var(--ent-texto); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; transition: background .18s ease, box-shadow .18s ease; }
-.ent-segmento button[aria-checked="true"] { background: #fff; font-weight: 600; box-shadow: 0 3px 8px rgba(0, 0, 0, .12), 0 1px 1px rgba(0, 0, 0, .04); }
+.ent-segmento button[aria-checked="true"] { background: oklab(from #fff max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b); font-weight: 600; box-shadow: 0 3px 8px rgba(0, 0, 0, .12), 0 1px 1px rgba(0, 0, 0, .04); }
 .ent-cuerpo.centro .ent-segmento { max-width: 360px; margin: 14px auto 0; }
 
 /* Interruptor de iOS. */
 .ent-acepta-grupo { margin-top: 22px; }
 .ent-acepta { cursor: pointer; }
 .ent-switch { flex: none; position: relative; width: 51px; height: 31px; margin: 0; border-radius: 16px; background: var(--ent-linea); -webkit-appearance: none; appearance: none; cursor: pointer; transition: background .2s ease; }
-.ent-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(0, 0, 0, .15), 0 1px 1px rgba(0, 0, 0, .06); transition: transform .2s cubic-bezier(.32, .72, 0, 1); }
+.ent-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: oklab(from #fff max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b); box-shadow: 0 3px 8px rgba(0, 0, 0, .15), 0 1px 1px rgba(0, 0, 0, .06); transition: transform .2s cubic-bezier(.32, .72, 0, 1); }
 .ent-switch:checked { background: var(--ent-accion); }
 .ent-switch:checked::after { transform: translateX(20px); }
 .ent-switch:focus-visible { outline: 2px solid var(--ent-oro); outline-offset: 2px; }
@@ -97,7 +97,7 @@ body.ent-sin-scroll { overflow: hidden; }
 .ent-hecho-ico svg { width: 30px; height: 30px; fill: none; stroke: var(--ent-oro); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; animation: ent-traza .35s .15s ease forwards; }
 .ent-hecho h2 { margin: 12px 0 0; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
 .ent-hecho p { margin: 4px 0 0; font-size: 15px; color: var(--ent-gris); }
-.ent-recibo { display: block; width: 100%; max-width: 360px; margin: 18px auto 0; border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .12); background: #fff; }
+.ent-recibo { display: block; width: 100%; max-width: 360px; margin: 18px auto 0; border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .12); background: oklab(from #fff max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b); }
 @keyframes ent-aparece { from { transform: scale(.6); opacity: 0; } }
 @keyframes ent-traza { to { stroke-dashoffset: 0; } }
 
@@ -107,5 +107,5 @@ body.ent-sin-scroll { overflow: hidden; }
 }
 
 /* En la lista de Entregar: el pedido que ya se llevó una parte. */
-.t-parcial { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 10px; border-radius: 99px; background: var(--tos-aviso-suave); color: #8a4b00; font-size: 13px; font-weight: 600; }
+.t-parcial { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 10px; border-radius: 99px; background: oklab(from var(--tos-aviso-suave) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b); color: #8a4b00; font-size: 13px; font-weight: 600; }
 .t-parcial::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--tos-oro); }

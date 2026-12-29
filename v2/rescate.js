@@ -18,7 +18,7 @@
     d.style.cssText = 'position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9999;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:16px;background:var(--tos-navy,black);color:white;font:600 15px/1.35 system-ui,sans-serif';
     d.appendChild(document.createTextNode('No pudimos abrir esta pantalla.'));
     b.type = 'button'; b.textContent = 'Reintentar';
-    b.style.cssText = 'min-height:44px;padding:0 16px;border:0;border-radius:12px;background:white;color:black;font:inherit';
+    b.style.cssText = 'min-height:44px;padding:0 16px;border:0;border-radius:12px;background:oklab(from white max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:black;font:inherit';
     b.onclick = function () { b.disabled = true; b.textContent = 'Reintentando…'; repara(); };
     d.appendChild(b); document.body.appendChild(d);
   }

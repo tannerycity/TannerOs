@@ -8,48 +8,48 @@
 .juego-hero-top>div>span{font-size:12px;letter-spacing:.12em;font-weight:900;color:var(--tos-oro-claro,var(--tos-oro))}
 .juego-hero h1{margin:4px 0 6px;font-size:clamp(24px,3.2vw,34px);line-height:1.05;letter-spacing:-.035em;color:inherit}
 .juego-hero p{margin:0;opacity:.82;font-size:14px;line-height:1.45}
-.onboarding-score{display:grid;width:86px;height:86px;place-content:center;text-align:center;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid var(--tos-oro)}
+.onboarding-score{display:grid;width:86px;height:86px;place-content:center;text-align:center;border-radius:50%;background:oklab(from rgba(255,255,255,.1) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);border:2px solid var(--tos-oro)}
 .onboarding-score strong{font-size:24px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .onboarding-score small{font-size:11px;font-weight:900;letter-spacing:.12em;opacity:.8}
 
 /* El camino: nodos grandes unidos por una línea, como un mapa de niveles. */
 .juego-camino{position:relative;display:grid;gap:14px;margin:22px 0 0;padding:0;list-style:none}
 .juego-reto{position:relative;display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:start}
-.juego-reto::before{content:"";position:absolute;left:31px;top:64px;bottom:-14px;width:4px;border-radius:2px;background:var(--tos-relleno)}
+.juego-reto::before{content:"";position:absolute;left:31px;top:64px;bottom:-14px;width:4px;border-radius:2px;background:oklab(from var(--tos-relleno) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b)}
 .juego-reto[data-estado="hecho"]::before{background:var(--tos-oro)}
 .juego-reto:last-child::before{display:none}
-.juego-nodo{position:relative;z-index:1;display:grid;width:64px;height:64px;place-items:center;border-radius:50%;background:var(--tos-tarjeta,white);border:3px solid var(--tos-linea-fuerte,var(--tos-linea));color:var(--tos-texto-medio);box-shadow:0 5px 0 var(--tos-linea)}
+.juego-nodo{position:relative;z-index:1;display:grid;width:64px;height:64px;place-items:center;border-radius:50%;background:oklab(from var(--tos-tarjeta,white) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);border:3px solid oklab(from var(--tos-linea-fuerte,var(--tos-linea)) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);color:oklab(from var(--tos-texto-medio) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);box-shadow:0 5px 0 var(--tos-linea)}
 .juego-nodo b{font-size:24px;font-weight:900}
 .juego-nodo svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .juego-reto[data-estado="hecho"] .juego-nodo{background:var(--tos-oro);border-color:var(--tos-oro);color:var(--tos-noche);box-shadow:0 5px 0 color-mix(in srgb,var(--tos-oro) 55%,black)}
 .juego-reto[data-estado="siguiente"] .juego-nodo{background:var(--tos-noche);border-color:var(--tos-oro);color:var(--tos-oro);animation:juego-salta 1.8s ease-in-out infinite}
-.juego-reto-caja{display:grid;gap:4px;padding:14px 16px;border:2px solid var(--tos-linea);border-radius:20px;background:var(--tos-tarjeta,white)}
-.juego-reto-caja small{font-size:11px;font-weight:900;letter-spacing:.1em;color:var(--tos-texto-suave)}
+.juego-reto-caja{display:grid;gap:4px;padding:14px 16px;border:2px solid oklab(from var(--tos-linea) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);border-radius:20px;background:oklab(from var(--tos-tarjeta,white) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b)}
+.juego-reto-caja small{font-size:11px;font-weight:900;letter-spacing:.1em;color:oklab(from var(--tos-texto-suave) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
 .juego-reto-caja strong{font-size:18px;line-height:1.2;letter-spacing:-.02em}
-.juego-reto-caja p{margin:0;color:var(--tos-texto-suave);font-size:14px;line-height:1.4}
-.juego-reto[data-estado="hecho"] .juego-reto-caja{background:color-mix(in srgb,var(--tos-oro) 9%,var(--tos-tarjeta,white))}
-.juego-reto[data-estado="hecho"] .juego-reto-caja small{color:var(--tos-oro-tinta)}
+.juego-reto-caja p{margin:0;color:oklab(from var(--tos-texto-suave) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);font-size:14px;line-height:1.4}
+.juego-reto[data-estado="hecho"] .juego-reto-caja{background:color-mix(in srgb,var(--tos-oro) 9%,oklab(from var(--tos-tarjeta,white) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b))}
+.juego-reto[data-estado="hecho"] .juego-reto-caja small{color:oklab(from var(--tos-oro-tinta) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
 .juego-reto[data-estado="siguiente"] .juego-reto-caja{border-color:var(--tos-oro);box-shadow:0 6px 0 color-mix(in srgb,var(--tos-oro) 40%,white);padding:16px}
-.juego-reto[data-estado="siguiente"] .juego-reto-caja small{color:var(--tos-oro-tinta)}
+.juego-reto[data-estado="siguiente"] .juego-reto-caja small{color:oklab(from var(--tos-oro-tinta) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
 .juego-reto[data-estado="siguiente"] .juego-reto-caja strong{font-size:21px}
 .juego-reto[data-estado="siguiente"] .juego-boton{margin-top:10px}
 .juego-reto[data-estado="pendiente"] .juego-reto-caja{opacity:.85}
-.juego-reto-ver,.juego-reto-ir{justify-self:start;margin-top:4px;font-size:14px;font-weight:800;color:var(--tos-acento-texto);text-decoration:none}
-.juego-reto-ir{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:14px;border:2px solid var(--tos-linea);background:var(--tos-fondo-2)}
+.juego-reto-ver,.juego-reto-ir{justify-self:start;margin-top:4px;font-size:14px;font-weight:800;color:oklab(from var(--tos-acento-texto) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);text-decoration:none}
+.juego-reto-ir{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:14px;border:2px solid oklab(from var(--tos-linea) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);background:oklab(from var(--tos-fondo-2) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b)}
 .juego-meta .juego-nodo{width:64px;height:64px}
-.juego-meta[data-estado="bloqueado"] .juego-nodo{border-style:dashed;color:var(--tos-texto-suave)}
+.juego-meta[data-estado="bloqueado"] .juego-nodo{border-style:dashed;color:oklab(from var(--tos-texto-suave) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
 .juego-meta[data-estado="bloqueado"] .juego-reto-caja{border-style:dashed;background:transparent}
 .juego-meta[data-estado="hecho"] .juego-reto-caja{border-color:var(--tos-oro)}
 @keyframes juego-salta{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 
 /* La liga de registro: los dos botones del mismo tamaño. */
-.onboarding-liga{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-top:22px;padding:16px 18px;border:1px solid var(--tos-linea);border-radius:18px;background:var(--tos-tarjeta,white)}
+.onboarding-liga{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-top:22px;padding:16px 18px;border:1px solid oklab(from var(--tos-linea) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);border-radius:18px;background:oklab(from var(--tos-tarjeta,white) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b)}
 .onboarding-liga strong{font-size:15px}
-.onboarding-liga p{margin:4px 0 6px;color:var(--tos-texto-suave);font-size:13px}
-.onboarding-liga code{font-size:12px;word-break:break-all;color:var(--tos-acento-texto)}
+.onboarding-liga p{margin:4px 0 6px;color:oklab(from var(--tos-texto-suave) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);font-size:13px}
+.onboarding-liga code{font-size:12px;word-break:break-all;color:oklab(from var(--tos-acento-texto) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
 .liga-botones{display:flex;flex-wrap:wrap;gap:8px}
 .liga-botones>*{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border-radius:14px;font-size:15px;font-weight:800;text-decoration:none}
-.liga-botones .secondary{border:1px solid var(--tos-linea);background:var(--tos-fondo-2);color:var(--tos-texto)}
+.liga-botones .secondary{border:1px solid oklab(from var(--tos-linea) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);background:oklab(from var(--tos-fondo-2) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:oklab(from var(--tos-texto) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
 
 /* El festejo de campeón: una sola vez por club. */
 .juego-festejo{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;background:color-mix(in srgb,var(--tos-noche) 72%,transparent)}

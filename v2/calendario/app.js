@@ -1,3 +1,4 @@
+import '/v2/tema.js';
 import { createClient } from '/v2/supabase-client.js';
 import { nombreDelClub } from '/v2/club.js';
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';

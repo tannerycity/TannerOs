@@ -5,7 +5,7 @@
    se ve y se toca son botones: todo a la vista y un toque. */
 const ESTILO = `.tos-op-oculta{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:-1px!important;border:0!important;opacity:0;pointer-events:none}
 .tos-ops{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
-.tos-op{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--tos-linea);background:var(--tos-tarjeta,#fff);color:var(--tos-noche);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.tos-op{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid oklab(from var(--tos-linea) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);background:oklab(from var(--tos-tarjeta,#fff) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:oklab(from var(--tos-noche) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
 .tos-op.activa{background:var(--tos-boton);border-color:var(--tos-boton);color:#fff}
 .tos-op:active{transform:scale(.97)}`;
 export function opcionesComoBotones(raiz) {

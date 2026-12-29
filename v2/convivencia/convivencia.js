@@ -12,7 +12,7 @@
  * Bono Tanner OS: Presidencia ve el cumplimiento de planeación del mes por
  * Formador (del corte semanal) y aprueba o no, a mano, con nota.
  */
-import { opcionesComoBotones } from '/v2/opciones.js?v=20261229b';
+import { opcionesComoBotones } from '/v2/opciones.js?v=20261229o';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const errorDe = e => String(e?.message || e || 'Algo falló').replace(/^.*?:\s*/, '');
 const fechaCorta = ymd => ymd ? new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(new Date(String(ymd).slice(0, 10) + 'T12:00:00Z')).replace('.', '') : '';
@@ -45,7 +45,7 @@ export const FAQ_FORMADOR = [
 
 function cargaEstilos() {
   if (document.querySelector('link[href^="/v2/convivencia/convivencia.css"]')) return;
-  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/v2/convivencia/convivencia.css?v=20261229c'; document.head.appendChild(l);
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/v2/convivencia/convivencia.css?v=20261229o'; document.head.appendChild(l);
 }
 
 function hoja(html) {

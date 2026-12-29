@@ -2,39 +2,39 @@
 body.pp-abierta{overflow:hidden}
 .pp-hoja{position:fixed;inset:0;z-index:1200;display:flex;align-items:flex-end;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif}
 .pp-fondo{position:absolute;inset:0;background:rgba(1,20,30,.45);opacity:0;transition:opacity .2s}
-.pp-panel{position:relative;width:min(560px,100%);max-height:88vh;overflow:auto;background:var(--tos-fondo-frio);border-radius:22px 22px 0 0;padding:8px 16px calc(18px + env(safe-area-inset-bottom));transform:translateY(24px);opacity:0;transition:transform .25s ease,opacity .2s}
+.pp-panel{position:relative;width:min(560px,100%);max-height:88vh;overflow:auto;background:oklab(from var(--tos-fondo-frio) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);border-radius:22px 22px 0 0;padding:8px 16px calc(18px + env(safe-area-inset-bottom));transform:translateY(24px);opacity:0;transition:transform .25s ease,opacity .2s}
 .pp-hoja.abierta .pp-fondo{opacity:1}
 .pp-hoja.abierta .pp-panel{transform:none;opacity:1}
 @media (min-width:821px){.pp-hoja{align-items:center}.pp-panel{border-radius:22px}}
 .pp-asa{width:38px;height:5px;border-radius:3px;background:rgba(0,0,0,.18);margin:4px auto 10px}
 .pp-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
-.pp-cab h2{margin:0;font-size:24px;letter-spacing:-.02em;color:var(--tos-boton)}
-.pp-cab p{margin:2px 0 0;font-size:13px;color:var(--tos-texto-suave)}
+.pp-cab h2{margin:0;font-size:24px;letter-spacing:-.02em;color:oklab(from var(--tos-boton) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
+.pp-cab p{margin:2px 0 0;font-size:13px;color:oklab(from var(--tos-texto-suave) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
 .pp-x{width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.07);font-size:22px;line-height:1;cursor:pointer;color:var(--tos-boton)}
 .pp-semana{display:grid;gap:2px;margin-bottom:12px;padding:12px 14px;border-radius:16px;background:var(--tos-boton);color:#fff;text-decoration:none}
 .pp-semana span{color:var(--tos-oro);font-weight:700;font-size:14px}
 .pp-lista{display:grid;gap:10px}
-.pp-profe{background:#fff;border-radius:18px;padding:14px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.pp-profe{background:oklab(from #fff max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);border-radius:18px;padding:14px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .pp-profe.al-dia{opacity:.75}
 .pp-profe header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.pp-profe header strong{display:block;font-size:16px;color:var(--tos-boton)}
-.pp-profe header small{font-size:12.5px;color:var(--tos-texto-suave)}
+.pp-profe header strong{display:block;font-size:16px;color:oklab(from var(--tos-boton) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
+.pp-profe header small{font-size:12.5px;color:oklab(from var(--tos-texto-suave) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
 .pp-avatar{flex:0 0 40px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--tos-boton);color:var(--tos-oro);font-weight:800;font-size:14px}
 .pp-semaforo{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .pp-fila{display:grid;grid-template-columns:12px auto 1fr;align-items:center;gap:8px;font-size:14px}
 .pp-fila i{width:10px;height:10px;border-radius:50%;background:var(--tos-ok)}
 .pp-fila.amarillo i{background:var(--tos-oro)}
 .pp-fila.rojo i{background:var(--tos-peligro)}
-.pp-fila span{color:var(--tos-texto-suave)}
-.pp-fila b{justify-self:end;text-align:right;font-weight:700;color:var(--tos-boton)}
-.pp-fila.verde b{color:var(--tos-texto-suave);font-weight:600}
+.pp-fila span{color:oklab(from var(--tos-texto-suave) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
+.pp-fila b{justify-self:end;text-align:right;font-weight:700;color:oklab(from var(--tos-boton) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
+.pp-fila.verde b{color:oklab(from var(--tos-texto-suave) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);font-weight:600}
 .pp-profe footer{display:grid;gap:6px;margin-top:12px}
 .pp-btn{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:999px;border:0;background:var(--tos-oro);color:var(--tos-boton);font:inherit;font-weight:800;font-size:15px;text-decoration:none;cursor:pointer}
 .pp-btn.sec{background:rgba(11,61,92,.08)}
 .pp-btn:disabled{opacity:.55;cursor:default}
-.pp-ok{font-size:14px;font-weight:700;color:var(--tos-ok)}
-.pp-nota{min-height:15px;font-size:12px;color:var(--tos-texto-suave);text-align:center}
-.pp-vacio{color:var(--tos-texto-suave);text-align:center}
+.pp-ok{font-size:14px;font-weight:700;color:oklab(from var(--tos-ok) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
+.pp-nota{min-height:15px;font-size:12px;color:oklab(from var(--tos-texto-suave) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);text-align:center}
+.pp-vacio{color:oklab(from var(--tos-texto-suave) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);text-align:center}
 
 /* La tarjeta de "Tus profes" arriba de "Hoy te toca" (14/12/2026). */
 .pp-hero{display:grid;gap:12px;padding:16px;border-radius:20px;background:var(--tos-boton);color:#fff}
@@ -44,12 +44,12 @@ body.pp-abierta{overflow:hidden}
 .pp-caras{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}
 .pp-caras::-webkit-scrollbar{display:none}
 .pp-cara{flex:0 0 auto;display:grid;justify-items:center;gap:4px;border:0;background:none;color:#fff;font:inherit;cursor:pointer;padding:0}
-.pp-cara span{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.12);font-weight:800;font-size:15px;box-shadow:0 0 0 3px var(--tos-ok)}
+.pp-cara span{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:oklab(from rgba(255,255,255,.12) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);font-weight:800;font-size:15px;box-shadow:0 0 0 3px var(--tos-ok)}
 .pp-cara.amarillo span{box-shadow:0 0 0 3px var(--tos-oro)}
 .pp-cara.rojo span{box-shadow:0 0 0 3px var(--tos-peligro);background:rgba(163,41,32,.35)}
 .pp-cara small{font-size:12px;opacity:.9;max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pp-chips{display:flex;flex-wrap:wrap;gap:6px}
-.pp-chips span{padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.12);font-size:13px;font-weight:700}
+.pp-chips span{padding:5px 10px;border-radius:999px;background:oklab(from rgba(255,255,255,.12) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);font-size:13px;font-weight:700}
 .pp-chips span.rojo{background:var(--tos-peligro)}
 .pp-hero-semana{color:var(--tos-oro);font-size:14px;text-decoration:none}
 .pp-hero-btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;background:var(--tos-oro);color:var(--tos-boton);font-weight:800;font-size:16px;text-decoration:none}
@@ -67,14 +67,14 @@ body.pp-abierta{overflow:hidden}
 .pp-racha svg{width:13px;height:13px;fill:var(--tos-oro)}
 .pp-hoy{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px}
 .pp-hoy b{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--tos-oro);margin-right:2px}
-.pp-hoy span{padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.12);font-weight:700}
+.pp-hoy span{padding:4px 9px;border-radius:999px;background:oklab(from rgba(255,255,255,.12) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);font-weight:700}
 .pp-hoy span.ok{background:var(--tos-ok)}
 .pp-hoy span.mal{background:var(--tos-peligro)}
 .pp-hoy span.cancha{background:var(--tos-oro);color:var(--tos-boton)}
 .pp-hero.al-dia .pp-hero-cab strong{color:#fff}
-.pp-hero-btn.sec{background:rgba(255,255,255,.14);color:#fff;min-height:44px;font-size:15px}
-.pp-fila.neutro i{background:#c9d4d6}
-.pp-fila.neutro b{color:var(--tos-texto-suave);font-weight:600}
+.pp-hero-btn.sec{background:oklab(from rgba(255,255,255,.14) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:#fff;min-height:44px;font-size:15px}
+.pp-fila.neutro i{background:oklab(from #c9d4d6 max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b)}
+.pp-fila.neutro b{color:oklab(from var(--tos-texto-suave) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);font-weight:600}
 .pp-todos{width:100%;margin-bottom:12px}
 
 /* Por categoría (h135, 18/12/2026): cada tarjeta es un equipo y cada
@@ -82,7 +82,7 @@ body.pp-abierta{overflow:hidden}
 .pp-cara small{max-width:84px}
 .pp-equipo header{position:relative}
 .pp-equipo header div{flex:1;min-width:0}
-.pp-equipo header .pp-racha{color:var(--tos-boton)}
+.pp-equipo header .pp-racha{color:oklab(from var(--tos-boton) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
 .pp-equipo header .pp-racha svg{fill:var(--tos-oro)}
 .pp-quien{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:4px}
 .pp-quien li{display:grid;grid-template-columns:22px 52px 1fr;align-items:center;column-gap:8px;padding:7px 10px;border-radius:12px;background:rgba(17,119,60,.08);font-size:14px}
@@ -90,17 +90,17 @@ body.pp-abierta{overflow:hidden}
 .pp-quien li i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--tos-ok)}
 .pp-quien li.mal i{background:none;box-shadow:inset 0 0 0 2px var(--tos-peligro)}
 .pp-quien li i svg{width:12px;height:12px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.pp-quien li span{color:var(--tos-texto-suave);font-weight:600}
-.pp-quien li b{color:var(--tos-boton);font-weight:700}
-.pp-quien li.mal b{color:var(--tos-peligro)}
-.pp-quien li small{grid-column:3;font-size:12.5px;color:var(--tos-texto-suave)}
-.pp-quien li small.falta{color:var(--tos-boton);font-weight:700}
-.pp-quien-vacio{margin:0 0 10px;font-size:13px;color:var(--tos-texto-suave)}
+.pp-quien li span{color:oklab(from var(--tos-texto-suave) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);font-weight:600}
+.pp-quien li b{color:oklab(from var(--tos-boton) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);font-weight:700}
+.pp-quien li.mal b{color:oklab(from var(--tos-peligro) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
+.pp-quien li small{grid-column:3;font-size:12.5px;color:oklab(from var(--tos-texto-suave) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
+.pp-quien li small.falta{color:oklab(from var(--tos-boton) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);font-weight:700}
+.pp-quien-vacio{margin:0 0 10px;font-size:13px;color:oklab(from var(--tos-texto-suave) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
 .pp-was{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .pp-wa{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:999px;background:rgba(11,61,92,.08);color:var(--tos-boton);font-weight:700;font-size:14px;text-decoration:none}
 
 /* El foquito (h144, 22/12/2026): señales para platicar, no para regañar. */
-.pp-foco{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--tos-aviso-suave);color:var(--tos-aviso);font-size:13.5px}
+.pp-foco{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:oklab(from var(--tos-aviso-suave) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:var(--tos-aviso);font-size:13.5px}
 .pp-foco b{display:flex;align-items:center;gap:6px;font-weight:800}
 .pp-foco svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pp-foco ul{margin:4px 0 0;padding-left:22px}

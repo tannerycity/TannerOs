@@ -13,7 +13,7 @@
  *     Al final, la lista "Por entregar" para la ceremonia.
  */
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
-import { opcionesComoBotones } from '/v2/opciones.js?v=20261229b';
+import { opcionesComoBotones } from '/v2/opciones.js?v=20261229o';
 
 // El diseño del parche de Campeones lo eligió Presidencia de entre tres
 // (brand/parches/campeon-*.png). La Iniciación aún no tiene arte: se dibuja.
@@ -23,7 +23,7 @@ import { opcionesComoBotones } from '/v2/opciones.js?v=20261229b';
 /* Hojas del club en lugar de las ventanitas del navegador (22/11/2026). Este
    archivo se usa desde varias pantallas: si alguna no cargó el diálogo, se
    carga aquí. */
-async function dialogos() { if (!window.tosPrompt) { try { await import('/v2/tos-dialog.js?v=20260909a'); } catch { /* sin diálogo: no se hace nada */ } } }
+async function dialogos() { if (!window.tosPrompt) { try { await import('/v2/tos-dialog.js?v=20261229o'); } catch { /* sin diálogo: no se hace nada */ } } }
 async function avisaPar(m) { await dialogos(); if (window.tosAlert) await window.tosAlert({ kicker: 'PARCHES', title: 'No se pudo', message: String(m || '') }); }
 
 export const ARTE = { campeones: '/brand/parches/campeon-azul-sin-numero.png' };
@@ -41,7 +41,7 @@ const errorDe = e => String(e?.message || e || 'No se pudo').replace(/^.*?ERROR:
 
 function cargaEstilos() {
   if (document.querySelector('link[href^="/v2/parches/parches.css"]')) return;
-  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/v2/parches/parches.css?v=20261229c'; document.head.appendChild(l);
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/v2/parches/parches.css?v=20261229o'; document.head.appendChild(l);
 }
 
 // El parche dibujado: el arte oficial si existe; si no, un círculo con su nombre.

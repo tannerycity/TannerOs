@@ -38,7 +38,7 @@ const revisiones = [], errores = [];
 const revisa = (n, ok, d = '') => revisiones.push({ n, ok, d });
 
 async function abre(escribe = true, planMes = null) {
-  const pg = await nav.newPage({ viewport: { width: 390, height: 844 } });
+  const pg = await nav.newPage({ viewport: { width: 390, height: 844 }, colorScheme: process.env.QA_ESQUEMA || 'light' });
   pg.on('pageerror', e => errores.push('pageerror: ' + e.message));
   await pg.addInitScript(({ ITEMS, PLAYERS, escribe, planMes }) => {
     window.__rpc = [];

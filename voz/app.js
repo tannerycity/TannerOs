@@ -10,11 +10,12 @@
  * Aquí NO va analítica ni sesión: ni toques-publicos.js, ni Meta, ni Google.
  * Tano siempre tiene la misma cara: no reacciona a una calificación. */
 import { createClient } from '/v2/supabase-client.js';
+import { SUPABASE_URL, SUPABASE_LLAVE } from '/v2/config-supabase.js';
 import { llaveDeLiga } from '/v2/club-publico.js';
 import { ruta, marca, limpia, contestada, preocupa } from '/voz/motor.js';
 import { nuevaBoleta, destapa } from '/voz/boleta.js';
 
-const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
+const supabase = createClient(SUPABASE_URL, SUPABASE_LLAVE,
   { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 const rpc = async (n, p) => { const { data, error } = await supabase.rpc(n, p); if (error) throw error; return data; };
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -1,5 +1,5 @@
 /* BANCO INSTITUCIONAL DE LA VOZ TANNER (29/12/2026). Fuente única de las
- * preguntas: de aquí sale la semilla de la base (scripts/voz/genera-sql.mjs).
+ * preguntas: es la referencia del banco que ya está en la base (migración h204_voz_tanner_banco).
  *
  * El código (CORE-01, C-03…) es PERMANENTE: con él se compara un semestre con
  * otro. Si una pregunta cambia de significado, es otra pregunta con otro código.

@@ -1,4 +1,4 @@
--- BASE LOCAL DESECHABLE para probar supabase/pendientes/voz_tanner_v1.sql sin
+-- BASE LOCAL DESECHABLE para probar las migraciones *_voz_tanner_*.sql sin
 -- tocar produccion. Sólo lo que el archivo necesita. Los datos son inventados.
 \set ON_ERROR_STOP 1
 do $$ begin if current_database() <> 'voz_local' then raise exception 'Sólo se corre en voz_local (estas en %)', current_database(); end if; end $$;

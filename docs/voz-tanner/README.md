@@ -1,8 +1,8 @@
 # La Voz Tanner V1.0
 
-Encuesta semestral de las familias. **Construida y probada; no está instalada en
-producción ni publicada.** Falta aplicar la base, el catálogo de colonias, el
-piloto y la autorización de Presidencia.
+Encuesta semestral de las familias. **La base está instalada en producción desde el
+29/12/2026, sin ninguna edición creada.** Falta publicar el sitio, el piloto y la
+autorización de Presidencia.
 
 ## 1. Auditoría (29/12/2026)
 
@@ -13,8 +13,7 @@ piloto y la autorización de Presidencia.
 | Métricas ya tiene gráficas y estilos (`tablero.css`, `graficas.js`) | Se reutilizan. Se agregan medidor, radar, anillos, mapa de calor y mapa |
 | No existe la temporada Apertura 2026 en el catálogo | La edición guarda su propio nombre y fechas |
 | No hay sede con ubicación validada | El mapa no pinta Tannery City Park ni Panorama hasta tenerla |
-| No hay catálogo de colonias | Tabla lista y vacía. Sin ella la pregunta ofrece «No encuentro mi colonia» |
-| Puede haber jugadores activos fuera de las categorías activas | Revisar antes de publicar: esas familias no encontrarían su categoría |
+| No había catálogo de colonias | Cargado: 2,925 colonias de seis municipios, 777 con ubicación |
 | La paleta de referencia no es la del sistema de diseño | Mandan los colores de `tokens.css` |
 
 ## 2. Piezas
@@ -22,7 +21,7 @@ piloto y la autorización de Presidencia.
 | Qué | Dónde |
 |---|---|
 | Banco (90 preguntas) | `scripts/voz/banco.mjs` |
-| Base de datos | `scripts/voz/voz.sql`; se genera con `node scripts/voz/genera-sql.mjs` en `supabase/pendientes/voz_tanner_v1.sql` |
+| Base de datos | Migraciones `h202_voz_tanner_base`, `h203_voz_tanner_funciones`, `h204_voz_tanner_banco` y `h205_voz_tanner_permisos` |
 | Encuesta de la familia | `/voz/`: `app.js`, `motor.js` (condiciones), `boleta.js` (firma ciega) |
 | Reporte y administración | `/encuestas/voz/`: `reporte.js`, `graficas.js`, `kpis.js` (fórmulas), `edicion.js` |
 | Entradas | Encuestas, Métricas, acciones rápidas y portal de familias |
@@ -86,10 +85,9 @@ Las respuestas que usan son inventadas y nunca salen de las pruebas.
 
 ## 6. Instalación
 
-1. Aplicar `supabase/pendientes/voz_tanner_v1.sql` como migración (sólo agrega; no
-   cambia tablas existentes) y mover el archivo a `supabase/migrations/`.
+1. Hecho: base y banco de preguntas (sólo agregan; no cambian tablas existentes).
 2. Publicar el sitio.
-3. Cargar las colonias con `voz_colonias.sql` (2,925; 777 con ubicación). El archivo **no va en
+3. Hecho: colonias cargadas en `app.voz_colonias` (2,925; 777 con ubicación). El archivo `voz_colonias.sql` **no va en
    este repositorio**, que es público: Correos de México no permite distribuir su catálogo a
    terceros. Ubicaciones de OpenStreetMap (ODbL), con su crédito en el mapa. Las que no
    coinciden con claridad van sin ubicación: se pueden elegir, pero no salen en el dibujo.
@@ -98,12 +96,14 @@ Las respuestas que usan son inventadas y nunca salen de las pruebas.
    Si tarda más, bajar preguntas a voluntarias.
 6. Presidencia publica.
 
-Mientras no se aplique la base, el portal no enseña nada y `/encuestas/voz/` avisa que falta.
+Mientras no haya una edición publicada, el portal no enseña nada.
 
 ## 7. Definition of Done
 
 Listo: integración, banco, condiciones, anonimato, una participación por familia, KPIs,
 reporte, mapa, administración, comparativas, mejoras y pruebas automáticas.
 
-Pendiente: base en producción, colonias, sedes con ubicación, piloto, prueba con lector
+Listo en producción: base, banco y colonias.
+
+Pendiente: publicar el sitio, sedes con ubicación, piloto, prueba con lector
 de pantalla y autorización de Presidencia.

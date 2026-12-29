@@ -3,6 +3,8 @@
 import { execFileSync } from 'node:child_process';
 import { nuevaBoleta, destapa } from '../../../voz/boleta.js';
 import { limpia, ruta } from '../../../voz/motor.js';
+import { isDeepStrictEqual } from 'node:util';
+import { PREGUNTAS } from '../../../scripts/voz/banco.mjs';
 const ORG = '00000000-0000-0000-0000-0000000000a1', PRES = '1', OPER = '2', PROFE = '3', CAJA = '4', AJENO = '5';
 const lit = v => v == null ? 'null' : typeof v === 'boolean' ? String(v) : `'${String(typeof v === 'object' ? JSON.stringify(v) : v).replace(/'/g, "''")}'`;
 const psql = s => execFileSync('psql', [process.env.VOZ_DB, '-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1'], { input: s, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 5e7 }).trim();
@@ -23,6 +25,7 @@ const { id } = rpc('public.v2_voz_guardar', { organization_id: ORG, datos: { nom
 revisa('operaciones crea el borrador desde el banco', /^[0-9a-f-]{36}$/.test(id), id);
 let c = rpc('public.v2_voz_cuestionario', { organization_id: ORG, edicion: id }, OPER);
 revisa('trae 90 preguntas, 30 esenciales y sin problemas', c.cuestionario.preguntas.length === 90 && c.cuestionario.preguntas.filter(q => q.nivel === 'core').length === 30 && c.problema === null, c.problema);
+revisa('el banco de la base es el mismo que scripts/voz/banco.mjs', isDeepStrictEqual(c.cuestionario.preguntas, JSON.parse(JSON.stringify(PREGUNTAS))));
 const roto = structuredClone(c.cuestionario); roto.preguntas[31].si = { todas: [{ q: 'L-02', en: ['1'] }] };
 revisa('una condición que mira hacia adelante no se guarda', /no está antes/.test(rpc('public.v2_voz_guardar', { organization_id: ORG, datos: { id, cuestionario: roto } }, OPER).error));
 const estado = (e, q = PRES) => rpc('public.v2_voz_estado', { organization_id: ORG, edicion: id, estado: e }, q);

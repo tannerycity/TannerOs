@@ -400,3 +400,9 @@ body.tos-body,body:has(>.tos-layout){margin:0}
    polish.css ni la caja clara detrás. */
 .tos-sidebar .tos-brand-mark.has-brand-image{background:transparent!important;box-shadow:none!important;border-radius:0}
 .tos-sidebar .tos-brand-mark.has-brand-image img{filter:none!important}
+
+/* Apariencia (29/12/2026): segmentado Claro · Oscuro · Auto en el menú. */
+.tos-tema{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:0 0 10px;padding:3px;border-radius:12px;background:rgba(255,255,255,.08)}
+.tos-tema button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:36px;border:0;border-radius:9px;background:transparent;color:rgba(255,255,255,.72);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.tos-tema button svg{width:15px;height:15px;flex:0 0 15px}
+.tos-tema button[aria-checked="true"]{background:rgba(255,255,255,.18);color:white}

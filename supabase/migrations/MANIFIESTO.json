@@ -1,8 +1,8 @@
 {
-  "migraciones": 762,
-  "bytes": 5197773,
-  "huella": "e49c65e8a38469667bf9352880a14c2a",
+  "migraciones": 763,
+  "bytes": 5198023,
+  "huella": "4509ce0d9ecde07d7f75d84f9d4220f4",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
-  "ultima": "20261229063012_h199_fallas_meta_y_lunes.sql",
+  "ultima": "20261229064148_h200_resumen_de_los_lunes.sql",
   "verificadoContraLaBase": "2026-12-29"
 }

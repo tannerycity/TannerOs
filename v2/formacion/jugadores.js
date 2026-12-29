@@ -87,7 +87,7 @@ export function montaJugadores(v, { rpc, org, esc, abreHoja, cierraHoja, aviso, 
         <div class="fm-mj-frases" role="group" aria-label="Notas en un toque">${FRASES.map(f => `<button type="button" data-mj-frase="${esc(f)}">${esc(f)}</button>`).join('')}</div>
         <label class="fm-campo fm-mj-otra"><textarea id="fmMjNota" maxlength="280" rows="2" placeholder="O escribe otra cosa…">${esc(texto)}</textarea></label>
         <button type="button" class="fm-mj-guardar${texto.trim() ? '' : ' hidden'}" data-mj-guarda>Guardar nota</button>
-        <section class="fm-mj-notas">${notas.length ? notas.map(n => `<article><p>${esc(n.body)}</p><small>${esc(fechaCorta(n.at))} · ${esc(n.by)}${n.mine ? ` · <button type="button" class="fm-link" data-mj-quita="${esc(n.id)}">Quitar</button>` : ''}</small></article>`).join('') : ''}</section>
+        <section class="fm-mj-notas">${notas.length ? notas.map(n => `<article><p>${esc(n.body)}</p><small>${esc(fechaCorta(n.at))} · ${esc(n.by)}${n.mine ? `<button type="button" class="fm-link" data-mj-quita="${esc(n.id)}">Quitar</button>` : ''}</small></article>`).join('') : ''}</section>
         <p class="fm-ayuda">Las notas las ven sus profes y Dirección. La familia no.</p>
         <div class="fm-mj-pie">
           <div class="fm-mj-ops" role="group" aria-label="Cargo en ${esc(data.season?.name || 'la temporada')}">

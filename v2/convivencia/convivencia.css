@@ -87,3 +87,14 @@
 .cv-check input:after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(7,25,30,.28);transition:transform .2s}
 .cv-check input:checked{background:var(--tos-ok)}.cv-check input:checked:after{transform:translateX(20px)}
 .cv-aviso:not([data-malo="1"]):before{content:"✓";display:inline-grid;place-items:center;width:24px;height:24px;margin-right:10px;border-radius:50%;background:var(--tos-oro);color:var(--tos-boton);font-size:14px;font-weight:900}
+/* Auditoría (29/12/2026): 44 px, la × del mismo lado que en Formación y las preguntas se abren una por una. */
+.cv-btn,.cv-seg button{min-height:44px}
+.cv-head{justify-content:flex-start;gap:10px}.cv-x{order:-1;width:44px;height:44px}
+.cv-primario{background:var(--tos-boton)}
+.cv-faq{display:grid;gap:8px;margin:12px 0}
+.cv-faq details{border:1px solid var(--tos-linea);border-radius:14px;background:#fff}
+.cv-faq summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:6px 16px;list-style:none;font-size:15px;font-weight:700;cursor:pointer}
+.cv-faq summary::-webkit-details-marker{display:none}
+.cv-faq summary:after{content:"";flex:none;width:8px;height:8px;border-right:2px solid var(--tos-acento);border-bottom:2px solid var(--tos-acento);transform:rotate(45deg)}
+.cv-faq details[open]>summary:after{transform:rotate(-135deg)}
+.cv-faq p{margin:0;padding:0 16px 14px;font-size:15px;line-height:1.4}

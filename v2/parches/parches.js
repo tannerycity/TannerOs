@@ -41,7 +41,7 @@ const errorDe = e => String(e?.message || e || 'No se pudo').replace(/^.*?ERROR:
 
 function cargaEstilos() {
   if (document.querySelector('link[href^="/v2/parches/parches.css"]')) return;
-  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/v2/parches/parches.css?v=20261229a'; document.head.appendChild(l);
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/v2/parches/parches.css?v=20261229c'; document.head.appendChild(l);
 }
 
 // El parche dibujado: el arte oficial si existe; si no, un círculo con su nombre.

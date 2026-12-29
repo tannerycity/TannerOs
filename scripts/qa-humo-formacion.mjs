@@ -181,7 +181,7 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   await p.click('#fmAyudaBtn');
   await p.waitForSelector('.fm-faq');
   const faq = await p.$$eval('.fm-faq summary', s => s.map(x => x.textContent));
-  revisa('[ayuda] "¿Quieres que te ayude?" y Cómo se hace en pasos', /Quieres que te ayude/.test(await p.textContent('.fm-guia-cta')) && faq[0] === '¿Cómo dejo lista mi semana?' && faq.length === 5, JSON.stringify(faq));
+  revisa('[ayuda] "¿Quieres que te ayude?" y Cómo se hace en pasos', /Quieres que te ayude/.test(await p.textContent('.fm-guia-cta')) && faq[0] === '¿Cómo dejo lista mi semana?' && faq.length === 9 && ['¿Cómo paso lista?', '¿Y si ese día no se entrenó?', '¿Cómo anoto algo de un niño?', '¿Cómo nombro capitán?'].every(q => faq.includes(q)), JSON.stringify(faq));
   await p.click('.fm-faq details >> nth=0');
   revisa('[ayuda] cada pregunta trae 3 pasos numerados', (await p.$$eval('.fm-faq details[open] li', l => l.length)) === 3);
   if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-ayuda.png' });
@@ -691,10 +691,8 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   revisa('[carta] misión, grito para los niños y cómo se juega', /Misión/.test(carta) && /Grito para los niños/.test(carta) && /Cómo se juega/.test(carta), carta.slice(0, 200));
   await p.click('[data-modo="facil"]');
   revisa('[carta] Modo fácil se despliega', await p.isVisible('[data-ver-modo="facil"]'));
-  revisa('[carta] video y foto marcados "Próximamente"', (await p.$$eval('.fm-media small', s => s.map(x => x.textContent))).join('|') === 'Próximamente|Próximamente');
-  await p.click('[data-media="video"]');
   if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-carta.png' });
-  revisa('[carta] el video dice cómo se verá', /Así se verá/.test(await p.textContent('#fmMediaNota')));
+  revisa('[carta] sin botones que no llevan a nada (video y foto, hasta que existan)', !(await p.$('[data-media]')) && !/Próximamente/.test(await p.textContent('#fmHoja')));
   await p.click('#fmAgregar');
   await p.waitForSelector('[data-va]');
   await p.click('[data-va="s2"]');
@@ -809,6 +807,9 @@ revisa('sin errores de consola', errores.length === 0, errores.join('\n   '));
     control: { semanas: { hechas: 2, total: 48 }, retos: { vistos: 0, total: 9, mundosVistos: 0, mundosTotal: 4 }, sesiones: { conLista: 0, total: 0 },
       evaluaciones: { inicial: { desde: '2027-01-25', hasta: '2027-02-07' }, final: { desde: '2027-06-21', hasta: '2027-07-04' }, hechas: 0, tanners: 67 } } };
   const p = await abre({ direccion: true, url: '?tab=temporada', board: BOARD });
+  await p.waitForSelector('[data-tp-fechas]'); await p.click('[data-tp-fechas]'); await p.waitForSelector('[data-tp-fechas-ok]');
+  revisa('[app] "Guardar fechas" es un botón del club, no el gris del navegador', await p.$eval('[data-tp-fechas-ok]', b => getComputedStyle(b).borderStyle !== 'outset' && parseFloat(getComputedStyle(b).borderRadius) >= 12));
+  await p.click('#fmHoja [data-cerrar]');
   await p.waitForSelector('.tp-tablero', { timeout: 6000 }).catch(() => {});
   const hero = ((await p.textContent('.tp-hero').catch(() => '')) || '').replace(/\s+/g, ' ');
   revisa('[temporada] enero–junio es el Clausura 2027: nombre, fechas y cuándo arranca, sin texto de más', /Clausura 2027/.test(hero) && /4 ene/.test(hero) && /Arranca el lunes/.test(hero) && !/Enamorar|Fechas y pausas/.test(hero), hero);
@@ -976,6 +977,8 @@ for (const direccion of [true, false]) {
   for (const t of await p.$$eval('.fm-mas-grid [data-tab]', b => b.map(x => x.dataset.tab))) {
     await p.click('#fmTabs [data-tab="mas"]'); await p.click(`.fm-mas-grid [data-tab="${t}"]`); await p.waitForTimeout(250); malos.push(...await feos());
   }
+  const chicos = await p.evaluate(() => [...document.querySelectorAll('.fm-page button, .fm-page a, .fm-page summary')].map(e => [e.getBoundingClientRect(), e.textContent.trim().slice(0, 30)]).filter(([r]) => r.width > 2 && (r.height < 43.5 || r.width < 43.5)).map(x => x[1]));
+  revisa(`[app] ${quien}: todo lo que se toca mide 44 px o más`, !chicos.length, JSON.stringify(chicos));
   revisa(`[app] ${quien}: nada subrayado ni listas del navegador en sus pantallas`, !malos.length, JSON.stringify(malos.slice(0, 5)));
   const av = await p.evaluate(() => { const a = document.getElementById('fmAviso'); a.textContent = 'Dario es subcapitán de T10'; a.classList.remove('hidden'); a.style.animation = 'none'; const r = a.getBoundingClientRect(), c = getComputedStyle(a); a.classList.add('hidden'); return { abajo: r.bottom, alto: r.height, toca: c.pointerEvents }; });
   revisa(`[app] ${quien}: el aviso sale arriba, en un renglón, y no bloquea toques`, av.abajo < 90 && av.alto < 60 && av.toca === 'none', JSON.stringify(av));

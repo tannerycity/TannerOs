@@ -45,7 +45,7 @@ export const FAQ_FORMADOR = [
 
 function cargaEstilos() {
   if (document.querySelector('link[href^="/v2/convivencia/convivencia.css"]')) return;
-  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/v2/convivencia/convivencia.css?v=20261229a'; document.head.appendChild(l);
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/v2/convivencia/convivencia.css?v=20261229c'; document.head.appendChild(l);
 }
 
 function hoja(html) {
@@ -231,7 +231,7 @@ function hojaCaso({ rpc, org, d, i, alTerminar }) {
 
 function hojaFaqFormador() {
   hoja(`${cabeza('Preguntas frecuentes para Formadores')}
-    <dl class="cv-dl">${FAQ_FORMADOR.map(f => `<dt>${esc(f.q)}</dt><dd>${esc(f.a)}</dd>`).join('')}</dl>
+    <div class="cv-faq">${FAQ_FORMADOR.map(f => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}</div>
     <button type="button" class="cv-primario" data-cv-cerrar>Listo</button>`);
 }
 

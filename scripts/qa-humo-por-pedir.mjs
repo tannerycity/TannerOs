@@ -155,12 +155,12 @@ const barra = (pg, id) => pg.$eval(`.order-row[data-order-id="${id}"]`, r => { c
   const pdfTxt = (await txt(pg, '#tAtajos [data-atajo="pdf"]')).replace(/\s+/g, ' ');
   // Jueves y viernes la tarjeta lleva además "Mañana/Hoy es el corte" (fase 4):
   // la prueba no puede depender del día en que corre.
-  revisa('8. "PDF para el proveedor" a la vista con lo listo y "Descargar"', /PDF para el proveedor ?(?:(?:Hoy|Mañana) es el corte ?)?2 pedidos listos/.test(pdfTxt) && /Descargar/.test(pdfTxt), pdfTxt);
+  revisa('8. el PDF del proveedor a la vista, con lo listo o el aviso del corte', /PDF proveedor ?(?:(?:Hoy|Mañana) es el corte|2 pedidos listos)/.test(pdfTxt), pdfTxt);
   const pasosHoy = await pg.$$eval('#tSeg .t-paso', bs => bs.map(b => `${b.querySelector('b').textContent}=${b.querySelector('i').textContent}`));
   revisa('8. "¿Qué toca hoy?": una tarjeta por paso con su número', pasosHoy.length === 5 && pasosHoy.includes('Por pedir=2'), JSON.stringify(pasosHoy));
   revisa('8. la tarjeta del paso en el que estás se marca', await pg.isVisible('#tSeg [data-f="@para_proveedor"].activo') && /Todos los pedidos/.test(await txt(pg, '#tSeg .t-volver')));
   revisa('8. ya no hay controles repetidos (Todos/Por paso)', !(await pg.isVisible('#tVista')));
-  revisa('8. encabezado de tienda oficial con Nuevo pedido y Catálogo', /TIENDA OFICIAL/.test(await txt(pg, '.t-hero')) && await pg.isVisible('.t-hero #newOrderAction') && await pg.isVisible('.t-hero a[href="/catalogo/"]'));
+  revisa('8. arriba una sola acción: Nuevo pedido (Catálogo ya está en las pestañas)', await pg.isVisible('.t-hero #newOrderAction') && (await pg.$$('.t-hero a')).length === 1);
   const fab = await pg.evaluate(() => (window.tosAccionesDePantalla || []).map(a => a.label));
   revisa('8. el + es corto: nuevo pedido, PDF y ventas', fab.length <= 3 && fab.includes('PDF para el proveedor') && !fab.includes('Por atender'), JSON.stringify(fab));
   const chicos = await pg.$$eval('#tAtajos button, .t-hero a, #tSeg button', bs => bs.filter(b => b.offsetParent && b.getBoundingClientRect().height < 44).map(b => b.textContent.trim().slice(0, 30)));

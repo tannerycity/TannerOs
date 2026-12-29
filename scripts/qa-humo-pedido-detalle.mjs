@@ -128,7 +128,7 @@ const CLIENTE = (pagoFalla, puedeCorregir = true) => `
       if(n==='v2_set_order_attendant'){TAB[p.order_id].attendedBy=p.user_id;TAB[p.order_id].attendedManual=!!p.user_id;return ok({});}
       if(n==='v2_confirm_order_number'){TAB[p.order_id].numberConfirmed=p.confirmed?{numeros:['7']}:null;return ok({ok:true});}
       if(n==='v2_orders_to_review')return ok(['o-nuevo'].filter(x=>!revisados.has(x)));
-      if(n==='v2_order_detail')return ok(DET[p.order_id]);
+      if(n==='v2_order_detail'){const x=JSON.parse(JSON.stringify(DET[p.order_id]));if(window.__kit)x.items=['i1','i2','i3'].map((id,k)=>({id,description:['Jersey Home','Jersey Away','Par de calcetas'][k],quantity:1,unitPrice:[800,450,200][k],attributes:{bundleId:'b1',bundleName:'Kit Oficial'}}));return ok(x);}
       if(n==='v2_mark_order_reviewed'){revisados.add(p.order_id);return ok({orderId:p.order_id});}
       if(n==='v2_warranties')return ok([]);
       if(n==='v2_order_number_check')return ok(asignados.has('t1')
@@ -191,25 +191,36 @@ const texto = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' '
   const caja = await pg.$eval('#orderResumen .t-pieza-foto', e => { const r = e.getBoundingClientRect(); return { w:Math.round(r.width), h:Math.round(r.height) }; });
   const lado = Number(process.env.ANCHO || 390) <= 520 ? 60 : 72;
   revisa(`6. la foto se ve (cuadro de ${lado} px)`, caja.w === lado && caja.h === lado, JSON.stringify(caja));
-  revisa('1. ya no está "Ver producción, negocio y estado"', (await pg.$$('#toggleFullDetail')).length === 0 && !(await pg.evaluate(() => document.getElementById('masDetalles').open)));
-  const listo = await texto(pg, '#readinessBox');
-  revisa('2. arriba dice qué falta en palabras', /Antes de mandarlo al proveedor/.test(listo) && /Confirma el número con la familia/.test(listo), listo);
-  revisa('2. con el botón para confirmarlo ahí', await pg.isVisible('#readinessBox [data-num-confirma]'));
-  // Auditoría UX (11/11/2026): un solo "Confirmar número", botones de tamaño normal y la edición de piezas plegada.
-  revisa('7. un solo "Confirmar número" a la vista', (await pg.$$eval('#drawer [data-num-confirma]', bs => bs.filter(b => b.offsetParent).length)) === 1);
+  revisa('1. ya no está "Ver producción, negocio y estado"', (await pg.$$('#toggleFullDetail')).length === 0 && !(await pg.isVisible('#masDetalles')));
+  // Un botón a la vez (30/12/2026): preguntar y luego "Ya confirmó".
+  revisa('2. arriba dice qué sigue', /Revisar con la familia/.test(await texto(pg, '#orderTracker')), await texto(pg, '#orderTracker'));
+  revisa('2. un solo botón grande: Preguntar por WhatsApp', (await texto(pg, '#confirmWhatsApp')) === 'Preguntar por WhatsApp' && (await pg.$$('#drawer [data-num-confirma]')).length === 0);
+  const contraste = await pg.evaluate(() => {
+    const lum = c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+    const fondo = e => { for (; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (!/, 0\)$|transparent/.test(c)) return c; } return 'rgb(255,255,255)'; };
+    return ['confirmWhatsApp', 'markReviewed'].map(id => { const e = document.getElementById(id), a = lum(getComputedStyle(e).color), b = lum(fondo(e)); return Math.round((Math.max(a, b) + .05) / (Math.min(a, b) + .05) * 10) / 10; });
+  });
+  revisa('7. los botones del paso se leen (contraste 4.5 o más)', contraste.every(c => c >= 4.5), JSON.stringify(contraste));
   const altos = await pg.$$eval('#statusActions .status-btn', bs => bs.map(b => Math.round(b.getBoundingClientRect().height)));
   revisa('7. los botones de estado no son gigantes', altos.every(h => h >= 44 && h <= 64), JSON.stringify(altos));
-  revisa('7. editar pieza va plegado', (await pg.$$eval('#itemList .item-edit', ds => ds.filter(d => !d.open).length)) >= 1 && !(await pg.isVisible('#itemList .save-item')));
+  revisa('7. las piezas salen una sola vez y sin formularios abiertos', (await pg.$$('#itemList, .t-pieza-forma')).length === 0);
   const chicos = await pg.$$eval('#drawer button, #drawer summary, #drawer select', bs => bs.filter(b => b.offsetParent && b.getBoundingClientRect().height < 44).map(b => b.textContent.replace(/\s+/g, ' ').trim().slice(0, 30)));
   revisa('7. todo lo que se toca mide 44 px o más', chicos.length === 0, JSON.stringify(chicos));
-  await pg.click('#pasoAcciones [data-paso="proveedor"]');
+  if (!(await pg.isVisible('#masDetalles'))) await pg.click('#masBtn');
+  await pg.click('#masAcciones [data-paso="proveedor"]');
   await pg.waitForSelector('.tosdlg', { timeout:3000 }).catch(() => {});
   revisa('3. WhatsApp al proveedor no sale sin confirmar el número', /Confirma el número primero/.test(await pg.evaluate(() => document.body.innerText)) && (await pg.evaluate(() => window.__abiertas.length)) === 0);
   await pg.click('.tosdlg-ok'); await pg.waitForTimeout(150);
-  await pg.click('#readinessBox [data-num-confirma]');
+  await pg.click('#confirmWhatsApp');
+  await pg.waitForTimeout(200);
+  revisa('2. preguntar abre el chat y no confirma nada', (await pg.evaluate(() => window.__abiertas.length)) === 1 && (await llamadas(pg, 'v2_confirm_order_number')).length === 0 && (await llamadas(pg, 'v2_mark_order_reviewed')).length === 0);
+  revisa('2. y el botón cambia a "Ya confirmó"', (await texto(pg, '#confirmWhatsApp')) === 'Ya confirmó' && /Esperando a la familia/.test(await texto(pg, '#orderTracker')));
+  await pg.click('#confirmWhatsApp');
   await pg.waitForTimeout(400);
+  revisa('2. "Ya confirmó" también lo marca revisado', (await llamadas(pg, 'v2_mark_order_reviewed'))[0]?.order_id === 'o-nuevo');
   const c = (await llamadas(pg, 'v2_confirm_order_number'))[0];
   revisa('2. confirmar desde arriba manda la confirmación', c?.order_id === 'o-nuevo' && c?.confirmed === true, JSON.stringify(c));
+  if (!(await pg.isVisible('#masDetalles'))) await pg.click('#masBtn');
   revisa('5. "No está pagado" aparece si hay cobros', await pg.isVisible('#noPagado'));
   await pg.click('#noPagado');
   await pg.waitForSelector('.tosdlg-field', { timeout:3000 }).catch(() => {});
@@ -231,9 +242,10 @@ const texto = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' '
   await pg.click('.order-row[data-order-id="o-viejo"]');
   await pg.waitForSelector('#drawer:not(.hidden)', { timeout:5000 });
   await pg.waitForTimeout(300);
-  revisa('2. listo: lo dice en verde', /Listo para el proveedor/.test(await texto(pg, '#readinessBox')) && (await pg.getAttribute('#readinessBox', 'data-ready')) === 'true');
+  revisa('2. listo: lo dice el paso y no hay caja de faltantes', /Paso 3 de 5 ?Listo para pedir/i.test(await texto(pg, '#orderTracker')) && !(await pg.isVisible('#readinessBox')), await texto(pg, '#orderTracker'));
   revisa('5. sin cobros no aparece "No está pagado"', !(await pg.isVisible('#noPagado')));
-  await pg.click('#pasoAcciones [data-paso="proveedor"]');
+  if (!(await pg.isVisible('#masDetalles'))) await pg.click('#masBtn');
+  await pg.click('#masAcciones [data-paso="proveedor"]');
   await pg.waitForSelector('.tosdlg-field', { timeout:3000 }).catch(() => {});
   await pg.fill('.tosdlg-field', '477 111 2222');
   await pg.click('.tosdlg-ok');
@@ -242,10 +254,11 @@ const texto = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' '
   const msg = decodeURIComponent(url.split('text=')[1] || '');
   revisa('4. pide el WhatsApp del proveedor y abre el chat', url.startsWith('https://wa.me/524771112222?text='), url);
   revisa('4. el mensaje lleva el folio y la pieza con su talla', /PED-2026-00020/.test(msg) && /Hoodie \| Talla L/.test(msg), msg);
-  await pg.click('#pasoAcciones [data-paso="proveedor"]');
+  if (!(await pg.isVisible('#masDetalles'))) await pg.click('#masBtn');
+  await pg.click('#masAcciones [data-paso="proveedor"]');
   await pg.waitForTimeout(200);
   revisa('4. la segunda vez ya no lo vuelve a pedir', (await pg.evaluate(() => window.__abiertas.length)) === 2 && !(await pg.isVisible('.tosdlg-field')));
-  await pg.evaluate(() => { document.getElementById('masDetalles').open = true; });
+  if (!(await pg.isVisible('#masDetalles'))) await pg.click('#masBtn');
   revisa('4. en Más detalles se puede cambiar', /4771112222 · Cambiar/.test(await texto(pg, '#telProveedor')), await texto(pg, '#telProveedor'));
   revisa('sin errores de página', !errs.length, errs.join(' | '));
   await pg.close();
@@ -312,6 +325,54 @@ const texto = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' '
   const m = (await llamadas(pg, 'v2_edit_order_item'))[0] || {};
   revisa('8. y el cambio va con su motivo, sin tocar lo demás de la prenda', m.order_item_id === 'i1' && m.size === '14' && m.number === '7' && m.personalization_name === 'LEO' && /talla más/.test(m.reason || ''), JSON.stringify(m));
   revisa('sin errores de página', !errs.length, errs.join(' | '));
+  await pg.close();
+}
+// Detalle sencillo (29/12/2026): los números cuadran, nada se repite y lo peligroso no está a la mano.
+for (const id of ['o-nuevo', 'o-viejo']) {
+  const { pg, errs } = await abre('/v2/pedidos/', { puedeCorregir:false });
+  await pg.waitForSelector('.order-row', { timeout:8000 });
+  await pg.evaluate(v => { const s = document.getElementById('statusFilter'); s.value = v; s.dispatchEvent(new Event('change')); }, '');
+  await pg.waitForSelector(`.order-row[data-order-id="${id}"]`, { timeout:8000 });
+  await pg.click(`.order-row[data-order-id="${id}"]`);
+  await pg.waitForSelector('#drawer:not(.hidden) #orderResumen .od-tit', { timeout:5000 });
+  await pg.waitForTimeout(400);
+  const num = async sel => Number((await pg.textContent(sel)).replace(/[^\d.]/g, ''));
+  const total = await num('#orderTotal'), pagado = await num('#orderPaid'), falta = await num('#orderBalance');
+  revisa(`[${id}] números: falta = total − pagado`, Math.abs(total - pagado - falta) < 0.01 || falta === 0, JSON.stringify({ total, pagado, falta }));
+  const esperado = (TABLERO[id]?.items || []).reduce((n, i) => n + Math.max(1, Number(i.quantity) || 1), 0);
+  const dice = Number(((await pg.textContent('#orderResumen .od-tit small')) || '').replace(/\D/g, ''));
+  revisa(`[${id}] números: las piezas que dice son las del pedido`, dice === esperado && (await pg.$$('#orderResumen .t-res-piezas > li')).length === (TABLERO[id]?.items || []).length, `${dice} vs ${esperado}`);
+  const donde = await texto(pg, '.od-donde');
+  revisa(`[${id}] seguridad: reembolsar, cancelar y eliminar no están en Dónde va`, !/Reembols|Cancelar pedido|Eliminar/.test(donde), donde);
+  revisa(`[${id}] un solo paso actual de 5`, (await pg.$$('.od-pasos li')).length === 5 && (await pg.$$('.od-pasos li.actual')).length <= 1);
+  revisa(`[${id}] la familia sale una vez`, ((await pg.evaluate(() => document.getElementById('drawer').innerText)).match(/Pidió /g) || []).length === 0);
+  await pg.click('#masBtn');
+  await pg.waitForTimeout(300);
+  revisa(`[${id}] el botón ⋯ abre Más opciones`, await pg.isVisible('#masDetalles') && (await pg.getAttribute('#masDetalles', 'role')) === 'dialog');
+  await pg.keyboard.press('Escape');
+  revisa(`[${id}] Escape cierra la hoja, no el pedido`, !(await pg.isVisible('#masDetalles')) && await pg.isVisible('#drawer'));
+  await pg.click('#masBtn');
+  revisa(`[${id}] seguridad: sin permiso de corregir no se ve Eliminar`, !(await pg.isVisible('#dangerZone')));
+  revisa(`[${id}] sin errores de página`, !errs.length, errs.join(' | '));
+  await pg.close();
+}
+/* Kit y manga: el kit va con su nombre y un precio; la manga se cambia al tocar la pieza. */
+{
+  const { pg, errs } = await abre('/v2/pedidos/');
+  await pg.waitForSelector('.order-row[data-order-id="o-nuevo"]', { timeout:8000 });
+  await pg.evaluate(() => { window.__kit = true; });
+  await pg.click('.order-row[data-order-id="o-nuevo"]');
+  await pg.waitForSelector('#orderResumen .od-kit', { timeout:5000 }).catch(() => {});
+  const filas = await pg.$$eval('#orderResumen .t-res-piezas > li', ls => ls.map(l => [l.className.includes('od-kit'), l.querySelector('.od-precio')?.textContent || '']));
+  revisa('9. el kit sale con un solo precio y sus piezas sin precio suelto', JSON.stringify(filas) === JSON.stringify([[true, '$1,450.00'], [false, ''], [false, ''], [false, '']]), JSON.stringify(filas));
+  await pg.click('#orderResumen [data-edita-pieza="i2"]');
+  await pg.waitForSelector('.t-pieza-forma [name="manga"]', { state:'attached', timeout:3000 });
+  await pg.check('.t-pieza-forma [name="manga"][value="larga"]');
+  await pg.click('.t-pieza-forma [type="submit"]');
+  await pg.fill('.tosdlg-field', 'La mamá pidió manga larga'); await pg.click('.tosdlg-ok'); await pg.waitForTimeout(300);
+  const m = (await llamadas(pg, 'v2_edit_order_item'))[0];
+  revisa('9. la manga se guarda desde la pieza, con motivo', m?.order_item_id === 'i2' && m?.manga === 'larga' && /manga larga/.test(m?.reason || ''), JSON.stringify(m));
+  revisa('9. sin errores', !errs.length, errs.join(' | '));
   await pg.close();
 }
 await nav.close(); srv.close();

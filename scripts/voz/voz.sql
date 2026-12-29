@@ -621,7 +621,8 @@ begin
   p as (select zona, pregunta, jsonb_object_agg(opcion, n) d from (select zona, pregunta, opcion, sum(n) n from z where pregunta <> '' group by 1, 2, 3) y group by 1, 2)
   select jsonb_build_object('cerrada', true, 'minimo', minimo, 'total', coalesce(sum(t.n), 0), 'ocultas', coalesce(sum(t.n) filter (where t.n < minimo), 0) > 0,
     'zonas', coalesce(jsonb_agg(jsonb_build_object('zona', t.zona, 'titulo', t.titulo, 'municipio', t.municipio, 'n', t.n, 'colonias', t.colonias, 'lat', t.lat, 'lng', t.lng,
-      'cruces', (select jsonb_object_agg(p.pregunta, p.d) from p where p.zona = t.zona)) order by t.n desc) filter (where t.n >= minimo), '[]')) into r from t;
+      -- Con 5 a 9 familias sólo se dice cuantas son: el desglose casi las señalaria.
+      'cruces', case when t.n >= minimo * 2 then (select jsonb_object_agg(p.pregunta, p.d) from p where p.zona = t.zona) end) order by t.n desc) filter (where t.n >= minimo), '[]')) into r from t;
   return r;
 end $$;
 

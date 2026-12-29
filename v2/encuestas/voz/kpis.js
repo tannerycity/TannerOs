@@ -83,3 +83,32 @@ export function csv(cuest, preguntas) {
     for (const o of q.opciones) if (!(q.na || []).includes(o.v)) f.push([q.codigo, q.texto, o.t, r.dist?.[o.v] || 0, r.n, (100 * (r.dist?.[o.v] || 0) / r.n).toFixed(1), r.na, r.sin, q.nivel === 'core' ? '' : 'Adicional: no representa a todas las familias']); }
   return f.map(x => x.map(c).join(',')).join('\n');
 }
+
+/* Las vistas por área. Cada pregunta del banco vive al menos en una. */
+const r = (p, a, b) => Array.from({ length: b - a + 1 }, (_, i) => `${p}-${String(a + i).padStart(2, '0')}`);
+export const AREAS = Object.freeze([
+  { k: 'deportivo', t: 'Deportiva', de: [...r('CORE', 4, 13), ...r('B', 1, 4), 'C-03', 'C-04', 'F-01'] },
+  { k: 'operaciones', t: 'Operaciones', de: ['CORE-14', 'CORE-15', 'CORE-18', 'CORE-19', 'CORE-20', 'CORE-22', 'CORE-23', ...r('D', 1, 4), 'E-04', 'E-05', 'F-02', 'F-06', ...r('G', 1, 9), ...r('J', 1, 3)] },
+  { k: 'finanzas', t: 'Finanzas', de: ['CORE-16', 'CORE-17', ...r('E', 1, 6), 'C-01', 'C-02', 'C-05', 'K-03', 'K-04'] },
+  { k: 'marketing', t: 'Marketing', de: ['CORE-03', ...r('A', 1, 3), ...r('H', 1, 3), ...r('I', 4, 8), 'I-10', 'K-01', 'K-02'] },
+  { k: 'presidencia', t: 'Presidencia', de: ['CORE-01', 'CORE-10', 'CORE-21', ...r('CORE', 23, 30), ...r('F', 3, 5), ...r('I', 1, 3), 'I-09', ...r('L', 1, 3)] }
+]);
+/* Con qué se dibuja: la forma sale de la pregunta, no de la pantalla. */
+export function formaDe(q) {
+  if (q.tipo === 'nps' || q.tipo === 'colonia') return null;
+  const v = q.opciones.filter(o => !(q.na || []).includes(o.v)).map(o => o.v);
+  if (PRECIOS.every(x => v.includes(x))) return 'precio';
+  if (escalaDe(q)) return 'escala';
+  if (q.tipo === 'categoria') return 'mosaico';
+  if (['CORE-20', 'F-02', 'F-05', 'F-06', 'C-02', 'C-05', 'A-01', 'L-01'].includes(q.codigo)) return 'columnas';
+  return q.tipo === 'varias' || v.length > 5 ? 'barras' : 'dona';
+}
+/* Lo que se dice contra lo que pasa. Aquí sólo se dice dónde vive el dato real. */
+export const REALES = Object.freeze([
+  ['continuidad', 'Intención de continuar', 'Retención real', '/metricas/'],
+  ['nps', 'Intención de recomendar', 'Referidos registrados', ''],
+  ['progress', 'Evolución percibida', 'Evaluaciones deportivas', '/formacion/'],
+  ['puntual', 'Puntualidad percibida', 'Registro de horarios', ''],
+  ['digital', 'Uso declarado de TannerOS', 'Usuarios activos', '/metricas/'],
+  ['atencion', 'Atención percibida', 'Tiempo real de respuesta', '']
+]);

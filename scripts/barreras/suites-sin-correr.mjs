@@ -284,7 +284,9 @@ export default function comprobar() {
   // Beneficios en Chromium. La corre navegador-qa.
   // Sube a 112 por qa-humo-agenda-publica.mjs (28/12/2026): el Tanner Calendar
   // público (Mes · Semana · Lista y filtros) en Chromium. La corre navegador-qa.
-  const MAX_EXCLUIDAS = 112;
+  // Sube a 113 por qa-humo-voz.mjs (29/12/2026): La Voz Tanner completa, la
+  // familia y el club, en Chromium. La corre navegador-qa.
+  const MAX_EXCLUIDAS = 113;
   if (excluidas.length > MAX_EXCLUIDAS)
     errors.push(`Suites: hay ${excluidas.length} excluidas y el tope son ${MAX_EXCLUIDAS}. `
       + 'Excluir una suite es ocultarla: arregla lo que falla o sube el tope a proposito.');

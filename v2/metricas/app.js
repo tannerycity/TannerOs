@@ -51,6 +51,7 @@ async function trae(claves, r) {
   return out;
 }
 
+$('tbVoz').hidden = !(puede.presidencia || moduleAccess(navigation, 'encuestas'));
 const disponibles = SECCIONES.filter(s => s.k !== 'tanneros' || puede.equipo);
 const VIEJAS = { crecimiento: 'redes', home: 'marketing', equipo: 'tanneros', todo: 'resumen' };
 const deLiga = () => { const h = location.hash.slice(1), k = VIEJAS[h] || h; return disponibles.some(s => s.k === k) ? k : 'resumen'; };

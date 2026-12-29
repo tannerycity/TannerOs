@@ -1,6 +1,6 @@
 /* La Voz Tanner (29/12/2026). Pensada para el celular y una mano. Todas las
    opciones se ven igual: el color nunca dice cuál respuesta es "la buena". */
-*{box-sizing:border-box}
+*,*::before{box-sizing:border-box}
 html,body{margin:0}
 body.vz{font-family:Inter,var(--tos-font-texto);color:var(--tos-texto);background:var(--tos-crema);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 button,textarea,input{font:inherit;color:inherit}

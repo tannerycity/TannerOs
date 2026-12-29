@@ -141,6 +141,7 @@ const fullRouteMatrix=[
   ['staff','Staff y organigrama','/staff/','inicio'],
   ['invitaciones','Familias en el portal','/invitaciones/','usuarios'],
   ['encuestas','Encuestas de experiencia','/encuestas/','direccion'],
+  ['voz_tanner','La Voz Tanner (semestral)','/encuestas/voz/','direccion'],
   ['photos','Fotos del padrón','/admin/fotos/','admin'],
   ['clubs','Clubes','/admin/clubes/','admin'],
   ['playersImport','Importar jugadores','/jugadores/importar/','players']

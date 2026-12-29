@@ -98,11 +98,12 @@ function buscaColonia(q) {
   });
 }
 
-function mas() {
+function mas(elige = false) {
   S.fase = 'mas'; guarda();
-  pon(`<main class="vz-mas">${tano(true)}<h1 tabindex="-1" data-foco>¿Tienes un poco más de tiempo?</h1><p>Nos encantaría conocer más de tu experiencia. Elige los temas que quieras, o continúa al cierre.</p>
+  if (!elige) return pon(`<main class="vz-mas">${tano(true)}<h1 tabindex="-1" data-foco>¿Tienes un poco más de tiempo?</h1><p>Nos encantaría conocer más de tu experiencia en Tannery City.</p><div class="vz-dos"><button type="button" class="vz-cta" data-a="temas">Compartir más opiniones</button><button type="button" class="vz-cta otra" data-a="cerrar">Continuar al cierre</button></div></main>`);
+  pon(`<main class="vz-mas">${tano(true)}<h1 tabindex="-1" data-foco>¿De qué te gustaría platicarnos?</h1><p>Elige los temas que quieras.</p>
     <div class="vz-ops varias dos" role="group" aria-label="Temas">${camino().temas.map(t => `<button type="button" data-tema="${esc(t.k)}" aria-pressed="${(S.temas || []).includes(t.k)}">${esc(t.t)}<small>${t.preguntas.length} ${t.preguntas.length === 1 ? 'pregunta' : 'preguntas'}</small></button>`).join('')}</div>
-    <div class="vz-dos"><button type="button" class="vz-cta" data-a="opinar"${S.temas?.length ? '' : ' disabled'}>Compartir más opiniones</button><button type="button" class="vz-cta otra" data-a="cerrar">Continuar al cierre</button></div></main>`);
+    <div class="vz-dos"><button type="button" class="vz-cta" data-a="opinar"${S.temas?.length ? '' : ' disabled'}>Empezar</button><button type="button" class="vz-cta otra" data-a="cerrar">Continuar al cierre</button></div></main>`);
 }
 function cierre() {
   S.fase = 'cierre'; guarda();
@@ -156,9 +157,10 @@ caja.addEventListener('click', e => {
   if (espera) return;
   if (a === 'comenzar') { borra(); S = nuevo(); S.fase = 'preguntas'; reloj = performance.now(); if (!PREVIA) rpc('v2_public_voz_inicio', { club_key: CLUB, edicion: ed.slug }).catch(() => {}); guarda(); pregunta(); }
   else if (a === 'seguir') { reloj = performance.now(); S.fase === 'mas' ? mas() : S.fase === 'cierre' ? cierre() : pregunta(); }
-  else if (a === 'atras') { if (S.fase === 'temas' && !S.i) mas(); else avanza(-1); }
+  else if (a === 'atras') { if (S.fase === 'temas' && !S.i) mas(true); else avanza(-1); }
   else if (a === 'saltar') { delete S.r[lista()[S.i].codigo]; S.r = limpia(ed.cuestionario, S.r); avanza(1); }
   else if (a === 'siguiente') avanza(1);
+  else if (a === 'temas') mas(true);
   else if (a === 'opinar') { S.fase = 'temas'; S.mas = true; S.i = 0; guarda(); pregunta(); }
   else if (a === 'cerrar') cierre();
   else if (a === 'volver') { S.comentario = document.getElementById('vzTexto').value; S.fase = 'preguntas'; S.i = 0; guarda(); pregunta(); }

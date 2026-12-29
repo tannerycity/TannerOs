@@ -24,3 +24,5 @@
 .tf-lista .tf-ben{display:grid;grid-template-columns:64px minmax(0,1fr);gap:0 14px;align-items:start}.tf-ben .tf-btn{grid-column:1/-1}
 .tf-icono{display:grid;place-items:center;width:64px;height:64px;border-radius:18px;background:var(--k);color:var(--ki)}.tf-icono svg{width:38px;height:38px}
 .tf-ben.usado .tf-icono{background:var(--tos-relleno);color:var(--tos-texto-medio)}
+.tf .tf-lugares{grid-column:1/-1;margin-top:12px;padding:0;border-top:1px solid var(--tos-linea);border-radius:0}.tf-lugares summary{min-height:48px;color:var(--tos-acento-texto)}
+.tf-lugares a{display:block;width:100%;min-height:44px;color:var(--tos-texto-medio);font-size:16px;line-height:1.4;text-decoration:none}.tf-lugares b{display:block;color:var(--tos-noche)}.tf-ben p a{color:inherit}.tf-ben p a b{display:block}

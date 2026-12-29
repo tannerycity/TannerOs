@@ -53,7 +53,8 @@ const texto = async pg => decodeURIComponent((await pg.getAttribute('.tc-whatsap
   revisa('WhatsApp a la vista, al número del club', await pg.isVisible('.tc-whatsapp') && /wa\.me\/524792651338/.test(await pg.getAttribute('.tc-whatsapp', 'href')));
   const e = (await pg.innerText('.tc-entreno')).replace(/\s+/g, ' ');
   revisa('próximo entrenamiento con día, hora y categorías', /lun 28 Próximo entrenamiento 5:00 p\.m\. Baby Tanner y T6 5:30 p\.m\. T10 y T12/i.test(e), e);
-  const [tinta, papel] = await pg.$eval('.tc-dia', d => [getComputedStyle(d.querySelector('strong')).color, getComputedStyle(d).backgroundColor]);
+  // Los colores pueden venir como oklch(from …) (modo oscuro): se pasan a rgb con un canvas.
+  const [tinta, papel] = await pg.$eval('.tc-dia', d => { const x = document.createElement('canvas').getContext('2d'); const rgb = c => { x.clearRect(0, 0, 1, 1); x.fillStyle = c; x.fillRect(0, 0, 1, 1); const [r, g, b] = x.getImageData(0, 0, 1, 1).data; return `rgb(${r}, ${g}, ${b})`; }; return [rgb(getComputedStyle(d.querySelector('strong')).color), rgb(getComputedStyle(d).backgroundColor)]; });
   revisa('el número del día se lee sobre su hoja', /^rgb\((\d|[1-5]\d), (\d|[1-6]\d), (\d|[1-7]\d)\)$/.test(tinta) && papel === 'rgb(255, 255, 255)', `${tinta} sobre ${papel}`);
   revisa('sin patrocinadores no hay franja', !(await pg.isVisible('.tc-apoyo')));
   await pg.click('.tc-whatsapp'); await pg.click('[data-familia="registro"]'); await pg.click('.tc-social-dot'); await pg.click('#abreStaff'); await pg.waitForTimeout(200);

@@ -409,8 +409,8 @@ async function guardaNota(){
 
 function mountPhotoUi(){
   fechaNacimiento($('birthDate'));
-  if(!document.querySelector('link[href^="/v2/scouting/photos.css"]')){const link=document.createElement('link');link.rel='stylesheet';link.href='/v2/scouting/photos.css?v=20260823b';document.head.appendChild(link);}
-  if(!document.querySelector('link[href^="/v2/scouting/editor.css"]')){const link=document.createElement('link');link.rel='stylesheet';link.href='/v2/scouting/editor.css?v=20260828a';document.head.appendChild(link);}
+  if(!document.querySelector('link[href^="/v2/scouting/photos.css"]')){const link=document.createElement('link');link.rel='stylesheet';link.href='/v2/scouting/photos.css?v=20261229o';document.head.appendChild(link);}
+  if(!document.querySelector('link[href^="/v2/scouting/editor.css"]')){const link=document.createElement('link');link.rel='stylesheet';link.href='/v2/scouting/editor.css?v=20261229o';document.head.appendChild(link);}
   const identity=$('observedName')?.closest('.identity-grid');
   if(identity&&!$('residence')){
     const label=document.createElement('label');label.innerHTML='Lugar de residencia<input id="residence" type="text" maxlength="160" autocomplete="address-level2" placeholder="Colonia, ciudad o municipio">';$('birthDate')?.closest('label')?.after(label);

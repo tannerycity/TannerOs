@@ -116,11 +116,11 @@ export function mide(evento, datos) {
 
 /* La barra: abajo, chica, sin tapar la tienda. Dos botones del mismo tamaño
    ("Aceptar" y "Solo lo necesario"): decir que no es igual de fácil. */
-const ESTILO = `.tc-consent{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:80;max-width:560px;margin:0 auto;padding:14px 16px;border-radius:18px;background:#fff;color:#0b1418;border:1px solid #e6eae9;box-shadow:0 18px 50px rgba(7,25,30,.22);font:14px/1.45 Inter,system-ui,sans-serif}
-.tc-consent p{margin:0 0 10px}.tc-consent a{color:#0b3d4a;font-weight:700}
+const ESTILO = `.tc-consent{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:80;max-width:560px;margin:0 auto;padding:14px 16px;border-radius:18px;background:oklab(from #fff max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:oklab(from #0b1418 calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);border:1px solid oklab(from #e6eae9 calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);box-shadow:0 18px 50px rgba(7,25,30,.22);font:14px/1.45 Inter,system-ui,sans-serif}
+.tc-consent p{margin:0 0 10px}.tc-consent a{color:oklab(from #0b3d4a calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);font-weight:700}
 .tc-consent div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tc-consent button{min-height:44px;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;border:1.5px solid #0b3d4a}
-.tc-consent .si{background:#0b3d4a;color:#fff}.tc-consent .no{background:#fff;color:#0b3d4a}`;
+.tc-consent .si{background:#0b3d4a;color:#fff}.tc-consent .no{background:oklab(from #fff max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:oklab(from #0b3d4a calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}`;
 export function preguntaConsentimiento(cfg = MEDICION) {
   if (typeof document === 'undefined' || !aqui() || !hayIds(cfg) || document.getElementById('tcConsent')) return;
   const st = document.createElement('style'); st.textContent = ESTILO; document.head.appendChild(st);

@@ -30,7 +30,7 @@ function estilos() {
   const s = document.createElement('style');
   s.id = 'jalarEstilos';
   s.textContent = `
-.tos-jalar{position:fixed;left:50%;top:0;z-index:9500;width:48px;height:48px;margin-left:-24px;border-radius:50%;background:#fff;box-shadow:0 6px 20px rgba(7,25,30,.18);display:grid;place-items:center;transform:translateY(-60px);opacity:0;pointer-events:none;will-change:transform}
+.tos-jalar{position:fixed;left:50%;top:0;z-index:9500;width:48px;height:48px;margin-left:-24px;border-radius:50%;background:oklab(from #fff max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);box-shadow:0 6px 20px rgba(7,25,30,.18);display:grid;place-items:center;transform:translateY(-60px);opacity:0;pointer-events:none;will-change:transform}
 .tos-jalar.suelto{transition:transform .38s cubic-bezier(.3,1.3,.5,1),opacity .25s ease}
 .tos-jalar svg.aro{position:absolute;inset:0;width:48px;height:48px;transform:rotate(-90deg)}
 .tos-jalar .aro circle{fill:none;stroke-width:3}

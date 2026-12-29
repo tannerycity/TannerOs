@@ -44,7 +44,7 @@ export const FAQ_FORMADOR = [
 
 function cargaEstilos() {
   if (document.querySelector('link[href^="/v2/convivencia/convivencia.css"]')) return;
-  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/v2/convivencia/convivencia.css?v=20261109a'; document.head.appendChild(l);
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/v2/convivencia/convivencia.css?v=20261229o'; document.head.appendChild(l);
 }
 
 function hoja(html) {

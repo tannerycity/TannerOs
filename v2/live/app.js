@@ -470,7 +470,7 @@ function hojaMarcador(m) {
       <p>OBS › Fuentes › + › Navegador › pega la dirección, ancho 1920, alto 1080. El fondo es transparente.</p></div>
     <button type="button" class="tv-texto" data-mc-copiar-obs>Copiar dirección para OBS</button>
     <button type="button" class="tv-texto" data-mc-patros>Patrocinadores</button>
-    <button type="button" class="tv-texto" style="color:var(--vivo)" data-mc-cerrar>Cerrar marcador</button>
+    <button type="button" class="tv-texto" style="color:oklab(from var(--vivo) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)" data-mc-cerrar>Cerrar marcador</button>
     <button type="button" class="tv-texto" data-cerrar>Listo</button>`, h => {
     h.querySelector('[data-mc-copiar-obs]').onclick = async ev => {
       try { await navigator.clipboard.writeText(obs); ev.currentTarget.textContent = 'Copiada'; }

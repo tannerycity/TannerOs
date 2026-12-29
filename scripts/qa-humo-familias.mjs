@@ -658,3 +658,4 @@ console.log(`Humo Familias OK · ${revisiones.length} revisiones en Chromium a 3
 
 // Completa la ficha de tu Tanner (h180): su propio humo, en el mismo job.
 await import('./humo-ficha.mjs');
+await import('./humo-avisos.mjs');

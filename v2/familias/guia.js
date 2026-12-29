@@ -107,7 +107,7 @@ export const PASOS_BECA = [
   { titulo: 'Manda tu solicitud aquí', texto: 'Aquí abajo: elige la modalidad y cuenta claro por qué la necesitas.', politica: 'becas' },
   { titulo: 'Cuota de evaluación', texto: 'Académica, Lealtad Tanner y Apoyo Familiar tienen una cuota de $200 que cubre la evaluación. No garantiza la aprobación y no es reembolsable.', politica: 'cuota-de-evaluacion-de-beca' },
   { titulo: 'Espera la respuesta', texto: 'Entre 7 y 10 días hábiles. Pídela antes del día 15 para que aplique desde tu siguiente mensualidad: no es retroactiva.', politica: 'cuota-de-evaluacion-de-beca' },
-  { titulo: 'Cuídala', texto: 'Asistencia mínima del 90%, compromiso y respeto al reglamento. Dura 6 meses y la renovación no es automática.', politica: 'becas' }
+  { titulo: 'Cuídala', texto: 'Asistencia mínima del 90%, compromiso y respeto al reglamento. Si no puede ir, avisa la falta en el portal hasta 2 horas antes: así es justificada y no le baja. Dura 6 meses y la renovación no es automática.', politica: 'asistencia' }
 ];
 
 /* Qué pasa si hay una falta (sistema de amonestaciones). */
@@ -122,6 +122,7 @@ export const CONDUCTA_TANNER = [
   { texto: 'Alienta con su nombre, no con sus jugadas: el entrenador dirige.', politica: 'padres-y-decisiones-tecnicas' },
   { texto: 'No confrontes a árbitros, rivales ni a sus familias: avisa al staff.', politica: 'arbitros-y-rivales' },
   { texto: 'Nunca disciplines ni sujetes a un niño ajeno.', politica: 'conducta-de-padres' },
+  { texto: '¿No puede ir a entrenar? Avisa la falta en el portal hasta 2 horas antes: sólo así cuenta como justificada.', politica: 'asistencia' },
   { texto: 'Temas de minutos o posición: espera 24 horas.', politica: 'regla-de-24-horas' },
   { texto: 'La cancha y la banca son para jugadores y staff.', politica: 'acceso-a-cancha' },
   { texto: 'En los grupos oficiales, sana convivencia: si algo no va, repórtalo al club.', politica: 'sana-convivencia-en-canales-oficiales' }

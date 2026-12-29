@@ -17,6 +17,7 @@ import {apartaLugar} from '/v2/tano-lugar.js';
 import {cuidaTelefonos,telefonosListos} from '/v2/telefono.js';
 import { pintaPreventas } from '/v2/familias/preventas.js';
 import { abreFicha, fichasInicioHtml, fichaTramiteHtml, faltanDe } from '/v2/familias/ficha.js';
+import { entrenosInicioHtml, abreAvisarFalta } from '/v2/familias/avisos.js';
 import { estadoUniforme, kitDelTanner, tallasConocidas, gruposDeTalla, conTallaDeTipo, conJersey, linea as lineaUniforme, carritoParaTienda, tipoDePieza } from '/v2/familias/uniforme.js';
 import { correoDeEntrada, tokenDeLiga, primeraPalabra, conEspacios } from '/v2/invitaciones/invitaciones.js';
 import {getSignedPhotoUrl, getSignedPhotoUrls, clearPhotoCache} from '/v2/photo-cache.js';
@@ -78,7 +79,7 @@ const VUELTA_PAGO=(()=>{const q=new URLSearchParams(location.search),e=q.get('es
 const VUELTA_INTENTO=new URLSearchParams(location.search).get('i')||'';
 const IR_A=(()=>{const v=new URLSearchParams(location.search).get('ir');return ['pagar','firmar','fotos','docs','avisos'].includes(v)?v:'';})();
 const TAB_INICIAL=IR_A?'inicio':VUELTA_PAGO?'cuenta':['inicio','cuenta','progreso','tienda','club'].includes(TAB_PEDIDA)?TAB_PEDIDA:['calendario','credencial','gafete','guia','adn'].includes(TAB_PEDIDA)?'club':'inicio';
-const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:['credencial','gafete','guia','adn'].includes(TAB_PEDIDA)?TAB_PEDIDA:'calendario',expediente:{},cuentaSub:'pagos',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},enLinea:{},familia:undefined,semanas:{},progress:{},paperwork:{},scholarships:{},tannerPorTanner:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},uniformes:{},uniOp:{},recompra:null,fichas:{}};
+const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:['credencial','gafete','guia','adn'].includes(TAB_PEDIDA)?TAB_PEDIDA:'calendario',expediente:{},cuentaSub:'pagos',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},enLinea:{},familia:undefined,semanas:{},progress:{},paperwork:{},scholarships:{},tannerPorTanner:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},uniformes:{},uniOp:{},recompra:null,fichas:{},entrenos:{}};
 
 const YA_ENTRO='tos:familias-ya-entro';
 function show(id){
@@ -1607,6 +1608,26 @@ async function abrirFicha(playerId){
     }});
 }
 
+/* ---------- Avisar falta (h199, 28/12/2026) ----------
+   Tano pregunta en Inicio por los próximos entrenamientos; si el niño no
+   va, el papá avisa el motivo hasta 2 horas antes y su profe lo ve al pasar
+   lista. La regla (quién, hasta cuándo, si justifica) vive en la base. */
+function cargaEntrenos(players){
+  return Promise.all(players.map(p=>rpc('v2_portal_proximos_entrenamientos',{player_id:p.id})
+    .then(r=>{state.entrenos[p.id]=Array.isArray(r)?r:[];}).catch(()=>{state.entrenos[p.id]=[];})));
+}
+function cableaEntrenos(caja){
+  caja?.querySelectorAll('[data-aviso-abrir]').forEach(b=>b.addEventListener('click',()=>{
+    const p=(state.home?.players||[]).find(x=>String(x.id)===String(b.dataset.avisoAbrir));
+    const s=(state.entrenos[p?.id]||[]).find(x=>String(x.sessionId)===String(b.dataset.sesion));
+    if(!p||!s)return;
+    abreAvisarFalta({player:p,sesion:s,rpc,alCerrar:cambio=>{
+      if(Array.isArray(cambio))state.entrenos[p.id]=cambio;
+      if(cambio){const c=document.querySelector('[data-parte="entrenos"]');if(c){c.innerHTML=entrenosInicioHtml(state.home?.players||[],state.entrenos);cableaEntrenos(c);}}
+    }});
+  }));
+}
+
 /* ---------- Inicio (fase 2, 18/10/2026) ----------
    "Tiene que ser bien fácil hacer todo." Lo primero: qué tiene que hacer la
    familia (pagar, firmar, la foto, documentos), los avisos del club, lo
@@ -1707,6 +1728,7 @@ async function renderInicio(){
     enLinea:porHijo(p=>p.id in state.enLinea,'v2_portal_online_payment',(p,r)=>{state.enLinea[p.id]=r;},p=>{state.enLinea[p.id]=null;}),
     familia:cargaFamilia(),
     datosFicha:cargaFichas(players),
+    entrenos:cargaEntrenos(players),
     becas:state.scholarshipCampaign!==undefined?null:rpc('v2_portal_scholarship_campaign').then(r=>{state.scholarshipCampaign=r?.campaign||null;}).catch(()=>{state.scholarshipCampaign=null;})
   };
   const todas=Promise.all(Object.values(pide));
@@ -1718,6 +1740,7 @@ async function renderInicio(){
     <section class="fam-inicio-hero">
       <h1>${esc(saludo())}${tutor?`, ${esc(tutor)}`:''}</h1>
     </section>
+    ${parte('entrenos')}
     ${parte('fichaTanner')}
     ${parte('fichas',hueso(...players.map(()=>'alto')))}
     <div id="famPreventas" class="fam-pv-caja"></div>
@@ -1744,6 +1767,7 @@ async function renderInicio(){
     caja.innerHTML=html();cablea?.(caja);
   };
   const partes=[
+    cuando('entrenos',['entrenos'],()=>entrenosInicioHtml(players,state.entrenos),cableaEntrenos),
     cuando('fichaTanner',['datosFicha'],()=>fichasInicioHtml(players,state.fichas),cableaFicha),
     cuando('fichas',['progreso','papeles','semana','calendario'],
       ()=>`<section class="fam-fichas${players.length>1?' varias':''}" aria-label="${players.length>1?'Tus Tanners':'Tu Tanner'}">${players.map(fichaBlock).join('')}</section>`,

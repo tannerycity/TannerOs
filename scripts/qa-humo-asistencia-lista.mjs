@@ -66,7 +66,7 @@ async function abre({ mias = true, escribe = true, guardada = false, porteros = 
         const m = new Map(prm.records.map(r => [r.player_id, r.status])); roster = roster.map(x => ({ ...x, status: m.get(x.player_id) || x.status })); return prm.records.length; },
       v2_lista_faltan: () => { if (faltan === 'truena') throw new Error('boom'); return faltan || []; }, v2_crecer_tanner: () => true,
       v2_request_player_withdrawal: () => true,
-      // Avisar falta (h197): Dario avisó que está enfermo; Iker, "otro".
+      // Avisar falta (h199): Dario avisó que está enfermo; Iker, "otro".
       v2_attendance_avisos: () => avisos ? [
         { playerId: 'p1', motivo: 'enfermedad', nota: 'Fiebre', justifica: true },
         { playerId: 'p2', motivo: 'otro', nota: null, justifica: false }] : []
@@ -238,7 +238,7 @@ async function abreLista(p, cat) {
   await p.close();
 }
 
-// --- Avisar falta (h197): lo que avisó el papá llega marcado ---
+// --- Avisar falta (h199): lo que avisó el papá llega marcado ---
 {
   const p = await abre({ avisos: true });
   await abreLista(p, 'c2');

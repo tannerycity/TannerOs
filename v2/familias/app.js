@@ -1608,7 +1608,7 @@ async function abrirFicha(playerId){
     }});
 }
 
-/* ---------- Avisar falta (h197, 28/12/2026) ----------
+/* ---------- Avisar falta (h199, 28/12/2026) ----------
    Tano pregunta en Inicio por los próximos entrenamientos; si el niño no
    va, el papá avisa el motivo hasta 2 horas antes y su profe lo ve al pasar
    lista. La regla (quién, hasta cuándo, si justifica) vive en la base. */

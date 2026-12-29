@@ -197,7 +197,7 @@ const tarjetas=new Map();
 const ETIQUETA={present:'Presente',absent:'Falta',late:'Tarde',excused:'Justificada','':'Sin marcar'};
 function partesDelNombre(full){const t=String(full||'').trim().split(/\s+/);return [t[0]||'Tanner',t[1]||''];}
 function iniciales(full){return String(full||'').split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'TC';}
-/* Avisar falta (h197): el motivo que puso el papá en el portal. */
+/* Avisar falta (h199): el motivo que puso el papá en el portal. */
 const MOTIVO_AVISO={enfermedad:'enfermo',lesion:'lesión',escuela:'escuela',familiar:'familiar',otro:'otro'};
 function notaDe(p){
   const s=statusOf(p);
@@ -214,7 +214,7 @@ async function openRoster(s){
   // guarda hasta que él toca Guardar.
   preMarcada=false;sucio=false;guardada=false;
   if(ctx.canWrite&&currentRoster.length&&currentRoster.every(p=>!statusOf(p))){
-    // Avisar falta (h197): quien avisó desde el portal llega ya marcado.
+    // Avisar falta (h199): quien avisó desde el portal llega ya marcado.
     currentRoster.forEach(p=>{const s=p._aviso?(p._aviso.justifica?'excused':'absent'):p._portero?.today?'excused':'present';p.attendance_status=s;p.status=s;});
     preMarcada=true;sucio=true;
   }

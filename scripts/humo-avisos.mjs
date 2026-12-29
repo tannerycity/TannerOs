@@ -1,4 +1,4 @@
-// Avisar falta (h197, 28/12/2026). Lo corre qa-humo-familias.mjs al final; también solo:
+// Avisar falta (h199, 28/12/2026). Lo corre qa-humo-familias.mjs al final; también solo:
 // node scripts/humo-avisos.mjs
 //   · Tano pregunta en Inicio por el entrenamiento de hoy; con varios hijos dice de quién.
 //   · Menos de 2 horas antes: ya no se puede avisar desde la app.

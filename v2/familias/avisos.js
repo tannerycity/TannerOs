@@ -1,4 +1,4 @@
-/* Avisar falta (h197, 28/12/2026).
+/* Avisar falta (h199, 28/12/2026).
 
    Presidencia: "que los papás se metan a la aplicación y avisen la falta,
    y que eso no les merme la beca. Que salga Tano y te pregunte".

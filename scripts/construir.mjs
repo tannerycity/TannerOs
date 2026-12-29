@@ -95,12 +95,58 @@ export function aplicaSupabase(contenido, env = process.env) {
   return url;
 }
 
+// Qué instalación es (paso 2, 29/12/2026): INSTALACION=plataforma es Mi Club
+// FC. La config lo sabe (la entrada sin ?club= es la de la plataforma y las
+// páginas públicas no caen en Tannery) y la portada deja de anunciarse como el
+// sitio de Tannery en Google y en las vistas previas de WhatsApp.
+const INSTALACIONES = new Set(['tannery', 'plataforma']);
+const PORTADAS = ['/index.html', '/v2/index.html'];
+const SEO_PLATAFORMA = {
+  titulo: 'Mi Club FC · La app de tu club de fútbol',
+  descripcion: 'Mi Club FC: cobranza, jugadores, asistencia, tienda y portal de familias para clubes y academias de fútbol.',
+};
+export function aplicaInstalacion(contenido, env = process.env) {
+  const inst = String(env.INSTALACION || '').trim().toLowerCase();
+  if (!inst) return null;
+  if (!INSTALACIONES.has(inst)) throw new Error(`INSTALACION debe ser tannery o plataforma, no "${inst}"`);
+  const conf = contenido.get(CONFIG).toString('utf8');
+  if (!/INSTALACION = '[^']*'/.test(conf)) throw new Error(`${CONFIG} ya no declara INSTALACION = '...'`);
+  contenido.set(CONFIG, Buffer.from(conf.replace(/INSTALACION = '[^']*'/, `INSTALACION = '${inst}'`)));
+  if (inst !== 'plataforma') return inst;
+  const { titulo, descripcion } = SEO_PLATAFORMA;
+  for (const r of PORTADAS) {
+    if (!contenido.has(r)) continue;
+    const html = contenido.get(r).toString('utf8')
+      .replace(/<title>[^<]*<\/title>/, `<title>${titulo}</title>`)
+      .replace(/(<meta name="description" content=")[^"]*/, `$1${descripcion}`)
+      .replace(/(<meta name="apple-mobile-web-app-title" content=")[^"]*/, '$1Mi Club FC')
+      .replace(/(<meta property="og:site_name" content=")[^"]*/, '$1Mi Club FC')
+      .replace(/(<meta property="og:title" content=")[^"]*/, `$1${titulo}`)
+      .replace(/(<meta property="og:description" content=")[^"]*/, `$1${descripcion}`)
+      // El dominio propio se sabe al comprarlo: sin canonical ni og:url fijos a Tannery.
+      .replace(/\s*<link rel="canonical"[^>]*>/, '')
+      .replace(/\s*<meta property="og:url"[^>]*>/, '')
+      .replace(/(<meta property="og:image" content=")https:\/\/app\.tannerycity\.com/, '$1')
+      // Los datos de Tannery para Google (dirección, teléfono, escudo) no van.
+      .replace(/\s*<script type="application\/ld\+json">[\s\S]*?<\/script>/, '');
+    contenido.set(r, Buffer.from(html));
+  }
+  if (contenido.has('/manifest.webmanifest')) {
+    const m = JSON.parse(contenido.get('/manifest.webmanifest').toString('utf8'));
+    Object.assign(m, { name: 'Mi Club FC', short_name: 'Mi Club FC', description: 'La app de tu club de fútbol' });
+    contenido.set('/manifest.webmanifest', Buffer.from(JSON.stringify(m, null, 2)));
+  }
+  return inst;
+}
+
 export function construir(destino = DESTINO) {
   const todos = archivos(RAIZ);
   const existe = new Set(todos);
   const contenido = new Map(todos.map(r => [r, fs.readFileSync(path.join(RAIZ, r))]));
   const supabase = aplicaSupabase(contenido);
   if (supabase) console.log(`Supabase de esta instalación: ${supabase}`);
+  const instalacion = aplicaInstalacion(contenido);
+  if (instalacion) console.log(`Instalación: ${instalacion}`);
   const conRefs = r => CON_REFERENCIAS.has(path.extname(r));
   for (const r of todos) {
     if (path.extname(r) !== '.js') continue;

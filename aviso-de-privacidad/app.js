@@ -1,6 +1,8 @@
 import { SUPABASE_LLAVE, SUPABASE_URL } from '../v2/config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { llaveDeLiga } from '/v2/club-publico.js';
+import { marcaDeLaLiga } from '/v2/marca-publica.js';
+marcaDeLaLiga(); // el nombre y el escudo del club de la liga, no los de Tannery (v2/marca-publica.js)
 const supabase = createClient(SUPABASE_URL, SUPABASE_LLAVE);
 const $ = (id) => document.getElementById(id);
 function esc(v) { return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }

@@ -7,13 +7,20 @@
    (scripts/barreras/supabase-en-un-solo-lugar.mjs).
 
    Cómo se cambia por instalación: scripts/construir.mjs reescribe este archivo
-   al publicar si Vercel trae SUPABASE_URL y SUPABASE_PUBLISHABLE_KEY. Sin esas
-   variables queda el de Tannery, así que el sitio de hoy no cambia.
+   al publicar si Vercel trae SUPABASE_URL y SUPABASE_PUBLISHABLE_KEY (y
+   INSTALACION). Sin esas variables queda Tannery, así que el sitio de hoy no
+   cambia.
 
    La llave es la PUBLICABLE (la que ya viaja a cualquier navegador): la
    seguridad la ponen las reglas de la base, no esconder esta llave. */
 export const SUPABASE_URL = 'https://pacnegivzgxpanphrnwp.supabase.co';
 export const SUPABASE_LLAVE = 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG';
+
+// Qué instalación es (29/12/2026, paso 2): 'tannery' (app.tannerycity.com) o
+// 'plataforma' (Mi Club FC). En 'plataforma' la entrada sin ?club= es la de
+// Mi Club FC y las páginas públicas no caen en Tannery. construir.mjs lo cambia
+// con la variable INSTALACION de Vercel.
+export const INSTALACION = 'tannery';
 
 // Donde supabase-js guarda la sesión en el teléfono: sb-<proyecto>-auth-token.
 export const LLAVE_SESION_AUTH = `sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`;

@@ -7,6 +7,7 @@
 import { SUPABASE_LLAVE, SUPABASE_URL } from './config-supabase.js';
 import { clubDeLaLiga, propagaClub } from '/v2/club-publico.js';
 import { PLATAFORMA, esDominioPlataforma } from '/v2/plataforma.js';
+import { aplicaMarcaPublica } from '/v2/marca-publica.js';
 
 const q = sel => document.querySelector(sel);
 
@@ -57,10 +58,14 @@ async function pinta() {
   if (!nombre) return;
   const numero = String(ctx?.whatsappNumber || '').replace(/\D/g, '');
   if (wa && numero) { wa.dataset.numero = numero; wa.href = `https://wa.me/${numero}`; wa.hidden = false; }
+  // Lo demás que diga "Tanner" o traiga el escudo: con el nombre del club.
+  aplicaMarcaPublica(ctx);
   const t = textosDeEntrada(nombre);
   // Fuera el escudo y la firma de Tannery; el nombre del club en su lugar.
   q('.tc-escudo')?.remove();
   q('.tc-hashtag')?.remove();
+  // Las redes de la portada son las de Tannery (29/12/2026).
+  q('.tc-social')?.remove();
   const firma = q('.tc-wordmark');
   if (firma) {
     const h = document.createElement('p');
@@ -81,7 +86,8 @@ async function pinta() {
 }
 
 function entradaDePlataforma() {
-  ['.tc-escudo', '.tc-hashtag', '.tc-trabaja'].forEach(s => q(s)?.remove());
+  aplicaMarcaPublica({ brand: PLATAFORMA.nombre });
+  ['.tc-escudo', '.tc-hashtag', '.tc-trabaja', '.tc-social'].forEach(s => q(s)?.remove());
   document.querySelectorAll('.tc-familias [data-familia]').forEach(a => a.remove());
   const firma = q('.tc-wordmark');
   if (firma) { const h = document.createElement('p'); h.className = 'tc-club-nombre'; h.textContent = PLATAFORMA.nombre; firma.replaceWith(h); }

@@ -1,4 +1,4 @@
--- h198 (29/12/2026): la bodega se cuida sola.
+-- h200 (29/12/2026): la bodega se cuida sola.
 -- Presidencia: "siempre voy a tratar de tener tres en el stock... siempre que
 -- ya nomás tengamos uno, hay que mandar a pedir, porque tarda un chingo
 -- nuestro proveedor".

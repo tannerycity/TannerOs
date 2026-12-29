@@ -423,6 +423,7 @@ async function abre(rol, { gente = GENTE, miFecha = null, ancho = 390, extra = {
   await p.waitForSelector('#hoyEntrenas .he-card', { timeout: 5000 }).catch(() => {});
   const t = ((await p.textContent('#hoyEntrenas').catch(() => '')) || '').replace(/\s+/g, ' ');
   revisa('[hoy entrenas] el Inicio del profe dice Reto, lo que buscamos y su jugada', /HOY ENTRENAS · T6/.test(t) && /Reto: 1V1/.test(t) && /Tu jugada: Dos Salidas/.test(t) && /Ver mi sesión/.test(t), t);
+  revisa('[hoy entrenas] "Pasar lista" en la tarjeta abre la lista de esa sesión', (await p.getAttribute('#hoyEntrenas .he-lista', 'href').catch(() => '')) === '/asistencia/?sesion=s1' && /Pasar lista/.test(t));
   if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-inicio-hoy.png' });
   await p.close();
   const q = await abre('Formadores', { gente: [], miFecha: '1988-06-02' });

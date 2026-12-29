@@ -167,7 +167,7 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   const p = await abre({ direccion: false });
   await p.waitForSelector('.fm-game h1', { timeout: 6000 });
   const tabs = await p.$$eval('#fmTabs button', b => b.map(x => x.textContent));
-  revisa('[formador] tres lugares y nada más: Mi semana, Jugadas, Más', JSON.stringify(tabs) === '["Mi semana","Jugadas","Más"]', JSON.stringify(tabs));
+  revisa('[formador] cuatro lugares y nada más: Mi semana, Jugadores, Jugadas, Más', JSON.stringify(tabs) === '["Mi semana","Jugadores","Jugadas","Más"]', JSON.stringify(tabs));
   revisa('[formador] la semana ya viene armada', (await p.textContent('.fm-game h1')) === 'Tu semana ya viene armada' && (await p.textContent('.fm-game-marcador')) === '1/3', await p.textContent('.fm-game h1'));
   revisa('[formador] dice la semana', /7–13 dic/.test(await p.textContent('.fm-game-top > span')), await p.textContent('.fm-game-top > span'));
   revisa('[formador] ya no hay lista de 5 pasos que parece botón', !(await p.$('.fm-pasos')));
@@ -181,7 +181,7 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   await p.click('#fmAyudaBtn');
   await p.waitForSelector('.fm-faq');
   const faq = await p.$$eval('.fm-faq summary', s => s.map(x => x.textContent));
-  revisa('[ayuda] "¿Quieres que te ayude?" y Cómo se hace en pasos', /Quieres que te ayude/.test(await p.textContent('.fm-guia-cta')) && faq[0] === '¿Cómo dejo lista mi semana?' && faq.length === 5, JSON.stringify(faq));
+  revisa('[ayuda] "¿Quieres que te ayude?" y Cómo se hace en pasos', /Quieres que te ayude/.test(await p.textContent('.fm-guia-cta')) && faq[0] === '¿Cómo dejo lista mi semana?' && faq.length === 9 && ['¿Cómo paso lista?', '¿Y si ese día no se entrenó?', '¿Cómo anoto algo de un niño?', '¿Cómo nombro capitán?'].every(q => faq.includes(q)), JSON.stringify(faq));
   await p.click('.fm-faq details >> nth=0');
   revisa('[ayuda] cada pregunta trae 3 pasos numerados', (await p.$$eval('.fm-faq details[open] li', l => l.length)) === 3);
   if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-ayuda.png' });
@@ -402,7 +402,7 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   await p.click('[data-parches]');
   await p.waitForSelector('#parHoja #parCat');
   revisa('[parches] dos parches: Campeón (con su arte) e Iniciación', (await p.$$('#parHoja [data-par-code]')).length === 2 && /campeon-azul-sin-numero\.png/.test(await p.getAttribute('#parHoja [data-par-code="campeones"] img', 'src') || ''));
-  await p.selectOption('#parCat', 'c12');
+  await p.click('.par-campo .tos-op[data-op="c12"]');
   await p.waitForSelector('#parHoja [data-par-j="j1"]');
   revisa('[parches] toda la categoría sale marcada', await p.isChecked('[data-par-j="j1"]') && await p.isChecked('[data-par-j="j2"]'));
   await p.fill('#parMotivo', 'Copa León 2026');
@@ -424,7 +424,7 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   await p.click('[data-parches]');
   await p.waitForSelector('#parHoja #parCat');
   await p.click('#parHoja [data-par-code="iniciacion"]');
-  await p.selectOption('#parCat', 'c12');
+  await p.click('.par-campo .tos-op[data-op="c12"]');
   await p.waitForSelector('#parHoja [data-par-var]');
   revisa('[parches] Iniciación pide versión Baby o Tanner (T12 arranca en Tanner) y no pide motivo', (await p.getAttribute('[data-par-var="tanner"]', 'aria-checked')) === 'true' && !(await p.$('#parMotivo')));
   await p.close();
@@ -465,7 +465,8 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   revisa('[reporte] urgente muestra qué hacer primero y va a Presidencia', await p.isVisible('#cvUrgente') && /Presidencia/.test(await p.textContent('#cvEnviar')));
   await p.click('[data-cv-nivel="menor"]');
   revisa('[reporte] menor va a Dirección Deportiva', !(await p.isVisible('#cvUrgente')) && /Dirección Deportiva/.test(await p.textContent('#cvEnviar')));
-  await p.selectOption('#cvCat', 'c6');
+  await p.click('.cv-campo .tos-op[data-op="c6"]');
+  revisa('[app] el interruptor del reporte tiene su forma', await p.$eval('#cvStaff', x => x.offsetWidth === 52 && x.offsetHeight === 32));
   await p.fill('#cvQue', 'Se burló de un compañero que falló el pase.');
   await p.fill('#cvAccion', 'Detuve el juego y hablé con él.');
   await cabe(p, 'reporte');
@@ -574,7 +575,8 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   await p.click('#fmHojaCuerpo details.fm-mas > summary >> nth=0');
   const secs = await p.$$eval('#fmSec option', o => o.map(x => x.value));
   revisa('[dirección] el secundario no ofrece el mismo Reto', !secs.includes('1v1') && secs.length === 9, JSON.stringify(secs));
-  await p.selectOption('#fmSec', 'avanzar'); await p.click('#fmGuardaReto');
+  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-secundario.png' });
+  await p.click('#fmHojaCuerpo .tos-op[data-op="avanzar"]'); await p.click('#fmGuardaReto');
   // Editar la publicada: ve el historial y la corrige.
   await p.click('[data-catcard="c10"]');
   await p.waitForSelector('#fmHistoria li', { state: 'attached' });
@@ -598,14 +600,18 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   {
     const antes = (await llamadas(p, 'v2_save_training_weeks')).length;
     await p.click('[data-modo-plan="mes"]');
-    await p.waitForSelector('.fm-mes-cat select');
+    await p.waitForSelector('.fm-mes-cat .fm-mes-sem');
     if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-plan-mes.png', fullPage: true });
-    const mes = await p.evaluate(() => ({ cats: document.querySelectorAll('.fm-mes-cat').length, sel: document.querySelectorAll('.fm-mes-cat select').length,
-      libres: document.querySelectorAll('.fm-mes-cat select:not([disabled])').length, boton: document.getElementById('fmPublicarMes')?.textContent.trim(),
+    const mes = await p.evaluate(() => ({ cats: document.querySelectorAll('.fm-mes-cat').length, sel: document.querySelectorAll('.fm-mes-cat .fm-mes-sem').length,
+      libres: document.querySelectorAll('.fm-mes-cat .fm-mes-sem:not([disabled])').length, boton: document.getElementById('fmPublicarMes')?.textContent.trim(),
       ancho: document.documentElement.scrollWidth <= window.innerWidth + 1 }));
     revisa('[mes] cada categoría con sus 4 semanas, sin salir de Planear', mes.cats === 4 && mes.sel === 16, JSON.stringify(mes));
     revisa('[mes] el botón dice cuántas semanas publica y cabe en 390px', new RegExp(`Publicar ${mes.libres} semanas`).test(mes.boton || '') && mes.libres > 0 && mes.ancho, JSON.stringify(mes));
-    await p.selectOption('.fm-mes-cat select[data-mes-cat="c6"]:not([disabled]) >> nth=0', 'gol');
+    await p.click('.fm-mes-sem[data-mes-cat="c6"]:not([disabled]) >> nth=0');
+    await p.waitForSelector('[data-mes-reto="gol"]');
+    if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-mes-reto.png' });
+    await p.click('[data-mes-reto="gol"]');
+    revisa('[mes] tocar una semana abre los Retos y uno queda con un toque', /Gol/.test(await p.textContent('.fm-mes-cat [data-mes-cat="c6"]:not([disabled]) >> nth=0')));
     await p.click('#fmPublicarMes');
     await p.waitForFunction(n => window.__llamadas.filter(x => x.n === 'v2_save_training_weeks').length > n, antes);
     const pm = (await llamadas(p, 'v2_save_training_weeks')).at(-1).prm;
@@ -685,10 +691,8 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   revisa('[carta] misión, grito para los niños y cómo se juega', /Misión/.test(carta) && /Grito para los niños/.test(carta) && /Cómo se juega/.test(carta), carta.slice(0, 200));
   await p.click('[data-modo="facil"]');
   revisa('[carta] Modo fácil se despliega', await p.isVisible('[data-ver-modo="facil"]'));
-  revisa('[carta] video y foto marcados "Próximamente"', (await p.$$eval('.fm-media small', s => s.map(x => x.textContent))).join('|') === 'Próximamente|Próximamente');
-  await p.click('[data-media="video"]');
   if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-carta.png' });
-  revisa('[carta] el video dice cómo se verá', /Así se verá/.test(await p.textContent('#fmMediaNota')));
+  revisa('[carta] sin botones que no llevan a nada (video y foto, hasta que existan)', !(await p.$('[data-media]')) && !/Próximamente/.test(await p.textContent('#fmHoja')));
   await p.click('#fmAgregar');
   await p.waitForSelector('[data-va]');
   await p.click('[data-va="s2"]');
@@ -803,6 +807,9 @@ revisa('sin errores de consola', errores.length === 0, errores.join('\n   '));
     control: { semanas: { hechas: 2, total: 48 }, retos: { vistos: 0, total: 9, mundosVistos: 0, mundosTotal: 4 }, sesiones: { conLista: 0, total: 0 },
       evaluaciones: { inicial: { desde: '2027-01-25', hasta: '2027-02-07' }, final: { desde: '2027-06-21', hasta: '2027-07-04' }, hechas: 0, tanners: 67 } } };
   const p = await abre({ direccion: true, url: '?tab=temporada', board: BOARD });
+  await p.waitForSelector('[data-tp-fechas]'); await p.click('[data-tp-fechas]'); await p.waitForSelector('[data-tp-fechas-ok]');
+  revisa('[app] "Guardar fechas" es un botón del club, no el gris del navegador', await p.$eval('[data-tp-fechas-ok]', b => getComputedStyle(b).borderStyle !== 'outset' && parseFloat(getComputedStyle(b).borderRadius) >= 12));
+  await p.click('#fmHoja [data-cerrar]');
   await p.waitForSelector('.tp-tablero', { timeout: 6000 }).catch(() => {});
   const hero = ((await p.textContent('.tp-hero').catch(() => '')) || '').replace(/\s+/g, ' ');
   revisa('[temporada] enero–junio es el Clausura 2027: nombre, fechas y cuándo arranca, sin texto de más', /Clausura 2027/.test(hero) && /4 ene/.test(hero) && /Arranca el lunes/.test(hero) && !/Enamorar|Fechas y pausas/.test(hero), hero);
@@ -899,36 +906,45 @@ revisa('sin errores de consola', errores.length === 0, errores.join('\n   '));
   const plano = t => String(t || '').replace(/\s+/g, ' ');
   const f = await abre({ direccion: false });
   await f.waitForSelector('#fmTabs', { timeout: 6000 }).catch(() => {});
-  await f.click('[data-tab="mas"]');
-  await f.waitForSelector('.fm-mas-grid');
-  revisa('[mis jugadores] el Formador lo encuentra en Más', !!(await f.$('.fm-mas-grid [data-tab="jugadores"]')));
-  await f.click('.fm-mas-grid [data-tab="jugadores"]');
+  revisa('[mis jugadores] el Formador lo tiene en la barra de abajo: Mi semana · Jugadores · Jugadas · Más',
+    (await f.$$eval('#fmTabs [data-tab]', b => b.map(x => x.textContent.trim()).join('|'))) === 'Mi semana|Jugadores|Jugadas|Más');
+  await f.click('#fmTabs [data-tab="jugadores"]');
   await f.waitForSelector('.fm-mj-lista');
+  revisa('[mis jugadores] la pestaña Jugadores queda marcada, no Más', await f.$eval('#fmTabs [data-tab="jugadores"]', b => b.classList.contains('activa')) && !(await f.$eval('#fmTabs [data-tab="mas"]', b => b.classList.contains('activa'))));
   const txt = plano(await f.textContent('#fmVista'));
   revisa('[mis jugadores] su categoría, cuántos y la temporada', /T10 · 3 jugadores · Clausura 2027/.test(txt), txt.slice(0, 200));
-  revisa('[mis jugadores] arriba quién es capitán y que falta el subcapitán', /Capitán\s*Damián López/.test(txt) && /Subcapitán\s*Sin nombrar/.test(txt));
+  revisa('[mis jugadores] arriba quién es capitán y que falta el subcapitán', /Capitán\s*Damián López/.test(txt) && /Subcapitán\s*Elegir/.test(txt));
   revisa('[mis jugadores] el capitán lleva su C y la última nota se lee', (await f.$$('.fm-mj-lista .fm-mj-chip.capitan')).length === 1 && /Encaró sin miedo/.test(txt));
   revisa('[mis jugadores] un Formador con una categoría no ve pestañas de categorías', !(await f.$('.fm-mj-cats')));
   if (process.env.QA_FOTO) await f.screenshot({ path: process.env.QA_FOTO + '-jugadores.png' });
-  await f.click('[data-mj="j2"]');
-  await f.waitForSelector('[data-mj-rol="subcapitan"]');
-  await f.waitForFunction(() => window.__llamadas.some(x => x.n === 'v2_player_notes'));
-  if (process.env.QA_FOTO) await f.screenshot({ path: process.env.QA_FOTO + '-jugador-hoja.png' });
-  revisa('[mis jugadores] la hoja dice que la familia no ve la nota', /La familia no/.test(await f.textContent('#fmHoja')));
-  await f.click('[data-mj-rol="subcapitan"]');
+  await f.click('[data-mj-elige="subcapitan"]');
+  await f.waitForSelector('[data-mj-pick="j2"]');
+  if (process.env.QA_FOTO) await f.screenshot({ path: process.env.QA_FOTO + '-elige-cargo.png' });
+  revisa('[mis jugadores] la tarjeta del subcapitán abre la lista y dice quién ya es capitán', /Damián López\s*· Capitán/.test(plano(await f.textContent('#fmHoja'))));
+  await f.click('[data-mj-pick="j2"]');
   await f.waitForFunction(() => window.__llamadas.some(x => x.n === 'v2_set_captain'));
   const sc = (await llamadas(f, 'v2_set_captain'))[0].prm;
-  revisa('[mis jugadores] nombrar subcapitán en un toque', sc.category_id === 'c10' && sc.role === 'subcapitan' && sc.player_id === 'j2', JSON.stringify(sc));
+  revisa('[mis jugadores] subcapitán en dos toques: su tarjeta y el niño', sc.category_id === 'c10' && sc.role === 'subcapitan' && sc.player_id === 'j2', JSON.stringify(sc));
   await f.waitForSelector('#fmHoja.hidden', { state: 'attached' });
   revisa('[mis jugadores] la tarjeta de arriba ya dice quién es el subcapitán', /Subcapitán\s*Dario Montalvo/.test(plano(await f.textContent('.fm-mj-cargos'))));
+  await f.click('[data-mj="j2"]');
+  await f.waitForSelector('[data-mj-frase]');
+  await f.waitForFunction(() => window.__llamadas.some(x => x.n === 'v2_player_notes'));
+  if (process.env.QA_FOTO) { await f.waitForSelector('#fmAviso.hidden', { state: 'attached' }); await f.screenshot({ path: process.env.QA_FOTO + '-jugador-hoja.png' }); }
+  revisa('[mis jugadores] la hoja dice que la familia no ve la nota', /La familia no/.test(await f.textContent('#fmHoja')));
+  revisa('[mis jugadores] en su hoja ya dice que es subcapitán', /Es subcapitán/.test(await f.textContent('#fmHoja')));
+  await f.click('[data-mj-frase="Ayudó a un compañero"]');
+  await f.waitForFunction(() => window.__llamadas.some(x => x.n === 'v2_add_player_note'));
+  const fr = (await llamadas(f, 'v2_add_player_note'))[0].prm;
+  revisa('[mis jugadores] una nota en UN toque con frase lista', fr.player_id === 'j2' && fr.body === 'Ayudó a un compañero', JSON.stringify(fr));
+  await f.waitForSelector('#fmHoja.hidden', { state: 'attached' });
   await f.click('[data-mj="j3"]');
   await f.waitForSelector('#fmMjNota');
-  await f.click('[data-mj-guarda]');
-  revisa('[mis jugadores] una nota vacía no se guarda', !(await llamadas(f, 'v2_add_player_note')).length);
+  revisa('[mis jugadores] sin texto no sale "Guardar nota": nada vacío se guarda', !(await f.isVisible('[data-mj-guarda]')));
   await f.fill('#fmMjNota', 'Le cuesta perfilarse');
   await f.click('[data-mj-guarda]');
-  await f.waitForFunction(() => window.__llamadas.some(x => x.n === 'v2_add_player_note'));
-  const nt = (await llamadas(f, 'v2_add_player_note'))[0].prm;
+  await f.waitForFunction(() => window.__llamadas.filter(x => x.n === 'v2_add_player_note').length > 1);
+  const nt = (await llamadas(f, 'v2_add_player_note'))[1].prm;
   revisa('[mis jugadores] la nota rápida se guarda para ese niño', nt.player_id === 'j3' && nt.body === 'Le cuesta perfilarse');
   await f.waitForSelector('#fmHoja.hidden', { state: 'attached' });
   revisa('[mis jugadores] la lista ya muestra la nota nueva', /Le cuesta perfilarse/.test(await f.textContent('.fm-mj-lista')));
@@ -943,6 +959,30 @@ revisa('sin errores de consola', errores.length === 0, errores.join('\n   '));
   await d.click('[data-mj-cat="c12"]');
   revisa('[mis jugadores] una categoría sin inscritos lo dice', /Aún no hay jugadores/.test(await d.textContent('.fm-mj-lista')));
   await d.close();
+}
+// App, no sistema (29/12/2026): "este tipo de cosas hace que parezca sistema...
+// haz los botones". En cada pantalla: nada subrayado, ningún <select> a la
+// vista y el aviso arriba, donde no tapa botones.
+for (const direccion of [true, false]) {
+  const p = await abre({ direccion }), quien = direccion ? 'Dirección' : 'Formador';
+  await p.waitForSelector('#fmTabs [data-tab]', { timeout: 6000 });
+  const feos = () => p.evaluate(() => {
+    const v = e => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2; };
+    const raiz = [...document.querySelectorAll('.fm-page *, #fmHoja *')].filter(v);
+    return raiz.filter(e => getComputedStyle(e).textDecorationLine.includes('underline') || e.tagName === 'SELECT'
+      || (e.tagName === 'SUMMARY' && getComputedStyle(e).display === 'list-item')).map(e => `${e.tagName}.${e.className}: ${e.textContent.trim().slice(0, 40)}`);
+  });
+  const malos = [];
+  for (const t of await p.$$eval('#fmTabs [data-tab]', b => b.map(x => x.dataset.tab))) { await p.click(`#fmTabs [data-tab="${t}"]`); await p.waitForTimeout(250); malos.push(...await feos()); }
+  for (const t of await p.$$eval('.fm-mas-grid [data-tab]', b => b.map(x => x.dataset.tab))) {
+    await p.click('#fmTabs [data-tab="mas"]'); await p.click(`.fm-mas-grid [data-tab="${t}"]`); await p.waitForTimeout(250); malos.push(...await feos());
+  }
+  const chicos = await p.evaluate(() => [...document.querySelectorAll('.fm-page button, .fm-page a, .fm-page summary')].map(e => [e.getBoundingClientRect(), e.textContent.trim().slice(0, 30)]).filter(([r]) => r.width > 2 && (r.height < 43.5 || r.width < 43.5)).map(x => x[1]));
+  revisa(`[app] ${quien}: todo lo que se toca mide 44 px o más`, !chicos.length, JSON.stringify(chicos));
+  revisa(`[app] ${quien}: nada subrayado ni listas del navegador en sus pantallas`, !malos.length, JSON.stringify(malos.slice(0, 5)));
+  const av = await p.evaluate(() => { const a = document.getElementById('fmAviso'); a.textContent = 'Dario es subcapitán de T10'; a.classList.remove('hidden'); a.style.animation = 'none'; const r = a.getBoundingClientRect(), c = getComputedStyle(a); a.classList.add('hidden'); return { abajo: r.bottom, alto: r.height, toca: c.pointerEvents }; });
+  revisa(`[app] ${quien}: el aviso sale arriba, en un renglón, y no bloquea toques`, av.abajo < 90 && av.alto < 60 && av.toca === 'none', JSON.stringify(av));
+  await p.close();
 }
 // Sin la barra de sección arriba (22/12/2026): Formación ya trae su menú
 // abajo. Centro Tanner sale en "Más"; Academias ya no (24/12/2026): a quien

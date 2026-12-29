@@ -193,14 +193,18 @@ const visible = (pg, sel) => pg.isVisible(sel).catch(() => false);
 {
   const { pg, errs } = await abre('/v2/pedidos/', { ligadoIni: null });
   await abrePedido(pg, 'o-nuevo');
-  revisa('4. sin niño ligado: formulario de siempre', (await visible(pg, '#paymentForm')) && !(await visible(pg, '#cobrarPedido')));
+  revisa('4. sin niño ligado: el formulario espera a que se toque Cobrar', !(await visible(pg, '#paymentForm')) && (await visible(pg, '#cobrarPedido')));
+  await pg.click('#cobrarPedido');
+  revisa('4. sin niño ligado: y ahí sale el formulario con el saldo', (await visible(pg, '#paymentForm')) && !(await visible(pg, '#cobrarPedido')) && Number(await pg.inputValue('#paymentAmount')) === 1450);
   revisa('4. sin errores', !errs.length, errs.join(' | '));
   await pg.close();
 }
 {
   const { pg, errs } = await abre('/v2/pedidos/', { taquilla: false });
   await abrePedido(pg, 'o-nuevo');
-  revisa('5. sin permiso de Taquilla: formulario de siempre', (await visible(pg, '#paymentForm')) && !(await visible(pg, '#cobrarPedido')));
+  revisa('5. sin permiso de Taquilla: el formulario espera a que se toque Cobrar', !(await visible(pg, '#paymentForm')) && (await visible(pg, '#cobrarPedido')));
+  await pg.click('#cobrarPedido');
+  revisa('5. sin permiso de Taquilla: y ahí sale el formulario con el saldo', (await visible(pg, '#paymentForm')) && !(await visible(pg, '#cobrarPedido')) && Number(await pg.inputValue('#paymentAmount')) === 1450);
   revisa('5. sin errores', !errs.length, errs.join(' | '));
   await pg.close();
 }

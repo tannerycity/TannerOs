@@ -35,7 +35,8 @@ export function htmlHoy(s, catalogo, { conCierre = false } = {}) {
     <h3>${code ? `${baby ? 'Mundo' : 'Reto'}: ${esc(con?.name || code)}` : 'Sin Reto publicado'}</h3>
     ${busca ? `<p class="he-busca"><b>Buscamos:</b> ${esc(busca)}</p>` : ''}
     ${jugadas.length ? `<p class="he-jug"><b>Tu jugada:</b> ${esc(jugadas.join(' + '))}</p>` : '<p class="he-jug">Tu jugada sale en Formación, ya viene armada.</p>'}
-    <a class="he-ir" href="/formacion/">Ver mi sesión <span aria-hidden="true">›</span></a>
+    ${conCierre ? `<a class="he-ir" href="/formacion/">Ver mi sesión <span aria-hidden="true">›</span></a>`
+      : `<div class="he-acciones"><a class="he-lista" href="/asistencia/?sesion=${encodeURIComponent(s.sessionId)}">${s.status === 'completed' ? 'Ver lista' : 'Pasar lista'}</a><a class="he-ir" href="/formacion/">Ver mi sesión <span aria-hidden="true">›</span></a></div>`}
     ${cierre}${s.closure ? '' : `<div class="he-no" data-he-no-box><button type="button" class="he-no-btn" data-he-no="${esc(s.sessionId)}">¿No se entrenó hoy?</button></div>`}</section>`;
 }
 

@@ -13,6 +13,7 @@
  *     Al final, la lista "Por entregar" para la ceremonia.
  */
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
+import { opcionesComoBotones } from '/v2/opciones.js?v=20261229b';
 
 // El diseño del parche de Campeones lo eligió Presidencia de entre tres
 // (brand/parches/campeon-*.png). La Iniciación aún no tiene arte: se dibuja.
@@ -22,7 +23,7 @@ import { getSignedPhotoUrls } from '/v2/photo-cache.js';
 /* Hojas del club en lugar de las ventanitas del navegador (22/11/2026). Este
    archivo se usa desde varias pantallas: si alguna no cargó el diálogo, se
    carga aquí. */
-async function dialogos() { if (!window.tosPrompt) { try { await import('/v2/tos-dialog.js?v=20261229o'); } catch { /* sin diálogo: no se hace nada */ } } }
+async function dialogos() { if (!window.tosPrompt) { try { await import('/v2/tos-dialog.js?v=20260909a'); } catch { /* sin diálogo: no se hace nada */ } } }
 async function avisaPar(m) { await dialogos(); if (window.tosAlert) await window.tosAlert({ kicker: 'PARCHES', title: 'No se pudo', message: String(m || '') }); }
 
 export const ARTE = { campeones: '/brand/parches/campeon-azul-sin-numero.png' };
@@ -40,7 +41,7 @@ const errorDe = e => String(e?.message || e || 'No se pudo').replace(/^.*?ERROR:
 
 function cargaEstilos() {
   if (document.querySelector('link[href^="/v2/parches/parches.css"]')) return;
-  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/v2/parches/parches.css?v=20261229o'; document.head.appendChild(l);
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/v2/parches/parches.css?v=20261229c'; document.head.appendChild(l);
 }
 
 // El parche dibujado: el arte oficial si existe; si no, un círculo con su nombre.
@@ -102,8 +103,9 @@ export async function hojaParchesGrupo({ rpc, org }) {
   const h = hoja(`<header class="par-head"><h2 id="parTitulo">Registrar parches</h2><button type="button" class="par-x" data-par-cerrar aria-label="Cerrar">×</button></header>
     <p class="par-ayuda">Elige el parche y la categoría: salen todos marcados y desmarcas a quien no.</p>
     <div class="par-elige">${['campeones', 'iniciacion'].map((c, i) => `<button type="button" class="par-op${i ? '' : ' activa'}" data-par-code="${c}" aria-pressed="${!i}">${parcheHtml(c, { chico: true })}<b>${c === 'campeones' ? 'Campeón' : 'Iniciación'}</b></button>`).join('')}</div>
-    <label class="par-campo">Categoría<select id="parCat"><option value="">Elige…</option>${(base.categories || []).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>
+    <div class="par-campo">Categoría<select id="parCat" data-botones="Categoría"><option value="">Elige…</option>${(base.categories || []).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></div>
     <div id="parLista"><p class="par-ayuda">Elige la categoría para ver a sus Tanners.</p></div>`);
+  opcionesComoBotones(h);
   let code = 'campeones';
   h.querySelector('.par-elige').onclick = e => { const b = e.target.closest('[data-par-code]'); if (!b) return; code = b.dataset.parCode; h.querySelectorAll('[data-par-code]').forEach(x => { x.classList.toggle('activa', x === b); x.setAttribute('aria-pressed', String(x === b)); }); carga(); };
   const carga = async () => {

@@ -219,13 +219,15 @@ async function pideCalcetas(pg) {
   revisa('9. un toque lo asigna y se vuelve a revisar', JSON.stringify(asig) === '[["t1","7"]]' && /#7 es el número de Leo/.test(await pg.innerText('#reviewNumeros')), JSON.stringify(asig));
   // 11. ¿De qué niño es? La tienda pública no pide cuenta.
   await pg.waitForSelector('#orderPlayer .op-sugerencias li', { timeout:4000 }).catch(() => {});
-  revisa('11. sin niño ligado lo dice y sugiere por teléfono y jersey', /Sin niño ligado/.test(await pg.innerText('#orderPlayer'))
+  revisa('11. sin niño ligado lo dice y sugiere por teléfono y jersey', /¿Es para Leo Ávila\?/.test(await pg.innerText('#orderPlayer'))
     && /Leo Ávila/.test(await pg.innerText('#orderPlayer')) && /mismo teléfono/.test(await pg.innerText('#orderPlayer')), await pg.innerText('#orderPlayer').catch(() => ''));
+  await pg.click('#orderPlayer [data-otro]');
   await pg.fill('#orderPlayer .op-buscar', 'Leon');
   await pg.waitForFunction(() => /Leonardo Ruiz/.test(document.querySelector('#orderPlayer')?.innerText || ''), null, { timeout:4000 }).catch(() => {});
   revisa('11. se puede buscar a otro niño', /Leonardo Ruiz/.test(await pg.innerText('#orderPlayer')));
   await pg.fill('#orderPlayer .op-buscar', '');
   await pg.waitForFunction(() => /Leo Ávila/.test(document.querySelector('#orderPlayer')?.innerText || ''), null, { timeout:4000 }).catch(() => {});
+  revisa('11. se puede decir que no es para un Tanner', await pg.isVisible('#orderPlayer [data-no-tanner]'));
   await pg.click('#orderPlayer [data-liga="t1"]');
   await pg.waitForFunction(() => /Para Leo Ávila/.test(document.querySelector('#orderPlayer')?.innerText || ''), null, { timeout:4000 }).catch(() => {});
   const liga = await pg.evaluate(() => window.__rpc.filter(c => c.n === 'v2_link_order_player').map(c => [c.p.order_id, c.p.player_id]));
@@ -239,8 +241,10 @@ async function pideCalcetas(pg) {
   revisa('7. firmado por quien lo manda', m.startsWith('Hola Ana, te saluda Zulema de Tannery City FC.'), m.split('\n')[0]);
   revisa('7. con piezas, tallas, nombre y número', m.includes('talla 10 · LEO #7') && m.includes('Par de calcetas · talla Universal'), m);
   revisa('7. con la CLABE y el folio como referencia', m.includes('CLABE: 167210000079567650') && m.includes('Referencia: PED-2026-00031'), m);
+  revisa('7. mandar el mensaje no lo da por revisado', (await pg.evaluate(() => window.__rpc.filter(c => c.n === 'v2_mark_order_reviewed').length)) === 0);
+  await pg.click('#confirmWhatsApp'); await pg.waitForTimeout(400);
   const marcado = await pg.evaluate(() => window.__rpc.filter(c => c.n === 'v2_mark_order_reviewed').map(c => c.p.order_id));
-  revisa('7. y lo marca revisado', JSON.stringify(marcado) === '["o-nuevo"]', JSON.stringify(marcado));
+  revisa('7. "Ya confirmó" lo marca revisado', JSON.stringify(marcado) === '["o-nuevo"]', JSON.stringify(marcado));
   revisa('7. ya no queda por revisar', !(await pg.isVisible('#reviewSection')) && (await pg.textContent('#tSeg [data-f="@por_validar"] i').catch(() => '')) !== '1');
   revisa('Pedidos sin errores', errs.length === 0, errs.join('\n'));
   await pg.close();

@@ -16,7 +16,7 @@ export function tope(max) {
 }
 
 /* Líneas con área. series: [{ t, color, puntos:[{ etiqueta, valor|null }], antes }] */
-export function lineas(caja, { series, formato = num, desdeCero = true, nombre }) {
+export function lineas(caja, { series, formato = num, desdeCero = true, nombre, alTocar = null }) {
   const n = Math.max(0, ...series.map(s => s.puntos.length)), hay = series.flatMap(s => s.puntos).filter(p => p.valor != null).map(p => p.valor);
   if (n < 2 || hay.length < 2) { caja.innerHTML = nada('Todavía no hay suficientes días para dibujar la tendencia.'); return; }
   const min = Math.min(...hay), max = Math.max(...hay), base = desdeCero ? Math.min(0, min) : Math.floor(min - Math.max(2, (max - min) * .15)), techo = desdeCero ? tope(max) : Math.ceil(max + Math.max(2, (max - min) * .15));
@@ -41,14 +41,16 @@ export function lineas(caja, { series, formato = num, desdeCero = true, nombre }
   const quita = () => { guia.hidden = globo.hidden = true; puntos.forEach(p => { p.hidden = true; }); };
   const toca = e => { const r = l.getBoundingClientRect(); ve(Math.round((e.clientX - r.left) / r.width * (n - 1))); };
   l.addEventListener('pointermove', toca); l.addEventListener('pointerdown', toca); l.addEventListener('pointerleave', quita); l.addEventListener('pointercancel', quita); l.addEventListener('blur', quita);
-  l.addEventListener('keydown', e => { const k = { ArrowLeft: en - 1, ArrowRight: en + 1, Home: 0, End: n - 1 }[e.key]; if (k != null) { e.preventDefault(); ve(k); } });
+  if (alTocar) { l.classList.add('se-toca'); l.addEventListener('click', e => { toca(e); alTocar(en); }); }
+  l.addEventListener('keydown', e => { if (alTocar && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); alTocar(en); return; } const k = { ArrowLeft: en - 1, ArrowRight: en + 1, Home: 0, End: n - 1 }[e.key]; if (k != null) { e.preventDefault(); ve(k); } });
 }
 
 /* Columnas: datos [{ etiqueta, pie, valor|null, fuerte }]. */
-export function columnas(caja, { datos, formato = num, nombre }) {
+export function columnas(caja, { datos, formato = num, nombre, alTocar = null }) {
   if (!datos.some(p => p.valor != null)) { caja.innerHTML = nada('Todavía no hay datos en este periodo.'); return; }
   const max = Math.max(1, ...datos.map(p => p.valor || 0)), todos = datos.length <= 8, cada = Math.ceil(datos.length / 7), alguno = datos.some(p => p.fuerte);
   caja.innerHTML = `<div class="tb-cols${alguno ? ' con-fuerte' : ''}" role="group" aria-label="${esc(nombre)}">${datos.map((p, i) => `<button type="button" class="${p.fuerte ? 'fuerte' : ''}" aria-label="${esc(p.etiqueta)}: ${p.valor == null ? 'sin dato' : formato(p.valor)}"><span class="tb-col-n${todos ? '' : ' al-tocar'}">${todos ? '' : `${esc(p.etiqueta)}: `}${p.valor == null ? '–' : formato(p.valor)}</span><i style="--h:${(p.valor || 0) / max}"></i><small>${i % cada === 0 || todos ? esc(p.pie) : ''}</small></button>`).join('')}</div>`;
+  if (alTocar) caja.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => alTocar(i)));
 }
 
 /* Dona: partes [{ k, t, valor, color }]. Con alTocar, cada parte filtra. */
@@ -67,23 +69,30 @@ export function enPartes(lista) {
   return [...l.slice(0, cabe).map((p, i) => ({ ...p, color: COLOR[i] })), ...(resto.length ? [{ k: 'otros', t: resto.length === 1 ? resto[0].t : 'Otros', valor: resto.reduce((s, p) => s + p.valor, 0), color: OTROS }] : [])];
 }
 
+/* Cada renglón es un botón cuando hay algo que enseñar. */
+const fila = f => f ? 'button type="button" class="tb-f"' : 'div class="tb-f"';
+const oye = (caja, f) => { if (f) caja.querySelectorAll('.tb-f').forEach((b, i) => b.addEventListener('click', () => f(i))); };
+
 /* Barras: filas [{ t, valor, texto, nota, alerta }], contra la mayor o contra 100. */
-export function barras(caja, { filas, max = null, vacio = 'Todavía no hay datos en este periodo.' }) {
+export function barras(caja, { filas, max = null, alTocar = null, vacio = 'Todavía no hay datos en este periodo.' }) {
   if (!filas.length) { caja.innerHTML = nada(vacio); return; }
   const m = max || Math.max(1, ...filas.map(f => f.valor || 0));
-  caja.innerHTML = `<ol class="tb-barras">${filas.map(f => `<li class="${f.alerta ? 'alerta' : ''}"><span>${esc(f.t)}</span><b>${esc(f.texto ?? num(f.valor))}</b><i aria-hidden="true"><em style="--w:${Math.min(1, (f.valor || 0) / m)}"></em></i>${f.nota ? `<small>${esc(f.nota)}</small>` : ''}</li>`).join('')}</ol>`;
+  caja.innerHTML = `<ol class="tb-barras">${filas.map(f => `<li class="${f.alerta ? 'alerta' : ''}"><${fila(alTocar)}><span>${esc(f.t)}</span><b>${esc(f.texto ?? num(f.valor))}</b><i aria-hidden="true"><em style="--w:${Math.min(1, (f.valor || 0) / m)}"></em></i>${f.nota ? `<small>${esc(f.nota)}</small>` : ''}</${alTocar ? 'button' : 'div'}></li>`).join('')}</ol>`;
+  oye(caja, alTocar);
 }
 
 /* Embudo: el ancho es proporcional al primer paso. */
-export function embudo(caja, { pasos, vacio }) {
+export function embudo(caja, { pasos, vacio, alTocar = null }) {
   const base = pasos[0]?.valor || 0; if (!base) { caja.innerHTML = nada(vacio || 'Todavía no hay datos en este periodo.'); return; }
-  caja.innerHTML = `<ol class="tb-embudo">${pasos.map((p, i) => `<li><span>${esc(p.t)}</span><i aria-hidden="true"><em style="--w:${Math.min(1, p.valor / base)}"></em></i><b>${num(p.valor)}</b><small>${i ? `${Math.round(p.valor / base * 100)}%` : ''}</small></li>`).join('')}</ol>`;
+  caja.innerHTML = `<ol class="tb-embudo">${pasos.map((p, i) => `<li><${fila(alTocar)}><span>${esc(p.t)}</span><i aria-hidden="true"><em style="--w:${Math.min(1, p.valor / base)}"></em></i><b>${num(p.valor)}</b><small>${i ? `${Math.round(p.valor / base * 100)}%` : ''}</small></${alTocar ? 'button' : 'div'}></li>`).join('')}</ol>`;
+  oye(caja, alTocar);
 }
 
 /* Anillo: cuántos de cuántos. */
-export function anillo(caja, { n, de, texto, nota }) {
+export function anillo(caja, { n, de, texto, nota, alTocar }) {
   const R = 42, C = 2 * Math.PI * R, p = de ? n / de : 0;
-  caja.innerHTML = `<div class="tb-dona tb-anillo"><div class="tb-aro"><svg viewBox="0 0 100 100" role="img" aria-label="${n} de ${de} ${esc(texto)}"><circle class="fondo" cx="50" cy="50" r="${R}"/>${n ? `<circle cx="50" cy="50" r="${R}" style="stroke:${COLOR[0]}" stroke-dasharray="${(p * C).toFixed(2)} ${C.toFixed(2)}"/>` : ''}</svg><div><strong>${n}<em> de ${de}</em></strong><small>${esc(texto)}</small></div></div>${nota ? `<p>${nota}</p>` : ''}</div>`;
+  caja.innerHTML = `<button type="button" class="tb-dona tb-anillo"><div class="tb-aro"><svg viewBox="0 0 100 100" role="img" aria-label="${n} de ${de} ${esc(texto)}"><circle class="fondo" cx="50" cy="50" r="${R}"/>${n ? `<circle cx="50" cy="50" r="${R}" style="stroke:${COLOR[0]}" stroke-dasharray="${(p * C).toFixed(2)} ${C.toFixed(2)}"/>` : ''}</svg><div><strong>${n}<em> de ${de}</em></strong><small>${esc(texto)}</small></div></div>${nota ? `<p>${nota}</p>` : ''}</button>`;
+  caja.firstElementChild.addEventListener('click', alTocar);
 }
 
 /* Mosaico: cada cuadro mide lo que vale (squarified). Regresa % de la caja. */
@@ -99,25 +108,26 @@ export function acomoda(valores, W = 100, H = 60) {
   }
   return out.map(r => ({ x: r.x / W * 100, y: r.y / H * 100, w: r.w / W * 100, h: r.h / H * 100 }));
 }
-export function mosaico(caja, { datos, nombre }) {
+export function mosaico(caja, { datos, nombre, alTocar }) {
   const v = datos.filter(p => p.valor > 0).sort((a, b) => b.valor - a.valor); if (!v.length) { caja.innerHTML = nada('Todavía no hay datos en este periodo.'); return; }
   /* Se juntan en "Otras" las menores hasta que todos los nombres quepan enteros. */
   for (let cabe = Math.min(6, v.length); cabe >= 2 || v.length === 1; cabe--) {
     const resto = v.length > cabe ? v.slice(cabe - 1) : [], l = resto.length ? [...v.slice(0, cabe - 1), { t: `Otras ${resto.length}`, valor: resto.reduce((s, p) => s + p.valor, 0) }] : v, r = acomoda(l.map(p => p.valor), caja.clientWidth || 100, 270), max = Math.max(...l.map(p => p.valor));
-    caja.innerHTML = `<div class="tb-mosaico" role="list" aria-label="${esc(nombre)}">${l.map((p, i) => `<div role="listitem" style="left:${r[i].x}%;top:${r[i].y}%;width:${r[i].w}%;height:${r[i].h}%;--f:${Math.round(55 + 45 * p.valor / max)}%"><b>${esc(p.t)}</b><span>${num(p.valor)}</span></div>`).join('')}</div>`;
-    if (cabe <= 2 || [...caja.querySelectorAll('.tb-mosaico>div')].every(e => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight)) return;
+    caja.innerHTML = `<div class="tb-mosaico" role="group" aria-label="${esc(nombre)}">${l.map((p, i) => `<button type="button" style="left:${r[i].x}%;top:${r[i].y}%;width:${r[i].w}%;height:${r[i].h}%;--f:${Math.round(55 + 45 * p.valor / max)}%"><b>${esc(p.t)}</b><span>${num(p.valor)}</span></button>`).join('')}</div>`;
+    if (cabe <= 2 || [...caja.querySelectorAll('.tb-mosaico>button')].every(e => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight)) { caja.querySelectorAll('.tb-mosaico>button').forEach((b, i) => b.addEventListener('click', () => alTocar(i < cabe - 1 || !resto.length ? [v[i]] : resto))); return; }
   }
 }
 
 /* Tabla que se ordena tocando el título de la columna.
  * cols [{ k, t, texto(f), n }]; n = se ordena de mayor a menor. */
+const comoIba = new Map(); // el orden que alguien eligió se queda al actualizar
 export function tabla(caja, { cols, filas, orden, alReves = false, nombre }) {
-  let k = orden || cols[0].k, baja = alReves;
+  let [k, baja] = comoIba.get(nombre) || [orden || cols[0].k, alReves];
   const pinta = foco => {
     const l = [...filas].sort((a, b) => { const p = a[k], q = b[k]; if (p == null || q == null) return p == null ? (q == null ? 0 : 1) : -1; return (typeof p === 'number' ? p - q : String(p).localeCompare(String(q), 'es')) * (baja ? -1 : 1); });
     caja.innerHTML = `<div class="tb-tabla-caja"><table class="tb-tabla"><caption>${esc(nombre)}</caption><thead><tr>${cols.map(c => `<th scope="col" class="${c.n ? 'n' : ''}" aria-sort="${c.k === k ? (baja ? 'descending' : 'ascending') : 'none'}"><button type="button" data-k="${c.k}">${esc(c.t)}</button></th>`).join('')}</tr></thead>
-      <tbody>${l.map(f => `<tr>${cols.map((c, i) => `<${i ? 'td' : 'th scope="row"'} class="${c.n ? 'n' : ''}">${c.texto ? c.texto(f) : esc(f[c.k] ?? '–')}</${i ? 'td' : 'th'}>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-    caja.querySelectorAll('thead button').forEach(b => { b.onclick = () => { if (b.dataset.k === k) baja = !baja; else { k = b.dataset.k; baja = !!cols.find(c => c.k === k).n; } pinta(k); }; });
+      <tbody>${l.map(f => `<tr>${cols.map((c, i) => `<${i ? 'td' : 'th scope="row"'} class="${c.n ? 'n' : ''}" data-t="${esc(c.t)}">${c.texto ? c.texto(f) : esc(f[c.k] ?? '–')}</${i ? 'td' : 'th'}>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    caja.querySelectorAll('thead button').forEach(b => { b.onclick = () => { if (b.dataset.k === k) baja = !baja; else { k = b.dataset.k; baja = !!cols.find(c => c.k === k).n; } comoIba.set(nombre, [k, baja]); pinta(k); }; });
     if (foco) caja.querySelector(`thead [data-k="${foco}"]`)?.focus();
   };
   pinta();

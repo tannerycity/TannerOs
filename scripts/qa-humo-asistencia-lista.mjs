@@ -422,8 +422,8 @@ async function abreLista(p, cat) {
 {
   const p = await abre(); await abreLista(p, 'c2'); await p.click('#saveAttendance'); await p.waitForSelector('#faltanSheet:not(.hidden)');
   revisa('[tercer] sin faltas ni Formación sólo pregunta por el niño nuevo', (await p.$$eval('#faltanLista .as-falta', x => x.length)) === 1 && /asistencias guardadas/.test(await p.textContent('#rosterMessage')));
-  await p.route('**/nuevo/**', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><link rel="icon" href="data:,">' }));
-  await Promise.all([p.waitForURL('**/nuevo/?sesion=s1', { waitUntil: 'commit' }), p.click('[data-apunta]')]);
+  await p.route(u => u.pathname === '/nuevo/', r => r.fulfill({ status: 200, contentType: 'text/html', body: fs.readFileSync(path.join(RAIZ, 'v2/nuevo/index.html'), 'utf8') }));
+  await Promise.all([p.waitForURL('**/nuevo/?sesion=s1', { waitUntil: 'commit' }), p.click('[data-apunta]')]); await p.waitForSelector('body[data-listo] #nnForma', { timeout: 5000 });
   revisa('[tercer] Apuntarlo lleva al registro con su lista', p.url().endsWith('/nuevo/?sesion=s1'), p.url());
   await p.close();
 }

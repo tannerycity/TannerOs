@@ -400,7 +400,7 @@ async function abreLista(p, cat) {
   await abreLista(p, 'c2'); await p.waitForSelector('#rosterHoy .he-card');
   revisa('[tercer] antes de guardar no estorba', await p.isHidden('#faltanSheet') && await p.isHidden('#tercerSeguir'));
   await p.click('#saveAttendance'); await p.waitForSelector('#faltanSheet:not(.hidden)', { timeout: 4000 });
-  revisa('[tercer] junta faltas, niño nuevo y cierre', /TERCER TIEMPO/.test(await txt('#faltanSheet')) && await txt('#tercerFaltan') === 'Te faltan 4' && /Llegó un niño nuevo.*Apareció lo que buscábamos/.test(await txt('#faltanLista')), await txt('#faltanSheet'));
+  revisa('[tercer] junta faltas, niño nuevo y cierre', await txt('#faltanTitulo') === 'Tercer Tiempo' && await txt('#tercerFaltan') === 'Ya acabó el partido, profe. Te faltan 4.' && /Llegó un niño nuevo.*Apareció lo que buscábamos/.test(await txt('#faltanLista')), await txt('#faltanSheet'));
   await foto('tercer-1');
   await p.click('[data-i="1"] [data-escribe]');
   const wa = decodeURIComponent((await p.evaluate(() => window.__wa)).at(-1) || '');

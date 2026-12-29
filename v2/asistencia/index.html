@@ -7,13 +7,13 @@
 <title>Asistencia · TannerOS</title>
 <link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="/tokens.css">
-<link rel="stylesheet" href="/v2/styles.css"><link rel="stylesheet" href="/v2/hoy-entrenas.css?v=20261229b">
+<link rel="stylesheet" href="/v2/styles.css"><link rel="stylesheet" href="/v2/hoy-entrenas.css?v=20261229o">
 <link rel="stylesheet" href="/v2/admin/juego.css">
-<link rel="stylesheet" href="/v2/asistencia/styles.css?v=20261229b">
+<link rel="stylesheet" href="/v2/asistencia/styles.css?v=20261229p">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="stylesheet" href="/icons.css?v=20260907a">
-<link rel="stylesheet" href="/polish.css?v=20260907a">
+<link rel="stylesheet" href="/polish.css?v=20261229o">
 </head>
 <body>
 <main class="shell">
@@ -162,7 +162,7 @@
 
 <!-- El Tercer Tiempo: lo que sigue después de guardar la lista. -->
 <section id="faltanSheet" class="as-hoja as-faltan hidden" role="dialog" aria-modal="true" aria-labelledby="faltanTitulo">
-  <header class="tt-heroe"><div><small>TERCER TIEMPO</small><h3 id="faltanTitulo" tabindex="-1">Ya acabó el partido, profe</h3><p id="tercerFaltan" aria-live="polite"></p></div>
+  <header class="tt-heroe"><div><h3 id="faltanTitulo" tabindex="-1">Tercer Tiempo</h3><p id="tercerFaltan" aria-live="polite"></p></div>
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.6 1.8M9.5 2.5h5M12 2.5V6"/></svg>
     <span id="tercerBarra" class="tt-barra" aria-hidden="true"></span></header>
   <div id="faltanLista"></div>
@@ -188,6 +188,6 @@
 <div id="playerBackdrop" class="drawer-backdrop hidden"></div><aside id="playerDrawer" class="player-drawer stats-drawer hidden" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="playerName"><div class="drawer-head"><div><div class="eyebrow">ASISTENCIA DEL TANNER</div><h2 id="playerName">Tanner</h2><p id="playerMeta" class="muted"></p></div><button id="closePlayer" class="secondary close-button" type="button" aria-label="Cerrar">Cerrar</button></div><div id="playerBody" class="player-body"></div></aside>
 <div id="bajaBackdrop" class="baja-backdrop hidden"></div><section id="bajaModal" class="baja-modal hidden" role="dialog" aria-modal="true" aria-labelledby="bajaTitle"><div class="eyebrow">REPORTAR BAJA</div><h3 id="bajaTitle">Reportar baja</h3><p class="baja-help">Esto <b>no</b> da de baja al Tanner: le avisa a Presidencia para que lo revise y lo cierre con fecha y motivo.</p><label class="baja-field">¿Por qué crees que ya no viene?<textarea id="bajaReason" rows="3" maxlength="300" placeholder="Ej. la mamá avisó que se cambian de ciudad"></textarea></label><div id="bajaMessage" class="inline-message hidden"></div><div class="baja-actions"><button id="bajaCancel" class="secondary" type="button">Cancelar</button><button id="bajaConfirm" class="primary" type="button">Enviar reporte</button></div></section>
 <script type="module" src="/v2/branding-auto.js"></script>
-<script type="module" src="/v2/asistencia/app.js?v=20261229b"></script>
+<script type="module" src="/v2/asistencia/app.js?v=20261229p"></script>
 </body>
 </html>

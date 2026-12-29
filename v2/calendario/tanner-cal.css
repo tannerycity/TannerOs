@@ -2,13 +2,26 @@
    Lo comparten la agenda pública (/agenda/) y el calendario del staff
    (/calendario/). Todo vive dentro de .tcal; los colores salen de la marca
    del club (tokens) y de --cal-* (la agenda pública los toma del club). */
+/* Claro y oscuro (29/12/2026): el calendario lee --cal-fondo/--cal-tinta y
+   --cal-luz (el "blanco" de tarjetas y líneas). Oscuro es lo de siempre; con
+   <html data-tema="claro"> (v2/tema.js) se voltea. Sin tema.js, oscuro. */
+:root{--cal-fondo:var(--tos-noche);--cal-tinta:var(--tos-crema);--cal-luz:255 255 255;--cal-tinta-rgb:246 242 232;--cal-oro-texto:var(--tos-oro)}
+html[data-tema="claro"]{--cal-fondo:var(--tos-fondo-frio);--cal-tinta:var(--tos-tinta);--cal-luz:11 42 51;--cal-tinta-rgb:11 42 51;--cal-oro-texto:color-mix(in srgb,var(--tos-oro) 55%,var(--tos-tinta))}
+html[data-tema="claro"] .tcal{
+  --cal-gold:color-mix(in srgb,var(--tos-oro) 62%,var(--tos-tinta));
+  --cal-ent:color-mix(in srgb,var(--tos-marca-secundario) 75%,var(--tos-tinta));
+  --cal-ev:color-mix(in srgb,#7b67a7 80%,var(--tos-tinta));
+  --cal-fecha:color-mix(in srgb,var(--tos-oro-claro) 35%,var(--tos-rojo-club));
+  --cal-cumple:color-mix(in srgb,var(--tos-rojo-club) 75%,var(--tos-tinta));
+  --cal-sin-txt:var(--tos-rojo-club)
+}
 .tcal{
-  --cal-bg:var(--tos-noche);--cal-text:var(--tos-crema);--cal-soft:rgba(246,242,232,.7);--cal-faint:rgba(246,242,232,.45);
-  --cal-card:rgba(255,255,255,.06);--cal-card-2:rgba(255,255,255,.1);--cal-line:rgba(255,255,255,.12);
+  --cal-bg:var(--cal-fondo);--cal-text:var(--cal-tinta);--cal-soft:rgb(var(--cal-tinta-rgb) / .7);--cal-faint:rgb(var(--cal-tinta-rgb) / .45);
+  --cal-card:rgb(var(--cal-luz) / .06);--cal-card-2:rgb(var(--cal-luz) / .1);--cal-line:rgb(var(--cal-luz) / .12);
   /* Colores por tipo: mezclas de los del club (sin paleta propia). */
-  --cal-gold:var(--tos-oro);--cal-ent:color-mix(in srgb,var(--tos-marca-secundario) 60%,var(--tos-crema));
-  --cal-ev:color-mix(in srgb,#7b67a7 55%,var(--tos-crema));--cal-fecha:color-mix(in srgb,var(--tos-oro-claro) 45%,var(--tos-rojo-club));
-  --cal-cumple:color-mix(in srgb,var(--tos-rojo-club) 40%,var(--tos-crema));--cal-sin:var(--tos-rojo-club);--cal-sin-txt:color-mix(in srgb,var(--tos-rojo-club) 40%,var(--tos-crema));
+  --cal-gold:var(--tos-oro);--cal-ent:color-mix(in srgb,var(--tos-marca-secundario) 60%,var(--cal-tinta));
+  --cal-ev:color-mix(in srgb,#7b67a7 55%,var(--cal-tinta));--cal-fecha:color-mix(in srgb,var(--tos-oro-claro) 45%,var(--tos-rojo-club));
+  --cal-cumple:color-mix(in srgb,var(--tos-rojo-club) 40%,var(--cal-tinta));--cal-sin:var(--tos-rojo-club);--cal-sin-txt:color-mix(in srgb,var(--tos-rojo-club) 40%,var(--cal-tinta));
   color:var(--cal-text);display:grid;gap:12px;min-width:0
 }
 .tcal button{font:inherit;-webkit-tap-highlight-color:transparent}
@@ -40,7 +53,7 @@
 .tcal-wd{text-align:center;font-family:AgCond,sans-serif;font-weight:800;font-size:13px;color:var(--cal-soft);padding-bottom:2px}
 .tcal-dia{min-height:74px;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:5px 3px;border-radius:12px;border:0;background:var(--cal-card);color:var(--cal-text);cursor:pointer;text-align:center;min-width:0}
 .tcal-dia b{font-family:AgDisplay,sans-serif;font-weight:400;font-size:20px;line-height:1.1}
-.tcal-dia.finde{background:rgba(255,255,255,.035)}
+.tcal-dia.finde{background:rgb(var(--cal-luz) / .035)}
 .tcal-dia.vacio b{color:var(--cal-soft)}
 .tcal-dia.hoy b{color:var(--cal-gold)}
 .tcal-dia.cerrado{background:color-mix(in srgb,var(--cal-sin) 18%,transparent)}
@@ -79,15 +92,15 @@
 /* Tarjeta de día (Lista, Semana y detalle) */
 .tcal-lista{display:grid;gap:8px}
 .tcal-tdia{position:relative;display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:12px;border-radius:18px;background:var(--cal-card);scroll-margin-top:90px}
-.tcal-tdia.finde{background:rgba(255,255,255,.045)}
+.tcal-tdia.finde{background:rgb(var(--cal-luz) / .045)}
 .tcal-tdia.hoy{box-shadow:inset 0 0 0 2px var(--cal-gold)}
 .tcal-tdia.cerrado{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cal-sin) 55%,transparent)}
 .tcal-tdia.con-final{box-shadow:inset 0 0 0 2px var(--cal-gold)}
-.tcal-num{display:grid;justify-items:center;align-content:start;gap:2px;padding:6px 0;border-radius:14px;background:rgba(255,255,255,.05)}
+.tcal-num{display:grid;justify-items:center;align-content:start;gap:2px;padding:6px 0;border-radius:14px;background:rgb(var(--cal-luz) / .05)}
 .tcal-num b{font-family:AgDisplay,sans-serif;font-weight:400;font-size:34px;line-height:1}
 .tcal-num span{font-family:AgCond,sans-serif;font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--cal-soft)}
 .tcal-num i{font-style:normal;font-family:AgCond,sans-serif;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--cal-bg);background:var(--cal-gold);padding:1px 6px;border-radius:6px;margin-top:3px}
-.tcal-tdia.vacio{grid-template-columns:64px minmax(0,1fr);align-items:center;padding:8px 12px;background:rgba(255,255,255,.025)}
+.tcal-tdia.vacio{grid-template-columns:64px minmax(0,1fr);align-items:center;padding:8px 12px;background:rgb(var(--cal-luz) / .025)}
 .tcal-tdia.vacio .tcal-num{background:transparent;padding:0}
 .tcal-tdia.vacio .tcal-num b{font-size:24px;color:var(--cal-soft)}
 .tcal-cosas{display:grid;gap:6px;min-width:0;align-content:start}
@@ -95,7 +108,7 @@
 .tcal-c-ent{display:flex;gap:8px;align-items:baseline;font-size:15px;line-height:1.3}
 .tcal-c-ent::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--cal-ent);transform:translateY(-1px)}
 .tcal-hora{font-family:AgCond,sans-serif;font-weight:800;font-size:17px;letter-spacing:.02em;flex:none}
-.tcal-c-par,.tcal-c-ev,.tcal-c-sin{display:grid;gap:1px;padding:8px 10px;border-radius:12px;border:2px solid var(--cal-gold);background:rgba(255,255,255,.04)}
+.tcal-c-par,.tcal-c-ev,.tcal-c-sin{display:grid;gap:1px;padding:8px 10px;border-radius:12px;border:2px solid var(--cal-gold);background:rgb(var(--cal-luz) / .04)}
 .tcal-c-par em,.tcal-c-ev em,.tcal-c-sin em{font-style:normal;font-family:AgCond,sans-serif;font-weight:800;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--cal-gold)}
 .tcal-c-par b,.tcal-c-ev b,.tcal-c-sin b{font-size:15px;line-height:1.25}
 .tcal-c-par small,.tcal-c-ev small,.tcal-c-sin small{font-size:13px;color:var(--cal-soft)}

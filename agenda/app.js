@@ -6,6 +6,7 @@
  * vuelve a filtrar en agenda.js). El club sale de ?club=<slug>, como el resto
  * de las páginas públicas.
  */
+import '/v2/tema.js';
 import { createClient } from '/v2/supabase-client.js';
 import { llaveDeLiga, propagaClub } from '/v2/club-publico.js';
 import { brandingAssetUrl } from '/v2/branding.js';

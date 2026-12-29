@@ -4,7 +4,7 @@
 .order-hero{
   margin:0 0 18px;
   padding:16px 18px;
-  border:1px solid var(--line);
+  border:1px solid oklab(from var(--line) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);
   border-radius:18px;
   background:linear-gradient(180deg,rgba(23,61,76,.04),rgba(23,61,76,0));
 }
@@ -20,16 +20,16 @@
   gap:14px;
   flex-wrap:wrap;
   font-size:13px;
-  color:var(--muted);
+  color:oklab(from var(--muted) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);
 }
 .order-hero-mini span{display:inline-flex;gap:4px;align-items:baseline;}
-.order-hero-mini b{color:var(--ink);font-weight:700;}
+.order-hero-mini b{color:oklab(from var(--ink) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);font-weight:700;}
 .order-hero-balance{
   margin-top:14px;
   padding:14px 16px;
   border-radius:14px;
-  background:#fff;
-  border:1px solid var(--line);
+  background:oklab(from #fff max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);
+  border:1px solid oklab(from var(--line) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);
   display:flex;
   align-items:baseline;
   justify-content:space-between;
@@ -39,12 +39,12 @@
   font-size:12px;
   letter-spacing:.04em;
   text-transform:uppercase;
-  color:var(--muted);
+  color:oklab(from var(--muted) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);
   font-weight:700;
 }
 .order-hero-balance strong{
   font-size:26px;
-  color:var(--teal);
+  color:oklab(from var(--teal) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);
   font-weight:800;
 }
 
@@ -60,15 +60,15 @@
   cursor:pointer;
   font-weight:700;
   font-size:13px;
-  color:var(--teal);
+  color:oklab(from var(--teal) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);
   padding:10px 4px;
 }
-.link-toggle{justify-content:flex-start;padding:8px 2px 4px;font-size:12.5px;color:var(--muted);}
+.link-toggle{justify-content:flex-start;padding:8px 2px 4px;font-size:12.5px;color:oklab(from var(--muted) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);}
 .detail-toggle{
   margin:6px 0 14px;
-  border:1px dashed var(--line);
+  border:1px dashed oklab(from var(--line) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);
   border-radius:12px;
-  background:#fff;
+  background:oklab(from #fff max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);
 }
 .link-toggle .chev,
 .detail-toggle .chev{
@@ -104,21 +104,21 @@
   left:50%;
   width:100%;
   height:2px;
-  background:var(--line);
+  background:oklab(from var(--line) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);
   z-index:0;
 }
 .track-step.done:not(:last-child)::after{background:var(--teal);}
 .track-dot{
   width:26px;height:26px;border-radius:50%;
-  background:#fff;border:2px solid var(--line);
+  background:oklab(from #fff max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);border:2px solid oklab(from var(--line) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);
   display:grid;place-items:center;
-  font-size:12px;font-weight:800;color:var(--muted);
+  font-size:12px;font-weight:800;color:oklab(from var(--muted) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);
   z-index:1;
 }
 .track-step.done .track-dot{background:var(--teal);border-color:var(--teal);color:#fff;}
-.track-step.current .track-dot{border-color:var(--teal);color:var(--teal);box-shadow:0 0 0 4px rgba(5,108,127,.12);}
-.track-label{font-size:12px;font-weight:750;color:var(--muted);}
-.track-step.done .track-label,.track-step.current .track-label{color:var(--ink);}
+.track-step.current .track-dot{border-color:var(--teal);color:oklab(from var(--teal) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);box-shadow:0 0 0 4px rgba(5,108,127,.12);}
+.track-label{font-size:12px;font-weight:750;color:oklab(from var(--muted) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);}
+.track-step.done .track-label,.track-step.current .track-label{color:oklab(from var(--ink) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);}
 .order-tracker-alert{
   margin:14px 0 2px;
   padding:10px 12px;
@@ -126,58 +126,58 @@
   font-size:12.5px;
   font-weight:750;
 }
-.order-tracker-alert.cancelled{background:var(--tos-peligro-suave);color:var(--tos-peligro);}
+.order-tracker-alert.cancelled{background:oklab(from var(--tos-peligro-suave) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:var(--tos-peligro);}
 .order-tracker-alert.refunded{background:rgba(184,164,100,.18);color:#766526;}
 
 /* Tarjetas de artículo estilo e-commerce: miniatura + variantes + estado de datos */
 .item-summary{display:flex;gap:12px;align-items:flex-start;}
 .item-thumb{
   flex:0 0 auto;width:52px;height:52px;border-radius:12px;
-  background:var(--tos-fondo-2);display:grid;place-items:center;color:var(--teal);
+  background:oklab(from var(--tos-fondo-2) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);display:grid;place-items:center;color:oklab(from var(--teal) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);
 }
 .item-thumb svg{width:26px;height:26px;}
 .item-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;}
 .item-info strong{font-size:14px;}
 .item-chips{display:flex;flex-wrap:wrap;gap:6px;}
-.item-chip{font-size:12px;font-weight:750;padding:3px 8px;border-radius:999px;background:var(--tos-fondo-2);color:var(--tos-texto-medio);}
+.item-chip{font-size:12px;font-weight:750;padding:3px 8px;border-radius:999px;background:oklab(from var(--tos-fondo-2) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:oklab(from var(--tos-texto-medio) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);}
 .item-chip.bundle{background:rgba(184,164,100,.18);color:#766526;}
-.item-chip.muted{background:transparent;color:var(--muted);padding:3px 0;}
-.item-qty{font-size:12px;color:var(--muted);}
+.item-chip.muted{background:transparent;color:oklab(from var(--muted) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);padding:3px 0;}
+.item-qty{font-size:12px;color:oklab(from var(--muted) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);}
 .item-price{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px;}
 .item-badge{font-size:12px;font-weight:800;padding:3px 7px;border-radius:999px;white-space:nowrap;}
-.item-badge.ok{background:var(--tos-ok-suave);color:#226b45;}
-.item-badge.warn{background:var(--tos-peligro-suave);color:var(--tos-peligro);}
+.item-badge.ok{background:oklab(from var(--tos-ok-suave) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:#226b45;}
+.item-badge.warn{background:oklab(from var(--tos-peligro-suave) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:var(--tos-peligro);}
 
 /* Tarjeta de kit/paquete: una sola cabecera con nombre y precio total del kit;
    las piezas individuales van adentro, sin precio propio (evita mostrar precios
    "derivados" del reparto interno que confunden a quien ve el pedido). */
 .kit-row .item-thumb{background:rgba(184,164,100,.18);color:#766526;}
-.kit-pieces{display:grid;gap:10px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);}
-.kit-piece{padding:10px 12px;border-radius:12px;background:var(--tos-fondo-frio);}
+.kit-pieces{display:grid;gap:10px;margin-top:12px;padding-top:12px;border-top:1px dashed oklab(from var(--line) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);}
+.kit-piece{padding:10px 12px;border-radius:12px;background:oklab(from var(--tos-fondo-frio) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);}
 .kit-piece-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:13px;margin-bottom:6px;}
 .kit-piece-price{margin-left:auto;font-weight:800;font-size:13px;white-space:nowrap;}
 .kit-piece .item-chips{margin-bottom:2px;}
 .kit-piece .item-editor{margin-top:8px;}
 
 /* Cliente: teléfono/email + botón de WhatsApp */
-.customer-contact{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;color:var(--muted);font-size:13px;}
+.customer-contact{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;color:oklab(from var(--muted) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);font-size:13px;}
 .customer-contact .dot{color:var(--line);}
 .whatsapp-btn{
   display:inline-flex;align-items:center;gap:6px;
   padding:6px 12px;border-radius:999px;
-  background:var(--tos-ok-suave);color:#226b45;
+  background:oklab(from var(--tos-ok-suave) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:#226b45;
   font-weight:800;font-size:12.5px;text-decoration:none;
 }
-.whatsapp-btn:hover{background:#e2f1e6;}
+.whatsapp-btn:hover{background:oklab(from #e2f1e6 max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);}
 .whatsapp-btn svg{flex:0 0 auto;}
 
 /* Plan de pago (anticipo/50-50) dentro de COBRANZA */
 .payment-plan-box{margin-bottom:12px;}
-.payment-plan-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--tos-fondo-2);font-size:12.5px;font-weight:700;color:#2d4a4a;}
+.payment-plan-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:oklab(from var(--tos-fondo-2) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);font-size:12.5px;font-weight:700;color:oklab(from #2d4a4a calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);}
 .payment-plan-row .link-toggle{width:auto;padding:0;font-size:12px;}
-.payment-plan-form{margin-top:10px;padding:12px;border-radius:12px;background:var(--tos-fondo-frio);display:flex;flex-direction:column;gap:8px;}
-.payment-plan-form label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--muted);}
-.payment-plan-form select,.payment-plan-form input{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);}
+.payment-plan-form{margin-top:10px;padding:12px;border-radius:12px;background:oklab(from var(--tos-fondo-frio) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);display:flex;flex-direction:column;gap:8px;}
+.payment-plan-form label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:oklab(from var(--muted) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);}
+.payment-plan-form select,.payment-plan-form input{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid oklab(from var(--line) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);}
 .payment-plan-form button{align-self:flex-start;}
 
 /* Botones de acción de estado (OPERACIÓN) */
@@ -189,19 +189,19 @@
 .payment-row-main{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;}
 .payment-row-side{display:flex;flex-direction:column;align-items:flex-end;gap:4px;}
 .payment-row-side .link-toggle{width:auto;padding:0;font-size:12px;}
-.correct-form{margin-top:10px;padding:12px;border-radius:12px;background:var(--tos-peligro-suave);display:flex;flex-direction:column;gap:8px;}
-.correct-reason{width:100%;min-height:56px;border:1px solid #e3c9c6;border-radius:10px;padding:8px 10px;font:inherit;resize:vertical;}
+.correct-form{margin-top:10px;padding:12px;border-radius:12px;background:oklab(from var(--tos-peligro-suave) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);display:flex;flex-direction:column;gap:8px;}
+.correct-reason{width:100%;min-height:56px;border:1px solid oklab(from #e3c9c6 calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);border-radius:10px;padding:8px 10px;font:inherit;resize:vertical;}
 .correct-actions{display:flex;gap:8px;justify-content:flex-end;}
 .correct-actions button{padding:8px 12px;font-size:12.5px;}
 
 /* Garantía */
 .warranty-list{display:grid;gap:8px;margin-bottom:10px;}
-.warranty-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--tos-fondo-2);}
-.warranty-row span{display:block;color:var(--muted);font-size:12px;margin-top:2px;}
+.warranty-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid oklab(from var(--tos-fondo-2) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);}
+.warranty-row span{display:block;color:oklab(from var(--muted) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);font-size:12px;margin-top:2px;}
 .warranty-row-side{display:flex;align-items:center;gap:8px;}
 .warranty-items{display:grid;gap:6px;margin-bottom:10px;}
-.warranty-item-pick{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--tos-texto-medio);}
-#warrantyForm textarea{width:100%;min-height:60px;border:1px solid var(--tos-linea-fuerte);border-radius:10px;padding:8px 10px;font:inherit;resize:vertical;margin-bottom:10px;}
+.warranty-item-pick{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:oklab(from var(--tos-texto-medio) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);}
+#warrantyForm textarea{width:100%;min-height:60px;border:1px solid oklab(from var(--tos-linea-fuerte) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);border-radius:10px;padding:8px 10px;font:inherit;resize:vertical;margin-bottom:10px;}
 
 @media (max-width:620px){
   .order-hero{padding:14px;}
@@ -217,4 +217,4 @@
 .cobro-unico{display:grid;gap:8px;justify-items:center}
 .cobro-unico #cobrarPedido{width:100%;min-height:52px;font-size:17px}
 /* Código de la tienda (26/10/2026, h46) */
-.order-codigo{margin:6px 0 0;padding:6px 10px;border-radius:10px;background:var(--tos-ok-suave);color:var(--tos-ok);font-size:13px;font-weight:700}
+.order-codigo{margin:6px 0 0;padding:6px 10px;border-radius:10px;background:oklab(from var(--tos-ok-suave) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:var(--tos-ok);font-size:13px;font-weight:700}

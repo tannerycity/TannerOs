@@ -3,7 +3,7 @@
    que sigue: escribirle a quien lleva 2 faltas o más, decir si llegó alguien
    nuevo y si apareció lo que buscábamos. "Nadie nuevo" sólo se recuerda en
    este celular, para no preguntarlo dos veces por la misma lista. */
-import { bonito } from '/v2/marketing/crecer/crecer.js?v=20261229b';
+import { bonito } from '/v2/marketing/crecer/crecer.js?v=20261229p';
 import { CIERRE } from '/v2/hoy-entrenas.js?v=20261229a';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const llave = id => `tercerTiempo:${id}`;

@@ -6,8 +6,8 @@ import { PERIODOS, rangoDe, estadoDeAsistencia, metaDe, confianza, tendencia,
          barrasDeSemanas, etiquetaDeSemana, textoUltimaVez, coberturaDeListas,
          mensajeDeFaltas, textoBotonFamilia }
   from '/v2/asistencia/estadisticas.js?v=20261202a';
-import { mensajeTanner } from '/v2/marketing/crecer/crecer.js?v=20261229b';
-import { leeNuevo, anotaNuevo, faltanDe, textoFaltan, filas, barra } from '/v2/asistencia/tercer-tiempo.js?v=20261229b';
+import { mensajeTanner } from '/v2/marketing/crecer/crecer.js?v=20261229p';
+import { leeNuevo, anotaNuevo, faltanDe, textoFaltan, filas, barra } from '/v2/asistencia/tercer-tiempo.js?v=20261229p';
 import { quienEs } from '/v2/ideas/hero.js';
 import { ligaWhatsApp } from '/v2/pedido-mensajes.js';
 import { cargaHoy, htmlHoy, activaCierre, activaNoEntreno } from '/v2/hoy-entrenas.js?v=20261229a';
@@ -383,8 +383,8 @@ function abreTercer(){
 function pintaTercer(){
   const n=faltanDe(tercer),b=$('tercerSeguir');
   $('faltanLista').innerHTML=filas(tercer);$('tercerBarra').innerHTML=barra(tercer);
-  $('faltanTitulo').textContent=n?'Ya acabó el partido, profe':'¡Tercer Tiempo completo!';
-  $('tercerFaltan').textContent=n?textoFaltan(n):'Esto también es entrenar. Gracias, profe.';
+  $('faltanTitulo').textContent=n?'Tercer Tiempo':'¡Tercer Tiempo completo!';
+  $('tercerFaltan').textContent=n?`Ya acabó el partido, profe. ${textoFaltan(n)}.`:'Esto también es entrenar. Gracias, profe.';
   $('faltanSheet').classList.toggle('tt-completo',!n);
   $('faltanCerrar').textContent=n?'Después':'Terminar';
   b.classList.toggle('hidden',!n);b.textContent=`Tercer Tiempo · ${textoFaltan(n).toLowerCase()}`;

@@ -5,11 +5,11 @@
 .he-card h3{margin:4px 0 6px;font-size:24px;line-height:1.1;letter-spacing:-.025em;color:#fff}
 .he-busca,.he-jug{margin:4px 0 0;font-size:15px;line-height:1.35;color:#fff;opacity:.92}
 .he-ir{display:inline-flex;align-items:center;gap:6px;margin-top:12px;min-height:44px;padding:0 18px;border-radius:999px;background:var(--tos-oro);color:var(--tos-boton);font-weight:800;text-decoration:none}
-.he-cierre{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.2)}
+.he-cierre{margin-top:14px;padding-top:12px;border-top:1px solid oklab(from rgba(255,255,255,.2) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b)}
 .he-cierre p{margin:0 0 8px;font-size:14px}
 .he-cierre-ops{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.he-cierre-ops button{min-height:46px;border-radius:14px;border:2px solid rgba(255,255,255,.35);background:transparent;color:#fff;font:inherit;font-weight:800;cursor:pointer}
-.he-cierre-ops button.activa{background:#fff;color:var(--tos-boton);border-color:#fff}
+.he-cierre-ops button{min-height:46px;border-radius:14px;border:2px solid oklab(from rgba(255,255,255,.35) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);background:transparent;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.he-cierre-ops button.activa{background:oklab(from #fff max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:oklab(from var(--tos-boton) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);border-color:oklab(from #fff calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b)}
 .he-cierre-msg{display:block;min-height:16px;margin-top:6px;font-size:12px;opacity:.85}
 .as-roster-hoy .he-card{margin:0 0 12px}
 .tos-welcome+.he-inicio{margin-top:14px}
@@ -17,11 +17,11 @@
 .he-no-btn{min-height:44px;padding:0 4px;background:none;border:0;color:#fff;opacity:.8;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .he-no-p{margin:0 0 8px;font-size:14px}
 .he-no-ops{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.he-no-ops button{min-height:44px;border-radius:14px;border:2px solid rgba(255,255,255,.35);background:transparent;color:#fff;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.he-no-ops button{min-height:44px;border-radius:14px;border:2px solid oklab(from rgba(255,255,255,.35) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);background:transparent;color:#fff;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
 .he-card.he-cancelada{background:var(--tos-texto-suave,#5f7076)}
 /* Pasar lista desde Inicio (29/12/2026): el botón principal es la lista. */
 .he-acciones{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .he-acciones .he-ir,.he-lista{margin-top:0;justify-content:center;min-height:48px}
 .he-lista{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;background:var(--tos-oro);color:var(--tos-boton);font-weight:800;text-decoration:none}
-.he-acciones .he-ir{background:rgba(255,255,255,.14);color:#fff}
-.he-no-btn{width:100%;border-radius:999px;background:rgba(255,255,255,.08);opacity:1}
+.he-acciones .he-ir{background:oklab(from rgba(255,255,255,.14) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:#fff}
+.he-no-btn{width:100%;border-radius:999px;background:oklab(from rgba(255,255,255,.08) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);opacity:1}

@@ -14,7 +14,7 @@
 @keyframes tano-menea{0%,100%{transform:rotate(-1.4deg)}50%{transform:rotate(1.4deg)}}
 @keyframes tano-salta{0%,100%{transform:none}45%{transform:translateY(-54px)}}
 
-.tano-globo{position:absolute;right:10px;bottom:calc(var(--tano-ancho,132px)*1.2 + 2px);padding:8px 13px;border-radius:14px 14px 4px 14px;background:var(--tos-crema);color:var(--tos-noche);font-size:14px;font-weight:700;line-height:1.2;width:max-content;max-width:158px;text-align:center;text-wrap:balance;box-shadow:0 8px 22px rgba(0,0,0,.28);opacity:0;transform:translateY(6px) scale(.96);transform-origin:100% 100%;transition:opacity .2s ease,transform .25s cubic-bezier(.2,.8,.2,1);z-index:2}
+.tano-globo{position:absolute;right:10px;bottom:calc(var(--tano-ancho,132px)*1.2 + 2px);padding:8px 13px;border-radius:14px 14px 4px 14px;background:oklab(from var(--tos-crema) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:oklab(from var(--tos-noche) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);font-size:14px;font-weight:700;line-height:1.2;width:max-content;max-width:158px;text-align:center;text-wrap:balance;box-shadow:0 8px 22px rgba(0,0,0,.28);opacity:0;transform:translateY(6px) scale(.96);transform-origin:100% 100%;transition:opacity .2s ease,transform .25s cubic-bezier(.2,.8,.2,1);z-index:2}
 .tano-globo.ver{opacity:1;transform:none}
 
 /* El gol, encima de la app ya abierta. No recibe toques. */

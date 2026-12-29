@@ -114,3 +114,10 @@
   --noche:var(--tos-noche); --noche2:var(--tos-tinta-2); --oro:var(--tos-oro); --oro-claro:var(--tos-oro-claro);
   --crema:var(--tos-crema); --linea:var(--tos-linea);
 }
+
+/* Modo oscuro (29/12/2026, v2/tema.js pone <html data-tema>). Los colores fijos de
+   fondo claro, línea clara y texto oscuro van envueltos en oklab(from …) que
+   leen --tos-oscuro: 0 = el color de siempre, 1 = luminosidad volteada con su
+   mismo tono (ver scripts/modo-oscuro.py). */
+:root{--tos-oscuro:0}
+html[data-tema="oscuro"]{--tos-oscuro:1;color-scheme:dark}

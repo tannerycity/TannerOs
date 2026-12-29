@@ -1,4 +1,4 @@
-import {supabase,rpc,renderShell} from '/v2/shell.js?v=20260821f';
+import {supabase,rpc,renderShell} from '/v2/shell.js?v=20261229o';
 import {loadAndApplyBranding,pintaMarcaGuardada} from '/v2/branding.js';
 import '/v2/smart-select.js';
 import {iniciarUsoStaff} from '/v2/analitica-uso.js';
@@ -118,7 +118,7 @@ async function boot(){
   // Estas versiones deben ir en sync con los <link> del HTML: ensureCss sólo
   // checa por id, y los <link> del HTML no lo llevan, así que si aquí queda una
   // versión vieja se inyecta una segunda copia que gana por orden en el head.
-  ensureCss('/icons.css?v=20260907a','tosIconsCss');ensureCss('/polish.css?v=20260907a','tosPolishCss');ensureCss('/v2/shell.css?v=20260907g','tosShellCss');ensureCss('/v2/experience.css?v=20260823a','tosExperienceCss');ensureCss('/v2/production.css?v=20260907b','tosProductionCss');
+  ensureCss('/icons.css?v=20260907a','tosIconsCss');ensureCss('/polish.css?v=20261229o','tosPolishCss');ensureCss('/v2/shell.css?v=20261229o','tosShellCss');ensureCss('/v2/experience.css?v=20261229o','tosExperienceCss');ensureCss('/v2/production.css?v=20261229o','tosProductionCss');
   pintaMarcaGuardada();
   const {data:{session}}=await supabase.auth.getSession();if(!session){location.href='/';return;}
   const rows=await rpc('v2_my_context');if(!rows?.length){location.href='/';return;}

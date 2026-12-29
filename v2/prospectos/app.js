@@ -985,7 +985,7 @@ async function convertConPaquete(){
   catch(e){msg('convertMessage',friendly(e));}finally{btn.disabled=false;fpBoton();}
 }
 function mountCaptureUx(){
-  const link=document.createElement('link');link.rel='stylesheet';link.href='/v2/prospectos/ux.css?v=20260905e';document.head.appendChild(link);
+  const link=document.createElement('link');link.rel='stylesheet';link.href='/v2/prospectos/ux.css?v=20261229o';document.head.appendChild(link);
   const filters=document.querySelector('.campaign-filters'),head=document.querySelector('.campaign-panel-head');
   if(filters&&head&&!$('prospectSearchBar')){
     const toolbar=document.createElement('div');toolbar.className='prospect-tools';toolbar.innerHTML='<label id="prospectSearchBar" class="prospect-search-bar"><span class="tos-icon tos-icon-search" aria-hidden="true"></span></label><button id="toggleProspectFilters" class="prospect-filter-toggle" type="button"><span>Filtros</span><i class="tos-icon tos-icon-chevron" aria-hidden="true"></i></button>';

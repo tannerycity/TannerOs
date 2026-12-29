@@ -2,6 +2,7 @@ import {createClient} from '/v2/supabase-client.js';
 import { ligaPublica } from '/v2/club-publico.js';
 
 import { clearPhotoCache } from '/v2/photo-cache.js';
+import { controlDeTema } from '/v2/tema.js';
 import {instala as instalaRecientes,borraTodo as borraRecientes} from '/v2/busquedas-recientes.js';
 import {busca,filasEnOrden,trozosResaltados,TIPOS,llaveDeCache,cacheVigente,empaquetaCache,borraCacheDelBuscador,agregaReciente,llaveDeRecientes,MIN_LETRAS} from '/v2/buscador.js';
 import {FUENTES,desdeModulos,desdeAcciones,armaIndice} from '/v2/buscador-fuentes.js';
@@ -460,7 +461,7 @@ function pulsoMensajes(ctx){
   consultaPulso(ctx);ciclo();
 }
 
-function ensureProductionCss(){if(document.getElementById('tosProductionCss'))return;const link=document.createElement('link');link.id='tosProductionCss';link.rel='stylesheet';link.href='/v2/production.css?v=20260907b';document.head.appendChild(link);}
+function ensureProductionCss(){if(document.getElementById('tosProductionCss'))return;const link=document.createElement('link');link.id='tosProductionCss';link.rel='stylesheet';link.href='/v2/production.css?v=20261229o';document.head.appendChild(link);}
 // Roles con barra lateral simplificada: sin encabezados de sección y sin ítems que no usan a diario.
 // Taquilla ve solo Inicio (implícito), Taquilla, Pedidos, Calendario y Programas — nada de Finanzas,
 // aunque técnicamente tenga lectura de cobranza (la necesita solo para el buscador de Tanners en Cobrar).
@@ -1017,7 +1018,9 @@ export function renderShell({ctx,navigation,active='inicio',title='Inicio',searc
   esDueno=Boolean(ctx?.is_owner);
   ensureProductionCss();window.__tosNavigation=navigation||[];window.__tosExperienceNavigation=navigation||[];window.__tosExperienceContext=ctx||null;
   const role=ctx?.is_owner?'Presidencia':(ctx?.role||'Miembro'),display=ctx?.display_name||'Tanner';
-  renderNavigation($('sidebarNav'),navigation,marcaDelMenu(navigation,active,marca),role);if(marca)document.getElementById('tosSeccion')?.remove();else pintaPestanasSeccion(navigation,active);if($('sidebarName'))$('sidebarName').textContent=display;if($('sidebarRole'))$('sidebarRole').textContent=role;{const _r=$('sidebarRole');if(_r&&String(display||'').trim().toLowerCase()===String(role||'').trim().toLowerCase()){const sep=_r.previousSibling;if(sep&&sep.nodeType===3)sep.textContent='';_r.textContent='';}}if($('shellTitle'))$('shellTitle').textContent=title;if($('shellRole'))$('shellRole').textContent=role;if($('shellOrg'))$('shellOrg').textContent=ctx?.organization_name||'el club';setShellSearchItems(searchItems);wireMobileNav();wireRouteMemory();wireSearch(navigation,ctx);ensureBackButton();if($('shellSignOut')&&!$('shellSignOut').dataset.tosWired){$('shellSignOut').dataset.tosWired='1';$('shellSignOut').addEventListener('click',async()=>{borraCacheDelBuscador();await clearPhotoCache();await supabase.auth.signOut();location.href='/';});}
+  renderNavigation($('sidebarNav'),navigation,marcaDelMenu(navigation,active,marca),role);
+  // Apariencia (29/12/2026): Claro · Oscuro · Auto, arriba de "Salir".
+  {const abajo=document.querySelector('.tos-sidebar-bottom');if(abajo&&!abajo.querySelector('.tos-tema'))abajo.prepend(controlDeTema());}if(marca)document.getElementById('tosSeccion')?.remove();else pintaPestanasSeccion(navigation,active);if($('sidebarName'))$('sidebarName').textContent=display;if($('sidebarRole'))$('sidebarRole').textContent=role;{const _r=$('sidebarRole');if(_r&&String(display||'').trim().toLowerCase()===String(role||'').trim().toLowerCase()){const sep=_r.previousSibling;if(sep&&sep.nodeType===3)sep.textContent='';_r.textContent='';}}if($('shellTitle'))$('shellTitle').textContent=title;if($('shellRole'))$('shellRole').textContent=role;if($('shellOrg'))$('shellOrg').textContent=ctx?.organization_name||'el club';setShellSearchItems(searchItems);wireMobileNav();wireRouteMemory();wireSearch(navigation,ctx);ensureBackButton();if($('shellSignOut')&&!$('shellSignOut').dataset.tosWired){$('shellSignOut').dataset.tosWired='1';$('shellSignOut').addEventListener('click',async()=>{borraCacheDelBuscador();await clearPhotoCache();await supabase.auth.signOut();location.href='/';});}
   if(ctx){ensureBellMarkup();wireBell(ctx,navigation);ensureQuickFab(ctx,navigation);accionDeLiga(ctx,navigation);
     // Búsquedas recientes en cada buscador de la pantalla (05/11/2026).
     try{instalaRecientes({org:ctx.organization_id,usuario:ctx.user_id});}catch(e){console.warn('recientes',e);}}

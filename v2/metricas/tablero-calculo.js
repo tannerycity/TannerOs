@@ -1,5 +1,6 @@
 /* LAS CUENTAS DEL TABLERO (29/12/2026), sin pantalla: scripts/qa-tablero.mjs.
  * Un día sin dato es null, nunca cero; y sólo se compara con periodos completos. */
+import { haceCuanto } from './decidir-calculo.js';
 import { suma, serie, ultimo, cambio, comparaRedes } from './metricas.js';
 const DIA = 864e5, iso = d => new Date(d).toISOString().slice(0, 10), t12 = d => Date.parse(`${d}T12:00:00Z`);
 export const masDias = (d, n) => iso(t12(d) + n * DIA);
@@ -51,5 +52,5 @@ export function porTramos(lista, r, valor = 'n') {
   for (let i = n - 1; i >= 0; i--) { const hasta = masDias(r.hasta, -i * paso), inicio = masDias(hasta, 1 - paso), desde = inicio < r.desde ? r.desde : inicio; out.push({ desde, hasta, valor: (lista || []).filter(x => x.dia >= desde && x.dia <= hasta).reduce((s, x) => s + Number(x[valor] || 0), 0) }); }
   return out;
 }
-export const activos = (personas, ahora = new Date()) => (personas || []).filter(p => p.ultima && ahora - new Date(p.ultima) < 7 * DIA).length;
+export const activos = (personas, ahora = new Date()) => (personas || []).filter(p => haceCuanto(p.ultima, ahora).estado === 'activo').length;
 export { ultimo };

@@ -819,8 +819,8 @@
 .od .od-revisar .review-numeros{margin:0;padding:0;list-style:none;display:grid;gap:8px}
 .od .od-revisar .review-numeros li{border-radius:14px}
 .od .od-revisar .review-actions{display:grid;gap:8px}
-.od .od-revisar #confirmWhatsApp{width:100%;min-height:52px;border-radius:14px;background:var(--tos-gold);color:var(--tos-noche);border:0;font-weight:800;font-size:16px}
-.od .od-revisar #markReviewed{width:100%;min-height:44px;border-radius:14px;background:none;border:1px solid rgba(255,255,255,.3);color:#fff;font-weight:700}
+#drawer #reviewSection #confirmWhatsApp{width:100%;font-family:inherit;cursor:pointer;min-height:52px;border-radius:14px;border:0;font-weight:800;font-size:16px}
+#drawer #reviewSection #markReviewed{width:100%;font-family:inherit;cursor:pointer;min-height:44px;font-weight:700}
 .od .od-revisar .inline-message{border-radius:12px}
 .od .t-res-piezas li.od-toca{cursor:pointer;position:relative;padding-right:30px}
 .od .t-res-piezas li.od-toca:hover{background:var(--tos-fondo-frio)}
@@ -858,3 +858,52 @@
 .od .od-acc.peligro .od-acc-txt b{color:var(--tos-peligro)}
 .od .od-acc-chev{flex:none;font-size:24px;line-height:1;color:var(--tos-texto-tenue)}
 .od .od-acc:disabled{opacity:.5;cursor:default}
+/* Última simplificación (30/12/2026): tres tarjetas y la hoja de Más opciones. */
+.od .od-faltan{margin-top:14px}
+.od .od-faltan p{display:grid;gap:6px;margin:0}
+.od .od-faltan span{padding:12px 14px;border-radius:14px;background:var(--tos-aviso-suave);color:var(--tos-noche);font-size:14px;font-weight:600}
+.od .od-cambio{margin:0;padding:12px 14px;border-radius:14px;background:var(--tos-aviso-suave);color:var(--tos-noche);font-size:15px;font-weight:600}
+.od .od-revisar .review-actions{gap:4px}
+#drawer #reviewSection #markReviewed,#drawer #reviewSection #markReviewed:hover{border:0;background:none;box-shadow:none;color:#fff;font-size:15px}
+#drawer #reviewSection #confirmWhatsApp,#drawer #reviewSection #confirmWhatsApp:hover{background:var(--tos-gold);color:var(--tos-noche);box-shadow:none}
+.od .od-revisar .review-num{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.od .od-revisar .review-num button{flex:none;min-height:44px}
+.od .t-res-piezas li>.od-precio{flex:none;font-size:14.5px;font-weight:700}
+.od .t-res-piezas li.od-kit{background:var(--tos-fondo-frio)}
+.od .t-pieza-forma .od-manga{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0;margin:0;padding:0;border:0}
+.od .od-manga legend{float:left;grid-column:1/-1;padding:0;font-size:12.5px;font-weight:600;color:var(--tos-texto-medio)}
+.od .od-manga label{position:relative;display:block}
+.od .od-manga input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.od .od-manga label>span{display:grid;place-items:center;min-height:46px;border:1px solid var(--tos-linea-fuerte);border-radius:12px;background:#fff;font-size:15px;font-weight:600;color:var(--tos-noche)}
+.od .od-manga input:checked+span{background:var(--tos-noche);border-color:var(--tos-noche);color:#fff}
+.od .od-manga input:focus-visible+span{outline:3px solid var(--tos-gold)}
+.od .od-fam{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--tos-linea)}
+.od .od-fam .od-familia{margin:0}
+.od .od-tel{font-size:13.5px;color:var(--tos-texto-suave);overflow-wrap:anywhere}
+.od .op-pregunta{display:flex;align-items:center;gap:8px;margin-top:12px}
+.od .op-pregunta>span{flex:1;min-width:0;font-size:15px;color:var(--tos-noche)}
+.od .op-pregunta small{display:block;font-size:12.5px;color:var(--tos-texto-suave)}
+.od .op-pregunta button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--tos-fondo-frio);color:var(--tos-noche);font:700 14.5px Inter,sans-serif;cursor:pointer}
+.od .op-pregunta button.si{background:var(--tos-noche);color:#fff}
+.od .op-mas{display:grid;gap:8px;margin-top:10px}
+.od .op-mas.hidden{display:none}
+.od .op-link{min-height:44px}
+.od-hoja-fondo{position:fixed;inset:0;z-index:9992;background:rgba(7,25,30,.42)}
+.od-hoja-fondo.hidden{display:none}
+.od-hoja.pres-sheet{z-index:9993;padding-left:4px;padding-right:4px;background:var(--tos-fondo-frio)}
+.od-hoja.hidden{display:none}
+.od .od-hoja-head,.od-hoja-head{display:flex;align-items:center;justify-content:space-between;padding:4px 14px 12px}
+.od-hoja-head h2{margin:0;font-size:22px;letter-spacing:-.02em;color:var(--tos-noche)}
+.od-hoja .od-redondo{background:#fff}
+.od-hoja .od-mas-datos select{min-height:44px}
+.od-hoja .drawer-section{margin:0 12px 12px}
+@media(prefers-reduced-motion:no-preference){.od-hoja:not(.hidden){animation:od-sube .22s ease-out}}
+@keyframes od-sube{from{opacity:0;translate:0 24px}}
+.od .t-res-piezas li:not(.t-pieza-edita)>div{flex:1 1 0}
+.od .t-res-piezas li:not(.t-pieza-edita){flex-wrap:nowrap}
+.od .t-res-piezas li>div .t-manga{justify-self:start;margin-top:2px}
+.od .t-res-piezas li>.t-seg{flex:none}
+.od .od-filas{grid-template-columns:1fr}
+.od-hoja .od-plan{margin:0 12px 12px;border-radius:16px;background:#fff;border:1px solid var(--tos-linea)}
+.od .cobro-unico #cobrarPedido{width:100%;min-height:48px}
+.od-hoja .od-mas-datos>*{padding-left:16px;padding-right:16px}

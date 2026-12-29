@@ -342,7 +342,7 @@ const llamadas = (pg, n) => pg.evaluate(x => window.__rpc.filter(r => r.n === x)
   const acc = await pg.$$eval('#pasoAcciones [data-paso]', bs => bs.map(b => b.dataset.paso));
   if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/etapas-pedido.png` });
   revisa('5. en la tienda: avisar y entregado arriba', JSON.stringify(acc) === '["avisar","entregar"]', JSON.stringify(acc));
-  await pg.evaluate(() => { document.getElementById('masDetalles').open = true; });
+  if (!(await pg.isVisible('#masDetalles'))) await pg.click('#masBtn');
   revisa('5. regresar un paso va en Más opciones', await pg.isVisible('#masAcciones [data-paso="atras"]'));
   await pg.click('#masAcciones [data-paso="atras"]');
   await pg.waitForSelector('.tosdlg-field', { timeout:3000 });

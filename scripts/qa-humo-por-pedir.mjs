@@ -146,7 +146,7 @@ const barra = (pg, id) => pg.$eval(`.order-row[data-order-id="${id}"]`, r => { c
   revisa('4. pagados y quién debe, con cuánto', /Todos confirmados con la familia · 1 pagado · 1 debe \$1,000/.test(tarjeta), tarjeta);
   revisa('4. marca a quien debe', JSON.stringify(await pg.$$eval('#tEtapa .t-chips li', ls => ls.map(l => `${l.className}:${l.textContent}`))) === JSON.stringify(['debe:Ana Debe · debe', ':Beto Pagado']));
   revisa('4. avisa cuántos faltan por confirmar', /Faltan 2 por confirmar con la familia/.test(tarjeta), tarjeta);
-  revisa('2. confirmado en el grupo / en persona, con su fecha', /^ok\|Confirmado en el grupo · \d+ \w+\.?\|Quitar$/.test(await barra(pg, 'a1')) && /^ok\|Confirmado en persona/.test(await barra(pg, 'b1')), `${await barra(pg, 'a1')} / ${await barra(pg, 'b1')}`);
+  revisa('2. confirmado en el grupo / en persona, con su fecha', /^ok\|Confirmado por WhatsApp · \d+ \w+\.?\|Quitar$/.test(await barra(pg, 'a1')) && /^ok\|Confirmado en persona/.test(await barra(pg, 'b1')), `${await barra(pg, 'a1')} / ${await barra(pg, 'b1')}`);
   revisa('4. cada fila dice si debe o está pagado', /Debe \$1,000/.test(await txt(pg, '.order-row[data-order-id="a1"] .order-right')) && /Pagado/.test(await txt(pg, '.order-row[data-order-id="b1"] .order-right')));
 
   // 5. El PDF antes de mandar.
@@ -224,16 +224,21 @@ const barra = (pg, id) => pg.$eval(`.order-row[data-order-id="${id}"]`, r => { c
   // 6. El detalle.
   await pg.click('.order-row[data-order-id="c1"]');
   await pg.waitForSelector('#drawer:not(.hidden)', { timeout:5000 }); await pg.waitForTimeout(300);
-  const listo = await txt(pg, '#readinessBox');
-  revisa('6. el detalle pide confirmar, no cobrar', /Confirma con la familia/.test(listo) && !/Falta cobrar/.test(listo), listo);
-  revisa('6. con el botón ahí', await pg.isVisible('#readinessBox [data-confirma-pedido]'));
+  const listo = await txt(pg, '.od-donde');
+  revisa('6. el detalle pide confirmar, no cobrar', /Revisar con la familia/.test(listo) && !/Falta cobrar/.test(listo), listo);
+  revisa('6. con su botón', /Preguntar por WhatsApp/.test(await txt(pg, '#confirmWhatsApp')) && /Ya me confirmó/.test(await txt(pg, '#markReviewed')));
   revisa('6. y se dice una sola vez (no se repite en el resumen)', !/Falta confirmar con la familia/.test(await txt(pg, '#orderResumen')) && /Revisar con la familia/.test(await txt(pg, '.od-donde')));
-  await pg.click('#readinessBox [data-confirma-pedido]');
+  await pg.click('#markReviewed');
   await pg.waitForSelector('#confHoja', { timeout:3000 }).catch(() => {});
   const z = await pg.evaluate(() => ({ hoja:+getComputedStyle(document.getElementById('confHoja')).zIndex, cajon:+getComputedStyle(document.getElementById('drawer')).zIndex }));
   revisa('6. la hoja queda encima del pedido abierto', z.hoja > z.cajon, JSON.stringify(z));
   await pg.click('#confHoja [data-conf-cierra]'); await pg.waitForTimeout(150);
   revisa('6. "Todavía no" cierra sin confirmar', !(await pg.$('#confHoja')) && (await llamadas(pg, 'v2_confirm_order')).length === 1);
+  if (await pg.isEnabled('#confirmWhatsApp')) {
+    await pg.click('#confirmWhatsApp'); await pg.waitForTimeout(200);
+    revisa('6. preguntar no confirma', (await llamadas(pg, 'v2_confirm_order')).length === 1);
+    revisa('6. luego el botón es "Ya confirmó"', /Ya confirmó/.test(await txt(pg, '#confirmWhatsApp')));
+  }
   await pg.click('#closeDrawer'); await pg.waitForTimeout(200);
 
   // 3. Quitar pregunta antes.
@@ -260,6 +265,23 @@ const barra = (pg, id) => pg.$eval(`.order-row[data-order-id="${id}"]`, r => { c
   const tarjeta = await txt(pg, '#tEtapa');
   revisa('7. sin borrador ni "por confirmar"', !(await pg.$('[data-borrador]')) && /Todos pagados y revisados/.test(tarjeta), tarjeta);
   revisa('sin errores de página (antes de h59)', !errs.length, errs.join(' | '));
+  await pg.close();
+}
+// 7. "Ya confirmó" de un toque (30/12/2026): después de preguntar, sin hoja intermedia.
+{
+  const { pg, errs } = await abre(ETAPAS_H59);
+  await pg.waitForSelector('.order-row', { timeout:8000 }); await vaA(pg, '@por_validar');
+  await pg.waitForSelector('.order-row[data-order-id="d1"]', { timeout:8000 });
+  await pg.click('.order-row[data-order-id="d1"]');
+  await pg.waitForSelector('#drawer:not(.hidden)', { timeout:5000 }); await pg.waitForTimeout(300);
+  await pg.evaluate(() => { window.open = () => null; });
+  await pg.click('#confirmWhatsApp'); await pg.waitForTimeout(200);
+  revisa('7. preguntar no confirma', (await llamadas(pg, 'v2_confirm_order')).length === 0);
+  await pg.click('#confirmWhatsApp'); await pg.waitForTimeout(400);
+  const c = await llamadas(pg, 'v2_confirm_order');
+  revisa('7. "Ya confirmó" confirma por WhatsApp de un toque', c.length === 1 && c[0].order_id === 'd1' && c[0].via === 'grupo' && !(await pg.$('#confHoja')), JSON.stringify(c));
+  revisa('7. y ya no lo vuelve a pedir', !(await pg.isVisible('#reviewSection')));
+  revisa('7. sin errores', !errs.length, errs.join(' | '));
   await pg.close();
 }
 await nav.close(); srv.close();

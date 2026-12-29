@@ -56,7 +56,10 @@ const DONDE=[{k:'por_validar',t:'Revisar'},{k:'por_cobrar',t:'Cobrar'},{k:'para_
 function textoDonde(k,d){
   const debe=Number(current?.balance||0),b=etapas[d.id]?.batch;
   switch(k){
-    case 'por_validar':return ['Revisar con la familia','Confirma talla, nombre y número antes de pedirlo.'];
+    case 'por_validar':{
+      if(!porConfirmarCon(d))return ['Falta un dato','Complétalo y pasa solo al siguiente paso.'];
+      if(etapas[d.id]?.cambio?.nota)return ['La familia pidió un cambio','Corrige la pieza y confírmalo.'];
+      return preguntado(d.id)?['Esperando a la familia','Cuando te conteste, toca "Ya confirmó".']:['Revisar con la familia','Confirma talla, nombre y número antes de pedirlo.'];}
     case 'por_cobrar':return ['Falta cobrar',debe>0.005?`Debe ${money.format(debe)}. Al pagar pasa solo a Pedir.`:'Registra el pago para pedirlo.'];
     case 'para_proveedor':return ['Listo para pedir','Va en el siguiente pedido al proveedor (los viernes).'];
     case 'con_proveedor':return ['Con el proveedor',b?`Se mandó el ${fechaCorta(b.submittedOn||b.submitted_on)}${b.folio?` · folio ${b.folio}`:''}.`:'Ya se pidió. Cuando llegue, pasa a Entregar.'];
@@ -94,8 +97,6 @@ const ICONS={
 function itemThumb(i){const d=(i.description||'').toLowerCase();if(/jersey|playera|uniforme/.test(d))return ICONS.jersey;if(/short|pant/.test(d))return ICONS.shorts;if(/calcet|media|sock/.test(d))return ICONS.socks;if(/conjunto|kit|combo/.test(d))return ICONS.kit;if(/chamarra|sudadera|jacket|outerwear/.test(d))return ICONS.jacket;return ICONS.default;}
 /* Mismo criterio que private.order_readiness en el backend: talla siempre requerida;
    nombre y número solo si la descripción suena a jersey/uniforme/playera. */
-function itemComplete(i){const a=i.attributes||{},d=i.description||'';const jerseyish=/jersey|uniforme|playera/i.test(d);const hasSize=!!String(a.talla||a.size||'').trim();const hasNumber=!!String(a.numero||a.number||'').trim();if(!hasSize)return false;if(jerseyish&&!hasNumber)return false;return true;}
-function itemChip(label,value){return value?`<span class="item-chip">${esc(label)}: ${esc(value)}</span>`:'';}
 /* Transiciones reales que valida el backend (private.command_update_order_status).
    OJO: pending_payment/partial_payment también admiten saltar a "paid" manualmente,
    pero eso casi nunca hace falta porque un cobro que cubre el saldo ya lo hace solo —
@@ -269,7 +270,6 @@ const busqueda=()=>$('orderSearch').value.trim().normalize('NFD').replace(DIACRI
 function coincide(o,q){return !q||`${o.folio||''} ${o.customer_name||''} ${o.customer_phone||''} ${o.customer_email||''} ${tablero[o.id]?.playerName||''} ${tablero[o.id]?.attendedName||''} ${(tablero[o.id]?.items||[]).map(i=>i.nombre||'').join(' ')}`.normalize('NFD').replace(DIACRITICS_RE,'').toLowerCase().includes(q);}
 function filteredOrders(){const status=$('statusFilter').value,q=busqueda();const pasa=o=>{if(status.startsWith('@'))return etapaDe(o)===status.slice(1);if(status==='__review')return porRevisar.has(o.id);if(status==='__numero')return numeroPorConfirmar(o)&&vigente(o);if(status==='__atender')return porAtender(o);if(status==='__cobrar')return vigente(o)&&saldoDe(o)>0.005;return !status||o.status===status;};return orders.filter(o=>pasa(o)&&coincide(o,q));}
 function renderKpis(){const rows=orders.filter(vigente);const pon=(id,n)=>{const e=$(id);if(e)e.textContent=n;};pon('kpiOrders',rows.length);pon('kpiPending',rows.filter(o=>['pending_payment','partial_payment'].includes(o.status)).length);pon('kpiProduction',rows.filter(o=>o.status==='in_production').length);pon('kpiReady',rows.filter(o=>o.status==='ready').length);}
-function textoMangaCorto(m){return m==='larga'?'Larga':m==='corta'?'Corta':'';}
 const esJersey=d=>/jersey|playera|uniforme/i.test(d||'');
 const itemsDe=o=>tablero[o.id]?.items||[];
 const iniciales=n=>String(n||'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
@@ -296,7 +296,7 @@ function barraNumero(o){
    hay que volver a confirmar. Mientras la base no conteste "confirmado", todo
    sigue como antes (número por confirmar). */
 const ABIERTOS=['draft','pending_payment','partial_payment','paid'];
-const COMO={grupo:'en el grupo',persona:'en persona',familia:'por la familia'};
+const COMO={grupo:'por WhatsApp',persona:'en persona',familia:'por la familia'};
 /* La familia confirma en un toque (11/11/2026, h87): el mensaje para
    confirmar lleva la liga única del pedido. Se pide al abrir la hoja o el
    pedido para que el WhatsApp salga en el mismo toque (el teléfono no deja
@@ -329,7 +329,7 @@ function abreConfirmar(o){pideLigaConf(o.id);
     ${o.customer_phone?`<button type="button" class="envio-btn conf-wa" data-conf-wa>Mandar mensaje para confirmar</button>`:'<p class="conf-ayuda">Sin teléfono de la familia: confírmalo en persona.</p>'}
     ${items.length?`<ul class="order-items conf-piezas">${items.map(lineaDePieza).join('')}</ul>`:''}
     <p class="conf-pago">${debe>0.005?`<span class="t-pago debe">Debe ${money.format(debe)}</span> Se puede pedir; se entrega hasta que pague.`:'<span class="t-pago ok">Pagado</span>'}</p>
-    <div class="conf-como"><button type="button" class="envio-btn" data-conf-via="grupo">Sí, en el grupo</button><button type="button" class="envio-btn" data-conf-via="persona">Sí, en persona</button></div>
+    <div class="conf-como"><button type="button" class="envio-btn" data-conf-via="grupo">Sí, por WhatsApp</button><button type="button" class="envio-btn" data-conf-via="persona">Sí, en persona</button></div>
     <div class="pres-error hidden" role="alert" id="confError"></div>
     <button type="button" class="envio-link" data-conf-cierra>Todavía no</button></section>`);
   document.body.style.overflow='hidden';
@@ -341,7 +341,7 @@ function abreConfirmar(o){pideLigaConf(o.id);
        confirmar con la familia, ya tenga el mensaje predeterminado con sus
        datos del pedido". Piezas, talla, nombre, número, manga, total y cómo
        pagar; abre WhatsApp con la familia. No confirma solo: eso lo dice la
-       familia y se marca con "Sí, en el grupo" o "Sí, en persona". */
+       familia y se marca con "Sí, por WhatsApp" o "Sí, en persona". */
     if(e.target.closest('[data-conf-wa]')){
       const piezas=items.map(i=>({description:i.description,quantity:i.quantity,attributes:{talla:i.talla,nombrePers:i.nombre,numero:i.numero,manga:i.manga}}));
       const texto=conLigaConf(mensajeConfirmacion({order:o,items:piezas,info:clubCfg?.paymentInstructions,club:clubCfg?.name||ctx.organization_name||'el club',yo:ctx.display_name}),o.id);
@@ -352,7 +352,7 @@ function abreConfirmar(o){pideLigaConf(o.id);
     const botones=[...$('confHoja').querySelectorAll('[data-conf-via]')];botones.forEach(x=>x.disabled=true);
     try{
       await rpc('v2_confirm_order',{organization_id:ctx.organization_id,order_id:o.id,via:b.dataset.confVia});
-      cierraConfirmar();
+      anotaPreg(o.id,false);cierraConfirmar();
       if(current?.order?.id===o.id)await refreshCurrent(o.id);else await load();
       msg(`Confirmado ${COMO[b.dataset.confVia]}: ${quien} ya está en Por pedir.`,'success');
     }catch(err){botones.forEach(x=>x.disabled=false);const box=$('confError');if(box){box.textContent=err.message||'No se pudo confirmar.';box.classList.remove('hidden');}}
@@ -371,7 +371,7 @@ document.addEventListener('click',e=>{
   const c=e.target.closest?.('[data-confirma-pedido],[data-desconfirma]');if(!c)return;
   e.preventDefault();e.stopPropagation();
   const id=c.dataset.confirmaPedido||c.dataset.desconfirma,o=orders.find(x=>x.id===id);if(!o)return;
-  if(c.dataset.confirmaPedido)abreConfirmar(o);else quitaConfirmacion(o,c);
+  if(c.dataset.confirmaPedido)abreConfirmar(o);else{cierraMas(false);quitaConfirmacion(o,c);}
 },true);
 /* El PDF antes de mandar (borrador): lo mismo que recibirá el proveedor,
    para revisarlo con calma. No crea el envío ni mueve ningún pedido. */
@@ -443,16 +443,24 @@ async function confirmaNumero(o,confirmar,btn){
 let staffDelClub=null;
 async function pintaResumen(){
   const box=$('orderResumen');if(!box||!current)return;
-  const d=current.order,t=tablero[d.id]||{},items=t.items||[],editable=canWrite&&['draft','pending_payment','partial_payment','paid'].includes(d.status);
+  const d=current.order,t=tablero[d.id]||{},items=t.items?.length?t.items:(current.items||[]).map(i=>{const a=i.attributes||{};return {id:i.id,description:i.description,quantity:i.quantity,talla:a.talla||a.size,manga:a.manga,nombre:a.nombrePers||a.personalizationName,numero:a.numero||a.number,obs:a.obs};}),editable=canWrite&&['draft','pending_payment','partial_payment','paid'].includes(d.status);
   const quien=t.playerName||d.customer_name||'Sin nombre';
   if(canWrite&&!staffDelClub){try{staffDelClub=await rpc('v2_order_staff',{organization_id:ctx.organization_id})||[];}catch{staffDelClub=[];}}
   const opciones=(staffDelClub||[]).map(s=>`<option value="${esc(s.userId)}" ${s.userId===t.attendedBy?'selected':''}>${esc(s.name)}</option>`).join('');
-  const piezas=items.map(i=>{const jersey=esJersey(i.description);const m=i.manga;
-    const control=jersey?(editable&&tienePagos()?`<span class="t-manga-fija"><em class="t-manga ${m==='larga'?'larga':m?'':'falta'}">${m?`Manga ${esc(m)}`:'Manga sin definir'}</em><button type="button" class="t-link" data-manga-item="${esc(i.id)}" data-m="${m==='larga'?'corta':'larga'}">Cambiar</button></span>`:editable?`<div class="t-seg mini" role="group" aria-label="Manga">${['corta','larga'].map(v=>`<button type="button" data-manga-item="${esc(i.id)}" data-m="${v}" class="${m===v?'activo':''}" aria-pressed="${m===v}">${v==='larga'?'Larga':'Corta'}</button>`).join('')}</div>`:`<em class="t-manga ${m==='larga'?'larga':m?'':'falta'}">${m?`Manga ${esc(m)}`:'Manga sin definir'}</em>`):'';
+  // Un kit se compró a un precio: va su nombre con el total y abajo sus piezas, sin precio suelto.
+  const datoDe=id=>(current.items||[]).find(x=>x.id===id),claves=items.map(i=>{const x=datoDe(i.id);return x?kitKey(x):null;});
+  const orden=items.map((i,n)=>({i,k:claves[n],n:claves[n]?claves.indexOf(claves[n]):n})).sort((a,b)=>a.n-b.n);
+  const importe=x=>Number(x?.quantity||0)*Number(x?.unitPrice||0);
+  const piezas=orden.map(({i,k},pos)=>{const jersey=esJersey(i.description);const m=i.manga;
     const puedeEditar=editable&&canManage;
-    const cab=`<span class="t-pieza-foto" data-foto-item="${esc(i.id)}" aria-hidden="true">${itemThumb(i)}</span><div><b>${esc(i.description||'Pieza')}</b><span>${esc([i.talla?`Talla ${i.talla}`:null,i.nombre,i.numero?`#${i.numero}`:(jersey&&i.nombre?'Sin número':null)].filter(Boolean).join(' · ')||'Sin variante')}</span>${i.obs?`<small class="t-obs">${esc(i.obs)}</small>`:''}</div>`;
-    if(puedeEditar&&piezaAbierta===i.id)return `<li class="t-pieza-edita" data-pieza="${esc(i.id)}">${cab}${formaPieza(i,jersey)}</li>`;
-    return `<li data-pieza="${esc(i.id)}"${puedeEditar?` class="od-toca" data-edita-pieza="${esc(i.id)}" role="button" tabindex="0" aria-label="Cambiar ${esc(i.description||'pieza')}"`:''}>${cab}${control}${puedeEditar?'<span class="od-chev" aria-hidden="true">›</span>':''}</li>`;}).join('');
+    // La manga se cambia al tocar la pieza; quien no administra conserva su control.
+    const control=!jersey?'':editable&&!canManage?`<div class="t-seg mini" role="group" aria-label="Manga">${['corta','larga'].map(v=>`<button type="button" data-manga-item="${esc(i.id)}" data-m="${v}" class="${m===v?'activo':''}" aria-pressed="${m===v}">${v==='larga'?'Larga':'Corta'}</button>`).join('')}</div>`:'';
+    const sinManga=jersey&&!m?'<em class="t-manga falta">Manga sin definir</em>':'';
+    const di=datoDe(i.id),precio=k?0:importe(di),cant=Math.max(1,Number(i.quantity)||1);
+    const cab=`<span class="t-pieza-foto" data-foto-item="${esc(i.id)}" aria-hidden="true">${itemThumb(i)}</span><div><b>${cant>1?`${cant} × `:''}${esc(i.description||'Pieza')}</b><span>${esc([i.talla?`Talla ${i.talla}`:null,m?`Manga ${m}`:null,i.nombre,i.numero?`#${i.numero}`:(jersey&&i.nombre?'Sin número':null)].filter(Boolean).join(' · ')||'Sin variante')}</span>${sinManga}${i.obs?`<small class="t-obs">${esc(i.obs)}</small>`:''}</div>`;
+    const kit=k&&orden[pos-1]?.k!==k?`<li class="od-kit"><b>${esc(kitLabel(di))}</b><b class="od-precio">${money.format((current.items||[]).filter(x=>kitKey(x)===k).reduce((n,x)=>n+importe(x),0))}</b></li>`:'';
+    if(puedeEditar&&piezaAbierta===i.id)return `${kit}<li class="t-pieza-edita" data-pieza="${esc(i.id)}">${cab}${formaPieza(i,jersey)}</li>`;
+    return `${kit}<li data-pieza="${esc(i.id)}"${puedeEditar?` class="od-toca" data-edita-pieza="${esc(i.id)}" role="button" tabindex="0" aria-label="Cambiar ${esc(i.description||'pieza')}"`:''}>${cab}${precio>0?`<b class="od-precio">${money.format(precio)}</b>`:''}${control}${puedeEditar?'<span class="od-chev" aria-hidden="true">›</span>':''}</li>`;}).join('');
   const qh=$('orderQuien');if(qh)qh.innerHTML=`<span class="t-avatar grande" aria-hidden="true">${esc(iniciales(quien))}</span><div><h2>${esc(quien)}</h2><span>${[t.playerCategory,money.format(Number(d.total||0))].filter(Boolean).map(esc).join(' · ')}</span></div>`;
   const datos=$('orderDatos');if(datos)datos.innerHTML=`<dl class="t-res-datos od-filas"><div><dt>Cómo llegó</dt><dd>${esc(ORIGEN[t.source]||'—')}</dd></div><div><dt>Atendió</dt><dd>${canWrite?`<select id="tAtendio" aria-label="Quién del club atendió"><option value="">${t.attendedName&&!t.attendedManual?`${esc(t.attendedName)} (automático)`:'Nadie todavía'}</option>${opciones}</select>`:esc(t.attendedName||'—')}</dd></div></dl>`;
   const nP=items.reduce((n,i)=>n+Math.max(1,Number(i.quantity)||1),0);
@@ -963,8 +971,8 @@ function pintaPaso(){
   const entrega=d.status==='ready'&&canManage;
   const prov=canWrite&&['paid','partial_payment','in_production'].includes(d.status);
   const recibo=d.status==='delivered'||!!parciales[d.id];
-  const mas=$('masPaso');if(mas)mas.innerHTML=`${prov?`<button type="button" class="od-acc" data-paso="proveedor">${accionHtml('wa','wa','Mandar por WhatsApp al proveedor','Solo este pedido, sin esperar al viernes')}</button>`:''}${atras?`<button type="button" class="od-acc" data-paso="atras">${accionHtml('atras','gris','Regresar un paso','Te pide el motivo y queda en la bitácora')}</button>`:''}`;
-  const debe=Number(current.balance||0),cobra=canWrite&&['pending_payment','partial_payment'].includes(d.status)&&debe>0.005&&!porRevisar.has(d.id);
+  const mas=$('masPaso');if(mas)mas.innerHTML=`${prov?`<button type="button" class="od-acc" data-paso="proveedor">${accionHtml('wa','wa','Mandar por WhatsApp al proveedor','Solo este pedido, sin esperar al viernes')}</button>`:''}${confDe(d)?.vigente&&canWrite&&ABIERTOS.includes(d.status)?`<button type="button" class="od-acc" data-desconfirma="${esc(d.id)}">${accionHtml('atras','gris','Quitar la confirmación',`Confirmado ${COMO[confDe(d).via]||''}: regresa a Revisar`)}</button>`:''}${atras?`<button type="button" class="od-acc" data-paso="atras">${accionHtml('atras','gris','Regresar un paso','Te pide el motivo y queda en la bitácora')}</button>`:''}`;
+  const debe=Number(current.balance||0),cobra=canWrite&&['pending_payment','partial_payment'].includes(d.status)&&debe>0.005&&!porConfirmarCon(d);
   box.innerHTML=`${cobra?`<button type="button" class="t-btn" data-paso="cobrar">Cobrar ${money.format(debe)}</button>`:''}${wa?'<button type="button" class="t-btn wa" data-paso="avisar">Avisar que ya llegó</button>':''}${entrega?`<button type="button" class="t-btn" data-paso="entregar">${parciales[d.id]?'Entregar lo que falta':'Entregar'}</button>`:''}${recibo?`<button type="button" class="t-btn" data-paso="recibo">${parciales[d.id]&&d.status!=='delivered'?'Recibos':'Recibo de entrega'}</button>`:''}`;
   box.classList.toggle('hidden',!box.innerHTML);
 }
@@ -976,7 +984,7 @@ async function accionPaso(k,btn){
   if(k==='entregar'){const o=orders.find(x=>x.id===d.id)||d;await entregaConRecibo(o,btn);return;}
   if(k==='recibo'){const o=orders.find(x=>x.id===d.id)||d;await verRecibo(o);return;}
   if(k==='proveedor'){await waProveedor();return;}
-  if(k==='cobrar'){if(!$('cobroUnico').classList.contains('hidden')){cobrarConHoja();return;}const f=$('paymentSection');f?.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('paymentAmount')?.focus(),300);return;}
+  if(k==='cobrar'){cobrar();return;}
   if(k==='atras'){
     const motivo=await window.tosPrompt({kicker:'REGRESAR UN PASO',title:`Regresar ${d.folio}`,message:'Queda en la bitácora con tu nombre.',placeholder:'¿Por qué? Ej. lo marcamos listo por error',required:true,requiredText:'Escribe el motivo.',confirmText:'Regresar',maxlength:200});
     if(!motivo)return;btn.disabled=true;
@@ -985,7 +993,12 @@ async function accionPaso(k,btn){
   }
 }
 $('pasoAcciones')?.addEventListener('click',e=>{const b=e.target.closest('[data-paso]');if(b)accionPaso(b.dataset.paso,b);});
-$('masBtn')?.addEventListener('click',()=>{const m=$('masDetalles');if(!m)return;m.open=true;m.scrollIntoView({behavior:'smooth',block:'start'});});
+/* Más opciones: una hoja desde abajo, como en iPhone (30/12/2026). */
+function abreMas(){$('masFondo').classList.remove('hidden');$('masDetalles').classList.remove('hidden');$('masCierra').focus();}
+function cierraMas(foco=true){const m=$('masDetalles');if(!m||m.classList.contains('hidden'))return;m.classList.add('hidden');$('masFondo').classList.add('hidden');if(foco)$('masBtn')?.focus();}
+$('masBtn')?.addEventListener('click',abreMas);$('masCierra')?.addEventListener('click',()=>cierraMas());$('masFondo')?.addEventListener('click',()=>cierraMas());
+$('masDetalles')?.addEventListener('keydown',e=>{if(e.key==='Escape')cierraMas();});
+$('masDetalles')?.addEventListener('click',e=>{if(e.target.closest('[data-paso],.status-btn,#noPagado'))cierraMas(false);});
 $('masAcciones')?.addEventListener('click',e=>{const b=e.target.closest('[data-paso]');if(b)accionPaso(b.dataset.paso,b);});
 /* WhatsApp al proveedor (25/10/2026): el pedido escrito tal cual va a la
    prenda. Nunca sale con el número sin confirmar. El teléfono del proveedor se
@@ -1053,6 +1066,7 @@ function formaPieza(i,jersey){
   const sinNum=!String(i.numero||'').trim()&&!!String(i.nombre||'').trim();
   return `<form class="t-pieza-forma" data-forma-pieza="${esc(i.id)}" novalidate>
     <label><span>Talla</span><input name="talla" value="${esc(i.talla||'')}" maxlength="40" autocomplete="off" placeholder="Ej. 16, S, M"></label>
+    ${jersey?`<fieldset class="od-manga"><legend>Manga</legend>${['corta','larga'].map(v=>`<label><input type="radio" name="manga" value="${v}"${i.manga===v?' checked':''}><span>${v==='larga'?'Larga':'Corta'}</span></label>`).join('')}</fieldset>`:''}
     <label><span>Nombre en la espalda</span><input name="nombre" value="${esc(i.nombre||'')}" maxlength="80" autocomplete="off" autocapitalize="characters" placeholder="Si lleva"></label>
     <div class="t-pieza-num"><label><span>Número</span><input name="numero" value="${esc(i.numero||'')}" maxlength="3" inputmode="numeric" autocomplete="off" placeholder="10"${sinNum?' disabled':''}></label>
       <label class="t-pieza-sin"><input type="checkbox" name="sinNumero"${sinNum?' checked':''}> <span>Sin número</span></label></div>
@@ -1065,10 +1079,12 @@ async function guardaPieza(forma){
   const sin=forma.elements.sinNumero.checked,numero=sin?'':String(forma.elements.numero.value||'').trim();
   if(numero&&!/^\d{1,3}$/.test(numero)){out.textContent='El número va con 1 a 3 dígitos. Si no lleva, marca "Sin número".';forma.elements.numero.focus();return;}
   const cambios={size:String(d.get('talla')||'').trim()||null,personalization_name:String(d.get('nombre')||'').trim()||null,number:numero||null,notes:String(d.get('nota')||'').trim()||null};
+  const manga=d.get('manga')||null,antes=(tablero[current.order.id]?.items||[]).find(x=>x.id===id)?.manga||(current.items||[]).find(x=>x.id===id)?.attributes?.manga||null,otraManga=!!manga&&manga!==antes;
   out.textContent='';btn.disabled=true;
   try{
-    if(tienePagos()){if(!(await editaConMotivo(id,cambios,'Guardar cambio de la prenda'))){btn.disabled=false;return;}}
-    else await rpc('v2_update_order_item_fulfillment',{organization_id:ctx.organization_id,order_item_id:id,...cambios});
+    if(tienePagos()){if(!(await editaConMotivo(id,otraManga?{...cambios,manga}:cambios,'Guardar cambio de la prenda'))){btn.disabled=false;return;}}
+    else{await rpc('v2_update_order_item_fulfillment',{organization_id:ctx.organization_id,order_item_id:id,...cambios});
+      if(otraManga)await rpc('v2_set_order_item_sleeve',{organization_id:ctx.organization_id,order_item_id:id,manga});}
     piezaAbierta=null;await refreshCurrent(current.order.id);msg('Prenda actualizada.','success');
   }catch(e){out.textContent=e.message||'No se pudo guardar la prenda.';btn.disabled=false;}
 }
@@ -1101,7 +1117,8 @@ function renderPayments(d){
   $('orderPaid').textContent=money.format(paid);$('orderBalance').textContent=money.format(balance);
   // Una línea (29/12/2026): pagado completo no necesita tres números.
   const total=Number(d.total||0);$('odNumeros')?.classList.toggle('hidden',balance<=0.005);
-  const linea=$('odPagoLinea');if(linea)linea.innerHTML=balance<=0.005&&total>0?`<b class="od-ok">Pagado</b> ${money.format(total-balance)} de ${money.format(total)}`:(current?.payments||[]).length?'Ver pagos':'Sin pagos todavía';
+  const linea=$('odPagoLinea');if(linea)linea.innerHTML=balance<=0.005&&total>0?`<b class="od-ok">Pagado</b> ${money.format(total-balance)}`:'Ver pagos';
+  $('togglePaymentHistory').classList.toggle('hidden',balance>0.005&&!(current?.payments||[]).length);
   const hist=$('paymentList');hist.innerHTML='';
   const rows=current?.payments||[];
   $('paymentEmpty').classList.toggle('hidden',rows.length>0);
@@ -1125,11 +1142,21 @@ function renderPayments(d){
 }
 /* El pedido de un niño se cobra con la hoja de Taquilla; sin niño ligado, o si lo
    paga un patrocinador, con el formulario de siempre. */
+/* Un solo "Cobrar" a la vista (30/12/2026): el del paso, o el de la tarjeta si
+   el paso pide otra cosa. El formulario sale hasta que se toca. */
+let cobroAbierto=false;
 function pintaCobro(){
   const c=current;if(!c)return;const nino=c.linked,hoja=c.canPay&&cobraConHoja&&!!nino&&!otroPagador;
-  $('cobroUnico').classList.toggle('hidden',!hoja);
-  $('paymentForm').classList.toggle('hidden',!c.canPay||hoja);
-  if(hoja)$('cobrarPedido').textContent=`Cobrar ${money.format(Number(c.balance||0))}`;
+  const enPaso=!!$('pasoAcciones')?.querySelector('[data-paso="cobrar"]'),forma=c.canPay&&!hoja&&cobroAbierto;
+  $('paymentForm').classList.toggle('hidden',!forma);
+  $('cobroUnico').classList.toggle('hidden',!c.canPay||forma||(enPaso&&!hoja));
+  $('cobrarPedido').classList.toggle('hidden',enPaso);$('otroPagador').classList.toggle('hidden',!hoja);
+  $('cobrarPedido').textContent=`Cobrar ${money.format(Number(c.balance||0))}`;
+}
+function cobrar(){
+  const c=current;if(!c?.canPay)return;
+  if(cobraConHoja&&c.linked&&!otroPagador){cobrarConHoja();return;}
+  cobroAbierto=true;pintaCobro();$('paymentForm').scrollIntoView({behavior:'smooth',block:'center'});$('paymentAmount').focus({preventScroll:true});
 }
 function cobrarConHoja(){
   const c=current;if(!c?.linked)return;const id=c.order.id;
@@ -1148,30 +1175,16 @@ async function correctPayment(paymentId,row){
     payMsg('Cobro corregido. El saldo del pedido ya se actualizó.','success');
   }catch(e){payMsg(e.message||'No se pudo corregir el cobro.');btn.disabled=false;}
 }
-/* Qué falta, en palabras y con su botón (25/10/2026). Sólo antes de mandarlo:
-   ya con el proveedor no hay nada que validar. */
-const FALTA_TXT={'falta talla':'Falta la talla','falta número':'Falta el número','número sin confirmar':'Confirma el número con la familia','pago incompleto':'Falta cobrar','sin piezas':'No tiene piezas'};
+/* Los datos que faltan, una sola vez (30/12/2026). Confirmar y cobrar ya los
+   dice el paso con su botón: aquí sólo va lo que hay que completar. */
+const FALTA_TXT={'falta talla':'Falta la talla: toca la pieza','falta número':'Falta el número: toca la pieza','sin piezas':'No tiene piezas','De qué Tanner es':'Falta decir para qué niño es: abajo, en Familia'};
+const NO_ES_DATO=/pago|anticipo|saldo|confirmar|pidió un cambio/i;
 function renderReadiness(){
-  const r=current?.readiness||{},box=$('readinessBox'),d=current?.order;if(!box||!d)return;
-  const antes=['draft','pending_payment','partial_payment','paid'].includes(d.status);
-  box.classList.toggle('hidden',!antes);if(!antes)return;
-  const falta=Array.isArray(r.missing)?r.missing:[],pct=Number(r.effectivePaymentRequirementPercent||100);
-  if(hayConfirmacion()){
-    const c=etapas[d.id]?.confirmado,abierto=ABIERTOS.includes(d.status),debe=Number(current.balance||0);
-    const datos=falta.filter(f=>f!=='pago incompleto'&&f!=='número sin confirmar').map(f=>FALTA_TXT[f]||f);
-    const pend=abierto&&!c?.vigente?[c?'Cambió el pedido: confírmalo otra vez con la familia':'Confirma con la familia talla, nombre y número']:[];
-    const lista=abierto?[...datos,...pend]:[],listo=!lista.length;
-    box.dataset.ready=listo?'true':'false';
-    $('readinessTitle').textContent=!abierto?'Ya se pidió al proveedor':listo?'Listo para pedir':'Antes de pedirlo';
-    $('readinessText').innerHTML=listo?esc(`${c?.vigente?`Confirmado ${COMO[c.via]||''}`:'Confirmado'} · ${debe>0.005?`debe ${money.format(debe)}: se cobra antes de entregar`:'pagado'}`):lista.map(f=>`<span>${esc(f)}</span>`).join('');
-    $('readinessPayment').innerHTML=pend.length&&canWrite?`<button type="button" class="t-pill-btn" data-confirma-pedido="${esc(d.id)}">Confirmar pedido</button>`:`Pagado ${Number(r.paidPercent||0).toFixed(0)}%`;
-    return;
-  }
-  box.dataset.ready=r.ok?'true':'false';
-  $('readinessTitle').textContent=r.ok?'Listo para el proveedor':'Antes de mandarlo al proveedor';
-  $('readinessText').innerHTML=r.ok?'Pagado, con tallas y número confirmado.'
-    :falta.map(f=>`<span>${esc(f==='pago incompleto'&&pct<100?`Falta el anticipo del ${pct.toFixed(0)}%`:FALTA_TXT[f]||f)}</span>`).join('');
-  $('readinessPayment').innerHTML=falta.includes('número sin confirmar')&&canWrite?`<button type="button" class="t-pill-btn" data-num-confirma="${esc(d.id)}">Confirmar número</button>`:`Pagado ${Number(r.paidPercent||0).toFixed(0)}%`;
+  const box=$('readinessBox'),d=current?.order;if(!box||!d)return;
+  const abierto=ABIERTOS.includes(d.status);
+  const falta=abierto?[...new Set([...(current?.readiness?.missing||[]),...(etapas[d.id]?.missing||[])])].filter(f=>!NO_ES_DATO.test(f)):[];
+  box.classList.toggle('hidden',!falta.length);
+  $('readinessText').innerHTML=falta.map(f=>`<span>${esc(FALTA_TXT[f]||f)}</span>`).join('');
 }
 /* Plan de pago por pedido: por defecto exige 100% antes de producción; Presidencia/Comercio
    puede bajarlo (ej. 50% anticipo) mientras el pedido no haya entrado a producción todavía.
@@ -1248,7 +1261,7 @@ function renderStateActions(d){
   }else if(primary){
     // Mandar uno por uno a producción va en Más opciones: lo normal es el pedido del viernes.
     const arriba=primary.to==='delivered';
-    const b=document.createElement('button');b.type='button';b.className=arriba?'primary status-btn':'od-acc status-btn';
+    const b=document.createElement('button');b.type='button';b.className=arriba?'t-btn status-btn':'od-acc status-btn';
     if(arriba)b.textContent=parciales[d.id]?'Entregar lo que falta':'Entregar';else{const a=ACC_ESTADO[primary.to];b.innerHTML=a?accionHtml(...a):accionHtml('check','azul',primary.label,'');}b.addEventListener('click',()=>primary.to==='delivered'?entregaConRecibo(orders.find(x=>x.id===d.id)||d,b):changeStatus(primary.to,primary.label,false));(arriba||!mas?wrap:mas).appendChild(b);
   }
   if(!heldByBalance&&skip){const b=document.createElement('button');b.type='button';b.className='od-acc status-btn';b.innerHTML=accionHtml(...ACC_ESTADO.skip);b.addEventListener('click',()=>changeStatus(skip.to,skip.label,false));(mas||wrap).appendChild(b);}
@@ -1323,24 +1336,6 @@ async function deliverWarranty(id){
   try{await rpc('v2_deliver_warranty',{organization_id:ctx.organization_id,warranty_id:id});await refreshCurrent(current.order.id);}
   catch(e){msg(e.message||'No se pudo marcar como entregada.');}
 }
-function itemEditor(i,d){
-  const a=i.attributes||{},editable=canManage&&['draft','pending_payment','partial_payment','paid'].includes(d.status);
-  const talla=a.talla||a.size||'',nombre=a.nombrePers||a.personalizationName||'',numero=a.numero||a.number||'';
-  const chips=[itemChip('Talla',talla),itemChip('Manga',textoMangaCorto(a.manga)),itemChip('Nombre',nombre),itemChip('Número',numero)].filter(Boolean).join('');
-  const complete=itemComplete(i),lineTotal=Number(i.quantity||0)*Number(i.unitPrice||0);
-  return `<article class="item-row ${editable?'editable':''}" data-item-id="${esc(i.id)}">
-    <div class="item-summary">
-      <div class="item-thumb">${itemThumb(i)}</div>
-      <div class="item-info">
-        <strong>${esc(i.description)}</strong>
-        <div class="item-chips">${chips||'<span class="item-chip muted">Sin variante capturada</span>'}</div>
-        <span class="item-qty">${i.quantity} × ${money.format(Number(i.unitPrice||0))}</span>
-      </div>
-      <div class="item-price"><b>${money.format(lineTotal)}</b><span class="item-badge ${complete?'ok':'warn'}">${complete?'Completo':'Falta info'}</span></div>
-    </div>
-    ${editable?`<details class="item-edit"><summary>Editar pieza</summary><div class="item-editor"><label>Talla / medida<input class="item-size" value="${esc(talla)}" maxlength="40"></label><label>Nombre<input class="item-name" value="${esc(nombre)}" maxlength="80" placeholder="Si aplica"></label><label>Número<input class="item-number" value="${esc(numero)}" maxlength="4" inputmode="numeric" placeholder="Si aplica"></label><label>Observación<input class="item-note" value="${esc(a.obs||'')}" maxlength="200"></label><button class="secondary save-item" type="button">Guardar pieza</button></div></details>`:''}
-  </article>`;
-}
 /* Agrupación de kits/paquetes: cuando un pedido viene de un kit (app.product_bundles), el
    backend reparte el precio del kit entre varias filas de order_items (una por prenda) para
    que producción y finanzas tengan costo/talla por pieza. Mostrar esas filas sueltas con su
@@ -1350,50 +1345,7 @@ function itemEditor(i,d){
    Las piezas se siguen editando una por una (cada una puede tener su propia talla). */
 function kitKey(i){const a=i.attributes||{};return a.bundleId||a.kitInstanceId||null;}
 function kitLabel(i){const a=i.attributes||{};return a.bundleName||a.esPaquete||'Kit';}
-function kitPieceRow(i,d){
-  const a=i.attributes||{},editable=canManage&&['draft','pending_payment','partial_payment','paid'].includes(d.status);
-  const talla=a.talla||a.size||'',nombre=a.nombrePers||a.personalizationName||'',numero=a.numero||a.number||'';
-  const chips=[itemChip('Talla',talla),itemChip('Manga',textoMangaCorto(a.manga)),itemChip('Nombre',nombre),itemChip('Número',numero)].filter(Boolean).join('');
-  const complete=itemComplete(i),lineTotal=Number(i.quantity||0)*Number(i.unitPrice||0);
-  return `<div class="kit-piece" data-item-id="${esc(i.id)}">
-    <div class="kit-piece-head"><span>${esc(i.description)}</span><b class="kit-piece-price">${money.format(lineTotal)}</b><span class="item-badge ${complete?'ok':'warn'}">${complete?'Completo':'Falta info'}</span></div>
-    <div class="item-chips">${chips||'<span class="item-chip muted">Sin variante capturada</span>'}</div>
-    ${editable?`<details class="item-edit"><summary>Editar pieza</summary><div class="item-editor"><label>Talla / medida<input class="item-size" value="${esc(talla)}" maxlength="40"></label><label>Nombre<input class="item-name" value="${esc(nombre)}" maxlength="80" placeholder="Si aplica"></label><label>Número<input class="item-number" value="${esc(numero)}" maxlength="4" inputmode="numeric" placeholder="Si aplica"></label><label>Observación<input class="item-note" value="${esc(a.obs||'')}" maxlength="200"></label><button class="secondary save-item" type="button">Guardar pieza</button></div></details>`:''}
-  </div>`;
-}
-function kitCard(items,d){
-  const label=kitLabel(items[0]);
-  const total=items.reduce((s,i)=>s+Number(i.quantity||0)*Number(i.unitPrice||0),0);
-  const cost=items.reduce((s,i)=>s+(i.unitCost!=null?Number(i.quantity||0)*Number(i.unitCost):0),0);
-  const hasCost=canManage&&items.every(i=>i.unitCost!=null);
-  const complete=items.every(itemComplete);
-  return `<article class="item-row kit-row">
-    <div class="item-summary">
-      <div class="item-thumb">${ICONS.kit}</div>
-      <div class="item-info">
-        <strong>${esc(label)}</strong>
-        <div class="item-chips"><span class="item-chip bundle">${items.length} pieza${items.length===1?'':'s'}</span></div>
-      </div>
-      <div class="item-price"><b>${money.format(total)}</b><span class="item-badge ${complete?'ok':'warn'}">${complete?'Completo':'Falta info'}</span></div>
-    </div>
-    <div class="kit-pieces">${items.map(i=>kitPieceRow(i,d)).join('')}</div>
-  </article>`;
-}
-function renderItems(items,d){
-  const seen=new Set(),html=[];
-  (items||[]).forEach(i=>{
-    const key=kitKey(i);
-    if(key){
-      if(seen.has(key))return;
-      seen.add(key);
-      html.push(kitCard(items.filter(x=>kitKey(x)===key),d));
-    }else{
-      html.push(itemEditor(i,d));
-    }
-  });
-  return html.join('');
-}
-function collapseDrawerSections(){['paymentHistoryWrap'].forEach(id=>$(id)?.classList.add('hidden'));if($('masDetalles'))$('masDetalles').open=false;['togglePaymentHistory'].forEach(id=>{const b=$(id);if(!b)return;b.setAttribute('aria-expanded','false');b.classList.remove('open');});}
+function collapseDrawerSections(){['paymentHistoryWrap'].forEach(id=>$(id)?.classList.add('hidden'));cierraMas(false);['togglePaymentHistory'].forEach(id=>{const b=$(id);if(!b)return;b.setAttribute('aria-expanded','false');b.classList.remove('open');});}
 /* Premio por puntualidad: 20% en el kit con SU código (h74, TC-146).
    Presidencia: "un código en la tienda, con vigencia y trazabilidad;
    automático del 1 de junio al 31 de agosto; si no, se pierde". El pedido del
@@ -1423,7 +1375,7 @@ async function pintaPremioKit(d){
   });
 }
 async function openOrder(o){if(o&&ABIERTOS.includes(o.status))pideLigaConf(o.id);
-  current=await rpc('v2_order_detail',{organization_id:ctx.organization_id,order_id:o.id});details.set(o.id,current);otroPagador=false;
+  current=await rpc('v2_order_detail',{organization_id:ctx.organization_id,order_id:o.id});details.set(o.id,current);otroPagador=false;cobroAbierto=false;
   const d=current.order;
   $('orderFolio').textContent=d.folio;
   $('orderMeta').textContent=fmt(d.created_at);
@@ -1436,10 +1388,8 @@ async function openOrder(o){if(o&&ABIERTOS.includes(o.status))pideLigaConf(o.id)
   renderTracker(d.status);pintaPaso();
   $('customerName').textContent=d.customer_name||'Sin nombre';
   const wa=waLink(d.customer_phone);
-  const contactBits=[d.customer_phone,d.customer_email].filter(Boolean).map(v=>`<span>${esc(v)}</span>`).join('<span class="dot">·</span>');
-  $('customerContact').innerHTML=(contactBits||'<span class="muted">Sin contacto</span>')+(wa?`<a class="whatsapp-btn" href="${esc(wa)}" target="_blank" rel="noopener">${WA_ICON}WhatsApp</a>`:'');
-  const items=$('itemList');items.innerHTML=renderItems(current.items||[],d);
-  items.querySelectorAll('.save-item').forEach(b=>b.addEventListener('click',()=>saveItem(b.closest('[data-item-id]'))));
+  $('customerContact').textContent=[d.customer_phone,d.customer_email].filter(Boolean).join(' · ')||'Sin contacto';
+  $('customerWa').innerHTML=(wa?`<a class="whatsapp-btn" href="${esc(wa)}" target="_blank" rel="noopener">${WA_ICON}WhatsApp</a>`:'');
   renderReview(d);
   pintaResumen();
   pintaJugadorDelPedido(d);
@@ -1452,6 +1402,7 @@ async function openOrder(o){if(o&&ABIERTOS.includes(o.status))pideLigaConf(o.id)
    después nosotros se lo apuntamos a su hijo"). Sugiere por el teléfono del
    tutor, el nombre del jersey y el apellido; se liga en un toque. */
 let jugadorBusca=0;
+let jugadorAbierto=null;
 async function pintaJugadorDelPedido(d,q=''){
   const box=$('orderPlayer');if(!box)return;const id=d.id,turno=++jugadorBusca;
   if(!q)box.innerHTML='<p class="muted op-cargando">Buscando de quién es…</p>';
@@ -1466,21 +1417,56 @@ async function pintaJugadorDelPedido(d,q=''){
     box.querySelector('[data-cambia]')?.addEventListener('click',()=>{const c=box.querySelector('.op-cambio');c.classList.remove('hidden');c.innerHTML=buscador();cablea(box,d);});
     return;
   }
-  const sug=r.suggestions||[];
-  box.innerHTML=`<div class="op-sin"><b>Sin niño ligado</b><span>${q?'Resultados':sug.length?'¿Es alguno de ellos?':'No encontramos a quién es por el teléfono ni por el nombre.'}</span></div>
-    ${sug.length?`<ul class="op-sugerencias">${sug.map(opcion).join('')}</ul>`:''}${puede?buscador(q):''}`;
+  /* Una pregunta en un renglón (30/12/2026); lo demás sale con "Otro". */
+  const sug=r.suggestions||[],noEs=etapas[id]?.tanner?.tipo==='no_tanner';
+  if(q)jugadorAbierto=id;
+  const abierto=jugadorAbierto===id,uno=!q&&!noEs?sug[0]:null,resto=uno?sug.slice(1):sug;
+  box.innerHTML=`<div class="op-pregunta"><span>${noEs?'No es para un Tanner':uno?`¿Es para <b>${esc(uno.name)}</b>?<small>${esc([uno.category,uno.reason].filter(Boolean).join(' · '))}</small>`:'¿Para qué niño es?'}</span>${puede?`${uno?`<button type="button" class="si" data-liga="${esc(uno.id)}">Sí</button>`:''}<button type="button" data-otro aria-expanded="${abierto}">${uno?'Otro':noEs?'Cambiar':'Buscar'}</button>`:''}</div>
+    ${puede?`<div class="op-mas${abierto?'':' hidden'}">${buscador(q)}${resto.length?`<ul class="op-sugerencias">${resto.map(opcion).join('')}</ul>`:q?'<p class="muted">No encontramos a nadie con ese nombre.</p>':''}${noEs?'':'<button type="button" class="op-link" data-no-tanner>No es para un Tanner</button>'}</div>`:''}`;
   cablea(box,d);
+  if(q){const inp=box.querySelector('.op-buscar');inp?.focus();inp?.setSelectionRange?.(q.length,q.length);}
   function buscador(v=''){return `<input class="op-buscar" type="search" placeholder="Buscar al niño por nombre" value="${esc(v)}" autocomplete="off">`;}
 }
 function cablea(box,d){
   const inp=box.querySelector('.op-buscar');let t=0;
   inp?.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(()=>pintaJugadorDelPedido(d,inp.value.trim()),250);});
-  box.onclick=async e=>{const b=e.target.closest('[data-liga]');if(!b)return;b.disabled=true;
-    try{await rpc('v2_link_order_player',{organization_id:ctx.organization_id,order_id:d.id,player_id:b.dataset.liga});msg('Pedido ligado al niño.','success');await pintaJugadorDelPedido(d);}
+  box.onclick=async e=>{
+    const o=e.target.closest('[data-otro]');if(o){const m=box.querySelector('.op-mas'),ver=m.classList.toggle('hidden');jugadorAbierto=ver?null:d.id;o.setAttribute('aria-expanded',String(!ver));if(!ver)m.querySelector('.op-buscar')?.focus();return;}
+    const nt=e.target.closest('[data-no-tanner]');
+    if(nt){const ok=await window.tosConfirm({kicker:'NO ES TANNER',title:'¿No es para un Tanner?',message:'Por ejemplo un abuelo o un aficionado. Queda registrado con tu nombre.',confirmText:'Sí, no es Tanner'});if(!ok)return;nt.disabled=true;
+      try{await rpc('v2_order_not_tanner',{organization_id:ctx.organization_id,order_id:d.id,value:true});jugadorAbierto=null;await refreshCurrent(d.id);msg('Quedó: no es para un Tanner.','success');}catch(err){nt.disabled=false;msg(err.message||'No se pudo marcar.');}return;}
+    const b=e.target.closest('[data-liga]');if(!b)return;b.disabled=true;
+    try{await rpc('v2_link_order_player',{organization_id:ctx.organization_id,order_id:d.id,player_id:b.dataset.liga});jugadorAbierto=null;await refreshCurrent(d.id);msg('Pedido ligado al niño.','success');}
     catch(err){b.disabled=false;msg(err.message||'No se pudo ligar.');}};
 }
 function reviewMsg(t='',type='error'){const e=$('reviewMessage');if(!e)return;e.textContent=t;e.dataset.type=type;e.classList.toggle('hidden',!t);}
-function renderReview(d){const sec=$('reviewSection');if(!sec)return;const pendiente=porRevisar.has(d.id);sec.classList.toggle('hidden',!pendiente);reviewMsg();if(!pendiente)return;const tel=ligaWhatsApp(d.customer_phone);$('confirmWhatsApp').disabled=!tel||!canWrite;$('markReviewed').disabled=!canWrite;if(!tel)reviewMsg('Este pedido no trae teléfono: confírmalo por otro medio y márcalo revisado.');else if(!canWrite)reviewMsg('Tu rol puede ver la Tienda pero no confirmar pedidos.');revisaNumeros(d);}
+/* Un botón a la vez (30/12/2026): primero preguntar, luego "Ya confirmó".
+   Mandar el mensaje ya no cuenta como revisado: eso lo dice la familia. Que ya
+   se preguntó se recuerda en este equipo. */
+const PREG='tos-pedidos-preguntados';
+const leePreg=()=>{try{return JSON.parse(localStorage.getItem(PREG)||'{}')||{};}catch{return {};}};
+const preguntado=id=>leePreg()[id]||null;
+function anotaPreg(id,si){const m=leePreg();if(si)m[id]=new Date().toISOString();else delete m[id];
+  const ult=Object.entries(m).sort((a,b)=>String(b[1]).localeCompare(String(a[1]))).slice(0,200);
+  try{localStorage.setItem(PREG,JSON.stringify(Object.fromEntries(ult)));}catch{}}
+function porConfirmarCon(d){
+  if(!ABIERTOS.includes(d.status))return false;if(porRevisar.has(d.id))return true;
+  if(hayConfirmacion())return !confDe(d)?.vigente||!!etapas[d.id]?.cambio?.nota;
+  return (current?.readiness?.missing||[]).includes('número sin confirmar');
+}
+function renderReview(d){
+  const sec=$('reviewSection');if(!sec)return;const ver=porConfirmarCon(d);sec.classList.toggle('hidden',!ver);reviewMsg();
+  const nota=$('reviewCambio'),cambio=etapas[d.id]?.cambio?.nota;nota.classList.toggle('hidden',!cambio);nota.textContent=cambio?`«${cambio}»`:'';
+  if(!ver)return;
+  const tel=!!ligaWhatsApp(d.customer_phone),ya=!!preguntado(d.id)||!!cambio||!tel;
+  const b=$('confirmWhatsApp'),l=$('markReviewed');
+  b.dataset.hace=ya?'confirma':'pregunta';b.textContent=cambio?'Ya quedó el cambio':ya?'Ya confirmó':'Preguntar por WhatsApp';
+  l.dataset.hace=ya?'pregunta':'confirma';l.textContent=ya?'Volver a preguntar':'Ya me confirmó';
+  l.classList.toggle('hidden',ya&&!tel);b.disabled=l.disabled=!canWrite;
+  if(!canWrite)reviewMsg('Tu rol puede ver la Tienda pero no confirmar pedidos.');
+  else if(!tel)reviewMsg('Este pedido no trae teléfono: confírmalo en persona.');
+  revisaNumeros(d);
+}
 /* D (Presidencia, 09/10/2026): el número que pidió la familia se revisa antes
    de confirmar. El servidor busca al Tanner (por el pedido o por el teléfono
    del tutor) y dice si el número es suyo, es de otro niño de su categoría o
@@ -1501,16 +1487,29 @@ async function revisaNumeros(d){
     try{await rpc('v2_assign_jersey',{organization_id:ctx.organization_id,player_id:b.dataset.asigna,number:b.dataset.num});revisaNumeros(d);}
     catch(e){b.disabled=false;reviewMsg(e.message||'No se pudo asignar el número.');}}));
 }
-async function markReviewed(){if(!current||!canWrite)return;const id=current.order.id;try{await rpc('v2_mark_order_reviewed',{organization_id:ctx.organization_id,order_id:id});porRevisar.delete(id);await refreshCurrent(id);msg('Pedido confirmado.','success');}catch(e){reviewMsg(e.message||'No se pudo marcar como revisado.');}}
+/* "Ya confirmó" confirma talla, nombre, número y manga, y lo da por revisado.
+   Si se le preguntó por WhatsApp queda así de un toque; si no, se pregunta cómo. */
+async function yaConfirmo(btn){
+  if(!current||!canWrite)return;const d=current.order,id=d.id;
+  if(hayConfirmacion()){
+    if(!preguntado(id)){abreConfirmar(orders.find(o=>o.id===id)||d);return;}
+    btn.disabled=true;
+    try{await rpc('v2_confirm_order',{organization_id:ctx.organization_id,order_id:id,via:'grupo'});anotaPreg(id,false);await refreshCurrent(id);msg('Confirmado por WhatsApp.','success');}
+    catch(e){btn.disabled=false;reviewMsg(e.message||'No se pudo confirmar.');}
+    return;
+  }
+  btn.disabled=true;
+  try{
+    if((current.readiness?.missing||[]).includes('número sin confirmar'))await rpc('v2_confirm_order_number',{organization_id:ctx.organization_id,order_id:id,confirmed:true});
+    if(porRevisar.has(id)){await rpc('v2_mark_order_reviewed',{organization_id:ctx.organization_id,order_id:id});porRevisar.delete(id);}
+    anotaPreg(id,false);await refreshCurrent(id);msg('Pedido confirmado.','success');
+  }catch(e){btn.disabled=false;reviewMsg(e.message||'No se pudo confirmar.');}
+}
+const haceRevision=e=>{const b=e.currentTarget;if(b.dataset.hace==='confirma')yaConfirmo(b);else preguntaWhatsApp();};
 /* La ventana de WhatsApp se abre en el mismo toque (si no, el navegador del
-   teléfono la bloquea) y después se marca revisado. */
-function confirmWhatsApp(){if(!current||!canWrite)return;const d=current.order;const texto=conLigaConf(mensajeConfirmacion({order:d,items:current.items||[],info:clubCfg?.paymentInstructions,club:clubCfg?.name||ctx.organization_name||'el club',yo:ctx.display_name}),d.id);const url=ligaWhatsApp(d.customer_phone,texto);if(!url)return;window.open(url,'_blank','noopener');markReviewed();}
-function close(){current=null;piezaAbierta=null;$('backdrop').classList.add('hidden');$('drawer').classList.add('hidden');msg();payMsg();}async function refreshCurrent(orderId){details.delete(orderId);await load();const o=orders.find(x=>x.id===orderId);if(o)await openOrder(o);else close();}
-async function saveItem(row){if(!current||!canManage||!row)return;
-  if(tienePagos()){const v=c=>row.querySelector(c).value.trim()||null;
-    try{if(await editaConMotivo(row.dataset.itemId,{size:v('.item-size'),personalization_name:v('.item-name'),number:v('.item-number'),notes:v('.item-note')},'Guardar cambio de la pieza')){await refreshCurrent(current.order.id);msg('Pieza actualizada con su motivo.','success');}}
-    catch(e){msg(e.message||'No se pudo actualizar la pieza.');}
-    return;}const orderId=current.order.id,btn=row.querySelector('.save-item');btn.disabled=true;try{await rpc('v2_update_order_item_fulfillment',{organization_id:ctx.organization_id,order_item_id:row.dataset.itemId,size:row.querySelector('.item-size').value.trim()||null,personalization_name:row.querySelector('.item-name').value.trim()||null,number:row.querySelector('.item-number').value.trim()||null,notes:row.querySelector('.item-note').value.trim()||null});await refreshCurrent(orderId);msg('Datos de pieza actualizados y readiness recalculado.','success');}catch(e){msg(e.message||'No se pudo actualizar la pieza.');btn.disabled=false;}}
+   teléfono la bloquea). */
+function preguntaWhatsApp(){if(!current||!canWrite)return;const d=current.order;const texto=conLigaConf(mensajeConfirmacion({order:d,items:current.items||[],info:clubCfg?.paymentInstructions,club:clubCfg?.name||ctx.organization_name||'el club',yo:ctx.display_name}),d.id);const url=ligaWhatsApp(d.customer_phone,texto);if(!url)return;window.open(url,'_blank','noopener');anotaPreg(d.id,true);renderTracker(d.status);renderReview(d);}
+function close(){cierraMas(false);current=null;piezaAbierta=null;$('backdrop').classList.add('hidden');$('drawer').classList.add('hidden');msg();payMsg();}async function refreshCurrent(orderId){details.delete(orderId);await load();const o=orders.find(x=>x.id===orderId);if(o)await openOrder(o);else close();}
 async function postPayment(){if(!current||!canWrite)return;const d=current.order,amount=Number($('paymentAmount').value||0),balance=Number(current.balance||0),payerType=$('paymentPayerType').value,payerName=$('paymentPayer').value.trim();if(!Number.isFinite(amount)||amount<=0){payMsg('Captura un monto mayor a cero.');return;}if(amount>balance+0.005){payMsg(`El pago excede el saldo de ${money.format(balance)}.`);return;}if(payerType==='sponsor'&&!payerName){payMsg('Indica el nombre del patrocinador.');return;}const btn=$('savePayment');btn.disabled=true;payMsg();try{await rpc('v2_post_order_payment_attributed',{organization_id:ctx.organization_id,order_id:d.id,amount,payment_date:$('paymentDate').value||new Date().toISOString().slice(0,10),method:$('paymentMethod').value||'other',reference:$('paymentReference').value.trim()||null,payer_type:payerType,payer_name:payerName||d.customer_name||null,idempotency_key:`order-${d.id}-${Date.now()}-${Math.random().toString(36).slice(2,8)}`});await refreshCurrent(d.id);payMsg('Pago registrado con pagador y estado actualizado.','success');}catch(e){payMsg(e.message||'No se pudo registrar el pago.');}finally{btn.disabled=!canWrite;}}
 function setupToggle(btnId,wrapId){const btn=$(btnId),wrap=$(wrapId);if(!btn||!wrap)return;btn.addEventListener('click',()=>{const nowHidden=wrap.classList.toggle('hidden');btn.setAttribute('aria-expanded',String(!nowHidden));btn.classList.toggle('open',!nowHidden);});}
 setupToggle('togglePaymentHistory','paymentHistoryWrap');
@@ -1520,7 +1519,7 @@ $('orderResumen')?.addEventListener('input',e=>{if(e.target.name==='numero')e.ta
 $('orderResumen')?.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('[data-edita-pieza]')){e.preventDefault();e.target.click();}});
 $('orderResumen')?.addEventListener('click',e=>{const ed=!e.target.closest('[data-manga-item],[data-num-confirma],[data-num-deshacer],[data-confirma-pedido],.t-pieza-forma')&&e.target.closest('[data-edita-pieza]');if(ed){piezaAbierta=ed.dataset.editaPieza;pintaResumen().then(()=>$('orderResumen').querySelector('.t-pieza-forma input')?.focus());return;}
   if(e.target.closest('[data-cancela-pieza]')){piezaAbierta=null;pintaResumen();return;}
-  const m=e.target.closest('[data-manga-item]');if(m){cambiaManga(m.dataset.mangaItem,m.dataset.m,m);return;}const c=e.target.closest('[data-num-confirma],[data-num-deshacer]');if(c&&current){const o=orders.find(x=>x.id===current.order.id);if(o)confirmaNumero(o,!!c.dataset.numConfirma,c);}});$('orderDatos')?.addEventListener('change',e=>{if(e.target.id==='tAtendio')cambiaAtendio(e.target.value);});$('orderSearch').addEventListener('input',render);$('closeDrawer').addEventListener('click',close);$('backdrop').addEventListener('click',close);$('savePayment').addEventListener('click',postPayment);$('noPagado')?.addEventListener('click',noPagado);$('telProveedor')?.addEventListener('click',cambiaTelProveedor);pintaTelProveedor();$('readinessBox')?.addEventListener('click',e=>{const c=e.target.closest('[data-num-confirma]');if(c&&current){const o=orders.find(x=>x.id===current.order.id);if(o)confirmaNumero(o,true,c);}});$('cobrarPedido').addEventListener('click',cobrarConHoja);$('otroPagador').addEventListener('click',()=>{otroPagador=true;pintaCobro();});$('confirmWhatsApp')?.addEventListener('click',confirmWhatsApp);$('markReviewed')?.addEventListener('click',markReviewed);$('statusFilter').addEventListener('change',renderReviewBanner);boot().catch(e=>{$('deniedText').textContent=e.message;show('deniedView');});
+  const m=e.target.closest('[data-manga-item]');if(m){cambiaManga(m.dataset.mangaItem,m.dataset.m,m);return;}const c=e.target.closest('[data-num-confirma],[data-num-deshacer]');if(c&&current){const o=orders.find(x=>x.id===current.order.id);if(o)confirmaNumero(o,!!c.dataset.numConfirma,c);}});$('orderDatos')?.addEventListener('change',e=>{if(e.target.id==='tAtendio')cambiaAtendio(e.target.value);});$('orderSearch').addEventListener('input',render);$('closeDrawer').addEventListener('click',close);$('backdrop').addEventListener('click',close);$('savePayment').addEventListener('click',postPayment);$('noPagado')?.addEventListener('click',noPagado);$('telProveedor')?.addEventListener('click',cambiaTelProveedor);pintaTelProveedor();$('cobrarPedido').addEventListener('click',cobrar);$('otroPagador').addEventListener('click',()=>{otroPagador=true;cobrar();});$('confirmWhatsApp')?.addEventListener('click',haceRevision);$('markReviewed')?.addEventListener('click',haceRevision);$('statusFilter').addEventListener('change',renderReviewBanner);boot().catch(e=>{$('deniedText').textContent=e.message;show('deniedView');});
 // === Eliminar pedido — solo Presidencia (agregado) ===
 (function(){
   function inject(){

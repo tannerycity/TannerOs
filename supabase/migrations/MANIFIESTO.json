@@ -1,8 +1,8 @@
 {
-  "migraciones": 757,
-  "bytes": 5165223,
-  "huella": "6352ed3370476cf21b612f19e9e18da7",
+  "migraciones": 758,
+  "bytes": 5171333,
+  "huella": "c55aeee4c18070b29264fab6fe5094ea",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
   "ultima": "20261228230905_h196_mis_jugadores_capitan_notas.sql",
-  "verificadoContraLaBase": "2026-12-28"
+  "verificadoContraLaBase": "2026-12-29"
 }

@@ -963,7 +963,7 @@ function pintaPaso(){
   const entrega=d.status==='ready'&&canManage;
   const prov=canWrite&&['paid','partial_payment','in_production'].includes(d.status);
   const recibo=d.status==='delivered'||!!parciales[d.id];
-  const mas=$('masPaso');if(mas)mas.innerHTML=`${prov?'<button type="button" class="t-mas-fila" data-paso="proveedor">Mandar este pedido por WhatsApp al proveedor</button>':''}${atras?'<button type="button" class="t-mas-fila" data-paso="atras">Regresar un paso</button>':''}`;
+  const mas=$('masPaso');if(mas)mas.innerHTML=`${prov?`<button type="button" class="od-acc" data-paso="proveedor">${accionHtml('wa','wa','Mandar por WhatsApp al proveedor','Solo este pedido, sin esperar al viernes')}</button>`:''}${atras?`<button type="button" class="od-acc" data-paso="atras">${accionHtml('atras','gris','Regresar un paso','Te pide el motivo y queda en la bitácora')}</button>`:''}`;
   const debe=Number(current.balance||0),cobra=canWrite&&['pending_payment','partial_payment'].includes(d.status)&&debe>0.005&&!porRevisar.has(d.id);
   box.innerHTML=`${cobra?`<button type="button" class="t-btn" data-paso="cobrar">Cobrar ${money.format(debe)}</button>`:''}${wa?'<button type="button" class="t-btn wa" data-paso="avisar">Avisar que ya llegó</button>':''}${entrega?`<button type="button" class="t-btn" data-paso="entregar">${parciales[d.id]?'Entregar lo que falta':'Entregar'}</button>`:''}${recibo?`<button type="button" class="t-btn" data-paso="recibo">${parciales[d.id]&&d.status!=='delivered'?'Recibos':'Recibo de entrega'}</button>`:''}`;
   box.classList.toggle('hidden',!box.innerHTML);
@@ -1009,7 +1009,7 @@ async function waProveedor(){
   const tel=telProveedor()||await cambiaTelProveedor();if(!tel)return;
   window.open(`https://wa.me/${tel}?text=${encodeURIComponent(textoProveedor())}`,'_blank','noopener');
 }
-function pintaTelProveedor(){const b=$('telProveedor');if(!b)return;const t=telProveedor();b.textContent=t?`WhatsApp del proveedor: ${t.replace(/^52/,'')} · Cambiar`:'Guardar el WhatsApp del proveedor';}
+function pintaTelProveedor(){const b=$('telProveedor');if(!b)return;const t=telProveedor();b.innerHTML=accionHtml('tel','gris','WhatsApp del proveedor',t?`${t.replace(/^52/,'')} · Cambiar`:'Guárdalo una vez en este equipo');}
 /* "No está pagado" (25/10/2026): si se marcó un cobro que no llegó, se
    revierten sus cobros con el motivo, y queda en la bitácora. */
 function pintaNoPagado(){
@@ -1212,10 +1212,31 @@ async function savePaymentPlan(){
   try{await rpc('v2_set_order_payment_plan',{organization_id:ctx.organization_id,order_id:current.order.id,required_percent:pct>=100?null:pct});await refreshCurrent(current.order.id);}
   catch(e){setPm(e.message||'No se pudo actualizar el plan de pago.');btn.disabled=false;}
 }
+/* Acciones estilo Apple (29/12/2026): icono de color, qué hace y qué pasa después.
+   Presidencia: "que sean como botones, gamification... estilo Apple". */
+const ICON_ACC={
+  fabrica:'<path d="M3 20V10l5 3V10l5 3V6l8 4v10z"/>',
+  check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  caja:'<path d="M3 7l9-4 9 4-9 4-9-4zm0 0v10l9 4 9-4V7M12 11v10"/>',
+  wa:'<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.3z"/>',
+  atras:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  dinero:'<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  x:'<path d="M6 6l12 12M18 6 6 18"/>',
+  basura:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  tel:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>'
+};
+function accionHtml(icono,tono,titulo,sub){return `<i class="od-acc-ico ${tono}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICON_ACC[icono]||''}</svg></i><span class="od-acc-txt"><b>${esc(titulo)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span><span class="od-acc-chev" aria-hidden="true">›</span>`;}
+const ACC_ESTADO={
+  in_production:['fabrica','oro','Mandar a producir ya','Sin esperar el pedido del viernes'],
+  ready:['check','verde','Ya llegó del proveedor','Pasa a Entregar'],
+  skip:['caja','verde','Ya lo tenemos','Salió de bodega: pasa directo a Entregar'],
+  cancelled:['x','rojo','Cancelar pedido','Te pide confirmar'],
+  refunded:['dinero','rojo','Reembolsar pedido','Te pide confirmar']
+};
 function renderStateActions(d){
   const wrap=$('statusActions');if(!wrap)return;wrap.innerHTML='';
   // Lo que no es el siguiente paso va en Más opciones (29/12/2026): un botón grande arriba.
-  const mas=$('masEstado');if(mas)mas.innerHTML='';
+  const mas=$('masEstado');if(mas)mas.innerHTML='';if($('masPeligro'))$('masPeligro').innerHTML='';
   if(!canManage)return;
   const readyOk=!!current?.readiness?.ok,balance=Number(current?.balance||0);
   const primary=primaryNextStep(d.status,readyOk),skip=secondarySkip(d.status,readyOk),danger=dangerAction(d.status);
@@ -1227,13 +1248,14 @@ function renderStateActions(d){
   }else if(primary){
     // Mandar uno por uno a producción va en Más opciones: lo normal es el pedido del viernes.
     const arriba=primary.to==='delivered';
-    const b=document.createElement('button');b.type='button';b.className=arriba?'primary status-btn':'t-mas-fila status-btn';b.textContent=primary.to==='delivered'?(parciales[d.id]?'Entregar lo que falta':'Entregar'):primary.label;b.addEventListener('click',()=>primary.to==='delivered'?entregaConRecibo(orders.find(x=>x.id===d.id)||d,b):changeStatus(primary.to,primary.label,false));(arriba||!mas?wrap:mas).appendChild(b);
+    const b=document.createElement('button');b.type='button';b.className=arriba?'primary status-btn':'od-acc status-btn';
+    if(arriba)b.textContent=parciales[d.id]?'Entregar lo que falta':'Entregar';else{const a=ACC_ESTADO[primary.to];b.innerHTML=a?accionHtml(...a):accionHtml('check','azul',primary.label,'');}b.addEventListener('click',()=>primary.to==='delivered'?entregaConRecibo(orders.find(x=>x.id===d.id)||d,b):changeStatus(primary.to,primary.label,false));(arriba||!mas?wrap:mas).appendChild(b);
   }
-  if(!heldByBalance&&skip){const b=document.createElement('button');b.type='button';b.className='t-mas-fila status-btn';b.textContent=skip.label;b.addEventListener('click',()=>changeStatus(skip.to,skip.label,false));(mas||wrap).appendChild(b);}
+  if(!heldByBalance&&skip){const b=document.createElement('button');b.type='button';b.className='od-acc status-btn';b.innerHTML=accionHtml(...ACC_ESTADO.skip);b.addEventListener('click',()=>changeStatus(skip.to,skip.label,false));(mas||wrap).appendChild(b);}
   if(d.status==='partial_payment'&&!primary){
     const p=document.createElement('p');p.className='muted state-help';p.textContent=`Aún no se puede enviar a producción: ${readinessText(current.readiness)}.`;wrap.appendChild(p);
   }
-  if(danger){const b=document.createElement('button');b.type='button';b.className='t-mas-fila peligro status-btn';b.textContent=danger.label;b.addEventListener('click',()=>changeStatus(danger.to,danger.label,true));(mas||wrap).appendChild(b);}
+  if(danger){const b=document.createElement('button');b.type='button';b.className='od-acc peligro status-btn';b.innerHTML=accionHtml(...(ACC_ESTADO[danger.to]||['x','rojo',danger.label,'']));b.addEventListener('click',()=>changeStatus(danger.to,danger.label,true));($('masPeligro')||mas||wrap).appendChild(b);}
   // Sin movimientos no se enseña nada: el paso ya lo dice el tracker.
   $('statusSection')?.classList.toggle('hidden',!wrap.children.length);
 }
@@ -1504,10 +1526,8 @@ $('orderResumen')?.addEventListener('click',e=>{const ed=!e.target.closest('[dat
   function inject(){
     var drawer=$('masDetalles')||$('drawer'); if(!drawer||$('dangerZone'))return;
     var sec=document.createElement('section');
-    sec.className='drawer-section'; sec.id='dangerZone'; sec.style.display='none';
-    sec.innerHTML='<div class="eyebrow">CORRECCIONES</div><h3>Eliminar pedido</h3>'
-      +'<p class="muted state-help">Quita el pedido de la lista. Pide el motivo y queda en la bitácora de Presidencia. Si tiene pagos registrados, primero cancélalo o reembólsalo.</p>'
-      +'<button id="deleteOrder" type="button" class="t-peligro">Eliminar pedido</button>'
+    sec.id='dangerZone'; sec.style.display='none';
+    sec.className='od-grupo'; sec.innerHTML='<button id="deleteOrder" type="button" class="od-acc peligro">'+accionHtml('basura','rojo','Eliminar pedido','Si tiene pagos, primero cancélalo o reembólsalo')+'</button>'
       +'<div id="deleteMessage" class="inline-message hidden" style="margin-top:8px"></div>';
     drawer.appendChild(sec);
     $('deleteOrder').addEventListener('click', async function(){

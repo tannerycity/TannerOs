@@ -50,11 +50,12 @@ de un club profesional y que cualquiera la use sin saber de tecnología. -->
 
   <details class="t-mas od-mas" id="masDetalles"><summary><span>Más opciones</span><small>Quién atendió, precios y correcciones</small></summary>
     <div id="orderDatos" class="od-mas-datos"></div>
-    <div id="masAcciones" class="od-mas-acciones"><div id="masPaso"></div><div id="masEstado"></div></div>
-    <button id="noPagado" class="t-link t-link-peligro hidden" type="button">No está pagado</button>
+    <div id="masAcciones" class="od-grupo od-mas-acciones"><div id="masPaso"></div><div id="masEstado"></div></div>
+    <div class="od-grupo"><button id="noPagado" class="od-acc peligro hidden" type="button"><i class="od-acc-ico rojo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/><path d="M4 4l16 16"/></svg></i><span class="od-acc-txt"><b>No está pagado</b><small>Quita el cobro que no llegó, con el motivo</small></span><span class="od-acc-chev" aria-hidden="true">›</span></button>
+    <button id="telProveedor" class="od-acc" type="button">Guardar el WhatsApp del proveedor</button></div>
     <section class="drawer-section"><h3 class="od-tit">Piezas y precios</h3><div id="itemList" class="item-list"></div></section>
     <section class="drawer-section hidden" id="financeSection"><div class="eyebrow">NEGOCIO</div><h3>Costo y utilidad</h3><div class="drawer-kpis"><article><span>Costo</span><strong id="orderCost">—</strong></article><article><span>Utilidad esperada</span><strong id="orderProfit">—</strong></article></div></section>
-    <button id="telProveedor" class="t-mas-fila" type="button">Guardar el WhatsApp del proveedor</button>
     <section class="drawer-section hidden" id="warrantySection"><div class="eyebrow">GARANTÍA</div><h3>Garantía</h3><div id="warrantyBody"></div></section>
+    <div id="masPeligro" class="od-grupo"></div>
   </details>
 </aside><script type="module" src="/v2/tos-dialog.js"></script><script type="module" src="/v2/branding-auto.js"></script><script type="module" src="/v2/pedidos/app.js"></script></body></html>

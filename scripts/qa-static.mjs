@@ -62,6 +62,7 @@ const routeContract={
   '/staff/':'v2/staff/index.html',
   '/invitaciones/':'v2/invitaciones/index.html',
   '/encuestas/':'v2/encuestas/index.html',
+  '/encuestas/voz/':'v2/encuestas/voz/index.html',
   '/admin/fotos/':'v2/admin/fotos/index.html',
   '/admin/clubes/':'v2/admin/clubes/index.html',
   '/jugadores/importar/':'v2/jugadores/importar/index.html'

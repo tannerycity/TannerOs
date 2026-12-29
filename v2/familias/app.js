@@ -13,7 +13,7 @@ import { VALORES_TANNER, valorDeLaSemana, TRIFUERZA, ADN_JUEGO, INDICE_IDENTIDAD
 import { TANNER_DIMENSIONS, guidanceForCategory } from '/v2/evaluation-guidance.js';
 import { CENTRO, PROTOCOLO_PARTIDO, PASOS_BECA, AMONESTACIONES, CONDUCTA_TANNER, CAUSA_AVISO, nombreDeBeca, tiempoEnClub, resultadoProtocolo } from '/v2/familias/guia.js';
 import { parcheHtml, numerosDeCampeon } from '/v2/parches/parches.js';
-import { llaveDeLiga } from '/v2/club-publico.js';
+import { llaveDeLiga, conClub } from '/v2/club-publico.js';
 import {apartaLugar} from '/v2/tano-lugar.js';
 import {cuidaTelefonos,telefonosListos} from '/v2/telefono.js';
 import { pintaPreventas } from '/v2/familias/preventas.js';
@@ -1731,6 +1731,8 @@ async function renderInicio(){
     familia:cargaFamilia(),
     datosFicha:cargaFichas(players),
     entrenos:cargaEntrenos(players),
+    // La Voz Tanner (29/12/2026): sólo dice si toca participar, nunca qué se contestó.
+    voz:rpc('v2_portal_voz').then(r=>{state.voz=r||null;}).catch(()=>{state.voz=null;}),
     becas:state.scholarshipCampaign!==undefined?null:rpc('v2_portal_scholarship_campaign').then(r=>{state.scholarshipCampaign=r?.campaign||null;}).catch(()=>{state.scholarshipCampaign=null;})
   };
   const todas=Promise.all(Object.values(pide));
@@ -1755,6 +1757,7 @@ async function renderInicio(){
     <button type="button" class="fam-card fam-atajo" data-ir-tienda><span class="fam-nav-ico" data-i="bag" aria-hidden="true"></span><span><strong>Tienda Tanner</strong><small>Uniformes, jerseys y más</small></span><i aria-hidden="true">›</i></button>
     ${j12Hecho()?'':j12Block(true)}
     ${valorSemanaBlock()}
+    ${parte('voz')}
     ${parte('avisos',hueso(''))}
     <div id="famPush"></div>
 `;
@@ -1789,6 +1792,7 @@ async function renderInicio(){
       caja.querySelector('[data-ver-historial]')?.addEventListener('click',()=>irA('tienda','famMisPedidos'));
     }),
     cuando('proximo',['calendario'],()=>proximoCard(),caja=>caja.querySelector('[data-ir-club]')?.addEventListener('click',()=>{state.clubSub='calendario';irA('club');})),
+    cuando('voz',['voz'],vozCard),
     cuando('avisos',['avisos'],avisosCard,caja=>{
       caja.querySelector('[data-ver-avisos]')?.addEventListener('click',()=>{state.verTodosAvisos=true;renderInicio();});
       // Vistos: el globo se apaga, pero en esta pantalla siguen marcados como nuevos.
@@ -1802,6 +1806,13 @@ async function renderInicio(){
   pintaPreventas($('famPreventas'),depsPreventa());
   // Al final: baja a su sección cuando ya nada se va a mover.
   llegaDeUnAviso(body);
+}
+/* La Voz Tanner: la liga va en su propia pantalla, sin sesión, y lleva sólo el pase. */
+function vozCard(){
+  const v=state.voz;if(!v)return '';
+  const toca=v.abierta&&!v.participo,l=v.resumen||[];
+  return `${toca?`<a class="fam-card fam-atajo" href="${esc(conClub(`/voz/?e=${encodeURIComponent(v.slug)}${v.token?`#i=${encodeURIComponent(v.token)}`:''}`))}" target="_blank" rel="noopener noreferrer"><span class="fam-nav-ico" data-i="star" aria-hidden="true"></span><span><strong>La Voz Tanner</strong><small>Danos tu opinión: anónima y en 5 minutos</small></span><i aria-hidden="true">›</i></a>`:''}
+    ${l.length?`<section class="fam-card"><div class="fam-card-head"><h2>Ustedes hablaron</h2><span>La Voz Tanner</span></div>${l.map(p=>`<article class="fam-aviso-item"><header><strong>${esc(p.escuchamos)}</strong></header>${p.haremos?`<p>${esc(p.haremos)}</p>`:''}</article>`).join('')}</section>`:''}`;
 }
 function pendientesCard(players){
   const pend=pendientesDe(players,state.statements,state.paperwork,undefined,n=>money.format(n));

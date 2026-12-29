@@ -120,3 +120,7 @@
   .enc-nps-fila{grid-template-columns:1fr}
   [data-tip]:hover::after,[data-tip]:focus-visible::after{white-space:normal;max-width:240px}
 }
+
+/* La puerta a la encuesta semestral (29/12/2026) */
+.enc-voz{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 20px;border-radius:20px;background:oklab(from var(--tos-tarjeta) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:oklab(from var(--tos-texto) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);text-decoration:none;font-size:15px;line-height:1.4}
+.enc-voz b{display:block;font:800 26px/1.1 var(--tos-font-titulo);color:oklab(from var(--tos-noche) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}.enc-voz i{font-style:normal;font-size:30px;color:oklab(from var(--tos-acento-texto) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}

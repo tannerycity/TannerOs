@@ -784,3 +784,15 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
 .fm-mj-notas p{margin:0 0 4px;font-size:15px}.fm-mj-notas small{color:var(--tos-texto-medio);font-size:12px}
 #fmMjNota{width:100%;font:inherit;font-size:16px;border-radius:12px;border:1px solid var(--tos-linea-fuerte,#cedbd8);padding:10px}
 .fm-mj-vacio{background:#fff;border-radius:18px;padding:20px}
+/* Mis jugadores en menos toques (29/12/2026) */
+button.fm-mj-cargo{border:0;font:inherit;text-align:left;cursor:pointer;width:100%;min-height:60px}
+.fm-mj-cargo.falta b{color:var(--tos-acento-texto)}
+.fm-mj-frases{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.fm-mj-frases button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--tos-linea);background:#fff;font:inherit;font-size:15px;font-weight:700;color:var(--tos-noche);cursor:pointer}
+.fm-mj-frases button:active{background:var(--tos-crema)}
+.fm-mj-otra textarea{min-height:0}
+.fm-mj-pie{margin-top:14px;padding-top:12px;border-top:1px solid var(--tos-linea);display:grid;gap:10px}
+.fm-mj-pick{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.fm-mj-pick button{display:flex;gap:12px;align-items:center;width:100%;min-height:56px;border:0;border-radius:14px;background:var(--tos-fondo-2);padding:8px 12px;font:inherit;font-weight:700;color:var(--tos-noche);text-align:left;cursor:pointer}
+.fm-mj-pick button>span:nth-child(2){flex:1}.fm-mj-pick small{font-weight:500;color:var(--tos-texto-medio)}
+.fm-mj-pick button.activa{background:var(--tos-crema);box-shadow:inset 0 0 0 2px var(--tos-oro)}

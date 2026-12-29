@@ -17,7 +17,7 @@ import { recomienda, recomiendaConPorque, verMas, semanaEnDias, bloquesDeSesion,
 
 import { guiaDeReto, ejerciciosDelBanco, ICONOS_RETO, LEMA_RETOS, conductaDe } from '/v2/formacion/guia-retos.js?v=20261209a';
 import { montaTemporada } from '/v2/formacion/temporada.js?v=20261228a';
-import { montaJugadores } from '/v2/formacion/jugadores.js?v=20261228a';
+import { montaJugadores } from '/v2/formacion/jugadores.js?v=20261229a';
 
 const boot = await bootstrapProtectedShell({ active: 'formacion', title: 'Formación' });
 if (!boot) throw new Error('No access');
@@ -97,17 +97,18 @@ const errorDe = e => String(e?.message || e || 'Algo falló').replace(/^.*?:\s*/
 const EN_MAS = ['mas', 'convivencia', 'bono', 'jugadores'];
 /* Temporada (h145): Dirección la ve en Planear (Semana · Mes · Temporada);
    los Formadores, desde Más. */
-const tabActiva = k => tab === k || (k === 'mas' && (EN_MAS.includes(tab) || (tab === 'temporada' && !esDireccion))) || (k === 'semana' && tab === 'temporada' && esDireccion);
+const tabActiva = k => tab === k || (k === 'mas' && ((EN_MAS.includes(tab) && !(tab === 'jugadores' && !esDireccion)) || (tab === 'temporada' && !esDireccion))) || (k === 'semana' && tab === 'temporada' && esDireccion);
 const TAB_ICO = {
   semana: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
   sesiones: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z"/><path d="m8 12.5 2.7 2.7L16 9.8"/></svg>',
   banco: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="12" height="16" rx="2.5"/><path d="M8 20.5h9.5a2.5 2.5 0 0 0 2.5-2.5V7"/></svg>',
+  jugadores: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.6c2.4-.3 4.1 1.4 4.6 4.4"/></svg>',
   mas: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg>'
 };
 function pintaTabs() {
   const tabs = esDireccion
     ? [['semana', 'Planear'], ['sesiones', 'Sesiones'], ['banco', 'Jugadas'], ['mas', 'Más']]
-    : [['sesiones', 'Mi semana'], ['banco', 'Jugadas'], ['mas', 'Más']];
+    : [['sesiones', 'Mi semana'], ['jugadores', 'Jugadores'], ['banco', 'Jugadas'], ['mas', 'Más']];
   const activa = tabActiva;
   // Barra de pestañas estilo iPhone: ícono arriba, palabra corta abajo.
   $('fmTabs').innerHTML = tabs.map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${activa(k)}"${activa(k) ? ' class="activa"' : ''}>${TAB_ICO[k] || ''}<span>${l}</span></button>`).join('');
@@ -503,7 +504,7 @@ window.addEventListener('tos:seccion', () => { if (tab === 'mas') pinta(); });
 function pintaMas() {
   const t = (attrs, ico, titulo, sub) => `<button type="button" class="fm-tile" ${attrs}><span class="fm-tile-ico">${ico}</span><span><b>${titulo}</b><small>${sub}</small></span>${ICO.flecha}</button>`;
   return `<section class="fm-mas-grid">
-    ${t('data-tab="jugadores"', ICO.escudo, 'Mis jugadores', 'Tu lista, capitán, subcapitán y notas')}
+    ${esDireccion ? t('data-tab="jugadores"', ICO.escudo, 'Mis jugadores', 'Tu lista, capitán, subcapitán y notas') : ''}
     ${t('data-tab="temporada"', ICO.copa, 'Temporada', 'Apertura y Clausura: el plan del semestre')}
     ${t('data-tab="convivencia"', ICO.escudo, 'Convivencia', 'Código, reportes y casos')}
     ${esPresidencia ? t('data-tab="bono"', ICO.estrella, 'Bono TannerOS', 'Quién planeó a tiempo este mes') : ''}

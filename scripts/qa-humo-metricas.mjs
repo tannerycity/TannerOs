@@ -84,9 +84,11 @@ async function abre(opts = {}) {
           ? [q('abrio', 'instagram', 80), q('abrio', 'qr', 25), q('abrio', 'directo', 15), q('empezo', 'instagram', 72), q('intento', 'instagram', 40), q('termino', 'instagram', 20), q('termino', 'qr', 9), q('falta:foto', 'instagram', 11), ...Object.entries(c).map(([k, n]) => q(`campo:${k}`, 'instagram', n))]
           : [q('abrio', 'instagram', 90), q('agrego', 'instagram', 22), q('pagar', 'instagram', 12), q('pidio', 'instagram', 7), q(`ver:${P}`, 'instagram', 48), q(`ver:${K}`, 'instagram', 30), q(`agrego:${K}`, 'instagram', 12), q(`pidio:${K}`, 'instagram', 7), q(`agrego:${P}`, 'instagram', 3)] }; },
       v2_registro_a_cancha: () => ({ dias: 90, registros: 35, vinieron: 20, inscritos: 14, noContinuan: 2, sinMover: 14, medianaDias: 0, canales: [{ canal: 'Recomendación', registros: 15, inscritos: 5 }, { canal: 'Redes <b>', registros: 13, inscritos: 8 }] }),
-      v2_usage_summary: ({ days }) => ({ users: 7, from: new Date(Date.parse(`${HOY}T12:00:00Z`) - (days - 1) * 864e5).toISOString().slice(0, 10), dau: Array.from({ length: days }, (_, i) => ({ day: new Date(Date.parse(`${HOY}T12:00:00Z`) - i * 864e5).toISOString().slice(0, 10), users: 1 + (i * 5) % 6 })).filter((_, i) => i % 6),  modules: [{ module: 'inicio', opens: 156, users: 7 }, { module: 'jugadores', opens: 48, users: 6 }, { module: 'taquilla', opens: 39, users: 3 }, { module: 'asistencia', opens: 22, users: 4 }, { module: 'metricas', opens: 14, users: 2 }, { module: 'calendario', opens: 9, users: 2 }, { module: 'patrocinadores', opens: 5, users: 1 }] }),
+      v2_usage_summary: ({ days }) => ({ users: 7, from: new Date(Date.parse(`${HOY}T12:00:00Z`) - (days - 1) * 864e5).toISOString().slice(0, 10), dau: Array.from({ length: days }, (_, i) => ({ day: new Date(Date.parse(`${HOY}T12:00:00Z`) - i * 864e5).toISOString().slice(0, 10), users: 1 + (i * 5) % 6 })).filter((_, i) => i % 6 !== 5),  modules: [{ module: 'inicio', opens: 156, users: 7 }, { module: 'jugadores', opens: 48, users: 6 }, { module: 'taquilla', opens: 39, users: 3 }, { module: 'asistencia', opens: 22, users: 4 }, { module: 'metricas', opens: 14, users: 2 }, { module: 'calendario', opens: 9, users: 2 }, { module: 'patrocinadores', opens: 5, users: 1 }] }),
       v2_usage_health_summary: () => [{ module: 'inicio', loads: 9, avgMs: 1400, slow: 0, errors: 0 }, { module: 'taquilla', loads: 9, avgMs: 5200, slow: 6, errors: 2 }],
-      v2_staff_entradas: () => ({ mes: HOY.slice(0, 8) + '01', desde: HOY, personas: [{ nombre: 'Zul', rol: 'Presidencia', ultima: new Date().toISOString(), entradas: 12, dias: 6 }, { nombre: 'Profe Uno', rol: 'Formadores', ultima: new Date(Date.now() - 40 * 864e5).toISOString(), entradas: 0, dias: 0 }, { nombre: 'Profe Dos', rol: 'Formadores', ultima: null, entradas: 0, dias: 0 }] }),
+      v2_staff_entradas: () => ({ mes: HOY.slice(0, 8) + '01', desde: HOY, personas: [{ nombre: 'Zul', rol: 'Presidencia', ultima: new Date().toISOString(), entradas: 12, dias: 6 }, { nombre: 'Profe Uno', rol: 'Formadores', ultima: new Date(Date.now() - 40 * 864e5).toISOString(), entradas: 0, dias: 0 }, { nombre: 'Profe Tres', rol: 'Formadores', ultima: new Date(Date.now() - 7 * 864e5).toISOString(), entradas: 0, dias: 0 }, { nombre: 'Profe Dos', rol: 'Formadores', ultima: null, entradas: 0, dias: 0 }] }),
+      v2_staff_dias: () => ({ desde: HOY, filas: [{ dia: HOY, nombre: 'Zul <i>', rol: 'Presidencia', entradas: 5, ultima: `${HOY}T18:41:00Z` }, { dia: HOY, nombre: 'Mich', rol: 'Presidencia', entradas: 1, ultima: `${HOY}T17:00:00Z` }] }),
+      v2_metricas_quienes: () => { const y = n => new Date(Date.parse(`${HOY}T12:00:00Z`) - n * 864e5).toISOString().slice(0, 10); return opts.rol ? { prospectos: null, inscritos: null } : { prospectos: [{ nombre: 'Niño Prueba Uno', dia: y(3), canal: 'Recomendación', estado: 'new', formulario: true, vino: true, inscrito: false }, { nombre: 'Niño Prueba Dos', dia: y(12), canal: 'Volante', estado: 'converted', formulario: true, vino: true, inscrito: true }], inscritos: [{ nombre: 'Niña Prueba Tres', dia: y(10), categoria: 'T8' }] }; },
       v2_home_marcas: () => [{ nombre: 'Marca Uno', vistas: 210, total: 34, web: true }, { nombre: 'Marca Dos', total: 12, web: true }, { nombre: 'Marca Tres', total: 0, web: false }],
       v2_sponsor_admin: () => ({ socialMetrics: opts.tiktok ? [{ entity: 'TC', channel: 'TikTok', metric: 'seguidores_total', value: 150, validation: 'CONFIRMADO', periodEnd: HOY }] : [] }),
       v2_bi_tablero: () => { if (opts.sinPermiso) throw new Error('Not authorized'); return { kpis: JSON.parse(JSON.stringify(KPIS)).filter(k => !(opts.rol && k.kpi === 'cobrado')) }; }
@@ -200,11 +202,14 @@ const cierra = p => p.click('#tbHoja [data-cierra]');
   revisa('[tienda] la tabla se ordena tocando el título', /^Kit/.test((await textos(p, '#gProd tbody tr'))[0]) && await p.$eval('#gProd [aria-sort="descending"]', e => /Piden/.test(e.textContent)));
 
   await ve(p, 'tanneros'); await foto(p, 'tb-tanneros-web'); altos.tanneros = await alto();
-  revisa('[TannerOS] cuántos entraron esta semana', /1 de 3 entraron en 7 días 1 nunca ha entrado/.test(await T(p, '#gActivos')), await T(p, '#gActivos'));
+  revisa('[TannerOS] cuántos entraron esta semana', /2 de 4 entraron en 7 días 1 nunca ha entrado/.test(await T(p, '#gActivos')), await T(p, '#gActivos'));
   revisa('[TannerOS] personas por día: los 28, con los días sin nadie', (await p.$$('#gDau .tb-cols button')).length === 28);
-  revisa('[TannerOS] lo más usado y lo que tarda', /Inicio 156/.test(await T(p, '#gMods')) && /Taquilla 5\.2 s 2 errores/.test(await T(p, '#gSalud')), await T(p, '#gSalud'));
-  revisa('[TannerOS] última vez y entradas por persona', /Zul Presidencia Hoy .* 12 6/.test(await T(p, '#gGente tbody')) && /Hace 40 días/.test(await T(p, '#gGente tbody')) && /Nunca ha entrado/.test(await T(p, '#gGente tbody')), await T(p, '#gGente tbody'));
-  await p.click('#eGente [data-k="nunca"]'); revisa('[TannerOS] filtrar a quien nunca entró', (await textos(p, '#gGente tbody tr')).length === 1 && /Profe Dos/.test(await T(p, '#gGente tbody')));
+  revisa('[TannerOS] lo más usado y lo que tarda', /Inicio 156/.test(await T(p, '#gMods')) && /Taquilla 5\.2 s Tarda y falló 2 veces/.test(await T(p, '#gSalud')), await T(p, '#gSalud'));
+  revisa('[TannerOS] última vez y entradas por persona', /Zul Presidencia Hoy .* 12 6/.test(await T(p, '#gGente tbody')) && /Hace 40 días/.test(await T(p, '#gGente tbody')) && /Hace 7 días .* – –/.test(await T(p, '#gGente tbody')) && /Nunca ha entrado/.test(await T(p, '#gGente tbody')), await T(p, '#gGente tbody'));
+  await p.evaluate(() => window.scrollTo(0, 500)); const y0 = await p.evaluate(() => scrollY);
+  await p.$eval('#eGente [data-k="nunca"]', b => b.click()); await p.waitForTimeout(100);
+  revisa('[TannerOS] filtrar personas no te manda hasta arriba', y0 > 200 && await p.evaluate(() => scrollY) >= y0 - 60 && await p.getAttribute('#eGente [data-k="nunca"]', 'aria-pressed') === 'true', `${y0} → ${await p.evaluate(() => scrollY)}`);
+  revisa('[TannerOS] filtrar a quien nunca entró', (await textos(p, '#gGente tbody tr')).length === 1 && /Profe Dos/.test(await T(p, '#gGente tbody')));
   await p.click('#gSin'); revisa('[TannerOS] lo que nadie abrió', /Utilería/.test(await T(p, '.tb-sin')) && !/Taquilla/.test(await T(p, '.tb-sin'))); await cierra(p);
   revisa('[corto] ninguna sección pasa de dos pantallas en computadora', Object.values(altos).every(a => a < 1800), JSON.stringify(altos));
 
@@ -234,6 +239,37 @@ const cierra = p => p.click('#tbHoja [data-cierra]');
   revisa('[falla] lo que no cargó no se vuelve cero', !/\b0\b/.test(await kpi(b.p, 'Prospectos')) && !/\b0\b/.test(await kpi(b.p, 'Te vieron')), await kpi(b.p, 'Prospectos')); await b.ctx.close();
 }
 
+// Todo lo que se toca abre su detalle, y nada queda sin respuesta
+{
+  const { p, ctx, errs } = await abre({ lleno: true, tiktok: true });
+  const H = () => T(p, '#tbHoja'), sel = ['.tb-lienzo', '.tb-cols button', '.tb-dona button.tb-parte', 'button.tb-anillo', '.tb-mosaico>button', 'button.tb-f', '.tb-kpi[data-det]'];
+  let tocadas = 0; const mudas = [];
+  for (const k of ['resumen', 'redes', 'marketing', 'registro', 'tienda', 'tanneros']) {
+    await ve(p, k);
+    const m = await p.evaluate(async ({ sel, k }) => {
+      const malas = [], l = [...document.querySelectorAll(sel.map(s => `#tbCuerpo ${s}`).join())].filter(e => !(k === 'redes' && e.classList.contains('tb-parte'))), h = document.getElementById('tbHoja');
+      for (const e of l) { const c = e.getBoundingClientRect(); e.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: c.left + c.width / 2, clientY: c.top + 5 })); await new Promise(r => setTimeout(r, 5));
+        const t = h.innerText; if (!h.open || t.replace(/\s+/g, ' ').length < 25 || /NaN|undefined|Infinity|Invalid|\[object/.test(t)) malas.push(`${e.className}: ${t.slice(0, 80)}`); if (h.open) h.close(); }
+      const quietas = [...document.querySelectorAll('#tbCuerpo .tb-graf')].filter(g => !g.querySelector('button,.se-toca,.tb-nada')).map(g => g.id);
+      return { n: l.length, malas, quietas };
+    }, { sel, k });
+    tocadas += m.n; mudas.push(...m.malas, ...m.quietas.map(x => `${x} no se toca`));
+  }
+  revisa('[tocar] cada parte de cada gráfica abre su detalle, sin NaN ni vacíos', tocadas > 80 && !mudas.length, `${tocadas} · ${mudas.slice(0, 6).join(' | ')}`);
+  await p.click('#gDau .tb-cols button:last-child'); await p.waitForFunction(() => /Mich/.test(document.getElementById('tbHoja').innerText), null, { timeout: 3000 }).catch(() => {});
+  revisa('[quiénes] un día de la app dice quiénes entraron y a qué hora', /Quiénes Zul <i> Presidencia · última vez a las 12:41/.test(await H()) && /5 entradas/.test(await H()), await H()); await foto(p, 'tb-hoja-dia', '#tbHoja'); await cierra(p);
+  await p.click('#gDau .tb-cols button:nth-child(4)'); await p.waitForTimeout(80);
+  revisa('[quiénes] de antes de guardar nombres lo dice', /De antes sólo se sabe cuántos fueron/.test(await H()), await H()); await cierra(p);
+  await p.click('#gActivos button'); revisa('[quiénes] el anillo separa quién entró y quién falta', /Entraron: 2 Zul .* Faltan: 2 Profe/.test(await H()), await H()); await cierra(p);
+  await ve(p, 'registro'); await p.click('#gCancha li:last-child button'); await p.waitForTimeout(80);
+  revisa('[quiénes] inscritos del registro, con nombre y canal', /Niño Prueba Dos .*Volante Inscrito/.test(await H()) && !/Prueba Uno/.test(await H()), await H()); await cierra(p);
+  await ve(p, 'marketing'); await p.click('[data-paso="inscritos"]'); await p.waitForTimeout(80); revisa('[quiénes] inscritos con su categoría', /Niña Prueba Tres .*T8/.test(await H()), await H()); await cierra(p);
+  await ve(p, 'redes'); await p.evaluate(() => window.scrollTo(0, 300)); await p.$eval('[data-a="interacciones"]', b => b.click()); await p.waitForTimeout(60);
+  revisa('[quieto] cambiar de número en Redes no mueve la página', Math.abs(await p.evaluate(() => scrollY) - 300) < 5, String(await p.evaluate(() => scrollY)));
+  await p.focus('#gRedes .tb-lienzo'); await p.keyboard.press('Enter'); revisa('[tocar] la línea abre el día también con teclado', /Una semana antes/.test(await H()), await H()); await foto(p, 'tb-hoja-redes', '#tbHoja'); await cierra(p);
+  revisa('[sin errores] tocar todo', !errs.length, errs.join(' | ')); await ctx.close();
+}
+
 // Zul: Operaciones con el permiso de Métricas
 {
   const { p, ctx, errs } = await abre({ rol: 'Operaciones', lleno: true });
@@ -241,6 +277,8 @@ const cierra = p => p.click('#tbHoja [data-cierra]');
   await ve(p, 'redes');
   revisa('[Zul] sin Patrocinadores: ni liga a Audiencia ni consulta de marcas', !(await p.$('a[href*="audiencia"]')) && !(await llamadas(p, 'v2_sponsor_admin')).length);
   revisa('[Zul] no se pide quién entró', !(await llamadas(p, 'v2_staff_entradas')).length && !(await llamadas(p, 'v2_usage_summary')).length);
+  await ve(p, 'marketing'); await p.click('[data-paso="prospectos"]'); await p.waitForTimeout(80);
+  revisa('[Zul] sin permiso de Fichajes: cuántos sí, nombres no', /13 personas/.test(await T(p, '#tbHoja')) && /no sus nombres/.test(await T(p, '#tbHoja')) && !(await llamadas(p, 'v2_staff_dias')).length, await T(p, '#tbHoja')); await cierra(p);
   revisa('[sin errores] Zul', !errs.length, errs.join(' | '));
   await ctx.close();
 }
@@ -267,11 +305,16 @@ const cierra = p => p.click('#tbHoja [data-cierra]');
         if (!e.offsetParent || e.closest('.tos-seg,.tb-tabla-caja,.tb-lienzo,.al-tocar,.tb-mosaico')) continue;
         const c = e.closest('.tb-carta,.tb-kpi,.tb-aviso')?.getBoundingClientRect(), r = e.getBoundingClientRect(); if (c && r.width && (r.right > c.right + 1 || r.left < c.left - 1)) malos.push(e.textContent.trim().slice(0, 40));
       }
-      const pieza = [...document.querySelectorAll('#tbTablero .tb-mosaico>div')].filter(e => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map(e => e.textContent), t = document.querySelector('#tbSecciones').getBoundingClientRect();
+      const pieza = [...document.querySelectorAll('#tbTablero .tb-mosaico>button')].filter(e => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map(e => e.textContent), t = document.querySelector('#tbSecciones').getBoundingClientRect();
       return { malos, pieza, ancho: document.documentElement.scrollWidth <= innerWidth + 1, nav: t.right <= innerWidth, alto: Math.round(document.querySelector('#tbTablero').getBoundingClientRect().height) };
     });
     revisa(`[390] ${k}: cabe, sin textos salidos y corto`, m.ancho && m.nav && !m.malos.length && !m.pieza.length && m.alto < 3400, JSON.stringify(m));
   }
+  await p.evaluate(() => window.scrollTo(0, 900)); await p.waitForTimeout(150);
+  await p.waitForTimeout(100); const sec = await p.evaluate(() => { const a = document.querySelector('#tbSecciones').getBoundingClientRect(), b = document.querySelector('.tos-topbar').getBoundingClientRect(); return { a: Math.round(a.top), b: Math.round(b.bottom) }; });
+  revisa('[390] al bajar, las secciones siguen a la vista debajo de la barra', sec.a >= sec.b && sec.a < sec.b + 20, JSON.stringify(sec));
+  await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await p.waitForTimeout(150);
+  if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/tb-fondo-cel.png` });
   revisa('[sin errores] teléfono', !errs.length, errs.join(' | '));
   await ctx.close();
 }

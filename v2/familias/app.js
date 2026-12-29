@@ -1075,7 +1075,7 @@ function temporadaLinea(t){
   const copa=t.copa?.name?`${t.copa.name} · ${diaMes(t.copa.startsOn)}`:`${t.cierre} · desde el ${diaMes(t.cierreDesde)}`;
   const txt=t.fase==='proxima'?`Arranca el ${diaMes(t.startsOn)}`:t.fase==='cierre'?(t.cierre==='Festival Baby'?'Semanas del Festival Baby':'Semanas de Copa')
     :t.fase==='pausa'?'Semana de pausa':t.semana?`Semana ${t.semana} de ${t.semanas}`:'';
-  return `<p class="fam-temporada"><b>${esc(t.name)}</b>${txt?` · ${esc(txt)}`:''}${t.fase!=='cierre'?`<span>${esc(copa)}</span>`:''}</p>`;
+  return `<p class="fam-temp-linea"><b>${esc(t.name)}</b>${txt?` · ${esc(txt)}`:''}${t.fase!=='cierre'?`<span>${esc(copa)}</span>`:''}</p>`;
 }
 /* Cada valoración dice si fue la inicial o la final de su temporada (h146). */
 function momentoDe(fecha,lista){
@@ -2787,7 +2787,13 @@ async function boot(){
   const org=state.home?.organization?.name;
   if(org)$('orgName').textContent=org;
   // El escudo del club en la barra: la casa se reconoce antes de leer.
-  if(/tannery/i.test(org||''))document.querySelectorAll('.fam-top [data-escudo]').forEach(el=>{el.innerHTML='<img src="/brand/crest-gold.png" alt="">';el.classList.add('con-escudo');});
+  // Sólo Tannery tiene escudo; otro club (la demo) lleva su inicial, aunque
+  // cargaClub() haya puesto antes el de la liga por omisión (29/12/2026: el
+  // escudo de Tannery salía gigante encima de Halcones FC).
+  document.querySelectorAll('.fam-top [data-escudo]').forEach(el=>{
+    if(/tannery/i.test(org||'')){el.innerHTML='<img src="/brand/crest-gold.png" alt="">';el.classList.add('con-escudo');}
+    else{el.textContent=(String(org||'').trim()[0]||'C').toUpperCase();el.classList.remove('con-escudo');}
+  });
   const players=state.home?.players||[];
   if(!state.playerId&&players.length)state.playerId=players[0].id;
   renderTabs();paint();
@@ -2813,7 +2819,7 @@ async function cargaClub(){
   try{clubPublico=await rpc('v2_public_context',{club_key:llaveDeLiga()})||{};}catch(e){clubPublico={};}
   const nombre=clubPublico.organizationName||clubPublico.brand||'';
   document.querySelectorAll('[data-club]').forEach(el=>{if(nombre)el.textContent=nombre;});
-  if(clubPublico.slug==='tannery-city-fc')document.querySelectorAll('[data-escudo]').forEach(el=>{el.innerHTML='<img src="/brand/crest-gold.png" alt="">';});
+  if(clubPublico.slug==='tannery-city-fc')document.querySelectorAll('[data-escudo]').forEach(el=>{if(!el.closest('.fam-top'))el.innerHTML='<img src="/brand/crest-gold.png" alt="">';});
   return clubPublico;
 }
 const waClub=texto=>{const n=String(clubPublico?.whatsappNumber||'').replace(/\D/g,'');return n.length>=11?`https://wa.me/${n}?text=${encodeURIComponent(texto)}`:'';};

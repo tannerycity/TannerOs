@@ -6,7 +6,8 @@ import { PERIODOS, rangoDe, estadoDeAsistencia, metaDe, confianza, tendencia,
          barrasDeSemanas, etiquetaDeSemana, textoUltimaVez, coberturaDeListas,
          mensajeDeFaltas, textoBotonFamilia }
   from '/v2/asistencia/estadisticas.js?v=20261202a';
-import { mensajeTanner, bonito } from '/v2/marketing/crecer/crecer.js';
+import { mensajeTanner } from '/v2/marketing/crecer/crecer.js?v=20261229b';
+import { leeNuevo, anotaNuevo, faltanDe, textoFaltan, filas, barra } from '/v2/asistencia/tercer-tiempo.js?v=20261229b';
 import { quienEs } from '/v2/ideas/hero.js';
 import { ligaWhatsApp } from '/v2/pedido-mensajes.js';
 import { cargaHoy, htmlHoy, activaCierre, activaNoEntreno } from '/v2/hoy-entrenas.js?v=20261229a';
@@ -143,8 +144,8 @@ function pintaCategorias(box,lista){
 // lista se abre sola. Un toque menos: ya no hay que buscar la categoría.
 function abreDeLiga(){
   const q=new URLSearchParams(location.search),id=q.get('sesion');if(!id)return;
-  q.delete('sesion');history.replaceState(null,'',location.pathname+(q.toString()?`?${q}`:'')+location.hash);
-  const s=sessions.find(x=>sesionId(x)===id);if(s)openRoster(s).catch(e=>msg('sessionMessage',friendly(e)));
+  const tt=q.get('tercer')==='1';q.delete('sesion');q.delete('tercer');history.replaceState(null,'',location.pathname+(q.toString()?`?${q}`:'')+location.hash);
+  const s=sessions.find(x=>sesionId(x)===id);if(s)openRoster(s,{tercer:tt}).catch(e=>msg('sessionMessage',friendly(e)));
 }
 async function tocaCategoria(c,boton){
   msg('sessionMessage');
@@ -213,8 +214,8 @@ function notaDe(p){
 }
 function marca(p,s){p.attendance_status=s;p.status=s;sucio=true;guardada=false;}
 
-async function openRoster(s){
-  currentSession=s;rosterQuery='';$('rosterSearch').value='';msg('rosterMessage');
+async function openRoster(s,{tercer:abreTT=false}={}){
+  escondeTercer();currentSession=s;rosterQuery='';$('rosterSearch').value='';msg('rosterMessage');
   currentRoster=await rosterConMiniaturas(sesionId(s));
   // Lo que ha funcionado en cancha: si la lista nunca se ha guardado, todos
   // vienen como presentes y el profe sólo toca a los que faltaron. Nada se
@@ -232,6 +233,8 @@ async function openRoster(s){
   pintaHoyEnLista(s).catch(()=>{});
   $('rosterBackdrop').classList.remove('hidden');$('rosterDrawer').classList.remove('hidden');$('rosterDrawer').setAttribute('aria-hidden','false');$('rosterDrawer').scrollTop=0;document.body.classList.add('drawer-open');
   const openedId=sesionId(s);
+  // Una lista ya guardada recuerda lo que falta del Tercer Tiempo, sin abrirse sola.
+  if(!preMarcada&&currentRoster.some(p=>statusOf(p)))juntaTercer(openedId,{abre:abreTT?'siempre':false}).catch(e=>console.warn('Tercer Tiempo:',e));
   signRosterPhotos(currentRoster).then(()=>{if(sesionId(currentSession)!==openedId)return;renderRoster();updatePhotoStatus(false);});
 }
 
@@ -322,7 +325,7 @@ function updateRosterProgress(){
 function closeRoster(){
   if(sucio&&ctx?.canWrite&&!window.confirm('La lista no se ha guardado. ¿Salir sin guardar?'))return;
   cerrarOpciones();
-  currentSession=null;currentRoster=[];sucio=false;guardada=false;tarjetas.clear();
+  escondeTercer();currentSession=null;currentRoster=[];sucio=false;guardada=false;tarjetas.clear();
   $('rosterBackdrop').classList.add('hidden');$('rosterDrawer').classList.add('hidden');$('rosterDrawer').setAttribute('aria-hidden','true');document.body.classList.remove('drawer-open');msg('rosterMessage');
 }
 
@@ -344,38 +347,76 @@ async function saveAttendance(){
     renderRoster();
     const n=currentRoster.filter(p=>['present','late'].includes(statusOf(p))).length;
     msg('rosterMessage',`${count} asistencias guardadas: ${n} presentes de ${currentRoster.length}.`,'success');
-    ofreceEscribir(sesionId(currentSession));
+    juntaTercer(sesionId(currentSession)).catch(e=>console.warn('Tercer Tiempo:',e));
     await loadSessions();
   }catch(e){msg('rosterMessage',friendly(e));updateRosterProgress();}
 }
 
-/* Los profes escriben desde su lista (27/12/2026). Presidencia: "¿cómo le vamos
-   a hacer para que los profes le escriban?". Al guardar, quien hoy faltó y ya
-   lleva 2 seguidas sale con el mensaje hecho para mamá, papá o tutor. Si no lo
-   hacen en 24 horas, le pasa al encargado de Crecer. Si esto falla, la lista ya
-   quedó guardada y no se estorba. */
-let faltan=[];
-async function ofreceEscribir(id){
-  let l=[];try{l=await rpc('v2_lista_faltan',{organization_id:ctx.organization_id,session_id:id})||[];}catch(e){console.warn('Faltas seguidas:',e);return;}
-  if(!l.length||sesionId(currentSession)!==id)return;
-  faltan=l.map(x=>({...x,sesion:id}));pintaFaltan();
-  $('faltanMsg').textContent='';$('faltanCerrar').textContent='Ahora no';$('statusBackdrop').classList.remove('hidden');$('faltanSheet').classList.remove('hidden');$('faltanTitulo').focus({preventScroll:true});
+/* El Tercer Tiempo (29/12/2026): lo que sigue después de guardar la lista, en
+   una sola tarjeta. Quien hoy faltó y ya lleva 2 seguidas sale con el mensaje
+   hecho para su familia (27/12); si no se hace en 24 horas, le pasa al
+   encargado de Crecer. Si la lista es de hoy, también pregunta si llegó
+   alguien nuevo y si apareció lo que buscábamos. Si algo de esto falla, la
+   lista ya quedó guardada y no se estorba. */
+let tercer=[],tercerDe=null,tercerVisto=false; // se abre sola una vez por lista
+const tercerAbierto=()=>!$('faltanSheet').classList.contains('hidden');
+async function juntaTercer(id,{abre=true}={}){
+  if(!ctx?.canWrite)return;
+  const s=currentSession,esHoy=!!s?.starts_at&&isoLocalDate(new Date(s.starts_at))===isoLocalDate();
+  let l=[];try{l=await rpc('v2_lista_faltan',{organization_id:ctx.organization_id,session_id:id})||[];}catch(e){console.warn('Faltas seguidas:',e);}
+  const lista=l.map(x=>({...x,tipo:'falta'}));
+  if(esHoy){
+    const v=leeNuevo(id);lista.push({tipo:'nuevo',valor:v,listo:!!v});
+    if(conFormacion){
+      hoyCache=hoyCache||await cargaHoy(rpc,ctx.organization_id);
+      const h=hoyCache.sesiones.find(x=>x.sessionId===id);
+      if(h)lista.push({tipo:'cierre',busca:String(h.week?.behavior||h.plan?.objective||'').trim(),valor:h.closure,listo:!!h.closure});
+    }
+  }
+  if(sesionId(currentSession)!==id)return;
+  tercer=lista;tercerDe=id;pintaTercer();
+  if(abre==='siempre'||(abre&&!tercerVisto&&faltanDe(tercer)))abreTercer();
 }
-function pintaFaltan(){
-  $('faltanLista').innerHTML=faltan.map((x,i)=>`<div class="as-falta" data-i="${i}"><strong>${esc(x.name)}</strong><span>${x.missed} faltas seguidas</span>${
-    x.listo?'<em>Listo, ya le escribiste</em>':x.abierto?'<div><button type="button" class="as-falta-btn" data-si>Sí, lo envié</button><button type="button" class="secondary" data-no>Todavía no</button></div>'
-    :`<button type="button" class="as-falta-btn" data-escribe>${esc(x.guardian?.name?`Escribirle a ${bonito(x.guardian.name)}`:'Escribirle a su familia')}</button>`}</div>`).join('');
+function abreTercer(){
+  tercerVisto=true;  $('faltanMsg').textContent='';$('statusBackdrop').classList.remove('hidden');$('faltanSheet').classList.remove('hidden');$('faltanTitulo').focus({preventScroll:true});
 }
-function cierraFaltan(){$('faltanSheet').classList.add('hidden');$('statusBackdrop').classList.add('hidden');faltan=[];$('saveAttendance').focus({preventScroll:true});}
-$('faltanCerrar')?.addEventListener('click',cierraFaltan);
-$('statusBackdrop')?.addEventListener('click',()=>{if(faltan.length)cierraFaltan();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&faltan.length){e.stopImmediatePropagation();cierraFaltan();}},true);
+function pintaTercer(){
+  const n=faltanDe(tercer),b=$('tercerSeguir');
+  $('faltanLista').innerHTML=filas(tercer);$('tercerBarra').innerHTML=barra(tercer);
+  $('faltanTitulo').textContent=n?'Ya acabó el partido, profe':'¡Tercer Tiempo completo!';
+  $('tercerFaltan').textContent=n?textoFaltan(n):'Esto también es entrenar. Gracias, profe.';
+  $('faltanSheet').classList.toggle('tt-completo',!n);
+  $('faltanCerrar').textContent=n?'Después':'Terminar';
+  b.classList.toggle('hidden',!n);b.textContent=`Tercer Tiempo · ${textoFaltan(n).toLowerCase()}`;
+}
+function escondeTercer(){tercer=[];tercerDe=null;tercerVisto=false;$('tercerSeguir').classList.add('hidden');$('faltanSheet').classList.add('hidden');}
+function cierraTercer(){$('faltanSheet').classList.add('hidden');$('statusBackdrop').classList.add('hidden');(faltanDe(tercer)?$('tercerSeguir'):$('saveAttendance')).focus({preventScroll:true});}
+$('faltanCerrar')?.addEventListener('click',cierraTercer);
+$('tercerSeguir')?.addEventListener('click',abreTercer);
+$('statusBackdrop')?.addEventListener('click',()=>{if(tercerAbierto())cierraTercer();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tercerAbierto()){e.stopImmediatePropagation();cierraTercer();}},true);
 $('faltanLista')?.addEventListener('click',async e=>{
-  const b=e.target.closest('button'),i=e.target.closest('[data-i]')?.dataset.i,x=faltan[i];if(!b||!x)return;
-  if(b.matches('[data-escribe]')){window.open(ligaWhatsApp(x.guardian.phone,mensajeTanner({nino:x.firstName,tutor:x.guardian.name,yo:quienEs(ctx.display_name,ctx.role)||'',club:ctx.organization_name||'el club',profe:ctx.role==='Formadores'})),'_blank','noopener');x.abierto=true;}
+  const b=e.target.closest('button'),i=e.target.closest('[data-i]')?.dataset.i,x=tercer[i];if(!b||!x)return;
+  const id=tercerDe,org=ctx.organization_id;$('faltanMsg').textContent='';
+  if(b.matches('[data-escribe]')){window.open(ligaWhatsApp(x.guardian.phone,mensajeTanner({nino:x.firstName,tutor:x.guardian.name,yo:quienEs(ctx.display_name,ctx.role)||'',club:ctx.organization_name||'el club',profe:ctx.role==='Formadores',faltas:x.missed})),'_blank','noopener');x.abierto=true;}
   else if(b.matches('[data-no]'))x.abierto=false;
-  else{b.disabled=true;try{await rpc('v2_crecer_tanner',{organization_id:ctx.organization_id,player_id:x.id,session_id:x.sesion});x.listo=true;$('faltanMsg').textContent='';if(faltan.every(y=>y.listo))$('faltanCerrar').textContent='Terminar';}catch(err){console.error(err);b.disabled=false;$('faltanMsg').textContent='No se pudo anotar. Toca otra vez.';return;}}
-  pintaFaltan();$('faltanLista').querySelector(`[data-i="${i}"] button`)?.focus({preventScroll:true});
+  else if(b.matches('[data-nadie]')){anotaNuevo(id,'nadie');x.valor='nadie';x.listo=true;}
+  else if(b.matches('[data-apunta]')){
+    // Al terminar de apuntarlo (o con "atrás") se regresa a esta misma tarjeta.
+    const q=`sesion=${encodeURIComponent(id)}`;history.replaceState(null,'',`${location.pathname}?${q}&tercer=1`);location.href=`/nuevo/?${q}`;return;
+  }else{
+    b.closest('.as-falta').querySelectorAll('button').forEach(y=>{y.disabled=true;});
+    try{
+      if(b.dataset.cierre){
+        await rpc('v2_close_session',{organization_id:org,session_id:id,closure:b.dataset.cierre,note:null});x.valor=b.dataset.cierre;
+        const h=hoyCache?.sesiones.find(y=>y.sessionId===id);if(h)h.closure=x.valor;
+        if(sesionId(currentSession)===id)pintaHoyEnLista(currentSession).catch(()=>{});
+      }else await rpc('v2_crecer_tanner',{organization_id:org,player_id:x.id,session_id:id});
+      x.listo=true;
+    }catch(err){console.error(err);b.closest('.as-falta').querySelectorAll('button').forEach(y=>{y.disabled=false;});$('faltanMsg').textContent='No se pudo guardar. Toca otra vez.';return;}
+  }
+  if(tercerDe!==id)return;
+  pintaTercer();($('faltanLista').querySelector(`[data-i="${i}"] button`)||(faltanDe(tercer)?$('faltanLista').querySelector('button'):$('faltanCerrar')))?.focus({preventScroll:true});
 });
 
 // === Más opciones de un Tanner ===
@@ -453,7 +494,7 @@ $('allPresent')?.addEventListener('click',()=>{if(!ctx.canWrite)return;currentRo
 $('rosterSearch')?.addEventListener('input',e=>{rosterQuery=sinAcentos(e.target.value.trim());renderRoster();});
 $('saveAttendance')?.addEventListener('click',saveAttendance);
 if($('rosterHoy'))activaNoEntreno($('rosterHoy'),{rpc,org:()=>ctx?.organization_id,alGuardar:()=>{hoyCache=null;sucio=false;guardada=true;updateRosterProgress();loadSessions().catch(()=>{});}});
-if($('rosterHoy'))activaCierre($('rosterHoy'),{rpc,org:()=>ctx?.organization_id,alGuardar:c=>{const x=hoyCache?.sesiones.find(y=>y.sessionId===sesionId(currentSession));if(x)x.closure=c;}});
+if($('rosterHoy'))activaCierre($('rosterHoy'),{rpc,org:()=>ctx?.organization_id,alGuardar:c=>{const x=hoyCache?.sesiones.find(y=>y.sessionId===sesionId(currentSession));if(x)x.closure=c;const t=tercer.find(y=>y.tipo==='cierre');if(t){t.valor=c;t.listo=true;pintaTercer();}}});
 boot().catch(e=>{$('deniedText').textContent=friendly(e);show('deniedView');});
 
 

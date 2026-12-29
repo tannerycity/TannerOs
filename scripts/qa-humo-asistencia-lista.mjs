@@ -168,6 +168,7 @@ async function abreLista(p, cat) {
   revisa('[guardar] manda presente, falta, tarde y justificada tal cual', mandado === 'p0:present,p1:absent,p2:late:late,p3:excused', mandado);
   revisa('[guardar] confirma con números', /4 asistencias guardadas: 2 presentes de 4/.test(await p.textContent('#rosterMessage')), await p.textContent('#rosterMessage'));
   revisa('[guardar] la lista guardada no pierde las caras', (await p.$$('#rosterList .roster-avatar img')).length === 4);
+  if (await p.isVisible('#faltanSheet')) await p.click('#faltanCerrar');
   await p.click('#saveAttendance'); await p.waitForTimeout(150);
   revisa('[listo] "Listo" cierra sin preguntar', await p.isHidden('#rosterDrawer'));
   await p.screenshot({ path: path.join(RAIZ, 'docs/evidencias/asistencia-inicio.png'), fullPage: true });
@@ -335,7 +336,7 @@ async function abreLista(p, cat) {
   await p.waitForTimeout(250);
   await p.click('#saveAttendance');
   await p.waitForFunction(() => document.querySelector('#asMision')?.dataset.estado === 'completo', null, { timeout: 5000 });
-  await p.click('#closeRoster');
+  await p.click('#faltanCerrar'); await p.click('#closeRoster');
   await p.waitForTimeout(150);
   const h = (await p.textContent('#asMision')).replace(/\s+/g, ' ');
   revisa('[misión] al guardar: "Listas del día completas"', /Listas del día completas/.test(h) && /1 lista pasada/.test(h), h);
@@ -390,9 +391,58 @@ async function abreLista(p, cat) {
   await p.click('#faltanCerrar'); revisa('[familia] "Ahora no" regresa a la lista guardada', await p.isHidden('#faltanSheet') && await p.isVisible('#rosterDrawer') && await p.isHidden('#statusBackdrop'));
   await p.close();
 }
+// --- El Tercer Tiempo (29/12/2026): todo lo que sigue, en una tarjeta ---
 {
-  const p = await abre(); await abreLista(p, 'c2'); await p.click('#saveAttendance'); await p.waitForTimeout(300);
-  revisa('[familia] si nadie lleva 2 faltas, no estorba', await p.isHidden('#faltanSheet') && /asistencias guardadas/.test(await p.textContent('#rosterMessage'))); await p.close();
+  const faltan = [{ id: 'p1', name: 'Dario Montalvo', firstName: 'Dario', missed: 2, guardian: { name: 'Elena Díaz', phone: '4771234567' } }, { id: 'p2', name: 'Iker Ramírez', firstName: 'Iker', missed: 3, guardian: { name: 'Rosa Vega', phone: '4771234568' } }];
+  const p = await abre({ faltan, formacion: true }), txt = async s => (await p.textContent(s)).replace(/\s+/g, ' ').trim();
+  const foto = async n => { if (process.env.QA_FOTO) { await p.waitForTimeout(450); await p.screenshot({ path: `${process.env.QA_FOTO}-${n}.png` }); } };
+  await p.evaluate(() => { window.__wa = []; window.open = u => { window.__wa.push(u); return null; }; });
+  await abreLista(p, 'c2'); await p.waitForSelector('#rosterHoy .he-card');
+  revisa('[tercer] antes de guardar no estorba', await p.isHidden('#faltanSheet') && await p.isHidden('#tercerSeguir'));
+  await p.click('#saveAttendance'); await p.waitForSelector('#faltanSheet:not(.hidden)', { timeout: 4000 });
+  revisa('[tercer] junta faltas, niño nuevo y cierre', /TERCER TIEMPO/.test(await txt('#faltanSheet')) && await txt('#tercerFaltan') === 'Te faltan 4' && /Llegó un niño nuevo.*Apareció lo que buscábamos/.test(await txt('#faltanLista')), await txt('#faltanSheet'));
+  await foto('tercer-1');
+  await p.click('[data-i="1"] [data-escribe]');
+  const wa = decodeURIComponent((await p.evaluate(() => window.__wa)).at(-1) || '');
+  revisa('[tercer] desde la tercera falta el mensaje pregunta qué pasó', /Hola Rosa, soy Pepe, profe/.test(wa) && /Ya van 3 entrenamientos sin Iker/.test(wa) && /¿Pasó algo\?/.test(wa), wa);
+  await p.click('[data-si]'); await p.waitForTimeout(80);
+  await p.click('#faltanCerrar');
+  revisa('[tercer] "Después" deja un botón con lo que falta', await p.isHidden('#faltanSheet') && await txt('#tercerSeguir') === 'Tercer Tiempo · te faltan 3', await txt('#tercerSeguir'));
+  await foto('tercer-despues');
+  await p.click('#tercerSeguir'); await p.click('[data-i="0"] [data-escribe]'); await p.click('[data-i="0"] [data-si]'); await p.waitForTimeout(80);
+  await p.click('[data-nadie]'); await foto('tercer-2');
+  await p.click('[data-cierre="si"]'); await p.waitForTimeout(120);
+  const c = (await llamadas(p, 'v2_close_session'))[0]?.prm;
+  revisa('[tercer] el cierre guarda en su sesión y arriba también se ve', c?.session_id === 's1' && c?.closure === 'si' && await p.$eval('#rosterHoy [data-he-cierre="si"]', b => b.getAttribute('aria-pressed') === 'true'), JSON.stringify(c));
+  revisa('[tercer] completo: lo celebra y ya no pide nada', /Tercer Tiempo completo/.test(await txt('#faltanTitulo')) && await txt('#faltanCerrar') === 'Terminar' && await p.isHidden('#tercerSeguir') && await p.$$eval('#tercerBarra i', x => x.length === 4 && x.every(i => i.className === 'lleno')));
+  await foto('tercer-3');
+  revisa('[tercer] 44 px y sin salirse', !(await p.$$eval('#faltanSheet button', b => b.filter(x => x.getBoundingClientRect().height < 44).length)) && !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
+  await p.click('#faltanCerrar'); await p.close();
+}
+{
+  const p = await abre(); await abreLista(p, 'c2'); await p.click('#saveAttendance'); await p.waitForSelector('#faltanSheet:not(.hidden)');
+  revisa('[tercer] sin faltas ni Formación sólo pregunta por el niño nuevo', (await p.$$eval('#faltanLista .as-falta', x => x.length)) === 1 && /asistencias guardadas/.test(await p.textContent('#rosterMessage')));
+  await p.route('**/nuevo/**', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><link rel="icon" href="data:,">' }));
+  await Promise.all([p.waitForURL('**/nuevo/?sesion=s1', { waitUntil: 'commit' }), p.click('[data-apunta]')]);
+  revisa('[tercer] Apuntarlo lleva al registro con su lista', p.url().endsWith('/nuevo/?sesion=s1'), p.url());
+  await p.close();
+}
+{
+  const p = await abre({ guardada: true, liga: '?sesion=s1&tercer=1' }); await p.waitForSelector('#faltanSheet:not(.hidden)');
+  revisa('[tercer] de regreso abre la misma tarjeta y limpia la liga', /Te falta 1/.test(await p.textContent('#tercerFaltan')) && !/tercer|sesion/.test(p.url()), p.url());
+  await p.close();
+}
+{
+  const p = await abre({ guardada: true }); await abreLista(p, 'c2');
+  revisa('[tercer] una lista ya guardada lo recuerda sin abrirse sola', await p.isHidden('#faltanSheet') && await p.isVisible('#tercerSeguir')); await p.close();
+}
+{
+  const p = await abre({ escribe: false, guardada: true }); await abreLista(p, 'c2');
+  revisa('[tercer] sólo lectura: no aparece', await p.isHidden('#faltanSheet') && await p.isHidden('#tercerSeguir')); await p.close();
+}
+{
+  const p = await abre({ faltan: 'truena' }); await abreLista(p, 'c2'); await p.click('#saveAttendance'); await p.waitForSelector('#faltanSheet:not(.hidden)');
+  revisa('[tercer] si fallan las faltas, la lista igual queda guardada', /asistencias guardadas/.test(await p.textContent('#rosterMessage'))); await p.close();
 }
 
 await nav.close(); srv.close();

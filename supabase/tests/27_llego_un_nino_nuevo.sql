@@ -23,8 +23,9 @@ begin
     select * into v_p from app.prospects where organization_id = v_org and last_name = 'Cancha Academia';
     if v_p.registration_type = 'goalkeeper' and v_p.phone = '+524771234567' and v_p.status = 'new' and v_p.data_consent and not v_p.image_consent and v_p.notes like 'Lo apuntó % en la cancha.'
       then v_ok := v_ok + 1; else v_fallas := v_fallas || 'no guardó bien al portero'::text; end if;
-    select count(*) into v_n from app.announcements where source = 'prospect_walk_in' and source_id = v_p.id and audience_type = 'role' and audience_value = 'Presidencia';
-    if v_n = 1 then v_ok := v_ok + 1; else v_fallas := v_fallas || ('avisos: ' || v_n); end if;
+    select count(*) into v_n from app.announcements where source = 'prospect_walk_in' and source_id = v_p.id and audience_type = 'user';
+    -- h201: un aviso por persona, a toda Presidencia y Dirección deportiva.
+    if v_n = (select count(*) from public.organization_memberships m where m.organization_id = v_org and m.active and m.role in ('Presidencia','Dirección deportiva')) then v_ok := v_ok + 1; else v_fallas := v_fallas || ('avisos: ' || v_n); end if;
 
     -- Dos veces el mismo niño, escrito distinto: uno solo y sin repetir aviso.
     select m.user_id into v_u from public.organization_memberships m where m.organization_id = v_org and m.active and m.role = 'Academia' order by m.user_id limit 1;

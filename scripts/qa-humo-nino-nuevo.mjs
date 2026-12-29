@@ -97,6 +97,21 @@ const A = new Date().getFullYear() - 9;
   revisa(/Leo ya estaba apuntado/.test(await txt(p, '#nnListo')), 'no avisa que ya estaba');
   await p.context().close();
 }
+{ // Desde el Tercer Tiempo (29/12/2026): al terminar regresa a su lista.
+  const p = await abre('Formadores', '/nuevo/?sesion=s1'), tt = () => p.evaluate(() => localStorage.getItem('tercerTiempo:s1'));
+  await p.click('[data-modo="familia"]');
+  revisa(await p.isVisible('#nnVuelve') && (await p.getAttribute('#nnVuelve', 'href')) === '/asistencia/?sesion=s1&tercer=1' && !(await tt()), 'con el QR no hay cómo volver a su lista');
+  await foto(p, 'n5-vuelve');
+  await p.click('[data-modo="yo"]'); await p.fill('#nnNombre', 'Leo'); await p.fill('#nnApellidos', 'Paz');
+  const s = await p.$$('#nnEdadBox select'); await s[2].selectOption(String(A)); await s[1].selectOption('1'); await s[0].selectOption('1');
+  await p.click('#nnOps [data-es]:not([data-es="portero"])'); await p.fill('#nnPapa', 'Ana Paz'); await p.fill('#nnCel', '4771234567'); await p.check('#nnOk'); await p.click('#nnGuarda'); await p.waitForSelector('#nnListo:not(.hidden)');
+  revisa((await tt()) === 'si' && (await txt(p, '#nnCasa')) === 'Volver a mi Tercer Tiempo' && (await p.getAttribute('#nnCasa', 'href')) === '/asistencia/?sesion=s1&tercer=1', 'apuntado, no regresa a su Tercer Tiempo');
+  await p.context().close();
+}
+{
+  const p = await abre('Formadores', '/nuevo/?sesion=' + encodeURIComponent('s1&x=//mal'));
+  revisa((await p.getAttribute('#nnCasa', 'href')) === '/', 'acepta una sesión rara en la liga'); await p.context().close();
+}
 await nav.close(); srv.close();
 if (fallas.length) { fallas.forEach(f => console.log(` - ${f}`)); console.log(`Niño nuevo FAILED · ${fallas.length} de ${n}`); process.exit(1); }
 console.log(`Niño nuevo humo OK · ${n} revisiones: lo apunta cualquier profe, sin perder datos ni duplicar, o lo llena su familia`);

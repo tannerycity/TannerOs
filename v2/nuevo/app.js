@@ -8,6 +8,7 @@ import { fechaNacimiento } from '/v2/fecha-nacimiento.js';
 import { edadEnAnios } from '/v2/categoria-edad.js';
 import { nombreDelClub } from '/v2/club.js';
 import { cuidaTelefonos, numeroDe } from '/v2/telefono.js';
+import { leeNuevo, anotaNuevo } from '/v2/asistencia/tercer-tiempo.js?v=20261229p';
 cuidaTelefonos();
 
 const AVISO = '2026-08-19-v1'; // El mismo aviso de privacidad del registro público.
@@ -20,7 +21,14 @@ const celular = () => numeroDe($('nnCel'));
 const nombre = () => $('nnNombre').value.trim().split(/\s+/)[0];
 let es = params.get('portero') === '1' ? 'portero' : '', enviando = false;
 
-$('nnCasa').href = ctx.role === 'Academia' ? '/mi-academia/' : '/';
+// Desde el Tercer Tiempo: al terminar se regresa a su lista.
+const sesion = /^[\w-]{1,64}$/.test(params.get('sesion') || '') ? params.get('sesion') : '';
+$('nnCasa').href = sesion ? `/asistencia/?sesion=${sesion}&tercer=1` : ctx.role === 'Academia' ? '/mi-academia/' : '/';
+if (sesion) {
+  $('nnCasa').textContent = 'Volver a mi Tercer Tiempo';
+  $('nnVuelve').href = $('nnCasa').href; $('nnVuelve').classList.remove('hidden');
+  $('nnVuelve').addEventListener('click', () => { if (!leeNuevo(sesion)) anotaNuevo(sesion, 'familia'); });
+}
 $('nnAviso').href = ligaPublica('/aviso-de-privacidad/', ctx, {}, '');
 { const a = new Date().getFullYear() - 20; $('nnNacio').min = `${a}-01-01`; }
 fechaNacimiento($('nnNacio'));
@@ -69,9 +77,10 @@ $('nnForma').addEventListener('submit', async ev => {
 });
 
 function listo(r) {
+  if (sesion) anotaNuevo(sesion, 'si');
   const n = nombre();
   $('nnListoT').textContent = r.already ? `${n} ya estaba apuntado` : `¡${n} ya está apuntado!`;
-  $('nnListoP').textContent = r.already ? 'El club ya tenía sus datos. No lo repetimos.' : `${r.category ? `Por su edad le toca ${r.category}. ` : ''}Presidencia ya tiene sus datos.`;
+  $('nnListoP').textContent = r.already ? 'El club ya tenía sus datos. No lo repetimos.' : `${r.category ? `Por su edad le toca ${r.category}. ` : ''}Presidencia y Dirección ya tienen sus datos.`;
   $('nnConfeti').innerHTML = r.already || matchMedia('(prefers-reduced-motion:reduce)').matches ? '' : Array.from({ length: 24 }, (_, i) => `<i style="left:${(i * 41) % 100}%;animation-delay:${(i % 8) * .09}s;--g:${(i * 77) % 720}deg"></i>`).join('');
   $('nnRegistro').classList.add('hidden'); $('nnListo').classList.remove('hidden'); scrollTo(0, 0); $('nnListoT').focus({ preventScroll: true });
 }

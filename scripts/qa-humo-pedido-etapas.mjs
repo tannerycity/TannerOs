@@ -604,6 +604,14 @@ async function alCorte(pg) {
   await pg.click('[data-paso="bodega"]');
   await pg.waitForSelector('[data-paso="estampado"]', { timeout:4000 });
   const est = (await pg.textContent('#pasoAcciones')).replace(/\s+/g, ' ');
+  const flojos = await pg.evaluate(() => {
+    document.documentElement.dataset.tema = 'oscuro';
+    const c = document.createElement('canvas').getContext('2d', { willReadFrequently:true });
+    const luz = v => { c.clearRect(0, 0, 1, 1); c.fillStyle = v; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }).reduce((t, x, i) => t + x * [.2126, .7152, .0722][i], 0); };
+    const malos = [...document.querySelectorAll('.od-donde .t-btn, #confirmWhatsApp, .od-pasos li.hecho i')].filter(e => e.getClientRects().length).filter(e => { const s = getComputedStyle(e), a = luz(s.color), b = luz(s.backgroundColor); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05) < 4.5; }).map(e => e.textContent.trim() || 'paso');
+    delete document.documentElement.dataset.tema; return malos;
+  });
+  revisa('18. en modo oscuro los botones dorados se leen', flojos.length === 0, flojos.join('|'));
   revisa('18. dice nombre, número y prenda por estampar', /LEO ?#7 ?Jersey "Black Edition" · M · manga corta/.test(est) && /Falta estampar/.test(await pg.textContent('#orderTracker')), est);
   if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/detalle-estampar.png` });
   await pg.click('[data-paso="estampado"]'); await pg.waitForTimeout(400);

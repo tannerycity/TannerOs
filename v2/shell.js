@@ -588,8 +588,11 @@ function pintaPestanasSeccion(navigation,active){
   // Programas) salen en su "Más". En las hermanas sí sale, para volver.
   if(active==='formacion'){window.tosSeccionLigas=miembros.filter(it=>!itemActive(it,active)).map(it=>({label:etiquetaNav(navigation,it),href:destinoAcademias(navigation,it),code:it.code}));window.dispatchEvent(new Event('tos:seccion'));return;}
   const destino=document.querySelector('.tos-main>.tos-content')||document.querySelector('main.tos-content')||document.querySelector('main .app-wrap');if(!destino)return;
+  // Una sola pestaña encendida (29/12/2026): Catálogo también responde a
+  // 'tienda' y salían las dos. Si una es exactamente la pantalla, sólo ésa.
+  const exacta=miembros.some(it=>it.code===active),aqui=it=>exacta?it.code===active:itemActive(it,active);
   const nav=document.createElement('nav');nav.id='tosSeccion';nav.className='tos-seccion';nav.setAttribute('aria-label',miembros[0].label);
-  nav.innerHTML=miembros.map(it=>`<a href="${destinoAcademias(navigation,it)}"${itemActive(it,active)?' aria-current="page"':''}>${it.code==='inicio'?'Resumen':it.code==='marketing'?'Cómo vamos':escBell(etiquetaNav(navigation,it))}</a>`).join('');
+  nav.innerHTML=miembros.map(it=>`<a href="${destinoAcademias(navigation,it)}"${aqui(it)?' aria-current="page"':''}>${it.code==='inicio'?'Resumen':it.code==='marketing'?'Cómo vamos':escBell(etiquetaNav(navigation,it))}</a>`).join('');
   destino.prepend(nav);
   // h141: en celular las pestañas se cortaban ("Familias en el por…") sin
   // pista de que había más. Desvanecido del lado que sigue y la activa a la vista.

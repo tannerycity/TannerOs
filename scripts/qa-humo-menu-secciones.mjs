@@ -88,7 +88,8 @@ async function menu(rol, active, opts = '', { masRecordado = null } = {}) {
     marketingAbierto: !!document.querySelector('#sidebarNav .tos-nav-grupo')?.open,
     activa: [...document.querySelectorAll('#sidebarNav .tos-nav-item.active')].map(a => a.textContent.trim()),
     tabs: [...document.querySelectorAll('#tosSeccion a')].map(a => a.textContent.trim()),
-    actual: document.querySelector('#tosSeccion a[aria-current="page"]')?.textContent.trim() || null
+    actual: document.querySelector('#tosSeccion a[aria-current="page"]')?.textContent.trim() || null,
+    encendidas: [...document.querySelectorAll('#tosSeccion a[aria-current="page"]')].map(a => a.textContent.trim()).join()
   }));
   await pg.close();
   return { ...r, errs };
@@ -168,6 +169,12 @@ async function menu(rol, active, opts = '', { masRecordado = null } = {}) {
   revisa('4. Taquilla sin Finanzas conserva el dinero (Dinero, con Contabilidad dentro)', t.arriba.includes('Dinero') && !t.arriba.includes('Finanzas'), JSON.stringify(t.arriba));
   revisa('9. Taquilla: su caja va justo después de Inicio y Mensajes al final de lo suyo', t.arriba[1] === 'Taquilla' && t.arriba.indexOf('Mensajes') > 1, JSON.stringify(t.arriba));
   revisa('4. y Estacionamiento sale debajo de Taquilla', JSON.stringify(t.sub) === '["Estacionamiento"]', JSON.stringify(t.sub));
+}
+{
+  // 29/12/2026: en Tienda salían encendidas Tienda y Catálogo a la vez.
+  const t = await menu('Presidencia', 'tienda'), c = await menu('Presidencia', 'catalogo');
+  revisa('En Tienda sólo se enciende Tienda', t.encendidas === 'Tienda', t.encendidas);
+  revisa('En Catálogo sólo se enciende Catálogo', c.encendidas === 'Catálogo', c.encendidas);
 }
 {
   const m = await menu('Presidencia', 'catalogo', '&tienda=1');

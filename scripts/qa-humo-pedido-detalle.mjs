@@ -202,7 +202,8 @@ const texto = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' '
   revisa('7. editar pieza va plegado', (await pg.$$eval('#itemList .item-edit', ds => ds.filter(d => !d.open).length)) >= 1 && !(await pg.isVisible('#itemList .save-item')));
   const chicos = await pg.$$eval('#drawer button, #drawer summary, #drawer select', bs => bs.filter(b => b.offsetParent && b.getBoundingClientRect().height < 44).map(b => b.textContent.replace(/\s+/g, ' ').trim().slice(0, 30)));
   revisa('7. todo lo que se toca mide 44 px o más', chicos.length === 0, JSON.stringify(chicos));
-  await pg.click('#pasoAcciones [data-paso="proveedor"]');
+  await pg.evaluate(() => { document.getElementById('masDetalles').open = true; });
+  await pg.click('#masAcciones [data-paso="proveedor"]');
   await pg.waitForSelector('.tosdlg', { timeout:3000 }).catch(() => {});
   revisa('3. WhatsApp al proveedor no sale sin confirmar el número', /Confirma el número primero/.test(await pg.evaluate(() => document.body.innerText)) && (await pg.evaluate(() => window.__abiertas.length)) === 0);
   await pg.click('.tosdlg-ok'); await pg.waitForTimeout(150);
@@ -233,7 +234,8 @@ const texto = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' '
   await pg.waitForTimeout(300);
   revisa('2. listo: lo dice en verde', /Listo para el proveedor/.test(await texto(pg, '#readinessBox')) && (await pg.getAttribute('#readinessBox', 'data-ready')) === 'true');
   revisa('5. sin cobros no aparece "No está pagado"', !(await pg.isVisible('#noPagado')));
-  await pg.click('#pasoAcciones [data-paso="proveedor"]');
+  await pg.evaluate(() => { document.getElementById('masDetalles').open = true; });
+  await pg.click('#masAcciones [data-paso="proveedor"]');
   await pg.waitForSelector('.tosdlg-field', { timeout:3000 }).catch(() => {});
   await pg.fill('.tosdlg-field', '477 111 2222');
   await pg.click('.tosdlg-ok');
@@ -242,7 +244,8 @@ const texto = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' '
   const msg = decodeURIComponent(url.split('text=')[1] || '');
   revisa('4. pide el WhatsApp del proveedor y abre el chat', url.startsWith('https://wa.me/524771112222?text='), url);
   revisa('4. el mensaje lleva el folio y la pieza con su talla', /PED-2026-00020/.test(msg) && /Hoodie \| Talla L/.test(msg), msg);
-  await pg.click('#pasoAcciones [data-paso="proveedor"]');
+  await pg.evaluate(() => { document.getElementById('masDetalles').open = true; });
+  await pg.click('#masAcciones [data-paso="proveedor"]');
   await pg.waitForTimeout(200);
   revisa('4. la segunda vez ya no lo vuelve a pedir', (await pg.evaluate(() => window.__abiertas.length)) === 2 && !(await pg.isVisible('.tosdlg-field')));
   await pg.evaluate(() => { document.getElementById('masDetalles').open = true; });

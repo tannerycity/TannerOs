@@ -11,40 +11,33 @@ de un club profesional y que cualquiera la use sin saber de tecnología. -->
 <div id="tEtapa" class="t-etapa hidden" aria-live="polite"></div>
 <div class="t-busca"><input id="orderSearch" type="search" placeholder="Buscar jugador, papá o mamá, folio…" aria-label="Buscar pedidos"><select id="statusFilter" aria-label="Estado"><option value="">Todos</option><optgroup label="Etapas"><option value="@por_validar">Revisar</option><option value="@para_proveedor">Por pedir</option><option value="@con_proveedor">En producción</option><option value="@para_entregar">Para entregar</option><option value="@entregado">Entregados</option></optgroup><option value="__atender">Por atender</option><option value="__cobrar">Falta que paguen</option><option value="__review">Por revisar</option><option value="__numero">Número por confirmar</option><option value="pending_payment">Pendiente pago</option><option value="partial_payment">Pago parcial</option><option value="paid">Pagado</option><option value="in_production">En producción</option><option value="ready">Listo</option><option value="delivered">Entregado</option><option value="cancelled">Cancelado</option><option value="refunded">Reembolsado</option></select></div>
 <div id="orderList" class="order-list"></div><div id="empty" class="empty hidden">No hay pedidos aquí.</div></section>
-</section></main><div id="backdrop" class="drawer-backdrop hidden"></div><aside id="drawer" class="player-drawer order-drawer hidden">
-  <div class="drawer-head"><div><div class="eyebrow">PEDIDO</div><h2 id="orderFolio">Pedido</h2><p id="orderMeta" class="muted"></p></div><button id="closeDrawer" class="secondary mini" type="button">Cerrar</button></div>
+</section></main><div id="backdrop" class="drawer-backdrop hidden"></div><aside id="drawer" class="player-drawer order-drawer od hidden">
+  <!-- Detalle sencillo (29/12/2026). Presidencia: "no quiero un sistema... en qué etapa está, que si le picas veas el detalle, como en Apple". Cuatro tarjetas: Dónde va, Lo que pidió, Pago y Familia. Lo demás en Más opciones. -->
+  <div class="drawer-head od-head"><div class="od-head-txt"><div class="eyebrow od-folio"><span id="orderFolio">Pedido</span> · <span id="orderMeta"></span></div><div id="orderQuien" class="od-quien"></div></div><button id="closeDrawer" class="secondary mini" type="button" aria-label="Cerrar">Cerrar</button></div>
 
-  <section id="orderResumen" class="t-resumen" aria-live="polite"></section>
-
-  <section class="order-hero">
-    <div class="order-hero-top">
-      <span id="orderStatusLabel" class="order-status">—</span>
-      <div class="order-hero-mini"><span>Venta <b id="orderTotal">—</b></span><span>Cobrado <b id="orderPaid">—</b></span></div><p id="orderCodigo" class="order-codigo hidden"></p><div id="orderPremio" class="order-premio hidden"></div>
-    </div>
+  <section class="order-hero od-donde" aria-label="Dónde va el pedido">
     <div id="orderTracker"></div>
-    <div class="order-hero-balance"><span>Saldo pendiente</span><strong id="orderBalance">—</strong></div>
-    <!-- Detalle estilo Apple (25/10/2026): qué falta y qué sigue, aquí arriba y en una sola tarjeta. -->
+    <span id="orderStatusLabel" class="order-status hidden">—</span>
     <div id="readinessBox" class="t-listo"><span class="t-listo-punto" aria-hidden="true"></span><div><strong id="readinessTitle">—</strong><p id="readinessText"></p></div><span id="readinessPayment" class="t-listo-pago"></span></div>
     <div id="pasoAcciones" class="paso-acciones hidden"></div>
-    <div id="statusSection" class="t-estado hidden"><div id="statusActions" class="status-actions"></div><div id="statusMessage" class="inline-message hidden"></div></div>
+    <div id="statusSection" class="t-estado hidden"><div id="statusActions" class="status-actions"></div></div>
+    <div id="statusMessage" class="inline-message hidden"></div>
   </section>
 
   <section id="reviewSection" class="drawer-section review-section hidden" aria-live="polite"><div class="eyebrow">POR REVISAR</div><h3>Pedido nuevo</h3><p class="muted">Revisa tallas, nombre y número, y confírmalo con la familia. El mensaje ya lleva el pedido, el total y cómo pagar.</p><ul id="reviewNumeros" class="review-numeros hidden"></ul><div class="review-actions"><button id="confirmWhatsApp" class="primary" type="button">Confirmar por WhatsApp</button><button id="markReviewed" class="secondary" type="button">Ya lo revisé</button></div><div id="reviewMessage" class="inline-message hidden"></div></section>
 
-  <section class="drawer-section"><div class="eyebrow">ARTÍCULOS</div><h3>Qué compró</h3><div id="itemList" class="item-list"></div></section>
+  <section id="orderResumen" class="t-resumen od-card" aria-live="polite"></section>
 
-  <section class="drawer-section"><div class="eyebrow">CLIENTE</div><h3 id="customerName"></h3><div id="customerContact" class="customer-contact"></div><div id="orderPlayer" class="order-player" aria-live="polite"></div></section>
-
-  <section class="drawer-section" id="paymentSection">
-    <div class="eyebrow">COBRO</div><h3>Pago</h3>
+  <section class="drawer-section od-card" id="paymentSection">
+    <h3 class="od-tit">Pago</h3>
+    <div class="od-numeros"><div><span>Total</span><b id="orderTotal">—</b></div><div><span>Pagado</span><b id="orderPaid">—</b></div><div class="od-falta"><span>Falta</span><b id="orderBalance">—</b></div></div>
+    <p id="orderCodigo" class="order-codigo hidden"></p><div id="orderPremio" class="order-premio hidden"></div>
     <div id="paymentPlanBox" class="payment-plan-box hidden"></div>
-    <!-- Cobro único (21/10/2026): si el pedido es de un niño, se cobra con la misma hoja de Taquilla (folio, quién cobró y recibo por WhatsApp). El formulario de abajo queda para patrocinador o cliente sin niño. -->
     <div id="cobroUnico" class="cobro-unico hidden"><button id="cobrarPedido" class="primary payment-save" type="button">Cobrar</button><button id="otroPagador" class="link-toggle" type="button">Lo paga un patrocinador u otra persona</button></div>
     <div id="paymentForm" class="payment-form hidden"><div class="payment-grid"><label><span>Monto</span><input id="paymentAmount" type="number" min="0.01" step="0.01" inputmode="decimal"></label><label><span>Fecha</span><input id="paymentDate" type="date"></label><label><span>Método</span><select id="paymentMethod"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other">Otro</option></select></label><label><span>Quién paga</span><select id="paymentPayerType"><option value="guardian">Familia / tutor</option><option value="sponsor">Patrocinador</option><option value="player">Jugador</option><option value="organization">Club</option><option value="other">Otro</option></select></label><label><span>Nombre del pagador</span><input id="paymentPayer" type="text" maxlength="160" placeholder="Nombre de familia, sponsor o persona"></label><label><span>Referencia</span><input id="paymentReference" type="text" maxlength="120" placeholder="Folio / transferencia"></label></div><button id="savePayment" class="primary payment-save" type="button">Registrar pago</button></div>
-    <p id="paymentClosedNote" class="muted state-help hidden">Pagado completo.</p>
-    <button id="noPagado" class="t-link t-link-peligro hidden" type="button">No está pagado</button>
+    <p id="paymentClosedNote" class="od-pagado hidden">Pagado completo</p>
     <div id="paymentMessage" class="inline-message hidden"></div>
-    <button id="togglePaymentHistory" class="link-toggle" type="button" aria-expanded="false">Ver historial de pagos <span class="chev">▾</span></button>
+    <button id="togglePaymentHistory" class="link-toggle" type="button" aria-expanded="false">Ver pagos <span class="chev">▾</span></button>
     <div id="paymentHistoryWrap" class="hidden">
       <p class="muted state-help">Cada cobro conserva quién pagó. Esto permite distinguir familia, patrocinador, jugador o club.</p>
       <div id="paymentList" class="payment-list"></div>
@@ -52,7 +45,12 @@ de un club profesional y que cualquiera la use sin saber de tecnología. -->
     </div>
   </section>
 
-  <details class="t-mas" id="masDetalles"><summary><span>Más detalles</span><small>Garantía y correcciones</small></summary>
+  <section class="drawer-section od-card"><h3 class="od-tit">Familia</h3><p id="customerName" class="od-familia"></p><div id="customerContact" class="customer-contact"></div><div id="orderPlayer" class="order-player" aria-live="polite"></div><div id="orderDatos"></div></section>
+
+  <details class="t-mas od-mas" id="masDetalles"><summary><span>Más opciones</span><small>Precios, proveedor y correcciones</small></summary>
+    <div id="masAcciones" class="od-mas-acciones"><div id="masPaso"></div><div id="masEstado"></div></div>
+    <button id="noPagado" class="t-link t-link-peligro hidden" type="button">No está pagado</button>
+    <section class="drawer-section"><h3 class="od-tit">Piezas y precios</h3><div id="itemList" class="item-list"></div></section>
     <section class="drawer-section hidden" id="financeSection"><div class="eyebrow">NEGOCIO</div><h3>Costo y utilidad</h3><div class="drawer-kpis"><article><span>Costo</span><strong id="orderCost">—</strong></article><article><span>Utilidad esperada</span><strong id="orderProfit">—</strong></article></div></section>
     <button id="telProveedor" class="t-mas-fila" type="button">Guardar el WhatsApp del proveedor</button>
     <section class="drawer-section hidden" id="warrantySection"><div class="eyebrow">GARANTÍA</div><h3>Garantía</h3><div id="warrantyBody"></div></section>

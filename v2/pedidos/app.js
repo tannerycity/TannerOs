@@ -50,18 +50,32 @@ const TRACK_CURRENT={draft:1,pending_payment:1,partial_payment:1,paid:2,in_produ
 /* paidFull: con anticipo (plan de pago < 100%) un pedido puede llegar a producción sin
    estar 100% pagado. En ese caso el paso "Pagado" NO se marca como hecho (sería engañoso);
    se muestra como "en curso" igual que producción, para no esconder que falta cobrar. */
-function renderTracker(status,paidFull){
-  const wrap=$('orderTracker');if(!wrap)return;
+/* Dónde va (29/12/2026): los mismos 5 pasos de la lista, como juego.
+   Presidencia: "paso 1, paso 2, paso 3, paso 4, paso 5... como en Apple". */
+const DONDE=[{k:'por_validar',t:'Revisar'},{k:'por_cobrar',t:'Cobrar'},{k:'para_proveedor',t:'Pedir'},{k:'con_proveedor',t:'Recibir'},{k:'para_entregar',t:'Entregar'}];
+function textoDonde(k,d){
+  const debe=Number(current?.balance||0),b=etapas[d.id]?.batch;
+  switch(k){
+    case 'por_validar':return ['Revisar con la familia','Confirma talla, nombre y número antes de pedirlo.'];
+    case 'por_cobrar':return ['Falta cobrar',debe>0.005?`Debe ${money.format(debe)}. Al pagar pasa solo a Pedir.`:'Registra el pago para pedirlo.'];
+    case 'para_proveedor':return ['Listo para pedir','Va en el siguiente pedido al proveedor (los viernes).'];
+    case 'con_proveedor':return ['Con el proveedor',b?`Se mandó el ${fechaCorta(b.submittedOn||b.submitted_on)}${b.folio?` · folio ${b.folio}`:''}.`:'Ya se pidió. Cuando llegue, pasa a Entregar.'];
+    case 'para_entregar':return ['Ya llegó: a entregar',debe>0.005?`Cobra ${money.format(debe)} y entrégalo.`:'Avisa a la familia y entrégalo.'];
+    case 'entregado':return ['Entregado',d.delivered_at?`Se entregó el ${fechaCorta(d.delivered_at)}.`:'Ya lo tiene la familia.'];
+    default:return ['—',''];
+  }
+}
+function renderTracker(status){
+  const wrap=$('orderTracker');if(!wrap)return;const d=current?.order;
   if(status==='cancelled'||status==='refunded'){
     wrap.innerHTML=`<div class="order-tracker-alert ${esc(status)}">${status==='cancelled'?'Este pedido fue cancelado.':'Este pedido fue reembolsado.'}</div>`;
     return;
   }
-  const cur=TRACK_CURRENT[status]??1;
-  wrap.innerHTML=`<div class="order-tracker">${TRACK_STEPS.map((label,i)=>{
-    let state=i<cur?'done':i===cur?'current':'pending';
-    if(i===1&&state==='done'&&!paidFull)state='current';
-    return `<div class="track-step ${state}"><span class="track-dot">${state==='done'?'✓':i+1}</span><span class="track-label">${esc(label)}</span></div>`;
-  }).join('')}</div>`;
+  const o=orders.find(x=>x.id===d?.id)||d,k=o?etapaDe(o):'por_validar';
+  const i=k==='entregado'?5:Math.max(0,DONDE.findIndex(x=>x.k===k));
+  const [tit,sub]=textoDonde(k,d||{});
+  wrap.innerHTML=`<div class="od-paso${i===5?' fin':''}"><small>${i===5?'Pedido completo':`Paso ${i+1} de 5`}</small><h2>${esc(tit)}</h2>${sub?`<p>${esc(sub)}</p>`:''}</div>
+    <ol class="od-pasos" aria-label="Pasos del pedido">${DONDE.map((x,n)=>`<li class="${n<i?'hecho':n===i?'actual':''}"${n===i?' aria-current="step"':''}><i aria-hidden="true">${n<i?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>':n+1}</i><span>${esc(x.t)}</span></li>`).join('')}</ol>`;
 }
 /* Placeholder visual por producto: hoy no existe columna de imagen en app.products
    ni una tabla de mockups de personalización, así que usamos un ícono por categoría
@@ -439,8 +453,10 @@ async function pintaResumen(){
     const cab=`<span class="t-pieza-foto" data-foto-item="${esc(i.id)}" aria-hidden="true">${itemThumb(i)}</span><div><b>${esc(i.description||'Pieza')}</b><span>${esc([i.talla?`Talla ${i.talla}`:null,i.nombre,i.numero?`#${i.numero}`:(jersey&&i.nombre?'Sin número':null)].filter(Boolean).join(' · ')||'Sin variante')}</span>${i.obs?`<small class="t-obs">${esc(i.obs)}</small>`:''}</div>`;
     if(puedeEditar&&piezaAbierta===i.id)return `<li class="t-pieza-edita" data-pieza="${esc(i.id)}">${cab}${formaPieza(i,jersey)}</li>`;
     return `<li data-pieza="${esc(i.id)}">${cab}${control}${puedeEditar?`<button type="button" class="t-pieza-editar" data-edita-pieza="${esc(i.id)}" aria-label="Editar ${esc(i.description||'pieza')}">Editar</button>`:''}</li>`;}).join('');
-  box.innerHTML=`<div class="t-res-quien"><span class="t-avatar grande" aria-hidden="true">${esc(iniciales(quien))}</span><div><strong>${esc(quien)}</strong><span>${t.playerName?`Pidió ${esc(d.customer_name||'—')}`:'Sin jugador ligado'}${t.playerCategory?` · ${esc(t.playerCategory)}`:''}</span></div></div>
-    <dl class="t-res-datos"><div><dt>Cómo llegó</dt><dd>${esc(ORIGEN[t.source]||'—')}</dd></div><div><dt>Atendió</dt><dd>${canWrite?`<select id="tAtendio" aria-label="Quién del club atendió"><option value="">${t.attendedName&&!t.attendedManual?`${esc(t.attendedName)} (automático)`:'Nadie todavía'}</option>${opciones}</select>`:esc(t.attendedName||'—')}</dd></div></dl>
+  const qh=$('orderQuien');if(qh)qh.innerHTML=`<span class="t-avatar grande" aria-hidden="true">${esc(iniciales(quien))}</span><div><h2>${esc(quien)}</h2><span>${t.playerName?`Pidió ${esc(d.customer_name||'—')}`:'Sin jugador ligado'}${t.playerCategory?` · ${esc(t.playerCategory)}`:''}</span></div>`;
+  const datos=$('orderDatos');if(datos)datos.innerHTML=`<dl class="t-res-datos od-filas"><div><dt>Cómo llegó</dt><dd>${esc(ORIGEN[t.source]||'—')}</dd></div><div><dt>Atendió</dt><dd>${canWrite?`<select id="tAtendio" aria-label="Quién del club atendió"><option value="">${t.attendedName&&!t.attendedManual?`${esc(t.attendedName)} (automático)`:'Nadie todavía'}</option>${opciones}</select>`:esc(t.attendedName||'—')}</dd></div></dl>`;
+  const nP=items.reduce((n,i)=>n+Math.max(1,Number(i.quantity)||1),0);
+  box.innerHTML=`<h3 class="od-tit">Lo que pidió<small>${nP} ${nP===1?'pieza':'piezas'}</small></h3>
     ${t.notes?`<p class="t-nota"><b>Nota del pedido</b>${esc(t.notes)}</p>`:''}
     ${piezas?`<ul class="t-res-piezas">${piezas}</ul>`:''}
     ${barraConfirma(d)}`;
@@ -947,7 +963,8 @@ function pintaPaso(){
   const entrega=d.status==='ready'&&canManage;
   const prov=canWrite&&['paid','partial_payment','in_production'].includes(d.status);
   const recibo=d.status==='delivered'||!!parciales[d.id];
-  box.innerHTML=`${prov?'<button type="button" class="t-btn wa" data-paso="proveedor">WhatsApp al proveedor</button>':''}${wa?'<button type="button" class="t-btn wa" data-paso="avisar">Avisar que ya llegó</button>':''}${entrega?`<button type="button" class="t-btn" data-paso="entregar">${parciales[d.id]?'Entregar lo que falta':'Entregar'}</button>`:''}${recibo?`<button type="button" class="t-btn" data-paso="recibo">${parciales[d.id]&&d.status!=='delivered'?'Recibos':'Recibo de entrega'}</button>`:''}${atras?'<button type="button" class="t-link" data-paso="atras">Regresar un paso</button>':''}`;
+  const mas=$('masPaso');if(mas)mas.innerHTML=`${prov?'<button type="button" class="t-mas-fila" data-paso="proveedor">Mandar este pedido por WhatsApp al proveedor</button>':''}${atras?'<button type="button" class="t-mas-fila" data-paso="atras">Regresar un paso</button>':''}`;
+  box.innerHTML=`${wa?'<button type="button" class="t-btn wa" data-paso="avisar">Avisar que ya llegó</button>':''}${entrega?`<button type="button" class="t-btn" data-paso="entregar">${parciales[d.id]?'Entregar lo que falta':'Entregar'}</button>`:''}${recibo?`<button type="button" class="t-btn" data-paso="recibo">${parciales[d.id]&&d.status!=='delivered'?'Recibos':'Recibo de entrega'}</button>`:''}`;
   box.classList.toggle('hidden',!box.innerHTML);
 }
 async function accionPaso(k,btn){
@@ -966,6 +983,7 @@ async function accionPaso(k,btn){
   }
 }
 $('pasoAcciones')?.addEventListener('click',e=>{const b=e.target.closest('[data-paso]');if(b)accionPaso(b.dataset.paso,b);});
+$('masAcciones')?.addEventListener('click',e=>{const b=e.target.closest('[data-paso]');if(b)accionPaso(b.dataset.paso,b);});
 /* WhatsApp al proveedor (25/10/2026): el pedido escrito tal cual va a la
    prenda. Nunca sale con el número sin confirmar. El teléfono del proveedor se
    recuerda en este equipo. */
@@ -1158,6 +1176,8 @@ function renderPaymentPlan(d){
   if(!canManage){box.classList.add('hidden');box.innerHTML='';return;}
   const pct=Number(current?.readiness?.effectivePaymentRequirementPercent||100);
   const editable=['draft','pending_payment','partial_payment','paid'].includes(d.status);
+  // Sólo cuando importa: si ya se pagó todo, el plan no dice nada (29/12/2026).
+  if(!editable||Number(current?.balance||0)<=0.005){box.classList.add('hidden');box.innerHTML='';return;}
   box.classList.remove('hidden');
   box.innerHTML=`<div class="payment-plan-row"><span>${pct<100?`Plan de pago: anticipo ${pct.toFixed(0)}% para producción, resto a la entrega`:'Plan de pago: pago completo antes de producción'}</span>${editable?'<button id="editPaymentPlan" class="link-toggle" type="button">Editar</button>':''}</div><div id="paymentPlanForm" class="payment-plan-form hidden"></div>`;
   if(editable)$('editPaymentPlan').addEventListener('click',togglePaymentPlanForm);
@@ -1188,20 +1208,26 @@ async function savePaymentPlan(){
 }
 function renderStateActions(d){
   const wrap=$('statusActions');if(!wrap)return;wrap.innerHTML='';
+  // Lo que no es el siguiente paso va en Más opciones (29/12/2026): un botón grande arriba.
+  const mas=$('masEstado');if(mas)mas.innerHTML='';
   if(!canManage)return;
   const readyOk=!!current?.readiness?.ok,balance=Number(current?.balance||0);
   const primary=primaryNextStep(d.status,readyOk),skip=secondarySkip(d.status,readyOk),danger=dangerAction(d.status);
   const heldByBalance=!!primary&&primary.to==='delivered'&&balance>0.005;
   if(heldByBalance){
     const p=document.createElement('p');p.className='muted state-help';p.textContent=`Falta cobrar ${money.format(balance)} antes de poder entregar. Registra el cobro en COBRANZA.`;wrap.appendChild(p);
+  }else if(primary&&primary.to==='delivered'&&$('pasoAcciones')?.querySelector('[data-paso="entregar"]')){
+    // Entregar ya está arriba como el botón del paso: no se repite.
   }else if(primary){
-    const b=document.createElement('button');b.type='button';b.className='primary status-btn';b.textContent=primary.to==='delivered'?(parciales[d.id]?'Entregar lo que falta':'Entregar'):primary.label;b.addEventListener('click',()=>primary.to==='delivered'?entregaConRecibo(orders.find(x=>x.id===d.id)||d,b):changeStatus(primary.to,primary.label,false));wrap.appendChild(b);
+    // Mandar uno por uno a producción va en Más opciones: lo normal es el pedido del viernes.
+    const arriba=primary.to==='delivered';
+    const b=document.createElement('button');b.type='button';b.className=arriba?'primary status-btn':'t-mas-fila status-btn';b.textContent=primary.to==='delivered'?(parciales[d.id]?'Entregar lo que falta':'Entregar'):primary.label;b.addEventListener('click',()=>primary.to==='delivered'?entregaConRecibo(orders.find(x=>x.id===d.id)||d,b):changeStatus(primary.to,primary.label,false));(arriba||!mas?wrap:mas).appendChild(b);
   }
-  if(!heldByBalance&&skip){const b=document.createElement('button');b.type='button';b.className='secondary status-btn';b.textContent=skip.label;b.addEventListener('click',()=>changeStatus(skip.to,skip.label,false));wrap.appendChild(b);}
+  if(!heldByBalance&&skip){const b=document.createElement('button');b.type='button';b.className='t-mas-fila status-btn';b.textContent=skip.label;b.addEventListener('click',()=>changeStatus(skip.to,skip.label,false));(mas||wrap).appendChild(b);}
   if(d.status==='partial_payment'&&!primary){
     const p=document.createElement('p');p.className='muted state-help';p.textContent=`Aún no se puede enviar a producción: ${readinessText(current.readiness)}.`;wrap.appendChild(p);
   }
-  if(danger){const b=document.createElement('button');b.type='button';b.className='danger status-btn';b.textContent=danger.label;b.addEventListener('click',()=>changeStatus(danger.to,danger.label,true));wrap.appendChild(b);}
+  if(danger){const b=document.createElement('button');b.type='button';b.className='t-mas-fila peligro status-btn';b.textContent=danger.label;b.addEventListener('click',()=>changeStatus(danger.to,danger.label,true));(mas||wrap).appendChild(b);}
   // Sin movimientos no se enseña nada: el paso ya lo dice el tracker.
   $('statusSection')?.classList.toggle('hidden',!wrap.children.length);
 }
@@ -1378,8 +1404,8 @@ async function openOrder(o){if(o&&ABIERTOS.includes(o.status))pideLigaConf(o.id)
   const conCodigo=Number(d.discount||0)>0||d.store_code_id;
   $('orderCodigo')?.classList.toggle('hidden',!conCodigo);
   if(conCodigo&&$('orderCodigo'))$('orderCodigo').textContent=`${d.discount_reason||'Descuento'}${Number(d.discount||0)>0?` · −${money.format(Number(d.discount))} (antes ${money.format(Number(d.subtotal||0))})`:' · con regalo'}`;
-  $('orderStatusLabel').className='order-status '+esc(d.status);$('orderStatusLabel').textContent=labels[d.status]||d.status;
-  renderTracker(d.status,Number(current.balance||0)<=0.005);pintaPaso();
+  $('orderStatusLabel').className='order-status hidden '+esc(d.status);$('orderStatusLabel').textContent=labels[d.status]||d.status;
+  renderTracker(d.status);pintaPaso();
   $('customerName').textContent=d.customer_name||'Sin nombre';
   const wa=waLink(d.customer_phone);
   const contactBits=[d.customer_phone,d.customer_email].filter(Boolean).map(v=>`<span>${esc(v)}</span>`).join('<span class="dot">·</span>');
@@ -1465,7 +1491,7 @@ $('orderResumen')?.addEventListener('change',e=>{if(e.target.name==='sinNumero')
 $('orderResumen')?.addEventListener('input',e=>{if(e.target.name==='numero')e.target.value=e.target.value.replace(/\D/g,'').slice(0,3);});
 $('orderResumen')?.addEventListener('click',e=>{const ed=e.target.closest('[data-edita-pieza]');if(ed){piezaAbierta=ed.dataset.editaPieza;pintaResumen().then(()=>$('orderResumen').querySelector('.t-pieza-forma input')?.focus());return;}
   if(e.target.closest('[data-cancela-pieza]')){piezaAbierta=null;pintaResumen();return;}
-  const m=e.target.closest('[data-manga-item]');if(m){cambiaManga(m.dataset.mangaItem,m.dataset.m,m);return;}const c=e.target.closest('[data-num-confirma],[data-num-deshacer]');if(c&&current){const o=orders.find(x=>x.id===current.order.id);if(o)confirmaNumero(o,!!c.dataset.numConfirma,c);}});$('orderResumen')?.addEventListener('change',e=>{if(e.target.id==='tAtendio')cambiaAtendio(e.target.value);});$('orderSearch').addEventListener('input',render);$('closeDrawer').addEventListener('click',close);$('backdrop').addEventListener('click',close);$('savePayment').addEventListener('click',postPayment);$('noPagado')?.addEventListener('click',noPagado);$('telProveedor')?.addEventListener('click',cambiaTelProveedor);pintaTelProveedor();$('readinessBox')?.addEventListener('click',e=>{const c=e.target.closest('[data-num-confirma]');if(c&&current){const o=orders.find(x=>x.id===current.order.id);if(o)confirmaNumero(o,true,c);}});$('cobrarPedido').addEventListener('click',cobrarConHoja);$('otroPagador').addEventListener('click',()=>{otroPagador=true;pintaCobro();});$('confirmWhatsApp')?.addEventListener('click',confirmWhatsApp);$('markReviewed')?.addEventListener('click',markReviewed);$('statusFilter').addEventListener('change',renderReviewBanner);boot().catch(e=>{$('deniedText').textContent=e.message;show('deniedView');});
+  const m=e.target.closest('[data-manga-item]');if(m){cambiaManga(m.dataset.mangaItem,m.dataset.m,m);return;}const c=e.target.closest('[data-num-confirma],[data-num-deshacer]');if(c&&current){const o=orders.find(x=>x.id===current.order.id);if(o)confirmaNumero(o,!!c.dataset.numConfirma,c);}});$('orderDatos')?.addEventListener('change',e=>{if(e.target.id==='tAtendio')cambiaAtendio(e.target.value);});$('orderSearch').addEventListener('input',render);$('closeDrawer').addEventListener('click',close);$('backdrop').addEventListener('click',close);$('savePayment').addEventListener('click',postPayment);$('noPagado')?.addEventListener('click',noPagado);$('telProveedor')?.addEventListener('click',cambiaTelProveedor);pintaTelProveedor();$('readinessBox')?.addEventListener('click',e=>{const c=e.target.closest('[data-num-confirma]');if(c&&current){const o=orders.find(x=>x.id===current.order.id);if(o)confirmaNumero(o,true,c);}});$('cobrarPedido').addEventListener('click',cobrarConHoja);$('otroPagador').addEventListener('click',()=>{otroPagador=true;pintaCobro();});$('confirmWhatsApp')?.addEventListener('click',confirmWhatsApp);$('markReviewed')?.addEventListener('click',markReviewed);$('statusFilter').addEventListener('change',renderReviewBanner);boot().catch(e=>{$('deniedText').textContent=e.message;show('deniedView');});
 // === Eliminar pedido — solo Presidencia (agregado) ===
 (function(){
   function inject(){

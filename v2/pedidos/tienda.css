@@ -761,3 +761,56 @@
 .t-corte-pasos li.actual{color:var(--tos-gold)}
 .t-corte-pasos li.actual i{background:linear-gradient(90deg,var(--tos-gold) 35%,rgba(255,255,255,.16) 35%)}
 .t-corte.fin{background:linear-gradient(135deg,var(--tos-noche),var(--tos-ink))}
+
+/* Detalle sencillo del pedido (29/12/2026): Dónde va, Lo que pidió, Pago y Familia. */
+.od .od-head{align-items:flex-start}
+.od .od-folio{display:flex;gap:4px;flex-wrap:wrap;color:var(--tos-texto-suave);letter-spacing:.08em}
+.od .od-folio #orderMeta{letter-spacing:0;text-transform:none;font-weight:600}
+.od .od-quien{display:flex;align-items:center;gap:12px;margin-top:8px}
+.od .od-quien:empty{display:none}
+.od .od-quien h2{margin:0;font-size:24px;line-height:1.1;letter-spacing:-.02em;color:var(--tos-noche)}
+.od .od-quien span{font-size:14px;color:var(--tos-texto-medio)}
+.od .od-donde{background:var(--tos-noche);color:#fff;border:0;border-radius:22px;padding:18px 18px 16px}
+.od-paso small{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.12);color:var(--tos-gold);font:700 11.5px/1 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.od-paso h2{margin:10px 0 4px;font:800 26px/1.1 Inter,sans-serif;letter-spacing:-.02em;color:#fff}
+.od-paso p{margin:0;font-size:14.5px;color:rgba(255,255,255,.78)}
+.od-paso.fin h2{color:var(--tos-gold)}
+.od-pasos{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:18px 0 4px;padding:0;list-style:none;position:relative}
+.od-pasos li{display:grid;justify-items:center;gap:6px;font-size:11.5px;font-weight:600;color:rgba(255,255,255,.55);position:relative}
+.od-pasos li::before{content:"";position:absolute;top:15px;left:-50%;width:100%;height:3px;background:rgba(255,255,255,.16);z-index:0}
+.od-pasos li:first-child::before{display:none}
+.od-pasos li.hecho::before,.od-pasos li.actual::before{background:var(--tos-gold)}
+.od-pasos i{position:relative;z-index:1;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--tos-noche);border:2px solid rgba(255,255,255,.25);font:700 14px/1 Inter,sans-serif;font-style:normal;color:rgba(255,255,255,.7)}
+.od-pasos i svg{width:16px;height:16px}
+.od-pasos li.hecho{color:#fff}
+.od-pasos li.hecho i{background:var(--tos-gold);border-color:var(--tos-gold);color:var(--tos-noche)}
+.od-pasos li.actual{color:var(--tos-gold)}
+.od-pasos li.actual i{border-color:var(--tos-gold);color:var(--tos-gold);box-shadow:0 0 0 5px rgba(255,255,255,.08)}
+.od .od-donde .t-listo{margin-top:14px;background:#fff;color:var(--tos-noche);border-radius:16px}
+.od .od-donde .order-tracker-alert{margin:0}
+.od .od-donde .paso-acciones,.od .od-donde .t-estado{margin-top:12px}
+.od .od-donde .t-estado{background:none;border:0;padding:0}
+.od .od-donde .status-btn.primary,.od .od-donde .t-btn{width:100%;min-height:52px;border-radius:14px;background:var(--tos-gold);color:var(--tos-noche);border:0;font-weight:800;font-size:16px}
+.od .od-donde .t-btn.wa{background:#fff;color:var(--tos-noche)}
+.od .od-donde .state-help{color:rgba(255,255,255,.8)}
+.od .od-card{border-radius:20px}
+.od .od-tit{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 12px;font-size:19px;letter-spacing:-.01em;color:var(--tos-noche)}
+.od .od-tit small{font-size:13px;font-weight:600;color:var(--tos-texto-suave)}
+.od .od-numeros{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.od .od-numeros div{display:grid;gap:4px;padding:12px;border-radius:14px;background:var(--tos-fondo-frio)}
+.od .od-numeros span{font-size:12px;font-weight:600;color:var(--tos-texto-suave)}
+.od .od-numeros b{font:800 18px/1.1 Inter,sans-serif;color:var(--tos-noche)}
+.od .od-numeros .od-falta{background:var(--tos-noche)}
+.od .od-numeros .od-falta span{color:rgba(255,255,255,.7)}
+.od .od-numeros .od-falta b{color:var(--tos-gold)}
+.od .od-pagado{margin:0 0 8px;font-weight:700;color:var(--tos-ok)}
+.od .od-familia{margin:0 0 6px;font-size:17px;font-weight:700;color:var(--tos-noche)}
+.od .od-filas{display:grid;gap:0;margin:12px 0 0;border-top:1px solid var(--tos-linea)}
+.od .od-filas>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--tos-linea)}
+.od .od-filas dt{font-size:14px;color:var(--tos-texto-medio);text-transform:none;letter-spacing:0;font-weight:500}
+.od .od-filas dd{margin:0;font-size:14px;font-weight:600;color:var(--tos-noche)}
+.od .od-filas select{max-width:200px}
+.od .od-mas-acciones:empty{display:none}
+.od .t-mas-fila.peligro{color:var(--tos-peligro)}
+.od #noPagado{margin:0 16px 12px}
+.od .od-donde #statusMessage{margin-top:12px;border-radius:12px}

@@ -395,3 +395,8 @@ body.tos-body,body:has(>.tos-layout){margin:0}
 .tos-nav-grupo>summary small{margin-left:auto;min-width:24px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.1);font-size:12px;font-weight:800;text-align:center}
 .tos-nav-grupo>summary:after{content:"";width:8px;height:8px;margin-left:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .15s}
 .tos-nav-grupo[open]>summary:after{transform:rotate(-135deg) translateY(-2px)}
+
+/* Menú (29/12/2026): el isotipo del club se ve con sus colores, sin el gris de
+   polish.css ni la caja clara detrás. */
+.tos-sidebar .tos-brand-mark.has-brand-image{background:transparent!important;box-shadow:none!important;border-radius:0}
+.tos-sidebar .tos-brand-mark.has-brand-image img{filter:none!important}

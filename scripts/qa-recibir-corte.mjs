@@ -41,7 +41,8 @@ p = pasosDelCorte({ envios: [E('2026-12-25', 'received')], hoy: '2026-12-26', pe
 revisa('llegó con 2 por entregar: paso 3', p.paso === 3);
 p = pasosDelCorte({ envios: [E('2026-12-25', 'received')], hoy: '2026-12-26', pendientesDe: () => 0 });
 revisa('todo entregado: 4 de 4', p.paso === 4);
-revisa('la barra dice el paso y la racha desde 2', /Esta semana · paso 2 de 4/.test(barraDelCorte({ ...pasosDelCorte({ envios: [E('2026-12-25')], hoy: '2026-12-25' }) }, 3)) && /3 viernes seguidos a tiempo/.test(barraDelCorte({ paso: 2, hechos: [1, 1, 0, 0], nombres: ['a', 'b', 'c', 'd'] }, 3)) && !/seguidos/.test(barraDelCorte({ paso: 2, hechos: [1, 1, 0, 0], nombres: ['a', 'b', 'c', 'd'] }, 1)));
+revisa('la barra dice el paso y la racha desde 2', /Esta semana · paso 3 de 4/.test(barraDelCorte({ ...pasosDelCorte({ envios: [E('2026-12-25')], hoy: '2026-12-25' }) }, 3)) && /3 viernes seguidos a tiempo/.test(barraDelCorte({ paso: 2, hechos: [1, 1, 0, 0], nombres: ['a', 'b', 'c', 'd'] }, 3)) && !/seguidos/.test(barraDelCorte({ paso: 2, hechos: [1, 1, 0, 0], nombres: ['a', 'b', 'c', 'd'] }, 1)));
+revisa('sin nada hecho dice paso 1 de 4, nunca paso 0', /Esta semana · paso 1 de 4/.test(barraDelCorte(pasosDelCorte({ envios: [], hoy: '2026-12-23', porPedir: 3, conFaltas: 1 }))) && !/paso 0/.test(barraDelCorte(pasosDelCorte({ envios: [], hoy: '2026-12-23' }))));
 revisa('corte cerrado lo celebra', /¡Semana cerrada: todo entregado!/.test(barraDelCorte({ paso: 4, hechos: [1, 1, 1, 1], nombres: ['a', 'b', 'c', 'd'] }, 0)));
 
 console.log(fallos ? `✗ ${fallos} de ${corridas} revisiones fallaron` : `✓ Recibir el corte, barra y racha: ${corridas} revisiones`);

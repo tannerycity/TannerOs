@@ -341,8 +341,10 @@ const llamadas = (pg, n) => pg.evaluate(x => window.__rpc.filter(r => r.n === x)
   await pg.waitForSelector('#pasoAcciones:not(.hidden)', { timeout:4000 }).catch(() => {});
   const acc = await pg.$$eval('#pasoAcciones [data-paso]', bs => bs.map(b => b.dataset.paso));
   if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/etapas-pedido.png` });
-  revisa('5. en la tienda: avisar, entregado y regresar', JSON.stringify(acc) === '["avisar","entregar","atras"]', JSON.stringify(acc));
-  await pg.click('[data-paso="atras"]');
+  revisa('5. en la tienda: avisar y entregado arriba', JSON.stringify(acc) === '["avisar","entregar"]', JSON.stringify(acc));
+  if (!(await pg.isVisible('#masDetalles'))) await pg.click('#masBtn');
+  revisa('5. regresar un paso va en Más opciones', await pg.isVisible('#masAcciones [data-paso="atras"]'));
+  await pg.click('#masAcciones [data-paso="atras"]');
   await pg.waitForSelector('.tosdlg-field', { timeout:3000 });
   await pg.click('.tosdlg-ok');
   revisa('5. regresar sin motivo no se hace', (await llamadas(pg, 'v2_order_step_back')).length === 0);
@@ -552,7 +554,7 @@ async function alCorte(pg) {
   await pg.click('#tSeg [data-f="@con_proveedor"]');
   await pg.waitForSelector('[data-llego="b1"]', { timeout:4000 });
   const barra = (await pg.textContent('#tEtapa')).replace(/\s+/g, ' ');
-  revisa('16. la barra del corte de la semana sale arriba', /Esta semana · paso \d de 4/.test(barra) && await pg.isVisible('.t-corte-pasos'), barra);
+  revisa('16. la barra del corte de la semana sale arriba', /Esta semana · paso \d de 4/.test(barra) && await pg.isVisible('.t-semana-pasos'), barra);
   await pg.click('[data-llego="b1"]');
   await pg.waitForSelector('.rec-hoja [data-pieza="i-cap"]', { timeout:4000 });
   await pg.click('[data-pieza="i-cap"]');

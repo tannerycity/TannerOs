@@ -131,6 +131,9 @@ const fila = (pg, id) => pg.$eval(`.order-row[data-order-id="${id}"]`, r => ({
   revisa('1. Presidencia abre en Todos', await vistaActiva(pg) === 'todos');
   const cab0 = (await pg.innerText('#tSeg .t-hoy-cab')).replace(/\s+/g, ' ').trim();
   revisa('1. "¿Qué toca hoy?" con la cuenta de lo que está en curso (sin entregados ni cancelados)', /¿Qué toca hoy\?/.test(cab0) && /7 en curso/.test(cab0), cab0);
+  revisa('1. los pasos usan todo el ancho (no se aplastan)', await pg.evaluate(() => { const s = document.querySelector('#tSeg'), o = s.querySelector('.t-pasos'); return getComputedStyle(s).display === 'grid' && o.clientWidth > s.clientWidth - 8; }));
+  revisa('1. la cuenta sale una sola vez', ((await pg.innerText('main')).match(/en curso/g) || []).length === 1);
+  revisa('1. primero lo que toca hoy, luego las herramientas y la lista', await pg.evaluate(() => { const y = s => document.querySelector(s).getBoundingClientRect().top; return y('.t-hero') < y('#tSeg') && y('#tSeg') < y('#tAtajos') && y('#tAtajos') < y('#orderList'); }));
   revisa('1. ya no hay botones Todos / Por paso', !(await pg.isVisible('#tVista')));
   revisa('1. en Todos ninguna tarjeta marcada y sin la tarjeta del paso', !(await pg.$('#tSeg .t-paso.activo')) && !(await pg.isVisible('#tEtapa')));
   const g = await grupos(pg);

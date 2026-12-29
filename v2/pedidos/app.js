@@ -235,7 +235,7 @@ function renderTodos(){const box=$('tEtapa');if(box){box.innerHTML='';box.classL
    una por paso, con cuántos hay. Tocar una enseña ese paso; tocarla otra vez
    (o "Todos los pedidos") regresa a todo lo que está en curso. Entregados y
    cancelados van como historial, abajo. */
-const AYUDA_PASO={'@por_validar':'Confirmar con la familia','__cobrar':'Falta que paguen','@para_proveedor':'Mandar al proveedor','@con_proveedor':'Ya los pidió el club','@para_entregar':'Avisar y entregar'};
+const AYUDA_PASO={'@por_validar':'Confirmar con la familia','__cobrar':'Deben, en cualquier paso','@para_proveedor':'Mandar al proveedor','@con_proveedor':'Ya los pidió el club','@para_entregar':'Avisar y entregar'};
 function renderReviewBanner(){const seg=$('tSeg');if(!seg)return;const actual=vista==='pasos'?$('statusFilter').value:null;seg.className='t-hoy';
   const tv=$('tVista');if(tv){tv.innerHTML='';tv.classList.add('hidden');}
   $('statusFilter').classList.add('hidden');
@@ -245,32 +245,35 @@ function renderReviewBanner(){const seg=$('tSeg');if(!seg)return;const actual=vi
   seg.innerHTML=`<div class="t-hoy-cab">${titulo}<span>${cuentaTodos('vivos')} en curso</span></div>`
     +`<ol class="t-pasos">${PASOS.map(p=>{const n=cuentaPaso(p.f),on=actual===p.f;return `<li><button type="button" data-f="${p.f}" aria-pressed="${on}" class="t-paso${on?' activo':''}${n?' con':''}"><i>${n}</i><b>${p.t}</b><small>${n?AYUDA_PASO[p.f]:'Al día'}</small></button></li>`;}).join('')}</ol>`
     +`<div class="t-hist"><span>Historial</span>${FILTROS_TODOS.filter(([f])=>f!=='vivos').map(([f,t])=>`<button type="button" data-todos-f="${f}" aria-pressed="${vista==='todos'&&todosF===f}" class="${vista==='todos'&&todosF===f?'activo':''}">${t} <i>${cuentaTodos(f)}</i></button>`).join('')}${actual==='@entregado'?'<button type="button" class="activo" data-f="@entregado">Entregados</button>':''}</div>`;
-  const sub=$('tResumen');if(sub){const v=orders.filter(vigente).length;sub.textContent=`${v} ${v===1?'pedido en curso':'pedidos en curso'}${PASOS.every(p=>!cuentaPaso(p.f))?' · todo al día':''}`;}
+  // La cuenta va una sola vez, en «¿Qué toca hoy?»: arriba salía otra (con los entregados) y no cuadraban.
+  const sub=$('tResumen');if(sub){sub.textContent=PASOS.every(p=>!cuentaPaso(p.f))?'Todo al día':'';sub.classList.toggle('hidden',!sub.textContent);}
   pintaAtajos();}
 /* Tarjetas arriba de Pedidos (11/11/2026). Presidencia: "no se ve lo del PDF
    porque está muy grande lo que hay en el +... debería haber otro botón...
    botones tipo tarjeta". Lo que más se usa, a la vista: el PDF del
    proveedor, lo que falta revisar, lo que ya se puede pedir y levantar un
    pedido nuevo. */
+const cajaAtajos=$('tAtajos');
 function pintaAtajos(){
-  const box=$('tAtajos');if(!box)return;
+  const box=cajaAtajos;if(!box)return;
+  // Primero lo que toca hoy; las herramientas, en una fila debajo. Dentro de un paso se van al final para no estorbar.
+  const hist=$('tSeg')?.querySelector('.t-hist');if(vista==='pasos'&&$('statusFilter').value||!hist)$('empty').after(box);else hist.before(box);
   /* Ventas (11/11/2026). Presidencia: "el botón de Ventas no sé para qué es".
      Ahora es una tarjeta que lo dice: cuánto vendimos esta semana. */
   const ICO_VENTAS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-3 3 2 5-6"/></svg>';
-  const ventas=veVentas()?`<button type="button" class="t-atajo-pdf t-atajo-ventas" data-atajo="ventas" id="ventasAction"><span class="t-atajo-ico">${ICO_VENTAS}</span><span class="t-atajo-txt"><b>¿Cuánto vendimos esta semana?</b><small>Vendido, cobrado y lo que más sale</small></span><span class="t-atajo-cta">Ver</span></button>`:'';
+  const ventas=veVentas()?`<button type="button" class="t-atajo-pdf t-atajo-ventas" data-atajo="ventas" id="ventasAction"><span class="t-atajo-ico">${ICO_VENTAS}</span><span class="t-atajo-txt"><b>Ventas</b><small>De la semana</small></span></button>`:'';
   /* Bodega (24/12/2026): contar lo que hay y quién hace cada producto. */
   const ICO_BOD='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-5 9 5v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M8 20v-6h8v6M8 14h8"/></svg>';
   const pocas=porPedir(bodega),nPedir=canManage?sumaPiezas(pocas):0;
-  const tBodega=`<button type="button" class="t-atajo-pdf t-atajo-bodega${nPedir?' urge':''}" data-atajo="bodega"${nPedir?' data-pedir-bodega':''}><span class="t-atajo-ico">${ICO_BOD}</span><span class="t-atajo-txt"><b>Bodega</b><small>${nPedir?`${pocas.length===1?'1 talla se está acabando':`${pocas.length} tallas se están acabando`}`:'Lo que hay por talla y quién hace cada producto'}</small></span><span class="t-atajo-cta">${nPedir?`Pedir ${nPedir}`:'Abrir'}</span></button>`;
+  const tBodega=`<button type="button" class="t-atajo-pdf t-atajo-bodega${nPedir?' urge':''}" data-atajo="bodega"${nPedir?' data-pedir-bodega':''}><span class="t-atajo-ico">${ICO_BOD}</span><span class="t-atajo-txt"><b>Bodega</b><small>${nPedir?`Pedir ${nPedir} ${nPedir===1?'pieza':'piezas'}`:'Lo que hay'}</small></span></button>`;
   if(!canManage){box.innerHTML=ventas+tBodega;box.classList.remove('hidden');return;}
   const ped=cuentaDe('@para_proveedor');
-  const ultimo=envios.filter(e=>e.batch_type==='orders'&&e.status!=='cancelled').sort((a,b)=>String(b.submitted_on||b.created_at||'').localeCompare(String(a.submitted_on||a.created_at||'')))[0];
   const ICO_PDF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9.5 14.5 12 17l2.5-2.5"/></svg>';
   box.classList.remove('hidden');
   /* Recordatorio del corte (11/11/2026): jueves y viernes la tarjeta lo dice. */
   const dia=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Mexico_City'})).getDay();
   const corte=ped&&(dia===4||dia===5)?`<em class="t-corte-hoy">${dia===5?'Hoy es el corte':'Mañana es el corte'}</em>`:'';
-  box.innerHTML=`<button type="button" class="t-atajo-pdf" data-atajo="pdf"><span class="t-atajo-ico">${ICO_PDF}</span><span class="t-atajo-txt"><b>PDF para el proveedor${corte}</b><small>${esc(ped?`${ped} ${ped===1?'pedido listo':'pedidos listos'} · tabla por diseño`:ultimo?`Último corte ${ultimo.folio||''}`.trim():'Cuando haya pedidos por pedir')}</small></span><span class="t-atajo-cta">Descargar</span></button>${ventas}${tBodega}`;
+  box.innerHTML=`<button type="button" class="t-atajo-pdf" data-atajo="pdf"><span class="t-atajo-ico">${ICO_PDF}</span><span class="t-atajo-txt"><b>PDF proveedor</b><small>${corte||(ped?`${ped} ${ped===1?'pedido listo':'pedidos listos'}`:'Nada por pedir')}</small></span></button>${ventas}${tBodega}`;
 }
 $('tAtajos')?.addEventListener('click',e=>{
   if(e.target.closest('[data-atajo="ventas"]')){verVentas();return;}

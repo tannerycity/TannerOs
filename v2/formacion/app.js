@@ -12,7 +12,7 @@
  */
 import { bootstrapProtectedShell, rpc, $, setShellHealth, moduleAccess } from '/v2/shell.js';
 import { hojaParchesGrupo } from '/v2/parches/parches.js';
-import { montaConvivencia, montaBono } from '/v2/convivencia/convivencia.js?v=20261229c';
+import { montaConvivencia, montaBono } from '/v2/convivencia/convivencia.js?v=20261229o';
 import { recomienda, recomiendaConPorque, verMas, semanaEnDias, bloquesDeSesion, faltaParaLista, resumenSemana, pasosDeSemana, colorDeMundo, estiloMundo, NIVEL_NUM, filtraAlbum, planDelMes, propuestaDeCategoria, armaSemana, cuentaRegresiva, cicloDe, revisaReto, sugiereReto, CICLO } from '/v2/formacion/motor.js?v=20261209d';
 
 import { guiaDeReto, ejerciciosDelBanco, ICONOS_RETO, LEMA_RETOS, conductaDe } from '/v2/formacion/guia-retos.js?v=20261209a';

@@ -1737,7 +1737,7 @@ button.fam-profile-photo:focus-visible{outline:3px solid var(--tc-gold);outline-
 .fam-aviso-motivos .fam-ficha-op:last-child{grid-column:1/-1}
 .fam-aviso-efecto{margin:0;padding:8px 12px;border-radius:12px;font-size:14px}
 .fam-aviso-efecto.just{background:rgba(80,190,120,.16);color:#d6f5e0}
-.fam-aviso-efecto.falta{background:rgba(255,255,255,.08);color:rgba(255,255,255,.8)}
+.fam-aviso-efecto.falta{background:oklab(from rgba(255,255,255,.08) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:rgba(255,255,255,.8)}
 .fam-aviso-pie{margin:2px 0 0;font-size:13px;color:rgba(255,255,255,.6);text-align:center}
 .fam-aviso .fam-ficha-listo img{width:112px;height:112px;object-fit:contain}
 .fam-aviso .fam-mision-x{flex:none;box-sizing:border-box;min-width:44px;min-height:44px}

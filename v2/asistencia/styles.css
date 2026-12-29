@@ -465,5 +465,5 @@
 .as-falta button{min-height:50px;margin-top:6px;border-radius:14px;font-size:16px;font-weight:800}
 .as-falta-btn{border:0;background:var(--tos-boton);color:var(--tos-tarjeta);cursor:pointer}
 /* Avisar falta (h197): el aviso del papá en la estampa. */
-.as-aviso{justify-self:start;margin-top:3px;padding:2px 7px;border-radius:999px;background:#f8e2dd;color:#a4352b;font-style:normal;font-size:12px;font-weight:900;letter-spacing:.02em}
-.as-aviso.just{background:#e2f1e6;color:#2f7a4c}
+.as-aviso{justify-self:start;margin-top:3px;padding:2px 7px;border-radius:999px;background:oklab(from #f8e2dd max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:oklab(from #a4352b calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);font-style:normal;font-size:12px;font-weight:900;letter-spacing:.02em}
+.as-aviso.just{background:oklab(from #e2f1e6 max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:oklab(from #2f7a4c calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}

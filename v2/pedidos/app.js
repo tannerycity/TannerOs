@@ -11,7 +11,7 @@ import { semaforoDelCorte } from '/v2/pedidos/semaforo.js';
 import { hojaProveedor, resumenDelCorte } from '/v2/produccion/hoja.js';
 import { abreRecepcion } from '/v2/pedidos/recibir.js';
 import { pasosDelCorte, rachaDeCortes, barraDelCorte } from '/v2/pedidos/corte.js';
-import { abreBodega, leeBodega, planDeBodega, porProveedor, hojaDeProveedor, nombreConProveedor } from '/v2/pedidos/bodega.js';
+import { abreBodega, leeBodega, stockDe, porPedir, sumaPiezas, renglonesDeBodega, planDeBodega, porProveedor, hojaDeProveedor, nombreConProveedor } from '/v2/pedidos/bodega.js';
 const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id);let ctx=null,orders=[],envios=[],garantias=[],canPagar=false,current=null,canWrite=false,canManage=false,canCorrect=false,canViewFinance=true,metricsRun=0;const details=new Map();
 /* Pedidos que llegaron por el link o el portal y nadie ha confirmado todavía
@@ -61,8 +61,8 @@ function textoDonde(k,d){
       if(etapas[d.id]?.cambio?.nota)return ['La familia pidió un cambio','Corrige la pieza y confírmalo.'];
       return preguntado(d.id)?['Esperando a la familia','Cuando te conteste, toca "Ya confirmó".']:['Revisar con la familia','Confirma talla, nombre y número antes de pedirlo.'];}
     case 'por_cobrar':return ['Falta cobrar',debe>0.005?`Debe ${money.format(debe)}. Al pagar pasa solo a Pedir.`:'Registra el pago para pedirlo.'];
-    case 'para_proveedor':return ['Listo para pedir','Va en el siguiente pedido al proveedor (los viernes).'];
-    case 'con_proveedor':return ['Con el proveedor',b?`Se mandó el ${fechaCorta(b.submittedOn||b.submitted_on)}${b.folio?` · folio ${b.folio}`:''}.`:'Ya se pidió. Cuando llegue, pasa a Entregar.'];
+    case 'para_proveedor':if(enBodega?.id===d.id&&enBodega.alcanza)return ['Ya está en bodega',enBodega.seEstampa?'No hay que pedirlo: sácalo, estámpalo y entrégalo.':'No hay que pedirlo: sácalo y entrégalo.'];return ['Listo para pedir','Va en el siguiente pedido al proveedor (los viernes).'];
+    case 'con_proveedor':if(porEstampar.has(d.id))return ['Falta estampar','Salió de bodega. Ponle el nombre y número y pasa a Entregar.'];return ['Con el proveedor',b?`Se mandó el ${fechaCorta(b.submittedOn||b.submitted_on)}${b.folio?` · folio ${b.folio}`:''}.`:'Ya se pidió. Cuando llegue, pasa a Entregar.'];
     case 'para_entregar':return ['Ya llegó: a entregar',debe>0.005?`Cobra ${money.format(debe)} y entrégalo.`:'Avisa a la familia y entrégalo.'];
     case 'entregado':return ['Entregado',d.delivered_at?`Se entregó el ${fechaCorta(d.delivered_at)}.`:'Ya lo tiene la familia.'];
     default:return ['—',''];
@@ -118,7 +118,19 @@ function vigente(o){return !['cancelled','refunded'].includes(o.status);}
    "Sin acceso" después de haber dado el clic. */
 // Ventas de la semana (13/10/2026): sólo Presidencia (la base también lo exige).
 function veVentas(){return !!ctx&&(ctx.role==='Presidencia'||!!ctx.is_owner);}
-function verBodega(){abreBodega({rpc,organizationId:ctx.organization_id,canManage,principal:proveedor()||'Tremor'});}
+/* La bodega cargada una vez por refresco: la tarjeta de la portada y el corte la usan. */
+let bodega=[],paraBodega=[],porEstampar=new Map();
+const pedidoDeBodega=(prov,items)=>({batch:{id:null,folio:'BODEGA',supplierName:prov,submittedOn:new Date().toISOString(),notes:'Todo liso, sin nombre ni número.'},items:renglonesDeBodega(items)});
+async function pdfsDeBodega(pedidos){
+  const out=[];for(const o of pedidos||[]){const sheet=pedidoDeBodega(o.proveedor,o.items),fotos=await cargaFotos(supabase,sheet).catch(()=>({}));
+    out.push({proveedor:o.proveedor,piezas:sumaPiezas(o.items),doc:await hojaPdf({sheet,orgName:ctx.organization_name,fotos}),nombre:nombreConProveedor('Pedido-bodega.pdf',o.proveedor,true)});}
+  return out;
+}
+function verBodega(pedir=false,llega=null){abreBodega({rpc,organizationId:ctx.organization_id,canManage,principal:proveedor()||'Tremor',pedir,llega,pdfsDeBodega,comparte:compartePdf,descarga:descargaPdf,alCerrar:()=>cargaBodega().then(()=>{pintaAtajos();pintaEtapa();})});}
+async function cargaBodega(){
+  const [l,e,c]=await Promise.all([leeBodega(rpc,ctx.organization_id).catch(()=>[]),rpc('v2_to_stamp',{organization_id:ctx.organization_id}).catch(()=>[]),rpc('v2_stock_orders',{organization_id:ctx.organization_id}).catch(()=>[])]);
+  bodega=l;paraBodega=Array.isArray(c)?c:[];porEstampar=new Map((Array.isArray(e)?e:[]).map(x=>[x.orderId,x]));
+}
 function verVentas(){abreVentas({rpc,organizationId:ctx.organization_id,money,alAbrirPedido:id=>{const o=orders.find(x=>x.id===id);if(o)openOrder(o);}});}
 function aplicaAccesos(){
   const apaga=(el,motivo)=>{if(!el)return;el.classList.add('is-off');el.removeAttribute('href');el.title=motivo;el.setAttribute('aria-disabled','true');const sm=el.querySelector('small');if(sm)sm.textContent=motivo;};
@@ -148,7 +160,7 @@ async function boot(){const {data:{session}}=await supabase.auth.getSession();if
    misma portada que ven las familias. */
 import('/v2/branding.js').then(({brandingAssetUrl})=>{const pinta=b=>{const u=brandingAssetUrl(b?.assets?.splash),h=document.querySelector('.t-hero');if(u&&h){h.style.setProperty('--t-splash',`url("${u}")`);h.classList.add('con-foto');}};if(window.__tosBranding)pinta(window.__tosBranding);window.addEventListener('tanneros:branding',e=>pinta(e.detail));}).catch(()=>{});
 function abrePedidoDeLiga(){const id=new URLSearchParams(location.search).get('pedido');/* El QR del recibo trae el folio (11/11/2026). */const o=id&&orders.find(x=>x.id===id||x.folio===id);if(o)openOrder(o);}
-async function load(){const [lista,revisar,tab,pipe,env,gar]=await Promise.all([rpc('v2_orders',{organization_id:ctx.organization_id,status_filter:null}),rpc('v2_orders_to_review',{organization_id:ctx.organization_id}).catch(()=>[]),rpc('v2_orders_board',{organization_id:ctx.organization_id}).catch(()=>({})),rpc('v2_orders_pipeline',{organization_id:ctx.organization_id}).catch(()=>({})),rpc('v2_production_batches',{organization_id:ctx.organization_id}).catch(()=>[]),rpc('v2_warranties',{organization_id:ctx.organization_id,status_filter:null}).catch(()=>[])]);orders=lista||[];envios=Array.isArray(env)?env:[];garantias=Array.isArray(gar)?gar:[];etapas=(pipe&&typeof pipe==='object')?pipe:{};tablero=(tab&&typeof tab==='object')?tab:{};porRevisar=new Set(Array.isArray(revisar)?revisar:[]);parciales=await rpc('v2_pending_deliveries',{organization_id:ctx.organization_id}).catch(()=>({}))||{};if(!vistaLista){vistaLista=true;vista=vistaInicial();}eligeEtapaInicial();render();renderKpis();renderReviewBanner();loadBusinessMetrics();}
+async function load(){const [lista,revisar,tab,pipe,env,gar]=await Promise.all([rpc('v2_orders',{organization_id:ctx.organization_id,status_filter:null}),rpc('v2_orders_to_review',{organization_id:ctx.organization_id}).catch(()=>[]),rpc('v2_orders_board',{organization_id:ctx.organization_id}).catch(()=>({})),rpc('v2_orders_pipeline',{organization_id:ctx.organization_id}).catch(()=>({})),rpc('v2_production_batches',{organization_id:ctx.organization_id}).catch(()=>[]),rpc('v2_warranties',{organization_id:ctx.organization_id,status_filter:null}).catch(()=>[])]);orders=lista||[];envios=Array.isArray(env)?env:[];garantias=Array.isArray(gar)?gar:[];etapas=(pipe&&typeof pipe==='object')?pipe:{};tablero=(tab&&typeof tab==='object')?tab:{};porRevisar=new Set(Array.isArray(revisar)?revisar:[]);parciales=await rpc('v2_pending_deliveries',{organization_id:ctx.organization_id}).catch(()=>({}))||{};await cargaBodega();if(!vistaLista){vistaLista=true;vista=vistaInicial();}eligeEtapaInicial();render();renderKpis();renderReviewBanner();loadBusinessMetrics();}
 /* Los filtros de arriba (segmentos tipo iOS). Cada uno trae su cuenta: los
    números que antes vivían en tarjetas aparte ahora dicen a dónde ir. */
 // "Por cobrar" es Quién me debe: una tarjeta por familia con su WhatsApp.
@@ -248,8 +260,9 @@ function pintaAtajos(){
   const ventas=veVentas()?`<button type="button" class="t-atajo-pdf t-atajo-ventas" data-atajo="ventas" id="ventasAction"><span class="t-atajo-ico">${ICO_VENTAS}</span><span class="t-atajo-txt"><b>¿Cuánto vendimos esta semana?</b><small>Vendido, cobrado y lo que más sale</small></span><span class="t-atajo-cta">Ver</span></button>`:'';
   /* Bodega (24/12/2026): contar lo que hay y quién hace cada producto. */
   const ICO_BOD='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-5 9 5v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M8 20v-6h8v6M8 14h8"/></svg>';
-  const bodega=`<button type="button" class="t-atajo-pdf t-atajo-bodega" data-atajo="bodega"><span class="t-atajo-ico">${ICO_BOD}</span><span class="t-atajo-txt"><b>Bodega</b><small>Lo que hay por talla y quién hace cada producto</small></span><span class="t-atajo-cta">Abrir</span></button>`;
-  if(!canManage){box.innerHTML=ventas+bodega;box.classList.remove('hidden');return;}
+  const pocas=porPedir(bodega),nPedir=canManage?sumaPiezas(pocas):0;
+  const tBodega=`<button type="button" class="t-atajo-pdf t-atajo-bodega${nPedir?' urge':''}" data-atajo="bodega"${nPedir?' data-pedir-bodega':''}><span class="t-atajo-ico">${ICO_BOD}</span><span class="t-atajo-txt"><b>Bodega</b><small>${nPedir?`${pocas.length===1?'1 talla se está acabando':`${pocas.length} tallas se están acabando`}`:'Lo que hay por talla y quién hace cada producto'}</small></span><span class="t-atajo-cta">${nPedir?`Pedir ${nPedir}`:'Abrir'}</span></button>`;
+  if(!canManage){box.innerHTML=ventas+tBodega;box.classList.remove('hidden');return;}
   const ped=cuentaDe('@para_proveedor');
   const ultimo=envios.filter(e=>e.batch_type==='orders'&&e.status!=='cancelled').sort((a,b)=>String(b.submitted_on||b.created_at||'').localeCompare(String(a.submitted_on||a.created_at||'')))[0];
   const ICO_PDF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9.5 14.5 12 17l2.5-2.5"/></svg>';
@@ -257,11 +270,11 @@ function pintaAtajos(){
   /* Recordatorio del corte (11/11/2026): jueves y viernes la tarjeta lo dice. */
   const dia=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Mexico_City'})).getDay();
   const corte=ped&&(dia===4||dia===5)?`<em class="t-corte-hoy">${dia===5?'Hoy es el corte':'Mañana es el corte'}</em>`:'';
-  box.innerHTML=`<button type="button" class="t-atajo-pdf" data-atajo="pdf"><span class="t-atajo-ico">${ICO_PDF}</span><span class="t-atajo-txt"><b>PDF para el proveedor${corte}</b><small>${esc(ped?`${ped} ${ped===1?'pedido listo':'pedidos listos'} · tabla por diseño`:ultimo?`Último corte ${ultimo.folio||''}`.trim():'Cuando haya pedidos por pedir')}</small></span><span class="t-atajo-cta">Descargar</span></button>${ventas}${bodega}`;
+  box.innerHTML=`<button type="button" class="t-atajo-pdf" data-atajo="pdf"><span class="t-atajo-ico">${ICO_PDF}</span><span class="t-atajo-txt"><b>PDF para el proveedor${corte}</b><small>${esc(ped?`${ped} ${ped===1?'pedido listo':'pedidos listos'} · tabla por diseño`:ultimo?`Último corte ${ultimo.folio||''}`.trim():'Cuando haya pedidos por pedir')}</small></span><span class="t-atajo-cta">Descargar</span></button>${ventas}${tBodega}`;
 }
 $('tAtajos')?.addEventListener('click',e=>{
   if(e.target.closest('[data-atajo="ventas"]')){verVentas();return;}
-  if(e.target.closest('[data-atajo="bodega"]')){verBodega();return;}
+  if(e.target.closest('[data-atajo="bodega"]')){verBodega(!!e.target.closest('[data-pedir-bodega]'));return;}
   const pdf=e.target.closest('[data-atajo="pdf"]');if(!pdf)return;
   pdf.disabled=true;Promise.resolve(pdfProveedor()).finally(()=>{pdf.disabled=false;});
 });
@@ -566,13 +579,17 @@ function pintaEtapa(){
     let filas='',enCamino=envios.filter(e=>e.status==='submitted');
     if(!envios.length&&lista.length){const m=new Map();lista.forEach(o=>{const b=etapas[o.id]?.batch;if(b?.id&&!m.has(b.id))m.set(b.id,{id:b.id,folio:b.folio,supplier_name:b.supplierName,submitted_on:b.submittedOn,batch_type:'orders',order_count:lista.filter(x=>etapas[x.id]?.batch?.id===b.id).length,status:'submitted'});});enCamino=[...m.values()];}
     filas=enCamino.map(e=>filaEnvio(e,true)).join('');
-    const sueltos=lista.filter(o=>!etapas[o.id]?.batch);
+    // Salió de bodega y falta ponerle nombre y número.
+    const estampan=lista.filter(o=>porEstampar.has(o.id));
+    filas=estampan.map(o=>{const x=porEstampar.get(o.id).piezas||[];return `<div class="t-envio estampa"><div><b>Falta estampar · ${esc(tablero[o.id]?.playerName||o.customer_name||'Pedido')}</b><span>${esc(x.map(i=>[i.nombre,i.numero?`#${i.numero}`:''].filter(Boolean).join(' ')).filter(Boolean).join(' · '))}</span></div><div class="t-envio-acc"><button type="button" class="t-grande oro" data-abre-falta="${esc(o.id)}">Ver qué lleva</button></div></div>`;}).join('')+filas
+      +paraBodega.map(o=>{const n=o.items.reduce((t,i)=>t+i.quantity-i.received,0);return `<div class="t-envio"><div><b>Para bodega · ${esc(o.proveedor)}</b><span>${n} ${n===1?'pieza':'piezas'} en camino</span></div>${canManage?`<div class="t-envio-acc"><button type="button" class="t-grande azul" data-llego-bodega="${esc(o.id)}">Ya llegó</button></div>`:''}</div>`;}).join('');
+    const hayMas=estampan.length||paraBodega.length,sueltos=lista.filter(o=>!etapas[o.id]?.batch&&!porEstampar.has(o.id));
     if(sueltos.length)filas+=`<div class="t-envio"><div><b>Sin envío</b><span>${sueltos.length} marcado${sueltos.length===1?'':'s'} a mano. Si fue por error, ábrelo y toca "Regresar un paso".</span></div></div>`;
     const viejos=envios.filter(e=>e.status!=='submitted'&&e.status!=='cancelled');
     const historial=viejos.length?`<button type="button" class="t-historial-btn" data-historial aria-expanded="${verHistorial}">${verHistorial?'Ocultar':'Ver'} envíos anteriores <i>${viejos.length}</i></button>${verHistorial?`<div class="t-historial">${viejos.slice(0,15).map(e=>filaEnvio(e,false)).join('')}</div>`:''}`:'';
-    if(!enCamino.length&&!sueltos.length)html=nadaPorHacer('Nada en camino','Lo que mandes al proveedor aparece aquí hasta que llegue.').replace(/<\/div>$/,`${historial}</div>`);
-    else{const uno=enCamino.length===1&&!sueltos.length?enCamino[0]:null;
-      html=ahora('azul',4,uno?.supplier_name?`¿Ya llegó lo de ${esc(uno.supplier_name)}?`:'¿Ya llegó?','Cuando llegue al club, tócalo. Luego avisas a cada familia.',filas+historial);}
+    if(!enCamino.length&&!sueltos.length&&!hayMas)html=nadaPorHacer('Nada en camino','Lo que mandes al proveedor aparece aquí hasta que llegue.').replace(/<\/div>$/,`${historial}</div>`);
+    else{const uno=enCamino.length===1&&!sueltos.length&&!hayMas?enCamino[0]:null,soloEstampa=!enCamino.length&&!sueltos.length&&!paraBodega.length;
+      html=soloEstampa?ahora('azul',4,`${estampan.length} por estampar`,'Ya salieron de bodega. Al quedar listos pasan a Entregar.',filas+historial):ahora('azul',4,uno?.supplier_name?`¿Ya llegó lo de ${esc(uno.supplier_name)}?`:'¿Ya llegó?','Cuando llegue al club, tócalo. Luego avisas a cada familia.',filas+historial);}
   }else if(k==='para_entregar'){const gar=garEn('ready');
     const filasG=gar.map(g=>{const o=orders.find(x=>x.id===g.order_id);return `<div class="t-envio"><div><b>Garantía ${esc(g.folio)}${o?` · ${esc(tablero[o.id]?.playerName||o.customer_name||'')}`:''}</b><span>${esc(g.reason||'')} · ${Number(g.item_count||0)} pieza${Number(g.item_count)===1?'':'s'}</span></div>${canManage?`<div class="t-envio-acc"><button type="button" class="t-grande oro" data-garantia-entrega="${esc(g.id)}">Entregada</button></div>`:''}</div>`;}).join('');
     const n=lista.length+gar.length;
@@ -597,17 +614,17 @@ function pintaEnvio(){
   const h=$('envioHoja');if(!h||!envio)return;
   const cierra='<button type="button" class="pres-close" data-envio-cierra aria-label="Cerrar">×</button>';
   if(envio.revisa){h.innerHTML=revisionFinal();return;}
-  if(envio.enviando){h.innerHTML=`<div class="envio-listo"><span class="envio-gira" aria-hidden="true"></span><h2>Mandando a ${esc(envio.prov)}…</h2><p>${envio.lista.length?`Armando el PDF con ${envio.lista.length} ${envio.lista.length===1?'pedido':'pedidos'}.`:'Registrando la reposición.'}</p></div>`;return;}
+  if(envio.enviando){h.innerHTML=`<div class="envio-listo"><span class="envio-gira" aria-hidden="true"></span><h2>Mandando a ${esc(envio.prov)}…</h2><p>${envio.lista.length?`Armando el PDF con ${envio.lista.length} ${envio.lista.length===1?'pedido':'pedidos'}.`:envio.repone?'Armando el PDF de bodega.':envio.deBodega.length?'Sacando de bodega.':'Registrando la reposición.'}</p></div>`;return;}
   if(envio.listo){const b=envio.listo,ng=envio.gar.length,repo=ng?`${ng===1?'1 reposición':`${ng} reposiciones`} por garantía`:'';
-    const nb=(envio.bodegaHechos||[]).length,pdfs=envio.pdfs||[],varios=pdfs.length>1;
-    const titulo=envio.lista.length?(varios?`Listo, va con ${pdfs.length} proveedores`:`Listo, va con ${esc(pdfs[0]?.proveedor||envio.prov)}`):nb?'Listo, salió de bodega':`Listo, va con ${esc(envio.prov)}`;
-    const bod=nb?`${nb===1?'1 pedido':`${nb} pedidos`} de bodega: ya están en «Para entregar»`:'';
+    const nBod=sumaPiezas((envio.paraBodega||[]).flatMap(o=>o.items)),nb=(envio.bodegaHechos||[]).length,nEst=(envio.bodegaHechos||[]).filter(x=>envio.estampar?.has(x)).length,pdfs=envio.pdfs||[],varios=pdfs.length>1;
+    const titulo=pdfs.length?(varios?`Listo, va con ${pdfs.length} proveedores`:`Listo, va con ${esc(pdfs[0]?.proveedor||envio.prov)}`):nb?'Listo, salió de bodega':`Listo, va con ${esc(envio.prov)}`;
+    const bod=nb?`${nb===1?'1 pedido':`${nb} pedidos`} de bodega: ${nEst===nb?`falta estampar${nb===1?'lo':'los'}`:nEst?`${nEst} por estampar, lo demás en «Para entregar»`:`ya ${nb===1?'está':'están'} en «Para entregar»`}`:'';
     const noBod=(envio.bodegaNo||[]).length?`<div class="pres-error" role="alert">No alcanzó la bodega para ${envio.bodegaNo.map(x=>esc(x.nombre)).join(', ')}: entra${envio.bodegaNo.length===1?'':'n'} al siguiente corte.</div>`:'';
-    const botones=!envio.lista.length?'':varios?`<div class="envio-provs">${pdfs.map((x,i)=>`<div class="envio-prov"><span><b>${esc(x.proveedor)}</b><small>${x.piezas} ${x.piezas===1?'pieza':'piezas'}</small></span><button type="button" class="envio-prov-wa" data-envio-wa="${i}">WhatsApp</button><button type="button" class="envio-prov-pdf" data-envio-pdf="${i}" aria-label="Descargar PDF de ${esc(x.proveedor)}">PDF</button></div>`).join('')}</div>`
+    const botones=!pdfs.length?'':varios?`<div class="envio-provs">${pdfs.map((x,i)=>`<div class="envio-prov"><span><b>${esc(x.proveedor)}</b><small>${x.piezas} ${x.piezas===1?'pieza':'piezas'}</small></span><button type="button" class="envio-prov-wa" data-envio-wa="${i}">WhatsApp</button><button type="button" class="envio-prov-pdf" data-envio-pdf="${i}" aria-label="Descargar PDF de ${esc(x.proveedor)}">PDF</button></div>`).join('')}</div>`
       :`<button type="button" class="pres-primary envio-btn" data-envio-wa="0">Mandar PDF por WhatsApp</button>
       <button type="button" class="envio-sec" data-envio-pdf="0">Descargar PDF</button>`;
     h.innerHTML=`<div class="envio-tope">${cierra}</div><div class="envio-listo"><div class="envio-palomita">${PALOMITA}</div><h2>${titulo}</h2>
-        <p>${envio.lista.length?`${envio.lista.length===1?'1 pedido':`${envio.lista.length} pedidos`} · ${pdfs.reduce((t,x)=>t+(x.piezas||0),0)||piezasDe(envio.lista)} piezas · folio <b>${esc(b.folio||'')}</b>`:''}${envio.lista.length&&bod?'<br>':''}${bod}${(envio.lista.length||bod)&&repo?'<br>':''}${repo?`Y ${repo}`:''}</p></div>
+        <p>${pdfs.length?`${envio.lista.length?`${envio.lista.length===1?'1 pedido':`${envio.lista.length} pedidos`} · `:''}${pdfs.reduce((t,x)=>t+(x.piezas||0),0)||piezasDe(envio.lista)} piezas${nBod&&envio.lista.length?` (${nBod} para bodega)`:nBod?' para bodega':''}${b.folio?` · folio <b>${esc(b.folio)}</b>`:''}`:''}${pdfs.length&&bod?'<br>':''}${bod}${(pdfs.length||bod)&&repo?'<br>':''}${repo?`Y ${repo}`:''}</p></div>
       ${noBod}${botones}
       ${envio.error?`<div class="pres-error" role="alert">${esc(envio.error)}</div>`:''}
       <button type="button" class="envio-link" data-envio-cierra>Listo</button>`;
@@ -633,45 +650,54 @@ function mandarAlProveedor(){
     if(e.target.closest('[data-envio-cierra]')){if(!envio.enviando)cierraEnvio();return;}
     if(e.target.closest('[data-envio-manda]'))return mandaEnvio();
     const fa=e.target.closest('[data-abre-falta]');if(fa){const o=orders.find(x=>x.id===fa.dataset.abreFalta);cierraEnvio();if(o)openOrder(o);return;}
-    if(e.target.closest('[data-envio-confirma]')){if(!envio.revisado||(!envio.lista.length&&!envio.gar.length&&!envio.deBodega.length))return;envio.revisa=false;return mandaEnvio();}
+    if(e.target.closest('[data-envio-confirma]')){if(!envio.revisado||!hayQueMandar())return;envio.revisa=false;return mandaEnvio();}
     // Compartir necesita un toque fresco: por eso es un botón aquí, no después de esperar.
     const wa=e.target.closest('[data-envio-wa]');if(wa){const x=envio.pdfs?.[Number(wa.dataset.envioWa)||0]||{doc:envio.doc,nombre:envio.nombre};try{const como=await compartePdf(x.doc,x.nombre,`Pedido ${envio.listo?.folio||''}${x.proveedor?` · ${x.proveedor}`:''} · ${ctx.organization_name||''}`);if(como==='descargado'){envio.error='En la compu se descarga: adjúntalo en WhatsApp Web o Business.';pintaEnvio();}}catch(err){envio.error=err.message||'No se pudo compartir.';pintaEnvio();}return;}
     const pd=e.target.closest('[data-envio-pdf]');if(pd){const x=envio.pdfs?.[Number(pd.dataset.envioPdf)||0]||{doc:envio.doc,nombre:envio.nombre};if(x.doc)descargaPdf(x.doc,x.nombre);return;}
   });
-  $('envioHoja').addEventListener('change',e=>{if(e.target.id==='envioRevisado'&&envio){envio.revisado=e.target.checked;const b=$('envioHoja').querySelector('[data-envio-confirma]');if(b)b.disabled=!envio.revisado||(!envio.lista.length&&!envio.gar.length&&!envio.deBodega.length);}});
+  $('envioHoja').addEventListener('change',e=>{if(e.target.id==='envioRepone'&&envio){envio.repone=e.target.checked;envio.revisado=false;sumaElCorte();pintaEnvio();$('envioRepone')?.focus();return;}if(e.target.id==='envioRevisado'&&envio){envio.revisado=e.target.checked;const b=$('envioHoja').querySelector('[data-envio-confirma]');if(b)b.disabled=!envio.revisado||!hayQueMandar();}});
   if(envio.revisa){pintaEnvio();cuentaElCorte();}else mandaEnvio();
+}
+/* Lo que se produce: los pedidos y, si se deja prendido, lo de bodega. */
+function sumaElCorte(){
+  const todo=[...(envio.items||[]),...(envio.repone?renglonesDeBodega(envio.faltaBodega):[])];
+  envio.grupos=porProveedor(todo,envio.prov).map(g=>({proveedor:g.proveedor,piezas:resumenDelCorte(hojaProveedor(g.items)).piezas||g.piezas}));
+  envio.resumen=resumenDelCorte(hojaProveedor(todo));
 }
 /* Las cantidades del corte, como las verá el proveedor en la primera página. */
 async function cuentaElCorte(){
   if(!envio?.lista.length){if(envio)envio.resumen={filas:[],piezas:0};pintaEnvio();return;}
   try{
-    const [sheet,stock]=await Promise.all([rpc('v2_orders_sheet',{organization_id:ctx.organization_id,order_ids:envio.lista.map(o=>o.id)}),leeBodega(rpc,ctx.organization_id).catch(()=>({}))]);if(!envio)return;
+    const [sheet,productos]=await Promise.all([rpc('v2_orders_sheet',{organization_id:ctx.organization_id,order_ids:envio.lista.map(o=>o.id)}),leeBodega(rpc,ctx.organization_id).catch(()=>[])]);if(!envio)return;
     // Bodega (fase 2): lo que ya hay se entrega sin producir; el resto va al proveedor.
-    const items=sheet?.items||[],plan=planDeBodega(envio.lista.map(o=>o.id),items,stock),sale=new Set(plan.deBodega);
-    envio.deBodega=envio.lista.filter(o=>sale.has(o.id));envio.lista=envio.lista.filter(o=>!sale.has(o.id));
-    const aProducir=items.filter(it=>!sale.has(it.orderId));
-    envio.grupos=porProveedor(aProducir,envio.prov).map(g=>({proveedor:g.proveedor,piezas:resumenDelCorte(hojaProveedor(g.items)).piezas||g.piezas}));
-    envio.resumen=resumenDelCorte(hojaProveedor(aProducir));}
+    const items=sheet?.items||[],plan=planDeBodega(envio.lista.map(o=>o.id),items,stockDe(productos)),sale=new Set(plan.deBodega);
+    envio.deBodega=envio.lista.filter(o=>sale.has(o.id));envio.lista=envio.lista.filter(o=>!sale.has(o.id));envio.estampar=new Set(plan.porEstampar);
+    // Reponer (29/12/2026): lo que queda en 1 o menos después de estos pedidos.
+    envio.items=items.filter(it=>!sale.has(it.orderId));envio.faltaBodega=porPedir(productos,plan.queda);envio.repone=envio.faltaBodega.length>0;
+    sumaElCorte();}
   catch{if(envio)envio.resumen={filas:[],piezas:piezasDe(envio.lista),sinDetalle:true};}
   if(envio?.revisa)pintaEnvio();
 }
+const tablaDelCorte=r=>!r?'<p class="rev-cargando">Contando piezas por talla…</p>':r.sinDetalle?`<p class="rev-cargando">${r.piezas} piezas. No se pudo armar el detalle por talla; revísalo en el PDF.</p>`:
+    `<div class="rev-tabla">${r.filas.map(f=>`<div class="rev-fila"><b>${esc(f.prenda)}</b><span>${f.tallas.length?f.tallas.map(t=>`<i>${esc(t.talla)}: ${t.cantidad}</i>`).join(''):'<em>Una por uniforme</em>'}</span><strong>${f.total}</strong></div>`).join('')}
+      <div class="rev-fila rev-total"><b>Total</b><span></span><strong>${r.piezas}</strong></div></div>`;
+const hayQueMandar=()=>!!(envio&&(envio.lista.length||envio.gar.length||envio.deBodega.length||envio.repone));
 function revisionFinal(){
-  const e=envio,r=e.resumen,nL=e.lista.length,nF=e.faltan.length;
+  const e=envio,r=e.resumen,nR=e.repone?sumaPiezas(e.faltaBodega):0,nProd=e.lista.length||nR,nL=e.lista.length,nF=e.faltan.length;
   const cierra='<button type="button" class="pres-close" data-envio-cierra aria-label="Cerrar">×</button>';
   const faltas=nF?`<div class="rev-faltas"><p class="rev-faltas-tit"><b>${nF} ${nF===1?'pedido no va':'pedidos no van'}</b> en este corte: les falta algo. Arréglalo y entra al siguiente.</p>
     <ul>${e.faltan.map(({pedido:o,faltas:f})=>`<li><span><b>${esc(tablero[o.id]?.playerName||o.customer_name||o.folio||'Pedido')}</b><small>${esc(f.join(' · '))}</small></span><button type="button" class="t-link-mini" data-abre-falta="${esc(o.id)}">Arreglar</button></li>`).join('')}</ul></div>`:'';
-  const tabla=!nL?'':!r?'<p class="rev-cargando">Contando piezas por talla…</p>':r.sinDetalle?`<p class="rev-cargando">${r.piezas} piezas. No se pudo armar el detalle por talla; revísalo en el PDF.</p>`:
-    `<div class="rev-tabla">${r.filas.map(f=>`<div class="rev-fila"><b>${esc(f.prenda)}</b><span>${f.tallas.length?f.tallas.map(t=>`<i>${esc(t.talla)}: ${t.cantidad}</i>`).join(''):'<em>Una por uniforme</em>'}</span><strong>${f.total}</strong></div>`).join('')}
-      <div class="rev-fila rev-total"><b>Total</b><span></span><strong>${r.piezas}</strong></div></div>`;
-  const nB=e.deBodega.length,listo=nL||nB||e.gar.length,piezas=r&&!r.sinDetalle?r.piezas:piezasDe(e.lista);
-  const deBodega=nB?`<div class="rev-bodega"><p class="rev-bodega-tit"><b>${nB} ${nB===1?'pedido ya está':'pedidos ya están'} en bodega</b>: se entregan sin mandarlos a producir.</p>
+  const tabla=nProd?tablaDelCorte(r):'';
+  const nB=e.deBodega.length,listo=nL||nB||e.gar.length||nR,piezas=r&&!r.sinDetalle?r.piezas:piezasDe(e.lista);
+  const deBodega=nB?`<div class="rev-bodega"><p class="rev-bodega-tit"><b>${nB} ${nB===1?'pedido ya está':'pedidos ya están'} en bodega</b>: no ${nB===1?'se manda':'se mandan'} a producir.${e.estampar?.size?` <b>${e.estampar.size===nB?(nB===1?'Hay que estamparlo':'Hay que estamparlos'):`${e.estampar.size} ${e.estampar.size===1?'se estampa':'se estampan'}`}</b> en el club.`:''}</p>
     <ul>${e.deBodega.map(o=>`<li><b>${esc(tablero[o.id]?.playerName||o.customer_name||o.folio||'Pedido')}</b><small>${esc(o.folio||'')} · ${piezasDe([o])} ${piezasDe([o])===1?'pieza':'piezas'}</small></li>`).join('')}</ul></div>`:'';
+  const nTot=sumaPiezas(e.faltaBodega),repone=nTot?`<label class="rev-repone"><input type="checkbox" id="envioRepone"${e.repone?' checked':''}><span><b>Pedir también ${nTot} ${nTot===1?'pieza':'piezas'} para bodega</b><small>${esc(e.faltaBodega.map(x=>`${x.cantidad} ${x.productName} ${x.talla}${x.manga?` ${x.manga}`:''}`).join(' · '))}</small></span></label>`:'';
   const varios=e.grupos.length>1;
   const provs=varios?`<div class="rev-provs"><p class="rev-provs-tit">Va con <b>${e.grupos.length} proveedores</b>: sale un PDF para cada uno.</p>${e.grupos.map(g=>`<span><b>${esc(g.proveedor)}</b>${g.piezas} ${g.piezas===1?'pieza':'piezas'}</span>`).join('')}</div>`:'';
-  const textoBoton=!listo?'Arregla los faltantes para mandar':!nL&&!e.gar.length?`Entregar ${nB===1?'el pedido':`los ${nB} pedidos`} de bodega`:!nL&&nB?`Entregar de bodega y mandar ${e.gar.length===1?'la reposición':'las reposiciones'}`:!nL?`Mandar ${e.gar.length===1?'la reposición':'las reposiciones'} a ${e.prov}`:varios?`Mandar a ${e.grupos.length} proveedores · ${piezas} piezas`:nF?`Mandar ${nL===1?'el listo':`los ${nL} listos`} a ${e.grupos[0]?.proveedor||e.prov}`:`Mandar a ${e.grupos[0]?.proveedor||e.prov} · ${piezas} piezas`;
+  const textoBoton=!listo?'Arregla los faltantes para mandar':!nL&&nR?`${nB?'Sacar de bodega y pedir':'Pedir'} ${piezas} ${piezas===1?'pieza':'piezas'}${varios?` a ${e.grupos.length} proveedores`:` a ${e.grupos[0]?.proveedor||e.prov}`}`:!nL&&!e.gar.length?`Sacar ${nB===1?'el pedido':`los ${nB} pedidos`} de bodega`:!nL&&nB?`Entregar de bodega y mandar ${e.gar.length===1?'la reposición':'las reposiciones'}`:!nL?`Mandar ${e.gar.length===1?'la reposición':'las reposiciones'} a ${e.prov}`:varios?`Mandar a ${e.grupos.length} proveedores · ${piezas} piezas`:nF&&!nR?`Mandar ${nL===1?'el listo':`los ${nL} listos`} a ${e.grupos[0]?.proveedor||e.prov}`:`Mandar a ${e.grupos[0]?.proveedor||e.prov} · ${piezas} piezas`;
   return `<div class="envio-tope">${cierra}</div>
-    <div class="rev-cabeza"><small>Corte del viernes</small><h2>Revisión final</h2><p>${nL?`${nL} ${nL===1?'pedido':'pedidos'} a producir`:nB?'Todo sale de bodega':'Ningún pedido completo todavía'}${e.gar.length?` · ${e.gar.length} ${e.gar.length===1?'reposición':'reposiciones'} por garantía`:''}</p></div>
-    ${faltas}${deBodega}${nL&&r?'<p class="rev-sub">A producir</p>':''}${tabla}${provs}
+    <div class="rev-cabeza"><small>Corte del viernes</small><h2>Revisión final</h2><p>${nL?`${nL} ${nL===1?'pedido':'pedidos'} a producir`:nR?(nB?`${nB} ${nB===1?'sale':'salen'} de bodega y se repone lo que falta`:'Sólo se pide para bodega'):nB?'Todo sale de bodega':'Ningún pedido completo todavía'}${e.gar.length?` · ${e.gar.length} ${e.gar.length===1?'reposición':'reposiciones'} por garantía`:''}</p></div>
+    ${faltas}${deBodega}${repone}${nProd&&r?'<p class="rev-sub">A producir</p>':''}${tabla}${provs}
     ${listo?`<label class="rev-check"><input type="checkbox" id="envioRevisado"${e.revisado?' checked':''}><span>Revisé las cantidades: <b>todo cuadra</b></span></label>`:''}
     <button type="button" class="pres-primary envio-btn" data-envio-confirma${!listo||!e.revisado?' disabled':''}>${esc(textoBoton)}</button>
     <p class="rev-nota">El PDF para el proveedor no lleva precios, costos ni quién pagó.</p>`;
@@ -687,15 +713,18 @@ async function mandaEnvio(){
     // alcanza (alguien lo tomó), se queda para producir en el siguiente corte.
     envio.bodegaHechos=envio.bodegaHechos||[];envio.bodegaNo=envio.bodegaNo||[];
     for(const o of envio.deBodega){if(envio.bodegaHechos.includes(o.id)||envio.bodegaNo.some(x=>x.id===o.id))continue;try{await rpc('v2_fulfill_order_from_stock',{organization_id:ctx.organization_id,order_id:o.id});envio.bodegaHechos.push(o.id);}catch(err){envio.bodegaNo.push({id:o.id,nombre:tablero[o.id]?.playerName||o.customer_name||o.folio,motivo:err.message||String(err)});}}
-    if(!envio.lista.length){envio.listo={id:null,folio:''};envio.enviando=false;$('statusFilter').value=envio.bodegaHechos.length?'@para_entregar':'@con_proveedor';await load();pintaEnvio();return;}
-    if(!envio.batchId){const r=await rpc('v2_create_production_batch',{organization_id:ctx.organization_id,order_ids:envio.lista.map(o=>o.id),supplier_name:envio.grupos.length>1?envio.grupos.map(g=>g.proveedor).join(' + '):(envio.grupos[0]?.proveedor||envio.prov),notes:null});envio.batchId=r?.id||r?.batchId||r?.batch_id||r;usaFuncion('pedido_enviado_proveedor');}
-    const sheet=await rpc('v2_production_batch_sheet',{organization_id:ctx.organization_id,batch_id:envio.batchId});
+    if(!envio.lista.length&&!envio.repone){envio.listo={id:null,folio:''};envio.enviando=false;$('statusFilter').value=envio.bodegaHechos.some(x=>!envio.estampar?.has(x))?'@para_entregar':'@con_proveedor';await load();pintaEnvio();return;}
+    if(envio.lista.length&&!envio.batchId){const r=await rpc('v2_create_production_batch',{organization_id:ctx.organization_id,order_ids:envio.lista.map(o=>o.id),supplier_name:envio.grupos.length>1?envio.grupos.map(g=>g.proveedor).join(' + '):(envio.grupos[0]?.proveedor||envio.prov),notes:null});envio.batchId=r?.id||r?.batchId||r?.batch_id||r;usaFuncion('pedido_enviado_proveedor');}
+    // Lo de bodega se guarda aparte (con su llave: reintentar no lo repite) y va en el mismo PDF.
+    if(envio.repone&&!envio.paraBodega){envio.llaveBodega||=crypto.randomUUID();envio.paraBodega=await rpc('v2_create_stock_orders',{organization_id:ctx.organization_id,request_id:envio.llaveBodega,supplier:envio.prov,items:envio.faltaBodega.map(x=>({productId:x.productId,talla:x.talla,manga:x.manga,cantidad:x.cantidad}))})||[];}
+    const hojaBase=envio.batchId?await rpc('v2_production_batch_sheet',{organization_id:ctx.organization_id,batch_id:envio.batchId}):pedidoDeBodega(envio.prov,[]);
+    const sheet={...hojaBase,items:[...(hojaBase?.items||[]),...(envio.paraBodega||[]).flatMap(o=>renglonesDeBodega(o.items.map(i=>({...i,proveedor:o.proveedor}))))]};
     const fotos=await cargaFotos(supabase,sheet).catch(()=>({}));
     // Un PDF por proveedor (fase 2): cada quien ve sólo lo suyo.
     const grupos=porProveedor(sheet?.items||[],envio.prov),varios=grupos.length>1;if(!grupos.length)grupos.push({proveedor:envio.prov,items:sheet?.items||[],piezas:0});
     envio.pdfs=[];for(const g of grupos){const h=hojaDeProveedor(sheet,g);envio.pdfs.push({proveedor:g.proveedor,piezas:resumenDelCorte(hojaProveedor(g.items)).piezas||g.piezas,doc:await hojaPdf({sheet:h,orgName:ctx.organization_name,fotos}),nombre:nombreConProveedor(nombreDelPdf(sheet),g.proveedor,varios)});}
     envio.doc=envio.pdfs[0]?.doc||null;envio.nombre=envio.pdfs[0]?.nombre||nombreDelPdf(sheet);
-    envio.listo={id:envio.batchId,folio:sheet?.batch?.folio||''};envio.enviando=false;
+    envio.listo={id:envio.batchId||null,folio:envio.batchId?sheet?.batch?.folio||'':''};envio.enviando=false;
     $('statusFilter').value='@con_proveedor';await load();pintaEnvio();
   }catch(e){if(!envio)return;envio.enviando=false;envio.error=e.message||String(e);if(envio.batchId||envio.repoId)await load().catch(()=>{});pintaEnvio();}
 }
@@ -795,6 +824,7 @@ $('tEtapa')?.addEventListener('click',e=>{
   const d=e.target.closest('[data-dinero]');if(d){abreDinero(d.dataset.dinero);return;}
   const g=e.target.closest('[data-garantia-entrega]');if(g){entregaGarantia(g.dataset.garantiaEntrega,g);return;}
   const p=e.target.closest('[data-pdf]');if(p){p.disabled=true;compartirCorte(p.dataset.pdf,false).finally(()=>{p.disabled=false;});return;}
+  const lb=e.target.closest('[data-llego-bodega]');if(lb){verBodega(false,lb.dataset.llegoBodega);return;}
   const l=e.target.closest('[data-llego]');if(l)yaLlego(l.dataset.llego,l);
 });
 $('tEtapa')?.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='heroProv'){e.preventDefault();mandarAlProveedor();}});
@@ -973,11 +1003,28 @@ function pintaPaso(){
   const recibo=d.status==='delivered'||!!parciales[d.id];
   const mas=$('masPaso');if(mas)mas.innerHTML=`${prov?`<button type="button" class="od-acc" data-paso="proveedor">${accionHtml('wa','wa','Mandar por WhatsApp al proveedor','Solo este pedido, sin esperar al viernes')}</button>`:''}${confDe(d)?.vigente&&canWrite&&ABIERTOS.includes(d.status)?`<button type="button" class="od-acc" data-desconfirma="${esc(d.id)}">${accionHtml('atras','gris','Quitar la confirmación',`Confirmado ${COMO[confDe(d).via]||''}: regresa a Revisar`)}</button>`:''}${atras?`<button type="button" class="od-acc" data-paso="atras">${accionHtml('atras','gris','Regresar un paso','Te pide el motivo y queda en la bitácora')}</button>`:''}`;
   const debe=Number(current.balance||0),cobra=canWrite&&['pending_payment','partial_payment'].includes(d.status)&&debe>0.005&&!porConfirmarCon(d);
-  box.innerHTML=`${cobra?`<button type="button" class="t-btn" data-paso="cobrar">Cobrar ${money.format(debe)}</button>`:''}${wa?'<button type="button" class="t-btn wa" data-paso="avisar">Avisar que ya llegó</button>':''}${entrega?`<button type="button" class="t-btn" data-paso="entregar">${parciales[d.id]?'Entregar lo que falta':'Entregar'}</button>`:''}${recibo?`<button type="button" class="t-btn" data-paso="recibo">${parciales[d.id]&&d.status!=='delivered'?'Recibos':'Recibo de entrega'}</button>`:''}`;
+  const estampa=canManage&&porEstampar.get(d.id),saca=canManage&&etapaDe(orders.find(x=>x.id===d.id)||d)==='para_proveedor'&&enBodega?.id===d.id&&enBodega.alcanza;
+  const listaEstampa=estampa?`<ul class="od-estampa">${(estampa.piezas||[]).map(x=>`<li><b>${esc(x.nombre||'Sin nombre')}</b><strong>${x.numero?`#${esc(x.numero)}`:'Sin número'}</strong><small>${Number(x.cantidad)>1?`${Number(x.cantidad)} × `:''}${esc(x.productName)} · ${esc(x.talla)}${x.manga?` · manga ${esc(x.manga)}`:''}</small></li>`).join('')}</ul>`:'';
+  box.innerHTML=`${listaEstampa}${estampa?'<button type="button" class="t-btn" data-paso="estampado">Ya está estampado</button>':''}${saca?`<button type="button" class="t-btn" data-paso="bodega">${enBodega.seEstampa?'Sacar de bodega':'Entregar de bodega'}</button>`:''}${cobra&&!saca?`<button type="button" class="t-btn" data-paso="cobrar">Cobrar ${money.format(debe)}</button>`:''}${wa?'<button type="button" class="t-btn wa" data-paso="avisar">Avisar que ya llegó</button>':''}${entrega?`<button type="button" class="t-btn" data-paso="entregar">${parciales[d.id]?'Entregar lo que falta':'Entregar'}</button>`:''}${recibo?`<button type="button" class="t-btn" data-paso="recibo">${parciales[d.id]&&d.status!=='delivered'?'Recibos':'Recibo de entrega'}</button>`:''}`;
   box.classList.toggle('hidden',!box.innerHTML);
+}
+/* ¿Hay en bodega todo lo de este pedido? Lo dice la base al abrirlo. */
+let enBodega=null;
+async function miraBodega(d){
+  if(!canManage||etapaDe(orders.find(x=>x.id===d.id)||d)!=='para_proveedor')return;
+  let r=null;try{r=await rpc('v2_order_stock',{organization_id:ctx.organization_id,order_id:d.id});}catch{}
+  if(!r||current?.order?.id!==d.id)return;enBodega={id:d.id,...r};
+  renderTracker(current.order.status);pintaPaso();renderStateActions(current.order);
 }
 async function accionPaso(k,btn){
   const d=current?.order;if(!d)return;
+  if(k==='bodega'||k==='estampado'){
+    btn.disabled=true;
+    try{const r=await rpc(k==='bodega'?'v2_fulfill_order_from_stock':'v2_mark_order_stamped',{organization_id:ctx.organization_id,order_id:d.id});await refreshCurrent(d.id);
+      msg(k==='estampado'?'Listo: ya se puede entregar.':r?.porEstampar?'Salió de bodega. Falta estamparlo.':'Salió de bodega. Ya se puede entregar.','success');}
+    catch(e){btn.disabled=false;msg(e.message||'No se pudo guardar.');if(k==='bodega')miraBodega(d);}
+    return;
+  }
   if(k==='avisar'){
     window.open(ligaAviso(d),'_blank','noopener');return;
   }
@@ -1242,7 +1289,7 @@ function accionHtml(icono,tono,titulo,sub){return `<i class="od-acc-ico ${tono}"
 const ACC_ESTADO={
   in_production:['fabrica','oro','Mandar a producir ya','Sin esperar el pedido del viernes'],
   ready:['check','verde','Ya llegó del proveedor','Pasa a Entregar'],
-  skip:['caja','verde','Ya lo tenemos','Salió de bodega: pasa directo a Entregar'],
+  skip:['caja','verde','Ya lo tenemos','Pasa a Entregar. No está contado en Bodega: no descuenta nada'],
   cancelled:['x','rojo','Cancelar pedido','Te pide confirmar'],
   refunded:['dinero','rojo','Reembolsar pedido','Te pide confirmar']
 };
@@ -1258,13 +1305,13 @@ function renderStateActions(d){
     const p=document.createElement('p');p.className='muted state-help';p.textContent=`Falta cobrar ${money.format(balance)} antes de poder entregar. Registra el cobro en COBRANZA.`;wrap.appendChild(p);
   }else if(primary&&primary.to==='delivered'&&$('pasoAcciones')?.querySelector('[data-paso="entregar"]')){
     // Entregar ya está arriba como el botón del paso: no se repite.
-  }else if(primary){
+  }else if(primary&&!(primary.to==='ready'&&porEstampar.has(d.id))){
     // Mandar uno por uno a producción va en Más opciones: lo normal es el pedido del viernes.
     const arriba=primary.to==='delivered';
     const b=document.createElement('button');b.type='button';b.className=arriba?'t-btn status-btn':'od-acc status-btn';
     if(arriba)b.textContent=parciales[d.id]?'Entregar lo que falta':'Entregar';else{const a=ACC_ESTADO[primary.to];b.innerHTML=a?accionHtml(...a):accionHtml('check','azul',primary.label,'');}b.addEventListener('click',()=>primary.to==='delivered'?entregaConRecibo(orders.find(x=>x.id===d.id)||d,b):changeStatus(primary.to,primary.label,false));(arriba||!mas?wrap:mas).appendChild(b);
   }
-  if(!heldByBalance&&skip){const b=document.createElement('button');b.type='button';b.className='od-acc status-btn';b.innerHTML=accionHtml(...ACC_ESTADO.skip);b.addEventListener('click',()=>changeStatus(skip.to,skip.label,false));(mas||wrap).appendChild(b);}
+  if(!heldByBalance&&skip&&!(enBodega?.id===d.id&&enBodega.alcanza)){const b=document.createElement('button');b.type='button';b.className='od-acc status-btn';b.innerHTML=accionHtml(...ACC_ESTADO.skip);b.addEventListener('click',()=>changeStatus(skip.to,skip.label,false));(mas||wrap).appendChild(b);}
   if(d.status==='partial_payment'&&!primary){
     const p=document.createElement('p');p.className='muted state-help';p.textContent=`Aún no se puede enviar a producción: ${readinessText(current.readiness)}.`;wrap.appendChild(p);
   }
@@ -1385,7 +1432,7 @@ async function openOrder(o){if(o&&ABIERTOS.includes(o.status))pideLigaConf(o.id)
   $('orderCodigo')?.classList.toggle('hidden',!conCodigo);
   if(conCodigo&&$('orderCodigo'))$('orderCodigo').textContent=`${d.discount_reason||'Descuento'}${Number(d.discount||0)>0?` · −${money.format(Number(d.discount))} (antes ${money.format(Number(d.subtotal||0))})`:' · con regalo'}`;
   $('orderStatusLabel').className='order-status hidden '+esc(d.status);$('orderStatusLabel').textContent=labels[d.status]||d.status;
-  renderTracker(d.status);pintaPaso();
+  if(enBodega?.id!==d.id)enBodega=null;renderTracker(d.status);pintaPaso();miraBodega(d);
   $('customerName').textContent=d.customer_name||'Sin nombre';
   const wa=waLink(d.customer_phone);
   $('customerContact').textContent=[d.customer_phone,d.customer_email].filter(Boolean).join(' · ')||'Sin contacto';

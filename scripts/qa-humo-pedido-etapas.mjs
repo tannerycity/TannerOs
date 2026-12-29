@@ -120,11 +120,19 @@ const CLIENTE = (pagoFalla, prod = '') => `
         const CAP={itemId:'i-cap',orderId:'o-nuevo',description:'The Tanner Cap — Natural Black',productName:'The Tanner Cap — Natural Black',productId:'cap',categoria:'Gorra',talla:'Universal',quantity:2,proveedor:'Mockap'};
         const IT=PROD==='bodega'?[CAP]:[{orderId:'o-nuevo',description:'Jersey "Black Edition"',productName:'Jersey "Black Edition"',productId:'jer',categoria:'jersey',talla:'M',manga:'corta',quantity:1,nombrePers:'LEO',numero:'7'},
           {orderId:'o-nuevo',description:'The Tanner Oversized Tee — Japanese Cabra Edition',productName:'The Tanner Oversized Tee — Japanese Cabra Edition',productId:'tee',categoria:'Oversized',talla:'M',quantity:2,proveedor:'Estudio Nueve Uno'},{...CAP,quantity:1}];
-        if(n==='v2_store_stock')return ok([{id:'cap',name:'The Tanner Cap — Natural Black',sizes:['Universal'],supplier:'Mockap',stock:{Universal:3}},{id:'jer',name:'Jersey "Black Edition"',sizes:['S','M','L'],supplier:null,stock:{M:1}}]);
+        const CB=window.__celdas||=[{talla:'Universal',manga:'',hay:PROD==='bodega'?3:1,meta:3,enCamino:0}],JB=window.__jer||=[{talla:'M',manga:'corta',hay:0,meta:0,enCamino:0}];
+        if(n==='v2_store_stock')return ok(JSON.parse(JSON.stringify([{id:'cap',name:'The Tanner Cap — Natural Black',category:'Gorra',sizes:['Universal'],mangas:[''],supplier:'Mockap',celdas:CB},{id:'jer',name:'Jersey "Black Edition"',category:'jersey',sizes:['S','M','L'],mangas:['corta','larga'],supplier:null,celdas:JB}])));
+        if(n==='v2_count_store_stock'){const L=p.product_id==='cap'?CB:JB;let c=L.find(x=>x.talla===p.talla&&x.manga===p.manga);if(!c)L.push(c={talla:p.talla,manga:p.manga,hay:0,meta:3,enCamino:0});c.hay=Math.max(0,c.hay+p.delta);if(p.meta!=null)c.meta=p.meta;return ok({hay:c.hay,meta:c.meta});}
+        if(n==='v2_stock_orders')return ok(window.__camino||[]);
+        if(n==='v2_create_stock_orders'){const o=[{id:'so1',proveedor:'Mockap',status:'pedido',pedidoEl:'2026-12-29T12:00:00Z',items:p.items.map((x,i)=>({itemId:'si'+i,productId:x.productId,productName:'The Tanner Cap — Natural Black',categoria:'Gorra',talla:x.talla,manga:x.manga,quantity:x.cantidad,received:0}))}];window.__camino=o;CB[0].enCamino=p.items[0].cantidad;return ok(o);}
+        if(n==='v2_receive_stock_order'){const k=p.items[0].llegaron;CB[0].hay+=k;CB[0].enCamino-=k;const it=window.__camino[0].items[0];it.received+=k;const falta=it.quantity-it.received;if(!falta)window.__camino=[];return ok({llegaron:k,faltan:falta});}
+        if(n==='v2_order_stock')return ok({alcanza:PROD==='bodega',motivo:null,seEstampa:!!window.__estampa});
+        if(n==='v2_to_stamp')return ok(window.__porEst?[{orderId:'o-nuevo',folio:'PED-1',piezas:[{productName:'Jersey "Black Edition"',cantidad:1,talla:'M',manga:'corta',nombre:'LEO',numero:'7'}]}]:[]);
+        if(n==='v2_mark_order_stamped'){window.__porEst=false;return ok(null);}
+        if(n==='v2_orders_pipeline'&&window.__porEst)return ok({'o-nuevo':{stage:'con_proveedor',missing:[]}});
         if(n==='v2_orders_sheet')return ok({batch:{id:null,folio:'BORRADOR'},items:IT});
         if(n==='v2_production_batch_sheet')return ok({batch:{id:p.batch_id,folio:'C-0003',supplierName:'Tremor + Estudio Nueve Uno + Mockap'},items:IT});
-        if(n==='v2_fulfill_order_from_stock')return ok({orderId:p.order_id,piezas:2});
-        if(n==='v2_set_store_stock')return ok(p.quantity);
+        if(n==='v2_fulfill_order_from_stock'){CB[0].hay-=2;if(window.__estampa)window.__porEst=true;return ok({orderId:p.order_id,piezas:2,porEstampar:!!window.__estampa});}
         if(n==='v2_set_product_supplier')return ok(p.supplier);
         if(n==='v2_create_production_batch')return ok('b2');
       }
@@ -494,13 +502,17 @@ async function alCorte(pg) {
 {
   const { pg, errs } = await abre('/v2/pedidos/', { prod:'bodega' });
   const rev = await alCorte(pg);
-  revisa('13. hay 3 gorras en bodega y piden 2: el corte dice que sale de bodega', /1 pedido ya está en bodega/.test(rev) && /Todo sale de bodega/.test(rev) && /Entregar el pedido de bodega/.test(rev), rev);
+  revisa('13. hay 3 gorras en bodega y piden 2: el corte dice que sale de bodega', /1 pedido ya está en bodega/.test(rev), rev);
+  revisa('13. queda 1: propone pedir 2 para bodega, ya prendido', /Pedir también 2 piezas para bodega/.test(rev) && await pg.isChecked('#envioRepone') && /Total ?2/.test(rev) && /Sacar de bodega y pedir 2 piezas a Mockap/.test(rev) && /no se manda a producir/.test(rev), rev);
+  await pg.uncheck('#envioRepone'); await pg.waitForTimeout(150);
+  const sinRep = (await pg.textContent('#envioHoja')).replace(/\s+/g, ' ');
+  revisa('13. apagado: sólo saca de bodega', /Todo sale de bodega/.test(sinRep) && /Sacar el pedido de bodega/.test(sinRep), sinRep);
   if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/corte-bodega.png` });
   await pg.check('#envioRevisado');
   await pg.click('[data-envio-confirma]');
   await pg.waitForSelector('#envioHoja .envio-palomita', { timeout:4000 });
   const f = await llamadas(pg, 'v2_fulfill_order_from_stock');
-  revisa('13. entrega de bodega sin crear envío al proveedor', f.length === 1 && f[0].order_id === 'o-nuevo' && (await llamadas(pg, 'v2_create_production_batch')).length === 0, JSON.stringify(f));
+  revisa('13. entrega de bodega sin crear envío al proveedor', f.length === 1 && f[0].order_id === 'o-nuevo' && (await llamadas(pg, 'v2_create_production_batch')).length === 0 && (await llamadas(pg, 'v2_create_stock_orders')).length === 0, JSON.stringify(f));
   const fin = (await pg.textContent('#envioHoja')).replace(/\s+/g, ' ');
   revisa('13. dice que salió de bodega y ya está en «Para entregar»', /Listo, salió de bodega/.test(fin) && /Para entregar/.test(fin) && (await pg.inputValue('#statusFilter')) === '@para_entregar', fin);
   revisa('sin errores de página (bodega en el corte)', !errs.length, errs.join(' | '));
@@ -509,8 +521,8 @@ async function alCorte(pg) {
 {
   const { pg, errs } = await abre('/v2/pedidos/', { prod:'provs' });
   const rev = await alCorte(pg);
-  revisa('14. con nombre no sale de bodega aunque haya', !/en bodega/.test(rev), rev);
-  revisa('14. la revisión dice que va con 3 proveedores y las piezas de cada uno', /Va con 3 proveedores/.test(rev) && /Tremor ?1 pieza/.test(rev) && /Estudio Nueve Uno ?2 piezas/.test(rev) && /Mockap ?1 pieza/.test(rev) && /Mandar a 3 proveedores · 4 piezas/.test(rev), rev);
+  revisa('14. si falta una pieza, todo el pedido va a producir', !/en bodega/.test(rev), rev);
+  revisa('14. la revisión dice que va con 3 proveedores y las piezas de cada uno', /Va con 3 proveedores/.test(rev) && /Tremor ?1 pieza/.test(rev) && /Estudio Nueve Uno ?2 piezas/.test(rev) && /Mockap ?3 piezas/.test(rev) && /Mandar a 3 proveedores · 6 piezas/.test(rev) && /Pedir también 2 piezas para bodega/.test(rev), rev);
   if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/corte-proveedores.png` });
   await pg.check('#envioRevisado');
   await pg.click('[data-envio-confirma]');
@@ -533,13 +545,13 @@ async function alCorte(pg) {
   await pg.click('[data-atajo="bodega"]');
   await pg.waitForSelector('#bodegaHoja [data-abre="cap"]', { timeout:4000 });
   const tot = await pg.textContent('#bodTotal');
-  revisa('15. Bodega abre con el total de piezas', /4 piezas en bodega/.test(tot), tot);
+  revisa('15. Bodega abre con el total de piezas', /3 piezas en bodega/.test(tot) && !(await pg.isVisible('[data-ver-pedir]')), tot);
   await pg.click('[data-abre="cap"]');
-  await pg.click('[data-mas="cap"][data-talla="Universal"]'); await pg.waitForTimeout(150);
-  const s1 = (await llamadas(pg, 'v2_set_store_stock')).pop();
-  revisa('15. + suma una y lo guarda (cuenta, no suma a ciegas)', s1?.product_id === 'cap' && s1?.talla === 'Universal' && s1?.quantity === 4 && /5 piezas en bodega/.test(await pg.textContent('#bodTotal')), JSON.stringify(s1));
-  await pg.click('[data-menos="cap"][data-talla="Universal"]'); await pg.waitForTimeout(150);
-  revisa('15. − quita una', (await llamadas(pg, 'v2_set_store_stock')).pop()?.quantity === 3);
+  await pg.click('[data-p="cap"][data-delta="1"]'); await pg.waitForTimeout(150);
+  const s1 = (await llamadas(pg, 'v2_count_store_stock')).pop();
+  revisa('15. + suma una y manda la diferencia', s1?.product_id === 'cap' && s1?.talla === 'Universal' && s1?.manga === '' && s1?.delta === 1 && /4 piezas en bodega/.test(await pg.textContent('#bodTotal')), JSON.stringify(s1));
+  await pg.click('[data-p="cap"][data-delta="-1"]'); await pg.waitForTimeout(150);
+  revisa('15. − quita una', (await llamadas(pg, 'v2_count_store_stock')).pop()?.delta === -1 && /3 piezas/.test(await pg.textContent('#bodTotal')));
   if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/bodega.png` });
   await pg.fill('[data-prov="cap"]', 'Mock Cap'); await pg.press('[data-prov="cap"]', 'Tab'); await pg.waitForTimeout(150);
   const pv = (await llamadas(pg, 'v2_set_product_supplier')).pop();
@@ -548,6 +560,57 @@ async function alCorte(pg) {
   await pg.close();
 }
 
+{
+  // 17. Siempre 3: al quedar 1 se pide, llega y se suma sola (30/12/2026).
+  const { pg, errs } = await abre('/v2/pedidos/', { prod:'bodega' });
+  await pg.waitForSelector('[data-atajo="bodega"]', { timeout:8000 });
+  await pg.click('[data-atajo="bodega"]'); await pg.click('#bodegaHoja [data-abre="jer"]');
+  revisa('17. jersey: manga corta y larga por separado', (await pg.$$('.bod-manga')).length === 2 && (await pg.$$('.bod-talla')).length === 6);
+  await pg.click('#bodegaHoja [data-p="jer"][data-talla="L"][data-manga="larga"][data-delta="1"]'); await pg.waitForTimeout(150);
+  revisa('17. contar la larga no toca la corta', (await llamadas(pg, 'v2_count_store_stock')).pop()?.manga === 'larga' && /Pedir 2 piezas/.test(await pg.textContent('[data-ver-pedir]')));
+  await pg.click('#bodegaHoja [data-p="jer"][data-talla="L"][data-manga="larga"][data-meta="0"]'); await pg.waitForTimeout(150);
+  revisa('17. "Sin reponer" deja de pedirla', !(await pg.isVisible('[data-ver-pedir]')));
+  await pg.click('[data-abre="cap"]'); for (let i = 0; i < 2; i++) await pg.click('[data-p="cap"][data-delta="-1"]'); await pg.waitForTimeout(200);
+  revisa('17. queda 1 gorra: avisa y propone 2', /Se está acabando 1 talla/.test(await pg.textContent('.bod-alerta')) && /Pedir 2 piezas/.test(await pg.textContent('[data-ver-pedir]')));
+  const bajos = await pg.$$eval('#bodegaHoja button', bs => bs.filter(b => b.getClientRects().length && !b.matches('.v-cerrar') && b.getBoundingClientRect().height < 43.5).map(b => b.textContent.trim()));
+  revisa('17. botones de 44 px o más', bajos.length === 0, bajos.join('|'));
+  await pg.click('#bodegaHoja .v-cerrar'); await pg.waitForTimeout(300);
+  revisa('17. la tarjeta de la portada dice Pedir 2', /Pedir 2/.test(await pg.textContent('[data-atajo="bodega"]')), await pg.textContent('[data-atajo="bodega"]'));
+  await pg.click('[data-atajo="bodega"]'); await pg.waitForSelector('[data-pide]');
+  await pg.click('[data-pide]'); await pg.waitForSelector('[data-pdf-wa="0"]', { timeout:4000 });
+  const so = await llamadas(pg, 'v2_create_stock_orders');
+  revisa('17. pide 2 gorras, con llave para no repetirse', so.length === 1 && so[0].items.length === 1 && so[0].items[0].cantidad === 2 && /^[0-9a-f-]{36}$/.test(so[0].request_id), JSON.stringify(so));
+  await pg.click('[data-pdf-wa="0"]'); await pg.waitForTimeout(150);
+  revisa('17. su PDF por WhatsApp', (await pg.evaluate(() => window.__compartido)) === 'Pedido-bodega-mockap.pdf', await pg.evaluate(() => window.__compartido));
+  await pg.click('[data-regresa]');
+  revisa('17. ya pedido no se vuelve a pedir', !(await pg.isVisible('[data-ver-pedir]')) && /2 piezas/.test(await pg.textContent('#bodegaHoja .t-envio')));
+  await pg.click('[data-ver-llega]'); await pg.click('[data-baja="0"]');
+  revisa('17. llegó una, falta una', /Sumar 1 · faltan 1/.test(await pg.textContent('[data-recibe]')), await pg.textContent('[data-recibe]'));
+  await pg.click('[data-recibe]'); await pg.waitForTimeout(300);
+  revisa('17. se suma sola a la bodega', (await llamadas(pg, 'v2_receive_stock_order'))[0]?.items?.[0]?.llegaron === 1 && /1 pieza/.test(await pg.textContent('#bodegaHoja .t-envio')));
+  revisa('17. sin errores', !errs.length, errs.join(' | '));
+  await pg.close();
+}
+{
+  // 18. En el detalle: sacar de bodega, estampar y entregar.
+  const { pg, errs } = await abre('/v2/pedidos/', { prod:'bodega' });
+  await pg.waitForSelector('.order-row', { timeout:8000 });
+  await pg.evaluate(() => { window.__estampa = true; const f = document.getElementById('statusFilter'); f.value = '@para_proveedor'; f.dispatchEvent(new Event('change')); });
+  await pg.click('.order-row[data-order-id="o-nuevo"]');
+  await pg.waitForSelector('[data-paso="bodega"]', { timeout:4000 });
+  revisa('18. dice que ya está y qué sigue', /Ya está en bodega/.test(await pg.textContent('#orderTracker')) && /Sacar de bodega/.test(await pg.textContent('[data-paso="bodega"]')));
+  revisa('18. "Ya lo tenemos" no compite', !/Ya lo tenemos/.test(await pg.textContent('#masDetalles')));
+  if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/detalle-bodega.png` });
+  await pg.click('[data-paso="bodega"]');
+  await pg.waitForSelector('[data-paso="estampado"]', { timeout:4000 });
+  const est = (await pg.textContent('#pasoAcciones')).replace(/\s+/g, ' ');
+  revisa('18. dice nombre, número y prenda por estampar', /LEO ?#7 ?Jersey "Black Edition" · M · manga corta/.test(est) && /Falta estampar/.test(await pg.textContent('#orderTracker')), est);
+  if (process.env.SHOTS) await pg.screenshot({ path: `${process.env.SHOTS}/detalle-estampar.png` });
+  await pg.click('[data-paso="estampado"]'); await pg.waitForTimeout(400);
+  revisa('18. ya estampado se guarda', (await llamadas(pg, 'v2_mark_order_stamped'))[0]?.order_id === 'o-nuevo');
+  revisa('18. sin errores', !errs.length, errs.join(' | '));
+  await pg.close();
+}
 {
   const { pg, errs } = await abre('/v2/pedidos/', { prod:'bodega' });
   await pg.waitForSelector('#tSeg [data-f="@con_proveedor"]', { timeout:8000 });

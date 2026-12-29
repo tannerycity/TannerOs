@@ -69,6 +69,10 @@
   --tos-info:var(--tos-acento); --tos-info-suave:#e3f1f3;
   --tos-whatsapp:#25d366; --tos-whatsapp-texto:var(--tos-noche); /* blanco encima da 2:1 */
 
+  /* Gráficas: en este orden, nunca en ciclo; el quinto en adelante es "Otros".
+   * Se distinguen con daltonismo y pasan 3:1 sobre blanco (29/12/2026). */
+  --tos-dato-1:#0e7fa3; --tos-dato-2:#b9821a; --tos-dato-3:#7a5cc0; --tos-dato-4:#c94a34; --tos-dato-otros:#7f8c91;
+
   /* Letra */
   --tos-font-texto:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,sans-serif; /* estilo Apple */
   --tos-font-titulo:'Barlow Condensed','Arial Narrow',sans-serif;

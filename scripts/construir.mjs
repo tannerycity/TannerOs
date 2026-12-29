@@ -68,10 +68,39 @@ function archivos(dir, rel = '') {
 }
 
 const RESCATE = '/v2/rescate.js';
+
+// A qué Supabase apunta esta instalación (29/12/2026). Un solo código, dos
+// instalaciones: Tannery y Mi Club FC. Si Vercel trae SUPABASE_URL y
+// SUPABASE_PUBLISHABLE_KEY, se escriben en /v2/config-supabase.js (el único
+// archivo del navegador que las nombra) y en los <link preconnect> del HTML.
+// Sin ellas no cambia nada: queda el de Tannery.
+const CONFIG = '/v2/config-supabase.js';
+export function aplicaSupabase(contenido, env = process.env) {
+  const url = String(env.SUPABASE_URL || '').trim().replace(/\/+$/, ''), llave = String(env.SUPABASE_PUBLISHABLE_KEY || '').trim();
+  if (!url && !llave) return null;
+  if (!url || !llave) throw new Error('SUPABASE_URL y SUPABASE_PUBLISHABLE_KEY van juntas: falta una');
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)) throw new Error(`SUPABASE_URL no parece de Supabase: ${url}`);
+  if (!/^sb_publishable_[A-Za-z0-9_-]+$/.test(llave)) throw new Error('SUPABASE_PUBLISHABLE_KEY debe ser la llave publicable (sb_publishable_...), nunca la secreta');
+  const conf = contenido.get(CONFIG).toString('utf8');
+  const antes = conf.match(/SUPABASE_URL = '([^']+)'/)?.[1];
+  if (!antes) throw new Error(`${CONFIG} ya no declara SUPABASE_URL = '...'`);
+  contenido.set(CONFIG, Buffer.from(conf
+    .replace(/SUPABASE_URL = '[^']+'/, `SUPABASE_URL = '${url}'`)
+    .replace(/SUPABASE_LLAVE = '[^']+'/, `SUPABASE_LLAVE = '${llave}'`)));
+  for (const [r, buf] of contenido) {
+    if (!r.endsWith('.html')) continue;
+    const html = buf.toString('utf8');
+    if (html.includes(antes)) contenido.set(r, Buffer.from(html.split(antes).join(url)));
+  }
+  return url;
+}
+
 export function construir(destino = DESTINO) {
   const todos = archivos(RAIZ);
   const existe = new Set(todos);
   const contenido = new Map(todos.map(r => [r, fs.readFileSync(path.join(RAIZ, r))]));
+  const supabase = aplicaSupabase(contenido);
+  if (supabase) console.log(`Supabase de esta instalación: ${supabase}`);
   const conRefs = r => CON_REFERENCIAS.has(path.extname(r));
   for (const r of todos) {
     if (path.extname(r) !== '.js') continue;

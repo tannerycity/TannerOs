@@ -11,11 +11,12 @@
 
    No es seguridad ni la reemplaza: esto sólo decide qué se pinta. Cada consulta
    y cada escritura las sigue autorizando la base con la sesión real. */
+import { LLAVE_SESION_AUTH } from './config-supabase.js';
 const GUARDABLES = new Set(['v2_my_context', 'v2_my_navigation', 'v2_my_modules']);
 // Lo que cambia quién soy o qué puedo: borra lo guardado.
 const CAMBIAN = /^v2_(update_membership|set_membership_module_access|link_staff_account|accept_\w+|delete_staff_member|save_staff_member)$/;
 const PREFIJO = 'tc-permisos:', VIDA = 5 * 60 * 1000;
-const LLAVE_SESION = 'sb-pacnegivzgxpanphrnwp-auth-token';
+const LLAVE_SESION = LLAVE_SESION_AUTH;
 
 const deQuien = () => { try { return JSON.parse(localStorage.getItem(LLAVE_SESION) || 'null')?.user?.id || null; } catch { return null; } };
 export function olvidaPermisos() {

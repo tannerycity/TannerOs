@@ -24,6 +24,7 @@
  * El servidor no cambia: mismas funciones v2_equipment_*. Las reglas de dar de
  * baja viven en /v2/utileria-baja.js (scripts/qa-utileria-baja.mjs).
  */
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { encodeVariant, THUMB_MAX_SIDE, THUMB_MAX_BYTES, FULL_MAX_SIDE, FULL_MAX_BYTES, UPLOAD_CACHE_CONTROL } from '/v2/image-encode.js';
@@ -32,8 +33,8 @@ import { cuidaTelefonos, telefonosListos } from '/v2/telefono.js';
 cuidaTelefonos();
 
 const supabase = createClient(
-  'https://pacnegivzgxpanphrnwp.supabase.co',
-  'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
+  SUPABASE_URL,
+  SUPABASE_LLAVE,
   { auth: { persistSession: true, autoRefreshToken: true } }
 );
 

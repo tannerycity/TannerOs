@@ -6,11 +6,12 @@
 //
 // Qué ve quien tenga la liga: el nombre de pila del Tanner, los conceptos que
 // debe y el total. Nada más. El token vale 30 días y sólo paga esa cuenta.
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../v2/config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { verificaPagoConRecibo, mensajeDeRecibo } from '/v2/pago-verificado.js';
 import { dibujaComprobante, comoPng, comoPdf, descarga, nombreDeArchivo } from '/pagar/comprobante.js';
 
-const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG');
+const supabase = createClient(SUPABASE_URL, SUPABASE_LLAVE);
 const $ = (id) => document.getElementById(id);
 const money = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

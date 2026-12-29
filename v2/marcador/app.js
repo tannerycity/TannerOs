@@ -1,3 +1,4 @@
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { barraHtml, sigueMarcador } from '/v2/live/marcador.js';
 
@@ -6,7 +7,7 @@ import { barraHtml, sigueMarcador } from '/v2/live/marcador.js';
 // (…/marcador/#<vista>), ancho 1920 y alto 1080. El fondo es transparente.
 // ?escala=1.5 lo agranda; ?x=48&y=40 lo mueve. Sólo lee: no se puede cambiar
 // nada desde aquí. Entra como anónimo, sin sesión.
-const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
+const supabase = createClient(SUPABASE_URL, SUPABASE_LLAVE,
   { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 const vista = String(location.hash || '').replace(/^#/, '').trim().toLowerCase();
 const lienzo = document.getElementById('mcLienzo');

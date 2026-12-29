@@ -1,3 +1,4 @@
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { getSignedPhotoUrl, getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { fotoAttrs } from '/v2/foto-grande.js';
@@ -8,8 +9,8 @@ import { cuidaTelefonos, telefonosListos } from '/v2/telefono.js';
 cuidaTelefonos();
 
 const supabase=createClient(
-  'https://pacnegivzgxpanphrnwp.supabase.co',
-  'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
+  SUPABASE_URL,
+  SUPABASE_LLAVE,
   {auth:{persistSession:true,autoRefreshToken:true}}
 );
 

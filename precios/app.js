@@ -7,11 +7,12 @@
  * mostrarla como demo"): /precios/?demo=1 ensena el catalogo v1 con letrero
  * de demostracion. Sin ?demo=1 no se ve ningun precio.
  */
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../v2/config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { pesos, anualDesdeMensual } from '/v2/saas/precios.js';
 import { DEMO_CATALOGO, AVISO_DEMO } from '/v2/saas/demo.js';
 
-const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG');
+const supabase = createClient(SUPABASE_URL, SUPABASE_LLAVE);
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let catalogo = null, ciclo = 'monthly';

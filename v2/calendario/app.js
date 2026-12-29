@@ -1,3 +1,4 @@
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../config-supabase.js';
 import '/v2/tema.js';
 import { createClient } from '/v2/supabase-client.js';
 import { nombreDelClub } from '/v2/club.js';
@@ -9,7 +10,7 @@ import { montaAgregar } from '/v2/calendario/agregar.js';
 import { plazo, nombreMes, mesesParaPlanear, festivosMX, revisionAntesDePublicar } from '/v2/calendario/plan-logica.js';
 import {colorDeMundo,tintaSobre} from '/v2/formacion/motor.js?v=20261209d';
 import {preparar,filtrar,categorias,diasDelMes,semanaDe,htmlFiltros,htmlMes,htmlSemana,htmlTarjetaDia,leeFiltros,guardaFiltros} from '/v2/calendario/tanner-cal.js';
-const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true}});
+const supabase=createClient(SUPABASE_URL,SUPABASE_LLAVE,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id);let ctx=null,canWrite=false,puedePlanear=false,abrirPlan=null,abrirAgregar=null,alGuardarEvento=null,calendarItems=[],players=[],playersById={},items=[],selectedDay='',estadoEntrenos={},vista='cal';
 /* Tanner Calendar (28/12/2026): el mismo calendario que el público, oscuro,
    con Mes · Semana · Lista (y Retos, solo staff) y filtros por categoría y

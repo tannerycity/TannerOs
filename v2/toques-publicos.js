@@ -3,9 +3,10 @@
    compra. Mismas reglas que Home (v2/entrada-home.js): totales, no personas.
    Viaja el nombre del campo que se llenó, NUNCA lo que dice; de qué red llegó;
    y si es celular o web. Sin id, IP, huella ni cookies. */
+import { SUPABASE_LLAVE, SUPABASE_URL } from './config-supabase.js';
 import { llaveDeLiga } from './club-publico.js';
 
-const API = 'https://pacnegivzgxpanphrnwp.supabase.co', LLAVE = 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG';
+const API = SUPABASE_URL, LLAVE = SUPABASE_LLAVE;
 const HOST = 'app.tannerycity.com';
 const DE_LIGA = { instagram: 'instagram', ig: 'instagram', facebook: 'facebook', fb: 'facebook', meta: 'facebook', tiktok: 'tiktok', whatsapp: 'whatsapp', wa: 'whatsapp', google: 'google',
   qr: 'qr', lona: 'qr', volante: 'qr', cartel: 'qr', patrocinador: 'patrocinador', marca: 'patrocinador', home: 'home', sitio: 'sitio' };

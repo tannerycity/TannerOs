@@ -1,10 +1,11 @@
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../v2/config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { esc, escudoDe } from '/tarjeta/pase.js';
 import { colorDe } from '/tarjeta/tarjeta.js';
-const URL_BASE = 'https://pacnegivzgxpanphrnwp.supabase.co';
+const URL_BASE = SUPABASE_URL;
 // Cuando la abre el club (?de=club) va con su sesión, para no contarla como abierta por la familia.
 const delClub = new URLSearchParams(location.search).get('de') === 'club';
-export const supabase = createClient(URL_BASE, 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG', { auth: { persistSession: delClub, autoRefreshToken: false, detectSessionInUrl: false } });
+export const supabase = createClient(URL_BASE, SUPABASE_LLAVE, { auth: { persistSession: delClub, autoRefreshToken: false, detectSessionInUrl: false } });
 export { esc };
 export const tf = document.getElementById('tf');
 export { escudoDe };

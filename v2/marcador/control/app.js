@@ -1,3 +1,4 @@
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../../config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { esc, motivo } from '/v2/live/live.js';
 import { barraHtml, sigueMarcador, creaAviso, segundosDe, desfaseDe, textoReloj, PERIODOS } from '/v2/live/marcador.js';
@@ -8,7 +9,7 @@ import { barraHtml, sigueMarcador, creaAviso, segundosDe, desfaseDe, textoReloj,
 // cuenta: el enlace es la llave y vence con el marcador. Botones grandes para
 // el celular: +1 gol, reloj, periodo, equipos y mostrar/ocultar.
 // Entra SIEMPRE como anónimo (persistSession:false), como /ver/.
-const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
+const supabase = createClient(SUPABASE_URL, SUPABASE_LLAVE,
   { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 const control = String(location.hash || '').replace(/^#/, '').trim().toLowerCase();
 const body = document.getElementById('mcBody');

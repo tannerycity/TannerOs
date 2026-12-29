@@ -5,8 +5,8 @@
 // (/registro/?club=leon-norte) se veía con el escudo y el nombre de Tannery.
 // vercel.json manda aquí SOLO a esos robots y SOLO si la liga trae ?club=; las
 // personas siguen recibiendo la página normal.
-const KEY = 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG';
-const SUPABASE_URL = 'https://pacnegivzgxpanphrnwp.supabase.co';
+const KEY = process.env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG'; // por instalación: v2/config-supabase.js
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://pacnegivzgxpanphrnwp.supabase.co';
 const SLUG = /^[a-z0-9][a-z0-9-]{1,63}$/;
 
 const PAGINAS = {

@@ -17,6 +17,7 @@
  * (Fichajes). La ficha de salud sólo con el permiso "Visoría · Salud", con
  * motivo, y queda en la bitácora. El servidor no se la manda a nadie más.
  */
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { usaFuncion } from '/v2/analitica-uso.js';
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
@@ -25,7 +26,7 @@ import { nombreDelClub } from '/v2/club.js';
 import { edad, filtra, porAnio, porCanal, PIERNA, DECISIONES, ligaDe, textoParaCompartir, DECIDE, resumenDecisiones, faseDe, diasPara, fechaPoster, embudoDe, ordenaPorFase, FILTROS_HISTORICO, filtraHistorico, mensajeHistorico,
   ACCESO, motivo as dicho, estadoDe, resumenAcceso, ordenaPorAcceso, PARENTESCO, VERIFICACION, CAMPOS_LEGALES, SEGURO, APROBACIONES, faltante } from '/v2/visorias/visorias.js';
 
-const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
+const supabase = createClient(SUPABASE_URL, SUPABASE_LLAVE,
   { auth: { persistSession: true, autoRefreshToken: true } });
 const PHOTO_BUCKET = 'tanneros-prospect-photos';
 const fotoDe = x => fotoAttrs({ path: x.photoPath, bucket: PHOTO_BUCKET, nombre: `${x.firstName || ''} ${x.lastName || ''}`.trim() });

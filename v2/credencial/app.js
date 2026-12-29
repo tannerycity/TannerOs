@@ -1,3 +1,4 @@
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { codigoDeLiga, vistaDeCredencial, iniciales } from '/v2/credencial/verifica.js';
 
@@ -8,7 +9,7 @@ import { codigoDeLiga, vistaDeCredencial, iniciales } from '/v2/credencial/verif
  * se manda sólo a la función `credencial`, que responde lo que se puede
  * enseñar. La hora de verificación corre en vivo: una captura vieja no
  * sirve como prueba. */
-const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
+const supabase = createClient(SUPABASE_URL, SUPABASE_LLAVE,
   { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 const card = document.getElementById('crCard');
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -23,7 +24,7 @@ const ICONO = {
 function escudoDe(marca) {
   const ruta = marca?.assets?.mark;
   if (!ruta) return null;
-  return `https://pacnegivzgxpanphrnwp.supabase.co/storage/v1/object/public/tanneros-branding/${String(ruta).split('/').map(encodeURIComponent).join('/')}`;
+  return `${SUPABASE_URL}/storage/v1/object/public/tanneros-branding/${String(ruta).split('/').map(encodeURIComponent).join('/')}`;
 }
 
 function pinta(r) {

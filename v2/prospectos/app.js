@@ -1,3 +1,4 @@
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { porMedio, porRecomendador, recomendoA } from '/v2/prospectos/origen.js';
 import { nombreDelClub } from '/v2/club.js';
@@ -11,8 +12,8 @@ import { montaCita, diaCorto, diaLargo, horaBonita } from '/v2/prospectos/cita.j
 import { encodeVariant, THUMB_MAX_SIDE, THUMB_MAX_BYTES, UPLOAD_CACHE_CONTROL } from '/v2/image-encode.js';
 
 const supabase=createClient(
-  'https://pacnegivzgxpanphrnwp.supabase.co',
-  'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
+  SUPABASE_URL,
+  SUPABASE_LLAVE,
   {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}
 );
 

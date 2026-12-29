@@ -1,7 +1,8 @@
 /* Errores con la hoja del club, no con la ventanita del navegador (22/11/2026). */
 const avisaCat = m => window.tosAlert ? window.tosAlert({ kicker: 'CATÁLOGO', title: 'Ojo', message: String(m || '') }) : console.warn(m);
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
-const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true}});
+const supabase=createClient(SUPABASE_URL,SUPABASE_LLAVE,{auth:{persistSession:true,autoRefreshToken:true}});
 import { getSignedPhotoUrl, getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { ESCALA_NINOS, ESCALA_ADULTOS, ESCALA_CLUB, TALLA_UNICA, CATEGORIAS, categoriaCanonica, ordenaTallas, textoHasta, aceptaPersonalizacion } from '/v2/tienda.js';
 import { margenesDe, mezclaDeVentas, margenPonderado } from '/v2/catalogo/costos.js';

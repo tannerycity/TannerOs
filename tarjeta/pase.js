@@ -1,10 +1,11 @@
 /* El pase de la Tarjeta Familia: el mismo dibujo en /tarjeta/ y en el portal de familias. */
+import { SUPABASE_URL } from '../v2/config-supabase.js';
 import { esTannery } from '/v2/plataforma.js';
 import { ligaDeNegocio, apellidoDeFamilia, fechaCorta, quedan, noDisponible } from '/tarjeta/tarjeta.js';
 import { colorTipo, dibujo } from '/tarjeta/tipos.js';
 import { qrSvg } from '/v2/familias/gafete.js';
 
-const URL_BASE = 'https://pacnegivzgxpanphrnwp.supabase.co';
+const URL_BASE = SUPABASE_URL;
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export function escudoDe(marca, claro = false) {
   if (marca?.brand && esTannery(marca)) return claro ? '/brand/crest-navy.png' : '/brand/crest-gold.png';

@@ -1,3 +1,4 @@
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../config-supabase.js';
 import '/v2/tema.js';
 import { createClient } from '/v2/supabase-client.js';
 import { codigoDeLiga, limpiaPlaca, vistaDeCaseta, sePuedeRevisar, gafeteDeQR } from '/v2/caseta/verifica.js';
@@ -12,7 +13,7 @@ import { codigoDeLiga, limpiaPlaca, vistaDeCaseta, sePuedeRevisar, gafeteDeQR } 
  * Caseta v2 (h132): placa o folio en el mismo campo, «Escanear QR del gafete»
  * con la cámara (jsQR, copia propia en /vendor) y «No puede entrar» si el club
  * bloqueó el gafete (multa, veto), con el motivo. */
-const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
+const supabase = createClient(SUPABASE_URL, SUPABASE_LLAVE,
   { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -33,7 +34,7 @@ let reloj = null, enviando = false, camara = null, buscando = 0;
 function escudoDe(marca) {
   const ruta = marca?.assets?.mark;
   if (!ruta) return null;
-  return `https://pacnegivzgxpanphrnwp.supabase.co/storage/v1/object/public/tanneros-branding/${String(ruta).split('/').map(encodeURIComponent).join('/')}`;
+  return `${SUPABASE_URL}/storage/v1/object/public/tanneros-branding/${String(ruta).split('/').map(encodeURIComponent).join('/')}`;
 }
 function club(r) {
   const marca = r?.marca || {};

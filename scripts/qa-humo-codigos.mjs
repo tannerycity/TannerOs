@@ -63,7 +63,7 @@ await pg.route(/\/v2\/supabase-client\.js(\?.*)?$/, r => r.fulfill({ status:200,
       await window.__anota(n, JSON.parse(JSON.stringify(p)));
       if(n==='v2_public_offerings')return{data:${JSON.stringify(OFERTA)},error:null};
       if(n==='v2_public_payment_info')return{data:{transfer:{bank:'Banco',clabe:'167210000079567650',holder:'Club'},whatsapp:'524790000000'},error:null};
-      if(n==='v2_public_context')return{data:{organizationId:'org-qa',brand:'Club QA'},error:null};
+      if(n==='v2_public_context')return{data:{organizationId:'org-qa',brand:'Tannery City'},error:null};
       if(n==='v2_public_check_code')return{data:p.code==='CURTI10'?${JSON.stringify(CODIGO)}:{ok:false,motivo:'Ese código no existe. Revisa cómo se escribe.'},error:null};
       if(n==='v2_public_code_stats')return p.token==='tok123'?{data:${JSON.stringify(STATS)},error:null}:{data:null,error:{message:'Esta liga ya no existe.'}};
       if(n==='v2_public_cart_order')return{data:{id:'o-qa',folio:'PED-QA-1',total:809,discount:90,code:'CURTI10'},error:null};

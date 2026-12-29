@@ -9,6 +9,7 @@
 import { SUPABASE_LLAVE, SUPABASE_URL } from '../v2/config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { verificaPagoConRecibo, mensajeDeRecibo } from '/v2/pago-verificado.js';
+import { aplicaMarcaPublica } from '/v2/marca-publica.js';
 import { dibujaComprobante, comoPng, comoPdf, descarga, nombreDeArchivo } from '/pagar/comprobante.js';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_LLAVE);
@@ -41,7 +42,7 @@ async function carga() {
   info = data;
   // El club llega como texto (pago_en_linea_club); se acepta también {name}.
   const club = typeof info?.club === 'string' ? info.club : info?.club?.name;
-  if (club) { $('pgClub').textContent = club; document.title = `Pagar · ${club}`; }
+  if (club) { $('pgClub').textContent = club; document.title = `Pagar · ${club}`; aplicaMarcaPublica({ brand: club }); }
   if (!info?.ok) {
     if (info?.motivo === 'apagado') estado('mal', 'Por ahora no hay pago con tarjeta', 'Paga por transferencia o en la caja del club.');
     else estado('mal', 'Esta liga ya venció', 'Pide una nueva al club por WhatsApp. Duran 30 días.');

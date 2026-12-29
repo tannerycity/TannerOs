@@ -26,10 +26,12 @@ import { createClient } from '/v2/supabase-client.js';
 import { montaEscuela } from '/v2/escuela-campo.js';
 import { fechaNacimiento } from '/v2/fecha-nacimiento.js';
 import { llaveDeLiga } from '/v2/club-publico.js';
+import { marcaDeLaLiga } from '/v2/marca-publica.js';
 import { renderWelcomeCard } from '/welcome-card.js';
 import { encodeVariant, FULL_MAX_BYTES, THUMB_MAX_SIDE, THUMB_MAX_BYTES, UPLOAD_CACHE_CONTROL } from '/v2/image-encode.js';
 import { RIESGOS, PREGUNTAS_SALUD, PARENTESCOS, mensajeDeError, rellenaFirmante, faltaEnSalud, faltaEnDecisiones, trazoValido, estadoParaFamilia } from '/visoria/consentimiento.js';
 import { cuidaTelefonos, revisaTelefono } from '/v2/telefono.js';
+marcaDeLaLiga(); // el nombre y el escudo del club de la liga, no los de Tannery (v2/marca-publica.js)
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_LLAVE,
   { auth: { persistSession: false, autoRefreshToken: false } });

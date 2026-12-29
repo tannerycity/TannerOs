@@ -2,6 +2,7 @@ import { SUPABASE_LLAVE, SUPABASE_URL } from './v2/config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { llaveDeLiga, LLAVE_POR_OMISION, propagaClub } from '/v2/club-publico.js';
 import { instalaVocabulario } from '/v2/vocabulario.js';
+import { aplicaMarcaPublica } from '/v2/marca-publica.js';
 import { AsYouType, getCountries, getCountryCallingCode, parsePhoneNumberFromString } from '/vendor/libphonenumber-js.mjs';
 import { renderWelcomeCard } from '/welcome-card.js';
 import { bloqueDias, montaDias } from '/registro/primera-clase.js';
@@ -436,7 +437,7 @@ async function pintaClub(){
   const ctx=await getPublicContext();
   clubNombre=String(ctx?.brand||ctx?.organizationName||'').trim();
   clubOficial=String(ctx?.organizationName||clubNombre).trim();
-  instalaVocabulario(ctx?.playerNoun);
+  aplicaMarcaPublica(ctx)||instalaVocabulario(ctx?.playerNoun);
   document.querySelectorAll('.brand .eyebrow').forEach(el=>{el.textContent=String(ctx?.organizationName||clubNombre).toUpperCase();});
 }
 let clubListo=true;

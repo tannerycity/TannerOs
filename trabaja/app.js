@@ -11,6 +11,7 @@
 import { SUPABASE_LLAVE, SUPABASE_URL } from '../v2/config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { llaveDeLiga, propagaClub } from '/v2/club-publico.js';
+import '/v2/marca-publica.js'; // en Mi Club FC, sin ?club= avisa en vez de mostrar Tannery
 import { encodeAmbas, UPLOAD_CACHE_CONTROL } from '/v2/image-encode.js';
 import { cuidaTelefonos, revisaTelefono } from '/v2/telefono.js';
 

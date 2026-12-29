@@ -3,6 +3,7 @@
 // a partir de los datos del registro recién guardado, para compartir por WhatsApp / redes.
 
 import { renglonesDeCredencial, renglonesDeTanner, avisoMedico, datosParaRedes, puedeCompartirse, ligaDeBusqueda, ligaDeTanner } from '/credencial.js';
+import { lemaDelClub } from './v2/vocabulario.js';
 
 const W = 1080, H = 1920;
 
@@ -577,8 +578,8 @@ export async function renderWelcomeCard(datos = {}) {
   // footer
   ctx.fillStyle = COLORS.navy;
   ctx.fillRect(0, 1780, W, 140);
-  drawSpaced(ctx, 'CURTIMOS CAMPEONES DEL MUNDO', W / 2, 1838, '600 18px Inter', 3, COLORS.gold, 'center');
-  drawSpaced(ctx, '#WEARETANNERS', W / 2, 1876, '800 26px "Barlow Condensed"', 2, '#ffffff', 'center');
+  drawSpaced(ctx, lemaDelClub().lema, W / 2, 1838, '600 18px Inter', 3, COLORS.gold, 'center');
+  drawSpaced(ctx, lemaDelClub().HASHTAG, W / 2, 1876, '800 26px "Barlow Condensed"', 2, '#ffffff', 'center');
 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png', 0.95));
   return { canvas, blob, dibujado };

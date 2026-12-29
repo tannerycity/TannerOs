@@ -12,6 +12,7 @@
  *
  * Lo puro (textos y nombres de archivo) no toca el DOM: scripts/qa-kit-cupon.mjs.
  */
+import { lemaDelClub } from '../vocabulario.js';
 export const HISTORIA = { w: 1080, h: 1920 };
 
 const dinero = n => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: Number(n) % 1 ? 2 : 0 }).format(Number(n) || 0);
@@ -112,12 +113,12 @@ export async function dibujaHistoria(c, { club = 'el club', liga = '' } = {}) {
       g.fillStyle = C.navy;
       for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect(W / 2 - qs / 2 + m + k * cel, qy + m + r * cel, Math.ceil(cel), Math.ceil(cel));
       g.fillStyle = '#fff'; g.font = '600 32px Inter'; g.textAlign = 'center'; g.fillText('Escanea y compra con descuento', W / 2, qy + qs + 52);
-      g.fillStyle = C.oroClaro; g.font = '400 26px Inter'; g.fillText(`${dominioDe(liga)} · #WeAreTanners`, W / 2, qy + qs + 94);
+      g.fillStyle = C.oroClaro; g.font = '400 26px Inter'; g.fillText(`${dominioDe(liga)} · ${lemaDelClub().hashtag}`, W / 2, qy + qs + 94);
     } catch { /* sin QR, la historia sigue sirviendo */ }
   }
 
   // Abajo queda libre: ahí Instagram pone la barra para responder.
-  if (!liga) { g.fillStyle = '#fff'; g.font = '800 54px "Barlow Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.fillText('#WeAreTanners', W / 2, by + bh + 110); }
+  if (!liga) { g.fillStyle = '#fff'; g.font = '800 54px "Barlow Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.fillText(lemaDelClub().hashtag, W / 2, by + bh + 110); }
   return await new Promise(ok => cv.toBlob(ok, 'image/png'));
 }
 

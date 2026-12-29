@@ -7,6 +7,7 @@
    Es el único lugar donde vive la llave de Tannery: la barrera
    club-sin-llave-fija no deja escribirla en otro archivo. */
 
+import { esInstalacionPlataforma } from './plataforma.js';
 export const LLAVE_POR_OMISION = '1850TC1850';
 const VALIDA = /^[a-z0-9][a-z0-9-]{1,63}$/i;
 
@@ -16,8 +17,10 @@ export function clubDeLaLiga(search = globalThis.location?.search || '') {
 }
 
 // La llave que se manda a los RPC públicos (club_key).
+// En la instalación de Mi Club FC no hay "primer club": sin ?club= no se cae
+// en Tannery (su base ni lo tiene), la página dice que falta el club.
 export function llaveDeLiga(search) {
-  return clubDeLaLiga(search) || LLAVE_POR_OMISION;
+  return clubDeLaLiga(search) || (esInstalacionPlataforma() ? '' : LLAVE_POR_OMISION);
 }
 
 // Agrega ?club= a una ruta propia, sin tocar ligas externas ni anclas. Si la

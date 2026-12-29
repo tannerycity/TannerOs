@@ -56,7 +56,7 @@ export function controlDeTema() {
   const pinta = () => {
     const e = temaElegido();
     caja.innerHTML = ['claro', 'oscuro', 'auto'].map(t =>
-      `<button type="button" data-tema-elige="${t}" aria-pressed="${e === t}" title="${t === 'auto' ? 'Como el celular' : NOMBRE[t]}">${ICONO[t]}<span>${NOMBRE[t]}</span></button>`).join('');
+      `<button type="button" data-tema-elige="${t}" aria-pressed="${e === t}" aria-label="${NOMBRE[t]}" title="${t === 'auto' ? 'Como el celular' : NOMBRE[t]}">${ICONO[t]}<span>${NOMBRE[t]}</span></button>`).join('');
   };
   pinta();
   caja.addEventListener('click', ev => {

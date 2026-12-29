@@ -409,3 +409,7 @@ body.tos-body,body:has(>.tos-layout){margin:0}
 .tos-tema.tos-tema-claro{background:oklab(from var(--tos-relleno) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);margin:0}
 .tos-tema.tos-tema-claro button{color:oklab(from var(--tos-texto-medio) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
 .tos-tema.tos-tema-claro button[aria-pressed="true"]{background:oklab(from var(--tos-tarjeta) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:oklab(from var(--tos-texto) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+/* Compacto (29/12/2026): en el menú sólo los íconos, que se vea pero no ocupe. */
+.tos-sidebar .tos-tema{display:inline-grid;grid-template-columns:repeat(3,34px);gap:2px;padding:2px;margin:0 0 8px;border-radius:10px}
+.tos-sidebar .tos-tema button{min-height:28px;padding:0;border-radius:8px}
+.tos-sidebar .tos-tema button span{display:none}

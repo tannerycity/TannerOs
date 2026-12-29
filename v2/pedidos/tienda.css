@@ -966,3 +966,9 @@
 @media (min-width:900px){.t-atajos .t-atajo-pdf{flex-direction:row;align-items:center;min-height:68px}}
 .t-hoy .t-atajos{margin:2px 0 0}
 .t-hoy .t-hist>span{width:auto;margin:0 4px 0 2px}
+/* Modo oscuro (29/12/2026): el dorado no se voltea, así que su letra tampoco. */
+html[data-tema="oscuro"] :is(.od-pasos li.hecho i,.od .od-donde .status-btn.primary,.od .od-donde .t-btn,.od .od-acc-ico.oro,#drawer #reviewSection #confirmWhatsApp,.bod-hoja .t-grande.oro,.t-envio.estampa .t-grande.oro){color:var(--tos-noche)}
+html[data-tema="oscuro"] .t-grupo .t-link-mini{color:oklab(from var(--tos-acento-texto) .85 a b)}
+html[data-tema="oscuro"] #drawer :is(.review-numeros li.ok,.inline-message[data-type="success"]){color:oklab(from var(--tos-ok) .85 a b)}
+html[data-tema="oscuro"] #drawer .review-numeros li.mal{color:oklab(from var(--tos-peligro) .82 a b)}
+html[data-tema="oscuro"] .t-hist button:not(.activo),html[data-tema="oscuro"] .t-hist button:not(.activo) i{color:oklab(from var(--tos-texto-medio) .82 a b)}

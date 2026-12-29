@@ -1,4 +1,5 @@
 import {supabase,rpc,money,$,PUSH_PUBLIC_KEY,urlBase64ToUint8Array} from '/v2/shell.js';
+import { controlDeTema } from '/v2/tema.js';
 import { rastreoHtml } from '/v2/rastreo-tano.js';
 import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto, separaPedidos, fechaDePedido, misionesDe, temporadaDe, LEER_CON_TANNER, versionParaNino } from '/v2/familias/inicio.js';
 import { instalaDelClub } from '/v2/vocabulario.js';
@@ -812,12 +813,13 @@ async function renderCuenta(){
   let cuerpo='';
   if(sub==='movimientos')cuerpo=ledgerBlock(st)||'<div class="fam-empty">Todavía no hay movimientos en tu cuenta.</div>';
   else if(sub==='becas')cuerpo=benefitBlock(pw,state.scholarships[p.id],p);
-  else if(sub==='tramites')cuerpo=`${fichaTramiteHtml(p,state.fichas[p.id])}${lanzaMisionBlock(p)}${docsBlock(st)}${imagenBlock(pw,p)}${consentsBlock(pw)}${accesoBlock()}`;
+  else if(sub==='tramites')cuerpo=`${fichaTramiteHtml(p,state.fichas[p.id])}${lanzaMisionBlock(p)}${docsBlock(st)}${imagenBlock(pw,p)}${consentsBlock(pw)}${accesoBlock()}<section class="fam-card" id="famApariencia"><div class="fam-card-head"><h2>Apariencia</h2><span>claro, oscuro o como tu celular</span></div><div data-tema-aqui></div></section>`;
   else cuerpo=`${fam?familiaBlock(fam):balanceBlock(st,linea)}${acuerdoBlock(state.acuerdos[p.id])}${saldo>0.004||pedidosPorPagar?comoPagarBlock(p,saldo,linea):''}${monthsBlock(st)}${puntualidadBlock(state.puntualidad[p.id])}`;
   $('famBody').innerHTML=seg+cuerpo;
   $('famBody').querySelector('[data-jugar-tanner]')?.addEventListener('click',()=>abreMisiones(misionesDe([p],{[p.id]:st},{[p.id]:pw})));
   $('famBody').querySelectorAll('[data-cuenta]').forEach(b=>b.addEventListener('click',()=>{state.cuentaSub=b.dataset.cuenta;paint();}));
   $('famBody').querySelector('[data-ir-pagar]')?.addEventListener('click',e=>{e.preventDefault();document.getElementById('famComoPagar')?.scrollIntoView({behavior:'smooth',block:'start'});});
+  {const t=document.querySelector('#famApariencia [data-tema-aqui]');if(t&&!t.firstChild){const c=controlDeTema();c.classList.add('tos-tema-claro');t.appendChild(c);}}
   cableaTramites(p);cableaAcceso();cableaComoPagar(p);cableaAcuerdo(p);cableaTannerPorTanner(p);cableaFicha($('famBody'));
 }
 
@@ -847,7 +849,7 @@ const MESES_CORTOS=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct',
 // Sus parches: sólo si tiene. Sin conteos ni "le faltan": cuenta su historia.
 function parchesBlock(lista,p){
   if(!Array.isArray(lista)||!lista.length)return '';
-  if(!document.querySelector('link[href^="/v2/parches/parches.css"]'))document.head.insertAdjacentHTML('beforeend','<link rel="stylesheet" href="/v2/parches/parches.css?v=20261229c">');
+  if(!document.querySelector('link[href^="/v2/parches/parches.css"]'))document.head.insertAdjacentHTML('beforeend','<link rel="stylesheet" href="/v2/parches/parches.css?v=20261229o">');
   const f=d=>new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short',year:'numeric'}).format(new Date(`${String(d).slice(0,10)}T12:00:00`)).replace('.','');
   const code=x=>/campe/i.test(x.name||'')?'campeones':'iniciacion';
   const nums=numerosDeCampeon(lista.map(x=>Object.assign(x,{code:code(x)})));

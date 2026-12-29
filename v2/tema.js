@@ -51,12 +51,12 @@ const NOMBRE = { claro: 'Claro', oscuro: 'Oscuro', auto: 'Auto' };
 export function controlDeTema() {
   const caja = document.createElement('div');
   caja.className = 'tos-tema';
-  caja.setAttribute('role', 'radiogroup');
+  caja.setAttribute('role', 'group');
   caja.setAttribute('aria-label', 'Apariencia');
   const pinta = () => {
     const e = temaElegido();
     caja.innerHTML = ['claro', 'oscuro', 'auto'].map(t =>
-      `<button type="button" role="radio" data-tema-elige="${t}" aria-checked="${e === t}" title="${t === 'auto' ? 'Como el celular' : NOMBRE[t]}">${ICONO[t]}<span>${NOMBRE[t]}</span></button>`).join('');
+      `<button type="button" data-tema-elige="${t}" aria-pressed="${e === t}" title="${t === 'auto' ? 'Como el celular' : NOMBRE[t]}">${ICONO[t]}<span>${NOMBRE[t]}</span></button>`).join('');
   };
   pinta();
   caja.addEventListener('click', ev => {

@@ -17,7 +17,7 @@ import { recomienda, recomiendaConPorque, verMas, semanaEnDias, bloquesDeSesion,
 
 import { guiaDeReto, ejerciciosDelBanco, ICONOS_RETO, LEMA_RETOS, conductaDe } from '/v2/formacion/guia-retos.js?v=20261209a';
 import { montaTemporada } from '/v2/formacion/temporada.js?v=20261229c';
-import { opcionesComoBotones } from '/v2/opciones.js?v=20261229b';
+import { opcionesComoBotones } from '/v2/opciones.js?v=20261229o';
 import { montaJugadores } from '/v2/formacion/jugadores.js?v=20261229c';
 
 const boot = await bootstrapProtectedShell({ active: 'formacion', title: 'Formación' });

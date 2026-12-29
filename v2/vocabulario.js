@@ -50,8 +50,15 @@ export function traduceMarca(texto, marca) {
   if (!texto || !marca || !/Tanner|TANNER/.test(texto)) return texto;
   let t = String(texto);
   if (marca.producto) t = t.replace(/\bTANNER ?OS\b/g, marca.producto.toLocaleUpperCase('es-MX')).replace(/\bTanner ?OS\b/gi, marca.producto);
-  if (marca.club) t = t.replace(/\bTANNERY CITY( FC)?\b/g, marca.club.toLocaleUpperCase('es-MX')).replace(/\bTannery City( FC)?\b/g, marca.club).replace(/\bTannery\b/g, marca.club);
+  if (marca.club) t = t.replace(/\bTANNERY CITY( F\.?C\.?)?(?=\W|$)/g, marca.club.toLocaleUpperCase('es-MX')).replace(/\bTannery City( F\.?C\.?)?(?=\W|$)/g, marca.club).replace(/\bTannery\b/g, marca.club);
   return t;
+}
+// La pestaña: el título de la portada de Tannery ("Tannery City F.C. | Club y
+// academia de fútbol en León, Gto. | Sitio oficial") habla de León y de su
+// sitio. Otro club ve "<su club> · Mi Club FC" (29/12/2026).
+export function tituloDelClub(titulo, v) {
+  if (v?.marca && /Sitio oficial|León, Gto/.test(titulo || '')) return `${v.marca.club} · ${v.marca.producto}`;
+  return traduce(titulo, v);
 }
 const traduceAlgo = v => !!v && (!esDeTannery(v) || !!v.marca);
 
@@ -60,6 +67,8 @@ export function traduce(texto, v) {
   if (v?.marca) texto = traduceMarca(texto, v.marca);
   if (esDeTannery(v) || !/Tanner|TANNER/.test(texto)) return texto;
   return String(texto)
+    // "familia Tanner" es de Tannery; en otro club es "familia" a secas.
+    .replace(/\b(familias?) Tanners?\b/gi, '$1')
     .replace(/\bCentro Tanner\b/g, 'Centro del club')
     .replace(/\bCENTRO TANNER\b/g, 'CENTRO DEL CLUB')
     .replace(/\bTANNERS\b/g, v.plural.toLocaleUpperCase('es-MX'))
@@ -112,6 +121,16 @@ export function traduceLiga(url, v) {
 }
 
 let activo = null;
+
+// El lema que se DIBUJA (recibos, comprobantes, cupones, tarjeta de
+// bienvenida): el canvas no pasa por la traducción de textos (29/12/2026).
+// Tannery: "Curtimos campeones del mundo" y #WeAreTanners. Otro club: un lema
+// neutro y su nombre.
+export function lemaDelClub() {
+  const club = activo?.marca?.club;
+  if (!club) return { tannery: true, lema: 'CURTIMOS CAMPEONES DEL MUNDO', hashtag: '#WeAreTanners', HASHTAG: '#WEARETANNERS' };
+  return { tannery: false, lema: 'GRACIAS POR VESTIR LOS COLORES', hashtag: club, HASHTAG: club.toLocaleUpperCase('es-MX') };
+}
 export function instalaVocabulario(entrada, win = globalThis.window, marca = null) {
   let v = vocabularioValido(entrada);
   if (marca && (marca.producto || marca.club)) v = { ...(v || TANNERY), marca };
@@ -120,7 +139,7 @@ export function instalaVocabulario(entrada, win = globalThis.window, marca = nul
   activo = v;
   const doc = win.document;
   aplicaEn(doc.body || doc, v);
-  doc.title = traduce(doc.title, v);
+  doc.title = tituloDelClub(doc.title, v);
   if (!primera) return true;
 
   new win.MutationObserver(cambios => {

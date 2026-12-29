@@ -3,6 +3,7 @@ import { controlDeTema } from '/v2/tema.js';
 import { rastreoHtml } from '/v2/rastreo-tano.js';
 import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto, separaPedidos, fechaDePedido, misionesDe, temporadaDe, LEER_CON_TANNER, versionParaNino } from '/v2/familias/inicio.js';
 import { instalaDelClub } from '/v2/vocabulario.js';
+import { aplicaMarcaPublica } from '/v2/marca-publica.js';
 import { aplicaColoresDeMarca } from '/v2/branding.js';
 import { filasImagenHtml, cableaPermisos, imagenPendiente } from '/v2/familias/permisos-imagen.js';
 import { formaDe, rachaDe, suFuerte, tonoAsistencia, arcoDe, acentoDe } from '/v2/familias/metricas.js';
@@ -2828,6 +2829,8 @@ let clubPublico=null;
 async function cargaClub(){
   if(clubPublico)return clubPublico;
   try{clubPublico=await rpc('v2_public_context',{club_key:llaveDeLiga()})||{};}catch(e){clubPublico={};}
+  // Antes de entrar: el nombre y la palabra del club de la liga, no "familia Tanner".
+  aplicaMarcaPublica(clubPublico);
   const nombre=clubPublico.organizationName||clubPublico.brand||'';
   document.querySelectorAll('[data-club]').forEach(el=>{if(nombre)el.textContent=nombre;});
   if(clubPublico.slug==='tannery-city-fc')document.querySelectorAll('[data-escudo]').forEach(el=>{if(!el.closest('.fam-top'))el.innerHTML='<img src="/brand/crest-gold.png" alt="">';});

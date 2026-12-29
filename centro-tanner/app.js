@@ -3,6 +3,7 @@ import '/v2/tema.js';
 import { createClient } from '/v2/supabase-client.js';
 import { llaveDeLiga, conClub, propagaClub } from '/v2/club-publico.js';
 import { instalaVocabulario } from '/v2/vocabulario.js';
+import { aplicaMarcaPublica } from '/v2/marca-publica.js';
 import { cuidaTelefonos, telefonosListos, numeroDe } from '/v2/telefono.js';
 cuidaTelefonos();
 
@@ -917,7 +918,7 @@ function route() {
 try {
   const ctx = await rpc('v2_public_context', { club_key: CLUB_KEY });
   clubNombre = String(ctx?.brand || ctx?.organizationName || '').trim();
-  instalaVocabulario(ctx?.playerNoun);
+  aplicaMarcaPublica(ctx) || instalaVocabulario(ctx?.playerNoun);
   // "Tannery City Park" es el complejo de Tannery; los demás clubes ven
   // "Instalaciones" para lo mismo. "Becas Tannery City" es el nombre del
   // programa de Tannery; los demás clubes ven "Becas <su club>".

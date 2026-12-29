@@ -99,7 +99,7 @@ await pg.route(/\/v2\/supabase-client\.js(\?.*)?$/, r => r.fulfill({ status:200,
       await window.__anota(n, JSON.parse(JSON.stringify(p)));
       if(n==='v2_public_offerings')return{data:${JSON.stringify(OFERTA)},error:null};
       if(n==='v2_public_payment_info')return{data:${JSON.stringify(PAGO)},error:null};
-      if(n==='v2_public_context')return{data:{organizationId:'org-qa',brand:'Club QA'},error:null};
+      if(n==='v2_public_context')return{data:{organizationId:'org-qa',brand:'Tannery City'},error:null};
       if(n==='v2_public_branding_by_org')return{data:{colors:{primary:'#184159',accent:'#9A9169'}},error:null};
       if(n==='v2_public_cart_order')return{data:{id:'o-qa',folio:'PED-QA-1',total:3500+699*2},error:null};
       return {data:null,error:null};}};}` }));
@@ -423,7 +423,7 @@ revisa('"Comprar ahora" lleva directo a pagar con la pieza', (await pg.evaluate(
       rpc:async(n,p={})=>{
         if(n==='v2_public_offerings')return{data:${JSON.stringify(OFERTA2)},error:null};
         if(n==='v2_public_payment_info')return{data:${JSON.stringify(PAGO)},error:null};
-        if(n==='v2_public_context')return{data:{organizationId:'org-qa',brand:'Club QA'},error:null};
+        if(n==='v2_public_context')return{data:{organizationId:'org-qa',brand:'Tannery City'},error:null};
         return {data:null,error:null};}};}` }));
   await p2.goto(BASE + '/pedido/#/k/k-duo');
   await p2.waitForSelector('.st-pieza', { timeout:5000 });
@@ -485,7 +485,7 @@ revisa('"Comprar ahora" lleva directo a pagar con la pieza', (await pg.evaluate(
       rpc:async(n,p={})=>{
         if(n==='v2_public_offerings')return{data:${JSON.stringify(OFERTA)},error:null};
         if(n==='v2_public_payment_info')return{data:${JSON.stringify(PAGO)},error:null};
-        if(n==='v2_public_context')return{data:{organizationId:'org-qa',brand:'Club QA'},error:null};
+        if(n==='v2_public_context')return{data:{organizationId:'org-qa',brand:'Tannery City'},error:null};
         return {data:null,error:null};}};}` }));
   const n3 = () => p3.$eval('#stCarritoN', b => b.hidden ? '0' : b.textContent);
   await p3.goto(BASE + '/pedido/#/p/p-short');
@@ -563,7 +563,7 @@ revisa('"Comprar ahora" lleva directo a pagar con la pieza', (await pg.evaluate(
       rpc:async(n,p={})=>{
         if(n==='v2_public_offerings')return{data:${JSON.stringify(OFERTA)},error:null};
         if(n==='v2_public_payment_info')return{data:${JSON.stringify(PAGO)},error:null};
-        if(n==='v2_public_context')return{data:{organizationId:'org-qa',brand:'Club QA'},error:null};
+        if(n==='v2_public_context')return{data:{organizationId:'org-qa',brand:'Tannery City'},error:null};
         if(n==='v2_public_store_banners')return{data:${JSON.stringify(BANNERS)},error:null};
         return {data:null,error:null};}};}` }));
   await p4.goto(BASE + '/pedido/', { waitUntil:'networkidle' });
@@ -625,7 +625,7 @@ revisa('[liga] una liga que no existe abre la portada, sin error', await pg.eval
       rpc:async(n,p={})=>{
         if(n==='v2_public_offerings')return{data:${JSON.stringify(OFERTA)},error:null};
         if(n==='v2_public_payment_info')return{data:${JSON.stringify(PAGO)},error:null};
-        if(n==='v2_public_context')return{data:{organizationId:'org-qa',brand:'Club QA'},error:null};
+        if(n==='v2_public_context')return{data:{organizationId:'org-qa',brand:'Tannery City'},error:null};
         if(n==='v2_public_cart_order')return{data:{id:'o-f',folio:'PED-F-1',total:200},error:null};
         if(n==='v2_public_branding_by_org')return{data:{colors:{primary:'#184159'},tagline:'To our city. To our family.',assets:{splash:'organizations/org-qa/branding/splash.png'}},error:null};
         if(n==='v2_portal_home')return{data:{guardian:{name:'Ana Ávila',phone:'+52 477 123 4567',email:'ana@correo.com'},players:[{id:'t1',first_name:'Leo',last_name:'Ávila',category:'T10',jersey_number:'24'},{id:'t2',first_name:'Mía',last_name:'Ávila',category:'T7',jersey_number:''}]},error:null};
@@ -676,7 +676,7 @@ revisa('[liga] una liga que no existe abre la portada, sin error', await pg.eval
       rpc:async(n,p={})=>{
         if(n==='v2_public_offerings')return{data:${JSON.stringify(OFERTA)},error:null};
         if(n==='v2_public_payment_info')return{data:${JSON.stringify(PAGO)},error:null};
-        if(n==='v2_public_context')return{data:{organizationId:'org-qa',brand:'Club QA'},error:null};
+        if(n==='v2_public_context')return{data:{organizationId:'org-qa',brand:'Tannery City'},error:null};
         if(n==='v2_public_order_to_confirm')return{data:p.token==='t'.repeat(64)?base:null,error:null};
         if(n==='v2_public_confirm_order'){window.__conf.push(p);return{data:p.decision==='ok'?{...base,estado:'confirmado'}:{...base,estado:'cambio',cambio:p.nota},error:null};}
         return {data:null,error:null};}};}` }));
@@ -718,7 +718,7 @@ revisa('[liga] una liga que no existe abre la portada, sin error', await pg.eval
         window.__rpc.push({n,p});
         if(n==='v2_public_offerings')return{data:${JSON.stringify(OFERTA)},error:null};
         if(n==='v2_public_payment_info')return{data:${JSON.stringify(PAGO)},error:null};
-        if(n==='v2_public_context')return{data:{organizationId:'org-qa',brand:'Club QA'},error:null};
+        if(n==='v2_public_context')return{data:{organizationId:'org-qa',brand:'Tannery City'},error:null};
         if(n==='v2_public_order_track'){const o=[ped,camino].find(x=>x.id===p.order_id);return o?{data:o,error:null}:{data:null,error:{message:'Pedido no encontrado'}};}
         if(n==='v2_public_order_find')return{data:p.folio.toUpperCase()==='PED-2026-00041'&&p.ultimos4==='1234'?camino.id:null,error:null};
         return {data:null,error:null};}};}` }));

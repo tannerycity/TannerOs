@@ -33,6 +33,7 @@ import { SUPABASE_LLAVE, SUPABASE_URL } from '../v2/config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { llaveDeLiga, propagaClub } from '/v2/club-publico.js';
 import { instalaVocabulario } from '/v2/vocabulario.js';
+import { aplicaMarcaPublica } from '/v2/marca-publica.js';
 import { AsYouType, getCountries, getCountryCallingCode, parsePhoneNumberFromString }
   from '/vendor/libphonenumber-js.mjs';
 import { conPais, cuantosFaltan } from '/v2/telefono.js';
@@ -2308,7 +2309,7 @@ try {
   ]);
   if (oferta.status !== 'fulfilled') throw oferta.reason;
   if (club.status === 'fulfilled') clubNombre = String(club.value?.brand || club.value?.organizationName || '').trim();
-  if (club.status === 'fulfilled') instalaVocabulario(club.value?.playerNoun);
+  if (club.status === 'fulfilled') aplicaMarcaPublica(club.value) || instalaVocabulario(club.value?.playerNoun);
   // Los colores sólo visten la vista previa: si fallan, la tienda sigue.
   if (club.status === 'fulfilled' && club.value?.organizationId) {
     rpc('v2_public_branding_by_org', { organization_id: club.value.organizationId })

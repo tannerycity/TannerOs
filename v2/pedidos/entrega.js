@@ -22,6 +22,7 @@
  * guarda v2_deliver_order (h104).
  */
 
+import { lemaDelClub } from '../vocabulario.js';
 export const RELACIONES = [['titular', 'Quien compró'], ['mama', 'Mamá'], ['papa', 'Papá'], ['otro', 'Otra persona']];
 const CORTAS = { titular: 'Quien compró', mama: 'Mamá', papa: 'Papá', familiar: 'Familiar', otro: 'Otro' };
 export const etiquetaRelacion = k => (RELACIONES.find(r => r[0] === k) || [])[1] || (k === 'familiar' ? 'Familiar' : '');
@@ -97,7 +98,7 @@ export function textoWhatsApp(rec = {}, club = 'el club') {
     `Recibió: ${limpia(rec.receivedBy)}${rel}, ${fechaHora(rec.deliveredAt)}.`,
     `Si alguna pieza trae un defecto de fábrica, avísanos en los próximos ${DIAS_GARANTIA} días. Lo estampado es personal y no tiene cambio.`,
     '',
-    'Gracias por vestir los colores. #WeAreTanners'
+    `Gracias por vestir los colores.${lemaDelClub().tannery ? ' #WeAreTanners' : ''}`
   ].join('\n');
 }
 export const ligaWhatsApp = (tel, texto) => { const d = String(tel || '').replace(/\D/g, ''); return d ? `https://wa.me/${d.length === 10 ? `52${d}` : d}?text=${encodeURIComponent(texto)}` : null; };
@@ -347,8 +348,8 @@ export async function dibujaReciboEntrega(rec, { club = 'el club' } = {}) {
   const fin = document.createElement('canvas'); fin.width = W; fin.height = pie + 170;
   const f = fin.getContext('2d'); f.drawImage(c, 0, 0); c.width = 0;
   f.fillStyle = C.navy; f.fillRect(0, pie, W, 170);
-  f.fillStyle = C.oro; f.font = '600 22px Inter'; espaciado(f, 'CURTIMOS CAMPEONES DEL MUNDO', W / 2, pie + 70, 6);
-  f.fillStyle = '#fff'; f.font = '800 48px "Barlow Condensed"'; f.textAlign = 'center'; f.fillText('#WeAreTanners', W / 2, pie + 128);
+  f.fillStyle = C.oro; f.font = '600 22px Inter'; espaciado(f, lemaDelClub().lema, W / 2, pie + 70, 6);
+  f.fillStyle = '#fff'; f.font = '800 48px "Barlow Condensed"'; f.textAlign = 'center'; f.fillText(lemaDelClub().hashtag, W / 2, pie + 128);
   f.fillStyle = C.oroOsc; f.font = '400 20px Inter'; f.fillText(club, W / 2, pie - 26);
   return await new Promise(ok => fin.toBlob(ok, 'image/png'));
 }

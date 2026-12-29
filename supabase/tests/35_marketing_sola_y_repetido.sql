@@ -6,7 +6,7 @@
 do $$
 declare
   v_org uuid := '3776f3a6-8c3d-4f46-bd03-5f1e59deb6f8';
-  v_u uuid; v_s uuid; v_b uuid; v_r jsonb; v_c jsonb; v_tok text; v_ok int := 0; v_fallas text[] := '{}';
+  v_u uuid; v_s uuid; v_b uuid; v_r jsonb; v_c jsonb; v_tok text; v_ok int := 0; v_usos int; v_fallas text[] := '{}';
 begin
   -- Alguien que hoy no es de Marketing, con ese rol sólo durante la prueba.
   select m.user_id into v_u from public.organization_memberships m where m.organization_id = v_org and m.active and m.role = 'Formadores' order by m.user_id limit 1;
@@ -27,7 +27,8 @@ begin
     v_r := public.v2_public_tarjeta_negocio(v_c->>'code', v_tok, v_b);
     if v_r->>'registro' = 'ok' and v_r->>'repetido' is null then v_ok := v_ok + 1; else v_fallas := v_fallas || 'el primero salió repetido'::text; end if;
     v_r := public.v2_public_tarjeta_negocio(v_c->>'code', v_tok, v_b);
-    if (v_r->>'repetido')::boolean and (public.v2_public_negocio(v_tok)->'mes'->>'usos')::int = 1 then v_ok := v_ok + 1; else v_fallas := v_fallas || 'el segundo se ve como nuevo'::text; end if;
+    perform set_config('role', 'postgres', true); select count(*) into v_usos from app.card_uses u where u.sponsor_id = v_s and u.voided_at is null; perform set_config('role', 'anon', true);
+    if (v_r->>'repetido')::boolean and v_usos = 1 then v_ok := v_ok + 1; else v_fallas := v_fallas || 'el segundo se ve como nuevo'::text; end if;
     -- 3. Corrige, apaga y cambia la liga por su cuenta.
     perform set_config('role', 'authenticated', true);
     perform public.v2_tarjeta_anula(v_org, (v_r->>'uso')::uuid, 'Prueba'); perform public.v2_tarjeta_beneficio(v_org, v_b, v_s, 'Helado gratis', null, null, null, null, 1, false); perform public.v2_tarjeta_clave(v_org, v_s);

@@ -134,6 +134,16 @@ async function abre({ direccion, vacio = false, pasada = false, presidencia = fa
           cambios: { semanas: 48, cambiadas: 3, motivos: [{ motivo: 'Nos metieron muchos goles', n: 2 }, { motivo: 'Ya lo dominan', n: 1 }],
             categorias: [{ name: 'T10', n: 3 }], conCambio: { n: 4, si: 3 }, conBase: { n: 12, si: 6 } },
           evolucion: { inicial: 10, final: 8, vertientes: [{ key: 'tecnica', n: 8, delta: 0.6, sube: 5, baja: 0 }, { key: 'mentalidad', n: 8, delta: -0.4, sube: 1, baja: 2 }] } }) } : {}),
+      // h196: Mis jugadores (capitán, subcapitán, nota rápida) y ¿se entrenó?
+      v2_my_players: () => ({ season: { id: 'sc', name: 'Clausura 2027' }, categories: (window.__mj ||= [
+        { id: 'c10', name: 'T10', players: [{ id: 'j1', firstName: 'Damián', lastName: 'López', jersey: 7, role: 'capitan', notes: 1, lastNote: { body: 'Encaró sin miedo', at: '2026-12-20T18:00:00Z' } },
+          { id: 'j2', firstName: 'Dario', lastName: 'Montalvo', jersey: 9, role: null, notes: 0, lastNote: null },
+          { id: 'j3', firstName: 'Iker', lastName: 'Ramírez', jersey: null, role: null, notes: 0, lastNote: null }] },
+        ...(direccion ? [{ id: 'c12', name: 'T12', players: [] }] : [])]) }),
+      v2_set_captain: prm => ({ categoryId: prm.category_id, role: prm.role, playerId: prm.player_id }),
+      v2_player_notes: prm => prm.player_id === 'j1' ? [{ id: 'n1', body: 'Encaró sin miedo', at: '2026-12-20T18:00:00Z', by: 'Braulio', mine: true }] : [],
+      v2_add_player_note: () => ({ id: 'n2' }), v2_void_player_note: () => true,
+      v2_season_sessions: prm => ({ season: { id: prm.season_id, name: 'Clausura 2027' }, total: 20, impartidas: 16, noSeEntreno: 2, sinRegistro: 2, motivos: [{ motivo: 'Lluvia o cancha', n: 2 }] }),
       v2_close_session: prm => { const s = hoy.sessions.find(x => x.sessionId === prm.session_id); s.closure = prm.closure; s.closureNote = prm.note; s.status = 'completed'; return { closure: prm.closure }; },
       v2_save_session_plan: prm => { const s = mia.sessions.find(x => x.sessionId === prm.session_id); s.plan = { status: prm.plan.ready ? 'ready' : 'draft', challenge: prm.plan.challenge, items: prm.plan.items }; return { status: s.plan.status }; }
     };
@@ -809,7 +819,9 @@ revisa('sin errores de consola', errores.length === 0, errores.join('\n   '));
   revisa('[temporada] Centro de Control con 4 tarjetas', kpis.length === 4 && /2\/48/.test(kpis[0]) && /0\/9/.test(kpis[1]) && /Inicial: 25 ene/.test(kpis[3]), JSON.stringify(kpis));
   await p.waitForSelector('.tp-ind-card', { timeout: 4000 }).catch(() => {});
   const ind = await p.$$eval('.tp-ind-card', k => k.map(x => x.textContent.replace(/\s+/g, ' ')));
-  revisa('[indicadores] ¿Qué les funcionó? por Reto con su %', ind.length === 3 && /1V1.*75%.*8 sesiones/.test(ind[0]) && /25%/.test(ind[0]), JSON.stringify(ind[0]));
+  revisa('[se entrenó] Indicadores dice cuántas sesiones se impartieron', /¿Se entrenó\?/.test(ind[3]) && /16 de 20 sesiones impartidas · 80%/.test(ind[3]), JSON.stringify(ind[3]));
+  revisa('[se entrenó] separa "no se entrenó" de "sin lista" y dice el motivo', /No se entrenó 2/.test(ind[3]) && /Sin lista 2/.test(ind[3]) && /Lluvia o cancha 2/.test(ind[3]));
+  revisa('[indicadores] ¿Qué les funcionó? por Reto con su %', ind.length === 4 && /1V1.*75%.*8 sesiones/.test(ind[0]) && /25%/.test(ind[0]), JSON.stringify(ind[0]));
   revisa('[indicadores] cambios a la base: cuántos, por qué y si sirvió', /3 de 48 semanas/.test(ind[1]) && /Nos metieron muchos goles 2/.test(ind[1]) && /funcionó 75% · con la base 50%.*cambiar sí ayudó/.test(ind[1]), JSON.stringify(ind[1]));
   revisa('[indicadores] ¿Mejoraron? promedio del equipo por vertiente, sin nombres de niños', /Técnica.*\+0,6.*5 subieron/.test(ind[2]) && /Mentalidad.*-0,4/.test(ind[2]) && !/Gianluca|Mateo/.test(ind[2]), JSON.stringify(ind[2]));
   const filas = await p.$$eval('.tp-fila:not(.tp-cabeza)', f => f.map(x => x.querySelectorAll('.tp-c').length));
@@ -880,6 +892,57 @@ revisa('sin errores de consola', errores.length === 0, errores.join('\n   '));
   await f.waitForSelector('.fm-mas-grid');
   revisa('[temporada] el Formador la encuentra en Más', /Temporada/.test(await f.textContent('.fm-mas-grid')));
   await f.close();
+}
+// Mis jugadores (h196, 28/12/2026): "estos son tus jugadores registrados, así
+// como asignar a tu capitán y a tu subcapitán" y una nota rápida por niño.
+{
+  const plano = t => String(t || '').replace(/\s+/g, ' ');
+  const f = await abre({ direccion: false });
+  await f.waitForSelector('#fmTabs', { timeout: 6000 }).catch(() => {});
+  await f.click('[data-tab="mas"]');
+  await f.waitForSelector('.fm-mas-grid');
+  revisa('[mis jugadores] el Formador lo encuentra en Más', !!(await f.$('.fm-mas-grid [data-tab="jugadores"]')));
+  await f.click('.fm-mas-grid [data-tab="jugadores"]');
+  await f.waitForSelector('.fm-mj-lista');
+  const txt = plano(await f.textContent('#fmVista'));
+  revisa('[mis jugadores] su categoría, cuántos y la temporada', /T10 · 3 jugadores · Clausura 2027/.test(txt), txt.slice(0, 200));
+  revisa('[mis jugadores] arriba quién es capitán y que falta el subcapitán', /Capitán\s*Damián López/.test(txt) && /Subcapitán\s*Sin nombrar/.test(txt));
+  revisa('[mis jugadores] el capitán lleva su C y la última nota se lee', (await f.$$('.fm-mj-lista .fm-mj-chip.capitan')).length === 1 && /Encaró sin miedo/.test(txt));
+  revisa('[mis jugadores] un Formador con una categoría no ve pestañas de categorías', !(await f.$('.fm-mj-cats')));
+  if (process.env.QA_FOTO) await f.screenshot({ path: process.env.QA_FOTO + '-jugadores.png' });
+  await f.click('[data-mj="j2"]');
+  await f.waitForSelector('[data-mj-rol="subcapitan"]');
+  await f.waitForFunction(() => window.__llamadas.some(x => x.n === 'v2_player_notes'));
+  if (process.env.QA_FOTO) await f.screenshot({ path: process.env.QA_FOTO + '-jugador-hoja.png' });
+  revisa('[mis jugadores] la hoja dice que la familia no ve la nota', /La familia no/.test(await f.textContent('#fmHoja')));
+  await f.click('[data-mj-rol="subcapitan"]');
+  await f.waitForFunction(() => window.__llamadas.some(x => x.n === 'v2_set_captain'));
+  const sc = (await llamadas(f, 'v2_set_captain'))[0].prm;
+  revisa('[mis jugadores] nombrar subcapitán en un toque', sc.category_id === 'c10' && sc.role === 'subcapitan' && sc.player_id === 'j2', JSON.stringify(sc));
+  await f.waitForSelector('#fmHoja.hidden', { state: 'attached' });
+  revisa('[mis jugadores] la tarjeta de arriba ya dice quién es el subcapitán', /Subcapitán\s*Dario Montalvo/.test(plano(await f.textContent('.fm-mj-cargos'))));
+  await f.click('[data-mj="j3"]');
+  await f.waitForSelector('#fmMjNota');
+  await f.click('[data-mj-guarda]');
+  revisa('[mis jugadores] una nota vacía no se guarda', !(await llamadas(f, 'v2_add_player_note')).length);
+  await f.fill('#fmMjNota', 'Le cuesta perfilarse');
+  await f.click('[data-mj-guarda]');
+  await f.waitForFunction(() => window.__llamadas.some(x => x.n === 'v2_add_player_note'));
+  const nt = (await llamadas(f, 'v2_add_player_note'))[0].prm;
+  revisa('[mis jugadores] la nota rápida se guarda para ese niño', nt.player_id === 'j3' && nt.body === 'Le cuesta perfilarse');
+  await f.waitForSelector('#fmHoja.hidden', { state: 'attached' });
+  revisa('[mis jugadores] la lista ya muestra la nota nueva', /Le cuesta perfilarse/.test(await f.textContent('.fm-mj-lista')));
+  await f.close();
+  const d = await abre({ direccion: true });
+  await d.waitForSelector('#fmTabs', { timeout: 6000 }).catch(() => {});
+  await d.click('[data-tab="mas"]');
+  await d.waitForSelector('.fm-mas-grid [data-tab="jugadores"]');
+  await d.click('.fm-mas-grid [data-tab="jugadores"]');
+  await d.waitForSelector('.fm-mj-cats');
+  revisa('[mis jugadores] Dirección cambia de categoría con pestañas', (await d.$$('.fm-mj-cats button')).length === 2);
+  await d.click('[data-mj-cat="c12"]');
+  revisa('[mis jugadores] una categoría sin inscritos lo dice', /Aún no hay jugadores/.test(await d.textContent('.fm-mj-lista')));
+  await d.close();
 }
 // Sin la barra de sección arriba (22/12/2026): Formación ya trae su menú
 // abajo. Centro Tanner sale en "Más"; Academias ya no (24/12/2026): a quien

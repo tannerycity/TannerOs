@@ -238,7 +238,7 @@ function playerProfileBlock(p){
     <span class="fam-profile-dorsal" aria-hidden="true">${esc(p.jersey_number||'')}</span>
     ${p.photo_thumb_path?`<button type="button" class="fam-profile-photo" data-profile-photo="${esc(p.id)}" data-ver-foto="${esc(p.id)}" aria-label="Ver la foto de ${esc(name)} en grande">${p._photo?`<img src="${esc(p._photo)}" alt="Foto de ${esc(name)}">`:esc(initials(p))}</button>`
       :`<span class="fam-profile-photo" data-profile-photo="${esc(p.id)}">${esc(initials(p))}</span>`}
-    <span class="fam-profile-main"><small>Mi Tanner</small><strong>${esc(name)}</strong><span>${esc([p.category,position].filter(Boolean).join(' · ')||'Tanner')}</span>${insigniaDe(p)}</span>
+    <span class="fam-profile-main"><small>Mi Carrera Tanner</small><strong>${esc(name)}</strong><span>${esc([p.category,position].filter(Boolean).join(' · ')||'Tanner')}</span>${insigniaDe(p)}</span>
     <span class="fam-profile-facts">
       <span><small>Nacimiento</small><b>${p.birth_date?`${fmtDate(p.birth_date)}${age!==null?` · ${age} años`:''}`:'—'}</b></span>
       <span><small>Número</small><b>${p.jersey_number?`#${esc(p.jersey_number)}`:'Por asignar'}</b></span>

@@ -6,7 +6,7 @@
 do $$
 declare
   v_org uuid := '3776f3a6-8c3d-4f46-bd03-5f1e59deb6f8';
-  v_p uuid; v_s uuid; v_n uuid; v_f uuid; v_r jsonb; v_c jsonb; v_tok text; v_k int; v_si boolean; v_ok int := 0; v_fallas text[] := '{}';
+  v_p uuid; v_s uuid; v_n uuid; v_f uuid; v_r jsonb; v_c jsonb; v_tok text; v_k int; v_si boolean; v_ok int := 0; v_usos int; v_fallas text[] := '{}';
 begin
   select m.user_id into v_p from public.organization_memberships m where m.organization_id = v_org and m.active and m.role = 'Presidencia' order by m.user_id limit 1;
   begin
@@ -25,16 +25,20 @@ begin
     if v_si then v_ok := v_ok + 1; else v_fallas := v_fallas || 'la tarjeta no dice el tope'::text; end if;
     -- 2. Pedir más de los que hay no registra nada.
     v_r := public.v2_public_tarjeta_negocio(v_c->>'code', v_tok, v_n, v_k + 1);
-    if v_r->>'registro' = 'limite' and (public.v2_public_negocio(v_tok)->'mes'->>'usos')::int = 0 then v_ok := v_ok + 1; else v_fallas := v_fallas || 'dejó pasar de más'::text; end if;
+    perform set_config('role', 'postgres', true); select count(*) into v_usos from app.card_uses u where u.sponsor_id = v_s and u.voided_at is null; perform set_config('role', 'anon', true);
+    if v_r->>'registro' = 'limite' and v_usos = 0 then v_ok := v_ok + 1; else v_fallas := v_fallas || 'dejó pasar de más'::text; end if;
     -- 3. Todos los hermanos en un escaneo.
     v_r := public.v2_public_tarjeta_negocio(v_c->>'code', v_tok, v_n, v_k);
-    if v_r->>'registro' = 'ok' and (public.v2_public_negocio(v_tok)->'mes'->>'usos')::int = v_k then v_ok := v_ok + 1; else v_fallas := v_fallas || 'no registró a los hermanos'::text; end if;
+    perform set_config('role', 'postgres', true); select count(*) into v_usos from app.card_uses u where u.sponsor_id = v_s and u.voided_at is null; perform set_config('role', 'anon', true);
+    if v_r->>'registro' = 'ok' and v_usos = v_k then v_ok := v_ok + 1; else v_fallas := v_fallas || 'no registró a los hermanos'::text; end if;
     -- 4. Deshacer los quita a todos.
     v_si := public.v2_public_negocio_uso(v_tok, (v_r->>'uso')::uuid, 'deshace');
-    if v_si and (public.v2_public_negocio(v_tok)->'mes'->>'usos')::int = 0 then v_ok := v_ok + 1; else v_fallas := v_fallas || 'deshacer dejó usos'::text; end if;
+    perform set_config('role', 'postgres', true); select count(*) into v_usos from app.card_uses u where u.sponsor_id = v_s and u.voided_at is null; perform set_config('role', 'anon', true);
+    if v_si and v_usos = 0 then v_ok := v_ok + 1; else v_fallas := v_fallas || 'deshacer dejó usos'::text; end if;
     -- 5. Por familia sigue siendo uno, aunque se pidan más.
     v_r := public.v2_public_tarjeta_negocio(v_c->>'code', v_tok, v_f, v_k);
-    if v_r->>'registro' = 'ok' and (public.v2_public_negocio(v_tok)->'mes'->>'usos')::int = 1 then v_ok := v_ok + 1; else v_fallas := v_fallas || 'por familia dio más de uno'::text; end if;
+    perform set_config('role', 'postgres', true); select count(*) into v_usos from app.card_uses u where u.sponsor_id = v_s and u.voided_at is null; perform set_config('role', 'anon', true);
+    if v_r->>'registro' = 'ok' and v_usos = 1 then v_ok := v_ok + 1; else v_fallas := v_fallas || 'por familia dio más de uno'::text; end if;
     raise exception 'REVERTIR';
   exception when others then if sqlerrm <> 'REVERTIR' then raise; end if;
   end;

@@ -49,6 +49,7 @@ async function abre({ mias = true, escribe = true, guardada = false, porteros = 
       v2_my_today: () => ({ sessions: [{ sessionId: 's1', category: 'T10', startsAt: hoy.toISOString(), closure: null, week: { primary: 'uno_v_uno', behavior: 'Que se atrevan a encarar' }, plan: { status: 'ready', challenge: 'uno_v_uno', items: [{ block: 'calentar', taskId: 'tx' }, { block: 'tarea', taskId: 't1' }] } }] }),
       v2_formation_catalog: () => ({ concepts: [{ kind: 'reto', code: 'uno_v_uno', name: '1V1' }], tasks: [{ id: 't1', name: 'Dos Salidas' }] }),
       v2_close_session: () => ({ ok: true }),
+      v2_cancel_attendance_session: () => true,
       v2_attendance_categories: () => [
         { category_id: 'c1', code: 'MBT', name: 'Mini Baby Tanner', active_players: 4, mine: mias },
         { category_id: 'c2', code: 'T10', name: 'T10', active_players: 4, mine: mias },
@@ -245,6 +246,34 @@ async function abreLista(p, cat) {
   const [c] = await llamadas(p, 'v2_close_session');
   revisa('[hoy entrenas] "¿Apareció?" se guarda en un toque', c?.prm?.session_id === 's1' && c?.prm?.closure === 'a_veces', JSON.stringify(c?.prm || null));
   if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-asistencia-hoy.png' });
+  await p.close();
+}
+// ¿No se entrenó? (h196): con motivo, y la sesión deja de pedir lista.
+{
+  const p = await abre({ formacion: true });
+  await abreLista(p, 'c2');
+  await p.waitForSelector('#rosterHoy [data-he-no]', { timeout: 4000 });
+  await p.click('#rosterHoy [data-he-no]');
+  await p.waitForSelector('#rosterHoy [data-he-mot]');
+  revisa('[no se entrenó] pide el motivo con cuatro opciones', (await p.$$('#rosterHoy [data-he-mot]')).length === 4);
+  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-no-se-entreno.png' });
+  await p.click('#rosterHoy [data-he-no-cancela]');
+  revisa('[no se entrenó] "Sí se entrenó" lo deja como estaba, sin guardar nada', !!(await p.$('#rosterHoy [data-he-no]')) && !(await llamadas(p, 'v2_cancel_attendance_session')).length);
+  await p.click('#rosterHoy [data-he-no]');
+  await p.click('#rosterHoy [data-he-mot="Lluvia o cancha"]');
+  await p.waitForFunction(() => /No se entrenó/.test(document.getElementById('rosterHoy')?.textContent || ''), null, { timeout: 4000 });
+  const [c] = await llamadas(p, 'v2_cancel_attendance_session');
+  revisa('[no se entrenó] se guarda la sesión con su motivo', c?.prm?.session_id === 's1' && c?.prm?.reason === 'Lluvia o cancha', JSON.stringify(c?.prm || null));
+  revisa('[no se entrenó] la lista ya no pide guardarse', /Listo/.test(await p.textContent('#saveAttendance').catch(() => '')));
+  await p.close();
+}
+{
+  const p = await abre({ formacion: true });
+  await abreLista(p, 'c2');
+  await p.waitForSelector('#rosterHoy [data-he-cierre="si"]', { timeout: 4000 });
+  await p.click('#rosterHoy [data-he-cierre="si"]');
+  await p.waitForFunction(() => document.querySelector('#rosterHoy [data-he-cierre="si"]')?.classList.contains('activa'), null, { timeout: 4000 });
+  revisa('[no se entrenó] si ya cerró la sesión, ya no ofrece "No se entrenó"', !(await p.$('#rosterHoy [data-he-no]')));
   await p.close();
 }
 {

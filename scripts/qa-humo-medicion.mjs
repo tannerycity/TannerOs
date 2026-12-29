@@ -85,7 +85,7 @@ async function contexto({ oficial = true, role = 'Operaciones', ga4Staff = true 
     export function parsePhoneNumberFromString(v){const d=String(v).replace(/\\D/g,'');return{isValid:()=>d.length>=10,formatInternational:()=>'+52 '+d,number:'+52'+d};}` }));
   await ctx.route(/\/v2\/supabase-client\.js(\?.*)?$/, (r, q) => r.fulfill({ status:200, contentType:'text/javascript', body: q.url().includes('visorias') || r.request().frame()?.url().includes('/visorias/') ? VISORIAS : TIENDA() }));
   await ctx.route(/\/v2\/shell\.js(\?.*)?$/, r => r.fulfill({ status:200, contentType:'text/javascript', body:SHELL(role) }));
-  await ctx.route(/\/v2\/branding\.js(\?.*)?$/, r => r.fulfill({ status:200, contentType:'text/javascript', body:'export async function loadAndApplyBranding(){}' }));
+  await ctx.route(/\/v2\/branding\.js(\?.*)?$/, r => r.fulfill({ status:200, contentType:'text/javascript', body:'export async function loadAndApplyBranding(){} export function pintaMarcaGuardada(){} export function pintaMarca(){}' }));
   return { ctx, terceros };
 }
 const capas = pg => pg.evaluate(() => JSON.stringify({ dl: (window.dataLayer || []).map(a => Array.from(a)), fb: (window.fbq?.queue || []).map(a => Array.from(a)) }));

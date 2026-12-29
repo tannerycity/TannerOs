@@ -58,10 +58,11 @@ export function montaDeportivo(api) {
 
   async function carga() {
     const v = ++vuelta, iso = x => x.toISOString().slice(0, 10), callado = p => p.catch(() => null);
-    const [sports, asis, gk, acs] = await Promise.all([
+    const [sports, asis, gk, acs, notas] = await Promise.all([
       callado(rpc('v2_player_sports', { organization_id: org, player_id: playerId })),
       asistencia() ? callado(rpc('v2_attendance_player', { organization_id: org, player_id: playerId, from_date: iso(new Date(Date.now() - 30 * 86400000)), to_date: iso(new Date()) })) : null,
-      callado(rpc('v2_goalkeepers', { organization_id: org })), callado(rpc('v2_academies', { organization_id: org }))
+      callado(rpc('v2_goalkeepers', { organization_id: org })), callado(rpc('v2_academies', { organization_id: org })),
+      callado(rpc('v2_player_notes', { organization_id: org, player_id: playerId }))
     ]);
     if (v !== vuelta) return;
     // Si en 30 días no vino a ninguno, se busca su última vez en el último año.
@@ -71,7 +72,7 @@ export function montaDeportivo(api) {
       if (v !== vuelta) return;
       ultimo = ultimoEntreno(viejo?.history);
     }
-    d = { ultimo, sports, asis, gk: (gk || []).find(x => x.id === playerId), academia: (acs || []).find(a => a.academy_type === 'goalkeeper' && a.status === 'active') };
+    d = { ultimo, notas, sports, asis, gk: (gk || []).find(x => x.id === playerId), academia: (acs || []).find(a => a.academy_type === 'goalkeeper' && a.status === 'active') };
     pinta();
   }
 
@@ -109,6 +110,19 @@ export function montaDeportivo(api) {
     if (d.gk) filas.push(fila({ icono: 'shield', tono: 'azul', titulo: d.gk.inAcademy ? 'Entrena con porteros' : 'Portero, sin entrenamiento de porteros', sub: d.gk.inAcademy ? [d.academia?.schedule?.days, d.academia?.schedule?.time].filter(Boolean).join(' ') : '', accion: false }));
     return grupo('Actividad', filas);
   }
+  /* Notas del profe (h196): observación continua entre evaluaciones. Sólo
+     staff de su categoría y Dirección; la familia nunca las ve. Sin permiso,
+     la sección no sale. */
+  function notasProfe() {
+    if (!Array.isArray(d.notas)) return '';
+    const corta = iso => new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Mexico_City' }).format(new Date(iso));
+    const lista = d.notas.length ? d.notas.slice(0, 8).map(n => `<li><strong>${esc(n.body)}</strong><small>${esc(corta(n.at))} · ${esc(n.by)}</small></li>`).join('')
+      : '<li class="dep-vacio">Sin notas todavía. Lo que observes entre evaluaciones va aquí.</li>';
+    return `<section class="tan-grupo dep-notas"><div class="tan-grupo-cab"><h2 class="tan-grupo-tit">Notas del profe</h2></div>
+      <ol class="tan-lista dep-linea">${lista}</ol>
+      <form class="dep-nota-form" data-dep-nota><textarea name="nota" maxlength="280" rows="2" placeholder="Nota rápida: lo que viste hoy" aria-label="Nota rápida"></textarea>
+      <button type="submit" class="tan-pill">Guardar nota</button><small>La ven sus profes y Dirección. La familia no.</small></form></section>`;
+  }
   function historia() {
     const t = datos().historia?.timeline || [];
     if (!t.length) return '';
@@ -116,7 +130,7 @@ export function montaDeportivo(api) {
   }
   function pinta() {
     const caja = $('tanDeportivo'); if (!caja) return;
-    caja.innerHTML = d ? `${perfilTanner()}${actividad()}${historia()}` : '<p class="dep-vacio">Cargando…</p>';
+    caja.innerHTML = d ? `${perfilTanner()}${notasProfe()}${actividad()}${historia()}` : '<p class="dep-vacio">Cargando…</p>';
   }
 
   function evalua(aviso = '') {
@@ -124,6 +138,14 @@ export function montaDeportivo(api) {
     if (!puedeEvaluar() || !$('inlineEvaluation')?.classList.contains('hidden')) return;
     evaluacion.abre(); if (aviso) evaluacion.avisa(aviso);
   }
+  document.addEventListener('submit', async e => {
+    const f = e.target.closest?.('[data-dep-nota]'); if (!f) return;
+    e.preventDefault();
+    const t = f.nota.value.trim(); if (!t) return;
+    const b = f.querySelector('button'); b.disabled = true;
+    try { await rpc('v2_add_player_note', { organization_id: org, player_id: playerId, body: t }); avisar('Nota guardada.'); await carga(); }
+    catch (err) { b.disabled = false; avisar(amable(err)); }
+  });
   document.addEventListener('click', async e => {
     if (e.target.closest?.('[data-evaluar]')) { api.muestra(); evalua(); return; }
     const b = e.target.closest?.('[data-publicar]'); if (!b) return;

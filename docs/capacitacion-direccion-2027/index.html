@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capacitación Dirección Deportiva 2027</title>
+<meta name="claude:search" content="Auditoría de Tanner OS para capacitar a los formadores de un club de fútbol formativo. Incluye seis láminas con capturas reales de la app, una matriz de QA por perfil, ajustes prioritarios, guías rápidas y un checklist de una sesión de 40 minutos. Diseño oscuro azul marino con dorado.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f2e8,#07191e);--card:light-dark(#fff,#0e2a33);--ink:light-dark(#10252b,#eef2f2);--soft:light-dark(#42575d,#a9b8bb);--line:light-dark(#dfe7e5,#1f3d46);--navy:#07191e;--gold:#c6ac5c;--ok:light-dark(#1f7a4d,#5fd39a);--warn:light-dark(#8a5a00,#f0c35a);--no:light-dark(#a3302a,#ff8f86);--nv:light-dark(#5f7076,#a9b8bb)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+header{background:radial-gradient(circle at 15% 0,#184159,#07191e 70%);color:#fff;padding:56px 20px 40px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header .wrap{padding:0}
+h1,h2{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.05;text-transform:uppercase;margin:0}
+h1{font-size:clamp(36px,6vw,52px)}
+h2{font-size:clamp(28px,4vw,38px);margin:56px 0 16px}
+h3{font-size:19px;margin:24px 0 8px}
+header p{color:#c9d4d6;max-width:760px;font-size:18px}
+.big{display:flex;flex-wrap:wrap;gap:14px;margin-top:28px}
+.big div{background:rgba(255,255,255,.06);border:1px solid rgba(198,172,92,.35);border-radius:16px;padding:14px 18px;flex:1 1 180px}
+.big b{display:block;font-family:Anton,sans-serif;font-weight:400;font-size:40px;color:var(--gold);line-height:1}
+.big span{color:#c9d4d6;font-size:14px}
+nav{position:sticky;top:0;z-index:5;background:var(--navy);border-bottom:1px solid #1f3d46}
+nav .scroll{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:8px 12px}
+nav a{flex:none;color:#e2c977;text-decoration:none;padding:10px 12px;border-radius:10px;font-weight:600;font-size:15px}
+nav a:hover,nav a:focus-visible{background:#184159;outline:none}
+@media(max-width:900px){nav{position:static}}
+.deck{display:grid;grid-auto-flow:column;grid-auto-columns:100%;overflow-x:auto;scroll-snap-type:x mandatory;gap:16px;border-radius:18px}
+.deck figure{margin:0;scroll-snap-align:start}
+.deck img{width:100%;display:block;border-radius:18px;aspect-ratio:16/9;background:#07191e}
+.deck figcaption{font-size:14px;color:var(--soft);margin-top:8px}
+.ctrl{display:flex;gap:10px;align-items:center;margin:12px 0 0}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 22px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--card);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--navy);color:#e2c977;font-weight:600;font-size:14px}
+.st{font-weight:800;white-space:nowrap}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.no{color:var(--no)}.nv{color:var(--nv)}
+ol.pri{padding-left:22px}ol.pri li{margin:10px 0}
+.tag{display:inline-block;font-size:13px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--gold);color:#07191e;margin-right:6px}
+.time{display:grid;gap:8px}
+.time div{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.time b{font-family:Anton,sans-serif;font-weight:400;font-size:24px;color:var(--gold)}
+footer{margin:64px 0 0;padding:32px 20px;background:var(--navy);color:#a9b8bb;text-align:center;font-size:14px}
+small.note{color:var(--soft)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft);font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Dirección deportiva: el control de la temporada en 6 lugares</h1>
+<p>Capacitación para Brandon, 28 de diciembre de 2026. Tú publicas lo planeado, tus profes registran lo que pasó y Tanner OS te dice qué falta y qué funcionó.</p>
+<div class="big">
+<div><b>6</b><span>láminas con capturas reales y datos ficticios</span></div>
+<div><b>30 min</b><span>de capacitación, con práctica en el celular</span></div>
+<div><b>2</b><span>temporadas: Clausura (ene–jun) y Apertura (jul–dic)</span></div>
+<div><b>4</b><span>evaluaciones formales al año por jugador</span></div>
+</div>
+</div></header>
+<nav><div class="scroll">
+<a href="#laminas">Láminas</a><a href="#ciclo">Tu temporada</a><a href="#guia">Guía rápida</a><a href="#semana">Tu semana</a><a href="#checklist">Checklist</a><a href="#reglas">Reglas</a>
+</div></nav>
+<main class="wrap">
+
+<h2 id="laminas">Las 6 láminas</h2>
+<div class="deck" id="deck"></div>
+<div class="ctrl"><button id="prev" type="button">Anterior</button><button id="next" type="button">Siguiente</button><small class="note" id="pos"></small></div>
+<small class="note">1920 × 1080. Capturas reales de la app con jugadores y profes ficticios del ambiente de pruebas.</small>
+
+<h2 id="ciclo">Tu temporada: Clausura 2027</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Cuándo</th><th>Qué pasa</th><th>Qué haces tú en Tanner OS</th></tr></thead><tbody id="tC"></tbody></table></div>
+
+<h2 id="guia">Guía rápida</h2>
+<div class="grid2">
+<div class="card"><h3>Lo que publicas tú</h3>
+<ol>
+<li><b>La base de la temporada:</b> Formación → Planear → Temporada → <b>Publicar la base</b>. Retos para T6, T10 y T12; Mundos para Baby Tanner.</li>
+<li><b>Cada semana:</b> <b>Publicar semana</b> antes del viernes a las 22:00. Si no la publicas, el profe ve la sugerida.</li>
+<li><b>Cambios:</b> toca la semana, cambia el Reto y elige <b>¿Por qué cambias?</b>. Las propuestas de tus profes llegan ahí: <b>Aprobar</b> o <b>Dejar como está</b>.</li>
+<li><b>Pausas y suspensiones:</b> en Temporada, el botón de fechas; o “Esta semana no se entrena” desde la semana.</li>
+</ol></div>
+<div class="card"><h3>Lo que supervisas</h3>
+<ol>
+<li><b>Inicio → Tus profes:</b> lista, ¿Les funcionó? y valoraciones por profe. <b>Recordarle</b> le llega a su campana y abre WhatsApp.</li>
+<li><b>Indicadores</b> (Temporada, hasta abajo): ¿Se entrenó?, ¿Qué les funcionó?, Cambios a la base y ¿Mejoraron?</li>
+<li><b>Evaluaciones:</b> revisa en la ficha → Deportivo y toca <b>Publicar a la familia</b>. Sin publicar, la familia no la ve.</li>
+<li><b>Mis jugadores:</b> ves todas las categorías, sus capitanes y las notas de los profes.</li>
+</ol></div>
+</div>
+
+<h2 id="semana">Tu semana en 10 minutos</h2>
+<div class="time" id="tS"></div>
+
+<h2 id="checklist">Checklist</h2>
+<div class="grid2">
+<div class="card"><h3>Antes del 4 de enero</h3><ul id="antes"></ul></div>
+<div class="card"><h3>Al terminar la capacitación, sabes</h3><ul id="sabe"></ul></div>
+</div>
+
+<h2 id="reglas">Reglas que no se rompen</h2>
+<div class="card"><ul>
+<li>Lo planeado (la base) no es lo entrenado. Lo entrenado lo dicen la lista y el cierre de cada sesión.</li>
+<li>“Sin lista” no es “no se entrenó”, ni es bajo rendimiento del jugador: es un registro que falta.</li>
+<li>“¿Les funcionó?” es la percepción del profe, no una medición de dominio.</li>
+<li>Nunca se compara a un niño contra otro. Cada uno se compara con su propia evaluación anterior.</li>
+<li>La familia solo ve evaluaciones publicadas y solo de sus hijos. Las notas del profe nunca las ve.</li>
+<li>Cada cambio de Reto queda con quién, cuándo y por qué.</li>
+</ul></div>
+</main>
+<footer>SIMPLE POR FUERA. INTELIGENTE POR DENTRO. · CURTIMOS CAMPEONES DEL MUNDO.</footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const row=cells=>`<tr>${cells.map(c=>`<td>${c}</td>`).join('')}</tr>`;
+const L=[['Publica la temporada y la semana','Temporada y Publicar semana'],['Cambia un Reto, siempre con motivo','Propuestas y ¿Por qué cambias?'],['Lo que les falta a tus profes','Inicio → Tus profes y Recordarle'],['Indicadores de la temporada','¿Se entrenó?, ¿Qué les funcionó? y más'],['Evaluaciones: revisa y publica','Ficha → Deportivo → Publicar a la familia'],['Suspensiones y capitanes','¿No se entrenó hoy? y Mis jugadores']];
+document.getElementById('deck').innerHTML=L.map((l,i)=>`<figure id="lamina-${i+1}"><img src="lamina-${i+1}.jpg" alt="Lámina ${i+1}: ${esc(l[0])}" loading="${i?'lazy':'eager'}"><figcaption>${i+1}. ${esc(l[0])} · ${esc(l[1])}</figcaption></figure>`).join('');
+const deck=document.getElementById('deck'),pos=document.getElementById('pos');
+const cur=()=>Math.round(deck.scrollLeft/deck.clientWidth);
+const go=d=>{const n=Math.max(0,Math.min(L.length-1,cur()+d));deck.children[n].scrollIntoView({behavior:'smooth',block:'nearest',inline:'start'});};
+const upd=()=>pos.textContent=`${cur()+1} de ${L.length}`;
+deck.addEventListener('scroll',upd,{passive:true});upd();
+document.getElementById('prev').addEventListener('click',()=>go(-1));
+document.getElementById('next').addEventListener('click',()=>go(1));
+const C=[['Antes del 4 ene','Arranca Clausura 2027','Publica la base (46 semanas) y la primera semana.'],['Vuelta 1 · 12 semanas','Enamorar: lo que más les gusta a los niños','Publica cada semana; aprueba o rechaza propuestas.'],['25 ene – 7 feb','Evaluación inicial (después del primer mes de observación)','Revisa la cobertura y publica a la familia.'],['Vuelta 2 · 12 semanas','Competir: lo que más ayuda a ganar','Revisa Indicadores: ¿qué funcionó y qué cambiaron?'],['Junio','Copa / Festival Baby','Sin Reto nuevo; la semana de Copa ya viene marcada.'],['21 jun – 4 jul','Evaluación final','Publica; la familia ve su inicial contra su final.']];
+document.getElementById('tC').innerHTML=C.map(r=>row([`<b>${esc(r[0])}</b>`,esc(r[1]),esc(r[2])])).join('');
+const S=[['Lun','Inicio → Tus profes: ¿quién no pasó lista o no cerró? Recordarle.'],['Mié','Temporada: revisa propuestas de tus profes y aprueba o deja como está.'],['Vie','Publica la semana siguiente antes de las 22:00.'],['Mes','Indicadores: ¿se entrenó?, ¿qué funcionó? y los motivos de los cambios.']];
+document.getElementById('tS').innerHTML=S.map(a=>`<div><b>${a[0]}</b><span>${esc(a[1])}</span></div>`).join('');
+const AN=['Base de Clausura 2027 publicada en Baby Tanner, T6, T10 y T12','Cada profe con usuario, contraseña y su categoría asignada','Maximiliano Ponce: quitarlo de T10 o reactivar su acceso','Primera semana publicada antes del viernes 1 de enero a las 22:00','Avisos activados en tu celular para recibir propuestas'];
+const SB=['Publicar la base y la semana','Cambiar un Reto con motivo y aprobar propuestas','Ver qué le falta a cada profe y recordarle','Leer los 4 indicadores sin confundir percepción con dominio','Publicar una evaluación a la familia','Marcar una sesión que no se entrenó y ver capitanes y notas'];
+document.getElementById('antes').innerHTML=AN.map(x=>`<li>${esc(x)}</li>`).join('');
+document.getElementById('sabe').innerHTML=SB.map(x=>`<li>${esc(x)}</li>`).join('');
+}
+</script>
+</body>
+</html>

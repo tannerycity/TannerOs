@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { serieRedes, numeroRedes, porRed, porDiaDeSemana, porTramos, conteo, activos, masDias } from '../v2/metricas/tablero-calculo.js';
 import { acomoda, enPartes, tope } from '../v2/metricas/graficas.js';
+import { avanceMeta, motivoClaro } from '../v2/metricas/decidir-calculo.js';
 import { rango } from '../v2/metricas/metricas.js';
 const F = (fuente, negocio, metrica, dia, valor) => ({ fuente, negocio, metrica, dia, valor });
 const r = rango(7, '2026-12-29');
@@ -44,4 +45,11 @@ assert.deepEqual(acomoda([]), []);
 const p = enPartes([9, 8, 7, 6, 5, 4, 0].map((valor, i) => ({ k: `${i}`, t: `${i}`, valor })));
 assert.deepEqual([p.length, p.at(-1).t, p.reduce((n, x) => n + x.valor, 0)], [5, 'Otros', 39]);
 assert.deepEqual([tope(850), tope(1003), tope(13), tope(0), tope(1000)], [1000, 1200, 16, 4, 1000]);
+// La meta: con fecha dice cuántos al mes, sin fecha no inventa, y nunca pasa de 100%
+const M = (x = {}) => ({ activos: 66, meta: 100, para: null, meses: [{ mes: '2026-12-01', entraron: 0, seFueron: 7 }], ...x });
+assert.deepEqual([avanceMeta(M(), '2026-12-29').faltan, avanceMeta(M(), '2026-12-29').alMes, avanceMeta(M(), '2026-12-29').pierde], [34, null, true]);
+assert.equal(avanceMeta(M({ para: '2027-06-30' }), '2026-12-29').alMes, 6);
+assert.equal(avanceMeta(M({ para: '2026-12-01' }), '2026-12-29').vencio, true);
+assert.deepEqual([avanceMeta(M({ activos: 130 }), '2026-12-29').porCien, avanceMeta(M({ activos: 130, para: '2027-06-30' }), '2026-12-29').alMes, avanceMeta(M({ meta: null }), '2026-12-29'), avanceMeta(null)], [100, null, null, null]);
+assert.deepEqual([motivoClaro({ kind: 'red' }), motivoClaro({ kind: 'js', reason: 'algo raro' })], ['Se cortó el internet a media carga', 'Error de la app']);
 console.log('Tablero OK · cuentas de Métricas: huecos, comparaciones, días, tramos, mosaico y dona');

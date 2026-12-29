@@ -12,6 +12,7 @@
 | 7b | Home (la puerta pública) sí se cuenta, en totales anónimos (h173, aprobado por Presidencia el 26/12/2026): botón, celular o web, y si había sesión. Sin id, nombre, teléfono, IP, huella ni cookies; adentro del portal de familias sigue sin medirse | ✔ `qa-humo-home` | — | — | — |
 | 7c | Registro y tienda se cuentan en totales anónimos (h177, aprobado por Presidencia el 26/12/2026): qué campo se llenó o faltó, qué producto se abrió, de qué red llegó y celular o web. Nunca lo que se escribe, ni id, IP, huella o cookies | ✔ `qa-humo-registro-hermano` | ✔ `qa-home-metricas` | — | — |
 | 7d | Entradas del staff con nombre (h177, pedido por Presidencia el 26/12/2026): última vez, entradas y días del mes. Sólo las lee Presidencia, también día por día (h198, 29/12/2026). **Falta avisarle al personal** (ver punto 1 del aviso) | ✔ prueba 30 | — | — | — |
+| 7e | Motivo de las fallas del staff (h199, pedido por Presidencia el 29/12/2026): texto del error, pantalla y archivo, sin quién. Se limpia en el navegador y otra vez en la base: fuera lo que va entre comillas, correos, ligas, teléfonos e ids | ✔ `qa-analitica-uso`, prueba 40 | — | — | — |
 | 8 | URL real nunca enviada en áreas privadas | ✔ página sintética | ✔ query filtrado | ✔ | — |
 | 9 | Google Signals apagado | ✔ | — | — | recomendado |
 | 10 | Sin secretos en frontend | ✔ (IDs de medición son públicos por diseño) | ✔ | ✔ | ✔ |

@@ -87,6 +87,9 @@ async function abre(opts = {}) {
       v2_usage_summary: ({ days }) => ({ users: 7, from: new Date(Date.parse(`${HOY}T12:00:00Z`) - (days - 1) * 864e5).toISOString().slice(0, 10), dau: Array.from({ length: days }, (_, i) => ({ day: new Date(Date.parse(`${HOY}T12:00:00Z`) - i * 864e5).toISOString().slice(0, 10), users: 1 + (i * 5) % 6 })).filter((_, i) => i % 6 !== 5),  modules: [{ module: 'inicio', opens: 156, users: 7 }, { module: 'jugadores', opens: 48, users: 6 }, { module: 'taquilla', opens: 39, users: 3 }, { module: 'asistencia', opens: 22, users: 4 }, { module: 'metricas', opens: 14, users: 2 }, { module: 'calendario', opens: 9, users: 2 }, { module: 'patrocinadores', opens: 5, users: 1 }] }),
       v2_usage_health_summary: () => [{ module: 'inicio', loads: 9, avgMs: 1400, slow: 0, errors: 0 }, { module: 'taquilla', loads: 9, avgMs: 5200, slow: 6, errors: 2 }],
       v2_staff_entradas: () => ({ mes: HOY.slice(0, 8) + '01', desde: HOY, personas: [{ nombre: 'Zul', rol: 'Presidencia', ultima: new Date().toISOString(), entradas: 12, dias: 6 }, { nombre: 'Profe Uno', rol: 'Formadores', ultima: new Date(Date.now() - 40 * 864e5).toISOString(), entradas: 0, dias: 0 }, { nombre: 'Profe Tres', rol: 'Formadores', ultima: new Date(Date.now() - 7 * 864e5).toISOString(), entradas: 0, dias: 0 }, { nombre: 'Profe Dos', rol: 'Formadores', ultima: null, entradas: 0, dias: 0 }] }),
+      v2_metas: () => { if (opts.sinPermiso) throw new Error('Not authorized'); return { activos: 66, meta: opts.sinMeta ? null : window.__meta || 100, para: window.__para || null, edita: !opts.rol, meses: [{ mes: '2026-12-01', entraron: 0, seFueron: 7 }, { mes: '2026-11-01', entraron: 3, seFueron: 4 }, { mes: '2026-10-01', entraron: 9, seFueron: 5 }] }; },
+      v2_set_meta: ({ target, due }) => { if (window.__noGuarda) throw new Error('timeout'); window.__meta = target; window.__para = due; return null; },
+      v2_usage_errors: () => [{ module: 'taquilla', kind: 'js', reason: 'x is null <img src=x>', place: '/v2/taquilla/app.js:120', times: 2, last: `${HOY}T18:41:00Z` }, { module: 'club', kind: 'red', reason: 'Load failed', place: '', times: 9, last: `${HOY}T18:41:00Z` }],
       v2_staff_dias: () => ({ desde: HOY, filas: [{ dia: HOY, nombre: 'Zul <i>', rol: 'Presidencia', entradas: 5, ultima: `${HOY}T18:41:00Z` }, { dia: HOY, nombre: 'Mich', rol: 'Presidencia', entradas: 1, ultima: `${HOY}T17:00:00Z` }] }),
       v2_metricas_quienes: () => { const y = n => new Date(Date.parse(`${HOY}T12:00:00Z`) - n * 864e5).toISOString().slice(0, 10); return opts.rol ? { prospectos: null, inscritos: null } : { prospectos: [{ nombre: 'Niño Prueba Uno', dia: y(3), canal: 'Recomendación', estado: 'new', formulario: true, vino: true, inscrito: false }, { nombre: 'Niño Prueba Dos', dia: y(12), canal: 'Volante', estado: 'converted', formulario: true, vino: true, inscrito: true }], inscritos: [{ nombre: 'Niña Prueba Tres', dia: y(10), categoria: 'T8' }] }; },
       v2_home_marcas: () => [{ nombre: 'Marca Uno', vistas: 210, total: 34, web: true }, { nombre: 'Marca Dos', total: 12, web: true }, { nombre: 'Marca Tres', total: 0, web: false }],
@@ -242,7 +245,7 @@ const cierra = p => p.click('#tbHoja [data-cierra]');
 // Todo lo que se toca abre su detalle, y nada queda sin respuesta
 {
   const { p, ctx, errs } = await abre({ lleno: true, tiktok: true });
-  const H = () => T(p, '#tbHoja'), sel = ['.tb-lienzo', '.tb-cols button', '.tb-dona button.tb-parte', 'button.tb-anillo', '.tb-mosaico>button', 'button.tb-f', '.tb-kpi[data-det]'];
+  const H = () => T(p, '#tbHoja'), sel = ['.tb-lienzo', '.tb-cols button', '.tb-dona button.tb-parte', 'button.tb-anillo', '.tb-mosaico>button', 'button.tb-f', '.tb-kpi[data-det]', '.tb-meta'];
   let tocadas = 0; const mudas = [];
   for (const k of ['resumen', 'redes', 'marketing', 'registro', 'tienda', 'tanneros']) {
     await ve(p, k);
@@ -261,6 +264,14 @@ const cierra = p => p.click('#tbHoja [data-cierra]');
   await p.click('#gDau .tb-cols button:nth-child(4)'); await p.waitForTimeout(80);
   revisa('[quiénes] de antes de guardar nombres lo dice', /De antes sólo se sabe cuántos fueron/.test(await H()), await H()); await cierra(p);
   await p.click('#gActivos button'); revisa('[quiénes] el anillo separa quién entró y quién falta', /Entraron: 2 Zul .* Faltan: 2 Profe/.test(await H()), await H()); await cierra(p);
+  await p.click('#gSalud button.tb-f'); await p.waitForTimeout(80);
+  revisa('[fallas] dice qué pasó en palabras claras y sólo de esa pantalla', /Qué pasó La pantalla esperaba un dato que no llegó .*pm\. Para soporte: x is null <img src=x> \(\S*taquilla\/app.js:120\) 2 veces/.test(await H()) && !/internet/.test(await H()), await H()); await foto(p, 'tb-hoja-falla', '#tbHoja'); await cierra(p);
+  await ve(p, 'resumen');
+  revisa('[meta] cuánto falta y lo que mueve el número', /66 de 100 Tanners Faltan 34\. Este mes entraron 0 y se fueron 7\./.test(await T(p, '#tbMeta')), await T(p, '#tbMeta')); await foto(p, 'tb-meta-cel');
+  await p.click('#tbMeta'); await foto(p, 'tb-hoja-meta', '#tbHoja'); await p.fill('#metaForma [name=target]', '120'); await p.evaluate(() => { document.querySelector('#metaForma [name=due]').value = new Date(Date.now() + 180 * 864e5).toISOString().slice(0, 10); window.__noGuarda = true; });
+  await p.click('#metaForma button'); await p.waitForTimeout(80); revisa('[meta] si no se guarda lo dice y deja reintentar', /No se guardó/.test(await H()) && await p.isEnabled('#metaForma button'), await H());
+  await p.evaluate(() => { window.__noGuarda = false; }); await p.click('#metaForma button'); await p.waitForFunction(() => !document.getElementById('tbHoja').open && /120/.test(document.getElementById('tbMeta').innerText), null, { timeout: 3000 }).catch(() => {});
+  revisa('[meta] al guardar se cierra, se actualiza y dice cuántos al mes', /66 de 120 Tanners Faltan 54, \d+ más al mes para llegar el/.test(await T(p, '#tbMeta')), await T(p, '#tbMeta'));
   await ve(p, 'registro'); await p.click('#gCancha li:last-child button'); await p.waitForTimeout(80);
   revisa('[quiénes] inscritos del registro, con nombre y canal', /Niño Prueba Dos .*Volante Inscrito/.test(await H()) && !/Prueba Uno/.test(await H()), await H()); await cierra(p);
   await ve(p, 'marketing'); await p.click('[data-paso="inscritos"]'); await p.waitForTimeout(80); revisa('[quiénes] inscritos con su categoría', /Niña Prueba Tres .*T8/.test(await H()), await H()); await cierra(p);
@@ -277,6 +288,7 @@ const cierra = p => p.click('#tbHoja [data-cierra]');
   await ve(p, 'redes');
   revisa('[Zul] sin Patrocinadores: ni liga a Audiencia ni consulta de marcas', !(await p.$('a[href*="audiencia"]')) && !(await llamadas(p, 'v2_sponsor_admin')).length);
   revisa('[Zul] no se pide quién entró', !(await llamadas(p, 'v2_staff_entradas')).length && !(await llamadas(p, 'v2_usage_summary')).length);
+  await ve(p, 'resumen'); await p.click('#tbMeta'); revisa('[Zul] ve la meta pero no la cambia', /Mes por mes Diciembre/.test(await T(p, '#tbHoja')) && !await p.$('#metaForma'), await T(p, '#tbHoja')); await cierra(p);
   await ve(p, 'marketing'); await p.click('[data-paso="prospectos"]'); await p.waitForTimeout(80);
   revisa('[Zul] sin permiso de Fichajes: cuántos sí, nombres no', /13 personas/.test(await T(p, '#tbHoja')) && /no sus nombres/.test(await T(p, '#tbHoja')) && !(await llamadas(p, 'v2_staff_dias')).length, await T(p, '#tbHoja')); await cierra(p);
   revisa('[sin errores] Zul', !errs.length, errs.join(' | '));

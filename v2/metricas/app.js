@@ -35,6 +35,8 @@ const PIDE = {
   salud: r => puede.equipo ? rpc('v2_usage_health_summary', { organization_id: org, days: r.dias }) : null,
   dias: r => puede.presidencia ? rpc('v2_staff_dias', { organization_id: org, days: r.dias }) : null,
   quienes: r => rpc('v2_metricas_quienes', { organization_id: org, desde: r.desde }),
+  metas: () => rpc('v2_metas', { organization_id: org }),
+  errores: r => puede.equipo ? rpc('v2_usage_errors', { organization_id: org, days: r.dias }) : null,
   gente: () => puede.presidencia ? rpc('v2_staff_entradas', { organization_id: org }) : null
 };
 const guardado = new Map();
@@ -78,7 +80,7 @@ async function muestra({ callado = false } = {}) {
   const pinta = () => {
     /* Al volver a dibujar, la página no se mueve de donde estabas. */
     const y = window.scrollY, misma = cuerpo.dataset.vista === vista; cuerpo.style.minHeight = misma ? `${cuerpo.offsetHeight}px` : ''; cuerpo.dataset.vista = vista;
-    s.pinta({ cuerpo, d, r, filtro, ctx, puede, ir, abreHoja, pide: k => trae([k], r).then(x => x[k]), repinta: foco => { guardar('tos-metricas-negocio', filtro.negocio); huella = JSON.stringify([vista, dias, filtro, d]); pinta(); if (foco) cuerpo.querySelector(foco)?.focus({ preventScroll: true }); } });
+    s.pinta({ cuerpo, d, r, filtro, ctx, puede, ir, abreHoja, ponMeta: async (target, due) => { await rpc('v2_set_meta', { organization_id: org, target, due: due || null }); hoja.close(); await refresca(); }, pide: k => trae([k], r).then(x => x[k]), repinta: foco => { guardar('tos-metricas-negocio', filtro.negocio); huella = JSON.stringify([vista, dias, filtro, d]); pinta(); if (foco) cuerpo.querySelector(foco)?.focus({ preventScroll: true }); } });
     if (d.fallo) cuerpo.insertAdjacentHTML('afterbegin', '<p class="tb-aviso">Algunos números no cargaron. Se vuelve a intentar solo en unos minutos.</p>');
     segmentos(); if (misma) window.scrollTo({ top: y, behavior: 'instant' });
   };

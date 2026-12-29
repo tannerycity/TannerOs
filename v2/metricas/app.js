@@ -33,6 +33,8 @@ const PIDE = {
   cancha: r => rpc('v2_registro_a_cancha', { organization_id: org, days: r.dias }),
   uso: r => puede.equipo ? rpc('v2_usage_summary', { organization_id: org, days: r.dias }) : null,
   salud: r => puede.equipo ? rpc('v2_usage_health_summary', { organization_id: org, days: r.dias }) : null,
+  dias: r => puede.presidencia ? rpc('v2_staff_dias', { organization_id: org, days: r.dias }) : null,
+  quienes: r => rpc('v2_metricas_quienes', { organization_id: org, desde: r.desde }),
   gente: () => puede.presidencia ? rpc('v2_staff_entradas', { organization_id: org }) : null
 };
 const guardado = new Map();
@@ -74,10 +76,11 @@ async function muestra({ callado = false } = {}) {
   ultima = Date.now(); $('tbHora').textContent = `Actualizado a las ${new Intl.DateTimeFormat('es-MX', { hour: 'numeric', minute: '2-digit' }).format(ultima)}`;
   const nueva = JSON.stringify([vista, dias, filtro, d]); if (nueva === huella) return; huella = nueva;
   const pinta = () => {
-    cuerpo.dataset.vista = vista;
-    s.pinta({ cuerpo, d, r, filtro, ctx, puede, ir, abreHoja, repinta: foco => { guardar('tos-metricas-negocio', filtro.negocio); huella = JSON.stringify([vista, dias, filtro, d]); pinta(); if (foco) cuerpo.querySelector(foco)?.focus({ preventScroll: true }); } });
+    /* Al volver a dibujar, la página no se mueve de donde estabas. */
+    const y = window.scrollY, misma = cuerpo.dataset.vista === vista; cuerpo.style.minHeight = misma ? `${cuerpo.offsetHeight}px` : ''; cuerpo.dataset.vista = vista;
+    s.pinta({ cuerpo, d, r, filtro, ctx, puede, ir, abreHoja, pide: k => trae([k], r).then(x => x[k]), repinta: foco => { guardar('tos-metricas-negocio', filtro.negocio); huella = JSON.stringify([vista, dias, filtro, d]); pinta(); if (foco) cuerpo.querySelector(foco)?.focus({ preventScroll: true }); } });
     if (d.fallo) cuerpo.insertAdjacentHTML('afterbegin', '<p class="tb-aviso">Algunos números no cargaron. Se vuelve a intentar solo en unos minutos.</p>');
-    segmentos();
+    segmentos(); if (misma) window.scrollTo({ top: y, behavior: 'instant' });
   };
   pinta();
 }
@@ -88,6 +91,9 @@ $('tbSecciones').innerHTML = disponibles.map(s => `<button type="button" data-vi
 $('tbSecciones').addEventListener('click', e => { const b = e.target.closest('[data-vista]'); if (b && b.dataset.vista !== vista) ir(b.dataset.vista); });
 $('tbPeriodo').addEventListener('click', e => { const b = e.target.closest('[data-periodo]'); if (!b || Number(b.dataset.periodo) === dias) return; dias = Number(b.dataset.periodo); guardar('tos-metricas-periodo', String(dias)); controles(); muestra(); });
 window.addEventListener('hashchange', () => { const k = deLiga(); if (k !== vista) ir(k); });
+/* Las secciones se quedan a la vista al bajar, justo debajo de la barra de arriba. */
+const barra = document.querySelector('.tos-topbar');
+if (barra) new ResizeObserver(() => document.querySelector('.tb').style.setProperty('--tb-tope', getComputedStyle(barra).position === 'static' ? '0px' : `${barra.offsetHeight}px`)).observe(barra);
 controles(); $('tbTablero').hidden = false; segmentos(); await muestra();
 /* Solo, sin que nadie lo pida; nunca encima de una hoja abierta. */
 const toca = () => { if (!document.hidden && !hoja.open && Date.now() - ultima >= CADA) refresca(); };

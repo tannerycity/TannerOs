@@ -284,7 +284,8 @@ async function abre(ruta, { pagoFalla = false } = {}) {
   await pg.waitForSelector('#drawer:not(.hidden) #orderQuien h2', { timeout:5000 }).catch(() => {});
   revisa('3 clics: tocar la fila abre el pedido', await pg.isVisible('#drawer'));
   const res = (await pg.innerText('#drawer').catch(() => '')).replace(/\s+/g, ' ');
-  revisa('13. el detalle abre con quién, cómo llegó y la nota', /Leo Ávila/.test(res) && /Pidió Ana Sofía Ávila/.test(res) && /Compró en línea/.test(res) && /Las dos de manga larga/.test(res), res);
+  const mas = (await pg.textContent('#masDetalles').catch(() => '')).replace(/\s+/g, ' ');
+  revisa('13. el detalle abre con quién, la familia y la nota; cómo llegó en Más opciones', /Leo Ávila/.test(res) && /Ana Sofía Ávila/.test(res) && /Compró en línea/.test(mas) && /Las dos de manga larga/.test(res), res);
   await pg.evaluate(() => { document.getElementById('masDetalles').open = true; });
   revisa('9. el detalle trae el chip de Manga', /Manga: Larga/.test(await pg.innerText('#itemList').catch(() => '')));
   await pg.click('#orderResumen [data-manga-item="i2"][data-m="larga"]');

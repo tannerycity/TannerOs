@@ -748,19 +748,19 @@
 .rec-pieza.no{border-color:var(--tos-peligro);background:var(--tos-peligro);color:#fff;text-decoration:line-through}
 .rec-nota{margin:4px 0 10px;font-size:13.5px;color:var(--tos-texto-medio)}
 .t-envio.incompleto{border-color:var(--tos-peligro)}
-.t-corte{margin:0 0 12px;padding:14px 16px;border-radius:18px;background:var(--tos-noche);color:#fff}
-.t-corte-cabeza{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin-bottom:12px}
-.t-corte-cabeza b{font:700 15px/1.2 Inter,sans-serif}
+.t-semana{margin:0 0 12px;padding:14px 16px;border-radius:18px;background:var(--tos-noche);color:#fff}
+.t-semana-cabeza{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin-bottom:12px}
+.t-semana-cabeza b{font:700 15px/1.2 Inter,sans-serif}
 .t-racha{display:inline-flex;align-items:center;gap:5px;font:700 13px/1 Inter,sans-serif;color:var(--tos-gold)}
 .t-racha svg{width:15px;height:15px}
-.t-corte-pasos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0;padding:0;list-style:none}
-.t-corte-pasos li{display:grid;gap:6px;font-size:12px;color:var(--tos-texto-tenue)}
-.t-corte-pasos i{display:block;height:6px;border-radius:999px;background:rgba(255,255,255,.16)}
-.t-corte-pasos li.hecho{color:#fff}
-.t-corte-pasos li.hecho i{background:var(--tos-gold)}
-.t-corte-pasos li.actual{color:var(--tos-gold)}
-.t-corte-pasos li.actual i{background:linear-gradient(90deg,var(--tos-gold) 35%,rgba(255,255,255,.16) 35%)}
-.t-corte.fin{background:linear-gradient(135deg,var(--tos-noche),var(--tos-ink))}
+.t-semana-pasos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0;padding:0;list-style:none}
+.t-semana-pasos li{display:grid;gap:6px;font-size:12px;color:var(--tos-texto-tenue)}
+.t-semana-pasos i{display:block;height:6px;border-radius:999px;background:rgba(255,255,255,.16)}
+.t-semana-pasos li.hecho{color:#fff}
+.t-semana-pasos li.hecho i{background:var(--tos-gold)}
+.t-semana-pasos li.actual{color:var(--tos-gold)}
+.t-semana-pasos li.actual i{background:linear-gradient(90deg,var(--tos-gold) 35%,rgba(255,255,255,.16) 35%)}
+.t-semana.fin{background:linear-gradient(135deg,var(--tos-noche),var(--tos-ink))}
 
 /* Detalle sencillo del pedido (29/12/2026): Dónde va, Lo que pidió, Pago y Familia. */
 .od .od-head{align-items:flex-start}
@@ -814,3 +814,25 @@
 .od .t-mas-fila.peligro{color:var(--tos-peligro)}
 .od #noPagado{margin:0 16px 12px}
 .od .od-donde #statusMessage{margin-top:12px;border-radius:12px}
+.od .od-head-btns{display:flex;gap:8px;flex:none}
+.od .od-redondo{display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:0;background:var(--tos-fondo-frio);color:var(--tos-noche);cursor:pointer}
+.od .od-revisar{margin-top:12px;display:grid;gap:10px}
+.od .od-revisar .review-numeros{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.od .od-revisar .review-numeros li{border-radius:14px}
+.od .od-revisar .review-actions{display:grid;gap:8px}
+.od .od-revisar #confirmWhatsApp{width:100%;min-height:52px;border-radius:14px;background:var(--tos-gold);color:var(--tos-noche);border:0;font-weight:800;font-size:16px}
+.od .od-revisar #markReviewed{width:100%;min-height:44px;border-radius:14px;background:none;border:1px solid rgba(255,255,255,.3);color:#fff;font-weight:700}
+.od .od-revisar .inline-message{border-radius:12px}
+.od .t-res-piezas li.od-toca{cursor:pointer;position:relative;padding-right:30px}
+.od .t-res-piezas li.od-toca:hover{background:var(--tos-fondo-frio)}
+.od .od-chev{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:24px;color:var(--tos-texto-tenue)}
+.od .od-fila{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:12px 14px;border:0;border-radius:14px;background:var(--tos-fondo-frio);font:600 15px Inter,sans-serif;color:var(--tos-noche);cursor:pointer;text-align:left}
+.od .od-fila .chev{font-size:22px;color:var(--tos-texto-tenue);transition:transform .15s}
+.od .od-fila.open .chev{transform:rotate(90deg)}
+.od .od-ok{color:var(--tos-ok)}
+.od #paymentClosedNote{display:none}
+.od .od-mas-datos{margin:0 16px 12px}
+.od .od-mas-datos .od-filas{margin-top:0}
+.od .od-donde #readinessTitle{display:none}
+.od .od-donde .t-listo[data-ready="true"]{display:none}
+.od .od-revisar button:disabled{opacity:.45}

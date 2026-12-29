@@ -554,7 +554,7 @@ async function alCorte(pg) {
   await pg.click('#tSeg [data-f="@con_proveedor"]');
   await pg.waitForSelector('[data-llego="b1"]', { timeout:4000 });
   const barra = (await pg.textContent('#tEtapa')).replace(/\s+/g, ' ');
-  revisa('16. la barra del corte de la semana sale arriba', /Esta semana · paso \d de 4/.test(barra) && await pg.isVisible('.t-corte-pasos'), barra);
+  revisa('16. la barra del corte de la semana sale arriba', /Esta semana · paso \d de 4/.test(barra) && await pg.isVisible('.t-semana-pasos'), barra);
   await pg.click('[data-llego="b1"]');
   await pg.waitForSelector('.rec-hoja [data-pieza="i-cap"]', { timeout:4000 });
   await pg.click('[data-pieza="i-cap"]');

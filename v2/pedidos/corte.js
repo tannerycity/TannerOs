@@ -46,8 +46,9 @@ export function pasosDelCorte({ envios, hoy = hoyEnElClub(), porPedir = 0, conFa
 /* La barra, lista para la tarjeta del paso. */
 export function barraDelCorte(p, racha = 0) {
   const fuego = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c1 3.5-1.5 5-1.5 7.5 0 1.4 1 2.5 2.3 2.5 1.4 0 2.2-1.2 2.2-2.6 2.3 1.8 3.5 4.2 3.5 6.6C18.5 19.7 15.6 22 12 22s-6.5-2.3-6.5-6c0-4.6 4.6-7.3 6.5-14z"/></svg>';
-  const fin = p.paso === 4;
-  return `<div class="t-corte${fin ? ' fin' : ''}" role="group" aria-label="Esta semana: paso ${p.paso} de 4">
-    <div class="t-corte-cabeza"><b>${fin ? '¡Semana cerrada: todo entregado!' : `Esta semana · paso ${p.paso} de 4`}</b>${racha >= 2 ? `<span class="t-racha">${fuego}${racha} viernes seguidos a tiempo</span>` : ''}</div>
-    <ol class="t-corte-pasos">${p.nombres.map((n, i) => `<li class="${p.hechos[i] ? 'hecho' : i === p.paso ? 'actual' : ''}"><i></i><span>${esc(n)}</span></li>`).join('')}</ol></div>`;
+  // p.paso cuenta los pasos hechos; se enseña el que toca ahora (1 a 4).
+  const fin = p.paso === 4, ahora = Math.min(p.paso + 1, 4);
+  return `<div class="t-semana${fin ? ' fin' : ''}" role="group" aria-label="Esta semana: paso ${ahora} de 4">
+    <div class="t-semana-cabeza"><b>${fin ? '¡Semana cerrada: todo entregado!' : `Esta semana · paso ${ahora} de 4`}</b>${racha >= 2 ? `<span class="t-racha">${fuego}${racha} viernes seguidos a tiempo</span>` : ''}</div>
+    <ol class="t-semana-pasos">${p.nombres.map((n, i) => `<li class="${p.hechos[i] ? 'hecho' : i === p.paso ? 'actual' : ''}"><i></i><span>${esc(n)}</span></li>`).join('')}</ol></div>`;
 }

@@ -386,7 +386,7 @@ async function verBorrador(btn){
     const grupos=porProveedor(sheet?.items||[],prov||'Tremor'),varios=grupos.length>1;if(!grupos.length)grupos.push({proveedor:prov,items:sheet?.items||[],piezas:0});
     for(const [i,g] of grupos.entries()){
       const doc=await hojaPdf({sheet:hojaDeProveedor(sheet,g),orgName:ctx.organization_name,fotos});
-      await hojaDelPdf({doc,nombre:nombreConProveedor(`Pedido-proveedor-${new Date().toISOString().slice(0,10)}.pdf`,g.proveedor,varios),texto:`Pedido al proveedor · ${g.proveedor} · ${ctx.organization_name||''}`,kicker:'PDF PARA EL PROVEEDOR',title:varios?`PDF de ${g.proveedor} (${i+1} de ${grupos.length})`:'El PDF está listo',message:`${varios?`${g.piezas} ${g.piezas===1?'pieza':'piezas'} de ${g.proveedor}`:`${lista.length} ${lista.length===1?'pedido':'pedidos'} · ${piezasDe(lista)} piezas`}. Todavía no se manda nada: cuando esté bien, toca «Mandar».`});
+      await hojaDelPdf({doc,nombre:nombreConProveedor(`Pedido-proveedor-${new Date().toISOString().slice(0,10)}.pdf`,g.proveedor,varios),texto:`Pedido al proveedor · ${g.proveedor} · ${ctx.organization_name||''}`,kicker:'PDF PARA EL PROVEEDOR',title:varios?`PDF de ${g.proveedor} (${i+1} de ${grupos.length})`:'El PDF está listo',message:`${varios?`${g.piezas} ${g.piezas===1?'pieza':'piezas'} de ${g.proveedor}`:`${lista.length} ${lista.length===1?'pedido':'pedidos'} · ${piezasDe(lista)} ${piezasDe(lista)===1?'pieza':'piezas'}`}. Todavía no se manda nada: cuando esté bien, toca «Mandar».`});
     }
   }catch(e){await window.tosAlert({kicker:'PDF',title:'No se pudo armar el PDF',message:e.message||String(e)});}
   finally{btn.disabled=false;btn.textContent=txt;}
@@ -452,14 +452,14 @@ async function pintaResumen(){
     const puedeEditar=editable&&canManage;
     const cab=`<span class="t-pieza-foto" data-foto-item="${esc(i.id)}" aria-hidden="true">${itemThumb(i)}</span><div><b>${esc(i.description||'Pieza')}</b><span>${esc([i.talla?`Talla ${i.talla}`:null,i.nombre,i.numero?`#${i.numero}`:(jersey&&i.nombre?'Sin número':null)].filter(Boolean).join(' · ')||'Sin variante')}</span>${i.obs?`<small class="t-obs">${esc(i.obs)}</small>`:''}</div>`;
     if(puedeEditar&&piezaAbierta===i.id)return `<li class="t-pieza-edita" data-pieza="${esc(i.id)}">${cab}${formaPieza(i,jersey)}</li>`;
-    return `<li data-pieza="${esc(i.id)}">${cab}${control}${puedeEditar?`<button type="button" class="t-pieza-editar" data-edita-pieza="${esc(i.id)}" aria-label="Editar ${esc(i.description||'pieza')}">Editar</button>`:''}</li>`;}).join('');
-  const qh=$('orderQuien');if(qh)qh.innerHTML=`<span class="t-avatar grande" aria-hidden="true">${esc(iniciales(quien))}</span><div><h2>${esc(quien)}</h2><span>${t.playerName?`Pidió ${esc(d.customer_name||'—')}`:'Sin jugador ligado'}${t.playerCategory?` · ${esc(t.playerCategory)}`:''}</span></div>`;
+    return `<li data-pieza="${esc(i.id)}"${puedeEditar?` class="od-toca" data-edita-pieza="${esc(i.id)}" role="button" tabindex="0" aria-label="Cambiar ${esc(i.description||'pieza')}"`:''}>${cab}${control}${puedeEditar?'<span class="od-chev" aria-hidden="true">›</span>':''}</li>`;}).join('');
+  const qh=$('orderQuien');if(qh)qh.innerHTML=`<span class="t-avatar grande" aria-hidden="true">${esc(iniciales(quien))}</span><div><h2>${esc(quien)}</h2><span>${[t.playerCategory,money.format(Number(d.total||0))].filter(Boolean).map(esc).join(' · ')}</span></div>`;
   const datos=$('orderDatos');if(datos)datos.innerHTML=`<dl class="t-res-datos od-filas"><div><dt>Cómo llegó</dt><dd>${esc(ORIGEN[t.source]||'—')}</dd></div><div><dt>Atendió</dt><dd>${canWrite?`<select id="tAtendio" aria-label="Quién del club atendió"><option value="">${t.attendedName&&!t.attendedManual?`${esc(t.attendedName)} (automático)`:'Nadie todavía'}</option>${opciones}</select>`:esc(t.attendedName||'—')}</dd></div></dl>`;
   const nP=items.reduce((n,i)=>n+Math.max(1,Number(i.quantity)||1),0);
   box.innerHTML=`<h3 class="od-tit">Lo que pidió<small>${nP} ${nP===1?'pieza':'piezas'}</small></h3>
     ${t.notes?`<p class="t-nota"><b>Nota del pedido</b>${esc(t.notes)}</p>`:''}
     ${piezas?`<ul class="t-res-piezas">${piezas}</ul>`:''}
-    ${barraConfirma(d)}`;
+    ${['draft','pending_payment','partial_payment','paid'].includes(d.status)?'':barraConfirma(d)}`;
   if(canWrite){const sel=$('tAtendio');if(sel&&t.attendedManual)sel.value=t.attendedBy||'';}
   pintaFotosDePiezas(box,d.id);
 }
@@ -537,7 +537,7 @@ function pintaEtapa(){
     html=debe.length?ahora('rojo',2,`Faltan ${money.format(total)}`,`${debe.length} ${debe.length===1?'pedido sin pagar completo':'pedidos sin pagar completo'}. Mándales recordatorio por WhatsApp. ${hayConfirmacion()?'Lo confirmado se pide aunque deban; no se entrega hasta que paguen.':'Al pagar, pasan solos a Por pedir.'}`):nadaPorHacer('Nadie debe','Todo está pagado.');}
   else if(k==='para_proveedor'){const gar=garEn('opened');
     const conf=hayConfirmacion(),porConfirmar=conf?orders.filter(o=>vigente(o)&&ABIERTOS.includes(o.status)&&etapaDe(o)==='por_validar').length:0;
-    const aviso=porConfirmar?`<button type="button" class="t-falta-conf" data-ir-paso="@por_validar">Faltan ${porConfirmar} por confirmar con la familia</button>`:'';
+    const aviso=porConfirmar?`<button type="button" class="t-falta-conf" data-ir-paso="@por_validar">${porConfirmar===1?'Falta 1':`Faltan ${porConfirmar}`} por confirmar con la familia</button>`:'';
     if(!lista.length&&!gar.length)html=conf?nadaPorHacer('Nada por pedir','Cuando confirmes un pedido con la familia, aparece aquí, pagado o no.').replace(/<\/div>$/,`${aviso}</div>`):nadaPorHacer('Nada por mandar','Cuando un pedido esté revisado y pagado, aparece aquí.');
     else{const prov=proveedor(),nombres=lista.map(o=>tablero[o.id]?.playerName||o.customer_name||'Sin nombre');
       // El semáforo (24/12/2026): en rojo, el que trae algo que el taller no puede hacer.
@@ -548,7 +548,7 @@ function pintaEtapa(){
       const repos=gar.length?`<div class="t-garantias"><b>${gar.length===1?'Va 1 reposición por garantía':`Van ${gar.length} reposiciones por garantía`}</b>${gar.map(g=>`<span>${esc(g.folio)} · ${esc(g.reason||'')}</span>`).join('')}</div>`:'';
       const campo=(!prov||editaProv)?`<label class="t-prov-campo"><span>¿A quién se lo mandas?</span><input id="heroProv" maxlength="80" value="${esc(prov)}" placeholder="Ej. Tremor" autocomplete="off" enterkeyhint="send"></label>`:`<p class="t-prov">Proveedor: <b>${esc(prov)}</b> <button type="button" class="t-link-mini" data-cambia-prov>Cambiar</button></p>`;
       const boton=canManage?`<button type="button" class="t-grande verde" data-mandar>${prov&&!editaProv?`Mandar a ${esc(prov)}`:'Mandar al proveedor'}</button><p class="t-ahora-pie">${lista.length?'Se arma el PDF y lo mandas por WhatsApp.':'Queda registrado con el proveedor.'}</p>`:'<p class="t-ahora-pie">Sólo quien administra la Tienda puede mandarlo.</p>';
-      const titulo=lista.length?`${lista.length} ${conf||!sem.todoListo?(lista.length===1?'pedido por pedir':'pedidos por pedir'):(lista.length===1?'pedido listo':'pedidos listos')} · ${piezasDe(lista)} piezas`:`${gar.length} ${gar.length===1?'reposición':'reposiciones'} por garantía`;
+      const titulo=lista.length?`${lista.length} ${conf||!sem.todoListo?(lista.length===1?'pedido por pedir':'pedidos por pedir'):(lista.length===1?'pedido listo':'pedidos listos')} · ${piezasDe(lista)} ${piezasDe(lista)===1?'pieza':'piezas'}`:`${gar.length} ${gar.length===1?'reposición':'reposiciones'} por garantía`;
       const deben=lista.filter(o=>saldoDe(o)>0.005),pagados=lista.length-deben.length;
       const sub=!lista.length?'Piezas que salieron mal y se vuelven a hacer.':conf?`Todos confirmados con la familia · ${pagados} ${pagados===1?'pagado':'pagados'}${deben.length?` · ${deben.length} ${deben.length===1?'debe':'deben'} ${money.format(deben.reduce((n,o)=>n+saldoDe(o),0))}`:''}`:'Todos pagados y revisados.';
       const borrador=conf&&lista.length?'<button type="button" class="envio-sec t-borrador" data-borrador>Ver el PDF para el proveedor</button>':'';
@@ -964,7 +964,8 @@ function pintaPaso(){
   const prov=canWrite&&['paid','partial_payment','in_production'].includes(d.status);
   const recibo=d.status==='delivered'||!!parciales[d.id];
   const mas=$('masPaso');if(mas)mas.innerHTML=`${prov?'<button type="button" class="t-mas-fila" data-paso="proveedor">Mandar este pedido por WhatsApp al proveedor</button>':''}${atras?'<button type="button" class="t-mas-fila" data-paso="atras">Regresar un paso</button>':''}`;
-  box.innerHTML=`${wa?'<button type="button" class="t-btn wa" data-paso="avisar">Avisar que ya llegó</button>':''}${entrega?`<button type="button" class="t-btn" data-paso="entregar">${parciales[d.id]?'Entregar lo que falta':'Entregar'}</button>`:''}${recibo?`<button type="button" class="t-btn" data-paso="recibo">${parciales[d.id]&&d.status!=='delivered'?'Recibos':'Recibo de entrega'}</button>`:''}`;
+  const debe=Number(current.balance||0),cobra=canWrite&&['pending_payment','partial_payment'].includes(d.status)&&debe>0.005&&!porRevisar.has(d.id);
+  box.innerHTML=`${cobra?`<button type="button" class="t-btn" data-paso="cobrar">Cobrar ${money.format(debe)}</button>`:''}${wa?'<button type="button" class="t-btn wa" data-paso="avisar">Avisar que ya llegó</button>':''}${entrega?`<button type="button" class="t-btn" data-paso="entregar">${parciales[d.id]?'Entregar lo que falta':'Entregar'}</button>`:''}${recibo?`<button type="button" class="t-btn" data-paso="recibo">${parciales[d.id]&&d.status!=='delivered'?'Recibos':'Recibo de entrega'}</button>`:''}`;
   box.classList.toggle('hidden',!box.innerHTML);
 }
 async function accionPaso(k,btn){
@@ -975,6 +976,7 @@ async function accionPaso(k,btn){
   if(k==='entregar'){const o=orders.find(x=>x.id===d.id)||d;await entregaConRecibo(o,btn);return;}
   if(k==='recibo'){const o=orders.find(x=>x.id===d.id)||d;await verRecibo(o);return;}
   if(k==='proveedor'){await waProveedor();return;}
+  if(k==='cobrar'){if(!$('cobroUnico').classList.contains('hidden')){cobrarConHoja();return;}const f=$('paymentSection');f?.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('paymentAmount')?.focus(),300);return;}
   if(k==='atras'){
     const motivo=await window.tosPrompt({kicker:'REGRESAR UN PASO',title:`Regresar ${d.folio}`,message:'Queda en la bitácora con tu nombre.',placeholder:'¿Por qué? Ej. lo marcamos listo por error',required:true,requiredText:'Escribe el motivo.',confirmText:'Regresar',maxlength:200});
     if(!motivo)return;btn.disabled=true;
@@ -983,6 +985,7 @@ async function accionPaso(k,btn){
   }
 }
 $('pasoAcciones')?.addEventListener('click',e=>{const b=e.target.closest('[data-paso]');if(b)accionPaso(b.dataset.paso,b);});
+$('masBtn')?.addEventListener('click',()=>{const m=$('masDetalles');if(!m)return;m.open=true;m.scrollIntoView({behavior:'smooth',block:'start'});});
 $('masAcciones')?.addEventListener('click',e=>{const b=e.target.closest('[data-paso]');if(b)accionPaso(b.dataset.paso,b);});
 /* WhatsApp al proveedor (25/10/2026): el pedido escrito tal cual va a la
    prenda. Nunca sale con el número sin confirmar. El teléfono del proveedor se
@@ -1096,6 +1099,9 @@ function renderProfitability(){if(!canViewFinance)return;const cost=current?.cos
 function renderPayments(d){
   const paid=Number(current?.paidAmount||0),balance=Number(current?.balance||0);
   $('orderPaid').textContent=money.format(paid);$('orderBalance').textContent=money.format(balance);
+  // Una línea (29/12/2026): pagado completo no necesita tres números.
+  const total=Number(d.total||0);$('odNumeros')?.classList.toggle('hidden',balance<=0.005);
+  const linea=$('odPagoLinea');if(linea)linea.innerHTML=balance<=0.005&&total>0?`<b class="od-ok">Pagado</b> ${money.format(total-balance)} de ${money.format(total)}`:(current?.payments||[]).length?'Ver pagos':'Sin pagos todavía';
   const hist=$('paymentList');hist.innerHTML='';
   const rows=current?.payments||[];
   $('paymentEmpty').classList.toggle('hidden',rows.length>0);
@@ -1489,7 +1495,8 @@ setupToggle('togglePaymentHistory','paymentHistoryWrap');
 $('paymentPayerType').addEventListener('change',()=>{if($('paymentPayerType').value==='guardian'&&current)$('paymentPayer').value=current.order.customer_name||'';});$('statusFilter').addEventListener('change',()=>{ponVista('pasos');render();renderReviewBanner();});$('tVista')?.addEventListener('click',e=>{const b=e.target.closest('[data-vista]');if(!b||b.dataset.vista===vista)return;ponVista(b.dataset.vista);render();renderReviewBanner();});$('orderList')?.addEventListener('click',e=>{const b=e.target.closest('[data-ir-paso]');if(!b)return;ponVista('pasos');$('statusFilter').value=b.dataset.irPaso;render();renderReviewBanner();$('tSeg')?.scrollIntoView({behavior:'smooth',block:'start'});});$('tSeg')?.addEventListener('click',e=>{const tf=e.target.closest('[data-todos-f]');if(tf){todosF=tf.dataset.todosF;ponVista('todos');render();renderReviewBanner();return;}const b=e.target.closest('[data-f]');if(!b)return;if(vista==='pasos'&&$('statusFilter').value===b.dataset.f){todosF='vivos';ponVista('todos');}else{ponVista('pasos');$('statusFilter').value=b.dataset.f;}render();renderReviewBanner();});$('orderResumen')?.addEventListener('submit',e=>{const f=e.target.closest('[data-forma-pieza]');if(f){e.preventDefault();guardaPieza(f);}});
 $('orderResumen')?.addEventListener('change',e=>{if(e.target.name==='sinNumero'){const n=e.target.form.elements.numero;n.disabled=e.target.checked;if(e.target.checked)n.value='';else n.focus();}});
 $('orderResumen')?.addEventListener('input',e=>{if(e.target.name==='numero')e.target.value=e.target.value.replace(/\D/g,'').slice(0,3);});
-$('orderResumen')?.addEventListener('click',e=>{const ed=e.target.closest('[data-edita-pieza]');if(ed){piezaAbierta=ed.dataset.editaPieza;pintaResumen().then(()=>$('orderResumen').querySelector('.t-pieza-forma input')?.focus());return;}
+$('orderResumen')?.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('[data-edita-pieza]')){e.preventDefault();e.target.click();}});
+$('orderResumen')?.addEventListener('click',e=>{const ed=!e.target.closest('[data-manga-item],[data-num-confirma],[data-num-deshacer],[data-confirma-pedido],.t-pieza-forma')&&e.target.closest('[data-edita-pieza]');if(ed){piezaAbierta=ed.dataset.editaPieza;pintaResumen().then(()=>$('orderResumen').querySelector('.t-pieza-forma input')?.focus());return;}
   if(e.target.closest('[data-cancela-pieza]')){piezaAbierta=null;pintaResumen();return;}
   const m=e.target.closest('[data-manga-item]');if(m){cambiaManga(m.dataset.mangaItem,m.dataset.m,m);return;}const c=e.target.closest('[data-num-confirma],[data-num-deshacer]');if(c&&current){const o=orders.find(x=>x.id===current.order.id);if(o)confirmaNumero(o,!!c.dataset.numConfirma,c);}});$('orderDatos')?.addEventListener('change',e=>{if(e.target.id==='tAtendio')cambiaAtendio(e.target.value);});$('orderSearch').addEventListener('input',render);$('closeDrawer').addEventListener('click',close);$('backdrop').addEventListener('click',close);$('savePayment').addEventListener('click',postPayment);$('noPagado')?.addEventListener('click',noPagado);$('telProveedor')?.addEventListener('click',cambiaTelProveedor);pintaTelProveedor();$('readinessBox')?.addEventListener('click',e=>{const c=e.target.closest('[data-num-confirma]');if(c&&current){const o=orders.find(x=>x.id===current.order.id);if(o)confirmaNumero(o,true,c);}});$('cobrarPedido').addEventListener('click',cobrarConHoja);$('otroPagador').addEventListener('click',()=>{otroPagador=true;pintaCobro();});$('confirmWhatsApp')?.addEventListener('click',confirmWhatsApp);$('markReviewed')?.addEventListener('click',markReviewed);$('statusFilter').addEventListener('change',renderReviewBanner);boot().catch(e=>{$('deniedText').textContent=e.message;show('deniedView');});
 // === Eliminar pedido — solo Presidencia (agregado) ===

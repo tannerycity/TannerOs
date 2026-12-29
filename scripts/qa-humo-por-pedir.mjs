@@ -225,9 +225,9 @@ const barra = (pg, id) => pg.$eval(`.order-row[data-order-id="${id}"]`, r => { c
   await pg.click('.order-row[data-order-id="c1"]');
   await pg.waitForSelector('#drawer:not(.hidden)', { timeout:5000 }); await pg.waitForTimeout(300);
   const listo = await txt(pg, '#readinessBox');
-  revisa('6. el detalle pide confirmar, no cobrar', /Antes de pedirlo/.test(listo) && /Confirma con la familia/.test(listo) && !/Falta cobrar/.test(listo), listo);
+  revisa('6. el detalle pide confirmar, no cobrar', /Confirma con la familia/.test(listo) && !/Falta cobrar/.test(listo), listo);
   revisa('6. con el botón ahí', await pg.isVisible('#readinessBox [data-confirma-pedido]'));
-  revisa('6. y en el resumen', /Falta confirmar con la familia/.test(await txt(pg, '#orderResumen')));
+  revisa('6. y se dice una sola vez (no se repite en el resumen)', !/Falta confirmar con la familia/.test(await txt(pg, '#orderResumen')) && /Revisar con la familia/.test(await txt(pg, '.od-donde')));
   await pg.click('#readinessBox [data-confirma-pedido]');
   await pg.waitForSelector('#confHoja', { timeout:3000 }).catch(() => {});
   const z = await pg.evaluate(() => ({ hoja:+getComputedStyle(document.getElementById('confHoja')).zIndex, cajon:+getComputedStyle(document.getElementById('drawer')).zIndex }));

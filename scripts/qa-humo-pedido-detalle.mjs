@@ -211,6 +211,7 @@ const texto = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' '
   await pg.waitForTimeout(400);
   const c = (await llamadas(pg, 'v2_confirm_order_number'))[0];
   revisa('2. confirmar desde arriba manda la confirmación', c?.order_id === 'o-nuevo' && c?.confirmed === true, JSON.stringify(c));
+  await pg.evaluate(() => { document.getElementById('masDetalles').open = true; });
   revisa('5. "No está pagado" aparece si hay cobros', await pg.isVisible('#noPagado'));
   await pg.click('#noPagado');
   await pg.waitForSelector('.tosdlg-field', { timeout:3000 }).catch(() => {});
@@ -315,6 +316,32 @@ const texto = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' '
   const m = (await llamadas(pg, 'v2_edit_order_item'))[0] || {};
   revisa('8. y el cambio va con su motivo, sin tocar lo demás de la prenda', m.order_item_id === 'i1' && m.size === '14' && m.number === '7' && m.personalization_name === 'LEO' && /talla más/.test(m.reason || ''), JSON.stringify(m));
   revisa('sin errores de página', !errs.length, errs.join(' | '));
+  await pg.close();
+}
+// Detalle sencillo (29/12/2026): los números cuadran, nada se repite y lo peligroso no está a la mano.
+for (const id of ['o-nuevo', 'o-viejo']) {
+  const { pg, errs } = await abre('/v2/pedidos/', { puedeCorregir:false });
+  await pg.waitForSelector('.order-row', { timeout:8000 });
+  await pg.evaluate(v => { const s = document.getElementById('statusFilter'); s.value = v; s.dispatchEvent(new Event('change')); }, '');
+  await pg.waitForSelector(`.order-row[data-order-id="${id}"]`, { timeout:8000 });
+  await pg.click(`.order-row[data-order-id="${id}"]`);
+  await pg.waitForSelector('#drawer:not(.hidden) #orderResumen .od-tit', { timeout:5000 });
+  await pg.waitForTimeout(400);
+  const num = async sel => Number((await pg.textContent(sel)).replace(/[^\d.]/g, ''));
+  const total = await num('#orderTotal'), pagado = await num('#orderPaid'), falta = await num('#orderBalance');
+  revisa(`[${id}] números: falta = total − pagado`, Math.abs(total - pagado - falta) < 0.01 || falta === 0, JSON.stringify({ total, pagado, falta }));
+  const esperado = (TABLERO[id]?.items || []).reduce((n, i) => n + Math.max(1, Number(i.quantity) || 1), 0);
+  const dice = Number(((await pg.textContent('#orderResumen .od-tit small')) || '').replace(/\D/g, ''));
+  revisa(`[${id}] números: las piezas que dice son las del pedido`, dice === esperado && (await pg.$$('#orderResumen .t-res-piezas > li')).length === (TABLERO[id]?.items || []).length, `${dice} vs ${esperado}`);
+  const donde = await texto(pg, '.od-donde');
+  revisa(`[${id}] seguridad: reembolsar, cancelar y eliminar no están en Dónde va`, !/Reembols|Cancelar pedido|Eliminar/.test(donde), donde);
+  revisa(`[${id}] un solo paso actual de 5`, (await pg.$$('.od-pasos li')).length === 5 && (await pg.$$('.od-pasos li.actual')).length <= 1);
+  revisa(`[${id}] la familia sale una vez`, ((await pg.evaluate(() => document.getElementById('drawer').innerText)).match(/Pidió /g) || []).length === 0);
+  await pg.click('#masBtn');
+  await pg.waitForTimeout(300);
+  revisa(`[${id}] el botón ⋯ abre Más opciones`, await pg.evaluate(() => document.getElementById('masDetalles').open));
+  revisa(`[${id}] seguridad: sin permiso de corregir no se ve Eliminar`, !(await pg.isVisible('#dangerZone')));
+  revisa(`[${id}] sin errores de página`, !errs.length, errs.join(' | '));
   await pg.close();
 }
 await nav.close(); srv.close();

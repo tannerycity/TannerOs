@@ -5,7 +5,7 @@ import { navItems } from '/v2/shell.js';
 import { ligaPublica } from '/v2/club-publico.js';
 import { NEGOCIOS, indicadores, embudo as camino, recomendaciones, posicionGoogle, tasaFacebook, estadoFuente, comparaRedes, cambio, serie } from '/v2/metricas/metricas.js';
 import { QUIENES, porCien, ranking, total, cambioHome, serieVisitas } from '/v2/metricas/home-calculo.js';
-import { ORIGEN_TXT, suma, de100, pasosDelRegistro, dondeSeSalen, origenes, productosDeTienda, haceCuanto, segundos } from '/v2/metricas/decidir-calculo.js';
+import { ORIGEN_TXT, suma, de100, pasosDelRegistro, dondeSeSalen, origenes, productosDeTienda, haceCuanto, segundos, motivoClaro, avanceMeta } from '/v2/metricas/decidir-calculo.js';
 import { DIAS, masDias, DE_REDES, REDES, serieRedes, numeroRedes, porRed, porDiaDeSemana, conteo, porTramos, activos } from '/v2/metricas/tablero-calculo.js';
 import { esc, num, corto, COLOR, lineas, columnas, dona, enPartes, barras, embudo, anillo, mosaico, tabla, mini } from '/v2/metricas/graficas.js';
 
@@ -39,8 +39,8 @@ const liga = (href, t) => `<a class="tb-boton claro" href="${href}">${esc(t)}</a
 const ficha = (abreHoja, t, html) => abreHoja(t, c => { c.innerHTML = `<div class="tb-det">${html}</div>`; });
 /* Con nombres: se piden hasta que alguien toca, y sólo llegan a quien puede verlos. */
 const conNombres = (abreHoja, t, arriba, promesa, pinta) => abreHoja(t, async c => {
-  c.innerHTML = `<div class="tb-det">${arriba}<section aria-live="polite"><p>Buscando nombres…</p></section></div>`; const donde = c.querySelector('section[aria-live]'), x = await promesa.catch(() => null);
-  if (donde.isConnected) donde.innerHTML = x ? pinta(x) : nota('No se pudieron cargar los nombres. Cierra y vuelve a tocar.');
+  c.innerHTML = `<div class="tb-det">${arriba}<section aria-live="polite"><p>Cargando…</p></section></div>`; const donde = c.querySelector('section[aria-live]'), x = await promesa.catch(() => null);
+  if (donde.isConnected) donde.innerHTML = x ? pinta(x) : nota('No se pudo cargar. Cierra y vuelve a tocar.');
 });
 const SIN_PERMISO = 'Tu acceso muestra cuántos son, no sus nombres.';
 const ESTADOS = { new: 'Nuevo', contacted: 'Contactado', trial_scheduled: 'Clase agendada', trial_completed: 'Ya vino', converted: 'Inscrito', not_continuing: 'No continúa', archived: 'Archivado' };
@@ -61,16 +61,36 @@ const A_DONDE = { Facebook: 'redes', Instagram: 'redes', 'Search Console': 'mark
 export function queHacer({ d, r }) {
   const l = [], reg = d.registro && dondeSeSalen(d.registro), prod = d.tienda ? productosDeTienda(d.tienda).filter(p => p.alerta) : [];
   if (d.cancha?.sinMover) l.push({ peso: 95, titulo: `${num(d.cancha.sinMover)} ${d.cancha.sinMover === 1 ? 'registro sigue' : 'registros siguen'} sin respuesta`, texto: 'Se registraron hace más de 2 días y siguen como «Nuevo».', href: '/prospectos/', boton: 'Abrir Fichajes' });
+  const av = avanceMeta(d.metas, r.hoy); if (av?.pierde) l.push({ peso: 90, titulo: `Este mes se ${av.mes.seFueron === 1 ? 'fue 1' : `fueron ${num(av.mes.seFueron)}`} y ${av.mes.entraron === 1 ? 'entró 1' : `entraron ${num(av.mes.entraron)}`}`, texto: 'Para llegar a la meta también cuenta que no se vayan. Mira quién está faltando.', href: '/marketing/crecer/' });
   if (reg) l.push({ peso: 75, titulo: `El registro se atora en ${reg.t}`, texto: `${num(reg.sinLlenar)} de ${num(reg.base)} que empezaron no lo llenaron.`, ir: 'registro' });
   if (prod.length) l.push({ peso: 72, titulo: 'Lo ven y nadie lo pide', texto: `${prod.slice(0, 3).map(p => p.nombre).join(', ')}. Revisa precio, foto o tallas.`, ir: 'tienda' });
   if (d.bi) for (const n of conRedes(d.bi)) l.push(...recomendaciones(d.bi, n, r, indicadores(d.bi, n, r)).filter(i => i.fuente !== 'TannerOS' && (n === 'club' || i.tono === 'alerta') && i.tono !== 'info').map(i => ({ peso: i.tono === 'bien' ? 20 : i.peso - (n === 'tcp' ? 15 : 0), titulo: i.titulo, texto: i.texto, ir: A_DONDE[i.fuente] || 'marketing', bien: i.tono === 'bien' })));
   return l.sort((a, b) => b.peso - a.peso).slice(0, 3);
 }
-function resumen({ cuerpo: c, d, r, puede, ctx, ir, abreHoja }) {
+const MES = d => { const t = new Intl.DateTimeFormat('es-MX', { month: 'long', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`)); return t[0].toUpperCase() + t.slice(1); };
+const frase = m => `${m.entraron === 1 ? 'entró 1' : `entraron ${num(m.entraron)}`} y ${m.seFueron === 1 ? 'se fue 1' : `se fueron ${num(m.seFueron)}`}`;
+/* La meta: cuántos somos, cuántos queremos ser y qué mueve el número. */
+function tarjetaMeta(m, hoy) {
+  const a = avanceMeta(m, hoy); if (!m || (!a && !m.edita)) return '';
+  if (!a) return `<button type="button" class="tb-meta" id="tbMeta"><span><b>${num(m.activos)} Tanners activos</b><small>Pon tu meta y aquí ves cuánto falta</small></span></button>`;
+  return `<button type="button" class="tb-meta" id="tbMeta"><span class="tb-meta-n"><strong>${num(m.activos)}</strong> <b>de ${num(m.meta)} Tanners</b></span><i aria-hidden="true"><u style="width:${a.porCien}%"></u></i><small><b>${a.faltan ? `${a.faltan === 1 ? 'Falta' : 'Faltan'} ${num(a.faltan)}` : 'Meta cumplida'}</b>${a.alMes ? `, ${num(a.alMes)} más al mes para llegar el ${fecha(m.para)}` : a.vencio ? `. La fecha era el ${fecha(m.para)}` : ''}. Este mes ${frase(a.mes)}.</small></button>`;
+}
+function verMeta({ abreHoja, ponMeta }, m, hoy) {
+  const a = avanceMeta(m, hoy), manana = masDias(hoy, 1);
+  abreHoja('La meta', c => {
+    c.innerHTML = `<div class="tb-det">${cifra(m.activos, a ? `Tanners activos de ${num(m.meta)}. ${a.faltan ? `${a.faltan === 1 ? 'Falta' : 'Faltan'} ${num(a.faltan)}.` : 'Meta cumplida.'}` : 'Tanners activos')}${lista('Mes por mes', (m.meses || []).map(x => ({ t: MES(x.mes), sub: `${x.entraron === 1 ? 'Entró' : 'Entraron'} ${num(x.entraron)}, ${x.seFueron === 1 ? 'se fue' : 'se fueron'} ${num(x.seFueron)}`, v: `${x.entraron > x.seFueron ? '+' : ''}${num(x.entraron - x.seFueron)}` })))}${nota('Se fueron cuenta a quien se dio de baja con fecha.')}
+      ${m.edita ? `<form class="tb-forma" id="metaForma"><h3>Cambiar la meta</h3><label>¿Cuántos Tanners quieres?<input name="target" type="number" inputmode="numeric" min="1" max="100000" step="1" required value="${m.meta || ''}"></label><label>¿Para cuándo? <small>Opcional. Con fecha te decimos cuántos más al mes</small><input name="due" type="date" min="${manana}" value="${m.para && m.para >= manana ? m.para : ''}"></label><p role="alert" hidden></p><button class="tb-boton">Guardar meta</button></form>` : ''}</div>`;
+    c.querySelector('form')?.addEventListener('submit', async e => {
+      e.preventDefault(); const f = e.target, b = f.querySelector('button'), al = f.querySelector('[role=alert]'); if (b.disabled) return; b.disabled = true; b.textContent = 'Guardando…'; al.hidden = true;
+      try { await ponMeta(Number(f.elements.target.value), f.elements.due.value); } catch { al.textContent = 'No se guardó. Revisa tu internet e intenta otra vez.'; al.hidden = false; b.disabled = false; b.textContent = 'Guardar meta'; }
+    });
+  });
+}
+function resumen({ cuerpo: c, d, r, puede, ctx, ir, abreHoja, ponMeta }) {
   const bi = d.bi || { filas: [], cuentas: [] }, neg = conRedes(bi), g = indicadores(bi, 'club', r).find(k => k.k === 'clics_google');
   const v = numeroRedes(bi, 'club', 'vistas', r), sg = numeroRedes(bi, 'club', 'seguidores', r, { manuales: d.manuales || [] }), pr = conteo(bi.prospectos, r.desde, r.hasta), pa = conteo(bi.prospectos, r.antesDesde, r.antesHasta), i = conteo(bi.inscripciones, r.desde, r.hasta), ia = conteo(bi.inscripciones, r.antesDesde, r.antesHasta);
   const cob = d.tablero?.kpis?.find(k => k.kpi === 'cobrado'), ped = d.tienda?.midiendoDesde ? suma(d.tienda, 'pidio') : null, gente = d.gente?.personas, hacer = queHacer({ d, r });
-  c.innerHTML = kpis([
+  c.innerHTML = tarjetaMeta(d.metas, r.hoy) + kpis([
     kpi({ t: 'Te vieron en redes', v: v.valor, pie: sube(v.cambio), ir: 'redes', trazo: mini(serieRedes(bi.filas, 'club', 'vistas', r.desde, r.hasta).map(p => p.valor)) }),
     kpi({ t: 'Seguidores', v: sg.valor, pie: dif(sg.diferencia), ir: 'redes', trazo: mini(serieRedes(bi.filas, 'club', 'seguidores', r.desde, r.hasta).map(p => p.valor)) }),
     g && kpi({ t: 'Clics desde Google', v: g.valor, pie: sube(g.cambio), ir: 'marketing', trazo: mini(g.serie.map(p => p.valor)) }),
@@ -82,6 +102,7 @@ function resumen({ cuerpo: c, d, r, puede, ctx, ir, abreHoja }) {
   ]) + `<div class="tb-grid">${carta('gVistas', 'Te vieron en redes', `Del ${fecha(r.desde)} al ${fecha(r.hasta)}. Toca un día`, { ancha: true })}
     <section class="tb-carta" aria-labelledby="gHacerT"><header><div><h2 id="gHacerT">Qué hacer ahora</h2></div></header><div class="tb-hacer">${hacer.length ? hacer.map(h => `<${h.href ? `a href="${h.href}"` : `button type="button" data-ir="${h.ir}"`} class="${h.bien ? 'bien' : ''}"><span><b>${esc(h.titulo)}</b><small>${esc(h.texto)}</small></span>${FLECHA}</${h.href ? 'a' : 'button'}>`).join('') : '<p class="tb-nada">Nada urgente en este periodo.</p>'}</div></section></div>`;
   lineas(el(c, 'gVistas'), { nombre: 'Te vieron en redes, por día', formato: corto, alTocar: i => verDiaRedes(abreHoja, bi, neg, ctx, masDias(r.desde, i)), series: neg.map((n, k) => ({ t: nombreDe(n, ctx), color: COLOR[k], puntos: puntos(serieRedes(bi.filas, n, 'vistas', r.desde, r.hasta)) })).filter(s => s.puntos.length) });
+  el(c, 'tbMeta')?.addEventListener('click', () => verMeta({ abreHoja, ponMeta }, d.metas, r.hoy));
   aSecciones(c, ir);
 }
 
@@ -233,7 +254,7 @@ function tanneros({ cuerpo: c, d, r, filtro: f, abreHoja, pide }) {
   const verMods = l => { if (l.length > 1) return ficha(abreHoja, 'Las demás pantallas', lista('Veces que se abrieron', l.map(m => ({ t: m.t, v: m.valor, sub: `${num(m.m.users)} ${m.m.users === 1 ? 'persona' : 'personas'}` }))));
     const m = l[0].m, s = (d.salud || []).find(x => x.module === m.module); ficha(abreHoja, l[0].t, cifra(m.opens, `veces en ${r.dias} días`) + lista('', [{ t: 'Personas que la usaron', v: m.users }, ...(m.opensBefore == null ? [] : [{ t: `Los ${r.dias} días anteriores`, v: m.opensBefore }]), { t: 'Tarda en abrir', v: s?.avgMs == null ? 'Sin medir' : segundos(s.avgMs) }, { t: 'Veces que falló', v: s?.errors ?? 'Sin medir' }]) + nota('Por pantalla sólo se guarda cuántas personas, no quiénes.')); };
   mosaico(el(c, 'gMods'), { alTocar: verMods, nombre: 'Pantallas más abiertas', datos: mods.map(m => ({ t: modulo(m.module), valor: m.opens, m })) });
-  barras(el(c, 'gSalud'), { alTocar: i => { const s = malos[i]; ficha(abreHoja, modulo(s.module), lista('', [{ t: 'Veces que se abrió', v: s.loads ?? 'Sin medir' }, { t: 'Tarda en promedio', v: s.avgMs == null ? 'Sin medir' : segundos(s.avgMs) }, { t: 'Veces que tardó de más', v: s.slow ?? 0 }, { t: 'Veces que falló', v: s.errors }]) + nota('Se cuenta que falló, no el motivo. Si te pasa, mándale captura a quien ve el sistema.')); }, max: Math.max(8000, ...malos.map(s => s.avgMs || 0)), filas: malos.slice(0, 5).map(s => { const lento = s.avgMs > 4000, veces = `${num(s.errors)} ${s.errors === 1 ? 'vez' : 'veces'}`; return { t: modulo(s.module), valor: s.avgMs || 0, texto: s.avgMs == null ? '–' : segundos(s.avgMs), alerta: lento, nota: s.errors ? `${lento ? 'Tarda y falló' : 'Abre rápido, pero falló'} ${veces}` : 'Tarda en abrir' }; }), vacio: (d.salud || []).length ? 'Todo abre rápido y sin errores.' : 'Todavía no hay tiempos medidos.' });
+  barras(el(c, 'gSalud'), { alTocar: i => { const s = malos[i]; conNombres(abreHoja, modulo(s.module), lista('', [{ t: 'Veces que se abrió', v: s.loads ?? 'Sin medir' }, { t: 'Tarda en promedio', v: s.avgMs == null ? 'Sin medir' : segundos(s.avgMs) }, { t: 'Veces que tardó de más', v: s.slow ?? 0 }, { t: 'Veces que falló', v: s.errors }]), s.errors ? pide('errores') : Promise.resolve([]), l => { if (!s.errors) return nota('Tarda, pero no ha fallado.'); const m = (l || []).filter(x => x.module === s.module); return m.length ? lista('Qué pasó', m.map(x => ({ t: motivoClaro(x), sub: `${cuando(x.last).replace(/\.$/, '')}. Para soporte: ${x.reason}${x.place ? ` (${x.place})` : ''}`, v: `${num(x.times)} ${x.times === 1 ? 'vez' : 'veces'}` }))) : nota('De estas fallas no quedó el motivo: se guarda desde el 29 de diciembre.'); }); }, max: Math.max(8000, ...malos.map(s => s.avgMs || 0)), filas: malos.slice(0, 5).map(s => { const lento = s.avgMs > 4000, veces = `${num(s.errors)} ${s.errors === 1 ? 'vez' : 'veces'}`; return { t: modulo(s.module), valor: s.avgMs || 0, texto: s.avgMs == null ? '–' : segundos(s.avgMs), alerta: lento, nota: s.errors ? `${lento ? 'Tarda y falló' : 'Abre rápido, pero falló'} ${veces}` : 'Tarda en abrir' }; }), vacio: (d.salud || []).length ? 'Todo abre rápido y sin errores.' : 'Todavía no hay tiempos medidos.' });
   el(c, 'gSin')?.addEventListener('click', () => abreHoja('Lo que nadie abrió', z => { z.innerHTML = `<p>En los últimos ${r.dias} días. Candidatos a explicar mejor o a quitar.</p><ul class="tb-sin">${sinUso.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`; }));
   if (!st) return;
   const caja = el(c, 'gGente'), sel = () => cuantos(f.gente) ? f.gente : 'todos'; caja.innerHTML = `${seg('eGente', 'Quiénes', Object.entries(E).filter(([k]) => cuantos(k)).map(([k, t]) => [k, `${t} ${cuantos(k)}`]), sel())}<div></div>`;
@@ -243,7 +264,7 @@ function tanneros({ cuerpo: c, d, r, filtro: f, abreHoja, pide }) {
 }
 
 export const SECCIONES = Object.freeze([
-  { k: 'resumen', t: 'Resumen', usa: ['bi', 'tablero', 'manuales', 'registro', 'cancha', 'tienda', 'gente'], pinta: resumen },
+  { k: 'resumen', t: 'Resumen', usa: ['bi', 'tablero', 'manuales', 'registro', 'cancha', 'tienda', 'gente', 'metas'], pinta: resumen },
   { k: 'redes', t: 'Redes sociales', usa: ['bi', 'manuales'], pinta: redes },
   { k: 'marketing', t: 'Marketing', usa: ['bi', 'tablero', 'home', 'marcas'], pinta: marketing },
   { k: 'registro', t: 'Registro', usa: ['bi', 'registro', 'cancha'], pinta: registro },

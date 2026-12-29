@@ -1,7 +1,7 @@
 {
-  "migraciones": 762,
-  "bytes": 5217665,
-  "huella": "aee3ff7b0cc6048b151fc84038d72a6d",
+  "migraciones": 764,
+  "bytes": 5228332,
+  "huella": "d85c18238484a0c8a5b86bb5f6674146",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
   "ultima": "20261229064159_h200_bodega_se_cuida_sola.sql",
   "verificadoContraLaBase": "2026-12-29"

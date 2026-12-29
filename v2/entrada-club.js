@@ -7,6 +7,7 @@
 import { SUPABASE_LLAVE, SUPABASE_URL } from './config-supabase.js';
 import { clubDeLaLiga, propagaClub } from '/v2/club-publico.js';
 import { PLATAFORMA, esDominioPlataforma } from '/v2/plataforma.js';
+import { aplicaMarcaPublica } from '/v2/marca-publica.js';
 
 const q = sel => document.querySelector(sel);
 
@@ -61,6 +62,8 @@ async function pinta() {
   // Fuera el escudo y la firma de Tannery; el nombre del club en su lugar.
   q('.tc-escudo')?.remove();
   q('.tc-hashtag')?.remove();
+  // Las redes de la portada son las de Tannery (29/12/2026).
+  q('.tc-social')?.remove();
   const firma = q('.tc-wordmark');
   if (firma) {
     const h = document.createElement('p');
@@ -76,12 +79,15 @@ async function pinta() {
   if (q('.tc-titular')) q('.tc-titular').textContent = 'Bienvenido.';
   if (q('.tc-bajada')) q('.tc-bajada').textContent = t.bajada;
   if (q('.tc-pie')) q('.tc-pie').textContent = t.pie;
+  // Lo demás que diga "Tanner" o traiga el escudo: con el nombre del club.
+  // Al final: la firma ya es el nombre del club (.tc-club-nombre).
+  aplicaMarcaPublica(ctx);
   document.title = t.titulo;
   document.documentElement.dataset.club = club;
 }
 
 function entradaDePlataforma() {
-  ['.tc-escudo', '.tc-hashtag', '.tc-trabaja'].forEach(s => q(s)?.remove());
+  ['.tc-escudo', '.tc-hashtag', '.tc-trabaja', '.tc-social'].forEach(s => q(s)?.remove());
   document.querySelectorAll('.tc-familias [data-familia]').forEach(a => a.remove());
   const firma = q('.tc-wordmark');
   if (firma) { const h = document.createElement('p'); h.className = 'tc-club-nombre'; h.textContent = PLATAFORMA.nombre; firma.replaceWith(h); }
@@ -100,6 +106,7 @@ function entradaDePlataforma() {
     nav.prepend(demo);
   }
   if (q('.tc-pie')) q('.tc-pie').textContent = `${PLATAFORMA.nombre} · software para clubes y academias de fútbol`;
+  aplicaMarcaPublica({ brand: PLATAFORMA.nombre });
   document.title = `${PLATAFORMA.nombre} · La app de tu club de fútbol`;
   document.documentElement.dataset.plataforma = '1';
 }

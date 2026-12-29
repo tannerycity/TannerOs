@@ -48,8 +48,10 @@ export default function comprobar() {
     const borradas = new Set([...sql.matchAll(/drop\s+function\s+(?:if\s+exists\s+)?public\.([a-z0-9_]+)/gi)].map(m => m[1].toLowerCase()));
     for (const previo of archivos.slice(0, i))
       for (const n of revocadas(textoDe(previo))) if (!borradas.has(n)) cerradas.add(n);
-    const siguiente = archivos[i + 1] ? textoDe(archivos[i + 1]) : '';
-    for (const texto of [sql, siguiente])
+    // Las dos que siguen (29/12/2026): h203 cierra las suyas en un ciclo, que aqui
+    // no se puede leer; h204 trae solo datos y h205 las nombra una por una.
+    const siguientes = archivos.slice(i + 1, i + 3).map(textoDe);
+    for (const texto of [sql, ...siguientes])
       for (const m of texto.matchAll(/revoke\s+(?:all|execute)(?:\s+privileges)?\s+on\s+function\s+([^;]*?)\s+from\s+public\s*,\s*anon/gi))
         for (const f of m[1].matchAll(/public\.([a-z0-9_]+)\s*\(/gi)) cerradas.add(f[1].toLowerCase());
     for (const nombre of new Set(creadas)) {

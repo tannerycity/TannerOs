@@ -7,6 +7,7 @@
  * de las páginas públicas.
  */
 import { SUPABASE_LLAVE, SUPABASE_URL } from '../v2/config-supabase.js';
+import '/v2/marca-publica.js'; // en Mi Club FC, sin ?club= avisa en vez de mostrar Tannery
 import '/v2/tema.js';
 import { createClient } from '/v2/supabase-client.js';
 import { llaveDeLiga, propagaClub } from '/v2/club-publico.js';

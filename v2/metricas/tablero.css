@@ -46,7 +46,7 @@
 .tb-pie{grid-template-rows:none;align-content:center;gap:10px}.tb-pie p{margin:0;font-size:14px;line-height:1.45;color:oklab(from var(--tos-texto-medio) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
 .tb-filtros{display:flex;flex-wrap:wrap;gap:10px}.tb-filtros:empty{display:none}
 .tb-chip{min-height:44px;padding:0 16px;border:0;border-radius:99px;background:var(--tos-boton);color:var(--tos-tarjeta);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
-.tb-aviso{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:14px 18px;border-radius:18px;background:oklab(from var(--tos-aviso-suave) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:var(--tos-texto);font-size:16px;line-height:1.4;text-decoration:none}
+.tb-aviso{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:14px 18px;border-radius:18px;background:oklab(from var(--tos-aviso-suave) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:oklab(from var(--tos-texto) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);font-size:16px;line-height:1.4;text-decoration:none}
 .tb :is(.tb-aviso,.tb-hacer) svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 
 /* Líneas */

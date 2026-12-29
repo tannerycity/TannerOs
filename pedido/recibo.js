@@ -15,6 +15,7 @@
  *
  * Lo puro (guardar, buscar, textos) no toca el DOM: scripts/qa-tienda-recibo.mjs.
  */
+import { lemaDelClub } from '../v2/vocabulario.js';
 export const MAX_RECIBOS = 12;
 export const llaveRecibos = club => `tiendaMisPedidos:${club || 'club'}`;
 
@@ -143,8 +144,8 @@ export async function dibujaRecibo(recibo, { pago = { filas: [] }, club = 'Tanne
   // Abajo: el lema del club.
   const pie = c.height - 170;
   g.fillStyle = C.navy; g.fillRect(0, pie, W, 170);
-  g.fillStyle = C.oro; g.font = '600 22px Inter'; espaciado(g, 'CURTIMOS CAMPEONES DEL MUNDO', W / 2, pie + 70, 6);
-  g.fillStyle = '#fff'; g.font = '800 48px "Barlow Condensed"'; g.textAlign = 'center'; g.fillText('#WeAreTanners', W / 2, pie + 128);
+  g.fillStyle = C.oro; g.font = '600 22px Inter'; espaciado(g, lemaDelClub().lema, W / 2, pie + 70, 6);
+  g.fillStyle = '#fff'; g.font = '800 48px "Barlow Condensed"'; g.textAlign = 'center'; g.fillText(lemaDelClub().hashtag, W / 2, pie + 128);
   g.fillStyle = C.oroOsc; g.font = '400 20px Inter'; g.fillText(club, W / 2, pie - 26);
   return await new Promise(ok => c.toBlob(ok, 'image/png'));
 }

@@ -9,6 +9,7 @@
  * PDF es una sola imagen JPEG dentro de un PDF mínimo hecho a mano.
  */
 
+import { lemaDelClub } from '../v2/vocabulario.js';
 const W = 1080;
 const C = { navy: '#0b2a33', hondo: '#0e3038', oro: '#c6ac5c', oroClaro: '#e2c977', oroOsc: '#8a7536', crema: '#f6f2e8', papel: '#fbf9f3', linea: '#e4dfd1', gris: '#5f7276', petroleo: '#087d8e' };
 const FUENTE = '-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
@@ -77,7 +78,7 @@ export async function dibujaComprobante(r) {
   g.fillText('Este comprobante es válido: el pago ya está registrado en el club.', W / 2, y);
   const pie = H - 170;
   g.fillStyle = C.hondo; g.fillRect(0, pie, W, 170);
-  g.fillStyle = C.oroClaro; g.font = `800 46px ${FUENTE}`; g.textAlign = 'center'; g.fillText('#WeAreTanners', W / 2, pie + 82);
+  g.fillStyle = C.oroClaro; g.font = `800 46px ${FUENTE}`; g.textAlign = 'center'; g.fillText(lemaDelClub().hashtag, W / 2, pie + 82);
   g.fillStyle = '#9fb1b4'; g.font = `400 22px ${FUENTE}`; g.fillText('El club nunca te pide datos de tu tarjeta por WhatsApp ni por correo.', W / 2, pie + 128);
   return c;
 }

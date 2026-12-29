@@ -17,8 +17,10 @@
 import { SUPABASE_LLAVE, SUPABASE_URL } from '../v2/config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { llaveDeLiga } from '/v2/club-publico.js';
+import { marcaDeLaLiga } from '/v2/marca-publica.js';
 import { TEMAS, ESCALA, VISITAS, ENCUESTA_COMUNIDAD } from '/v2/encuestas/encuestas.js';
 import { cuidaTelefonos, revisaTelefono } from '/v2/telefono.js';
+marcaDeLaLiga(); // el nombre y el escudo del club de la liga, no los de Tannery (v2/marca-publica.js)
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_LLAVE,
   { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });

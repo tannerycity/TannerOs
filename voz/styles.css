@@ -68,11 +68,10 @@ h1{margin:0;font:800 clamp(30px,8.2vw,40px)/1.04 var(--tos-font-titulo);color:va
 .vz-ayuda{margin-top:20px;padding:16px;border-radius:var(--tos-r);background:var(--tos-info-suave);font-size:15px;line-height:1.45}
 .vz-ayuda p{margin:0}
 .vz-ayuda a{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:12px;padding:0 16px;border-radius:var(--tos-r);background:var(--tos-boton);color:var(--tos-tarjeta);font-weight:600;text-decoration:none}
-.vz-pie{position:sticky;bottom:0;display:flex;justify-content:center;width:100%;max-width:600px;min-height:80px;margin:0 auto;padding:12px 20px max(12px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--tos-crema) 24%)}
+.vz-pie{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:0 12px;justify-content:center;width:100%;max-width:600px;min-height:80px;margin:0 auto;padding:12px 20px max(12px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--tos-crema) 24%)}
 
 .vz-mas,.vz-cierre{margin:auto;display:grid;gap:12px;padding-block:max(28px,env(safe-area-inset-top)) 32px}
 .vz-mas>p,.vz-cierre>p{margin:0;font-size:16px;line-height:1.5}
-.vz-mas .vz-ops{margin-top:8px}
 .vz-dos{display:grid;gap:10px;margin-top:12px;justify-items:center}
 .vz-texto{display:grid;gap:10px;margin-top:8px;font-size:17px;line-height:1.35}
 .vz-texto textarea{min-height:150px;resize:vertical}

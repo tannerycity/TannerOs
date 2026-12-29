@@ -27,7 +27,7 @@ autorización de Presidencia.
 | Entradas | Encuestas, Métricas, acciones rápidas y portal de familias |
 
 **Recorrido:** liga → bienvenida → 30 esenciales → hasta 8 inteligentes →
-«¿Tienes un poco más de tiempo?» → temas voluntarios → comentario opcional → envío.
+«¿Te gustaría platicarnos algo más?» → si dice que sí, todas las voluntarias de corrido, con «Terminar aquí» en cada una → comentario opcional → envío.
 Todo se puede saltar y una mala calificación no agrega preguntas.
 
 **Estados:** borrador → revisión → piloto → programada o abierta → en pausa → cerrada →

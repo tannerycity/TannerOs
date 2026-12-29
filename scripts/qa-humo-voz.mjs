@@ -85,14 +85,15 @@ const elige = async (p, r) => { const t = await titulo(p), q = C.preguntas.find(
   await p.click('[data-a="atras"]'); revisa('[regresar] conserva la colonia', /León Moderno/.test(await p.innerText('#vzCols'))); await p.click('[data-a="siguiente"]');
   const vistas = []; let ancho = true;
   for (let i = 0; i < 60; i++) {
-    const t = await titulo(p); if (/más de tiempo/.test(t)) break; const q = C.preguntas.find(x => x.texto === t); if (!q) { revisa('[ruta] pantalla conocida', false, t); break; }
+    const t = await titulo(p); if (/platicarnos algo más/.test(t)) break; const q = C.preguntas.find(x => x.texto === t); if (!q) { revisa('[ruta] pantalla conocida', false, t); break; }
     ancho &&= await cabe(p); if (q.codigo === 'CORE-08') await foto(p, '3-pregunta', false);
     if (q.codigo === 'CORE-12') { await p.click('[data-v="nunca"]'); revisa('[seguridad] enseña el canal del club', /comunícate con Tannery City[\s\S]*Escribir por WhatsApp/.test(await p.innerText('#vzAyuda')) && !/911/.test(await p.innerText('#vzAyuda')) && /wa\.me\/524770000000$/.test(await p.getAttribute('#vzAyuda a', 'href'))); await foto(p, '4-seguridad'); await p.click('[data-v="nunca"]'); await p.click('[data-a="siguiente"]'); vistas.push(q.codigo); continue; }
     if (q.codigo === 'CORE-30') await foto(p, '5-nps', false); vistas.push(await elige(p, r));
   }
   revisa('[ruta] 28 esenciales más 8 adicionales como máximo', vistas.filter(c => c.startsWith('CORE')).length === 28 && vistas.length - 28 <= 8, vistas.join(' '));
   revisa('[ruta] no vio destinos ni anticipación', !vistas.includes('C-04') && !vistas.includes('C-05')); revisa('[ruta] todas caben a 390px', ancho);
-  await foto(p, '6-mas'); await p.click('[data-a="temas"]'); await foto(p, '6b-temas'); await p.click('[data-tema="X-INS"]'); await p.click('[data-a="opinar"]'); for (let i = 0; i < 4; i++) await elige(p, { 'D-04': 'na' });
+  await foto(p, '6-mas'); revisa('[más] pregunta sí o no, sin elegir temas', await p.locator('.vz-dos button').count() === 2 && !(await p.locator('[data-tema]').count())); await p.click('[data-a="temas"]'); await p.waitForSelector('.vz-pregunta'); await foto(p, '6b-voluntaria');
+  revisa('[más] van todas de corrido', +(await p.innerText('.vz-barra span')).split(' de ')[1] > 25, await p.innerText('.vz-barra span')); for (let i = 0; i < 25; i++) if (await elige(p, { 'D-04': 'na' }) === 'D-04') break; await p.click('.vz-pie [data-a="cerrar"]'); revisa('[más] se puede terminar en cualquiera', await p.waitForSelector('#vzTexto', { timeout: 4000 }).catch(() => null));
   await p.waitForSelector('#vzTexto'); await foto(p, '7-cierre');
   revisa('[borrador] vive en el teléfono y no trae el pase', await p.evaluate(t => { const v = JSON.stringify(localStorage); return v.includes('voz:apertura-2026') && !v.includes(t); }, TOKEN));
   await p.click('[data-a="enviar"]'); await p.waitForSelector('#vzError:not([hidden])'); revisa('[señal] avisa y deja reintentar', /siguen aquí/.test(await p.innerText('#vzError')));

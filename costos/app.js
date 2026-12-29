@@ -2,6 +2,7 @@
  * Pública, sin sesión y sin pedirle nada al servidor: los precios viven en
  * costos/tarifas.js y las cuentas en costos/calculo.js. Esta capa sólo pinta
  * y escucha. */
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../v2/config-supabase.js';
 import '/v2/tema.js';
 import { TARIFAS, aplicaPrecios, nombreOpcion, porClase } from '/costos/tarifas.js';
 import { cotiza, dinero, textoCotizacion, ligaWhatsApp, fechaLarga, fechaCorta, mesDe, mesSiguiente, leeFecha } from '/costos/calculo.js';
@@ -199,8 +200,8 @@ function pinta() {
 /* Los precios que Presidencia edita en Club › Costos públicos (h22). Una
    sola llamada, pública y sin sesión; si tarda o falla, se quedan los de
    costos/tarifas.js y la página sale igual. */
-const SUPABASE = 'https://pacnegivzgxpanphrnwp.supabase.co';
-const LLAVE_PUBLICA = 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG';
+const SUPABASE = SUPABASE_URL;
+const LLAVE_PUBLICA = SUPABASE_LLAVE;
 async function preciosGuardados() {
   const corta = new AbortController(), t = setTimeout(() => corta.abort(), 3500);
   try {

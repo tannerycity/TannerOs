@@ -5,10 +5,11 @@
  * motivo y llega aquí con quién, cuándo, antes y después (h32). Presidencia
  * la marca como revisada. Lo decide el servidor: sólo Presidencia la ve.
  */
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { TIPOS, diferencias, liga } from '/v2/cambios/cambios.js';
 
-const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
+const supabase = createClient(SUPABASE_URL, SUPABASE_LLAVE,
   { auth: { persistSession: true, autoRefreshToken: true } });
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

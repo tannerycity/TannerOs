@@ -6,6 +6,7 @@
  * vuelve a filtrar en agenda.js). El club sale de ?club=<slug>, como el resto
  * de las páginas públicas.
  */
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../v2/config-supabase.js';
 import '/v2/tema.js';
 import { createClient } from '/v2/supabase-client.js';
 import { llaveDeLiga, propagaClub } from '/v2/club-publico.js';
@@ -14,7 +15,7 @@ import { posterData, drawPoster, posterBlob } from '/v2/calendario/poster.js';
 import { mesDeLaLiga, rangoDelMes, mesVecino, claveMes, tituloMes, claveDia } from '/agenda/agenda.js';
 import { preparar, filtrar, categorias, diasDelMes, semanaDe, htmlVistas, htmlFiltros, htmlMes, htmlSemana, htmlTarjetaDia, leeFiltros, guardaFiltros } from '/v2/calendario/tanner-cal.js';
 
-const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
+const supabase = createClient(SUPABASE_URL, SUPABASE_LLAVE,
   { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 const CLUB_KEY = llaveDeLiga();
 const $ = (id) => document.getElementById(id);

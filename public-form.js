@@ -1,3 +1,4 @@
+import { SUPABASE_LLAVE, SUPABASE_URL } from './v2/config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { llaveDeLiga, LLAVE_POR_OMISION, propagaClub } from '/v2/club-publico.js';
 import { instalaVocabulario } from '/v2/vocabulario.js';
@@ -29,7 +30,7 @@ import { encodeVariant, FULL_MAX_BYTES, THUMB_MAX_SIDE, THUMB_MAX_BYTES, UPLOAD_
  * Sin sesión persistida, cualquiera que llene el formulario —papá, staff o
  * Presidencia— sube la foto por el mismo camino que ya funciona. Es el mismo
  * patrón que v2/qa usa para su anonClient. */
-const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+const supabase=createClient(SUPABASE_URL,SUPABASE_LLAVE,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 // De qué club es esta liga: ?club=<slug>; sin él, Tannery (ver v2/club-publico.js).
 const CLUB_KEY=llaveDeLiga();
 const ES_TANNERY=CLUB_KEY===LLAVE_POR_OMISION||CLUB_KEY==='tannery-city-fc';

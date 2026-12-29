@@ -8,12 +8,13 @@
  * (PDF o foto) se sube a su ruta y se liga con v2_public_attach_staff_cv. Si el
  * CV falla, la postulación ya quedó: se dice y se sigue.
  */
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../v2/config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { llaveDeLiga, propagaClub } from '/v2/club-publico.js';
 import { encodeAmbas, UPLOAD_CACHE_CONTROL } from '/v2/image-encode.js';
 import { cuidaTelefonos, revisaTelefono } from '/v2/telefono.js';
 
-const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
+const supabase = createClient(SUPABASE_URL, SUPABASE_LLAVE,
   { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 const CLUB_KEY = llaveDeLiga();
 const BUCKET = 'tanneros-private', CV_MAX = 10 * 1024 * 1024, AVISO = '2026-10-12-v2';

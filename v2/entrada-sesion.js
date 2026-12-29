@@ -19,6 +19,7 @@
    vestidor es siempre, sin excepción, un toque explícito en "Entrar al
    vestidor" — nunca automático, venga de donde venga la liga.
    Sin dependencias: se prueba sola (scripts/qa-humo-entrada-sesion.mjs). */
+import { LLAVE_SESION_AUTH } from './config-supabase.js';
 
 export const PASE_DEMO = 'tc-demo-entra';
 export function entraDirecto({ store = globalThis.sessionStorage } = {}) {
@@ -53,7 +54,7 @@ export function quienEs(session) {
    acomodado desde el principio y ninguna puerta se mueve bajo el dedo. */
 export function sesionGuardada(store) {
   try {
-    const s = JSON.parse((store || globalThis.localStorage).getItem('sb-pacnegivzgxpanphrnwp-auth-token') || 'null');
+    const s = JSON.parse((store || globalThis.localStorage).getItem(LLAVE_SESION_AUTH) || 'null');
     return s?.user ? s : null;
   } catch { return null; }
 }

@@ -14,12 +14,13 @@
  * La respuesta entra por v2_public_submit_survey; los resultados sólo los ve
  * Presidencia (v2_survey_results).
  */
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../v2/config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { llaveDeLiga } from '/v2/club-publico.js';
 import { TEMAS, ESCALA, VISITAS, ENCUESTA_COMUNIDAD } from '/v2/encuestas/encuestas.js';
 import { cuidaTelefonos, revisaTelefono } from '/v2/telefono.js';
 
-const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
+const supabase = createClient(SUPABASE_URL, SUPABASE_LLAVE,
   { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 const CLUB_KEY = llaveDeLiga();
 const AVISO = '2026-10-12-v2';

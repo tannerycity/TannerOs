@@ -8,6 +8,7 @@
  * puede asignar a cualquiera del staff: el aviso lo manda la base (h167).
  * A quien le asignan una sin ser del equipo, sólo le salen las suyas.
  */
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { AREAS, SIN_AREA, TOPE_SUGERIDO, areasDe, dibujoDeArea, nombreDeArea, sugiereArea, filtra, reparte, vence, progreso, tonoDeArea, iniciales, claveVistas, partesDeIdea, fechasRapidas, textoFecha, linkLimpio, linkDeIdea, sitioDelLink, equipoDeIdeas, primerNombre } from '/v2/ideas/ideas.js';
 import { ponArte, ponTitulo, saludo } from '/v2/ideas/hero.js';
@@ -15,7 +16,7 @@ import { getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { fotoAttrs } from '/v2/foto-grande.js';
 import { BUCKET, subeFoto, quitaFoto } from '/v2/ideas/foto.js';
 
-const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
+const supabase = createClient(SUPABASE_URL, SUPABASE_LLAVE,
   { auth: { persistSession: true, autoRefreshToken: true } });
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

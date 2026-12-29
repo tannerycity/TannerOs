@@ -7,14 +7,15 @@
  * demo elegido y regresa su sesión; aquí se guarda y se entra. Los clubes demo
  * son de solo lectura (o4): se ve todo y no se guarda nada.
  */
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../v2/config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { PLATAFORMA } from '/v2/plataforma.js';
 // La página de venta dice el nombre de la plataforma (v2/plataforma.js), nunca TannerOS.
 document.querySelectorAll('[data-plataforma]').forEach(el => { el.textContent = PLATAFORMA.nombre; });
 document.title = document.title.replace(/^[^|]+\|/, `${PLATAFORMA.nombre} |`);
 
-const URL_SUPABASE = 'https://pacnegivzgxpanphrnwp.supabase.co';
-const LLAVE = 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG';
+const URL_SUPABASE = SUPABASE_URL;
+const LLAVE = SUPABASE_LLAVE;
 const supabase = createClient(URL_SUPABASE, LLAVE, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
 const $ = id => document.getElementById(id);
 

@@ -11,6 +11,7 @@
  *
  * El aviso mensual (día 1) lo manda la base: private.avisa_becas_del_mes.
  */
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { nombreDelClub } from '/v2/club.js';
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
@@ -18,7 +19,7 @@ import { ligaWhatsApp } from '/v2/pedido-mensajes.js';
 import { mensajeDeFaltas, rangoDe, textoUltimaVez, textoBotonFamilia } from '/v2/asistencia/estadisticas.js?v=20261202a';
 import { META_BECA, tipoDe, cuantoCubre, cumplimiento, vencimiento, FILTROS, resumen, ordena } from '/v2/becas/becas.js';
 
-const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
+const supabase = createClient(SUPABASE_URL, SUPABASE_LLAVE,
   { auth: { persistSession: true, autoRefreshToken: true } });
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -11,6 +11,11 @@ import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 // sólo llegan los tokens de esa cuenta de demo.
 //
 // Los clubes demo son de solo lectura (o4): nadie puede descomponerlos.
+//
+// h202 (29/12/2026, "blíndala y ponle el límite"): antes de abrir sesión se
+// pregunta a v2_demo_login_gate (20 entradas por IP cada 10 min, 600 por hora
+// en total). Y las cuentas demo ya no pueden cambiar su correo, contraseña,
+// teléfono ni nombre (trigger en auth.users).
 
 const ORIGENES = [/^https:\/\/app\.tannerycity\.com$/, /^https:\/\/[a-z0-9-]+\.vercel\.app$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const PERFILES = new Set(["presidencia", "direccion", "formador", "taquilla", "contabilidad", "familia"]);
@@ -46,6 +51,13 @@ Deno.serve(async (req: Request) => {
     if (perfil === "familia" && variante === "vacio") return json({ error: "El club nuevo todavía no tiene familias" }, 400);
 
     const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+    const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim()
+      || req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "";
+    const { data: gate, error: gateError } = await admin.rpc("v2_demo_login_gate", { ip });
+    if (gateError) throw gateError;
+    if (!(gate as { ok?: boolean })?.ok) {
+      return json({ error: (gate as { mensaje?: string })?.mensaje || "Espera unos minutos y vuelve a intentar." }, 429);
+    }
     const email = `demo.${perfil}.${variante}@example.com`;
     const meta = perfil === "familia" ? { demo: true, portal: "familias", must_change_password: false } : { demo: true, must_change_password: false };
 

@@ -5,12 +5,13 @@
    si había sesión de familia o de staff. Sin nombre, teléfono, id ni cookies.
    Cuenta visitas, no personas. Sólo en el dominio oficial, para que las
    pruebas y las vistas previas no ensucien los números. */
+import { SUPABASE_LLAVE, SUPABASE_URL } from './config-supabase.js';
 import { clubDeLaLiga, llaveDeLiga } from '/v2/club-publico.js';
 import { esDominioPlataforma } from '/v2/plataforma.js';
 import { origenAqui } from '/v2/toques-publicos.js';
 import { pintaEntreno } from '/v2/entrada-entreno.js';
 
-const API = 'https://pacnegivzgxpanphrnwp.supabase.co', LLAVE = 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG';
+const API = SUPABASE_URL, LLAVE = SUPABASE_LLAVE;
 const HOST = 'app.tannerycity.com';
 const q = s => document.querySelector(s);
 const pide = (ruta, cuerpo, extra = {}) => fetch(`${API}${ruta}`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: LLAVE, authorization: `Bearer ${LLAVE}` }, body: JSON.stringify(cuerpo), ...extra });

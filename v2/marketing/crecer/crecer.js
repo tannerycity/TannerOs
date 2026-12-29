@@ -26,10 +26,12 @@ export function mensajeRegistro({ ninos, tutor, paso = 1, proposito = '', dias =
     : `${hola}\n\nGracias por escribirnos ${interes}. Nos daría mucho gusto que ${varios ? 'vinieran' : 'viniera'} a conocer la cancha y a su profe.\n\n¿Qué día de esta semana les queda mejor?`;
 }
 /* A mamá, papá o tutor, nunca al niño. No cuenta faltas: se pregunta cómo está. */
-export function mensajeTanner({ nino, tutor, motivo = 'faltas', yo = '', club = 'el club', profe = false }) {
+export function mensajeTanner({ nino, tutor, motivo = 'faltas', yo = '', club = 'el club', profe = false, faltas = 0 }) {
   const n = bonito(nino) || 'tu Tanner', hola = saludo(tutor, yo, club, profe ? ', profe' : '');
   return motivo === 'ritmo'
     ? `${hola}\n\nQueremos saber cómo se ha sentido ${n} en sus primeras semanas con nosotros. ¿Le está gustando entrenar? ¿Hay algo que podamos mejorar?`
+    // De la tercera falta en adelante ya no basta un "los extrañamos": se pregunta qué pasa.
+    : faltas >= 3 ? `${hola}\n\nYa van ${faltas} entrenamientos sin ${n} y sus compañeros lo notan. ¿Cómo está? ¿Pasó algo?\n\nCuéntame con confianza y vemos cómo ayudar. Aquí está su lugar.`
     : `${hola}\n\nExtrañamos a ${n} en los últimos entrenamientos. ¿Todo bien?\n\nSi hay algo en lo que podamos ayudar, aquí estamos. ¿Nos vemos en el siguiente?`;
 }
 export function mensajeGracias({ nombre, total, liga, yo = '', club = 'el club' }) {

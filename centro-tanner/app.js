@@ -1,3 +1,4 @@
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../v2/config-supabase.js';
 import '/v2/tema.js';
 import { createClient } from '/v2/supabase-client.js';
 import { llaveDeLiga, conClub, propagaClub } from '/v2/club-publico.js';
@@ -5,7 +6,7 @@ import { instalaVocabulario } from '/v2/vocabulario.js';
 import { cuidaTelefonos, telefonosListos, numeroDe } from '/v2/telefono.js';
 cuidaTelefonos();
 
-const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG');
+const supabase = createClient(SUPABASE_URL, SUPABASE_LLAVE);
 // De qué club es este Centro: ?club=<slug>; sin él, Tannery (v2/club-publico.js).
 const CLUB_KEY = llaveDeLiga();
 let clubNombre = '';

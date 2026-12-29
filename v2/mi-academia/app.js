@@ -1,3 +1,4 @@
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../config-supabase.js';
 import {bootstrapProtectedShell,rpc,$,setShellHealth} from '/v2/shell.js';
 import { ligaPublica } from '/v2/club-publico.js';
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
@@ -8,7 +9,7 @@ import {createClient} from '/v2/supabase-client.js';
 // La pantalla del profesor de academia. Deliberadamente no hay nada de dinero:
 // ni cuotas, ni adeudos, ni cobros. La RPC que la alimenta tampoco los devuelve,
 // así que no hay forma de que se cuelen por un descuido de la vista.
-const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true}});
+const supabase=createClient(SUPABASE_URL,SUPABASE_LLAVE,{auth:{persistSession:true,autoRefreshToken:true}});
 const boot=await bootstrapProtectedShell({active:'academias',title:'Mi grupo'});
 if(!boot)throw new Error('No access');
 const {ctx}=boot;

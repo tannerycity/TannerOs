@@ -1,7 +1,7 @@
 // /ficha/<código>: la ficha que la familia manda por WhatsApp (24/12/2026).
 // WhatsApp lee de aquí la vista previa y así la credencial sale en el chat.
 // Quien la abre ve la misma imagen. No trae teléfono ni datos de contacto.
-const IMAGEN = 'https://pacnegivzgxpanphrnwp.supabase.co/functions/v1/ficha?c=';
+const IMAGEN = `${process.env.SUPABASE_URL || 'https://pacnegivzgxpanphrnwp.supabase.co'}/functions/v1/ficha?c=`;
 function armaFicha(codigo, origen) {
   const img = IMAGEN + codigo, url = `${origen}/ficha/${codigo}`;
   return `<!doctype html>

@@ -1,3 +1,4 @@
+import { SUPABASE_LLAVE, SUPABASE_URL } from './config-supabase.js';
 import {createClient} from '/v2/supabase-client.js';
 import { ligaPublica } from '/v2/club-publico.js';
 
@@ -7,8 +8,8 @@ import {instala as instalaRecientes,borraTodo as borraRecientes} from '/v2/busqu
 import {busca,filasEnOrden,trozosResaltados,TIPOS,llaveDeCache,cacheVigente,empaquetaCache,borraCacheDelBuscador,agregaReciente,llaveDeRecientes,MIN_LETRAS} from '/v2/buscador.js';
 import {FUENTES,desdeModulos,desdeAcciones,armaIndice} from '/v2/buscador-fuentes.js';
 export const supabase=createClient(
-  'https://pacnegivzgxpanphrnwp.supabase.co',
-  'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
+  SUPABASE_URL,
+  SUPABASE_LLAVE,
   {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}
 );
 // Cualquier salida (el botón, otra pestaña o una sesión que caducó) borra el

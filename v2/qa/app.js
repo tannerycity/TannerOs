@@ -1,9 +1,9 @@
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { instalaRendimiento, nivel, tiempo, nombrePantalla, METAS } from '/v2/qa/rendimiento.js';
 import { veredicto, hace, porcentaje, saludPorModulo } from '/v2/qa/tablero.js';
 
-const SUPABASE_URL='https://pacnegivzgxpanphrnwp.supabase.co';
-const PUBLISHABLE_KEY='sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG';
+const PUBLISHABLE_KEY=SUPABASE_LLAVE;
 const supabase=createClient(SUPABASE_URL,PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const anonClient=createClient(SUPABASE_URL,PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 const $=id=>document.getElementById(id);

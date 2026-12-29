@@ -1,3 +1,4 @@
+import '/v2/tema.js';
 import { createClient } from '/v2/supabase-client.js';
 import { llaveDeLiga, conClub, propagaClub } from '/v2/club-publico.js';
 import { instalaVocabulario } from '/v2/vocabulario.js';
@@ -630,10 +631,10 @@ async function renderHistoriaHub() {
 // documento larguísimo. El contenido de cada una vive en HISTORIA_BODIES.
 const HISTORIA_BODIES = {
   raices: () => `
-    <p style="margin:0;font-size:14.5px;line-height:1.65;color:#33403f">Cuentan que, por allá de <strong>1850</strong>, un grupo de ingleses llegó a León, Guanajuato, con historias, costumbres y un juego de pelota. En su camino se encontraron con los curtidores de la ciudad — y entre conversaciones, cuero y fútbol, imaginaron un equipo que uniera ambos mundos: <strong>Tannery City</strong>, la Ciudad de las Tenerías. Dicen que incluso existió un escudo, perdido con el paso de los años. La idea quedó atrás; la pasión por el fútbol siguió viva.</p>
-    <p style="margin:12px 0 0;font-size:14.5px;line-height:1.65;color:#33403f">Generaciones después, esa pasión encontró nuevos capítulos en la familia Chavicos, profundamente ligada al fútbol de León — y se convirtió también en amistad: charlas interminables, experiencias compartidas y personas que creyeron en construir un club propio. Así nació el Tannery City de hoy.</p>
-    <p style="margin:12px 0 0;font-size:14.5px;line-height:1.65;color:#33403f">No olvidamos nuestras raíces, porque nos recuerdan de dónde venimos — y porque esta es una historia de toda la comunidad, no de una lista de nombres. <strong>Heredamos una historia. Ahora te toca escribir la tuya.</strong></p>
-    <p style="margin:14px 0 0;font-size:14px;font-style:italic;color:var(--ct-teal);font-weight:700">"El trabajo todo lo vence" — el lema que define a León.</p>`,
+    <p style="margin:0;font-size:14.5px;line-height:1.65;color:oklab(from #33403f calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)">Cuentan que, por allá de <strong>1850</strong>, un grupo de ingleses llegó a León, Guanajuato, con historias, costumbres y un juego de pelota. En su camino se encontraron con los curtidores de la ciudad — y entre conversaciones, cuero y fútbol, imaginaron un equipo que uniera ambos mundos: <strong>Tannery City</strong>, la Ciudad de las Tenerías. Dicen que incluso existió un escudo, perdido con el paso de los años. La idea quedó atrás; la pasión por el fútbol siguió viva.</p>
+    <p style="margin:12px 0 0;font-size:14.5px;line-height:1.65;color:oklab(from #33403f calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)">Generaciones después, esa pasión encontró nuevos capítulos en la familia Chavicos, profundamente ligada al fútbol de León — y se convirtió también en amistad: charlas interminables, experiencias compartidas y personas que creyeron en construir un club propio. Así nació el Tannery City de hoy.</p>
+    <p style="margin:12px 0 0;font-size:14.5px;line-height:1.65;color:oklab(from #33403f calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)">No olvidamos nuestras raíces, porque nos recuerdan de dónde venimos — y porque esta es una historia de toda la comunidad, no de una lista de nombres. <strong>Heredamos una historia. Ahora te toca escribir la tuya.</strong></p>
+    <p style="margin:14px 0 0;font-size:14px;font-style:italic;color:oklab(from var(--ct-teal) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);font-weight:700">"El trabajo todo lo vence" — el lema que define a León.</p>`,
   origen: () => `
     <div class="hs-origin-grid">
       <div class="hs-origin-item"><span class="hs-origin-flag">Países Bajos</span><span class="hs-origin-word">Formar</span><span class="hs-origin-desc">Formar por etapas: primero crecer, luego competir.</span></div>
@@ -644,9 +645,9 @@ const HISTORIA_BODIES = {
       <div class="hs-origin-item"><span class="hs-origin-flag">León</span><span class="hs-origin-word">Pertenecer</span><span class="hs-origin-desc">Pertenecer: raíces, familia, amistad y ciudad.</span></div>
     </div>
     <p class="hs-origin-sum">Formar + Entender + Proyectar + Representar + Competir + Pertenecer = Tannery City<br>Curtimos futbolistas. Formamos personas.</p>
-    <p style="margin-top:12px;font-size:12.5px;color:var(--ct-muted);line-height:1.5;text-align:center">Son influencias narrativas y metodológicas que elegimos como club — no implican afiliación, certificación ni enseñanza recibida de esas instituciones.</p>`,
+    <p style="margin-top:12px;font-size:12.5px;color:oklab(from var(--ct-muted) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);line-height:1.5;text-align:center">Son influencias narrativas y metodológicas que elegimos como club — no implican afiliación, certificación ni enseñanza recibida de esas instituciones.</p>`,
   valores: () => `
-    <p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#33403f"><strong>11 nos definen. El 12 nos une.</strong> Así resumimos quiénes somos: 11 ideas que todo Tanner lleva dentro y fuera de la cancha, más el jugador 12 — nuestra comunidad — que siempre nos acompaña.</p>
+    <p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:oklab(from #33403f calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)"><strong>11 nos definen. El 12 nos une.</strong> Así resumimos quiénes somos: 11 ideas que todo Tanner lleva dentro y fuera de la cancha, más el jugador 12 — nuestra comunidad — que siempre nos acompaña.</p>
     <div class="hs-ideal-list">
       <div class="hs-ideal-row hs-ideal-anchor"><span class="hs-ideal-n">01</span><strong>Misión</strong><span>Formamos futbolistas y personas capaces de alcanzar grandes sueños.</span></div>
       <div class="hs-ideal-row"><span class="hs-ideal-n">02</span><strong>Amor por el fútbol</strong><span>Juego porque me encanta.</span></div>
@@ -676,7 +677,7 @@ const HISTORIA_BODIES = {
         <span class="hs-triangle-bottom"><span>Cuerpo</span><span>Espíritu</span></span>
       </div>
     </div>
-    <p style="margin-top:16px;font-size:12.5px;color:var(--ct-muted);text-align:center">2034 es nuestro horizonte y nuestra ambición — no una garantía de título ni una fecha límite para ningún jugador en formación.</p>`,
+    <p style="margin-top:16px;font-size:12.5px;color:oklab(from var(--ct-muted) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);text-align:center">2034 es nuestro horizonte y nuestra ambición — no una garantía de título ni una fecha límite para ningún jugador en formación.</p>`,
   tano: () => `
     <div class="hs-tano-grid">
       <div class="hs-tano-badge">T</div>
@@ -706,9 +707,9 @@ const HISTORIA_BODIES = {
       <div class="hs-shield-item"><strong>Ascenso hacia la grandeza</strong><p>Las astas de las "T" ascienden desde la base y convergen en el travesaño, como dos caminos separados que gradualmente se encuentran: crecimiento constante, ambición y deseo de alcanzar nuevos desafíos.</p></div>
       <div class="hs-shield-item"><strong>Unión y reflejo</strong><p>Nuestro escudo es un monograma que comienza con dos letras "T" unidas, espejadas verticalmente: la unión de la tradición y la modernidad, herencia y evolución.</p></div>
     </div>
-    <p style="margin-top:14px;font-size:12.5px;color:var(--ct-muted);line-height:1.5;text-align:center">Este es el escudo que usamos hoy — distinto al que, cuenta la leyenda, se perdió con el paso de los años.</p>`,
+    <p style="margin-top:14px;font-size:12.5px;color:oklab(from var(--ct-muted) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);line-height:1.5;text-align:center">Este es el escudo que usamos hoy — distinto al que, cuenta la leyenda, se perdió con el paso de los años.</p>`,
   canchas: () => `
-    <p style="margin:0;font-size:14px;line-height:1.6;color:#33403f">En Tannery City, a nuestras canchas siempre les ponemos nombres en honor a alguien o a algo que representa nuestras raíces. Es nuestra manera de que la historia del club se siga contando cada vez que alguien juega en ellas.</p>
+    <p style="margin:0;font-size:14px;line-height:1.6;color:oklab(from #33403f calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)">En Tannery City, a nuestras canchas siempre les ponemos nombres en honor a alguien o a algo que representa nuestras raíces. Es nuestra manera de que la historia del club se siga contando cada vez que alguien juega en ellas.</p>
     <div class="hs-plaque">
       <div class="hs-plaque-title">Cancha “La Lechuguilla”</div>
       <p>Nombrada “La Lechuguilla” como homenaje a nuestras raíces, a la identidad del Bajío y al espíritu de nuestra ciudad.</p>
@@ -723,22 +724,22 @@ const HISTORIA_BODIES = {
       <div class="hs-plaque-meta">Fundada el 15 de agosto de 2025 · Dedicada por Tannery City, Salvador “Chavicos” Enríquez y su familia</div>
     </div>`,
   adn: () => `
-    <p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#33403f"><strong>Fútbol Curtido</strong> es la forma en que enseñamos a jugar, pensar y resolver — inspirada en las mejores academias del mundo, pero arraigada en la cultura mexicana y leonesa.</p>
+    <p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:oklab(from #33403f calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)"><strong>Fútbol Curtido</strong> es la forma en que enseñamos a jugar, pensar y resolver — inspirada en las mejores academias del mundo, pero arraigada en la cultura mexicana y leonesa.</p>
     <div class="hs-dna-list">
       <div class="hs-dna-item"><strong>Energía</strong><p>Para competir — con intensidad, sin bajar los brazos.</p></div>
       <div class="hs-dna-item"><strong>Inteligencia</strong><p>Para decidir — jugando pensando, no solo corriendo.</p></div>
       <div class="hs-dna-item"><strong>Libertad</strong><p>Para resolver — con autonomía y creatividad dentro del sistema.</p></div>
     </div>
     <p class="hs-origin-sum">Perfil Tanner: Técnica + Juego + Cuerpo + Mentalidad + Espíritu</p>
-    <p style="margin-top:12px;font-size:12.5px;color:var(--ct-muted);line-height:1.5;text-align:center">Los Nueve Retos del Juego, los bancos de tareas y los manuales deportivos con el detalle técnico de cada categoría viven en sus propios documentos — este espacio cuenta quiénes somos, no reemplaza la metodología deportiva vigente.</p>`,
+    <p style="margin-top:12px;font-size:12.5px;color:oklab(from var(--ct-muted) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);line-height:1.5;text-align:center">Los Nueve Retos del Juego, los bancos de tareas y los manuales deportivos con el detalle técnico de cada categoría viven en sus propios documentos — este espacio cuenta quiénes somos, no reemplaza la metodología deportiva vigente.</p>`,
   lema: () => `
     <div class="hs-slogan">
       <div class="hs-slogan-es">Curtimos campeones del mundo.</div>
-      <p class="hs-slogan-quote" style="font-weight:800;font-style:normal;color:var(--ct-ink);margin:10px 0 18px">Una vez Tanner, siempre Tanner.</p>
+      <p class="hs-slogan-quote" style="font-weight:800;font-style:normal;color:oklab(from var(--ct-ink) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);margin:10px 0 18px">Una vez Tanner, siempre Tanner.</p>
       <div class="hs-slogan-en">“To our City, to our Family, to our Tanners.”</div>
       <p class="hs-slogan-quote" style="margin-top:10px">Por nuestra ciudad. Por nuestra familia. Por nuestros Tanners.</p>
     </div>
-    <p style="margin-top:18px;font-size:13px;line-height:1.6;color:var(--ct-muted);text-align:center">Las familias, amistades, afición, barrio y ciudad son nuestro <strong>jugador 12</strong>: la grada anima, no dirige — y la pertenencia de ningún niño depende de que su familia pueda asistir a los partidos.</p>`
+    <p style="margin-top:18px;font-size:13px;line-height:1.6;color:oklab(from var(--ct-muted) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);text-align:center">Las familias, amistades, afición, barrio y ciudad son nuestro <strong>jugador 12</strong>: la grada anima, no dirige — y la pertenencia de ningún niño depende de que su familia pueda asistir a los partidos.</p>`
 };
 async function renderHistoriaTopic(slug) {
   const t = HISTORIA_TOPICS.find((x) => x.slug === slug);

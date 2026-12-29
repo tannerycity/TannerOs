@@ -51,7 +51,7 @@ TOKENS = {
     'danger': .52, 'blue': .5, 'marca-primario': .37, 'marca-secundario': .52, 'acento-texto': .45,
 }
 # Nombres viejos sin --tos- (alias de /tokens.css).
-ALIAS = {'ink': .37, 'teal': .45, 'line': .92, 'muted': .53, 'card': 1, 'tc-night': .2, 'tc-navy': .37, 'tc-navy-2': .32, 'tc-gold-ink': .48}
+ALIAS = {'ink': .37, 'teal': .45, 'line': .92, 'muted': .53, 'card': 1, 'tc-night': .2, 'tc-navy': .37, 'tc-navy-2': .32, 'tc-gold-ink': .48, 'tc-cream': .97, 'tc-paper': .99}
 COLOR = re.compile(r'#[0-9a-fA-F]{3,8}\b|\bwhite\b|rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*(?:,\s*[\d.]+\s*)?\)|var\(--tos-([a-z0-9-]+)\)')
 PROP = r'background(?:-color)?|color|border(?:-(?:top|right|bottom|left))?(?:-color)?|outline(?:-color)?'
 DECL = re.compile(r'(?<![\w-])(' + PROP + r')\s*:\s*([^;{}"\'`]*)')

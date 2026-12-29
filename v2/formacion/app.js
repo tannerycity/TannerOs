@@ -12,12 +12,13 @@
  */
 import { bootstrapProtectedShell, rpc, $, setShellHealth, moduleAccess } from '/v2/shell.js';
 import { hojaParchesGrupo } from '/v2/parches/parches.js';
-import { montaConvivencia, montaBono } from '/v2/convivencia/convivencia.js?v=20261109a';
+import { montaConvivencia, montaBono } from '/v2/convivencia/convivencia.js?v=20261229a';
 import { recomienda, recomiendaConPorque, verMas, semanaEnDias, bloquesDeSesion, faltaParaLista, resumenSemana, pasosDeSemana, colorDeMundo, estiloMundo, NIVEL_NUM, filtraAlbum, planDelMes, propuestaDeCategoria, armaSemana, cuentaRegresiva, cicloDe, revisaReto, sugiereReto, CICLO } from '/v2/formacion/motor.js?v=20261209d';
 
 import { guiaDeReto, ejerciciosDelBanco, ICONOS_RETO, LEMA_RETOS, conductaDe } from '/v2/formacion/guia-retos.js?v=20261209a';
 import { montaTemporada } from '/v2/formacion/temporada.js?v=20261228a';
-import { montaJugadores } from '/v2/formacion/jugadores.js?v=20261229a';
+import { opcionesComoBotones } from '/v2/opciones.js?v=20261229b';
+import { montaJugadores } from '/v2/formacion/jugadores.js?v=20261229b';
 
 const boot = await bootstrapProtectedShell({ active: 'formacion', title: 'Formación' });
 if (!boot) throw new Error('No access');
@@ -88,7 +89,7 @@ const rangoSemana = ymd => {
   const m = d => new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', month: 'short' }).format(d).replace('.', '');
   return a.getUTCMonth() === b.getUTCMonth() ? `${a.getUTCDate()}–${b.getUTCDate()} ${m(b)}` : `${a.getUTCDate()} ${m(a)} – ${b.getUTCDate()} ${m(b)}`;
 };
-function aviso(t, tipo = 'ok') { const a = $('fmAviso'); a.textContent = t; a.dataset.tipo = tipo; a.classList.remove('hidden'); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.add('hidden'), 3200); }
+function aviso(t, tipo = 'ok') { const a = $('fmAviso'); a.textContent = t; a.dataset.tipo = tipo; a.classList.remove('hidden'); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.add('hidden'), tipo === 'error' ? 3600 : 2200); }
 const errorDe = e => String(e?.message || e || 'Algo falló').replace(/^.*?:\s*/, '');
 
 /* ---------- Pestañas (h117, 09/12/2026) ----------
@@ -229,9 +230,17 @@ function pintaMes() {
       ${barraXP(segs)}
       ${pendientes ? `<button type="button" id="fmPublicarMes" class="fm-play">${ICO.play}<span>Publicar ${pendientes} ${pendientes === 1 ? 'semana' : 'semanas'}</span></button>` : ''}
     </section>
-    <div class="fm-cats3">${mes.cats.map(k => `<section class="fm-mes-cat"><h3>${esc(k.c.category)}</h3><div class="fm-mes-grid">${k.plan.map((p, i) => `<label class="fm-mes-sem${p.publicada ? ' lista' : ''}" style="${estiloMundo(p.primary, k.c.usesChallenges ? 'tanner' : 'baby')}"><span>${esc(rangoSemana(p.weekStart))}${p.publicada ? ' · Publicada' : ''}</span>
-        <select data-mes-cat="${esc(k.c.categoryId)}" data-mes-i="${i}"${p.publicada ? ' disabled' : ''}>${k.codes.map(code => { const mot = code === p.primary ? '' : motivoReto(k.c, p.weekStart, code, k.plan.filter((_, j) => j !== i).map(x => ({ weekStart: x.weekStart, primary: x.primary })));
-          return `<option value="${esc(code)}"${code === p.primary ? ' selected' : ''}${mot ? ' disabled' : ''}>${esc(nombreDe(code, !k.c.usesChallenges))}${mot ? ` — ${esc(mot)}` : ''}</option>`; }).join('')}</select></label>`).join('')}</div></section>`).join('')}</div>`;
+    <div class="fm-cats3">${mes.cats.map(k => `<section class="fm-mes-cat"><h3>${esc(k.c.category)}</h3><div class="fm-mes-grid">${k.plan.map((p, i) => `<button type="button" class="fm-mes-sem${p.publicada ? ' lista' : ''}" data-mes-cat="${esc(k.c.categoryId)}" data-mes-i="${i}"${p.publicada ? ' disabled' : ''} style="${estiloMundo(p.primary, k.c.usesChallenges ? 'tanner' : 'baby')}">${iconoMundo(p.primary)}<span><small>${esc(rangoSemana(p.weekStart))}${p.publicada ? ' · Publicada' : ''}</small><b>${esc(nombreDe(p.primary, !k.c.usesChallenges))}</b></span></button>`).join('')}</div></section>`).join('')}</div>`;
+}
+
+/* Cambiar una semana del mes (29/12/2026): los Retos con su color y su ícono,
+   en vez de la lista del navegador. Un toque y queda. */
+function hojaMes(k, i) {
+  const p = k.plan[i], baby = !k.c.usesChallenges, otras = k.plan.filter((_, j) => j !== i).map(x => ({ weekStart: x.weekStart, primary: x.primary }));
+  abreHoja(`${k.c.category} · ${rangoSemana(p.weekStart)}`, `<p class="fm-paso-eti">${baby ? 'MUNDO' : 'RETO'} DE LA SEMANA · TOCA UNO</p>
+    <div class="fm-grid-retos" role="radiogroup">${k.codes.map(code => { const mot = code === p.primary ? '' : motivoReto(k.c, p.weekStart, code, otras), con = concepto(baby ? 'mundo_baby' : 'reto', code);
+      return `<button type="button" role="radio" data-mes-reto="${esc(code)}" aria-checked="${p.primary === code}" class="${p.primary === code ? 'activa' : ''}${mot ? ' bloqueado' : ''}"${mot ? ' disabled' : ''} style="${estiloMundo(code, baby ? 'baby' : 'tanner')}">${iconoMundo(code)}<b>${esc(nombreDe(code, baby))}</b><small>${esc(mot ? `No se puede: ${mot}` : con?.question || con?.phrase || '')}</small></button>`; }).join('')}</div>`);
+  $('fmHojaCuerpo').onclick = e => { const b = e.target.closest('[data-mes-reto]'); if (!b || b.disabled) return; p.primary = b.dataset.mesReto; cierraHoja(); pinta(); };
 }
 
 /* La hoja de una categoría (h117): un toque en un Reto y queda, con su
@@ -247,8 +256,8 @@ function hojaReto(c) {
       return `<button type="button" role="radio" data-reto="${esc(o.code)}" aria-checked="${w.primary === o.code}" class="${w.primary === o.code ? 'activa' : ''}${mot ? ' bloqueado' : ''}"${mot ? ' disabled' : ''} style="${estiloMundo(o.code, baby ? 'baby' : 'tanner')}">${iconoMundo(o.code)}<b>${esc(o.name)}</b><small>${esc(mot ? `No se puede: ${mot}` : o.question || o.phrase || '')}</small></button>`; }).join('')}</div>
     ${w.primary ? `${tipReto(w.primary, { baby })}
       <label class="fm-campo"><span>Queremos ver en la cancha</span><input id="fmConducta" maxlength="140" value="${esc(w.behavior || '')}" placeholder="${esc(conductaDe(concepto(kind, w.primary)))}"></label>
-      ${baby ? '' : `<details class="fm-mas"${w.secondary ? ' open' : ''}><summary>Reto secundario (opcional)</summary><select id="fmSec"><option value="">Ninguno</option>${opciones.filter(o => o.code !== w.primary).map(o => `<option value="${esc(o.code)}"${w.secondary === o.code ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select></details>`}
-      <details class="fm-mas"><summary>Historial${c.week ? ' y quitar' : ''}</summary><section class="fm-historia" id="fmHistoria"><h4>Historial</h4><p class="fm-ayuda">Cargando…</p></section>
+      ${baby ? '' : `<details class="fm-mas"${w.secondary ? ' open' : ''}><summary><span>Reto secundario (opcional)</span></summary><select id="fmSec" data-botones="Reto secundario" data-opcional><option value="">Ninguno</option>${opciones.filter(o => o.code !== w.primary).map(o => `<option value="${esc(o.code)}"${w.secondary === o.code ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select></details>`}
+      <details class="fm-mas"><summary><span>Historial${c.week ? ' y quitar' : ''}</span></summary><section class="fm-historia" id="fmHistoria"><h4>Historial</h4><p class="fm-ayuda">Cargando…</p></section>
         ${c.week ? `<button type="button" class="fm-quitar" data-quitar="${esc(c.categoryId)}">Quitar el ${baby ? 'mundo' : 'Reto'} de esta semana</button>` : ''}</details>` : ''}`;
   abreHoja(`${c.category} · ${rangoSemana(dataDir.weekStart)}`, cuerpo, w.primary ? '<button type="button" class="primary" id="fmGuardaReto">Listo</button>' : '');
   if (w.primary) cargaHistoria(c);
@@ -635,7 +644,7 @@ function hojaSesion(s, pre = '') {
         ${it.taskId || it.text ? `<p class="fm-elegida">${textoItem(it)}${it.taskId ? `<small>${esc(tarea(it.taskId)?.buscamos || '')}</small>` : ''}</p>`
           : (r => `<div class="fm-recos">${r.opciones.map(({ tarea: t, porque }) => `<button type="button" data-elige="${i}" data-task="${esc(t.id)}"><b>${esc(t.name)}</b><small>${esc(t.buscamos)}</small><span class="fm-porque">${porque.map(p => `<i>${esc(p)}</i>`).join('')}</span></button>`).join('')}
              ${r.aviso ? `<p class="fm-recos-aviso">${esc(r.aviso)}</p>` : ''}
-             <button type="button" class="fm-link" data-mas="${i}">Ver más</button><button type="button" class="fm-link" data-escribe="${i}">Escribir otra</button></div>`)(recos(b))}
+             <div class="fm-recos-acc"><button type="button" class="fm-link" data-mas="${i}">Ver más</button><button type="button" class="fm-link" data-escribe="${i}">Escribir otra</button></div></div>`)(recos(b))}
         ${b.principal && (it.taskId || it.text) ? ajustes(k => `data-dif="${i}" data-v="${k}"`, it.difficulty, k => `data-esp="${i}" data-v="${k}"`, it.space) : ''}
       </section>`;
     }).join('')}
@@ -734,7 +743,7 @@ function pintaHoy() {
       <span class="fm-hoy-eti">HOY · ${esc(s.category)} · ${esc(hora(s.startsAt))}</span>
       <b>${reto ? `${esBabyEtapa(s.stage) ? 'MUNDO' : 'RETO'}: ${esc(nombreReto(reto))}` : 'Sin Reto'}</b>
       ${busca ? `<span>Hoy buscamos: ${esc(busca)}</span>` : ''}${frase ? `<span class="fm-hoy-frase">“${esc(frase)}”</span>` : ''}
-      <span class="fm-hoy-cta">${s.closure ? `Cerrada · ${esc(CIERRE[s.closure])}` : s.plan ? 'Ver mi sesión' : 'Sin plan · Cerrar al terminar'}</span></button>`;
+      <span class="fm-hoy-cta${s.plan && !s.closure ? ' boton' : ''}">${s.closure ? `Cerrada · ${esc(CIERRE[s.closure])}` : s.plan ? 'Ver mi sesión' : 'Sin plan · Cerrar al terminar'}</span></button>`;
   }).join('');
 }
 let reloj = null, wakeLock = null;
@@ -885,7 +894,7 @@ function recursosDeCarta(t, agregando = false, elegido = '') {
     return recs.length ? `<p class="fm-recos-grupo">${esc(f.name)}</p><div class="fm-recs">${recs.map(c => `<button type="button" class="fm-rec-btn" data-rec-elige="${esc(c.code)}">${esc(c.name)}</button>`).join('')}</div>` : '';
   };
   return `${titulo}${delReto.length ? `<p class="fm-ayuda">El mapa relaciona estas familias con ${esc(nombreReto(t.primary))}. Revisa que la ficha de verdad lo pida.</p>${delReto.map(grupo).join('')}` : ''}
-    <details class="fm-mas"><summary>Otras familias</summary>${otras.map(grupo).join('')}</details>`;
+    <details class="fm-mas"><summary><span>Otras familias</span></summary>${otras.map(grupo).join('')}</details>`;
 }
 async function decideRecurso(t, b) {
   b.disabled = true;
@@ -1028,7 +1037,7 @@ function guiaDireccion() {
 }
 
 /* ---------- Hoja inferior ---------- */
-function abreHoja(titulo, cuerpo, pie) { $('fmHojaTitulo').textContent = titulo; $('fmHojaCuerpo').innerHTML = cuerpo; $('fmHojaPie').innerHTML = pie || ''; $('fmHoja').classList.remove('hidden'); document.body.classList.add('fm-sin-scroll'); }
+function abreHoja(titulo, cuerpo, pie) { $('fmHojaTitulo').textContent = titulo; $('fmHojaCuerpo').innerHTML = cuerpo; $('fmHojaPie').innerHTML = pie || ''; opcionesComoBotones($('fmHojaCuerpo')); $('fmHoja').classList.remove('hidden'); document.body.classList.add('fm-sin-scroll'); }
 function cierraHoja() { $('fmHoja').onclick = null; $('fmHoja').classList.remove('fm-hoja-practica'); clearInterval(reloj); try { wakeLock?.release(); } catch {} wakeLock = null; $('fmHoja').classList.remove('fm-cancha'); $('fmHoja').classList.add('hidden'); $('fmHojaCuerpo').onclick = null; document.body.classList.remove('fm-sin-scroll'); }
 $('fmHoja').addEventListener('click', e => { if (e.target.id === 'fmHoja' || e.target.closest('[data-cerrar]')) cierraHoja(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') cierraHoja(); });
@@ -1089,11 +1098,10 @@ $('fmVista').addEventListener('click', e => {
   const ni = e.target.closest('[data-nivel]'); if (ni) { album.nivel = +ni.dataset.nivel; pinta(); return; }
   const ca = e.target.closest('[data-carta]'); if (ca) { hojaCarta(catalogo.tasks.find(t => t.id === ca.dataset.carta)); return; }
 });
-// Plan del mes: cambiar el Reto de una semana repinta su color.
-$('fmVista').addEventListener('change', e => {
+// Plan del mes: tocar una semana abre sus Retos.
+$('fmVista').addEventListener('click', e => {
   const s = e.target.closest('[data-mes-cat]'); if (!s || !mes?.cats) return;
-  const k = mes.cats.find(x => x.c.categoryId === s.dataset.mesCat); if (!k) return;
-  k.plan[+s.dataset.mesI].primary = s.value; pinta();
+  const k = mes.cats.find(x => x.c.categoryId === s.dataset.mesCat); if (k) hojaMes(k, +s.dataset.mesI);
 });
 // Buscar sin perder el teclado: sólo se repinta la cuadrícula.
 $('fmVista').addEventListener('input', e => { if (e.target.id !== 'fmBusca') return; album.busca = e.target.value; const g = $('fmAlbum'); if (g) g.innerHTML = gridAlbum(); });

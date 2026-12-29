@@ -417,8 +417,7 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
 .fm-mes-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fm-mes-sem{display:grid;gap:4px;min-width:0}
 .fm-mes-sem span{font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--tos-texto-suave)}
-.fm-mes-sem select{width:100%;min-height:44px;padding:0 10px;border:1px solid var(--tos-linea-fuerte);border-radius:12px;background:#fff;font:inherit;font-size:15px}
-.fm-mes-sem.lista span{color:#2c7a4f}.fm-mes-sem.lista select{background:var(--tos-fondo-2);color:var(--tos-texto-suave)}
+.fm-mes-sem.lista span{color:#2c7a4f}
 
 /* La "i" de cada Reto (12/11/2026) */
 .fm-tip{margin-top:8px;border-top:1px solid rgba(5,55,70,.12)}
@@ -514,8 +513,6 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
 .fm-mes-cat h3{margin:0 0 10px;font-size:16px}
 .fm-mes-sem{padding:8px;border-radius:14px;background:var(--mundo-fondo,var(--tos-fondo-2));color:var(--mundo-tinta,var(--tos-noche))}
 .fm-mes-sem span,.fm-mes-sem.lista span{color:inherit;padding:0 2px}
-.fm-mes-sem select,.fm-mes-sem.lista select{border:0;background:rgba(255,255,255,.94);color:var(--tos-noche);font-weight:700}
-.fm-mes-sem.lista select{opacity:.85}
 
 /* Formador: cada sesión con su jugada, lista para confirmar. */
 .fm-ses3{display:grid;gap:8px;background:#fff;border-radius:20px;padding:12px;box-shadow:0 1px 2px rgba(7,25,30,.06),0 0 0 1px rgba(7,25,30,.06)}
@@ -596,7 +593,7 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
    arriba: como el modo historia de un juego. */
 .fm-ayuda-btn{width:34px;height:34px;border-radius:50%;border:0;background:var(--tos-fondo-2);color:var(--tos-acento-texto);font:700 18px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;margin-right:4px}
 .fm-ayuda-btn:active{background:var(--tos-linea)}
-.fm-guia-link{display:block;margin:12px auto 0;border:0;background:transparent;color:var(--tos-oro);font:inherit;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px}
+.fm-guia-link{display:block;margin:12px auto 0;border:0;background:transparent;color:var(--tos-oro);font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:6px}
 .fm-guia-cta{background:var(--tos-boton);color:#fff;border-radius:18px;padding:18px;margin-bottom:16px}
 .fm-guia-cta b{display:block;font-size:20px;letter-spacing:-.02em}
 .fm-guia-cta p{margin:4px 0 0;opacity:.85;font-size:14px}
@@ -651,7 +648,7 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
 .fm-motivo-otro span{grid-column:1/-1;font-size:13px;color:var(--tos-texto-suave)}
 .fm-motivo-otro input{min-height:46px;border-radius:12px;border:1px solid var(--tos-linea-fuerte);padding:0 12px;font:inherit}
 .fm-motivo-otro button{min-height:46px;border-radius:12px;border:0;background:var(--tos-peligro);color:var(--tos-papel);font:inherit;font-weight:800;padding:0 16px;cursor:pointer}
-.fm-motivo-no{min-height:44px;border:0;background:none;color:var(--tos-boton);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.fm-motivo-no{min-height:44px;border:0;background:none;color:var(--tos-boton);font:inherit;font-weight:700;cursor:pointer}
 
 /* Modo guiado: la categoría grande (22/12/2026: "están muy chiquitas las letras"). */
 .fm-guia-cab{display:flex;align-items:center;gap:12px;margin:2px 0 12px;padding:12px 14px;border-radius:16px;background:var(--tos-noche);color:var(--tos-papel)}
@@ -796,3 +793,40 @@ button.fm-mj-cargo{border:0;font:inherit;text-align:left;cursor:pointer;width:10
 .fm-mj-pick button{display:flex;gap:12px;align-items:center;width:100%;min-height:56px;border:0;border-radius:14px;background:var(--tos-fondo-2);padding:8px 12px;font:inherit;font-weight:700;color:var(--tos-noche);text-align:left;cursor:pointer}
 .fm-mj-pick button>span:nth-child(2){flex:1}.fm-mj-pick small{font-weight:500;color:var(--tos-texto-medio)}
 .fm-mj-pick button.activa{background:var(--tos-crema);box-shadow:inset 0 0 0 2px var(--tos-oro)}
+
+/* ===== App, no sistema (29/12/2026) =====
+   Presidencia: "son el tipo de cosas que hacen que parezca sistema y no una
+   aplicación... haz los botones". Aquí ya no hay ligas subrayadas, triángulos
+   ni avisos encima de los botones. */
+/* El aviso baja desde arriba, como en el iPhone: nunca tapa un botón. */
+.fm-app .fm-aviso,.fm-aviso{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto!important;z-index:1700;width:max-content;max-width:min(420px,calc(100vw - 24px));box-sizing:border-box;padding:12px 18px 12px 14px;border-radius:18px;font-size:15px;font-weight:700;line-height:1.3;pointer-events:none;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(7,25,30,.28);animation:fm-baja .28s cubic-bezier(.2,.8,.2,1) both}
+.fm-aviso:before{content:"✓";flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--tos-oro);color:var(--tos-boton);font-size:14px;font-weight:900}
+.fm-aviso[data-tipo="error"]:before{content:"!";background:#fff;color:var(--tos-peligro)}
+@keyframes fm-baja{from{opacity:0;transform:translate(-50%,-16px)}to{opacity:1;transform:translate(-50%,0)}}
+/* Lo secundario también es un botón. */
+.fm-link,.fm-motivo-no{display:inline-flex;align-items:center;justify-content:center;width:max-content;min-height:44px;padding:0 16px;border-radius:999px;background:var(--tos-fondo-2);color:var(--tos-boton);font-size:14px;font-weight:700;text-decoration:none;text-align:center}
+.fm-link:active,.fm-motivo-no:active,.fm-guia-link:active{transform:scale(.97)}
+.fm-link.ancho,.fm-motivo-no{width:100%;min-height:48px;box-sizing:border-box}
+.fm-recos-acc{display:flex;gap:8px;margin-top:4px}.fm-recos-acc .fm-link{flex:1}
+.fm-guia-link{width:100%;min-height:46px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;padding:0 16px}
+.fm-tile,.fm-tile:hover{text-decoration:none}
+.fm-hoy-cta.boton{justify-self:start;display:inline-flex;align-items:center;min-height:44px;padding:0 20px;margin-top:10px;border-radius:999px;background:var(--tos-boton);color:#fff;text-transform:none;letter-spacing:0;font-size:15px;font-weight:800}
+.fm-mj-guardar{width:100%;min-height:48px;margin-top:8px;border:0;border-radius:999px;background:var(--tos-boton);color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.fm-mj-notas small{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.fm-mj-notas .fm-link{margin-left:auto;background:#fff;color:var(--tos-peligro)}
+#fmHojaPie:empty{display:none}
+.fm-page textarea,.fm-hoja textarea{resize:none}
+/* Lo que se abre: renglón de app con su flecha, sin el triángulo del navegador. */
+.fm-mas{margin-top:10px;border-radius:14px;background:var(--tos-fondo-2);padding:0 14px}
+.fm-mas[open]{padding-bottom:14px}
+.fm-mas summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;list-style:none;color:var(--tos-boton);font-size:15px}
+.fm-mas summary::-webkit-details-marker{display:none}
+.fm-mas summary:after{content:"";width:8px;height:8px;margin-right:4px;border-right:2px solid var(--tos-acento);border-bottom:2px solid var(--tos-acento);transform:rotate(45deg);transition:transform .18s}
+.fm-mas[open]>summary:after{transform:rotate(-135deg)}
+.fm-mas .fm-historia{border-top:0;padding-top:0}
+/* Plan del mes: cada semana es su tarjeta de color. */
+button.fm-mes-sem{grid-template-columns:auto 1fr;align-items:center;gap:10px;width:100%;min-height:68px;padding:10px 12px;border:0;font:inherit;text-align:left;cursor:pointer}
+button.fm-mes-sem>span:last-child{display:grid;gap:1px;min-width:0;font-size:12px}
+button.fm-mes-sem small{font-size:12px;font-weight:700}
+button.fm-mes-sem b{font-size:16px;line-height:1.15}
+button.fm-mes-sem.lista{cursor:default;opacity:.7}
+@media(prefers-reduced-motion:reduce){.fm-aviso{animation:none!important}.fm-mas summary:after{transition:none}}

@@ -402,7 +402,7 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   await p.click('[data-parches]');
   await p.waitForSelector('#parHoja #parCat');
   revisa('[parches] dos parches: Campeón (con su arte) e Iniciación', (await p.$$('#parHoja [data-par-code]')).length === 2 && /campeon-azul-sin-numero\.png/.test(await p.getAttribute('#parHoja [data-par-code="campeones"] img', 'src') || ''));
-  await p.selectOption('#parCat', 'c12');
+  await p.click('.par-campo .tos-op[data-op="c12"]');
   await p.waitForSelector('#parHoja [data-par-j="j1"]');
   revisa('[parches] toda la categoría sale marcada', await p.isChecked('[data-par-j="j1"]') && await p.isChecked('[data-par-j="j2"]'));
   await p.fill('#parMotivo', 'Copa León 2026');
@@ -424,7 +424,7 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   await p.click('[data-parches]');
   await p.waitForSelector('#parHoja #parCat');
   await p.click('#parHoja [data-par-code="iniciacion"]');
-  await p.selectOption('#parCat', 'c12');
+  await p.click('.par-campo .tos-op[data-op="c12"]');
   await p.waitForSelector('#parHoja [data-par-var]');
   revisa('[parches] Iniciación pide versión Baby o Tanner (T12 arranca en Tanner) y no pide motivo', (await p.getAttribute('[data-par-var="tanner"]', 'aria-checked')) === 'true' && !(await p.$('#parMotivo')));
   await p.close();
@@ -465,7 +465,8 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   revisa('[reporte] urgente muestra qué hacer primero y va a Presidencia', await p.isVisible('#cvUrgente') && /Presidencia/.test(await p.textContent('#cvEnviar')));
   await p.click('[data-cv-nivel="menor"]');
   revisa('[reporte] menor va a Dirección Deportiva', !(await p.isVisible('#cvUrgente')) && /Dirección Deportiva/.test(await p.textContent('#cvEnviar')));
-  await p.selectOption('#cvCat', 'c6');
+  await p.click('.cv-campo .tos-op[data-op="c6"]');
+  revisa('[app] el interruptor del reporte tiene su forma', await p.$eval('#cvStaff', x => x.offsetWidth === 52 && x.offsetHeight === 32));
   await p.fill('#cvQue', 'Se burló de un compañero que falló el pase.');
   await p.fill('#cvAccion', 'Detuve el juego y hablé con él.');
   await cabe(p, 'reporte');
@@ -574,7 +575,8 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   await p.click('#fmHojaCuerpo details.fm-mas > summary >> nth=0');
   const secs = await p.$$eval('#fmSec option', o => o.map(x => x.value));
   revisa('[dirección] el secundario no ofrece el mismo Reto', !secs.includes('1v1') && secs.length === 9, JSON.stringify(secs));
-  await p.selectOption('#fmSec', 'avanzar'); await p.click('#fmGuardaReto');
+  if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-secundario.png' });
+  await p.click('#fmHojaCuerpo .tos-op[data-op="avanzar"]'); await p.click('#fmGuardaReto');
   // Editar la publicada: ve el historial y la corrige.
   await p.click('[data-catcard="c10"]');
   await p.waitForSelector('#fmHistoria li', { state: 'attached' });
@@ -598,14 +600,18 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   {
     const antes = (await llamadas(p, 'v2_save_training_weeks')).length;
     await p.click('[data-modo-plan="mes"]');
-    await p.waitForSelector('.fm-mes-cat select');
+    await p.waitForSelector('.fm-mes-cat .fm-mes-sem');
     if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-plan-mes.png', fullPage: true });
-    const mes = await p.evaluate(() => ({ cats: document.querySelectorAll('.fm-mes-cat').length, sel: document.querySelectorAll('.fm-mes-cat select').length,
-      libres: document.querySelectorAll('.fm-mes-cat select:not([disabled])').length, boton: document.getElementById('fmPublicarMes')?.textContent.trim(),
+    const mes = await p.evaluate(() => ({ cats: document.querySelectorAll('.fm-mes-cat').length, sel: document.querySelectorAll('.fm-mes-cat .fm-mes-sem').length,
+      libres: document.querySelectorAll('.fm-mes-cat .fm-mes-sem:not([disabled])').length, boton: document.getElementById('fmPublicarMes')?.textContent.trim(),
       ancho: document.documentElement.scrollWidth <= window.innerWidth + 1 }));
     revisa('[mes] cada categoría con sus 4 semanas, sin salir de Planear', mes.cats === 4 && mes.sel === 16, JSON.stringify(mes));
     revisa('[mes] el botón dice cuántas semanas publica y cabe en 390px', new RegExp(`Publicar ${mes.libres} semanas`).test(mes.boton || '') && mes.libres > 0 && mes.ancho, JSON.stringify(mes));
-    await p.selectOption('.fm-mes-cat select[data-mes-cat="c6"]:not([disabled]) >> nth=0', 'gol');
+    await p.click('.fm-mes-sem[data-mes-cat="c6"]:not([disabled]) >> nth=0');
+    await p.waitForSelector('[data-mes-reto="gol"]');
+    if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-mes-reto.png' });
+    await p.click('[data-mes-reto="gol"]');
+    revisa('[mes] tocar una semana abre los Retos y uno queda con un toque', /Gol/.test(await p.textContent('.fm-mes-cat [data-mes-cat="c6"]:not([disabled]) >> nth=0')));
     await p.click('#fmPublicarMes');
     await p.waitForFunction(n => window.__llamadas.filter(x => x.n === 'v2_save_training_weeks').length > n, antes);
     const pm = (await llamadas(p, 'v2_save_training_weeks')).at(-1).prm;
@@ -923,7 +929,7 @@ revisa('sin errores de consola', errores.length === 0, errores.join('\n   '));
   await f.click('[data-mj="j2"]');
   await f.waitForSelector('[data-mj-frase]');
   await f.waitForFunction(() => window.__llamadas.some(x => x.n === 'v2_player_notes'));
-  if (process.env.QA_FOTO) await f.screenshot({ path: process.env.QA_FOTO + '-jugador-hoja.png' });
+  if (process.env.QA_FOTO) { await f.waitForSelector('#fmAviso.hidden', { state: 'attached' }); await f.screenshot({ path: process.env.QA_FOTO + '-jugador-hoja.png' }); }
   revisa('[mis jugadores] la hoja dice que la familia no ve la nota', /La familia no/.test(await f.textContent('#fmHoja')));
   revisa('[mis jugadores] en su hoja ya dice que es subcapitán', /Es subcapitán/.test(await f.textContent('#fmHoja')));
   await f.click('[data-mj-frase="Ayudó a un compañero"]');
@@ -933,8 +939,7 @@ revisa('sin errores de consola', errores.length === 0, errores.join('\n   '));
   await f.waitForSelector('#fmHoja.hidden', { state: 'attached' });
   await f.click('[data-mj="j3"]');
   await f.waitForSelector('#fmMjNota');
-  await f.click('[data-mj-guarda]');
-  revisa('[mis jugadores] una nota vacía no se guarda', (await llamadas(f, 'v2_add_player_note')).length === 1);
+  revisa('[mis jugadores] sin texto no sale "Guardar nota": nada vacío se guarda', !(await f.isVisible('[data-mj-guarda]')));
   await f.fill('#fmMjNota', 'Le cuesta perfilarse');
   await f.click('[data-mj-guarda]');
   await f.waitForFunction(() => window.__llamadas.filter(x => x.n === 'v2_add_player_note').length > 1);
@@ -953,6 +958,28 @@ revisa('sin errores de consola', errores.length === 0, errores.join('\n   '));
   await d.click('[data-mj-cat="c12"]');
   revisa('[mis jugadores] una categoría sin inscritos lo dice', /Aún no hay jugadores/.test(await d.textContent('.fm-mj-lista')));
   await d.close();
+}
+// App, no sistema (29/12/2026): "este tipo de cosas hace que parezca sistema...
+// haz los botones". En cada pantalla: nada subrayado, ningún <select> a la
+// vista y el aviso arriba, donde no tapa botones.
+for (const direccion of [true, false]) {
+  const p = await abre({ direccion }), quien = direccion ? 'Dirección' : 'Formador';
+  await p.waitForSelector('#fmTabs [data-tab]', { timeout: 6000 });
+  const feos = () => p.evaluate(() => {
+    const v = e => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2; };
+    const raiz = [...document.querySelectorAll('.fm-page *, #fmHoja *')].filter(v);
+    return raiz.filter(e => getComputedStyle(e).textDecorationLine.includes('underline') || e.tagName === 'SELECT'
+      || (e.tagName === 'SUMMARY' && getComputedStyle(e).display === 'list-item')).map(e => `${e.tagName}.${e.className}: ${e.textContent.trim().slice(0, 40)}`);
+  });
+  const malos = [];
+  for (const t of await p.$$eval('#fmTabs [data-tab]', b => b.map(x => x.dataset.tab))) { await p.click(`#fmTabs [data-tab="${t}"]`); await p.waitForTimeout(250); malos.push(...await feos()); }
+  for (const t of await p.$$eval('.fm-mas-grid [data-tab]', b => b.map(x => x.dataset.tab))) {
+    await p.click('#fmTabs [data-tab="mas"]'); await p.click(`.fm-mas-grid [data-tab="${t}"]`); await p.waitForTimeout(250); malos.push(...await feos());
+  }
+  revisa(`[app] ${quien}: nada subrayado ni listas del navegador en sus pantallas`, !malos.length, JSON.stringify(malos.slice(0, 5)));
+  const av = await p.evaluate(() => { const a = document.getElementById('fmAviso'); a.textContent = 'Dario es subcapitán de T10'; a.classList.remove('hidden'); a.style.animation = 'none'; const r = a.getBoundingClientRect(), c = getComputedStyle(a); a.classList.add('hidden'); return { abajo: r.bottom, alto: r.height, toca: c.pointerEvents }; });
+  revisa(`[app] ${quien}: el aviso sale arriba, en un renglón, y no bloquea toques`, av.abajo < 90 && av.alto < 60 && av.toca === 'none', JSON.stringify(av));
+  await p.close();
 }
 // Sin la barra de sección arriba (22/12/2026): Formación ya trae su menú
 // abajo. Centro Tanner sale en "Más"; Academias ya no (24/12/2026): a quien

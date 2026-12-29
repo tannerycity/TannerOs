@@ -847,7 +847,7 @@ const MESES_CORTOS=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct',
 // Sus parches: sólo si tiene. Sin conteos ni "le faltan": cuenta su historia.
 function parchesBlock(lista,p){
   if(!Array.isArray(lista)||!lista.length)return '';
-  if(!document.querySelector('link[href^="/v2/parches/parches.css"]'))document.head.insertAdjacentHTML('beforeend','<link rel="stylesheet" href="/v2/parches/parches.css?v=20261109c">');
+  if(!document.querySelector('link[href^="/v2/parches/parches.css"]'))document.head.insertAdjacentHTML('beforeend','<link rel="stylesheet" href="/v2/parches/parches.css?v=20261229a">');
   const f=d=>new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short',year:'numeric'}).format(new Date(`${String(d).slice(0,10)}T12:00:00`)).replace('.','');
   const code=x=>/campe/i.test(x.name||'')?'campeones':'iniciacion';
   const nums=numerosDeCampeon(lista.map(x=>Object.assign(x,{code:code(x)})));

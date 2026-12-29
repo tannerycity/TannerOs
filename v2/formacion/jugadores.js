@@ -59,8 +59,7 @@ export function montaJugadores(v, { rpc, org, esc, abreHoja, cierraHoja, aviso, 
       <ul class="fm-mj-pick">${ps.map(x => `<li><button type="button" data-mj-pick="${esc(x.id)}" class="${x.role === k ? 'activa' : ''}" aria-pressed="${x.role === k}">
         <span class="fm-mj-av" aria-hidden="true">${esc(iniciales(x))}</span><span>${esc(nombre(x))}${x.role && x.role !== k ? ` <small>· ${CARGO[x.role]}</small>` : ''}</span>
         ${x.role === k ? `<span class="fm-mj-chip ${k}">${CORTO[k]}</span>` : ''}</button></li>`).join('')}</ul>
-      ${actual ? `<button type="button" class="fm-link" data-mj-pick="">Dejar sin ${CARGO[k].toLowerCase()}</button>` : ''}`,
-      `<button type="button" class="secondary" data-cerrar>Cerrar</button>`);
+      ${actual ? `<button type="button" class="fm-link" data-mj-pick="">Dejar sin ${CARGO[k].toLowerCase()}</button>` : ''}`);
     document.getElementById('fmHoja').onclick = async e => {
       if (e.target.id === 'fmHoja' || e.target.closest('[data-cerrar]')) { cierraHoja(); return; }
       const b = e.target.closest('[data-mj-pick]'); if (!b) return;
@@ -87,15 +86,18 @@ export function montaJugadores(v, { rpc, org, esc, abreHoja, cierraHoja, aviso, 
         <p class="fm-ajuste-tit">¿Qué viste hoy? Un toque y queda</p>
         <div class="fm-mj-frases" role="group" aria-label="Notas en un toque">${FRASES.map(f => `<button type="button" data-mj-frase="${esc(f)}">${esc(f)}</button>`).join('')}</div>
         <label class="fm-campo fm-mj-otra"><textarea id="fmMjNota" maxlength="280" rows="2" placeholder="O escribe otra cosa…">${esc(texto)}</textarea></label>
+        <button type="button" class="fm-mj-guardar${texto.trim() ? '' : ' hidden'}" data-mj-guarda>Guardar nota</button>
         <section class="fm-mj-notas">${notas.length ? notas.map(n => `<article><p>${esc(n.body)}</p><small>${esc(fechaCorta(n.at))} · ${esc(n.by)}${n.mine ? ` · <button type="button" class="fm-link" data-mj-quita="${esc(n.id)}">Quitar</button>` : ''}</small></article>`).join('') : ''}</section>
         <p class="fm-ayuda">Las notas las ven sus profes y Dirección. La familia no.</p>
         <div class="fm-mj-pie">
           <div class="fm-mj-ops" role="group" aria-label="Cargo en ${esc(data.season?.name || 'la temporada')}">
             ${['capitan', 'subcapitan'].map(k => `<button type="button" data-mj-rol="${k}" aria-pressed="${p.role === k}" class="${p.role === k ? 'activa' : ''}"><span class="fm-mj-chip ${k}">${CORTO[k]}</span>${p.role === k ? `Es ${CARGO[k].toLowerCase()}` : CARGO[k]}</button>`).join('')}
           </div>
-          <a class="fm-link" href="/tanner/?id=${encodeURIComponent(p.id)}">Ver su ficha completa</a>
-        </div>`,
-        `<button type="button" class="secondary" data-cerrar>Cerrar</button><button type="button" class="primary" data-mj-guarda>Guardar nota</button>`);
+          <a class="fm-link ancho" href="/tanner/?id=${encodeURIComponent(p.id)}">Ver su ficha completa</a>
+        </div>`);
+      // "Guardar nota" sólo sale cuando hay algo escrito: un botón menos.
+      const campo = document.getElementById('fmMjNota');
+      campo.oninput = () => document.querySelector('[data-mj-guarda]').classList.toggle('hidden', !campo.value.trim());
     };
     pintaHoja();
     try { notas = await rpc('v2_player_notes', { organization_id: org, player_id: p.id }) || []; pintaHoja(); } catch {}

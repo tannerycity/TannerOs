@@ -12,6 +12,7 @@
  * Bono Tanner OS: Presidencia ve el cumplimiento de planeación del mes por
  * Formador (del corte semanal) y aprueba o no, a mano, con nota.
  */
+import { opcionesComoBotones } from '/v2/opciones.js?v=20261229b';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const errorDe = e => String(e?.message || e || 'Algo falló').replace(/^.*?:\s*/, '');
 const fechaCorta = ymd => ymd ? new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(new Date(String(ymd).slice(0, 10) + 'T12:00:00Z')).replace('.', '') : '';
@@ -44,7 +45,7 @@ export const FAQ_FORMADOR = [
 
 function cargaEstilos() {
   if (document.querySelector('link[href^="/v2/convivencia/convivencia.css"]')) return;
-  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/v2/convivencia/convivencia.css?v=20261109a'; document.head.appendChild(l);
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/v2/convivencia/convivencia.css?v=20261229c'; document.head.appendChild(l);
 }
 
 function hoja(html) {
@@ -61,7 +62,7 @@ function avisa(t, malo = false) {
   let a = document.getElementById('cvAviso');
   if (!a) { document.body.insertAdjacentHTML('beforeend', '<div id="cvAviso" class="cv-aviso" role="status"></div>'); a = document.getElementById('cvAviso'); }
   a.textContent = t; a.dataset.malo = malo ? '1' : ''; a.classList.add('ver');
-  clearTimeout(avisa.t); avisa.t = setTimeout(() => a.classList.remove('ver'), 3200);
+  clearTimeout(avisa.t); avisa.t = setTimeout(() => a.classList.remove('ver'), malo ? 3600 : 2200);
 }
 
 /* ---------------- Convivencia ---------------- */
@@ -161,13 +162,14 @@ function hojaReporte({ rpc, org, d, alTerminar }) {
     <p class="cv-eti">¿Qué tan serio es?</p>
     <div class="cv-niveles" role="radiogroup">${Object.entries(NIVELES).map(([k, n]) => `<button type="button" role="radio" aria-checked="false" data-cv-nivel="${k}" class="cv-nivel ${n.tono}"><b>${esc(n.nombre)}</b><small>${esc(n.ayuda)}</small></button>`).join('')}</div>
     <div id="cvUrgente" class="cv-urgente hidden" role="alert"><b>No esperes los escalones.</b> Separa al niño del riesgo, llama ya a Dirección Deportiva o Presidencia y, si hay peligro, a servicios o autoridades. No hagas una investigación por tu cuenta.</div>
-    <label class="cv-campo">Categoría<select id="cvCat"><option value="">Sin categoría</option>${(d.categories || []).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>
+    <div class="cv-campo">Categoría<select id="cvCat" data-botones="Categoría" data-opcional><option value="">Sin categoría</option>${(d.categories || []).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></div>
     <label class="cv-campo">¿Cuándo pasó?<input id="cvFecha" type="date" max="${hoyMx()}" value="${hoyMx()}"></label>
     <label class="cv-campo">¿Qué pasó? (hechos)<textarea id="cvQue" rows="3" maxlength="1500" placeholder="Ej. En el ejercicio de 3v3, un jugador empujó a otro al piso después de perder el balón."></textarea></label>
     <label class="cv-campo">¿Qué hiciste para proteger?<textarea id="cvAccion" rows="2" maxlength="800" placeholder="Ej. Detuve el juego, los separé y hablé con cada uno por separado."></textarea></label>
     <label class="cv-check"><input type="checkbox" id="cvStaff"> Hay un adulto del club involucrado</label>
     <p class="cv-ayuda">No escribas nombres en chats ni grupos. Aquí sólo lo ven Dirección Deportiva y Presidencia.</p>
     <button type="button" class="cv-primario" id="cvEnviar" disabled>Elige qué tan serio es</button>`);
+  opcionesComoBotones(h);
   const btn = h.querySelector('#cvEnviar');
   h.querySelector('.cv-niveles').addEventListener('click', e => {
     const b = e.target.closest('[data-cv-nivel]'); if (!b) return;
@@ -229,7 +231,7 @@ function hojaCaso({ rpc, org, d, i, alTerminar }) {
 
 function hojaFaqFormador() {
   hoja(`${cabeza('Preguntas frecuentes para Formadores')}
-    <dl class="cv-dl">${FAQ_FORMADOR.map(f => `<dt>${esc(f.q)}</dt><dd>${esc(f.a)}</dd>`).join('')}</dl>
+    <div class="cv-faq">${FAQ_FORMADOR.map(f => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}</div>
     <button type="button" class="cv-primario" data-cv-cerrar>Listo</button>`);
 }
 

@@ -199,7 +199,7 @@ export async function montaTemporada(v, d) {
       const mo = e.target.closest('[data-tp-motivo]'); if (mo && elegido) { await (propone ? propon : guarda)(cat, weekStart, elegido, mo.dataset.tpMotivo, kind); return; }
       if (e.target.closest('[data-tp-motivo-otro]') && elegido) {
         const inp = document.querySelector('.tp-motivo input'), t = inp.value.trim();
-        if (!t) { inp.focus(); return; }
+        if (!t) { aviso('Escribe el motivo', 'error'); inp.focus(); return; }
         await (propone ? propon : guarda)(cat, weekStart, elegido, t, kind); return;
       }
       if (e.target.closest('[data-tp-pausa]')) { await pausa(weekStart, x.estado !== 'pausa'); }
@@ -324,7 +324,7 @@ export async function montaTemporada(v, d) {
       <label class="fm-campo"><span>Arranca (lunes)</span><input type="date" id="tpDesde" value="${esc(s.startsOn)}"></label>
       <label class="fm-campo"><span>Termina (domingo)</span><input type="date" id="tpHasta" value="${esc(s.endsOn)}"></label>
       <p class="fm-ayuda">Pausas: ${(s.pausas || []).length ? esc(s.pausas.map(p => corto(p)).join(', ')) : 'ninguna'}. Para pausar una semana, tócala en el tablero.</p>`,
-      '<button type="button" data-tp-fechas-ok>Guardar fechas</button>');
+      '<button type="button" class="primary" data-tp-fechas-ok>Guardar fechas</button>');
     document.getElementById('fmHoja').onclick = async e => {
       if (e.target.id === 'fmHoja' || e.target.closest('[data-cerrar]')) { cierraHoja(); return; }
       if (!e.target.closest('[data-tp-fechas-ok]')) return;

@@ -136,7 +136,7 @@ function balanceBlock(data){
   const notas=[];
   if(aFavor>0&&saldo>0&&!data.canAdjust)notas.push({t:`${money.format(aFavor)} a favor sin aplicar`,d:'Hay un pago con saldo sobrante que todavía no cubre ningún cargo abierto.'});
   if(retenido>0)notas.push({t:`${money.format(retenido)} de crédito retenido`,d:'Pago migrado que requiere conciliación manual antes de aplicarse.'});
-  const notasHtml=notas.map(n=>`<div class="tan-note"><span class="tan-dot" style="background:#d9e9ec;color:#0c5163">${shellIcon('wallet')}</span><span><strong>${esc(n.t)}</strong><span>${esc(n.d)}</span></span></div>`).join('');
+  const notasHtml=notas.map(n=>`<div class="tan-note"><span class="tan-dot" style="background:oklab(from #d9e9ec max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:oklab(from #0c5163 calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)">${shellIcon('wallet')}</span><span><strong>${esc(n.t)}</strong><span>${esc(n.d)}</span></span></div>`).join('');
 
   return `<section class="tan-balance" data-state="${state}"><div class="tan-balance-top"><span>${titulo}</span><strong>${cifra}</strong><small>${esc(sub)}</small>${partes?`<div class="tan-split">${partes}</div>`:''}${notasHtml}</div><div class="tan-actions">${cobrar}<div class="tan-rapidas">${rapidas.join('')}</div></div></section>`;
 }

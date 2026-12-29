@@ -2,6 +2,7 @@
  * Pública, sin sesión y sin pedirle nada al servidor: los precios viven en
  * costos/tarifas.js y las cuentas en costos/calculo.js. Esta capa sólo pinta
  * y escucha. */
+import '/v2/tema.js';
 import { TARIFAS, aplicaPrecios, nombreOpcion, porClase } from '/costos/tarifas.js';
 import { cotiza, dinero, textoCotizacion, ligaWhatsApp, fechaLarga, fechaCorta, mesDe, mesSiguiente, leeFecha } from '/costos/calculo.js';
 import { cuidaTelefonos, telefonosListos, numeroDe } from '/v2/telefono.js';

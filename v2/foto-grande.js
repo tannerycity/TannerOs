@@ -14,10 +14,10 @@ const CSS = `[data-foto-grande]:has(img){cursor:zoom-in}
 #fotoGrande{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;align-content:center;gap:14px;padding:max(72px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));background:rgba(6,20,24,.94);cursor:zoom-out}
 #fotoGrande img{display:block;width:min(92vw,620px);max-height:70vh;max-height:70dvh;border-radius:22px;object-fit:contain}
 #fotoGrande p{margin:0;color:#fff;font-size:18px;font-weight:700;text-align:center;overflow-wrap:anywhere}
-#fotoGrande button{min-height:44px;border:0;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+#fotoGrande button{min-height:44px;border:0;border-radius:999px;background:oklab(from rgba(255,255,255,.18) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:#fff;font:inherit;font-weight:700;cursor:pointer}
 #fotoGrande .fg-x{position:absolute;top:max(16px,env(safe-area-inset-top));right:16px;width:44px;font-size:22px}
 #fotoGrande .fg-cambiar{padding:0 22px}
-#fotoGrande button:focus-visible{outline:3px solid #fff;outline-offset:2px}`;
+#fotoGrande button:focus-visible{outline:3px solid oklab(from #fff calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);outline-offset:2px}`;
 
 let cierra = null;
 export function abreFotoGrande({ src, path, bucket, nombre, cambiar, firma, regresa }) {

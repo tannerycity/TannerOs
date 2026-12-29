@@ -88,7 +88,7 @@ let s = null;
 function cargaEstilos() {
   if (document.querySelector('link[href^="/v2/cobro/hoja.css"]')) return;
   const l = document.createElement('link');
-  l.rel = 'stylesheet'; l.href = '/v2/cobro/hoja.css?v=20261110a';
+  l.rel = 'stylesheet'; l.href = '/v2/cobro/hoja.css?v=20261229o';
   document.head.appendChild(l);
 }
 

@@ -24,10 +24,10 @@
 .editor-note {
   margin: 0 0 16px;
   padding: 11px 13px;
-  border: 1px solid var(--tos-linea);
+  border: 1px solid oklab(from var(--tos-linea) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);
   border-radius: 14px;
-  background: var(--tos-fondo-frio);
-  color: #526a70;
+  background: oklab(from var(--tos-fondo-frio) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);
+  color: oklab(from #526a70 calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);
   font-size: 12px;
   line-height: 1.45;
 }
@@ -35,7 +35,7 @@
 .editor-block {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid var(--tos-relleno);
+  border-top: 1px solid oklab(from var(--tos-relleno) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);
 }
 
 .editor-block-title {
@@ -45,12 +45,12 @@
 }
 
 .editor-block-title strong {
-  color: #123a43;
+  color: oklab(from #123a43 calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);
   font-size: 14px;
 }
 
 .editor-block-title small {
-  color: var(--tos-texto-suave);
+  color: oklab(from var(--tos-texto-suave) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);
   font-size: 12px;
 }
 

@@ -138,8 +138,10 @@ function rutasDelRepo(dir=ROOT, rel=''){
 }
 const PANTALLAS=rutasDelRepo().sort();
 let fallos=0;
+// QA_ESQUEMA=dark QA_FOTOS=<carpeta> [QA_ANCHO=390]: cada pantalla en modo oscuro (o claro) y su foto.
+const ANCHO=Number(process.env.QA_ANCHO||1280);
 for(const ruta of PANTALLAS){
-  const p=await b.newPage({viewport:{width:1280,height:900}});
+  const p=await b.newPage({viewport:{width:ANCHO,height:ANCHO<600?844:900},colorScheme:process.env.QA_ESQUEMA||'light'});
   const errs=[];
   p.on('pageerror',e=>errs.push(String(e).split('\n')[0]));
   p.on('console',m=>{if(m.type()==='error'&&!/favicon|404|Failed to load resource/.test(m.text()))errs.push('console: '+m.text().slice(0,140));});
@@ -152,6 +154,8 @@ for(const ruta of PANTALLAS){
   // pantallas en verde mientras cinco de ellas no compilaban. Lo atrapo el CI.
   if(errs.length){fallos++;console.log(`✗ ${ruta}`);errs.slice(0,4).forEach(e=>console.log('   '+e));}
   else console.log(`✓ ${ruta}`);
+  if(process.env.QA_SONDA){try{const r=await p.evaluate(()=>{const cv=document.createElement('canvas').getContext('2d',{willReadFrequently:true});const lum=c=>{cv.clearRect(0,0,1,1);cv.fillStyle=c;cv.fillRect(0,0,1,1);const[d0,d1,d2,a]=cv.getImageData(0,0,1,1).data;return a<40?null:(0.2126*d0+0.7152*d1+0.0722*d2)/255;};const out=[];for(const e of document.querySelectorAll('body *')){const r=e.getBoundingClientRect();if(r.width<30||r.height<14||r.bottom<0||r.top>innerHeight)continue;const cs=getComputedStyle(e);if(cs.visibility==='hidden'||cs.display==='none')continue;const L=lum(cs.backgroundColor);const T=e.childNodes.length&&[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())?lum(cs.color):null;let f=e,FL=null;while(f&&FL===null){FL=lum(getComputedStyle(f).backgroundColor);f=f.parentElement;}if(T!==null&&FL!==null&&Math.abs(T-FL)<0.22){let q=e,ruta=[];while(q&&q!==document.documentElement){const c1=getComputedStyle(q).color,c2=q.parentElement?getComputedStyle(q.parentElement).color:'';if(c1!==c2){ruta.push(`${q.tagName.toLowerCase()}.${String(q.className).split(' ')[0]}#${q.id}`);break;}q=q.parentElement;}out.push(`ORIGEN ${ruta.join('')}`);}if(T!==null&&FL!==null&&Math.abs(T-FL)<0.22)out.push(`TEXTO ${e.tagName.toLowerCase()}.${String(e.className).split(' ').slice(0,2).join('.')}#${e.id} col=${cs.color.slice(0,50)} sobre ${FL.toFixed(2)} «${e.textContent.trim().slice(0,20)}»`);if(L!==null&&L>0.7)out.push(`${e.tagName.toLowerCase()}.${String(e.className).split(' ').slice(0,2).join('.')} bg=${cs.backgroundColor.slice(0,40)} img=${cs.backgroundImage.slice(0,60)}`);else if(cs.backgroundImage.includes('gradient')&&/255, 255, 255|rgb\(2[4-5]\d/.test(cs.backgroundImage))out.push(`${e.tagName.toLowerCase()}.${String(e.className).split(' ').slice(0,2).join('.')} GRAD ${cs.backgroundImage.slice(0,80)}`);}return [...new Set(out)].slice(0,20);});if(r.length)console.log('  CLARO '+ruta+'\n    '+r.join('\n    '));}catch(_){}}
+  if(process.env.QA_FOTOS){try{await p.screenshot({path:path.join(process.env.QA_FOTOS,(ruta.replace(/\//g,'_').replace(/^_|_$/g,'')||'raiz')+'.png')});}catch(_){}}
   await p.close();
 }
 

@@ -3,13 +3,13 @@
    sólo los del club. */
 .mc-barra{display:inline-grid;gap:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,system-ui,sans-serif;
   filter:drop-shadow(0 6px 18px rgba(0,0,0,.45));line-height:1;user-select:none;-webkit-user-select:none}
-.mc-fila{display:flex;align-items:stretch;border-radius:10px 10px 0 10px;overflow:hidden;background:var(--tos-tarjeta)}
+.mc-fila{display:flex;align-items:stretch;border-radius:10px 10px 0 10px;overflow:hidden;background:oklab(from var(--tos-tarjeta) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b)}
 .mc-equipo{display:grid;place-items:center;min-width:3.6em;padding:.45em .7em;font-size:1em;font-weight:800;letter-spacing:.04em}
-.mc-goles{display:flex;align-items:center;gap:.35em;padding:0 .65em;background:var(--tos-tarjeta);color:var(--tos-noche);font-size:1.25em;font-weight:900;font-variant-numeric:tabular-nums}
+.mc-goles{display:flex;align-items:center;gap:.35em;padding:0 .65em;background:oklab(from var(--tos-tarjeta) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:oklab(from var(--tos-noche) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);font-size:1.25em;font-weight:900;font-variant-numeric:tabular-nums}
 .mc-goles i{font-style:normal;font-weight:700;color:var(--tos-texto-tenue)}
-.mc-patro{display:grid;place-items:center;padding:.25em .6em;background:var(--tos-tarjeta);border-left:1px solid var(--tos-linea);min-width:4.5em}
+.mc-patro{display:grid;place-items:center;padding:.25em .6em;background:oklab(from var(--tos-tarjeta) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);border-left:1px solid oklab(from var(--tos-linea) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);min-width:4.5em}
 .mc-patro img{max-height:1.6em;max-width:6em;object-fit:contain;display:block}
-.mc-patro em{font-style:normal;font-size:.75em;font-weight:700;color:var(--tos-noche);max-width:8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mc-patro em{font-style:normal;font-size:.75em;font-weight:700;color:oklab(from var(--tos-noche) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);max-width:8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mc-reloj{justify-self:start;display:flex;align-items:center;gap:.45em;margin-left:calc(3.6em + 1.4em);padding:.3em .7em;border-radius:0 0 8px 8px;
   background:var(--tos-tinta);color:var(--tos-tarjeta);font-size:.95em;font-weight:800;font-variant-numeric:tabular-nums}
 .mc-reloj small{font-size:.75em;font-weight:700;color:var(--tos-oro-claro)}
@@ -33,15 +33,15 @@
 .mc-lado header i{width:14px;height:14px;border-radius:50%;flex:0 0 auto;box-shadow:0 0 0 2px rgba(255,255,255,.2)}
 .mc-lado header span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mc-lado strong{font-size:56px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
-.mc-mas{width:100%;min-height:64px;border:0;border-radius:14px;background:var(--tos-tarjeta);color:var(--tos-noche);font-size:22px;font-weight:900;cursor:pointer}
+.mc-mas{width:100%;min-height:64px;border:0;border-radius:14px;background:oklab(from var(--tos-tarjeta) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:oklab(from var(--tos-noche) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);font-size:22px;font-weight:900;cursor:pointer}
 .mc-menos{border:0;background:none;color:var(--tos-texto-tenue);font-size:15px;font-weight:600;cursor:pointer;min-height:40px}
 .mc-cronometro{display:grid;gap:10px;padding:16px;border-radius:18px;background:var(--tos-texto)}
 .mc-cronometro>strong{font-size:44px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums}
 .mc-botones{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.mc-botones button,.mc-acciones button{min-height:48px;border:0;border-radius:12px;background:rgba(255,255,255,.1);color:var(--tos-tarjeta);font-size:15px;font-weight:700;cursor:pointer}
+.mc-botones button,.mc-acciones button{min-height:48px;border:0;border-radius:12px;background:oklab(from rgba(255,255,255,.1) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:var(--tos-tarjeta);font-size:15px;font-weight:700;cursor:pointer}
 .mc-botones .mc-play{grid-column:span 2;background:var(--tos-peligro)}
 .mc-botones .mc-play.pausa{background:var(--tos-texto-medio)}
-.mc-periodos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px;border-radius:14px;background:rgba(255,255,255,.07)}
+.mc-periodos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px;border-radius:14px;background:oklab(from rgba(255,255,255,.07) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b)}
 .mc-periodos button{min-height:44px;border:0;border-radius:10px;background:none;color:var(--tos-tarjeta);font-size:14px;font-weight:700;cursor:pointer}
 .mc-periodos button[aria-pressed="true"]{background:var(--tos-texto-medio);box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .mc-acciones{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -50,6 +50,6 @@
 .mc-colores button[aria-pressed="true"]{box-shadow:0 0 0 3px var(--tos-marca-acento)}
 .mc-colores input[type=color]{width:40px;height:34px;border:0;background:none;padding:0;cursor:pointer}
 .mc-patros{display:grid;gap:8px}
-.mc-patros label{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);font-size:15px}
-.mc-patros label img{height:24px;max-width:70px;object-fit:contain;background:var(--tos-tarjeta);border-radius:4px;padding:2px}
+.mc-patros label{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:oklab(from rgba(255,255,255,.06) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);font-size:15px}
+.mc-patros label img{height:24px;max-width:70px;object-fit:contain;background:oklab(from var(--tos-tarjeta) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);border-radius:4px;padding:2px}
 .mc-patros input[type=checkbox]{width:20px;height:20px;accent-color:var(--tos-marca-acento)}

@@ -1,3 +1,4 @@
+import '/v2/tema.js';
 import { createClient } from '/v2/supabase-client.js';
 import { codigoDeLiga, limpiaPlaca, vistaDeCaseta, sePuedeRevisar, gafeteDeQR } from '/v2/caseta/verifica.js';
 

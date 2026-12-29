@@ -1,4 +1,4 @@
-.auth-link-button{width:100%;margin-top:10px;border:0;background:transparent;color:var(--tos-acento-texto);font-weight:850;padding:8px 10px;text-decoration:underline;text-underline-offset:3px}.auth-link-button:hover{color:var(--tos-boton)}.auth-link-button:disabled{opacity:.55}.auth-card .preview-pill{background:rgba(36,124,143,.12);color:var(--tos-boton)}@media(max-width:600px){.auth-link-button{padding:10px}}
+.auth-link-button{width:100%;margin-top:10px;border:0;background:transparent;color:oklab(from var(--tos-acento-texto) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);font-weight:850;padding:8px 10px;text-decoration:underline;text-underline-offset:3px}.auth-link-button:hover{color:oklab(from var(--tos-boton) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}.auth-link-button:disabled{opacity:.55}.auth-card .preview-pill{background:rgba(36,124,143,.12);color:var(--tos-boton)}@media(max-width:600px){.auth-link-button{padding:10px}}
 
 /* El lugar de Tano (v2/tano-lugar.js): se aparta desde el principio para que nada se mueva cuando llega. */
 .auth-card.lugar-tano{--tano-ancho:148px}

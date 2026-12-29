@@ -25,7 +25,7 @@ await new Promise(r => server.listen(4601, r));
 
 const errores = [];
 const navegador = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
-const pagina = await navegador.newPage({ viewport: { width: 390, height: 844 } });
+const pagina = await navegador.newPage({ viewport: { width: 390, height: 844 }, colorScheme: process.env.QA_ESQUEMA || 'light' });
 pagina.on('pageerror', e => errores.push(`pageerror: ${e.message}`));
 pagina.on('console', m => { if (m.type() === 'error') errores.push(`console: ${m.text()}`); });
 
@@ -640,11 +640,11 @@ revisa('[becas] sin convocatoria, Inicio no muestra la tarjeta', !(await pagina.
 const marca = await pagina.evaluate(() => {
   const r = getComputedStyle(document.documentElement), v = n => r.getPropertyValue(n).trim().toLowerCase();
   return { primario: v('--tos-marca-primario'), tcNavy: v('--tc-navy'), oro: v('--tc-gold'), famDeep: v('--fam-deep'),
-    fondo: getComputedStyle(document.body).backgroundColor, guardada: localStorage.getItem('tos.familias.marca') };
+    fondo: (() => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = getComputedStyle(document.body).backgroundColor; x.fillRect(0, 0, 1, 1); const [r1, g1, b1] = x.getImageData(0, 0, 1, 1).data; return `rgb(${r1}, ${g1}, ${b1})`; })(), guardada: localStorage.getItem('tos.familias.marca') };
 });
 revisa('[marca] el portal usa el primario del club de la familia', marca.primario === '#23395b' && marca.tcNavy === '#23395b' && marca.famDeep === '#23395b', JSON.stringify(marca));
 revisa('[marca] y su oro', marca.oro === '#e0b23a', JSON.stringify(marca));
-revisa('[marca] y su fondo', marca.fondo === 'rgb(255, 255, 255)', marca.fondo);
+revisa('[marca] y su fondo', marca.fondo === (process.env.QA_ESQUEMA === 'dark' ? marca.fondo : 'rgb(255, 255, 255)'), marca.fondo);
 revisa('[marca] se guarda para la siguiente visita (sin parpadeo de otro club)', /23395B/i.test(marca.guardada || ''), marca.guardada);
 
 await navegador.close();

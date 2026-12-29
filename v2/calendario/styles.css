@@ -266,3 +266,23 @@ body.cal-oscuro .tos-topbar .tos-role{background:rgba(255,255,255,.08)!important
 .ic-cancel-dia{display:block;width:100%;min-height:48px;margin-top:10px;border-radius:14px;border:1px solid color-mix(in srgb,var(--tos-rojo-club) 55%,transparent);background:color-mix(in srgb,var(--tos-rojo-club) 14%,transparent);color:color-mix(in srgb,var(--tos-rojo-club) 40%,var(--tos-crema));font:inherit;font-weight:700;font-size:15px;cursor:pointer}
 .ic-cancel-dia.hidden{display:none}
 .tcal-tdia .ic-fila-acc .ic-row{min-width:0}
+
+/* El cuadrito de confirmar junto al botón (29/12/2026). */
+.ic-pop{position:absolute;z-index:120;padding:14px;border-radius:18px;background:var(--tos-crema);color:var(--tos-tinta);box-shadow:0 18px 44px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.06);opacity:0;transform:scale(.92) translateY(-4px);transition:opacity .14s ease,transform .18s cubic-bezier(.2,.9,.3,1.25)}
+.ic-pop.abierto{opacity:1;transform:none}
+.ic-pop.cerrando{opacity:0;transform:scale(.96);transition-duration:.12s}
+.ic-pop-t{margin:0;font-size:16px;font-weight:800;line-height:1.25;color:var(--tos-tinta)}
+.ic-pop-x{margin:4px 0 0;font-size:13px;line-height:1.35;color:var(--tos-texto-medio)}
+.ic-pop-motivos{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ic-pop-motivos button{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--tos-linea-fuerte);background:var(--tos-papel);color:var(--tos-tinta);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.ic-pop-motivos button[aria-pressed="true"]{background:var(--tos-tinta);border-color:var(--tos-tinta);color:var(--tos-crema)}
+.ic-pop-otro{display:block;width:100%;margin-top:8px;min-height:40px;padding:8px 12px;border-radius:12px;border:1px solid var(--tos-linea-fuerte);background:var(--tos-papel);color:var(--tos-tinta);font:inherit;font-size:14px}
+.ic-pop-otro.hidden{display:none}
+.ic-pop-otro.falta{border-color:var(--tos-peligro);box-shadow:0 0 0 3px var(--tos-peligro-suave)}
+.ic-pop-nota{display:block;margin-top:8px;font-size:12px;color:var(--tos-texto-suave)}
+.ic-pop-acc{display:grid;grid-template-columns:1fr 1.6fr;gap:8px;margin-top:12px}
+.ic-pop-acc button{min-height:44px;border-radius:14px;border:0;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+.ic-pop-no{background:var(--tos-relleno);color:var(--tos-tinta)}
+.ic-pop-si{background:var(--tos-tinta);color:var(--tos-crema)}
+.ic-pop-si.peligro{background:var(--tos-peligro);color:var(--tos-papel)}
+@media (prefers-reduced-motion:reduce){.ic-pop,.ic-pop.abierto{transition:none;transform:none}}

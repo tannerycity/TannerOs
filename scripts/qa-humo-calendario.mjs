@@ -283,18 +283,28 @@ async function abre(escribe = true, planMes = null) {
   revisa('[cancelar] lo cancelado dice el motivo y la categoría; la copia vieja de un horario no cuenta', /Lluvia/.test(sin) && /T12/.test(sin) && !/T6/.test(sin), sin);
   revisa('[cancelar] lo cancelado se puede regresar', await pg.isVisible('#agendaRail [data-regresar="e12"]'));
   if (process.env.QA_FOTO) await pg.screenshot({ path: process.env.QA_FOTO + '-cal-cancelar.png', fullPage: true });
+  // 29/12/2026: "que saliera como un pop-up… y que le piques sí, y ya… no que te
+  // tengas que ir hasta abajo". Un cuadrito pegado al botón, motivo de un toque.
   await pg.click('#agendaRail [data-cancelar="k1"]');
-  await pg.waitForSelector('.tosdlg-field', { timeout: 3000 }).catch(() => {});
-  if (process.env.QA_FOTO) { await pg.waitForTimeout(500); await pg.screenshot({ path: process.env.QA_FOTO + '-cal-cancelar-motivo.png' }); }
-  const titulo = (await pg.textContent('.tosdlg-title').catch(() => '')) || '';
-  revisa('[cancelar] pregunta el motivo nombrando la categoría y la hora', /T6/.test(titulo) && /17:00/.test(titulo), titulo);
-  await pg.fill('.tosdlg-field', 'Cancha ocupada'); await pg.click('.tosdlg-ok'); await pg.waitForTimeout(300);
+  await pg.waitForSelector('#icPop.abierto', { timeout: 3000 }).catch(() => {});
+  await pg.waitForTimeout(250);
+  const caja = await pg.$eval('#agendaRail [data-cancelar="k1"]', (b) => { const r = b.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; });
+  if (process.env.QA_FOTO) await pg.screenshot({ path: process.env.QA_FOTO + '-cal-cancelar-motivo.png' });
+  const pop = await pg.evaluate(() => { const e = document.getElementById('icPop'); if (!e) return null; const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, w: r.width, vw: innerWidth, t: e.querySelector('.ic-pop-t')?.textContent || '', elegido: e.querySelector('[data-motivo][aria-pressed="true"]')?.dataset.motivo || '' }; });
+  revisa('[cancelar] sale un cuadrito junto al botón, no abajo de la página', !!pop && (Math.abs(pop.top - caja.bottom) < 40 || Math.abs(pop.bottom - caja.top) < 40) && pop.w <= pop.vw - 20, JSON.stringify({ pop, caja }));
+  revisa('[cancelar] pregunta nombrando la categoría y la hora', !!pop && /T6/.test(pop.t) && /17:00/.test(pop.t), pop?.t);
+  revisa('[cancelar] ya trae un motivo elegido: es tocar "Sí" y listo', !!pop?.elegido, pop?.elegido);
+  await pg.click('#icPop [data-motivo="Cancha ocupada"]'); await pg.click('#icPop .ic-pop-si'); await pg.waitForTimeout(300);
   const alta = await pg.evaluate(() => window.__rpc.filter((x) => x.n === 'v2_add_schedule_exception').map((x) => x.p.exception).pop());
   revisa('[cancelar] guarda la misma cancelación del Plan del mes (día, categoría, horario y motivo)', !!alta && alta.date === k && alta.kind === 'cancelacion' && alta.categoryId === 'c6' && alta.slotId === 's6' && alta.reason === 'Cancha ocupada', JSON.stringify(alta));
   await pg.click(`.day[data-day="${k}"]`).catch(() => {}); await pg.waitForTimeout(150);
+  await pg.click('#agendaRail [data-cancelar="k2"]'); await pg.waitForSelector('#icPop.abierto', { timeout: 3000 }).catch(() => {});
+  await pg.click('#icPop .ic-pop-no'); await pg.waitForTimeout(250);
+  const altas = await pg.evaluate(() => window.__rpc.filter((x) => x.n === 'v2_add_schedule_exception').length);
+  revisa('[cancelar] "No" cierra el cuadrito sin cancelar nada', altas === 1 && !(await pg.$('#icPop')), String(altas));
   await pg.click('#agendaRail [data-regresar="e12"]');
-  await pg.waitForSelector('.tosdlg-ok', { timeout: 3000 }).catch(() => {});
-  await pg.click('.tosdlg-ok'); await pg.waitForTimeout(300);
+  await pg.waitForSelector('#icPop.abierto', { timeout: 3000 }).catch(() => {});
+  await pg.click('#icPop .ic-pop-si'); await pg.waitForTimeout(300);
   const baja = await pg.evaluate(() => window.__rpc.filter((x) => x.n === 'v2_void_schedule_exception').map((x) => x.p.exception_id).pop());
   revisa('[cancelar] Regresar quita esa cancelación', baja === 'e12', String(baja));
   await pg.close();

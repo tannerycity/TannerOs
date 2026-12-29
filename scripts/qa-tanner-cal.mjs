@@ -76,5 +76,11 @@ prueba('HTML: el mes marca hoy, el elegido y el día en rojo; escapa los textos'
   assert.ok(!t.includes('<b>x</b>') && t.includes('&lt;b&gt;x&lt;/b&gt;'));
 });
 
+prueba('[roadmap] evento oculto se marca para el staff y sin hora no se inventa', () => {
+  const [d] = diasDelMes(preparar([{ source: 'event', startsAt: at(14, 12), allDay: true, timeTbd: true, visibility: 'staff', title: 'Copa', kind: 'anniversary', family: 'community' }]), ym).dias.filter((x) => x.dia === 14);
+  const h = htmlTarjetaDia(d);
+  assert.ok(h.includes('Oculto para familias') && h.includes('Horario por confirmar') && !/\d\d:\d\d/.test(h));
+});
+
 if (fallos) { console.error(`Tanner Calendar: ${fallos} de ${corridas} pruebas fallaron`); process.exit(1); }
 console.log(`Tanner Calendar OK · ${corridas} pruebas: categorías, cancelados, filtros, semana y HTML`);

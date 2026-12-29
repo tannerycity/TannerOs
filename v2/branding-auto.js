@@ -30,6 +30,7 @@ const FINAL_ROUTES=[
   ['/becas/','becas','Becas'],
   ['/ideas/','ideas','Ideas'],
   ['/marketing/crecer/','crecer','Crecer'],
+  ['/marketing/planificacion/','planificacion','Planificación anual'],
   ['/marketing/beneficios/','beneficios','Beneficios'],
   ['/marketing/','marketing','Marketing'],
   ['/cambios/','cambios','Cambios'],

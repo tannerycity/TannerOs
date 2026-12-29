@@ -143,7 +143,7 @@ export function diasDelMes(prep, { year, month }) {
       entrenos: [...porHora.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([hora, cats]) => ({ hora, cats })),
       partidos: del.filter((x) => x._tipo === 'partido').map((x) => ({ etiqueta: etiqueta(x), final: esFinal(x), titulo: x.title || 'Partido', lugar: x.location || '', detalle: x.detail || '' })),
       sin: del.filter((x) => x._tipo === 'sin').map((x) => ({ motivo: String(x.title || 'Sin entrenamiento'), cats: String(x.detail || '').trim() })),
-      eventos: del.filter((x) => x._tipo === 'evento').map((x) => ({ etiqueta: etiqueta(x), titulo: x.title || 'Evento', familia: familiaDe(x), hora: x.allDay ? '' : hhmm(x._d), lugar: x.location || '' })),
+      eventos: del.filter((x) => x._tipo === 'evento').map((x) => ({ etiqueta: etiqueta(x), titulo: x.title || 'Evento', familia: familiaDe(x), hora: x.timeTbd ? 'Horario por confirmar' : x.allDay ? '' : hhmm(x._d), lugar: x.location || '', oculto: x.visibility === 'staff' })),
       fechas: del.filter((x) => x._tipo === 'fecha').map((x) => ({ titulo: x.title || etiqueta(x) })),
       cumples: del.filter((x) => x._tipo === 'cumple').length,
       vacio: !del.length,
@@ -217,7 +217,7 @@ export function htmlCosas(d) {
   const out = [
     ...d.sin.map((c) => p('tcal-c tcal-c-sin', `<em>Sin entrenamiento</em><b>${esc(c.motivo)}</b><small>${esc(c.cats || 'Todo el club')}</small>`)),
     ...d.partidos.map((m) => p(`tcal-c tcal-c-par${m.final ? ' final' : ''}`, `<em>${esc(m.etiqueta)}</em><b>${esc(m.titulo)}</b>${m.lugar ? `<small>${esc(m.lugar)}</small>` : ''}`)),
-    ...d.eventos.map((e) => p(`tcal-c tcal-c-ev fam-${esc(e.familia)}`, `<em>${esc(e.etiqueta)}</em><b>${esc(e.titulo)}</b>${e.hora || e.lugar ? `<small>${esc([e.hora, e.lugar].filter(Boolean).join(' · '))}</small>` : ''}`)),
+    ...d.eventos.map((e) => p(`tcal-c tcal-c-ev fam-${esc(e.familia)}${e.oculto ? ' oculto' : ''}`, `<em>${esc(e.etiqueta)}${e.oculto ? ' · Oculto para familias' : ''}</em><b>${esc(e.titulo)}</b>${e.hora || e.lugar ? `<small>${esc([e.hora, e.lugar].filter(Boolean).join(' · '))}</small>` : ''}`)),
     ...d.entrenos.map((t) => p('tcal-c tcal-c-ent', `<span class="tcal-hora">${esc(t.hora)}</span><span>${esc(t.cats.join(' · '))}</span>`)),
     ...d.fechas.map((f) => p('tcal-c tcal-c-fecha', esc(f.titulo))),
   ];

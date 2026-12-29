@@ -86,6 +86,7 @@
     {"source":"/becas","destination":"/v2/becas/index.html"},{"source":"/becas/","destination":"/v2/becas/index.html"},
     {"source":"/marketing/crecer","destination":"/v2/marketing/crecer/index.html"},{"source":"/marketing/crecer/","destination":"/v2/marketing/crecer/index.html"},
     {"source":"/marketing/beneficios","destination":"/v2/marketing/beneficios/index.html"},{"source":"/marketing/beneficios/","destination":"/v2/marketing/beneficios/index.html"},
+    {"source":"/marketing/planificacion","destination":"/v2/marketing/planificacion/index.html"},{"source":"/marketing/planificacion/","destination":"/v2/marketing/planificacion/index.html"},
     {"source":"/tarjeta","destination":"/tarjeta/index.html"},{"source":"/tarjeta/","destination":"/tarjeta/index.html"},{"source":"/tarjeta/negocio","destination":"/tarjeta/negocio/index.html"},{"source":"/tarjeta/negocio/","destination":"/tarjeta/negocio/index.html"},
     {"source":"/marketing","destination":"/v2/marketing/index.html"},{"source":"/marketing/","destination":"/v2/marketing/index.html"},
     {"source":"/nuevo","destination":"/v2/nuevo/index.html"},{"source":"/nuevo/","destination":"/v2/nuevo/index.html"},

@@ -140,3 +140,4 @@ qa-humo-taquilla-no-se-traba.mjs
 qa-humo-rescate.mjs
 qa-humo-tarjeta.mjs
 qa-humo-agenda-publica.mjs
+qa-humo-planificacion.mjs

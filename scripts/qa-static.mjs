@@ -25,6 +25,7 @@ const routeContract={
   '/ideas/':'v2/ideas/index.html',
   '/marketing/crecer/':'v2/marketing/crecer/index.html',
   '/marketing/beneficios/':'v2/marketing/beneficios/index.html',
+  '/marketing/planificacion/':'v2/marketing/planificacion/index.html',
   '/tarjeta/':'tarjeta/index.html',
   '/tarjeta/negocio/':'tarjeta/negocio/index.html',
   '/marketing/':'v2/marketing/index.html',

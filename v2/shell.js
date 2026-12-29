@@ -164,6 +164,10 @@ export const navItems=[
   {code:'crecer',label:'Crecer',href:'/marketing/crecer/',group:'marketing',icon:'chat',lee:['patrocinadores'],dentroDe:'marketing'},
   // Beneficios (28/12/2026, h186): lo que dan las marcas en la Tarjeta Familia y
   // cada uso. Trae teléfonos de familias: mismo permiso que Crecer.
+  // Planificación anual (29/12/2026, r1–r3): el roadmap del año sobre el mismo
+  // calendario. La planean Presidencia y Marketing (Pendientes) y la consulta
+  // Dirección deportiva; la base revisa quién puede escribir.
+  {code:'planificacion',label:'Planificación anual',href:'/marketing/planificacion/',group:'marketing',icon:'calendar',lee:['ideas','formacion_direccion'],dentroDe:'marketing'},
   {code:'beneficios',label:'Beneficios',href:'/marketing/beneficios/',group:'marketing',icon:'star',lee:['patrocinadores'],dentroDe:'marketing'},
   // Ideas: módulo por rol o por persona (Usuarios > persona > Ideas, h167), para
   // que cada club arme su equipo. Quien la tiene sin Patrocinadores la ve suelta.

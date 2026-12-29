@@ -464,3 +464,6 @@
 .as-falta>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .as-falta button{min-height:50px;margin-top:6px;border-radius:14px;font-size:16px;font-weight:800}
 .as-falta-btn{border:0;background:var(--tos-boton);color:var(--tos-tarjeta);cursor:pointer}
+/* Avisar falta (h197): el aviso del papá en la estampa. */
+.as-aviso{justify-self:start;margin-top:3px;padding:2px 7px;border-radius:999px;background:#f8e2dd;color:#a4352b;font-style:normal;font-size:12px;font-weight:900;letter-spacing:.02em}
+.as-aviso.just{background:#e2f1e6;color:#2f7a4c}

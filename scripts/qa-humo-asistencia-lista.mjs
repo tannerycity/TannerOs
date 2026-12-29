@@ -30,11 +30,11 @@ const revisiones = [], errores = [];
 const revisa = (n, ok, d = '') => revisiones.push({ nombre: n, ok, detalle: d });
 const nav = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
 
-async function abre({ liga = '', mias = true, escribe = true, guardada = false, porteros = false, formacion = false, ayer = false, sinHoy = false, faltan = null } = {}) {
+async function abre({ liga = '', mias = true, escribe = true, guardada = false, porteros = false, formacion = false, ayer = false, sinHoy = false, faltan = null, avisos = false } = {}) {
   const p = await nav.newPage({ viewport: { width: 390, height: 844 } });
   p.on('pageerror', e => errores.push(`pageerror: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error') errores.push(`console: ${m.text()}`); });
-  await p.addInitScript(({ mias, escribe, guardada, porteros, formacion, ayer, sinHoy, faltan }) => {
+  await p.addInitScript(({ mias, escribe, guardada, porteros, formacion, ayer, sinHoy, faltan, avisos }) => {
     const hoy = new Date(); hoy.setHours(18, 0, 0, 0);
     const nombres = ['Damián López Luna', 'Dario Montalvo Díaz', 'Iker Ramírez', 'Mateo Hernández'];
     let roster = nombres.map((n, i) => ({ player_id: 'p' + i, code: 'Tanner0' + (10 + i), player_name: n,
@@ -65,14 +65,18 @@ async function abre({ liga = '', mias = true, escribe = true, guardada = false, 
       v2_save_attendance: prm => { const ses = sesiones.find(x => x.id === prm.session_id); if (ses) { ses.present_count = prm.records.filter(r => ['present', 'late'].includes(r.status)).length; ses.status = 'completed'; }
         const m = new Map(prm.records.map(r => [r.player_id, r.status])); roster = roster.map(x => ({ ...x, status: m.get(x.player_id) || x.status })); return prm.records.length; },
       v2_lista_faltan: () => { if (faltan === 'truena') throw new Error('boom'); return faltan || []; }, v2_crecer_tanner: () => true,
-      v2_request_player_withdrawal: () => true
+      v2_request_player_withdrawal: () => true,
+      // Avisar falta (h199): Dario avisó que está enfermo; Iker, "otro".
+      v2_attendance_avisos: () => avisos ? [
+        { playerId: 'p1', motivo: 'enfermedad', nota: 'Fiebre', justifica: true },
+        { playerId: 'p2', motivo: 'otro', nota: null, justifica: false }] : []
     };
     window.__fakeSupabase = {
       auth: { getSession: async () => ({ data: { session: { user: { id: 'profe' } } } }), getUser: async () => ({ data: { user: { id: 'profe' } } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) },
       rpc: async (n, prm) => { window.__llamadas.push({ n, prm }); return { data: R[n] ? R[n](prm) : null, error: null }; },
       channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {}
     };
-  }, { mias, escribe, guardada, porteros, formacion, ayer, sinHoy, faltan });
+  }, { mias, escribe, guardada, porteros, formacion, ayer, sinHoy, faltan, avisos });
   await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await p.route('**/v2/supabase-client.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export function createClient(){ return window.__fakeSupabase; }' }));
   await p.route('**/v2/photo-cache.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: [
@@ -231,6 +235,24 @@ async function abreLista(p, cat) {
   const d = g?.prm?.records?.find(r => r.player_id === 'p0'), otro = g?.prm?.records?.find(r => r.player_id === 'p2');
   revisa('[porteros] se guarda justificada con la nota "Con porteros", y al otro portero nada raro', d?.status === 'excused' && d?.notes === 'Con porteros' && otro?.status === 'present' && otro?.notes === null, JSON.stringify(g?.prm?.records));
   revisa('[porteros] tras guardar sigue diciendo Con porteros', (await estados(p))[0] === 'Con porteros');
+  await p.close();
+}
+
+// --- Avisar falta (h199): lo que avisó el papá llega marcado ---
+{
+  const p = await abre({ avisos: true });
+  await abreLista(p, 'c2');
+  const est = await estados(p);
+  revisa('[avisos] enfermo llega Justificada y "otro" llega Falta', est[0] === 'Presente' && est[1] === 'Justificada' && est[2] === 'Falta' && est[3] === 'Presente', JSON.stringify(est));
+  const chips = await p.$$eval('#rosterList .as-aviso', e => e.map(x => x.textContent.trim()));
+  revisa('[avisos] la tarjeta dice qué avisó el papá', JSON.stringify(chips) === '["Avisó: enfermo","Avisó: otro"]', JSON.stringify(chips));
+  revisa('[avisos] arriba dice cuántos avisaron', /2 avisaron falta en la app/.test(await p.textContent('#rosterMeta')), await p.textContent('#rosterMeta'));
+  revisa('[avisos] el marcador cuenta las faltas avisadas', (await marcador(p)) === '2/2/0/0', await marcador(p));
+  await p.click('#saveAttendance'); await p.waitForTimeout(400);
+  const [g] = await llamadas(p, 'v2_save_attendance');
+  const d = g?.prm?.records?.find(r => r.player_id === 'p1'), o = g?.prm?.records?.find(r => r.player_id === 'p2');
+  revisa('[avisos] se guarda con el motivo en la nota', d?.status === 'excused' && d?.notes === 'Avisó en la app: enfermo · Fiebre' && o?.status === 'absent' && o?.notes === 'Avisó en la app: otro', JSON.stringify(g?.prm?.records));
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/a7-lista-profe-390.png' });
   await p.close();
 }
 

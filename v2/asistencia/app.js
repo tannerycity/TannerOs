@@ -204,6 +204,13 @@ const tarjetas=new Map();
 const ETIQUETA={present:'Presente',absent:'Falta',late:'Tarde',excused:'Justificada','':'Sin marcar'};
 function partesDelNombre(full){const t=String(full||'').trim().split(/\s+/);return [t[0]||'Tanner',t[1]||''];}
 function iniciales(full){return String(full||'').split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'TC';}
+/* Avisar falta (h199): el motivo que puso el papá en el portal. */
+const MOTIVO_AVISO={enfermedad:'enfermo',lesion:'lesión',escuela:'escuela',familiar:'familiar',otro:'otro'};
+function notaDe(p){
+  const s=statusOf(p);
+  if(p._aviso&&(s==='excused'||s==='absent'))return `Avisó en la app: ${MOTIVO_AVISO[p._aviso.motivo]||'otro'}${p._aviso.nota?` · ${p._aviso.nota}`:''}`.slice(0,300);
+  return s==='excused'&&p._portero?.today?'Con porteros':null;
+}
 function marca(p,s){p.attendance_status=s;p.status=s;sucio=true;guardada=false;}
 
 async function openRoster(s){
@@ -214,11 +221,13 @@ async function openRoster(s){
   // guarda hasta que él toca Guardar.
   preMarcada=false;sucio=false;guardada=false;
   if(ctx.canWrite&&currentRoster.length&&currentRoster.every(p=>!statusOf(p))){
-    currentRoster.forEach(p=>{const s=p._portero?.today?'excused':'present';p.attendance_status=s;p.status=s;});
+    // Avisar falta (h199): quien avisó desde el portal llega ya marcado.
+    currentRoster.forEach(p=>{const s=p._aviso?(p._aviso.justifica?'excused':'absent'):p._portero?.today?'excused':'present';p.attendance_status=s;p.status=s;});
     preMarcada=true;sucio=true;
   }
   $('rosterTitle').textContent=s.category_name||s.title||'Entrenamiento';
-  $('rosterMeta').textContent=`${s.title||'Entrenamiento'} · ${fmtDateTime(s.starts_at)}`;
+  const avisaron=currentRoster.filter(p=>p._aviso).length;
+  $('rosterMeta').textContent=`${s.title||'Entrenamiento'} · ${fmtDateTime(s.starts_at)}${avisaron?` · ${avisaron} ${avisaron===1?'avisó':'avisaron'} falta en la app`:''}`;
   renderRoster();updatePhotoStatus(true);
   pintaHoyEnLista(s).catch(()=>{});
   $('rosterBackdrop').classList.remove('hidden');$('rosterDrawer').classList.remove('hidden');$('rosterDrawer').setAttribute('aria-hidden','false');$('rosterDrawer').scrollTop=0;document.body.classList.add('drawer-open');
@@ -244,7 +253,7 @@ function renderRoster(){
     card.className='roster-row as-estampa';card.dataset.id=p.player_id;
     card.innerHTML=`<button type="button" class="as-toque"${ctx.canWrite?'':' disabled'}>
         <span class="roster-avatar">${p._photoUrl?`<img src="${esc(p._photoUrl)}" alt="" loading="lazy">`:`<span class="as-ini">${esc(iniciales(full))}</span>`}</span>
-        <span class="as-nombre"><strong>${esc(nom)}</strong><small>${esc(ape||p.code||'')}</small>${p._portero?`<em class="as-portero${p._portero.today?' hoy':''}">${p._portero.today?'Hoy con porteros':'Portero'}</em>`:''}</span>
+        <span class="as-nombre"><strong>${esc(nom)}</strong><small>${esc(ape||p.code||'')}</small>${p._portero?`<em class="as-portero${p._portero.today?' hoy':''}">${p._portero.today?'Hoy con porteros':'Portero'}</em>`:''}${p._aviso?`<em class="as-aviso${p._aviso.justifica?' just':''}" title="${esc(p._aviso.nota||'')}">Avisó: ${esc(MOTIVO_AVISO[p._aviso.motivo]||'otro')}</em>`:''}</span>
         <span class="as-estado"></span>
       </button>${ctx.canWrite?`<button type="button" class="as-mas" aria-label="Más opciones de ${esc(full)}"><i></i><i></i><i></i></button>`:''}`;
     const toque=card.querySelector('.as-toque');
@@ -324,13 +333,13 @@ async function saveAttendance(){
   if(!marked.length){msg('rosterMessage','Marca al menos un Tanner.');return;}
   const btn=$('saveAttendance');btn.disabled=true;btn.textContent='Guardando…';
   try{
-    const payload=marked.map(p=>({player_id:p.player_id,status:statusOf(p),punctuality:statusOf(p)==='late'?'late':null,notes:statusOf(p)==='excused'&&p._portero?.today?'Con porteros':null}));
+    const payload=marked.map(p=>({player_id:p.player_id,status:statusOf(p),punctuality:statusOf(p)==='late'?'late':null,notes:notaDe(p)}));
     const count=await rpc('v2_save_attendance',{organization_id:ctx.organization_id,session_id:sesionId(currentSession),records:payload});
     usaFuncion('asistencia_guardada');
     // La lista recargada no trae las caras ya firmadas: se conservan.
     const antes=new Map(currentRoster.map(p=>[p.player_id,p]));
     const nueva=await rpc('v2_attendance_roster',{organization_id:ctx.organization_id,session_id:sesionId(currentSession)})||[];
-    currentRoster=nueva.map(p=>{const a=antes.get(p.player_id);return a?{...p,photo_thumb_path:p.photo_thumb_path||a.photo_thumb_path,photo_bucket:p.photo_bucket||a.photo_bucket,_photoUrl:a._photoUrl,_portero:a._portero}:p;});
+    currentRoster=nueva.map(p=>{const a=antes.get(p.player_id);return a?{...p,photo_thumb_path:p.photo_thumb_path||a.photo_thumb_path,photo_bucket:p.photo_bucket||a.photo_bucket,_photoUrl:a._photoUrl,_portero:a._portero,_aviso:a._aviso}:p;});
     sucio=false;guardada=true;preMarcada=false;
     renderRoster();
     const n=currentRoster.filter(p=>['present','late'].includes(statusOf(p))).length;
@@ -454,16 +463,18 @@ boot().catch(e=>{$('deniedText').textContent=friendly(e);show('deniedView');});
    niño) para no tocar la firma de la lista. Si esa llamada falla, la lista
    carga igual, con iniciales. */
 async function rosterConMiniaturas(sessionId){
-  const [lista,minis,gk]=await Promise.all([
+  const [lista,minis,gk,avisos]=await Promise.all([
     rpc('v2_attendance_roster',{organization_id:ctx.organization_id,session_id:sessionId}),
     rpc('v2_attendance_roster_thumbs',{organization_id:ctx.organization_id,session_id:sessionId}).catch(()=>[]),
-    rpc('v2_attendance_roster_goalkeepers',{organization_id:ctx.organization_id,session_id:sessionId}).catch(()=>[])
+    rpc('v2_attendance_roster_goalkeepers',{organization_id:ctx.organization_id,session_id:sessionId}).catch(()=>[]),
+    rpc('v2_attendance_avisos',{organization_id:ctx.organization_id,session_id:sessionId}).catch(()=>[])
   ]);
+  const porAviso=new Map((Array.isArray(avisos)?avisos:[]).map(a=>[a.playerId,a]));
   const porTanner=new Map((Array.isArray(minis)?minis:[]).map(m=>[m.playerId,m]));
   const porteros=new Map((Array.isArray(gk)?gk:[]).map(g=>[g.playerId,g]));
   return (lista||[]).map(p=>{const m=porTanner.get(p.player_id),g=porteros.get(p.player_id);
     const q=m&&!p.photo_thumb_path?{...p,photo_thumb_path:m.thumb,photo_bucket:m.bucket||p.photo_bucket}:{...p};
-    if(g)q._portero=g;return q;});
+    if(g)q._portero=g;const av=porAviso.get(p.player_id);if(av)q._aviso=av;return q;});
 }
 async function signRosterPhotos(list){
   try{

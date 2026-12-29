@@ -36,3 +36,20 @@ export function haceCuanto(ultima, ahora = new Date()) {
   return { dias, t: dias === 0 ? 'Hoy' : dias === 1 ? 'Ayer' : `Hace ${dias} días`, estado: dias <= 7 ? 'activo' : dias <= 30 ? 'lejos' : 'ausente' };
 }
 export const segundos = ms => ms == null ? '' : `${(ms / 1000).toFixed(1)} s`;
+
+/* El motivo técnico, en palabras de cualquiera. Lo que no se reconoce no se adivina. */
+export function motivoClaro({ kind, reason = '' } = {}) {
+  if (kind === 'red') return 'Se cortó el internet a media carga';
+  if (/not authorized|permission denied|row-level security/i.test(reason)) return 'Pidió algo que esa persona no puede ver';
+  if (/jwt|session|refresh token/i.test(reason)) return 'Se venció la sesión';
+  if (/timeout|timed out|canceling statement/i.test(reason)) return 'La base tardó demasiado';
+  if (/undefined|null|is not a function|is not an object/i.test(reason)) return 'La pantalla esperaba un dato que no llegó';
+  return 'Error de la app';
+}
+
+/* Cómo va la meta. Con fecha dice cuántos más al mes; sin fecha no inventa ritmo. */
+export function avanceMeta(m, hoy) {
+  if (!m?.meta) return null;
+  const faltan = Math.max(0, m.meta - m.activos), mes = m.meses?.[0] || { entraron: 0, seFueron: 0 }, dias = m.para ? Math.round((Date.parse(m.para) - Date.parse(hoy)) / 864e5) : null;
+  return { faltan, porCien: Math.min(100, Math.round(m.activos / m.meta * 100)), mes, pierde: mes.seFueron > mes.entraron, vencio: dias != null && dias <= 0 && faltan > 0, alMes: faltan && dias > 0 ? Math.ceil(faltan / Math.max(1, dias / 30.4)) : null };
+}

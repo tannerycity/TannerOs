@@ -907,3 +907,42 @@
 .od-hoja .od-plan{margin:0 12px 12px;border-radius:16px;background:oklab(from #fff max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);border:1px solid oklab(from var(--tos-linea) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b)}
 .od .cobro-unico #cobrarPedido{width:100%;min-height:48px}
 .od-hoja .od-mas-datos>*{padding-left:16px;padding-right:16px}
+/* La bodega se cuida sola (30/12/2026): meta por talla, pedir, recibir y estampar. */
+.bod-alerta{display:grid;gap:12px;margin-bottom:12px;padding:16px;border-radius:18px;background:var(--tos-noche);color:#fff}
+.bod-alerta b{display:block;font-size:18px;letter-spacing:-.01em}
+.bod-alerta small{display:block;margin-top:3px;font-size:13.5px;color:rgba(255,255,255,.72)}
+.bod-manga{margin:0 14px 8px!important;text-transform:none!important;letter-spacing:0!important;font-size:14px!important;color:var(--tos-noche)!important}
+.bod-hoja .bod-tallas{padding-bottom:14px}
+.bod-talla .bod-meta{grid-column:1/-1;min-height:44px;border:0;border-radius:12px;background:#fff;color:var(--tos-texto-suave);font:600 13px Inter,sans-serif;cursor:pointer}
+.bod-talla .bod-meta[aria-pressed=true]{color:var(--tos-noche);font-weight:700}
+.bod-talla.poco{background:var(--tos-peligro-suave)}
+.bod-talla.poco output,.bod-nombre small.poco{color:var(--tos-peligro);font-weight:700}
+.bod-viene{grid-column:1/-1;text-align:center;font-size:12.5px;color:var(--tos-texto-medio)}
+.bod-todas{display:block;width:calc(100% - 28px);min-height:48px;margin:0 14px 14px;border:0;border-radius:14px;background:var(--tos-fondo-frio);color:var(--tos-noche);font:700 15px Inter,sans-serif;cursor:pointer}
+.bod-grupo{margin-bottom:12px;border:1px solid var(--tos-linea);border-radius:18px;background:#fff;overflow:hidden}
+.bod-hoja .bod-grupo h3{display:flex;justify-content:space-between;margin:0;padding:14px 16px 10px;font-size:15px;text-transform:none;letter-spacing:0;color:var(--tos-noche)}
+.bod-grupo h3 em{font-style:normal;color:var(--tos-texto-suave)}
+.bod-fila{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px 10px 16px;border-top:1px solid var(--tos-linea)}
+.bod-fila:first-child{border-top:0}
+.bod-fila>span:first-child{min-width:0}
+.bod-fila b{display:block;font-size:14.5px;color:var(--tos-noche)}
+.bod-fila small{display:block;margin-top:2px;font-size:13px;color:var(--tos-texto-suave)}
+.bod-fila.cero b{color:var(--tos-texto-suave)}
+.bod-paso{display:flex;flex:none;align-items:center;gap:4px}
+.bod-paso output{min-width:30px;text-align:center;font:700 20px/1 "Barlow Condensed",Inter,sans-serif;color:var(--tos-noche)}
+.bod-pie{display:grid;gap:4px;margin-top:14px}
+.bod-pie .t-grande,.bod-alerta .t-grande{width:100%}
+.envio-link.peligro{color:var(--tos-peligro)}
+.t-atajo-bodega.urge .t-atajo-cta{background:var(--tos-gold);color:var(--tos-noche)}
+.t-atajo-bodega.urge small{color:var(--tos-peligro);font-weight:600}
+.rev-repone{display:flex;align-items:flex-start;gap:12px;padding:14px;border-radius:16px;background:var(--tos-fondo-frio);cursor:pointer}
+.rev-repone input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--tos-noche)}
+.rev-repone b{display:block;font-size:15px;color:var(--tos-noche)}
+.rev-repone small{display:block;margin-top:3px;font-size:13px;color:var(--tos-texto-medio)}
+.od .od-estampa{display:grid;gap:8px;width:100%;margin:0;padding:0;list-style:none}
+.od .od-estampa li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:12px 14px;border-radius:14px;background:#fff;color:var(--tos-noche)}
+.od .od-estampa b,.od .od-estampa strong{font:700 24px/1 "Barlow Condensed",Inter,sans-serif;text-transform:uppercase}
+.od .od-estampa small{grid-column:1/-1;font-size:13px;color:var(--tos-texto-medio)}
+.bod-hoja .t-grande.oro,.t-envio.estampa .t-grande.oro{background:var(--tos-gold);color:var(--tos-noche)}
+.bod-hoja .t-grande.oro:disabled{opacity:.45}
+.bod-hoja header{margin-bottom:14px}

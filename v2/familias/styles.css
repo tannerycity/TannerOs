@@ -1704,3 +1704,42 @@ button.fam-profile-photo:focus-visible{outline:3px solid var(--tc-gold);outline-
 /* Credencial (28/12/2026): el pase es el mismo de /tarjeta/. */
 .fam-nav-ico[data-i="qr"]{-webkit-mask-image:var(--fam-i-qr);mask-image:var(--fam-i-qr)}
 .tf.fam-credencial{width:min(440px,100%);margin:0 auto;padding:4px 0 8px}
+
+/* Avisar falta (h197, 28/12/2026): Tano pregunta por el entrenamiento. */
+.fam-entreno-card{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.fam-entreno-globo,.fam-entreno-tano{min-width:0}
+.fam-entreno-tano{display:flex;align-items:flex-start;gap:12px}
+.fam-entreno-tano img{flex:none;width:56px;height:56px;object-fit:contain}
+.fam-entreno-globo{position:relative;margin:0;padding:10px 14px;border-radius:16px;background:rgba(198,172,92,.14);display:grid;gap:2px}
+.fam-entreno-globo::before{content:"";position:absolute;left:-7px;top:16px;border:7px solid transparent;border-left:0;border-right-color:rgba(198,172,92,.14)}
+.fam-entreno-globo strong{font-size:16.5px;line-height:1.25}
+.fam-entreno-globo span{font-size:13.5px;color:var(--fam-muted,#5b6b70)}
+.fam-entreno-lista{list-style:none;margin:0;padding:0;display:grid}
+.fam-entreno-fila{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--tos-borde,rgba(0,0,0,.08))}
+.fam-entreno-fila:first-child{border-top:0}
+.fam-entreno-dia{flex:none;width:76px;display:grid;line-height:1.15}
+.fam-entreno-dia b{font-size:15px}
+.fam-entreno-dia small{font-size:13px;color:var(--fam-muted,#5b6b70)}
+.fam-entreno-txt{flex:1;min-width:0;display:grid;gap:2px}
+.fam-entreno-txt strong{font-size:15px}
+.fam-entreno-txt small{font-size:13px;color:var(--fam-muted,#5b6b70);overflow-wrap:anywhere}
+.fam-entreno-lado{flex:none;display:grid;justify-items:end;gap:2px}
+.fam-entreno-btn{min-height:44px;padding:0 14px;white-space:nowrap}
+.fam-entreno-estado{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.fam-entreno-estado.just{background:rgba(80,160,110,.14);color:#2f7a4c}
+.fam-entreno-estado.falta{background:rgba(200,90,70,.12);color:#a4352b}
+.fam-entreno-estado.cerrado{background:transparent;color:var(--fam-muted,#5b6b70);font-weight:600;padding:0}
+.fam-entreno-link{min-height:44px;min-width:44px;padding:0 6px;border:0;background:transparent;color:var(--tc-gold-3,#8a6d1f);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.fam-aviso-cuerpo{display:grid;gap:14px}
+.fam-aviso-cuerpo h2{margin:0}
+.fam-aviso-cuerpo .fam-mision-kicker{margin:0}
+.fam-aviso-motivos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fam-aviso-motivos .fam-ficha-op:last-child{grid-column:1/-1}
+.fam-aviso-efecto{margin:0;padding:8px 12px;border-radius:12px;font-size:14px}
+.fam-aviso-efecto.just{background:rgba(80,190,120,.16);color:#d6f5e0}
+.fam-aviso-efecto.falta{background:rgba(255,255,255,.08);color:rgba(255,255,255,.8)}
+.fam-aviso-pie{margin:2px 0 0;font-size:13px;color:rgba(255,255,255,.6);text-align:center}
+.fam-aviso .fam-ficha-listo img{width:112px;height:112px;object-fit:contain}
+.fam-aviso .fam-mision-x{flex:none;box-sizing:border-box;min-width:44px;min-height:44px}
+@media(max-width:360px){.fam-entreno-dia{width:58px}.fam-entreno-fila{gap:8px;flex-wrap:wrap}.fam-entreno-txt{flex:1 1 140px}.fam-entreno-lado{margin-left:auto}.fam-entreno-btn{padding:0 12px}}
+.fam-aviso .fam-ficha-listo h2{margin:0;color:#fff}

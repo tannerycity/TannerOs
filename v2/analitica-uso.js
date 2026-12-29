@@ -162,16 +162,31 @@ function visita(rpc, org) {
   if (visitaLista) return; visitaLista = true;
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') avisa(); });
 }
-/* Cuánto tardó la pantalla y si falló (h177): números por módulo, sin quién ni
-   el mensaje del error. Un aviso de tiempo por pantalla y uno de error. */
+/* El motivo de una falla (h199), sin datos de nadie: fuera lo que va entre
+   comillas, correos, ligas y números largos. La base lo vuelve a limpiar. */
+export const limpiaMotivo = t => String(t ?? '').replace(/"[^"]*"|'[^']*'|`[^`]*`|“[^”]*”|«[^»]*»/g, '…').replace(/\S+@\S+/g, '…').replace(/https?:\/\/\S+/g, '…')
+  .replace(/[0-9a-f]{8}-[0-9a-f-]{20,}|\d[\d .-]{4,}\d/gi, '…').replace(/\s+/g, ' ').trim().slice(0, 160);
+export function motivoDe(e, promesa = false) {
+  const texto = typeof e === 'string' ? e : e?.message; if (!texto) return null;
+  const lugar = /https?:\/\/[^/\s]+(\/[^?:\s)]+)(?:\?[^:\s)]*)?:(\d+)/.exec(e?.stack || '');
+  const reason = limpiaMotivo(texto);
+  return reason ? { kind: /failed to fetch|load failed|networkerror|importing a module|dynamically imported/i.test(texto) ? 'red' : promesa ? 'promesa' : 'js', reason, place: lugar ? `${lugar[1]}:${lugar[2]}`.slice(0, 78) : '' } : null;
+}
+/* Cuánto tardó la pantalla, si falló (h177) y por qué (h199): por módulo, sin
+   quién. Un aviso de tiempo por pantalla, uno de error y hasta 5 motivos. */
 let saludDe = null;
 function salud(rpc, org, mod) {
   if (saludDe) return; saludDe = mod;
   const manda = d => Promise.resolve().then(() => rpc('v2_usage_health', { organization_id: org, module: mod, ...d })).catch(() => {});
   const tiempo = () => { const n = performance.getEntriesByType('navigation')[0]; if (n?.domContentLoadedEventEnd > 0) manda({ load_ms: redondeaMs(n.domContentLoadedEventEnd) }); };
   if (document.readyState === 'complete') tiempo(); else addEventListener('load', () => setTimeout(tiempo, 0), { once: true });
-  let fallo = false; const error = () => { if (fallo) return; fallo = true; manda({ errors: 1 }); };
-  addEventListener('error', e => { if (e.error) error(); }); addEventListener('unhandledrejection', error);
+  let fallo = false; const vistos = new Set();
+  const error = (e, promesa) => {
+    if (!fallo) { fallo = true; manda({ errors: 1 }); }
+    const m = motivoDe(e, promesa), k = m && m.reason + m.place; if (!m || vistos.has(k) || vistos.size >= 5) return; vistos.add(k);
+    Promise.resolve().then(() => rpc('v2_usage_error', { organization_id: org, module: mod, ...m })).catch(() => {});
+  };
+  addEventListener('error', e => { if (e.error) error(e.error); }); addEventListener('unhandledrejection', e => error(e.reason, true));
 }
 
 /* Se llama en cada pantalla del staff con el rol y el módulo del menú. */

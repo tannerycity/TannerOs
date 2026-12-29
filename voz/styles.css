@@ -67,8 +67,7 @@ h1{margin:0;font:800 clamp(30px,8.2vw,40px)/1.04 var(--tos-font-titulo);color:va
 .vz-busca input,.vz-texto textarea{width:100%;min-height:54px;padding:14px 16px;border:1.5px solid var(--tos-linea-control);border-radius:var(--tos-r);background:var(--tos-tarjeta);font-size:17px;font-weight:400}
 .vz-ayuda{margin-top:20px;padding:16px;border-radius:var(--tos-r);background:var(--tos-info-suave);font-size:15px;line-height:1.45}
 .vz-ayuda p{margin:0}
-.vz-ayuda p+p,.vz-ayuda a+p{margin-top:8px}
-.vz-ayuda a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--tos-acento-texto)}
+.vz-ayuda a{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:12px;padding:0 16px;border-radius:var(--tos-r);background:var(--tos-boton);color:var(--tos-tarjeta);font-weight:600;text-decoration:none}
 .vz-pie{position:sticky;bottom:0;display:flex;justify-content:center;width:100%;max-width:600px;min-height:80px;margin:0 auto;padding:12px 20px max(12px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--tos-crema) 24%)}
 
 .vz-mas,.vz-cierre{margin:auto;display:grid;gap:12px;padding-block:max(28px,env(safe-area-inset-top)) 32px}

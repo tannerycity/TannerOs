@@ -84,14 +84,14 @@ function pregunta() {
 }
 /* Seguridad o trato: el canal oficial, sin identificar a nadie. */
 const ayuda = () => { const w = String(club.whatsapp || '').replace(/\D/g, '').slice(-10);
-  return `<aside class="vz-ayuda"><p>Si hay una situación que debamos atender, cuéntanosla directamente. Esta encuesta es anónima: por aquí no podemos saber de quién se trata ni ayudarte a tiempo.</p>${w.length === 10 ? `<a href="https://wa.me/52${w}" target="_blank" rel="noopener noreferrer">Escribir al club por WhatsApp</a>` : ''}<p>En una emergencia, llama al 911.</p></aside>`; };
+  return `<aside class="vz-ayuda"><p><b>Queremos ayudarte.</b> Como esta encuesta es anónima, por aquí no sabemos quién eres. Por favor, comunícate con ${esc(club.nombre || 'el club')}.</p>${w.length === 10 ? `<a href="https://wa.me/52${w}" target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a>` : ''}</aside>`; };
 
 function buscaColonia(q) {
   const inp = document.getElementById('vzCol'), res = document.getElementById('vzCols'); if (!inp) return; let t = 0, vuelta = 0;
   inp.addEventListener('input', () => {
     clearTimeout(t); const mia = ++vuelta, b = inp.value.trim(); if (b.length < 2) { res.innerHTML = ''; return; }
     t = setTimeout(async () => {
-      let l = null; try { l = PREVIA ? [] : await rpc('v2_public_voz_colonias', { busca: b }); } catch { /* sin señal */ }
+      let l = null; try { l = await rpc('v2_public_voz_colonias', { busca: b }); } catch { /* sin señal */ }
       if (mia !== vuelta) return;
       res.innerHTML = l?.length ? l.map(c => `<button type="button" data-v="${esc(c.id)}" data-t="${esc(c.nombre)}" aria-pressed="${S.r[q.codigo] === c.id}">${esc(c.nombre)}<small>${esc([c.municipio, c.cp && `C.P. ${c.cp}`].filter(Boolean).join(' · '))}</small></button>`).join('')
         : `<p class="vz-nota">${l ? 'No la encontramos con ese nombre. Prueba con otra parte del nombre o elige una opción de abajo.' : 'No se pudo buscar. Revisa tu señal o elige una opción de abajo.'}</p>`;
@@ -170,7 +170,7 @@ caja.addEventListener('click', e => {
 
 try {
   const ctx = await rpc('v2_public_context', { club_key: CLUB });
-  club = { tannery: ctx?.slug === 'tannery-city-fc', whatsapp: ctx?.whatsappNumber };
+  club = { tannery: ctx?.slug === 'tannery-city-fc', nombre: ctx?.brand || ctx?.organizationName, whatsapp: ctx?.whatsappNumber };
   ed = PREVIA ? JSON.parse(localStorage.getItem('voz-previa') || 'null') : await rpc('v2_public_voz', { club_key: CLUB, edicion: params.get('e') || null, token: TOKEN });
   const yaAbierta = (() => { try { return ed?.pase === 'abierta' && localStorage.getItem(`voz-lista:${ed.slug}`); } catch { return false; } })();
   if (!ed || ed.found === false) portada('No encontramos esta edición', '<p>Revisa la liga que te compartieron.</p>');

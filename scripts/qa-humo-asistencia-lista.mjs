@@ -30,7 +30,11 @@ const revisiones = [], errores = [];
 const revisa = (n, ok, d = '') => revisiones.push({ nombre: n, ok, detalle: d });
 const nav = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
 
+<<<<<<< HEAD
 async function abre({ mias = true, escribe = true, guardada = false, porteros = false, formacion = false, ayer = false, sinHoy = false, faltan = null, avisos = false } = {}) {
+=======
+async function abre({ liga = '', mias = true, escribe = true, guardada = false, porteros = false, formacion = false, ayer = false, sinHoy = false, faltan = null } = {}) {
+>>>>>>> origin/main
   const p = await nav.newPage({ viewport: { width: 390, height: 844 } });
   p.on('pageerror', e => errores.push(`pageerror: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error') errores.push(`console: ${m.text()}`); });
@@ -83,7 +87,7 @@ async function abre({ mias = true, escribe = true, guardada = false, porteros = 
     'export async function getSignedPhotoUrls(_s,b,paths){ const m={}; for(const x of paths) m[x]="/icon-512.png?"+encodeURIComponent(x); return m; }',
     'export async function getSignedPhotoUrl(){ return null; }', 'export async function getRawSignedPhotoUrl(){ return null; }',
     'export function clearPhotoCache(){}', 'export function forgetPhoto(){}'].join('\n') }));
-  await p.goto('http://127.0.0.1:4801/v2/asistencia/', { waitUntil: 'domcontentloaded' });
+  await p.goto('http://127.0.0.1:4801/v2/asistencia/' + liga, { waitUntil: 'domcontentloaded' });
   await p.waitForSelector('#attendanceView:not(.hidden)', { timeout: 8000 });
   await p.waitForSelector('#categoryCards .as-equipo', { timeout: 6000 });
   return p;
@@ -268,6 +272,15 @@ async function abreLista(p, cat) {
   const [c] = await llamadas(p, 'v2_close_session');
   revisa('[hoy entrenas] "¿Apareció?" se guarda en un toque', c?.prm?.session_id === 's1' && c?.prm?.closure === 'a_veces', JSON.stringify(c?.prm || null));
   if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-asistencia-hoy.png' });
+  await p.close();
+}
+// Pasar lista desde Inicio (29/12/2026): la liga abre la lista sola.
+{
+  const p = await abre({ formacion: true, liga: '?sesion=s1' });
+  await p.waitForSelector('#rosterTitle', { state: 'visible', timeout: 5000 }).catch(() => {});
+  await p.waitForFunction(() => /T10/.test(document.getElementById('rosterTitle')?.textContent || ''), null, { timeout: 5000 }).catch(() => {});
+  revisa('[liga] desde Inicio la lista de hoy se abre sola, sin buscar la categoría', /T10/.test(await p.textContent('#rosterTitle').catch(() => '')) && !(await p.$eval('#rosterDrawer', d => d.classList.contains('hidden'))));
+  revisa('[liga] la dirección queda limpia (sin ?sesion=)', !/sesion=/.test(await p.evaluate(() => location.search)));
   await p.close();
 }
 // ¿No se entrenó? (h196): con motivo, y la sesión deja de pedir lista.

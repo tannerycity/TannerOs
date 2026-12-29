@@ -9,7 +9,7 @@ import { PERIODOS, rangoDe, estadoDeAsistencia, metaDe, confianza, tendencia,
 import { mensajeTanner, bonito } from '/v2/marketing/crecer/crecer.js';
 import { quienEs } from '/v2/ideas/hero.js';
 import { ligaWhatsApp } from '/v2/pedido-mensajes.js';
-import { cargaHoy, htmlHoy, activaCierre, activaNoEntreno } from '/v2/hoy-entrenas.js?v=20261228a';
+import { cargaHoy, htmlHoy, activaCierre, activaNoEntreno } from '/v2/hoy-entrenas.js?v=20261229a';
 import { listasDeHoy, barraDeHoy, plural } from '/v2/asistencia/listas-hoy.js';
 const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);let ctx=null,categories=[],sessions=[],currentSession=null,currentRoster=[],rosterQuery='';
@@ -50,7 +50,7 @@ async function pintaHoyEnLista(s){
   box.innerHTML=ses?htmlHoy(ses,hoyCache.catalogo,{conCierre:ctx.canWrite}):'';
 }
 
-async function boot(){const {data:{session}}=await supabase.auth.getSession();if(!session){location.href='/';return;}const rows=await rpc('v2_my_context');if(!rows?.length){$('deniedText').textContent='Tu cuenta no está vinculada a un club.';show('deniedView');return;}ctx=rows[0];const mods=await rpc('v2_my_modules',{organization_id:ctx.organization_id}),attendance=mods?.find(m=>m.module_code==='attendance');conFormacion=!!mods?.some(m=>['formacion','formacion_direccion'].includes(m.module_code)&&m.enabled&&m.can_read);if(!attendance?.enabled||!attendance?.can_read){$('deniedText').textContent='Tu rol no tiene acceso a Asistencia.';show('deniedView');return;}ctx.canWrite=Boolean(attendance.can_write);$('orgName').textContent=ctx.organization_name||'';$('roleBadge').textContent=ctx.is_owner?'Presidencia':ctx.role;$('allPresent').classList.toggle('hidden',!ctx.canWrite);$('saveAttendance').classList.toggle('hidden',!ctx.canWrite);await Promise.all([loadCategories(),loadSessions()]);show('attendanceView');}
+async function boot(){const {data:{session}}=await supabase.auth.getSession();if(!session){location.href='/';return;}const rows=await rpc('v2_my_context');if(!rows?.length){$('deniedText').textContent='Tu cuenta no está vinculada a un club.';show('deniedView');return;}ctx=rows[0];const mods=await rpc('v2_my_modules',{organization_id:ctx.organization_id}),attendance=mods?.find(m=>m.module_code==='attendance');conFormacion=!!mods?.some(m=>['formacion','formacion_direccion'].includes(m.module_code)&&m.enabled&&m.can_read);if(!attendance?.enabled||!attendance?.can_read){$('deniedText').textContent='Tu rol no tiene acceso a Asistencia.';show('deniedView');return;}ctx.canWrite=Boolean(attendance.can_write);$('orgName').textContent=ctx.organization_name||'';$('roleBadge').textContent=ctx.is_owner?'Presidencia':ctx.role;$('allPresent').classList.toggle('hidden',!ctx.canWrite);$('saveAttendance').classList.toggle('hidden',!ctx.canWrite);await Promise.all([loadCategories(),loadSessions()]);show('attendanceView');abreDeLiga();}
 
 async function loadCategories(){
   categories=await rpc('v2_attendance_categories',{organization_id:ctx.organization_id})||[];
@@ -139,6 +139,13 @@ function pintaCategorias(box,lista){
   }
 }
 
+// Desde "Hoy entrenas" en Inicio (29/12/2026): la liga trae la sesión y la
+// lista se abre sola. Un toque menos: ya no hay que buscar la categoría.
+function abreDeLiga(){
+  const q=new URLSearchParams(location.search),id=q.get('sesion');if(!id)return;
+  q.delete('sesion');history.replaceState(null,'',location.pathname+(q.toString()?`?${q}`:'')+location.hash);
+  const s=sessions.find(x=>sesionId(x)===id);if(s)openRoster(s).catch(e=>msg('sessionMessage',friendly(e)));
+}
 async function tocaCategoria(c,boton){
   msg('sessionMessage');
   const hoy=detallesEditados?null:listaDelDia(c.category_id);

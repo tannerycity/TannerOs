@@ -51,7 +51,7 @@ body.fm-sin-scroll{overflow:hidden}
 .fm-campo{display:grid;gap:6px;font-size:13px;font-weight:700;color:var(--tos-texto-medio)}
 .fm-campo input,.fm-campo select,.fm-reto-card input,.fm-escribe input{min-height:46px;border:1.5px solid var(--tos-line,var(--tos-linea));border-radius:12px;padding:0 12px;font:inherit;font-size:16px}
 .fm-reto-card{border-radius:16px;background:var(--tos-fondo-2);padding:14px;display:grid;gap:4px}
-.fm-reto-card>span{font-size:12px;letter-spacing:.09em;font-weight:950;color:#4b7b86}
+.fm-reto-card>span{font-size:12px;letter-spacing:.09em;font-weight:950;color:var(--tos-texto-medio)}
 .fm-reto-card b{font-size:20px}
 .fm-reto-card p{margin:0;font-size:13px;color:#3f5157}
 .fm-conducta{font-weight:800}
@@ -312,9 +312,9 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
 .fm-jbtn::before{content:"";position:absolute;inset:3px 6px auto;height:42%;border-radius:15px 15px 40% 40%;background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,0));pointer-events:none}
 .fm-jbtn b{font-size:20px;font-weight:900;letter-spacing:-.01em;line-height:1.1}
 .fm-jbtn small{font-size:12px;font-weight:700;opacity:.92}
-.fm-jbtn-facil{background:linear-gradient(180deg,#63de7f,#28a948)}
+.fm-jbtn-facil{background:linear-gradient(180deg,#23944a,#14703a)}
 .fm-jbtn-base{background:linear-gradient(180deg,#ffdc55,#f0a500);color:#3a2a00;text-shadow:0 1px 0 rgba(255,255,255,.35)}
-.fm-jbtn-dificil{background:linear-gradient(180deg,#ff7d55,#dc3b25)}
+.fm-jbtn-dificil{background:linear-gradient(180deg,#d9482f,#b3302b)}
 .fm-jbtn.activa{filter:none;opacity:1;transform:translateY(-2px) scale(1.04);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -4px 0 rgba(0,0,0,.18),0 0 0 3px #fff,0 0 0 5px var(--tos-boton),0 12px 24px rgba(0,0,0,.22)}
 .fm-jbtn:hover{opacity:1}
 .fm-jbtn:active{transform:translateY(1px) scale(.97);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -1px 0 rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.12)}
@@ -417,8 +417,7 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
 .fm-mes-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fm-mes-sem{display:grid;gap:4px;min-width:0}
 .fm-mes-sem span{font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--tos-texto-suave)}
-.fm-mes-sem select{width:100%;min-height:44px;padding:0 10px;border:1px solid var(--tos-linea-fuerte);border-radius:12px;background:#fff;font:inherit;font-size:15px}
-.fm-mes-sem.lista span{color:#2c7a4f}.fm-mes-sem.lista select{background:var(--tos-fondo-2);color:var(--tos-texto-suave)}
+.fm-mes-sem.lista span{color:#2c7a4f}
 
 /* La "i" de cada Reto (12/11/2026) */
 .fm-tip{margin-top:8px;border-top:1px solid rgba(5,55,70,.12)}
@@ -454,7 +453,7 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
 .fm-reto-cabeza .fm-mico{width:38px;height:38px;background:var(--mundo);box-shadow:none}
 .fm-reto-cabeza .fm-mico svg{width:22px;height:22px}
 .fm-reto-cabeza>div{display:grid}
-.fm-reto-cabeza>div>span{font-size:12px;letter-spacing:.09em;font-weight:950;color:#4b7b86}
+.fm-reto-cabeza>div>span{font-size:12px;letter-spacing:.09em;font-weight:950;color:var(--tos-texto-medio)}
 .fm-reto-cabeza b{font-size:20px;line-height:1.15}
 .fm-elegido .fm-mico{width:30px;height:30px;background:var(--mundo);box-shadow:none;color:var(--mundo-icono,#fff)}
 .fm-elegido.con-icono{grid-template-columns:auto auto 1fr auto}
@@ -503,7 +502,7 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
 .fm-cat3-reto .fm-mico{width:44px;height:44px;background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 2px currentColor;color:inherit}
 .fm-cat3-reto .fm-mico svg{width:24px;height:24px}
 .fm-cat3-reto>span:nth-child(2){display:grid;gap:2px}
-.fm-cat3-reto small{font-size:11px;font-weight:800;letter-spacing:.1em}
+.fm-cat3-reto small{font-size:12px;font-weight:800;letter-spacing:.1em}
 .fm-cat3-reto strong{font-size:20px;line-height:1.15}
 .fm-cat3-reto strong i{font-style:normal;font-size:14px;font-weight:700}
 .fm-cat3-reto em{font-style:normal;font-size:14px;line-height:1.35}
@@ -514,8 +513,6 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
 .fm-mes-cat h3{margin:0 0 10px;font-size:16px}
 .fm-mes-sem{padding:8px;border-radius:14px;background:var(--mundo-fondo,var(--tos-fondo-2));color:var(--mundo-tinta,var(--tos-noche))}
 .fm-mes-sem span,.fm-mes-sem.lista span{color:inherit;padding:0 2px}
-.fm-mes-sem select,.fm-mes-sem.lista select{border:0;background:rgba(255,255,255,.94);color:var(--tos-noche);font-weight:700}
-.fm-mes-sem.lista select{opacity:.85}
 
 /* Formador: cada sesión con su jugada, lista para confirmar. */
 .fm-ses3{display:grid;gap:8px;background:#fff;border-radius:20px;padding:12px;box-shadow:0 1px 2px rgba(7,25,30,.06),0 0 0 1px rgba(7,25,30,.06)}
@@ -526,7 +523,7 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
   background:var(--mundo-fondo,var(--tos-fondo-2));color:var(--mundo-tinta,var(--tos-noche));transition:transform .12s}
 .fm-jug:active{transform:scale(.98)}
 .fm-jug>span:nth-child(2){display:grid;gap:1px}
-.fm-jug small{font-size:11px;font-weight:800;letter-spacing:.1em}
+.fm-jug small{font-size:12px;font-weight:800;letter-spacing:.1em}
 .fm-jug b{font-size:16px}
 .fm-jug .fm-mico{width:34px;height:34px;background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 2px currentColor;color:inherit}
 .fm-jug .fm-mico svg{width:19px;height:19px}
@@ -596,7 +593,7 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
    arriba: como el modo historia de un juego. */
 .fm-ayuda-btn{width:34px;height:34px;border-radius:50%;border:0;background:var(--tos-fondo-2);color:var(--tos-acento-texto);font:700 18px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;margin-right:4px}
 .fm-ayuda-btn:active{background:var(--tos-linea)}
-.fm-guia-link{display:block;margin:12px auto 0;border:0;background:transparent;color:var(--tos-oro);font:inherit;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px}
+.fm-guia-link{display:block;margin:12px auto 0;border:0;background:transparent;color:var(--tos-oro);font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:6px}
 .fm-guia-cta{background:var(--tos-boton);color:#fff;border-radius:18px;padding:18px;margin-bottom:16px}
 .fm-guia-cta b{display:block;font-size:20px;letter-spacing:-.02em}
 .fm-guia-cta p{margin:4px 0 0;opacity:.85;font-size:14px}
@@ -618,9 +615,9 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
 .fm-guia-op:active{transform:scale(.98)}
 .fm-guia-op>span:not(.fm-mico){display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
 .fm-guia-op b{font-size:17px}
-.fm-guia-op small{font-size:13px;opacity:.85;line-height:1.3}
+.fm-guia-op small{font-size:13px;line-height:1.3}
 .fm-guia-op.activa{outline:3px solid var(--tos-boton);outline-offset:2px}
-.fm-guia-reco{position:absolute;top:-8px;right:12px;font-style:normal;font-size:11px;font-weight:800;background:var(--tos-oro);color:var(--tos-boton);padding:3px 8px;border-radius:999px}
+.fm-guia-reco{position:absolute;top:-8px;right:12px;font-style:normal;font-size:12px;font-weight:800;background:var(--tos-oro);color:var(--tos-boton);padding:3px 8px;border-radius:999px}
 .fm-guia-fin{text-align:center;padding:12px 4px}
 .fm-guia-fin>svg{width:56px;height:56px;fill:none;stroke:var(--tos-acento);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .fm-guia-fin h3{margin:8px 0 4px;font-size:26px;letter-spacing:-.025em}
@@ -651,7 +648,7 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
 .fm-motivo-otro span{grid-column:1/-1;font-size:13px;color:var(--tos-texto-suave)}
 .fm-motivo-otro input{min-height:46px;border-radius:12px;border:1px solid var(--tos-linea-fuerte);padding:0 12px;font:inherit}
 .fm-motivo-otro button{min-height:46px;border-radius:12px;border:0;background:var(--tos-peligro);color:var(--tos-papel);font:inherit;font-weight:800;padding:0 16px;cursor:pointer}
-.fm-motivo-no{min-height:44px;border:0;background:none;color:var(--tos-boton);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.fm-motivo-no{min-height:44px;border:0;background:none;color:var(--tos-boton);font:inherit;font-weight:700;cursor:pointer}
 
 /* Modo guiado: la categoría grande (22/12/2026: "están muy chiquitas las letras"). */
 .fm-guia-cab{display:flex;align-items:center;gap:12px;margin:2px 0 12px;padding:12px 14px;border-radius:16px;background:var(--tos-noche);color:var(--tos-papel)}
@@ -663,7 +660,7 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
 .tp-barra{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
 .tp-tempos{display:flex;gap:6px;flex-wrap:wrap}
 .tp-iconos{display:flex;gap:8px}
-.tp-ico{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:var(--tos-papel);font:inherit;font-size:19px;font-weight:900;cursor:pointer}
+.tp-ico{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:var(--tos-papel);font:inherit;font-size:19px;font-weight:900;cursor:pointer}
 .tp-ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tp-ayuda{margin:0 0 14px;padding:0;list-style:none;display:grid;gap:10px}
 .tp-ayuda li{display:grid;gap:2px;padding:12px 14px;border-radius:14px;background:var(--tos-fondo)}
@@ -689,12 +686,12 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
 .tp-fila{display:grid;grid-template-columns:86px auto;align-items:center;gap:8px}
 .tp-cat{position:sticky;left:0;z-index:2;background:var(--tos-tarjeta);padding-right:4px}
 .tp-cat b{display:block;font-size:15px;font-weight:900;color:var(--tos-noche)}
-.tp-cat small{display:block;font-size:11.5px;color:var(--tos-texto-suave)}
-.tp-celdas{display:grid;grid-template-columns:repeat(var(--n,26),34px);gap:4px}
-.tp-h{position:relative;height:30px;font-size:11px;font-weight:800;color:var(--tos-texto-suave);text-transform:capitalize}
-.tp-h i{position:absolute;bottom:0;left:0;font-style:normal;font-size:11px;color:var(--tos-noche);background:var(--tos-oro-claro);border-radius:6px;padding:0 4px}
+.tp-cat small{display:block;font-size:12px;color:var(--tos-texto-suave)}
+.tp-celdas{display:grid;grid-template-columns:repeat(var(--n,26),44px);gap:4px}
+.tp-h{position:relative;height:30px;font-size:12px;font-weight:800;color:var(--tos-texto-suave);text-transform:capitalize}
+.tp-h i{position:absolute;bottom:0;left:0;font-style:normal;font-size:12px;color:var(--tos-noche);background:var(--tos-oro-claro);border-radius:6px;padding:0 4px}
 .tp-h.hoy::after{content:"";position:absolute;left:50%;bottom:-4px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--tos-peligro)}
-.tp-c{position:relative;display:grid;place-items:center;width:34px;height:34px;padding:0;border-radius:9px;border:0;font:inherit;font-size:11px;font-weight:900;cursor:pointer;
+.tp-c{position:relative;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:12px;border:0;font:inherit;font-size:12px;font-weight:900;cursor:pointer;
   background:var(--mundo,var(--tos-linea));color:var(--mundo-icono,var(--tos-texto-suave))}
 .tp-c.base{background:transparent;border:2px dashed var(--mundo,var(--tos-linea-fuerte));color:var(--tos-noche)}
 .tp-c.borrador{opacity:.7}
@@ -709,7 +706,7 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
 .tp-leyenda i.tp-c{width:16px;height:16px;border-radius:5px;cursor:default;--mundo:var(--tos-teal)}
 .tp-leyenda i.tp-c svg{width:11px;height:11px}
 .tp-hoja-cab{display:flex;align-items:center;gap:12px;padding:14px;border-radius:18px;background:var(--mundo,var(--tos-fondo));color:var(--mundo-tinta,var(--tos-noche));margin-bottom:12px}
-.tp-hoja-cab small{display:block;font-size:13px;font-weight:700;opacity:.85}
+.tp-hoja-cab small{display:block;font-size:13px;font-weight:700}
 .tp-hoja-cab b{display:block;font-size:24px;font-weight:900;line-height:1.1}
 .tp-hoja-cab em{display:block;font-style:normal;font-size:13px;margin-top:2px}
 .tp-cambio,.tp-conducta{margin:0 0 12px;font-size:15px;color:var(--tos-texto)}
@@ -736,7 +733,7 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
 .tp-ind-lista li{display:grid;grid-template-columns:minmax(0,1fr) 72px 44px;grid-template-rows:auto auto;column-gap:8px;align-items:center}
 .tp-ind-lista span{font-size:14px;font-weight:700;color:var(--tos-noche);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tp-ind-lista b{text-align:right;font-size:14px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--tos-noche)}
-.tp-ind-lista small{grid-column:1/-1;font-size:11.5px;color:var(--tos-texto-suave)}
+.tp-ind-lista small{grid-column:1/-1;font-size:12px;color:var(--tos-texto-suave)}
 .tp-ind-barra{display:block !important;height:8px;border-radius:99px;background:var(--tos-linea);overflow:hidden}
 .tp-ind-barra i{display:block;height:100%;border-radius:99px;background:var(--tos-oro)}
 .tp-ind-barra.ok i{background:var(--tos-ok)}
@@ -752,7 +749,7 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
 .tp-c.propuesta{box-shadow:0 0 0 2px var(--tos-tarjeta),0 0 0 4px var(--tos-oro)}
 .tp-props{margin:0 0 10px;padding:10px 14px;border:0;border-radius:99px;background:var(--tos-oro-claro);color:var(--tos-noche);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
 .tp-prop{display:grid;gap:4px;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:var(--tos-oro-claro);color:var(--tos-noche)}
-.tp-prop small{font-size:11px;font-weight:800;letter-spacing:.06em}
+.tp-prop small{font-size:12px;font-weight:800;letter-spacing:.06em}
 .tp-prop b{font-size:16px;font-weight:900}
 .tp-prop span{font-size:13px}
 .tp-prop-btns{display:flex;gap:8px;margin-top:6px}
@@ -784,3 +781,64 @@ body.fm-sin-scroll .fm-aviso{bottom:96px}
 .fm-mj-notas p{margin:0 0 4px;font-size:15px}.fm-mj-notas small{color:var(--tos-texto-medio);font-size:12px}
 #fmMjNota{width:100%;font:inherit;font-size:16px;border-radius:12px;border:1px solid var(--tos-linea-fuerte,#cedbd8);padding:10px}
 .fm-mj-vacio{background:#fff;border-radius:18px;padding:20px}
+/* Mis jugadores en menos toques (29/12/2026) */
+button.fm-mj-cargo{border:0;font:inherit;text-align:left;cursor:pointer;width:100%;min-height:60px}
+.fm-mj-cargo.falta b{color:var(--tos-acento-texto)}
+.fm-mj-frases{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.fm-mj-frases button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--tos-linea);background:#fff;font:inherit;font-size:15px;font-weight:700;color:var(--tos-noche);cursor:pointer}
+.fm-mj-frases button:active{background:var(--tos-crema)}
+.fm-mj-otra textarea{min-height:0}
+.fm-mj-pie{margin-top:14px;padding-top:12px;border-top:1px solid var(--tos-linea);display:grid;gap:10px}
+.fm-mj-pick{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.fm-mj-pick button{display:flex;gap:12px;align-items:center;width:100%;min-height:56px;border:0;border-radius:14px;background:var(--tos-fondo-2);padding:8px 12px;font:inherit;font-weight:700;color:var(--tos-noche);text-align:left;cursor:pointer}
+.fm-mj-pick button>span:nth-child(2){flex:1}.fm-mj-pick small{font-weight:500;color:var(--tos-texto-medio)}
+.fm-mj-pick button.activa{background:var(--tos-crema);box-shadow:inset 0 0 0 2px var(--tos-oro)}
+
+/* ===== App, no sistema (29/12/2026) =====
+   Presidencia: "son el tipo de cosas que hacen que parezca sistema y no una
+   aplicación... haz los botones". Aquí ya no hay ligas subrayadas, triángulos
+   ni avisos encima de los botones. */
+/* El aviso baja desde arriba, como en el iPhone: nunca tapa un botón. */
+.fm-app .fm-aviso,.fm-aviso{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto!important;z-index:1700;width:max-content;max-width:min(420px,calc(100vw - 24px));box-sizing:border-box;padding:12px 18px 12px 14px;border-radius:18px;font-size:15px;font-weight:700;line-height:1.3;pointer-events:none;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(7,25,30,.28);animation:fm-baja .28s cubic-bezier(.2,.8,.2,1) both}
+.fm-aviso:before{content:"✓";flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--tos-oro);color:var(--tos-boton);font-size:14px;font-weight:900}
+.fm-aviso[data-tipo="error"]:before{content:"!";background:#fff;color:var(--tos-peligro)}
+@keyframes fm-baja{from{opacity:0;transform:translate(-50%,-16px)}to{opacity:1;transform:translate(-50%,0)}}
+/* Lo secundario también es un botón. */
+.fm-link,.fm-motivo-no{display:inline-flex;align-items:center;justify-content:center;width:max-content;min-height:44px;padding:0 16px;border-radius:999px;background:var(--tos-fondo-2);color:var(--tos-boton);font-size:14px;font-weight:700;text-decoration:none;text-align:center}
+.fm-link:active,.fm-motivo-no:active,.fm-guia-link:active{transform:scale(.97)}
+.fm-link.ancho,.fm-motivo-no{width:100%;min-height:48px;box-sizing:border-box}
+.fm-recos-acc{display:flex;gap:8px;margin-top:4px}.fm-recos-acc .fm-link{flex:1}
+.fm-guia-link{width:100%;min-height:46px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;padding:0 16px}
+.fm-tile,.fm-tile:hover{text-decoration:none}
+.fm-hoy-cta.boton{justify-self:start;display:inline-flex;align-items:center;min-height:44px;padding:0 20px;margin-top:10px;border-radius:999px;background:var(--tos-boton);color:#fff;text-transform:none;letter-spacing:0;font-size:15px;font-weight:800}
+.fm-mj-guardar{width:100%;min-height:48px;margin-top:8px;border:0;border-radius:999px;background:var(--tos-boton);color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.fm-mj-notas small{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.fm-mj-notas .fm-link{margin-left:auto;background:#fff;color:var(--tos-peligro)}
+#fmHojaPie:empty{display:none}
+.fm-page textarea,.fm-hoja textarea{resize:none}
+/* Lo que se abre: renglón de app con su flecha, sin el triángulo del navegador. */
+.fm-mas{margin-top:10px;border-radius:14px;background:var(--tos-fondo-2);padding:0 14px}
+.fm-mas[open]{padding-bottom:14px}
+.fm-mas summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;list-style:none;color:var(--tos-boton);font-size:15px}
+.fm-mas summary::-webkit-details-marker{display:none}
+.fm-mas summary:after{content:"";width:8px;height:8px;margin-right:4px;border-right:2px solid var(--tos-acento);border-bottom:2px solid var(--tos-acento);transform:rotate(45deg);transition:transform .18s}
+.fm-mas[open]>summary:after{transform:rotate(-135deg)}
+.fm-mas .fm-historia{border-top:0;padding-top:0}
+/* Plan del mes: cada semana es su tarjeta de color. */
+button.fm-mes-sem{grid-template-columns:auto 1fr;align-items:center;gap:10px;width:100%;min-height:68px;padding:10px 12px;border:0;font:inherit;text-align:left;cursor:pointer}
+button.fm-mes-sem>span:last-child{display:grid;gap:1px;min-width:0;font-size:12px}
+button.fm-mes-sem small{font-size:12px;font-weight:700}
+button.fm-mes-sem b{font-size:16px;line-height:1.15}
+button.fm-mes-sem.lista{cursor:default;opacity:.7}
+@media(prefers-reduced-motion:reduce){.fm-aviso{animation:none!important}.fm-mas summary:after{transition:none}}
+
+/* Auditoría (29/12/2026): todo lo que se toca mide 44 px o más, y un botón
+   que sí funciona nunca se ve apagado. */
+.fm-seg button,.fm-seg-plan button,.fm-rec-btn,.fm-rec-acc button,.fm-mundos button,.fm-filtro button,.fm-page input[type=search],#fmBusca{min-height:44px}
+.fm-flecha,.fm-cerrar{width:44px!important;height:44px!important;flex:none}
+.fm-jbtn{opacity:1;filter:none}
+.fm-guia-op{background:var(--mundo-fondo,var(--tos-fondo-2));color:var(--mundo-tinta,var(--tos-noche))}
+.fm-pr-reto{background:var(--mundo-fondo)!important;color:var(--mundo-tinta)!important}
+.tp-tempos button,.tp-props,.fm-app [data-vista]{min-height:44px}
+.fm-jbtn:not(.fm-jbtn-facil,.fm-jbtn-base,.fm-jbtn-dificil){background:var(--tos-boton);color:#fff}
+.fm-app .fm-tabs button{min-height:50px}
+.fm-mj-cargo b{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2}

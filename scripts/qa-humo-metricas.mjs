@@ -2,26 +2,25 @@
 //
 // Presidencia: "la quiero con métricas y todo... también quiero que la vea
 // Zul... que la veas y puedas tomar decisiones". Revisa:
-//   - Presidencia: recomendaciones (máx. 4, con su tipo en palabra), embudo
-//     del club con dónde se pierde la pista, indicadores, lo cobrado, fuentes.
+// Desde el 29/12/2026 es un tablero ("me lo mandas todo en una lista enorme"):
+//   - Una sección a la vez y corta; ligas viejas siguen llegando.
+//   - Cada gráfica se toca: día y valor, filtro por red, tablas que se ordenan.
 //   - Lo que no se mide dice "Sin medir", nunca un cero.
-//   - TCP: su embudo y su alerta de Facebook; sin lo cobrado.
-//   - Periodo: pide la serie del rango nuevo y se recuerda.
-//   - Zul (Operaciones con el permiso): ve todo menos lo cobrado; el menú trae Métricas.
-//   - Sin permiso: el aviso, sin números.
-//   - Tendencia con el día y el valor al pasar el dedo; cabe a 390 px; nada sale a internet.
+//   - Un solo periodo para todo, y se recuerda. Se actualiza solo.
+//   - Zul (con el permiso) ve todo menos lo cobrado y al staff; sin permiso, el aviso.
+//   - Cabe a 390 px; nada sale a internet.
 import { chromium } from 'playwright-core';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 import { hoyMexico } from '../v2/metricas/metricas.js';
 
 const RAIZ = path.resolve(new URL('..', import.meta.url).pathname);
-const T = { '.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.png':'image/png','.woff2':'font/woff2' };
+const TIPOS = { '.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.png':'image/png','.woff2':'font/woff2' };
 const srv = http.createServer((q, r) => {
   let p = decodeURIComponent(q.url.split('?')[0]);
   if (p.endsWith('/')) p += 'index.html';
   const f = path.join(RAIZ, p);
   if (!f.startsWith(RAIZ) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end('no'); return; }
-  r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f));
+  r.writeHead(200, { 'content-type': TIPOS[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f));
 });
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const BASE = `http://127.0.0.1:${srv.address().port}`;
@@ -50,6 +49,13 @@ const TABLERO = kpis => ({ kpis });
 const KPIS_PRES = [{ negocio: 'club', kpi: 'prospectos', valor: 2, anterior: 1 }, { negocio: 'club', kpi: 'inscripciones', valor: 1, anterior: 0 },
   { negocio: 'club', kpi: 'cobrado', valor: 18500, anterior: 15000 }, { negocio: 'club', kpi: 'costo_por_prospecto', valor: null, estado: 'no_disponible', nota: 'Sin gasto de campañas con prefijo CLUB- en el periodo.' }];
 
+// Dos periodos completos, para ver las gráficas como en producción.
+const LLENO = { ...SERIE, filas: Array.from({ length: 57 }, (_, i) => 57 - i).flatMap((n, i) => { const d = dia(n), o = Math.round(60 * Math.sin(i * .9) + 25 * Math.sin(i * 2.3)), s = [140, 40, 0, 10, 60, 30, 90][new Date(`${d}T12:00:00Z`).getUTCDay()];
+  return [F('instagram', 'club', 'alcance', d, 260 + i * 3 + o + s), F('instagram', 'club', 'nuevos_seguidores', d, i % 3), F('instagram', 'club', 'seguidores', d, 950 + i), F('instagram', 'tcp', 'alcance', d, 30 + Math.round(o / 4)), F('instagram', 'tcp', 'nuevos_seguidores', d, i % 9 ? 0 : 1), F('instagram', 'tcp', 'seguidores', d, 340 + Math.round(i / 4)),
+    F('facebook', 'club', 'visualizaciones', d, 280 + o + s), F('facebook', 'club', 'interacciones', d, 12 + i % 7), F('facebook', 'club', 'seguidores', d, 440 + Math.round(i * .8)), F('facebook', 'tcp', 'visualizaciones', d, 50), F('facebook', 'tcp', 'interacciones', d, 1), F('facebook', 'tcp', 'seguidores', d, 430 + Math.round(i / 8)),
+    F('search_console', 'club', 'clics', d, 3 + i % 5 + Math.round(i / 12)), F('search_console', 'club', 'impresiones', d, 30 + i), F('search_console', 'club', 'posicion_ponderada', d, (30 + i) * 4.1), F('ga4', 'club', 'sesiones', d, i % 4)]; }),
+  prospectos: [40, 33, 26, 22, 20, 15, 12, 9, 6, 3].map(n => ({ dia: dia(n), n: 1 + n % 3 })), inscripciones: [30, 18, 10, 4].map(n => ({ dia: dia(n), n: 1 })) };
+
 let fallos = 0, corridas = 0;
 const revisa = (n, ok, d = '') => { corridas++; if (!ok) { fallos++; console.error(` - ${n}${d ? `\n   ${d}` : ''}`); } };
 const nav = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
@@ -65,7 +71,7 @@ async function abre(opts = {}) {
     const R = {
       v2_my_context: () => [{ user_id: 'u1', display_name: opts.rol ? 'Zul' : 'Mich', organization_id: ORG, organization_name: 'Tannery City FC', organization_slug: 'tannery-city-fc', role: opts.rol || 'Presidencia', is_owner: !opts.rol }],
       v2_my_navigation: () => (opts.sinModulo ? ['inicio', 'tienda'] : opts.sinPermiso ? ['inicio', 'tienda', 'metricas'] : opts.rol ? ['inicio', 'tienda', 'metricas'] : ['inicio', 'direccion', 'metricas', 'patrocinadores', 'usuarios']).map(c => ({ module_code: c, enabled: true, can_read: true, can_write: !opts.rol })),
-      v2_bi_serie: () => { if (opts.sinPermiso) throw new Error('Not authorized'); return JSON.parse(JSON.stringify(SERIE)); },
+      v2_bi_serie: () => { if (opts.sinPermiso) throw new Error('Not authorized'); if (opts.falla) throw new Error('timeout'); return JSON.parse(JSON.stringify(SERIE)); },
       v2_home_resumen: ({ days }) => { if (opts.sinPermiso) throw new Error('Not authorized');
         const t = (evento, sin, fam, st) => [['sin_sesion', sin], ['familia', fam], ['staff', st]].flatMap(([quien, n]) => [{ evento, quien, aparato: 'celular', total: Math.round(n * .8) }, { evento, quien, aparato: 'web', total: n - Math.round(n * .8) }]);
         const dia = n => { const d = new Date(`${HOY}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
@@ -78,7 +84,7 @@ async function abre(opts = {}) {
           ? [q('abrio', 'instagram', 80), q('abrio', 'qr', 25), q('abrio', 'directo', 15), q('empezo', 'instagram', 72), q('intento', 'instagram', 40), q('termino', 'instagram', 20), q('termino', 'qr', 9), q('falta:foto', 'instagram', 11), ...Object.entries(c).map(([k, n]) => q(`campo:${k}`, 'instagram', n))]
           : [q('abrio', 'instagram', 90), q('agrego', 'instagram', 22), q('pagar', 'instagram', 12), q('pidio', 'instagram', 7), q(`ver:${P}`, 'instagram', 48), q(`ver:${K}`, 'instagram', 30), q(`agrego:${K}`, 'instagram', 12), q(`pidio:${K}`, 'instagram', 7), q(`agrego:${P}`, 'instagram', 3)] }; },
       v2_registro_a_cancha: () => ({ dias: 90, registros: 35, vinieron: 20, inscritos: 14, noContinuan: 2, sinMover: 14, medianaDias: 0, canales: [{ canal: 'Recomendación', registros: 15, inscritos: 5 }, { canal: 'Redes <b>', registros: 13, inscritos: 8 }] }),
-      v2_usage_summary: () => ({ users: 7, modules: [{ module: 'inicio', opens: 156, users: 7 }, { module: 'jugadores', opens: 48, users: 6 }, { module: 'taquilla', opens: 39, users: 3 }] }),
+      v2_usage_summary: ({ days }) => ({ users: 7, from: new Date(Date.parse(`${HOY}T12:00:00Z`) - (days - 1) * 864e5).toISOString().slice(0, 10), dau: Array.from({ length: days }, (_, i) => ({ day: new Date(Date.parse(`${HOY}T12:00:00Z`) - i * 864e5).toISOString().slice(0, 10), users: 1 + (i * 5) % 6 })).filter((_, i) => i % 6),  modules: [{ module: 'inicio', opens: 156, users: 7 }, { module: 'jugadores', opens: 48, users: 6 }, { module: 'taquilla', opens: 39, users: 3 }, { module: 'asistencia', opens: 22, users: 4 }, { module: 'metricas', opens: 14, users: 2 }, { module: 'calendario', opens: 9, users: 2 }, { module: 'patrocinadores', opens: 5, users: 1 }] }),
       v2_usage_health_summary: () => [{ module: 'inicio', loads: 9, avgMs: 1400, slow: 0, errors: 0 }, { module: 'taquilla', loads: 9, avgMs: 5200, slow: 6, errors: 2 }],
       v2_staff_entradas: () => ({ mes: HOY.slice(0, 8) + '01', desde: HOY, personas: [{ nombre: 'Zul', rol: 'Presidencia', ultima: new Date().toISOString(), entradas: 12, dias: 6 }, { nombre: 'Profe Uno', rol: 'Formadores', ultima: new Date(Date.now() - 40 * 864e5).toISOString(), entradas: 0, dias: 0 }, { nombre: 'Profe Dos', rol: 'Formadores', ultima: null, entradas: 0, dias: 0 }] }),
       v2_home_marcas: () => [{ nombre: 'Marca Uno', vistas: 210, total: 34, web: true }, { nombre: 'Marca Dos', total: 12, web: true }, { nombre: 'Marca Tres', total: 0, web: false }],
@@ -91,162 +97,185 @@ async function abre(opts = {}) {
       from: () => ({ select() { return this; }, eq() { return this; }, then(r) { return Promise.resolve({ data: [], error: null }).then(r); } }),
       storage: { from: () => ({}) }, channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {}
     };
-  }, { opts, ORG, SERIE, KPIS: KPIS_PRES, HOY });
+  }, { opts, ORG, SERIE: opts.lleno ? LLENO : SERIE, KPIS: KPIS_PRES, HOY });
   await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => { fuera.push(r.request().url()); return r.abort(); });
   await p.route('**/v2/supabase-client.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export function createClient(){ return window.__fakeSupabase; }' }));
-  await p.goto(BASE + '/v2/metricas/index.html', { waitUntil: 'domcontentloaded' });
+  await p.goto(BASE + '/v2/metricas/index.html' + (opts.liga || ''), { waitUntil: 'domcontentloaded' });
   if (opts.sinModulo) await p.waitForURL(u => new URL(u).pathname === '/', { timeout: 8000 });
-  else if (!opts.sinPermiso) await p.waitForSelector('.met-idea', { timeout: 8000 });
+  else if (!opts.sinPermiso) await p.waitForSelector('#tbCuerpo > *', { timeout: 8000 });
   else await p.waitForSelector('#metDenied:not(.hidden)', { timeout: 8000 });
   return { p, ctx, errs, fuera };
 }
 const textos = (p, sel) => p.$$eval(sel, xs => xs.map(x => x.innerText.replace(/\s+/g, ' ').trim()));
 const llamadas = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n === n).map(x => x.prm), n);
 
-// Presidencia, club
+const foto = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.waitForTimeout(450); const o = { path: `${process.env.SHOTS}/${n}.png` }; if (sel) await p.locator(sel).screenshot(o); else await p.screenshot({ ...o, fullPage: true }); };
+const T = async (p, s) => (await textos(p, s)).join(' ').replace(/\s+/g, ' ');
+const kpi = async (p, t) => (await textos(p, '.tb-kpi')).find(x => x.startsWith(t)) || '';
+const ve = async (p, k) => { await p.click(`#tbSecciones [data-vista="${k}"]`); await p.waitForFunction(k => { const c = document.getElementById('tbCuerpo'); return c.dataset.vista === k && !c.hasAttribute('aria-busy'); }, k, { timeout: 5000 }); };
+const cierra = p => p.click('#tbHoja [data-cierra]');
+
+// Presidencia, con pocos datos: nada se inventa
 {
   const { p, ctx, errs, fuera } = await abre();
-  if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/metricas-club.png`, fullPage: true });
-  // 18/12/2026: el dinero vive en /dinero/. Métricas es Crecimiento y, desde el 26/12/2026, Home; sin pedir números de dinero.
-  revisa('[una hoja] Crecimiento, Home, Registro, Tienda y Equipo: sin Dinero ni Cobranza', await p.$eval('#secCrecimiento', e => !e.hidden) && !(await p.$('#secDinero')) && !(await p.$('#secCobranza')) && (await textos(p, '#metSecciones button')).join() === 'Todo,Crecimiento,Home,Registro,Tienda,Equipo' && (await llamadas(p, 'v2_finance_analytics')).length === 0);
-  // Home (h173): visitas, ranking y embudo, y el filtro por quién.
-  const T = async s => (await textos(p, s)).join(' ').replace(/\s+/g, ' ');
-  const reg = await T('#secRegistro');
-  revisa('registro: abrieron, terminaron y dónde se atoran', /Abrieron el registro 120/.test(reg) && /Terminaron 29 24 de cada 100/.test(reg) && /Donde más se atoran: Foto\. 41 de 72/.test(reg) && (await p.$$('#regCamposL li')).length === 14, reg.slice(0, 300));
-  revisa('registro: de dónde llegan y la cancha', /Instagram 80 20 terminaron/.test(reg) && /Se inscribieron 14 40 de cada 100/.test(reg) && /14 siguen como «Nuevo»/.test(reg) && !(await p.$('#secRegistro li b')), reg.slice(-900));
-  await p.click('[data-liga="qr"]'); await p.waitForSelector('#regLigaCaja img', { timeout: 4000 }).catch(() => {});
-  revisa('registro: liga por lugar, con QR para imprimir', /\/registro\/\?club=tannery-city-fc&utm_source=qr$/.test(await p.inputValue('#regLigaCaja input')) && !!(await p.$('#regLigaCaja img')) && !!(await p.$('#regLigaCaja [download]')));
-  revisa('tienda: el producto que ven y nadie pide', /Lo ven y nadie lo pide: Jersey Black Edition\./.test(await T('#secTienda')) && /Kit de bienvenida 30 12 lo agregaron · 7 lo pidieron/.test(await T('#tieProdL')));
-  const eq = await T('#secEquipo');
-  revisa('equipo: última vez y entradas del mes por persona', /1 de 3 entraron en los últimos 7 días/.test(eq) && /Zul Presidencia Hoy .* 12 entradas este mes, en 6 días/.test(eq) && /Hace 40 días/.test(eq) && /Nunca ha entrado/.test(eq), eq.slice(0, 500));
-  revisa('equipo: qué usan, qué nadie abre y qué tarda', /Jugadores 48 6 personas/.test(eq) && /Utilería/.test(await T('#eqSin')) && !/Taquilla/.test(await T('#eqSin')) && /Taquilla 5\.2 s 2 pantallas con error/.test(await T('#eqSaludL')), eq.slice(-400));
-  await p.click('#registroPeriodo [data-dias="7"]'); await p.waitForTimeout(100);
-  revisa('registro: cambiar el periodo vuelve a pedir', await p.evaluate(() => window.__llamadas.some(l => l.n === 'v2_publico_resumen' && l.prm.lugar === 'registro' && l.prm.days === 7)) && await p.getAttribute('#registroPeriodo [data-dias="7"]', 'aria-pressed') === 'true');
-  if (process.env.SHOTS) for (const s of ['Registro', 'Tienda', 'Equipo']) await p.locator(`#sec${s}`).screenshot({ path: `${process.env.SHOTS}/met-${s}-web.png`, style: '.tos-topbar,.met-secciones,.fab,[class*=fab]{visibility:hidden!important}' });
-  const home = (await textos(p, '#secHome')).join(' ').replace(/\s+/g, ' ');
-  revisa('home: visitas, celular, cambio y toques por cada 100', /1,000/.test(home) && /80% en celular/.test(home) && /\+25%/.test(home) && /12 de cada 100 visitas/.test(home), home.slice(0, 400));
-  revisa('home: toques por marca, y avisa a cuál le falta liga', /Marca Uno\s*34/.test((await textos(p, '#homeMarcas li'))[0]) && /Falta su página/.test((await textos(p, '#homeMarcas li'))[2]));
-  revisa('home: el botón más tocado va primero', /Ya soy familia Tanner/.test((await textos(p, '.met-home-lista li'))[0] || ''));
-  if (process.env.SHOTS) await p.locator('#secHome').screenshot({ path: `${process.env.SHOTS}/metricas-home-web.png`, style: '.v2-topbar,header.topbar,.fab,[class*=fab],[class*=topbar]{visibility:hidden!important}' });
-  revisa('home: los filtros sin elegir se leen sobre fondo claro', await p.$eval('#homeQuien [aria-pressed="false"]', b => getComputedStyle(b).color.match(/\d+/g).slice(0, 3).every(c => +c < 110)));
-  await p.click('#homeQuien [data-quien="staff"]');
-  revisa('home: con el filtro de staff, lo más tocado es Staff', /^Staff/.test(((await textos(p, '.met-home-lista li'))[0] || '').trim()));
-  await p.click('#homeQuien [data-quien="todos"]');
-  // 24/12/2026: las redes del club y de TCP lado a lado, antes que todo.
-  const fila = async (pg, k) => (await textos(pg, `#metRedes tr[data-fila="${k}"]`))[0] || '';
-  revisa('0. redes: el total de cada negocio suma sus redes', /1,452.*787/.test((await textos(p, '#metRedes .met-total'))[0] || ''), (await textos(p, '#metRedes .met-total'))[0]);
-  revisa('0. redes: Instagram y Facebook, club y TCP en la misma fila', /992.*360/.test(await fila(p, 'seguidores_ig')) && /1,750.*392/.test(await fila(p, 'vistas_fb')), await fila(p, 'vistas_fb'));
-  revisa('0. redes: con un solo día medido no se inventa el crecimiento', !/desde el/.test(await fila(p, 'seguidores_ig')), await fila(p, 'seguidores_ig'));
-  revisa('0. redes: lo que no hay dice "Sin medir"', /Sin medir/.test(await fila(p, 'nuevos_ig')), await fila(p, 'nuevos_ig'));
-  revisa('0. TikTok sin datos: no hay fila y la liga lleva a capturarlo', !(await p.$('#metRedes [data-red="tiktok"]')) && await p.$eval('#metRedes .met-ir', a => a.getAttribute('href')) === '/patrocinadores/?vista=audiencia');
-  {
-    const t = await abre({ tiktok: true }); await t.p.waitForSelector('#metRedes [data-red="tiktok"]', { timeout: 5000 }).catch(() => {});
-    revisa('0. TikTok capturado: sale con su fecha y suma al total', /150 Capturado al.*Sin medir/.test(await fila(t.p, 'tiktok_seguidores_total')) && /1,602/.test((await textos(t.p, '#metRedes .met-total'))[0]), await fila(t.p, 'tiktok_seguidores_total'));
-    await t.ctx.close();
-  }
-  const ideas = await textos(p, '.met-idea');
-  revisa('1. recomendaciones: entre 1 y 4, cada una dice su tipo en palabra', ideas.length >= 1 && ideas.length <= 4 && ideas.every(t => /^(Atención|Oportunidad|Va bien|Dato)/i.test(t)), JSON.stringify(ideas));
-  revisa('1. club: el sitio sin medir sale como oportunidad', ideas.some(t => /^Oportunidad Tu sitio todavía no mide visitas/i.test(t)), JSON.stringify(ideas));
-  const pasos = await textos(p, '#metEmbudo li');
-  revisa('2. embudo del club: seis pasos de "te ven" a "inscritos"', pasos.length === 6 && /Te ven en redes/.test(pasos[0]) && /Inscritos/.test(pasos[5]), JSON.stringify(pasos));
-  revisa('2. el embudo suma lo que te ven en redes (alcance IG + vistas FB)', /3,570/.test(pasos[0]), pasos[0]);
-  revisa('2. el embudo marca dónde se pierde la pista', /se pierde la pista en «Entran a tus sitios»/.test(await p.innerText('#metEmbudoSub')) && (await p.$$('#metEmbudo li.corte')).length === 1);
-  revisa('2. prospectos e inscritos del periodo', /Prospectos 2/.test(pasos[4]) && /Inscritos 1/.test(pasos[5]), JSON.stringify(pasos.slice(4)));
-  const kpis = await textos(p, '.met-kpi');
-  const kpi = t => kpis.find(x => x.startsWith(t)) || '';
-  revisa('3. seguidores de Instagram = último valor (992)', /992/.test(kpi('Seguidores en Instagram')), kpi('Seguidores en Instagram'));
-  revisa('3. lo que no se mide dice "Sin medir", nunca 0', /Sin medir/.test(kpi('Visitas a tus sitios')) && !/^Visitas a tus sitios.*\b0\b/.test(kpi('Visitas a tus sitios')), kpi('Visitas a tus sitios'));
-  revisa('3. sin semana anterior no se inventa la flecha', !/vs 28 días antes/.test(kpi('Alcance en Instagram')) && /Sin periodo anterior/.test(kpi('Alcance en Instagram')), kpi('Alcance en Instagram'));
-  revisa('3. posición de Google con su ayuda (más bajo es mejor)', /Posición promedio en Google.*1 es el primer resultado.*1\.9/.test(kpi('Posición promedio en Google')), kpi('Posición promedio en Google'));
-  revisa('3. Presidencia ve lo cobrado', /Cobrado.*18,500/.test(kpi('Cobrado')), kpi('Cobrado'));
-  revisa('3. sin anuncios: gasto en $0 real (la fuente está al día)', /\$0/.test(kpi('Gasto en anuncios')), kpi('Gasto en anuncios'));
-  const fuentes = await textos(p, '#metFuentes li');
-  revisa('4. fuentes: al día y la bloqueada con su motivo', fuentes.some(t => /Al día Instagram/.test(t)) && fuentes.some(t => /Bloqueada Perfil de Google.*acceso aprobado/.test(t)), JSON.stringify(fuentes));
-  revisa('4. dice cuándo se actualizó', /Actualizado/.test(await p.innerText('#metActualizado')));
-  // Tendencia: el día y el valor al pasar el mouse.
-  const sp = await p.$('.met-kpi .met-spark');
-  await sp.scrollIntoViewIfNeeded();
-  const box = await sp.boundingBox();
-  await p.mouse.move(box.x + box.width - 2, box.y + box.height / 2);
-  const tip = await p.$eval('.met-kpi .met-spark .met-spark-tip', t => ({ visible: !t.hidden, texto: t.textContent }));
-  revisa('5. tendencia: al pasar el mouse dice el día y el valor', tip.visible && /: \d/.test(tip.texto), JSON.stringify(tip));
-  revisa('6. el menú trae Métricas en Marketing', (await p.$$eval('#sidebarNav a', as => as.map(a => a.textContent.trim()))).some(t => /Métricas/.test(t)));
-
-  // TCP
-  await p.click('#metNegocio [data-negocio="tcp"]');
-  const ideasT = await textos(p, '.met-idea');
-  revisa('7. TCP: lo primero es que Facebook casi no conversa', /^Atención Facebook de TCP casi no conversa/i.test(ideasT[0] || ''), JSON.stringify(ideasT));
-  const pasosT = await textos(p, '#metEmbudo li');
-  revisa('7. TCP: el embudo termina en reservas sin conectar', /Quieren reservar Sin medir/.test(pasosT.at(-1) || ''), JSON.stringify(pasosT));
-  revisa('7. TCP: sin lo cobrado del club y con su operación sin conectar', !(await textos(p, '.met-kpi')).some(t => /^Cobrado/.test(t)) && (await textos(p, '.met-kpi')).some(t => /Operación de TCP.*Sin medir/.test(t)));
-
-  // Periodo
-  const antes = (await llamadas(p, 'v2_bi_serie')).length;
-  await p.click('#metPeriodo [data-periodo="7"]');
-  await p.waitForFunction(n => window.__llamadas.filter(x => x.n === 'v2_bi_serie').length > n, antes);
-  const ult = (await llamadas(p, 'v2_bi_serie')).at(-1);
-  const esperado = new Date(Date.parse(`${HOY}T12:00:00Z`) - 14 * 864e5).toISOString().slice(0, 10);
-  revisa('8. 7 días: pide la serie desde el inicio del periodo anterior hasta hoy', ult.desde === esperado && ult.hasta === HOY && ult.organization_id === ORG, JSON.stringify(ult));
-  const pagina2 = await ctx.newPage();
-  await pagina2.close();
-  await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForSelector('.met-idea');
-  revisa('8. se recuerdan el negocio y el periodo', await p.getAttribute('#metNegocio [data-negocio="tcp"]', 'aria-pressed') === 'true' && await p.getAttribute('#metPeriodo [data-periodo="7"]', 'aria-pressed') === 'true');
-  revisa('9. sólo agregados: nada de personas en lo que se pidió', (await llamadas(p, 'v2_bi_serie')).every(x => Object.keys(x).sort().join() === 'desde,hasta,organization_id'));
-  revisa('sin errores de página (Presidencia)', !errs.length, errs.join(' | '));
-  revisa('nada sale a internet', !fuera.length, fuera.join(' '));
+  revisa('[secciones] seis, sin «Todo», y abre en Resumen', (await textos(p, '#tbSecciones button')).join() === 'Resumen,Redes sociales,Marketing,Registro,Tienda,TannerOS' && await p.getAttribute('#tbSecciones [data-vista="resumen"]', 'aria-pressed') === 'true');
+  revisa('[dinero] vive en /dinero/: no se pide aquí', (await llamadas(p, 'v2_finance_analytics')).length === 0);
+  revisa('[resumen] lo que te ven suma Instagram y Facebook', /3,570/.test(await kpi(p, 'Te vieron en redes')), await kpi(p, 'Te vieron en redes'));
+  revisa('[resumen] sin periodo anterior no se inventa el cambio', !/%/.test(await kpi(p, 'Te vieron en redes')) && !/[▲▼]/.test(await kpi(p, 'Seguidores')), await kpi(p, 'Seguidores'));
+  revisa('[resumen] prospectos, inscritos y lo cobrado', /Prospectos 2/.test(await kpi(p, 'Prospectos')) && /Inscritos 1/.test(await kpi(p, 'Inscritos')) && /18,500/.test(await kpi(p, 'Cobrado')));
+  const h = await textos(p, '.tb-hacer > *');
+  revisa('[resumen] qué hacer: máximo 3 y primero los registros sin respuesta', h.length >= 1 && h.length <= 3 && /^14 registros siguen sin respuesta/.test(h[0]), JSON.stringify(h));
+  revisa('[resumen] dice a qué hora se actualizó', /^Actualizado a las \d/.test(await p.innerText('#tbHora')));
+  await p.click('.tb-kpi[data-ir="tienda"]'); await p.waitForFunction(() => document.getElementById('tbCuerpo').dataset.vista === 'tienda');
+  revisa('[resumen] tocar un número lleva a su sección', new URL(p.url()).hash === '#tienda');
+  await ve(p, 'redes');
+  revisa('[redes] club y TCP lado a lado', /1,452/.test(await kpi(p, 'Seguidores')) && /787/.test(await kpi(p, 'Seguidores')), await kpi(p, 'Seguidores'));
+  revisa('[redes] lo que no hay dice "Sin medir", nunca 0', /TCP Sin medir/.test(await kpi(p, 'Seguidores nuevos')), await kpi(p, 'Seguidores nuevos'));
+  revisa('[redes] con una semana de datos no se dice qué día es mejor', /Hacen falta 3 semanas/.test(await T(p, '#gSemana')));
+  await p.click('[data-a="seguidores"]');
+  revisa('[redes] con un solo día medido no se dibuja la tendencia', /no hay suficientes días/.test(await T(p, '#gRedes')));
+  await ve(p, 'marketing');
+  revisa('[marketing] el sitio sin visitas medidas dice "Sin medir"', /Sin medir/.test(await kpi(p, 'Visitas al sitio web')), await kpi(p, 'Visitas al sitio web'));
+  revisa('[marketing] el camino: seis pasos, los que no se miden lo dicen', (await p.$$('.tb-camino li')).length === 6 && /Sin medir/.test((await textos(p, '.tb-camino li'))[2]) && /Inscritos 1/.test((await textos(p, '.tb-camino li'))[5]), JSON.stringify(await textos(p, '.tb-camino li')));
+  revisa('[sin errores] pocos datos', !errs.length, errs.join(' | '));
+  revisa('[red] nada sale a internet', !fuera.length, fuera.join(' '));
   await ctx.close();
+}
+
+// Presidencia, con dos periodos: el tablero completo
+{
+  const { p, ctx, errs } = await abre({ lleno: true, tiktok: true });
+  await foto(p, 'tb-resumen-web');
+  const alto = async () => p.evaluate(() => document.querySelector('#tbTablero').getBoundingClientRect().height);
+  const altos = { resumen: await alto() };
+  revisa('[resumen] con periodo anterior completo sí dice el cambio', /[▲▼] [+-]\d+% contra antes/.test(await kpi(p, 'Te vieron en redes')), await kpi(p, 'Te vieron en redes'));
+  revisa('[resumen] una línea por negocio, con su nombre', (await p.$$('#gVistas .tb-trazo')).length === 2 && /TCP/.test(await T(p, '#gVistas .tb-leyenda')));
+  // Se toca con mouse y con teclado
+  await p.hover('#gVistas .tb-lienzo', { position: { x: 200, y: 60 } });
+  revisa('[gráfica] al pasar el dedo dice el día y el valor de cada uno', /^\d+ \w+ .*\d.*TCP \d/.test(await T(p, '#gVistas .tb-globo')), await T(p, '#gVistas .tb-globo'));
+  await p.focus('#gVistas .tb-lienzo'); await p.keyboard.press('Home');
+  revisa('[gráfica] también con teclado', await p.getAttribute('#gVistas .tb-lienzo', 'aria-valuenow') === '0' && /\d/.test(await p.getAttribute('#gVistas .tb-lienzo', 'aria-valuetext')));
+
+  await ve(p, 'redes'); await foto(p, 'tb-redes-web'); altos.redes = await alto();
+  revisa('[redes] TikTok capturado a mano suma y sale en la dona', /TikTok 150/.test(await T(p, '#gDona')), await T(p, '#gDona'));
+  revisa('[redes] las partes de la dona suman lo que dice el centro', await p.evaluate(() => { const n = t => Number(t.replace(/\D/g, '')); return n(document.querySelector('#gDona .tb-aro strong').textContent) === [...document.querySelectorAll('#gDona .tb-parte b')].reduce((s, b) => s + n(b.textContent), 0); }));
+  revisa('[redes] dice qué día te ven más', /^El \w+ es cuando más te ven$/.test(await p.innerText('#gSemanaT')) && (await p.$$('#gSemana .tb-cols button')).length === 7, await p.innerText('#gSemanaT'));
+  const antesRed = await kpi(p, 'Te vieron');
+  await p.click('#gDona .tb-parte[data-k="facebook"]');
+  revisa('[redes] tocar una red filtra todo', /Sólo Facebook/.test(await T(p, '#rQuita')) && await kpi(p, 'Te vieron') !== antesRed && /Sin medir/.test(await kpi(p, 'Seguidores nuevos')));
+  await p.click('#rQuita');
+  await p.click('#rNegocio [data-k="club"]');
+  revisa('[redes] un solo negocio: se compara contra su periodo anterior', /Los 28 días anteriores/.test(await T(p, '#gRedes .tb-leyenda')) && (await p.$$('#gRedes .tb-trazo.antes')).length === 1);
+  await p.click('[data-a="seguidores"]');
+  revisa('[redes] tocar un número cambia la gráfica', await p.innerText('#gRedesT') === 'Seguidores' && await p.getAttribute('[data-a="seguidores"]', 'aria-pressed') === 'true');
+  await p.click('#rNegocio [data-k="ambos"]'); await p.click('#rTabla');
+  revisa('[redes] todo en una tabla, en una hoja', /Instagram Seguidores/.test(await T(p, '#tbHoja tbody tr')) && await p.$eval('#tbHoja', d => d.open));
+  await cierra(p);
+
+  await ve(p, 'marketing'); await foto(p, 'tb-marketing-web'); altos.marketing = await alto();
+  revisa('[marketing] visitas a la app con su cambio', /1,000/.test(await kpi(p, 'Visitas a la app')) && /\+25%/.test(await kpi(p, 'Visitas a la app')));
+  revisa('[marketing] lo más tocado va primero', /^Ya soy familia Tanner/.test((await textos(p, '#gBuscan li'))[0] || ''));
+  await p.click('#mQuien [data-k="staff"]');
+  revisa('[marketing] el filtro de staff cambia la lista', /^Staff/.test((await textos(p, '#gBuscan li'))[0] || ''));
+  revisa('[marketing] patrocinadores: vistas y toques del logo', /Marca Uno 210 34 toques/.test(await T(p, '#gMarcas')), await T(p, '#gMarcas'));
+  await p.click('[data-a="prospectos"]');
+  revisa('[marketing] prospectos en columnas por semana, sumando el total', (await p.$$('#gMk .tb-cols button')).length === 4 && await p.evaluate(() => [...document.querySelectorAll('#gMk .tb-col-n')].reduce((s, b) => s + Number(b.textContent), 0) === Number(document.querySelector('[data-a="prospectos"] strong').textContent)));
+  await p.click('#mFuentes');
+  revisa('[marketing] fuentes: al día y la bloqueada con su motivo', /Instagram.*Al día/.test(await T(p, '.tb-fuentes')) && /acceso aprobado.*Bloqueada/.test(await T(p, '.tb-fuentes')), await T(p, '.tb-fuentes'));
+  await cierra(p); await p.click('#mTabla');
+  revisa('[marketing] todos los números: lugar en Google, gasto real en $0 y costo sin medir', /Posición promedio en Google/.test(await T(p, '#tbHoja')) && /Gasto en anuncios de Meta Club \$0/.test(await T(p, '#tbHoja')) && /Costo por prospecto Club Sin medir/.test(await T(p, '#tbHoja')), await T(p, '#tbHoja'));
+  await cierra(p);
+
+  await ve(p, 'registro'); await foto(p, 'tb-registro-web'); altos.registro = await alto();
+  revisa('[registro] abrieron, terminaron y dónde se atoran', /120/.test(await kpi(p, 'Abrieron')) && /29 24 de cada 100/.test(await kpi(p, 'Lo terminaron')) && await p.innerText('#gCamposT') === 'Se atoran en Foto' && /Foto 43%/.test((await textos(p, '#gCampos li'))[0]), JSON.stringify(await textos(p, '#gCampos li')));
+  revisa('[registro] canales sin meter HTML ajeno', /Redes <b> 13/.test(await T(p, '#gCanales')) && !(await p.$('#gCanales span b')), await T(p, '#gCanales'));
+  await p.click('#gCamposMas'); revisa('[registro] los 14 campos, en la hoja', (await p.$$('#tbHoja li')).length === 14); await cierra(p);
+  await p.click('#gLigas'); await p.click('[data-liga="qr"]'); await p.waitForSelector('#regLigaCaja img', { timeout: 4000 }).catch(() => {});
+  revisa('[registro] liga por lugar, con QR para imprimir', /\/registro\/\?club=tannery-city-fc&utm_source=qr$/.test(await p.inputValue('#regLigaCaja input')) && !!(await p.$('#regLigaCaja [download]')));
+  await cierra(p);
+
+  await ve(p, 'tienda'); await foto(p, 'tb-tienda-web'); altos.tienda = await alto();
+  revisa('[tienda] el producto que ven y nadie pide', /Lo ven y nadie lo pide: Jersey Black Edition\./.test(await T(p, '.tb-aviso')) && /Kit de bienvenida 30 12 7/.test(await T(p, '#gProd tbody')), await T(p, '#gProd tbody'));
+  await p.click('#gProd thead [data-k="pidio"]');
+  revisa('[tienda] la tabla se ordena tocando el título', /^Kit/.test((await textos(p, '#gProd tbody tr'))[0]) && await p.$eval('#gProd [aria-sort="descending"]', e => /Piden/.test(e.textContent)));
+
+  await ve(p, 'tanneros'); await foto(p, 'tb-tanneros-web'); altos.tanneros = await alto();
+  revisa('[TannerOS] cuántos entraron esta semana', /1 de 3 entraron en 7 días 1 nunca ha entrado/.test(await T(p, '#gActivos')), await T(p, '#gActivos'));
+  revisa('[TannerOS] personas por día: los 28, con los días sin nadie', (await p.$$('#gDau .tb-cols button')).length === 28);
+  revisa('[TannerOS] lo más usado y lo que tarda', /Inicio 156/.test(await T(p, '#gMods')) && /Taquilla 5\.2 s 2 errores/.test(await T(p, '#gSalud')), await T(p, '#gSalud'));
+  revisa('[TannerOS] última vez y entradas por persona', /Zul Presidencia Hoy .* 12 6/.test(await T(p, '#gGente tbody')) && /Hace 40 días/.test(await T(p, '#gGente tbody')) && /Nunca ha entrado/.test(await T(p, '#gGente tbody')), await T(p, '#gGente tbody'));
+  await p.click('#eGente [data-k="nunca"]'); revisa('[TannerOS] filtrar a quien nunca entró', (await textos(p, '#gGente tbody tr')).length === 1 && /Profe Dos/.test(await T(p, '#gGente tbody')));
+  await p.click('#gSin'); revisa('[TannerOS] lo que nadie abrió', /Utilería/.test(await T(p, '.tb-sin')) && !/Taquilla/.test(await T(p, '.tb-sin'))); await cierra(p);
+  revisa('[corto] ninguna sección pasa de dos pantallas en computadora', Object.values(altos).every(a => a < 1800), JSON.stringify(altos));
+
+  // Un periodo para todo, y se recuerda
+  await p.click('#tbPeriodo [data-periodo="7"]'); await p.waitForFunction(() => window.__llamadas.some(l => l.n === 'v2_usage_summary' && l.prm.days === 7));
+  await ve(p, 'redes');
+  const ult = (await llamadas(p, 'v2_bi_serie')).at(-1);
+  revisa('[periodo] 7 días: pide desde el periodo anterior hasta hoy', ult.desde === dia(14) && ult.hasta === HOY && ult.organization_id === ORG, JSON.stringify(ult));
+  await p.click('#rNegocio [data-k="tcp"]');
+  await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForSelector('#rNegocio');
+  revisa('[periodo] se recuerdan sección, periodo y negocio', await p.getAttribute('#tbPeriodo [data-periodo="7"]', 'aria-pressed') === 'true' && await p.getAttribute('#rNegocio [data-k="tcp"]', 'aria-pressed') === 'true');
+  revisa('[privacidad] a la base sólo se le piden totales', (await llamadas(p, 'v2_bi_serie')).every(x => Object.keys(x).sort().join() === 'desde,hasta,organization_id'));
+  // Se actualiza solo
+  const n0 = (await llamadas(p, 'v2_bi_serie')).length;
+  await p.evaluate(() => { const r = Date.now; Date.now = () => r() + 6 * 60e3; document.dispatchEvent(new Event('visibilitychange')); });
+  await p.waitForFunction(n => window.__llamadas.filter(x => x.n === 'v2_bi_serie').length > n, n0, { timeout: 4000 }).catch(() => {});
+  revisa('[solo] a los 5 minutos vuelve a pedir los números sin tocar nada', (await llamadas(p, 'v2_bi_serie')).length === n0 + 1 && await p.isVisible('#rNegocio'));
+  revisa('[menú] Métricas sigue en Marketing', (await p.$$eval('#sidebarNav a', as => as.map(a => a.textContent.trim()))).some(t => /Métricas/.test(t)));
+  revisa('[sin errores] tablero completo', !errs.length, errs.join(' | '));
+  await ctx.close();
+}
+
+// Ligas de antes, y una base que falla a medias
+{
+  const a = await abre({ liga: '#equipo' }); revisa('[ligas] #equipo llega a TannerOS', await a.p.getAttribute('#tbCuerpo', 'data-vista') === 'tanneros'); await a.ctx.close();
+  const b = await abre({ falla: true }); revisa('[falla] si algo no carga se dice, y lo demás sale', /no cargaron/.test(await T(b.p, '.tb-aviso')) && /Pedidos en la tienda 7/.test(await kpi(b.p, 'Pedidos'))); 
+  revisa('[falla] lo que no cargó no se vuelve cero', !/\b0\b/.test(await kpi(b.p, 'Prospectos')) && !/\b0\b/.test(await kpi(b.p, 'Te vieron')), await kpi(b.p, 'Prospectos')); await b.ctx.close();
 }
 
 // Zul: Operaciones con el permiso de Métricas
 {
-  const { p, ctx, errs } = await abre({ rol: 'Operaciones' });
-  revisa('10. Zul ve las métricas', (await p.$$('.met-kpi')).length > 5);
-  revisa('10. sin Patrocinadores: ni liga a Audiencia ni consulta de marcas', !(await p.$('#metRedes .met-ir')) && (await llamadas(p, 'v2_sponsor_admin')).length === 0);
-  revisa('10. Zul no ve lo cobrado', !(await textos(p, '.met-kpi')).some(t => /^Cobrado/.test(t)));
-  revisa('10. a Zul el menú le muestra Métricas', (await p.$$eval('#sidebarNav a', as => as.map(a => a.textContent.trim()))).some(t => /Métricas/.test(t)));
-  revisa('sin errores de página (Zul)', !errs.length, errs.join(' | '));
+  const { p, ctx, errs } = await abre({ rol: 'Operaciones', lleno: true });
+  revisa('[Zul] ve el tablero, sin TannerOS ni lo cobrado', (await textos(p, '#tbSecciones button')).join() === 'Resumen,Redes sociales,Marketing,Registro,Tienda' && !(await kpi(p, 'Cobrado')) && !(await kpi(p, 'Staff')));
+  await ve(p, 'redes');
+  revisa('[Zul] sin Patrocinadores: ni liga a Audiencia ni consulta de marcas', !(await p.$('a[href*="audiencia"]')) && !(await llamadas(p, 'v2_sponsor_admin')).length);
+  revisa('[Zul] no se pide quién entró', !(await llamadas(p, 'v2_staff_entradas')).length && !(await llamadas(p, 'v2_usage_summary')).length);
+  revisa('[sin errores] Zul', !errs.length, errs.join(' | '));
   await ctx.close();
 }
 
 // Sin el módulo: el shell lo regresa a Inicio. Con el módulo en el menú pero
-// sin permiso en la base (por ejemplo, se lo quitaron): el aviso, sin números.
+// sin permiso en la base: el aviso, sin números.
 {
   const { p, ctx } = await abre({ rol: 'Taquilla', sinModulo: true });
-  revisa('11. sin el módulo: regresa a Inicio', new URL(p.url()).pathname === '/');
+  revisa('[permiso] sin el módulo: regresa a Inicio', new URL(p.url()).pathname === '/');
   await ctx.close();
   const b = await abre({ rol: 'Taquilla', sinPermiso: true });
-  revisa('11. la base niega: el aviso y ningún número', await b.p.isVisible('#metDenied') && !(await b.p.$$('.met-kpi')).length);
+  revisa('[permiso] la base niega: el aviso y ningún número', await b.p.isVisible('#metDenied') && !(await b.p.$$('.tb-kpi')).length && !(await b.p.isVisible('#tbTablero')));
   await b.ctx.close();
 }
 
-// Teléfono
+// Teléfono: las seis secciones
 {
-  const { p, ctx, errs } = await abre({ ancho: 390 });
-  if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/metricas-390.png`, fullPage: true });
-  const bs = await p.$$eval('#metSecciones button', l => l.map(b => ({ t: b.textContent.trim(), corta: b.scrollWidth > b.clientWidth + 1, d: Math.round(b.getBoundingClientRect().right), h: Math.round(b.getBoundingClientRect().height) })));
-  const nav = await p.$eval('#metSecciones', n => ({ sw: n.scrollWidth, cw: n.clientWidth, ox: getComputedStyle(n).overflowX, der: Math.round(n.getBoundingClientRect().right) }));
-  revisa('celular: las seis pestañas caben o se recorren, sin cortar texto', bs.length === 6 && bs.every(b => !b.corta) && nav.der <= 390 && (nav.sw <= nav.cw + 1 || nav.ox === 'auto'), JSON.stringify({ bs, nav }));
-  if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/met-pestanas-cel.png` });
-  if (process.env.SHOTS) for (const s of ['Registro', 'Tienda', 'Equipo']) await p.locator(`#sec${s}`).screenshot({ path: `${process.env.SHOTS}/met-${s}-cel.png`, style: '.tos-topbar,.met-secciones,.fab,[class*=fab]{visibility:hidden!important}' });
-  if (process.env.SHOTS) await p.locator('#secHome').screenshot({ path: `${process.env.SHOTS}/metricas-home-cel.png`, style: '.v2-topbar,header.topbar,.fab,[class*=fab],[class*=topbar]{visibility:hidden!important}' });
-  const ancho = await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
-  revisa('12. cabe a 390 px sin scroll horizontal', ancho);
-  // Ningún texto se sale de su tarjeta (26/11/2026: "checa que no se vea así en todos los textos").
-  const salidos = await p.evaluate(() => {
-    const malos = [];
-    for (const el of document.querySelectorAll('.met-page span,.met-page b,.met-page strong,.met-page small,.met-page p,.met-page h2,.met-page h3,.met-page li,.met-page a')) {
-      if (!el.offsetParent || el.closest('.tos-seg,.met-secciones,.met-spark,[hidden]')) continue;
-      const caja = el.parentElement.closest('.met-tarjeta,.met-idea,.met-bloque,.met-seccion-head,.met-hero,article,li'); if (!caja) continue;
-      const r = el.getBoundingClientRect(), c = caja.getBoundingClientRect();
-      if (r.width && (r.right > c.right + 1 || r.left < c.left - 1)) malos.push((el.className || el.tagName) + ': ' + el.textContent.trim().slice(0, 40));
-    }
-    return malos;
-  });
-  revisa('12. ningún texto se sale de su tarjeta (390 px)', salidos.length === 0, salidos.slice(0, 6).join(' | '));
-  revisa('sin errores de página (390 px)', !errs.length, errs.join(' | '));
+  const { p, ctx, errs } = await abre({ ancho: 390, lleno: true, tiktok: true });
+  for (const k of ['resumen', 'redes', 'marketing', 'registro', 'tienda', 'tanneros']) {
+    await ve(p, k); await foto(p, `tb-${k}-cel`);
+    const m = await p.evaluate(() => {
+      const malos = [];
+      for (const e of document.querySelectorAll('#tbTablero :is(span,b,strong,small,p,h2,li,a,button,td,th,em)')) {
+        if (!e.offsetParent || e.closest('.tos-seg,.tb-tabla-caja,.tb-lienzo,.al-tocar,.tb-mosaico')) continue;
+        const c = e.closest('.tb-carta,.tb-kpi,.tb-aviso')?.getBoundingClientRect(), r = e.getBoundingClientRect(); if (c && r.width && (r.right > c.right + 1 || r.left < c.left - 1)) malos.push(e.textContent.trim().slice(0, 40));
+      }
+      const pieza = [...document.querySelectorAll('#tbTablero .tb-mosaico>div')].filter(e => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map(e => e.textContent), t = document.querySelector('#tbSecciones').getBoundingClientRect();
+      return { malos, pieza, ancho: document.documentElement.scrollWidth <= innerWidth + 1, nav: t.right <= innerWidth, alto: Math.round(document.querySelector('#tbTablero').getBoundingClientRect().height) };
+    });
+    revisa(`[390] ${k}: cabe, sin textos salidos y corto`, m.ancho && m.nav && !m.malos.length && !m.pieza.length && m.alto < 3400, JSON.stringify(m));
+  }
+  revisa('[sin errores] teléfono', !errs.length, errs.join(' | '));
   await ctx.close();
 }
 
 await nav.close(); srv.close();
-console.log(fallos ? `Métricas humo FAILED · ${fallos} de ${corridas}` : `Métricas humo OK · ${corridas} revisiones: recomendaciones, embudo, sin ceros inventados, TCP, periodo, Zul sin lo cobrado, sin permiso, 390 px`);
+console.log(fallos ? `Métricas humo FAILED · ${fallos} de ${corridas}` : `Métricas humo OK · ${corridas} revisiones: seis secciones, gráficas que se tocan, sin ceros inventados, periodo, se actualiza solo, Zul, sin permiso, 390 px`);
 process.exit(fallos ? 1 : 0);

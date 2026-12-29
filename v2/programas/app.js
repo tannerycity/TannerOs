@@ -1,3 +1,4 @@
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { ligaPublica } from '/v2/club-publico.js';
 import { nombreDelClub } from '/v2/club.js';
@@ -7,7 +8,7 @@ import { fotoAttrs } from '/v2/foto-grande.js';
 import { cuidaTelefonos, telefonosListos } from '/v2/telefono.js';
 cuidaTelefonos();
 
-const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true}});
+const supabase=createClient(SUPABASE_URL,SUPABASE_LLAVE,{auth:{persistSession:true,autoRefreshToken:true}});
 const PHOTO_BUCKET='tanneros-prospect-photos';
 const $=id=>document.getElementById(id);
 const money=new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',maximumFractionDigits:0});

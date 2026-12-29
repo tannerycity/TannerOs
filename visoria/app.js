@@ -21,6 +21,7 @@
  * seguridad), la firma no abre: se aparta el lugar y la liga sirve después.
  * Nunca se muestra un texto legal sin aprobar.
  */
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../v2/config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { montaEscuela } from '/v2/escuela-campo.js';
 import { fechaNacimiento } from '/v2/fecha-nacimiento.js';
@@ -30,7 +31,7 @@ import { encodeVariant, FULL_MAX_BYTES, THUMB_MAX_SIDE, THUMB_MAX_BYTES, UPLOAD_
 import { RIESGOS, PREGUNTAS_SALUD, PARENTESCOS, mensajeDeError, rellenaFirmante, faltaEnSalud, faltaEnDecisiones, trazoValido, estadoParaFamilia } from '/visoria/consentimiento.js';
 import { cuidaTelefonos, revisaTelefono } from '/v2/telefono.js';
 
-const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
+const supabase = createClient(SUPABASE_URL, SUPABASE_LLAVE,
   { auth: { persistSession: false, autoRefreshToken: false } });
 const CLUB_KEY = llaveDeLiga();
 /* h137: cada visoría tiene su liga (?c=<slug>). Sin ?c, el servidor abre la

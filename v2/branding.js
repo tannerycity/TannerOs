@@ -1,5 +1,5 @@
+import { SUPABASE_URL } from './config-supabase.js';
 import {instalaDelClub,vocabularioDelClub} from '/v2/vocabulario.js';
-const SUPABASE_URL='https://pacnegivzgxpanphrnwp.supabase.co';
 export const BRANDING_BUCKET='tanneros-branding';
 
 const defaults={

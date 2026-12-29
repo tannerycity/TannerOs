@@ -28,8 +28,8 @@ const AQUI = path.dirname(fileURLToPath(import.meta.url));
 export const SERVIDOR_YOUTUBE = 'rtmps://a.rtmps.youtube.com/live2';
 // Los mismos datos públicos que usa la página del enlace (/ver/). La laptop
 // entra como anónima y sólo puede usar su código.
-export const SUPABASE_URL = 'https://pacnegivzgxpanphrnwp.supabase.co';
-export const SUPABASE_PUBLICA = 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG';
+export const SUPABASE_URL = process.env.SUPABASE_URL || 'https://pacnegivzgxpanphrnwp.supabase.co';
+export const SUPABASE_PUBLICA = process.env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG';
 export const AQUI_YT = AQUI;
 
 // --------------------------------------------------------- piezas puras ----

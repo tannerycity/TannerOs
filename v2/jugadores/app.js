@@ -1,3 +1,4 @@
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { nombreDelClub } from '/v2/club.js';
 import { conecta as conectaBusquedaReciente } from '/v2/busquedas-recientes.js';
@@ -8,7 +9,7 @@ import { tarjeta, estilosTablero } from '/v2/jugadores/tablero.js';
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { estadoDeImagen, puedePublicarse, cuentaDeImagen, noPublicables,
          COLUMNAS_NO_PUBLICABLES, filaDeNoPublicable, nombreDeArchivoNoPublicables } from '/v2/permiso-de-imagen.js';
-const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true}});
+const supabase=createClient(SUPABASE_URL,SUPABASE_LLAVE,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id);let sinNum=null,uniformes=null,ctx=null,players=[],canWrite=false,puedeEvaluar=false,canStatus=false;
 // ?player= era la ficha vieja: las ligas guardadas llegan a la pantalla única.
 const pedido=new URLSearchParams(location.search).get('player');

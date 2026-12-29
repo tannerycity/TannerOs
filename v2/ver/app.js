@@ -1,3 +1,4 @@
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { esc, motivo, codigoDeEnlace, embedYoutube, miniaturaYoutube } from '/v2/live/live.js';
 import { creaReproductor } from '/v2/live/reproductor.js';
@@ -16,7 +17,7 @@ import { barraHtml, sigueMarcador } from '/v2/live/marcador.js';
 // laptop del parque manda cada cámara a un directo no listado). Entonces se
 // ve el reproductor de YouTube y abajo los botones Cámara 1, 2, 3, 4. Cada
 // minuto se pregunta si sigue: si la detienen o la pausan, se quita el video.
-const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
+const supabase = createClient(SUPABASE_URL, SUPABASE_LLAVE,
   { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 const rpc = async (name, params) => { const { data, error } = await supabase.rpc(name, params); if (error) throw error; return data; };
 const body = document.getElementById('liveBody');

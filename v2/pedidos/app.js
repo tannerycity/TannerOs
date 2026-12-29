@@ -1,3 +1,4 @@
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { usaFuncion } from '/v2/analitica-uso.js';
 import { mensajeConfirmacion, ligaWhatsApp } from '/v2/pedido-mensajes.js';
@@ -12,7 +13,7 @@ import { hojaProveedor, resumenDelCorte } from '/v2/produccion/hoja.js';
 import { abreRecepcion } from '/v2/pedidos/recibir.js';
 import { pasosDelCorte, rachaDeCortes, barraDelCorte } from '/v2/pedidos/corte.js';
 import { abreBodega, leeBodega, stockDe, porPedir, sumaPiezas, renglonesDeBodega, planDeBodega, porProveedor, hojaDeProveedor, nombreConProveedor } from '/v2/pedidos/bodega.js';
-const supabase=createClient('https://pacnegivzgxpanphrnwp.supabase.co','sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',{auth:{persistSession:true,autoRefreshToken:true}});
+const supabase=createClient(SUPABASE_URL,SUPABASE_LLAVE,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id);let ctx=null,orders=[],envios=[],garantias=[],canPagar=false,current=null,canWrite=false,canManage=false,canCorrect=false,canViewFinance=true,metricsRun=0;const details=new Map();
 /* Pedidos que llegaron por el link o el portal y nadie ha confirmado todavía
    (a3_pedidos_por_revisar). clubCfg trae el nombre del club y cómo pagar, para

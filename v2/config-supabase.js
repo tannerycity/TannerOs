@@ -1,0 +1,23 @@
+/* A qué Supabase se conecta esta instalación (29/12/2026).
+
+   Mich: "Y ya son 2 cosas distintas". Un solo código y dos instalaciones:
+   Tannery (este proyecto) y Mi Club FC (su propio Supabase). Antes la
+   dirección y la llave pública estaban escritas a mano en 57 archivos; ahora
+   sólo aquí. Ningún otro archivo del navegador puede nombrarlas
+   (scripts/barreras/supabase-en-un-solo-lugar.mjs).
+
+   Cómo se cambia por instalación: scripts/construir.mjs reescribe este archivo
+   al publicar si Vercel trae SUPABASE_URL y SUPABASE_PUBLISHABLE_KEY. Sin esas
+   variables queda el de Tannery, así que el sitio de hoy no cambia.
+
+   La llave es la PUBLICABLE (la que ya viaja a cualquier navegador): la
+   seguridad la ponen las reglas de la base, no esconder esta llave. */
+export const SUPABASE_URL = 'https://pacnegivzgxpanphrnwp.supabase.co';
+export const SUPABASE_LLAVE = 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG';
+
+// Donde supabase-js guarda la sesión en el teléfono: sb-<proyecto>-auth-token.
+export const LLAVE_SESION_AUTH = `sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`;
+
+// Foto o logo público de un bucket: /storage/v1/object/public/<bucket>/<ruta>.
+export const urlPublica = (bucket, ruta) =>
+  `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${String(ruta).split('/').map(encodeURIComponent).join('/')}`;

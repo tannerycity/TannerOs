@@ -29,6 +29,7 @@
  * (/v2/photo-cache.js): una familia que vuelve no las baja otra vez. Un
  * producto sin foto sale con el escudo del club, no con un recuadro gris.
  */
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../v2/config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { llaveDeLiga, propagaClub } from '/v2/club-publico.js';
 import { instalaVocabulario } from '/v2/vocabulario.js';
@@ -58,7 +59,7 @@ import { normalizaCodigo, codigoValido, descuentoDeCodigo, textoAplicado, ligaDe
 import { seccionesDeTienda, fotosPorFirmar, fotosDeKit, precioDeTarjeta, gruposDeTallas, etiquetaDe, categoriaDe, sugerenciasAntesDePagar, relacionadosDe }
   from '/pedido/catalogo.js';
 
-const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG');
+const supabase = createClient(SUPABASE_URL, SUPABASE_LLAVE);
 // De qué club es esta tienda: ?club=<slug>; sin él, Tannery (v2/club-publico.js).
 const CLUB_KEY = llaveDeLiga();
 // Dos conteos: el de anuncios (con permiso) y el propio, anónimo (h177).
@@ -688,7 +689,7 @@ function corteHtml() {
 let marca = null;
 // La URL pública de un archivo de marca (bucket tanneros-branding), sin cargar
 // todo branding.js: la tienda no debe detenerse si ese módulo cambia.
-const urlDeMarca = ruta => ruta ? `https://pacnegivzgxpanphrnwp.supabase.co/storage/v1/object/public/tanneros-branding/${String(ruta).split('/').map(encodeURIComponent).join('/')}` : null;
+const urlDeMarca = ruta => ruta ? `${SUPABASE_URL}/storage/v1/object/public/tanneros-branding/${String(ruta).split('/').map(encodeURIComponent).join('/')}` : null;
 function pintaPortada() {
   const h = document.querySelector('.st-hero.portada'); if (!h || !marca) return;
   const foto = urlDeMarca(marca?.assets?.splash);

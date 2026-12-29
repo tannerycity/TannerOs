@@ -15,13 +15,14 @@
  *
  * El servidor (j3) guarda todo de un golpe: v2_save_match_sheet.
  */
+import { SUPABASE_LLAVE, SUPABASE_URL } from '../config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
 import { nombreDelClub, nombreCorto } from '/v2/club.js';
 import { getSignedPhotoUrls } from '/v2/photo-cache.js';
 import { TIPOS, TIEMPOS, jugo, siguienteTiempo, resultado, cuentaPorJugador, participaEnGoles,
          preparaPlantel, hojaParaGuardar, goleadores, juegaPoco, sinJugar } from '/v2/partidos/partido.js';
 
-const supabase = createClient('https://pacnegivzgxpanphrnwp.supabase.co', 'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG',
+const supabase = createClient(SUPABASE_URL, SUPABASE_LLAVE,
   { auth: { persistSession: true, autoRefreshToken: true } });
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

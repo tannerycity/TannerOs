@@ -40,7 +40,7 @@ const cuando = (q, ...en) => ({ todas: [{ q, en }] });
 const COMPITE = ['ocasional', 'regular', 'alto'];
 const contacto = 'na=No he tenido contacto';
 
-export const PREGUNTAS = [
+const TODAS = [
   // ---------- Tanner Core: 30 ----------
   core({ codigo: 'CORE-01', bloque: 'A', tipo: 'categoria', texto: '¿En qué categoría participa tu Tanner?', opciones: [], nota: 'Si tienes más de un hijo en el club, elige a uno y contesta pensando en él o ella. No te pedimos su nombre.' }),
   core({ codigo: 'CORE-02', bloque: 'A', tipo: 'colonia', texto: '¿En qué colonia vives?', opciones: op('no_encontrada=No encuentro mi colonia', PNR), na: ['no_encontrada', 'pnr'], nota: 'Sólo la colonia. No pedimos calle ni número.' }),
@@ -144,4 +144,10 @@ export const PREGUNTAS = [
   mas(una('L-01', 'X-CRE', '¿Tannery City ha cumplido tus expectativas?', ['1=Muy por debajo', '2=Por debajo', '3=Conforme', '4=Por encima', '5=Muy por encima'])),
   mas(una('L-02', 'X-CRE', '¿Cómo calificas el crecimiento y evolución del club durante esta temporada?', CALIDAD))
 ];
+/* Las 15 voluntarias de Apertura 2026 (migración h206). Las otras 35 siguen en el
+ * banco con nivel "banco" (No se usa) y se reactivan desde la edición. */
+export const VOLUNTARIAS = ['A-02', 'B-03', 'B-04', 'D-01', 'D-04', 'E-01', 'E-04', 'E-05', 'F-05', 'G-02', 'I-10', 'J-01', 'K-01', 'K-03', 'L-01'];
+export const PREGUNTAS = TODAS.map(q => q.nivel === 'insight' && !VOLUNTARIAS.includes(q.codigo) ? { ...q, nivel: 'banco' } : q);
+/* Con las 50 voluntarias encendidas: para probar todas las condiciones. */
+export const BANCO_COMPLETO = { maxExtras: 8, bloques: BLOQUES, preguntas: TODAS };
 export const CUESTIONARIO = { maxExtras: 8, bloques: BLOQUES, preguntas: PREGUNTAS };

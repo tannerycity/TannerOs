@@ -76,10 +76,10 @@ function pregunta() {
       <div class="vz-avance" role="progressbar" aria-label="Avance" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${S.i}"><i style="width:${S.i / n * 100}%"></i></div><span>${S.i + 1} de ${n}</span></header>
     <main class="vz-pregunta"><p class="vz-bloque">${tano(true)}${esc(bloqueDe(q))}</p>
       <h1 id="vzP" tabindex="-1" data-foco>${esc(q.texto)}</h1>
-      ${q.nota ? `<p class="vz-nota">${esc(q.nota)}</p>` : ''}${q.tipo === 'varias' ? '<p class="vz-nota">Puedes elegir varias.</p>' : ''}
+      ${q.nota ? `<p class="vz-nota">${esc(q.nota)}</p>` : ''}${q.tipo === 'varias' ? '<p class="vz-nota">Elige todas las que quieras y toca Siguiente.</p>' : ''}
       ${opciones(q)}<div id="vzAyuda">${preocupa(q, S.r) ? ayuda() : ''}</div></main>
     <footer class="vz-pie"><button type="button" class="vz-link" data-a="saltar"${ya ? ' hidden' : ''}>Prefiero saltarla</button>
-      <button type="button" class="vz-cta" data-a="siguiente"${ya ? '' : ' hidden'}>Siguiente</button>${S.fase === 'temas' ? '<button type="button" class="vz-link" data-a="cerrar">Terminar aquí</button>' : ''}</footer>`);
+      <button type="button" class="vz-cta" data-a="siguiente"${ya ? '' : q.tipo === 'varias' ? ' disabled' : ' hidden'}>Siguiente</button>${S.fase === 'temas' ? '<button type="button" class="vz-link" data-a="cerrar">Terminar aquí</button>' : ''}</footer>`);
   if (q.tipo === 'colonia') buscaColonia(q);
 }
 /* Seguridad o trato: el canal oficial, sin identificar a nadie. */
@@ -148,7 +148,7 @@ caja.addEventListener('click', e => {
     S.r = limpia(ed.cuestionario, S.r); guarda();
     const v = S.r[q.codigo], hay = contestada(q, S.r);
     caja.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', Array.isArray(v) ? v.includes(x.dataset.v) : v === x.dataset.v));
-    caja.querySelector('[data-a="saltar"]').hidden = hay; caja.querySelector('[data-a="siguiente"]').hidden = !hay;
+    caja.querySelector('[data-a="saltar"]').hidden = hay; const sig = caja.querySelector('[data-a="siguiente"]'); if (q.tipo === 'varias') sig.disabled = !hay; else sig.hidden = !hay;
     const alerta = preocupa(q, S.r); document.getElementById('vzAyuda').innerHTML = alerta ? ayuda() : '';
     if (q.tipo !== 'varias' && !alerta) espera = setTimeout(() => { espera = 0; avanza(1); }, quieto ? 0 : 200);
     return;

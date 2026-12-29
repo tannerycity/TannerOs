@@ -9,12 +9,12 @@ piloto y la autorización de Presidencia.
 | Hallazgo | Decisión |
 |---|---|
 | Ya hay módulo de Encuestas (eventos y comunidad) | Se conserva igual. La Voz Tanner vive en `/encuestas/voz/`, con el mismo permiso |
-| Sólo 8 de 103 tutores activos tienen cuenta en el portal | La vía principal es una liga por familia, por WhatsApp. El portal también la enseña |
+| Pocas familias tienen cuenta en el portal | La vía principal es una liga por familia, por WhatsApp. El portal también la enseña |
 | Métricas ya tiene gráficas y estilos (`tablero.css`, `graficas.js`) | Se reutilizan. Se agregan medidor, radar, anillos, mapa de calor y mapa |
 | No existe la temporada Apertura 2026 en el catálogo | La edición guarda su propio nombre y fechas |
 | No hay sede con ubicación validada | El mapa no pinta Tannery City Park ni Panorama hasta tenerla |
 | No hay catálogo de colonias | Tabla lista y vacía. Sin ella la pregunta ofrece «No encuentro mi colonia» |
-| 40 jugadores activos parecen quedar fuera de las cuatro categorías activas | Revisar antes de publicar: esas familias no encontrarían su categoría |
+| Puede haber jugadores activos fuera de las categorías activas | Revisar antes de publicar: esas familias no encontrarían su categoría |
 | La paleta de referencia no es la del sistema de diseño | Mandan los colores de `tokens.css` |
 
 ## 2. Piezas
@@ -89,7 +89,10 @@ Las respuestas que usan son inventadas y nunca salen de las pruebas.
 1. Aplicar `supabase/pendientes/voz_tanner_v1.sql` como migración (sólo agrega; no
    cambia tablas existentes) y mover el archivo a `supabase/migrations/`.
 2. Publicar el sitio.
-3. Cargar las colonias en `app.voz_colonias`.
+3. Cargar las colonias con `voz_colonias.sql` (2,925; 777 con ubicación). El archivo **no va en
+   este repositorio**, que es público: Correos de México no permite distribuir su catálogo a
+   terceros. Ubicaciones de OpenStreetMap (ODbL), con su crédito en el mapa. Las que no
+   coinciden con claridad van sin ubicación: se pueden elegir, pero no salen en el dibujo.
 4. Crear «Apertura 2026», poner fechas y recorrer la vista previa.
 5. Piloto con 5 a 10 familias. Meta: la mitad en 5 minutos o menos y 9 de 10 en 7.
    Si tarda más, bajar preguntas a voluntarias.

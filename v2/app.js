@@ -1,5 +1,6 @@
 import {supabase,rpc,money,$,renderShell,moduleAccess,setShellSearchItems,setShellHealth,shellIcon,detenPulso} from '/v2/shell.js';
 import { instalaDelClub } from '/v2/vocabulario.js';
+import { pintaMarca, pintaMarcaGuardada } from '/v2/branding.js';
 import { nombreDelClub } from '/v2/club.js';
 import { fechaNacimiento } from '/v2/fecha-nacimiento.js';
 import { avisosDeIdeas, claveVistas } from '/v2/ideas/ideas.js';
@@ -391,9 +392,10 @@ async function loadAuthenticatedApp(){
     }
     ctx=rows[0];navigation=await rpc('v2_my_navigation',{organization_id:ctx.organization_id});resetHomeState();
     // Inicio no pasa por branding-auto: aquí se instala cómo le dice el club a sus jugadores.
-    rpc('v2_branding',{organization_id:ctx.organization_id}).then(b=>instalaDelClub(b)).catch(()=>{});
+    rpc('v2_branding',{organization_id:ctx.organization_id}).then(b=>{instalaDelClub(b);pintaMarca(b);}).catch(()=>{});
     showView('appView');document.body.classList.add('tos-body');
     renderShell({ctx,navigation,active:'inicio',title:'Inicio'});
+    pintaMarcaGuardada();
     iniciarUsoStaff({role:ctx.role,isOwner:ctx.is_owner,modulo:'inicio',organizationId:ctx.organization_id,rpc});
     renderCumpleStrip().catch(error=>console.warn('cumpleaños',error));
     // Mi semana y el tablero del equipo (h65, 08/11/2026). Si no aplica, no sale.

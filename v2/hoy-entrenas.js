@@ -36,7 +36,7 @@ export function htmlHoy(s, catalogo, { conCierre = false } = {}) {
     ${busca ? `<p class="he-busca"><b>Buscamos:</b> ${esc(busca)}</p>` : ''}
     ${jugadas.length ? `<p class="he-jug"><b>Tu jugada:</b> ${esc(jugadas.join(' + '))}</p>` : '<p class="he-jug">Tu jugada sale en Formación, ya viene armada.</p>'}
     <a class="he-ir" href="/formacion/">Ver mi sesión <span aria-hidden="true">›</span></a>
-    ${cierre}</section>`;
+    ${cierre}${s.closure ? '' : `<div class="he-no" data-he-no-box><button type="button" class="he-no-btn" data-he-no="${esc(s.sessionId)}">¿No se entrenó hoy?</button></div>`}</section>`;
 }
 
 // Inicio: la tarjeta va justo después del saludo, lo primero que se ve. Sin sesión hoy, nada.
@@ -50,6 +50,36 @@ export async function pintaHoyEntrenas({ rpc, ctx, puede }) {
   box.id = 'hoyEntrenas'; box.className = 'he-inicio';
   box.innerHTML = sesiones.map(s => htmlHoy(s, catalogo)).join('');
   if (ancla.id === 'miSemana') ancla.before(box); else ancla.after(box);
+  activaNoEntreno(box, { rpc, org: ctx.organization_id });
+}
+
+/* ¿No se entrenó? (h196, 28/12/2026). Guardar la lista ya marca la sesión
+   como impartida. Si no hubo entrenamiento, el profe lo dice con su motivo y
+   la sesión deja de pedir lista (usa la cancelación con motivo que ya existía,
+   v2_cancel_attendance_session). Falta de lista ≠ no se entrenó. */
+export const MOTIVOS_NO = ['Lluvia o cancha', 'Suspensión del club', 'Partido o torneo', 'Otro motivo'];
+export function activaNoEntreno(box, { rpc, org, alGuardar } = {}) {
+  box.addEventListener('click', async e => {
+    const abre = e.target.closest('[data-he-no]'), mot = e.target.closest('[data-he-mot]'), vuelve = e.target.closest('[data-he-no-cancela]');
+    const caja = e.target.closest('[data-he-no-box]'); if (!caja) return;
+    if (abre) {
+      caja.dataset.ses = abre.dataset.heNo;
+      caja.innerHTML = `<p class="he-no-p"><b>¿Por qué no se entrenó?</b> Ya no te pedirá lista.</p>
+        <div class="he-no-ops">${MOTIVOS_NO.map(m => `<button type="button" data-he-mot="${esc(m)}">${esc(m)}</button>`).join('')}</div>
+        <button type="button" class="he-no-btn" data-he-no-cancela>Sí se entrenó</button><small class="he-cierre-msg" aria-live="polite"></small>`;
+      return;
+    }
+    if (vuelve) { caja.innerHTML = `<button type="button" class="he-no-btn" data-he-no="${esc(caja.dataset.ses)}">¿No se entrenó hoy?</button>`; return; }
+    if (!mot) return;
+    caja.querySelectorAll('button').forEach(x => { x.disabled = true; });
+    try {
+      await rpc('v2_cancel_attendance_session', { organization_id: typeof org === 'function' ? org() : org, session_id: caja.dataset.ses, reason: mot.dataset.heMot });
+      const card = caja.closest('.he-card');
+      card.innerHTML = `<p class="he-eti">SESIÓN DE HOY</p><h3>No se entrenó</h3><p class="he-busca">${esc(mot.dataset.heMot)}. Ya no cuenta como pendiente.</p>`;
+      card.classList.add('he-cancelada');
+      alGuardar?.(caja.dataset.ses);
+    } catch { caja.querySelector('.he-cierre-msg').textContent = 'No se pudo guardar. Inténtalo otra vez.'; caja.querySelectorAll('button').forEach(x => { x.disabled = false; }); }
+  });
 }
 
 // El cierre de un toque, para cualquier caja que pinte htmlHoy con conCierre.
@@ -62,6 +92,7 @@ export function activaCierre(box, { rpc, org, alGuardar } = {}) {
       await rpc('v2_close_session', { organization_id: typeof org === 'function' ? org() : org, session_id: b.dataset.heSes, closure: b.dataset.heCierre, note: null });
       card.querySelectorAll('button').forEach(x => { const on = x === b; x.classList.toggle('activa', on); x.setAttribute('aria-pressed', String(on)); });
       msg.textContent = '¡Gracias, profe! Quedó guardado.';
+      b.closest('.he-card')?.querySelector('[data-he-no-box]')?.remove();
       alGuardar?.(b.dataset.heCierre);
     } catch { msg.textContent = 'No se pudo guardar. Inténtalo otra vez.'; }
     card.querySelectorAll('button').forEach(x => { x.disabled = false; });

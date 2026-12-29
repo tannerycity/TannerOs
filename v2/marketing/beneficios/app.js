@@ -6,9 +6,10 @@ import { nombreDelClub } from '/v2/club.js';
 import { ligaWhatsApp } from '/v2/pedido-mensajes.js';
 import { hoyMexico } from '/v2/metricas/metricas.js';
 import { quienEs, arteDelClub } from '/v2/ideas/hero.js';
-import { ligaDeTarjeta, ligaDeEscaner, mensajeFamilia, mensajeMarca, mensajeBeneficio, mensajeResumen, apellidoDeFamilia } from '/tarjeta/tarjeta.js';
+import { ligaDeTarjeta, ligaDeEscaner, mensajeFamilia, mensajeMarca, mensajeBeneficio, apellidoDeFamilia } from '/tarjeta/tarjeta.js';
 import { TIPOS, colorTipo, dibujo } from '/tarjeta/tipos.js';
 import { resumen, filtra, pasa, grupoDe, ESTADOS, PERIODOS, enPeriodo, PASOS, enPaso, quienes, agotado, estadoDe, limiteEnPalabras, ejemploLimite, usosEnPalabras, cambioEnPalabras, usosCsv, fechaHora, dia } from '/v2/marketing/beneficios/beneficios.js';
+import { datosDelMes, mensualPdf, mesesConUsos, nombreDeMes, nombreDelMensual } from '/v2/marketing/beneficios/reporte.js';
 import { qrSvg } from '/v2/familias/gafete.js';
 import { cuidaTelefonos } from '/v2/telefono.js';
 
@@ -47,6 +48,7 @@ const cartaDe = (b, hoy) => {
 /* El escáner de cada marca, como su credencial: el negocio lo abre leyendo el
  * código con su cámara o con la liga que se le manda. */
 const ICONOS = { wa: '<path d="M4 20l1.300-4.200A8 8 0 1 1 8.300 18.800z"/><path d="M9 9.500c.3 2.800 2.700 5.200 5.500 5.500l1-1.700-2-1-.9.700a5 5 0 0 1-1.600-1.600l.7-.9-1-2z"/>', copia: '<rect x="8.500" y="8.500" width="11.500" height="11.500" rx="2.500"/><path d="M15.500 8.500V6A2 2 0 0 0 13.500 4H6a2 2 0 0 0-2 2v7.500a2 2 0 0 0 2 2h2.500"/>', abre: '<path d="M4 8V5.500A1.500 1.500 0 0 1 5.500 4H8M16 4h2.500A1.500 1.500 0 0 1 20 5.500V8M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500H16M8 20H5.500A1.500 1.500 0 0 1 4 18.500V16M7.500 12h9"/>', nueva: '<path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400L19.500 9M19.500 4.500V9H15"/>', bien: '<path d="m5 12.500 4.500 4.500L19 7.500"/>' };
+ICONOS.baja = '<path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 19.5h14"/>';
 ICONOS.pin = '<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>';
 const nSucursales = n => n === 1 ? '1 sucursal' : `${n} sucursales`;
 const trazo = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[k]}</svg>`;
@@ -88,7 +90,7 @@ const VISTAS = {
     const deSucs = sucs.length ? `<div class="fr-cats" role="group" aria-label="Sucursal">${opc('suc:', !suc, 'Todas', suyos.length)}${sucs.map(b => opc(`suc:${b.id}`, suc === b.id, b.name, n(b.id))).join('')}${n('sin') ? opc('suc:sin', suc === 'sin', 'Sin sucursal', n('sin')) : ''}</div>` : '', fam = new Set(ok.map(u => u.cardId)).size, nue = ok.filter(u => u.isNew).length;
     return d.uses.length ? `<div class="fr">${deMarcas(con, id => d.uses.filter(u => (!id || u.sponsorId === id) && enPeriodo(u.at, periodo)).length)}${deCuatro('Fecha', PERIODOS, 'periodo', periodo, k => d.uses.filter(u => (!f.marca || u.sponsorId === f.marca) && enPeriodo(u.at, k)).length)}${deSucs}</div>
       <div class="bn-tres">${[[ok.length, ok.length === 1 ? 'uso' : 'usos'], [fam, fam === 1 ? 'familia' : 'familias'], [nue, nue === 1 ? 'cliente nuevo' : 'clientes nuevos']].map(([a, t]) => `<div><strong>${a}</strong>${t}</div>`).join('')}</div>
-      ${m && ok.length ? `<button type="button" class="bn-envia bn-corte" data-resumen="${esc(m.id)}">${trazo('wa')}Enviar resumen a ${esc(m.name)}</button>` : ''}
+      ${m && d.uses.some(u => u.sponsorId === m.id && !u.voidedAt) ? `<button type="button" class="bn-corte" data-reporte="${esc(m.id)}">${trazo('baja')}Descargar reporte mensual</button>` : ''}
       ${linea(usosEnPalabras(l.length), f.marca || periodo || suc, '', l.length ? '<button type="button" class="fr-abre" data-excel>Descargar</button>' : '')}
       <ul class="bn-hist">${l.length ? '' : '<li><p>Ningún uso con ese filtro.</p></li>'}${l.map(u => `<li class="${u.voidedAt ? 'anulado' : ''}"><strong>${esc(u.benefit)}</strong><p>${esc(u.brand)} · ${fechaHora(u.at)}</p><p>${esc(u.name)} · ${esc(u.folio)}${u.by ? ` · Lo apuntó ${esc(u.by)}` : ''}${u.isNew ? ' · Cliente nuevo' : ''}</p>${u.branch ? `<p>Sucursal ${esc(u.branch)}${u.attendedBy ? ` · Atendió ${esc(u.attendedBy)}` : ''}</p>` : ''}${u.voidedAt ? `<p>Anulado${u.voidedBy ? ` por ${esc(u.voidedBy)}` : ''}: ${esc(u.voidReason)}</p>` : `<button type="button" class="bn-liga" data-anula="${esc(u.id)}">Anular</button>`}</li>`).join('')}</ul>${d.uses.length >= 2000 ? '<p class="cr-ayuda">Se ven los 2,000 más recientes.</p>' : ''}`
       : vacio('Todavía no se usa ninguno', 'Cuando un negocio registre un beneficio, aquí sale la fecha, la marca y quién lo usó.');
@@ -211,6 +213,26 @@ function abreSucursales(m) {
     catch (x) { console.warn('Beneficios:', x); boton.disabled = false; mal('No se pudo guardar. Intenta otra vez.'); }
   };
 }
+/* El reporte del mes para el dueño de la marca: sólo totales, en PDF. */
+const selloPng = async () => { const src = arteDelClub(window.__tosBranding).sello; if (!src) return null; try { const i = new Image(); i.crossOrigin = 'anonymous'; i.src = src; await i.decode(); const c = document.createElement('canvas'), k = Math.min(1, 300 / Math.max(i.naturalWidth, i.naturalHeight)); c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return { data: c.toDataURL('image/png'), w: c.width, h: c.height }; } catch { return null; } };
+function abreReporte(m) {
+  const hoy = hoyMexico(), meses = mesesConUsos(d, m.id).slice(0, 12), mayus = t => t[0].toUpperCase() + t.slice(1);
+  hoja.innerHTML = `<div class="bn-forma"><header class="bn-tope"><h2 id="bnHojaT">Reporte de ${esc(m.name)}</h2><button type="button" class="fh-x" data-cierra aria-label="Cerrar">×</button></header><p class="cr-ayuda">Un PDF para el dueño, con totales y qué hacer para tener más clientes. No lleva nombres ni teléfonos de las familias.</p>
+    <div class="bn-meses">${meses.map(k => `<button type="button" data-mes="${k}">${trazo('baja')}<span><b>${mayus(nombreDeMes(k))}</b><small>${k === hoy.slice(0, 7) ? 'Va en curso' : 'Mes completo'}</small></span></button>`).join('')}</div><p class="bn-error" role="alert"></p></div>`;
+  hoja.showModal(); hoja.scrollTop = 0; hoja.querySelector('[data-cierra]').onclick = () => hoja.close();
+  hoja.querySelectorAll('[data-mes]').forEach(b => { b.onclick = async () => {
+    const mes = b.dataset.mes, chico = b.querySelector('small'), antes = chico.textContent; hoja.querySelectorAll('[data-mes]').forEach(z => { z.disabled = true; }); chico.textContent = 'Armando el PDF…'; hoja.querySelector('.bn-error').textContent = '';
+    try {
+      const [enApp, sello] = await Promise.all([rpc('v2_sponsor_home_stats', { organization_id: org, sponsor_id: m.id }).catch(() => []), selloPng()]);
+      const doc = await mensualPdf({ r: datosDelMes({ d, marca: m, mes, hoy, enApp: enApp || [] }), club: op.club, sello }), nombre = nombreDelMensual(m.name, mes), archivo = new File([doc.output('blob')], nombre, { type: 'application/pdf' });
+      // En el celular se abre la hoja de compartir (guardar o mandar); necesita un toque nuevo.
+      if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [archivo] })) {
+        b.disabled = false; chico.textContent = 'Listo. Toca para guardarlo o mandarlo'; b.classList.add('listo');
+        b.onclick = async () => { try { await navigator.share({ files: [archivo], title: nombre }); hoja.close(); } catch (e) { if (e?.name !== 'AbortError') doc.save(nombre); } };
+      } else { doc.save(nombre); hoja.close(); dice(`Listo, se descargó el reporte de ${nombreDeMes(mes)}.`); }
+    } catch (e) { console.warn('Reporte:', e); chico.textContent = antes; hoja.querySelectorAll('[data-mes]').forEach(z => { z.disabled = false; }); hoja.querySelector('.bn-error').textContent = 'No se pudo armar. Revisa tu internet e intenta otra vez.'; }
+  }; });
+}
 const intenta = async (f, listo) => { try { await f(); await carga(); dice(listo); } catch (e) { console.warn('Beneficios:', e); dice('No se pudo. Intenta otra vez.'); } };
 const abreWa = (tel, texto) => window.open(tel ? ligaWhatsApp(tel, texto) : `https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
 
@@ -247,11 +269,7 @@ $('bnLista').addEventListener('click', async e => {
   if (x.escaner) { f = { marca: x.escaner, estado: '', tipo: '', uso: '' }; dice(''); pinta(); const c = document.querySelector('.bn-cred'); c?.scrollIntoView({ block: 'center' }); c?.querySelector('.bn-envia,[data-copia]')?.focus({ preventScroll: true }); return; }
   if (x.pausa) { b.disabled = true; await intenta(() => guarda({ ...ben, active: !ben.active }), ben.active ? `Apagado: ${ben.title}. Ya no sale en las tarjetas ni se puede registrar.` : `Activo: ${ben.title}. Ya sale en las tarjetas.`); b.disabled = false; $('bnLista').querySelector(`[data-pausa="${x.pausa}"]`)?.focus({ preventScroll: true }); return; }
   if (x.sucursales) return abreSucursales(d.brands.find(y => y.id === x.sucursales));
-  if (x.resumen) {
-    const marca = d.brands.find(y => y.id === x.resumen), l = usosVistos().filter(u => u.sponsorId === marca.id && !u.voidedAt), por = {};
-    l.forEach(u => { if (u.branch) { const k = (marca.branches || []).find(y => y.id === u.branchId)?.name || u.branch; por[k] = (por[k] || 0) + 1; } });
-    return abreWa(marca.phone, mensajeResumen({ contacto: marca.contact, marca: marca.name, ...op, cuando: { hoy: 'Hoy', mes: 'Este mes', pasado: 'El mes pasado', antes: 'Antes del mes pasado' }[periodo] || 'Desde que empezamos', usos: l.length, familias: new Set(l.map(u => u.cardId)).size, nuevos: l.filter(u => u.isNew).length, sucursales: Object.entries(por).sort((a, b) => b[1] - a[1]).map(([nombre, usos]) => ({ nombre, usos })) }));
-  }
+  if (x.reporte) return abreReporte(d.brands.find(y => y.id === x.reporte));
   if (x.instrucciones) return abreWa(m.phone, mensajeMarca({ contacto: m.contact, marca: m.name, ...op, liga: ligaDeEscaner(location.origin, m.token), beneficios: d.benefits.filter(y => y.sponsorId === m.id && y.live), sucursales: m.branches?.length || 0 }));
   if (x.copia) { try { await navigator.clipboard.writeText(ligaDeEscaner(location.origin, m.token)); dice(`Liga copiada. Es sólo para el equipo de ${m.name}.`); b.classList.add('lista'); b.innerHTML = `${trazo('bien')}<span>Copiada</span>`; setTimeout(() => { if (b.isConnected) { b.classList.remove('lista'); b.innerHTML = `${trazo('copia')}<span>Copiar liga</span>`; } }, 2500); } catch { await window.tosPrompt({ title: 'Copia la liga', value: ligaDeEscaner(location.origin, m.token) }); } return; }
   if (x.clave) { if (await window.tosConfirm({ title: `¿Cambiar el escáner de ${m.name}?`, message: 'La liga y la clave anteriores dejan de servir. Hay que enviarle la nueva.', confirmText: 'Cambiar' })) await intenta(() => rpc('v2_tarjeta_clave', { organization_id: org, sponsor_id: m.id }), `Escáner nuevo para ${m.name}. Envíaselo.`); return; }

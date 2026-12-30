@@ -35,6 +35,8 @@ const cuando = v => {
 const ERRORES = { 'Not authorized': 'Tu cuenta no puede dar de alta clubes.' };
 const amable = e => ERRORES[e?.message] || e?.message || 'No se pudo completar.';
 function msg(id, t = '', tipo = 'error') { const e = $(id); e.textContent = t; e.dataset.type = tipo; e.classList.toggle('hidden', !t); }
+// Élite se cotiza (sin precio) y Semilla es gratis: así se ve en el Portal.
+const precioDe = pl => pl?.priceMxn == null ? 'A cotizar' : Number(pl.priceMxn) === 0 ? 'Gratis' : `${dinero(pl.priceMxn)}<small>/mes</small>`;
 const iniciales = n => String(n || '').split(/\s+/).filter(w => w.length > 2 || /^[A-Z]/.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'FC';
 
 let tablero = null;
@@ -141,7 +143,7 @@ function pinta() {
     </article>`;
   }).join('') || '<p class="clubes-muted">Todavía no hay clubes.</p>';
   $('pfPlanes').innerHTML = (t.plans || []).map(p => `<article class="pf-plancard pf-plan-${esc(p.code)}">
-    <strong>${esc(p.name)}</strong><b>${dinero(p.priceMxn)}<small>/mes</small></b>
+    <strong>${esc(p.name)}</strong><b>${precioDe(p)}</b>
     <span>${p.maxPlayers ? `Hasta ${Number(p.maxPlayers)} jugadores` : 'Jugadores ilimitados'} · ${Number(p.modules)} módulos</span>
     <p>${esc(p.description || '')}</p></article>`).join('');
   setShellHealth({ state: 'ok', label: `${reales.length} club${reales.length === 1 ? '' : 'es'}` });
@@ -180,9 +182,11 @@ $('pfDemo').addEventListener('click', async () => {
 // === Alta en 5 pasos ===
 let paso = 0, d = null;
 const nuevo = () => ({ name: '', slug: '', slugTocado: false, city: '', colors: { primary: '#0B3D5C', secondary: '#1F9D8B', accent: '#C6AC5C' },
-  planCode: 'cantera', founder: false, cuotaBase: '', categories: [], chargeDay: 1, dueDay: 5, lateFee: 100, owner: { name: '', email: '', phone: '' } });
+  planCode: '', founder: false, cuotaBase: '', categories: [], chargeDay: 1, dueDay: 5, lateFee: 100, owner: { name: '', email: '', phone: '' } });
 
-function abreAlta() { d = nuevo(); paso = 0; $('azFondo').classList.remove('hidden'); document.body.style.overflow = 'hidden'; pintaPaso(); }
+// Plan sugerido: Formativo (el primero de paga) si se vende; si no, el primero.
+function planSugerido() { const ps = tablero?.plans || []; return (ps.find(p => p.code === 'formativo') || ps[0])?.code || ''; }
+function abreAlta() { d = nuevo(); d.planCode = planSugerido(); paso = 0; $('azFondo').classList.remove('hidden'); document.body.style.overflow = 'hidden'; pintaPaso(); }
 function cierraAlta(forzar) {
   if (!forzar && d?.name && !window.confirm('¿Salir sin crear el club?')) return;
   $('azFondo').classList.add('hidden'); document.body.style.overflow = ''; d = null;
@@ -220,7 +224,7 @@ function pintaPaso() {
     setTimeout(() => { const a = document.activeElement; if (!a || a === document.body) $('aNombre')?.focus(); }, 50);
   } else if (paso === 1) {
     c.innerHTML = `<div class="az-planes">${(tablero.plans || []).map(p => `<button type="button" class="az-plan${d.planCode === p.code ? ' activo' : ''}" data-plan="${esc(p.code)}">
-        <strong>${esc(p.name)}</strong><b>${dinero(p.priceMxn)}<small>/mes</small></b>
+        <strong>${esc(p.name)}</strong><b>${precioDe(p)}</b>
         <span>${p.maxPlayers ? `Hasta ${Number(p.maxPlayers)} jugadores` : 'Jugadores ilimitados'}</span><p>${esc(p.description || '')}</p></button>`).join('')}</div>
       <label class="az-check"><input type="checkbox" id="aFundador"${d.founder ? ' checked' : ''}> <span><b>Club fundador</b> · 50% de descuento el primer año, a cambio de feedback y un testimonio</span></label>`;
     c.querySelectorAll('[data-plan]').forEach(b => b.addEventListener('click', () => { d.planCode = b.dataset.plan; pintaPaso(); }));
@@ -272,7 +276,7 @@ function pintaPaso() {
     c.innerHTML = `<div class="az-resumen">
       <div class="az-vista" style="background:${esc(d.colors.primary)}"><span class="pf-escudo" style="background:linear-gradient(150deg,${esc(d.colors.primary)},${esc(d.colors.secondary)})">${esc(iniciales(d.name))}</span><div><strong>${esc(d.name)}</strong><small style="color:${esc(d.colors.accent)}">/${esc(d.slug)}${d.city ? ` · ${esc(d.city)}` : ''}</small></div></div>
       <dl>
-        <dt>Plan</dt><dd>${esc(plan?.name || d.planCode)} · ${dinero(plan?.priceMxn)}/mes${d.founder ? ' · Fundador (50% el primer año)' : ''}</dd>
+        <dt>Plan</dt><dd>${esc(plan?.name || d.planCode)} · ${precioDe(plan).replace(/<\/?small>/g, '')}${d.founder ? ' · Fundador (50% el primer año)' : ''}</dd>
         <dt>Categorías</dt><dd>${d.categories.map(x => `${esc(x.name)}${x.monthlyFee !== '' && x.monthlyFee != null ? ` (${dinero(x.monthlyFee)})` : ''}`).join(', ')}</dd>
         <dt>Cobro</dt><dd>Día ${esc(d.chargeDay)} · vence el ${esc(d.dueDay)} · recargo ${dinero(d.lateFee)}</dd>
         <dt>Dueño</dt><dd>${esc(d.owner.name)} · ${esc(d.owner.email.trim().toLowerCase())}${d.owner.phone ? ` · ${esc(d.owner.phone)}` : ''}</dd>

@@ -1,4 +1,12 @@
 import {supabase,rpc,money,$,PUSH_PUBLIC_KEY,urlBase64ToUint8Array} from '/v2/shell.js';
+import { INSTALACION } from '/v2/config-supabase.js';
+/* Sólo de Tannery (30/12/2026). Presidencia: "el de familias también tiene
+   muchas cosas de Tannery que ni modo que las ofrezcamos". En Mi Club FC no
+   salen: Parking y Tarjeta de beneficios (Credencial), Escuela de Papás y ADN,
+   Valor de la semana, Jugador 12, la metodología de "Lo que aprende", las
+   becas de Tannery ni el Premio por puntualidad. */
+const DE_LA_CASA=INSTALACION!=='plataforma';
+if(!DE_LA_CASA)document.querySelectorAll('.fam-nav [data-sub="credencial"],.fam-nav [data-sub="guia"]').forEach(b=>b.remove());
 import { controlDeTema } from '/v2/tema.js';
 import { rastreoHtml } from '/v2/rastreo-tano.js';
 import { pendientesDe, proximoEvento, cuandoEs, saludo, avisosSinLeer, PASOS_PEDIDO, avanceDePedido, piezaTexto, separaPedidos, fechaDePedido, misionesDe, temporadaDe, LEER_CON_TANNER, versionParaNino } from '/v2/familias/inicio.js';
@@ -81,7 +89,7 @@ const VUELTA_PAGO=(()=>{const q=new URLSearchParams(location.search),e=q.get('es
 const VUELTA_INTENTO=new URLSearchParams(location.search).get('i')||'';
 const IR_A=(()=>{const v=new URLSearchParams(location.search).get('ir');return ['pagar','firmar','fotos','docs','avisos'].includes(v)?v:'';})();
 const TAB_INICIAL=IR_A?'inicio':VUELTA_PAGO?'cuenta':['inicio','cuenta','progreso','tienda','club'].includes(TAB_PEDIDA)?TAB_PEDIDA:['calendario','credencial','gafete','guia','adn'].includes(TAB_PEDIDA)?'club':'inicio';
-const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:['credencial','gafete','guia','adn'].includes(TAB_PEDIDA)?TAB_PEDIDA:'calendario',expediente:{},cuentaSub:'pagos',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},enLinea:{},familia:undefined,semanas:{},progress:{},paperwork:{},scholarships:{},tannerPorTanner:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},uniformes:{},uniOp:{},recompra:null,fichas:{},entrenos:{}};
+const state={home:null,playerId:'',tab:TAB_INICIAL,clubSub:DE_LA_CASA&&['credencial','gafete','guia','adn'].includes(TAB_PEDIDA)?TAB_PEDIDA:'calendario',expediente:{},cuentaSub:'pagos',avisos:null,statements:{},acuerdos:{},puntualidad:{},parches:{},enLinea:{},familia:undefined,semanas:{},progress:{},paperwork:{},scholarships:{},tannerPorTanner:{},calendar:null,catalog:null,cart:{},parking:null,ultimoPedido:{},uniformes:{},uniOp:{},recompra:null,fichas:{},entrenos:{}};
 
 const YA_ENTRO='tos:familias-ya-entro';
 function show(id){
@@ -803,20 +811,20 @@ async function renderCuenta(){
   // Rediseño 12/2026: Cuenta eran 14 tarjetas en una sola tira. Ahora son
   // tres vistas: lo que debes y cómo pagarlo, lo que se ha movido, y los
   // trámites. Cada pestaña dice si tiene algo pendiente.
-  const sub=state.cuentaSub||'pagos';
+  const sub=!DE_LA_CASA&&state.cuentaSub==='becas'?'pagos':(state.cuentaSub||'pagos');
   const pedidosPorPagar=(linea?.pedidos||[]).length>0;
   const tramitesPend=pendientesDe([p],{[p.id]:st},{[p.id]:pw}).filter(x=>x.tipo!=='pago').length+(faltanDe(state.fichas[p.id]).length?1:0);
   const movs=(st.ledger||[]).filter(m=>m.kind!=='payment'||m.status==='posted').length;
-  const seg=`<div class="fam-seg fam-seg-4" role="tablist" aria-label="Cuenta">
+  const seg=`<div class="fam-seg ${DE_LA_CASA?'fam-seg-4':'fam-seg-3'}" role="tablist" aria-label="Cuenta">
     <button type="button" role="tab" data-cuenta="pagos" aria-selected="${sub==='pagos'}">Pagos${saldo>0.004?'<i class="fam-seg-dot" aria-label="con saldo"></i>':''}</button>
-    <button type="button" role="tab" data-cuenta="becas" aria-selected="${sub==='becas'}">Beca</button>
+    ${DE_LA_CASA?`<button type="button" role="tab" data-cuenta="becas" aria-selected="${sub==='becas'}">Beca</button>`:''}
     <button type="button" role="tab" data-cuenta="tramites" aria-selected="${sub==='tramites'}">Trámites${tramitesPend?`<em class="alerta">${tramitesPend}</em>`:''}</button>
     <button type="button" role="tab" data-cuenta="movimientos" aria-selected="${sub==='movimientos'}">Movimientos${movs?`<em>${movs}</em>`:''}</button></div>`;
   let cuerpo='';
   if(sub==='movimientos')cuerpo=ledgerBlock(st)||'<div class="fam-empty">Todavía no hay movimientos en tu cuenta.</div>';
   else if(sub==='becas')cuerpo=benefitBlock(pw,state.scholarships[p.id],p);
   else if(sub==='tramites')cuerpo=`${fichaTramiteHtml(p,state.fichas[p.id])}${lanzaMisionBlock(p)}${docsBlock(st)}${imagenBlock(pw,p)}${consentsBlock(pw)}${accesoBlock()}<section class="fam-card" id="famApariencia"><div class="fam-card-head"><h2>Apariencia</h2><span>claro, oscuro o como tu celular</span></div><div data-tema-aqui></div></section>`;
-  else cuerpo=`${fam?familiaBlock(fam):balanceBlock(st,linea)}${acuerdoBlock(state.acuerdos[p.id])}${saldo>0.004||pedidosPorPagar?comoPagarBlock(p,saldo,linea):''}${monthsBlock(st)}${puntualidadBlock(state.puntualidad[p.id])}`;
+  else cuerpo=`${fam?familiaBlock(fam):balanceBlock(st,linea)}${acuerdoBlock(state.acuerdos[p.id])}${saldo>0.004||pedidosPorPagar?comoPagarBlock(p,saldo,linea):''}${monthsBlock(st)}${DE_LA_CASA?puntualidadBlock(state.puntualidad[p.id]):''}`;
   $('famBody').innerHTML=seg+cuerpo;
   $('famBody').querySelector('[data-jugar-tanner]')?.addEventListener('click',()=>abreMisiones(misionesDe([p],{[p.id]:st},{[p.id]:pw})));
   $('famBody').querySelectorAll('[data-cuenta]').forEach(b=>b.addEventListener('click',()=>{state.cuentaSub=b.dataset.cuenta;paint();}));
@@ -1142,7 +1150,7 @@ async function renderProgreso(){
   }else await paraInsignia;
   const d=state.progress[p.id]||{},a=d.attendance||{},nombre=nombreDe(p);
   const pct=a.percent==null?null:Number(a.percent);
-  const hero=`${playerProfileBlock(p)}${tableroBlock(p)}${tiempoBlock(p)}${aprendeBlock(p)}`;
+  const hero=`${playerProfileBlock(p)}${tableroBlock(p)}${tiempoBlock(p)}${DE_LA_CASA?aprendeBlock(p):''}`;
   // Antes decia solo "Asistió" o "Faltó": un retardo salia como falta y una
   // justificada tambien, sin decir que estaba justificada. El estado real de
   // la base tiene cuatro valores y la familia merece verlos.
@@ -1759,14 +1767,14 @@ async function renderInicio(){
     ${parte('fichas',hueso(...players.map(()=>'alto')))}
     <div id="famPreventas" class="fam-pv-caja"></div>
     ${parte('tramites')}
-    ${parte('becas')}
+    ${DE_LA_CASA?parte('becas'):''}
     ${parte('pendientes',hueso('',''))}
     ${parte('pedidos')}
     <div id="famLive"></div>
     ${parte('proximo')}
     <button type="button" class="fam-card fam-atajo" data-ir-tienda><span class="fam-nav-ico" data-i="bag" aria-hidden="true"></span><span><strong>Tienda Tanner</strong><small>Uniformes, jerseys y más</small></span><i aria-hidden="true">›</i></button>
-    ${j12Hecho()?'':j12Block(true)}
-    ${valorSemanaBlock()}
+    ${!DE_LA_CASA||j12Hecho()?'':j12Block(true)}
+    ${DE_LA_CASA?valorSemanaBlock():''}
     ${parte('voz')}
     ${parte('avisos',hueso(''))}
     <div id="famPush"></div>
@@ -2736,6 +2744,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.tab
 
 /* ---------- Club: calendario y estacionamiento ---------- */
 async function renderClub(){
+  if(!DE_LA_CASA&&['credencial','gafete','guia','adn'].includes(state.clubSub))state.clubSub='calendario';
   if(state.clubSub==='credencial')await renderCredencial(); else if(state.clubSub==='gafete'){await cargaTarjeta();if(state.clubSub==='gafete')await renderGafete();} else if(state.clubSub==='guia')renderGuia(); else if(state.clubSub==='adn')renderAdn(); else await renderCalendario();
   if(state.tab!=='club')return;
   // Calendario y Credencial ya están abajo; Escuela junta la guía y el ADN.

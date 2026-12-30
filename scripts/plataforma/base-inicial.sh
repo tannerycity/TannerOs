@@ -30,6 +30,9 @@ pg_dump "$TANNERY_DB_URL" --schema-only --no-owner --no-comments \
   -n public -n app -n private -n migration > "$DIR/1-estructura.sql"
 # public ya existe en un proyecto nuevo de Supabase.
 sed -i -E '/^CREATE SCHEMA public;$/d' "$DIR/1-estructura.sql"
+# Los permisos por omisión de supabase_admin ya vienen en un proyecto nuevo y
+# postgres no puede tocarlos ("permission denied to change default privileges").
+sed -i -E '/^ALTER DEFAULT PRIVILEGES FOR ROLE /{/FOR ROLE postgres /!d}' "$DIR/1-estructura.sql"
 
 # 2. Lo que vive en esquemas de Supabase: disparadores en auth y reglas de storage.
 $P "$TANNERY_DB_URL" -tA > "$DIR/2-auth-storage.sql" <<'SQL'

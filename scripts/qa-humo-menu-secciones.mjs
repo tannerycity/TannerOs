@@ -55,6 +55,8 @@ const ROLES = {
   Marketing:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Marketing', display_name:'Mkt' }, nav:mods(['patrocinadores','metricas','ideas','calendario','catalogo','tienda','centro_tanner']) },
   SoloMetricas:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Operaciones', display_name:'Zul' }, nav:mods(['metricas','tienda']) },
   SoloIdeas:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Dirección deportiva', display_name:'Dir' }, nav:mods(['asistencia','ideas']) },
+  // Club demo de Mi Club FC (30/12/2026): lo de la casa (Marketing, Crecer, Beneficios) no sale.
+  DemoPresidencia:{ ctx:{ organization_id:'o9', organization_slug:'demo-halcones', role:'Presidencia', is_owner:true, display_name:'Demo' }, nav:TODO },
   Taquilla:{ ctx:{ organization_id:'o1', organization_slug:'tannery-city-fc', role:'Taquilla', display_name:'iPad' }, nav:mods(['taquilla','finanzas','contabilidad','estacionamiento']) }
 };
 const FAKE = `export function createClient(){return{auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange(){return{data:{subscription:{unsubscribe(){}}}}},signOut:async()=>({})},
@@ -93,6 +95,14 @@ async function menu(rol, active, opts = '', { masRecordado = null } = {}) {
   }));
   await pg.close();
   return { ...r, errs };
+}
+
+{
+  const m = await menu('DemoPresidencia', 'asistencia');
+  const todo = [...m.arriba, ...m.mas, ...m.marketing, m.marketingBoton || ''].join('|');
+  revisa('[otro club] no ve lo de la casa (Cómo vamos, Crecer, Beneficios, Planificación)', !/Cómo vamos|Crecer|Beneficios|Planificación/.test(todo), todo);
+  revisa('[otro club] pero sí Patrocinadores y Encuestas de su paquete', /Patrocinadores/.test(todo) && /Encuestas/.test(todo), todo);
+  revisa('[otro club] sin errores', !m.errs.length, m.errs.join());
 }
 
 {

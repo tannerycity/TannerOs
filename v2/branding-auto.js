@@ -1,3 +1,4 @@
+import { recortaAlPaquete } from '/v2/paquete-demo.js';
 import {supabase,rpc,renderShell} from '/v2/shell.js?v=20261229o';
 import {loadAndApplyBranding,pintaMarcaGuardada} from '/v2/branding.js';
 import '/v2/smart-select.js';
@@ -123,7 +124,7 @@ async function boot(){
   pintaMarcaGuardada();
   const {data:{session}}=await supabase.auth.getSession();if(!session){location.href='/';return;}
   const rows=await rpc('v2_my_context');if(!rows?.length){location.href='/';return;}
-  const ctx=rows[0],navigation=await rpc('v2_my_navigation',{organization_id:ctx.organization_id}),nativeShell=Boolean(document.querySelector('.tos-layout')),page=meta();
+  const ctx=rows[0],navigation=recortaAlPaquete(ctx,await rpc('v2_my_navigation',{organization_id:ctx.organization_id})),nativeShell=Boolean(document.querySelector('.tos-layout')),page=meta();
   if(!nativeShell){buildFrame();renderShell({ctx,navigation,active:page.active,title:page.title});pintaMarcaGuardada();}
   // Analítica de uso (docs/medicion): sólo staff, módulo del menú, con permiso.
   iniciarUsoStaff({role:ctx.role,isOwner:ctx.is_owner,modulo:page.active,organizationId:ctx.organization_id,rpc});

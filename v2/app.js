@@ -1,3 +1,4 @@
+import { recortaAlPaquete } from '/v2/paquete-demo.js';
 import {supabase,rpc,money,$,renderShell,moduleAccess,setShellSearchItems,setShellHealth,shellIcon,detenPulso} from '/v2/shell.js';
 import { instalaDelClub } from '/v2/vocabulario.js';
 import { pintaMarca, pintaMarcaGuardada } from '/v2/branding.js';
@@ -390,7 +391,7 @@ async function loadAuthenticatedApp(){
       $('pendingText').textContent=`La cuenta ${user.email||'actual'} ya existe. Falta vincularla a un club.`;
       showView('pendingView');document.body.classList.remove('tos-body');return;
     }
-    ctx=rows[0];navigation=await rpc('v2_my_navigation',{organization_id:ctx.organization_id});resetHomeState();
+    ctx=rows[0];navigation=recortaAlPaquete(ctx,await rpc('v2_my_navigation',{organization_id:ctx.organization_id}));resetHomeState();
     // Inicio no pasa por branding-auto: aquí se instala cómo le dice el club a sus jugadores.
     rpc('v2_branding',{organization_id:ctx.organization_id}).then(b=>{instalaDelClub(b);pintaMarca(b);}).catch(()=>{});
     showView('appView');document.body.classList.add('tos-body');

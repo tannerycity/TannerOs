@@ -1,3 +1,4 @@
+import { recortaAlPaquete } from '/v2/paquete-demo.js';
 import { SUPABASE_LLAVE, SUPABASE_URL } from '../config-supabase.js';
 import {createClient} from '/v2/supabase-client.js';
 import {textoDelPlan,textoDelCobro} from '/v2/admin/plan.js';
@@ -158,7 +159,7 @@ async function boot(){
   const {data:{session}}=await supabase.auth.getSession();if(!session){location.href='/';return;}
   const contexts=await rpc('v2_my_context');
   if(!contexts?.length){$('deniedText').textContent='Tu llave todavía no pertenece a un club.';show('deniedView');return;}
-  const ctx=contexts[0],modules=await rpc('v2_my_navigation',{organization_id:ctx.organization_id}),admin=modules.find(module=>module.module_code==='admin');
+  const ctx=contexts[0],modules=recortaAlPaquete(ctx,await rpc('v2_my_navigation',{organization_id:ctx.organization_id})),admin=modules.find(module=>module.module_code==='admin');
   if(!admin?.enabled||!admin?.can_read){$('deniedText').textContent='Tu llave no abre la Oficina del club.';show('deniedView');return;}
   $('orgName').textContent=ctx.organization_name||'';$('roleBadge').textContent=ctx.is_owner?'Presidencia':(ctx.role||'Integrante');
   const allowed=new Set(modules.filter(module=>module.enabled&&module.can_read).map(module=>module.module_code));

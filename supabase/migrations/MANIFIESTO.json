@@ -1,8 +1,8 @@
 {
-  "migraciones": 786,
-  "bytes": 5438889,
-  "huella": "91eeef293d73ea7e01f6dce4e94f72e9",
+  "migraciones": 787,
+  "bytes": 5440207,
+  "huella": "9685e3f4d2cb520ba001361d063236de",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
-  "ultima": "20261230150000_h209_cambiar_plan_desde_el_portal.sql",
+  "ultima": "20261230160000_h210_catalogo_publico_de_paquetes.sql",
   "verificadoContraLaBase": "2026-12-30"
 }

@@ -1,5 +1,6 @@
-import { SUPABASE_LLAVE, SUPABASE_URL } from './config-supabase.js';
+import { SUPABASE_LLAVE, SUPABASE_URL, INSTALACION } from './config-supabase.js';
 import {createClient} from '/v2/supabase-client.js';
+import { recortaAlPaquete, paqueteDe } from '/v2/paquete-demo.js';
 import { ligaPublica } from '/v2/club-publico.js';
 
 import { clearPhotoCache } from '/v2/photo-cache.js';
@@ -143,7 +144,7 @@ export const navItems=[
   {code:'visorias',label:'Visorías',href:'/visorias/',group:'club',icon:'star',lee:['scouting','prospectos'],dentroDe:'prospectos'},
   // Tanner LIVE (23/11/2026, h101): entrenamientos en vivo, privados. Es
   // módulo: Presidencia por rol; a un formador se le da por persona.
-  {code:'live',label:'Tanner LIVE',href:'/live/',group:'club',icon:'video'},
+  {code:'live',label:'Tanner LIVE',href:'/live/',group:'club',icon:'video',soloTannery:true},
   {code:'cursosVerano',label:'Programas y eventos',href:'/operacion/programas/',group:'club',icon:'spark',dentroDe:'formacion'},
   {code:'tienda',label:'Tienda',href:'/pedidos/',group:'ops',icon:'bag'},
   // Tienda unificada (21/10/2026): Pedidos, Nuevo pedido y Catálogo son
@@ -158,17 +159,17 @@ export const navItems=[
   // Marketing (24/12/2026, Presidencia: "más bien es entrar al área de
   // marketing y ahí tiene patrocinadores, ideas y así"): una sola entrada con
   // el nombre del área. No es módulo: la ve quien ve Patrocinadores.
-  {code:'marketing',label:'Marketing',href:'/marketing/',group:'marketing',icon:'megafono',lee:['patrocinadores']},
+  {code:'marketing',label:'Marketing',href:'/marketing/',group:'marketing',icon:'megafono',lee:['patrocinadores'],soloTannery:true},
   // Crecer (27/12/2026): a quién escribirle hoy. Trae teléfonos de familias: la
   // base sólo la abre a Presidencia y Marketing (h182).
-  {code:'crecer',label:'Crecer',href:'/marketing/crecer/',group:'marketing',icon:'chat',lee:['patrocinadores'],dentroDe:'marketing'},
+  {code:'crecer',label:'Crecer',href:'/marketing/crecer/',group:'marketing',icon:'chat',lee:['patrocinadores'],dentroDe:'marketing',soloTannery:true},
   // Beneficios (28/12/2026, h186): lo que dan las marcas en la Tarjeta Familia y
   // cada uso. Trae teléfonos de familias: mismo permiso que Crecer.
   // Planificación anual (29/12/2026, r1–r3): el roadmap del año sobre el mismo
   // calendario. La planean Presidencia y Marketing (Pendientes) y la consulta
   // Dirección deportiva; la base revisa quién puede escribir.
-  {code:'planificacion',label:'Planificación anual',href:'/marketing/planificacion/',group:'marketing',icon:'calendar',lee:['ideas','formacion_direccion'],dentroDe:'marketing'},
-  {code:'beneficios',label:'Beneficios',href:'/marketing/beneficios/',group:'marketing',icon:'star',lee:['patrocinadores'],dentroDe:'marketing'},
+  {code:'planificacion',label:'Planificación anual',href:'/marketing/planificacion/',group:'marketing',icon:'calendar',lee:['ideas','formacion_direccion'],dentroDe:'marketing',soloTannery:true},
+  {code:'beneficios',label:'Beneficios',href:'/marketing/beneficios/',group:'marketing',icon:'star',lee:['patrocinadores'],dentroDe:'marketing',soloTannery:true},
   // Ideas: módulo por rol o por persona (Usuarios > persona > Ideas, h167), para
   // que cada club arme su equipo. Quien la tiene sin Patrocinadores la ve suelta.
   // A quien le asignan una, el aviso lo lleva a las suyas.
@@ -204,8 +205,14 @@ export function moduleAccess(rows,code,write=false){const row=navigationMap(rows
 // Una pantalla que no es módulo (Candidatos, Becas…) se abre con los módulos
 // que su entrada del menú dice que la leen.
 let esDueno=false;
+// Herramientas internas de Tannery (Marketing con Crecer y Beneficios, Planificación
+// anual, Tanner LIVE): en Mi Club FC no se venden y no salen (30/12/2026). Lo que sí
+// se vende (Patrocinadores, Encuestas) sale suelto en el menú.
+let esClubTannery=true;
+// En la instalación de Mi Club FC ningún club es la casa; en la de Tannery, todos menos los demo.
+const esDeLaCasa=ctx=>INSTALACION!=='plataforma'&&!String(ctx?.organization_slug||'').startsWith('demo-');
 function puedeEntrar(rows,active){const item=navItems.find(x=>x.code===active);if(item?.soloDueno&&!esDueno)return false;if(moduleAccess(rows,active,false))return true;return Boolean(item&&!item.always&&itemReadable(rows,item));}
-function itemReadable(rows,item){if(item.soloDueno&&!esDueno)return false;if(item.always)return true;return [item.code,...(item.aliases||[]),...(item.lee||[])].some(code=>moduleAccess(rows,code,false));}
+function itemReadable(rows,item){if(item.soloDueno&&!esDueno)return false;if(item.soloTannery&&!esClubTannery)return false;if(item.always)return true;return [item.code,...(item.aliases||[]),...(item.lee||[])].some(code=>moduleAccess(rows,code,false));}
 function itemActive(item,active){return item.code===active||(item.aliases||[]).includes(active);}
 const padreDe=item=>item?.dentroDe?navItems.find(x=>x.code===item.dentroDe):null;
 const escondida=(rows,item)=>Boolean(item.soloProfe&&moduleAccess(rows,item.code,true));
@@ -1023,10 +1030,16 @@ function marcaDelMenu(navigation,active,marca){
   return [].concat(marca).find(code=>{const it=navItems.find(x=>x.code===code);return it&&itemReadable(navigation,it);})||'';
 }
 export function renderShell({ctx,navigation,active='inicio',title='Inicio',searchItems=[],marca=null}){
+  navigation=recortaAlPaquete(ctx,navigation);
   esDueno=Boolean(ctx?.is_owner);
+  esClubTannery=esDeLaCasa(ctx);
   ensureProductionCss();window.__tosNavigation=navigation||[];window.__tosExperienceNavigation=navigation||[];window.__tosExperienceContext=ctx||null;
   const role=ctx?.is_owner?'Presidencia':(ctx?.role||'Miembro'),display=ctx?.display_name||'Tanner';
   renderNavigation($('sidebarNav'),navigation,marcaDelMenu(navigation,active,marca),role);
+  // En la demo, el paquete que se está viendo y cómo cambiarlo (30/12/2026).
+  {const p=paqueteDe(ctx),nav=$('sidebarNav');document.getElementById('tosPaqueteDemo')?.remove();
+   if(p&&nav){const a=document.createElement('a');a.id='tosPaqueteDemo';a.className='tos-paquete-demo';a.href='/demo/?paso=paquete';
+     a.innerHTML='<small>Estás viendo el paquete</small><b></b><span>Cambiar</span>';a.querySelector('b').textContent=p.name;nav.before(a);}}
   // Apariencia (29/12/2026): Claro · Oscuro · Auto, arriba de "Salir".
   {const abajo=document.querySelector('.tos-sidebar-bottom');if(abajo&&!abajo.querySelector('.tos-tema'))abajo.prepend(controlDeTema());}if(marca)document.getElementById('tosSeccion')?.remove();else pintaPestanasSeccion(navigation,active);if($('sidebarName'))$('sidebarName').textContent=display;if($('sidebarRole'))$('sidebarRole').textContent=role;{const _r=$('sidebarRole');if(_r&&String(display||'').trim().toLowerCase()===String(role||'').trim().toLowerCase()){const sep=_r.previousSibling;if(sep&&sep.nodeType===3)sep.textContent='';_r.textContent='';}}if($('shellTitle'))$('shellTitle').textContent=title;if($('shellRole'))$('shellRole').textContent=role;if($('shellOrg'))$('shellOrg').textContent=ctx?.organization_name||'el club';setShellSearchItems(searchItems);wireMobileNav();wireRouteMemory();wireSearch(navigation,ctx);ensureBackButton();if($('shellSignOut')&&!$('shellSignOut').dataset.tosWired){$('shellSignOut').dataset.tosWired='1';$('shellSignOut').addEventListener('click',async()=>{borraCacheDelBuscador();await clearPhotoCache();await supabase.auth.signOut();location.href='/';});}
   // Cambiar de sucursal (30/12/2026): sólo aparece con más de un club.
@@ -1046,5 +1059,5 @@ export function avisoSoloLectura(organizationId){
     d.textContent=SOLO_LECTURA[m.reason]||SOLO_LECTURA.pago;main.prepend(d);
   }).catch(()=>{});
 }
-export async function bootstrapProtectedShell({active,title,marca=null}){ensureProductionCss();const {data:{session}}=await supabase.auth.getSession();if(!session){location.href='/';return null;}const rows=await rpc('v2_my_context');if(!rows?.length){location.href='/';return null;}const ctx=rows[0],navigation=await rpc('v2_my_navigation',{organization_id:ctx.organization_id});esDueno=Boolean(ctx?.is_owner);if(active!=='inicio'&&active!=='mensajes'&&active!=='staff'&&!puedeEntrar(navigation,active)){location.href='/';return null;}renderShell({ctx,navigation,active,title,marca});avisoSoloLectura(ctx.organization_id);import('/v2/gestos.js').then(m=>m.activaGestos(ctx)).catch(()=>{});return {ctx,navigation,map:navigationMap(navigation)};}
+export async function bootstrapProtectedShell({active,title,marca=null}){ensureProductionCss();const {data:{session}}=await supabase.auth.getSession();if(!session){location.href='/';return null;}const rows=await rpc('v2_my_context');if(!rows?.length){location.href='/';return null;}const ctx=rows[0],navigation=recortaAlPaquete(ctx,await rpc('v2_my_navigation',{organization_id:ctx.organization_id}));esDueno=Boolean(ctx?.is_owner);esClubTannery=esDeLaCasa(ctx);if(active!=='inicio'&&active!=='mensajes'&&active!=='staff'&&!puedeEntrar(navigation,active)){location.href='/';return null;}renderShell({ctx,navigation,active,title,marca});avisoSoloLectura(ctx.organization_id);import('/v2/gestos.js').then(m=>m.activaGestos(ctx)).catch(()=>{});return {ctx,navigation,map:navigationMap(navigation)};}
 export function setShellHealth({state='ok',label='Todo en orden'}={}){const pill=$('shellHealth');if(!pill)return;pill.dataset.state=state;const text=pill.querySelector('span');if(text)text.textContent=label;}

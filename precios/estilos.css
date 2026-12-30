@@ -45,3 +45,20 @@ body{margin:0;background:var(--mc-fondo)}
 }
 .mc-demo{margin:0;border:1px solid var(--mc-oro);border-radius:14px;padding:10px 14px;text-align:center;font-size:13px;font-weight:800;background:#fff;color:var(--mc-ink)}
 @media (prefers-color-scheme:dark){.mc-demo{background:#0b2128}}
+/* Ver el paquete en la demo (30/12/2026). */
+.mc-plan{display:flex;flex-direction:column}
+.mc-ver{margin-top:auto;align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;font-weight:800;font-size:14px;text-decoration:none;color:var(--mc-ink);border:1px solid var(--mc-line);background:#fff}
+.mc-ver::after{content:"→"}
+.mc-ver:hover{border-color:var(--mc-ink)}
+.mc-plan ul{margin-bottom:14px}
+/* Llamadas a la acción (30/12/2026): comprar por WhatsApp o ver la demo. */
+.mc-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.mc-cta a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:999px;font-weight:900;font-size:15px;text-decoration:none}
+.mc-cta-principal{background:var(--mc-oro);color:var(--mc-ink)}
+.mc-cta-sec{border:1px solid rgba(255,255,255,.35);color:#fff}
+.mc-cta-sec.mc-cta-claro{border-color:var(--mc-line);color:var(--mc-ink);background:#fff}
+.mc-final{margin-top:28px;padding:28px 24px;border-radius:24px;background:#fff;border:1px solid var(--mc-line);text-align:center}
+.mc-final h2{margin:0;font-size:26px;font-weight:950;letter-spacing:-.01em}
+.mc-final p{margin:6px 0 0;color:var(--mc-muted)}
+.mc-final .mc-cta{justify-content:center}
+.mc-semilla,#compTitulo,.mc-faq{margin-top:28px}

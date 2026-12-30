@@ -90,6 +90,51 @@ async function abre(ruta, { falla = false } = {}) {
   await p.close();
 }
 
+// Paquetes (30/12/2026): se elige el paquete y el menú del club demo se arma con
+// sus módulos. Sólo recorta y sólo en el club demo al que se entró.
+{
+  const p = await nav.newPage({ viewport: { width: 390, height: 844 } });
+  p.on('pageerror', e => errores.push(`pageerror: ${e.message}`));
+  await p.addInitScript(() => {
+    const cat = [
+      { code: 'semilla', name: 'Semilla 20', priceMxn: 0, maxPlayers: 20, modules: ['inicio', 'jugadores', 'cobranza'] },
+      { code: 'formativo', name: 'Formativo', priceMxn: 299, maxPlayers: 50, modules: ['inicio', 'jugadores', 'cobranza', 'contabilidad'] },
+      { code: 'elite', name: 'Élite', priceMxn: null, maxPlayers: null, modules: ['inicio', 'jugadores', 'cobranza', 'contabilidad', 'tienda'] }];
+    window.__fakeSupabase = {
+      auth: { getSession: async () => ({ data: { session: null } }), signOut: async () => ({ error: null }),
+        setSession: async s => ({ data: { session: s }, error: null }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) },
+      rpc: async n => ({ data: n === 'v2_public_plan_catalog' ? cat : null, error: null })
+    };
+  });
+  await p.route('**/functions/v1/demo-login', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+    body: JSON.stringify({ access_token: 't', refresh_token: 'r', landing: '/demo/?llego=1', club: 'demo-halcones' }) }));
+  await p.route('**/v2/supabase-client.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export function createClient(){ return window.__fakeSupabase; }' }));
+  await p.route(/^https?:\/\/(?!127\.0\.0\.1)(?!.*functions\/v1\/demo-login)/, r => r.abort());
+  await p.goto(BASE + '/demo/', { waitUntil: 'domcontentloaded' });
+  await p.waitForSelector('.dm-paquete');
+  revisa('[paquetes] sale una tarjeta por paquete', (await p.$$('.dm-paquete')).length === 3);
+  revisa('[paquetes] arranca en el más completo', await p.$eval('[data-paquete="elite"]', b => b.classList.contains('activa')));
+  revisa('[paquetes] cada paquete dice lo que agrega', /Agrega[\s\S]*Contabilidad/.test(await p.textContent('[data-paquete="formativo"]')));
+  revisa('[paquetes] el perfil pasa a ser el paso 3', (await p.textContent('#dmNumPerfil')) === '3');
+  revisa('[sin desborde] la demo con paquetes cabe a 390px', !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
+  await p.click('[data-paquete="formativo"]');
+  await Promise.all([p.waitForURL('**/demo/?llego=1', { timeout: 5000 }).catch(() => {}), p.click('[data-perfil="presidencia"]')]);
+  const guardado = await p.evaluate(() => JSON.parse(sessionStorage.getItem('mcfc-paquete-demo') || 'null'));
+  revisa('[paquetes] al entrar guarda el paquete y el club demo', guardado?.code === 'formativo' && guardado?.slug === 'demo-halcones', JSON.stringify(guardado));
+  const r = await p.evaluate(async () => {
+    const m = await import('/v2/paquete-demo.js');
+    const nav = ['inicio', 'jugadores', 'cobranza', 'contabilidad', 'tienda', 'admin'].map(c => ({ module_code: c }));
+    return {
+      demo: m.recortaAlPaquete({ organization_slug: 'demo-halcones' }, nav).map(x => x.module_code).join(','),
+      otro: m.recortaAlPaquete({ organization_slug: 'demo-halcones-sur' }, nav).length,
+      real: m.recortaAlPaquete({ organization_slug: 'leon-norte' }, nav).length
+    };
+  });
+  revisa('[paquetes] el menú del club demo queda con los módulos del paquete', r.demo === 'inicio,jugadores,cobranza,contabilidad', r.demo);
+  revisa('[paquetes] otro club demo o un club real no se recortan', r.otro === 6 && r.real === 6, JSON.stringify(r));
+  await p.close();
+}
+
 {
   const { p } = await abre('/demo/?club=nuevo');
   await p.waitForSelector('.dm-perfil');

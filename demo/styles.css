@@ -28,3 +28,19 @@ html,body{margin:0}
 .dm-msg{margin:0;padding:10px 14px;border-radius:12px;background:#5a1f1a;color:#ffe3de;font-weight:700}
 .dm-msg[data-type="info"]{background:rgba(255,255,255,.08);color:var(--dm-crema)}
 .hidden{display:none!important}
+/* Paquetes (30/12/2026): tarjetas tipo iOS que se deslizan; la elegida brilla. */
+.dm-paquetes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(180px,1fr);gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;margin:0 -2px}
+.dm-paquete{scroll-snap-align:start;display:grid;align-content:start;gap:4px;text-align:left;padding:16px;border-radius:20px;border:2px solid var(--dm-borde);background:rgba(255,255,255,.05);color:inherit;font:inherit;cursor:pointer;transition:transform .15s ease,border-color .15s ease}
+.dm-paquete:hover{transform:translateY(-2px)}
+.dm-paquete.activa{border-color:var(--dm-acento);background:rgba(224,178,58,.1)}
+.dm-paquete.activa .dm-paquete-nombre::before{content:"✓ ";color:var(--dm-acento)}
+.dm-paquete:focus-visible{outline:3px solid var(--dm-acento);outline-offset:2px}
+.dm-paquete-nombre{font-size:17px;font-weight:900}
+.dm-paquete-precio{font-size:22px;font-weight:950;letter-spacing:-.01em;color:var(--dm-crema)}
+.dm-paquete-cupo{font-size:13px;color:var(--dm-tenue)}
+.dm-paquete-mas{margin-top:8px;font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--dm-acento)}
+.dm-paquete-chips{display:flex;flex-wrap:wrap;gap:4px}
+.dm-paquete-chips i{font-style:normal;font-size:12px;font-weight:800;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.08)}
+@media (min-width:1000px){.dm{max-width:1040px}.dm-perfiles{grid-template-columns:repeat(3,minmax(0,1fr))}.dm-paquetes{grid-auto-flow:row;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible}}
+.dm-paquete-chips i.dm-mas-cupo{background:rgba(224,178,58,.18)}
+@media (max-width:600px){.dm-perfiles{grid-template-columns:repeat(2,minmax(0,1fr))}.dm-perfil span{font-size:13px}}

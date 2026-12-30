@@ -129,3 +129,45 @@ body.pa-arrastrando,body.pa-arrastrando *{cursor:grabbing!important;user-select:
 .pa-mes-grid .pa-ev{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:11px;padding:2px 3px;word-break:break-word;hyphens:auto}
 @media (min-width:1300px){.pa-anual{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (min-width:1800px){.pa-anual{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Toques de iOS: aviso flotante, levantar al arrastrar, caer en el día, hoja con jalador */
+.pa-toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));z-index:1100;display:flex;align-items:center;gap:12px;width:max-content;max-width:min(560px,calc(100vw - 24px));padding:10px 10px 10px 16px;border-radius:18px;background:color-mix(in oklab,var(--tos-noche) 88%,transparent);color:var(--tos-sobre-oscuro,white);font-size:15px;box-shadow:0 12px 30px color-mix(in oklab,var(--tos-noche) 30%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transform:translate(-50%,16px);opacity:0;transition:transform .25s cubic-bezier(.2,.9,.3,1.2),opacity .2s}
+.pa-toast.ve{transform:translate(-50%,0);opacity:1}
+.pa-toast span{display:grid;gap:2px}.pa-toast small{font-size:13px;opacity:.85}
+.pa-toast .pa-aviso-corto{color:color-mix(in oklab,var(--tos-aviso) 70%,white);opacity:1}
+.pa-toast .pa-deshacer{flex:none;margin:0;background:color-mix(in oklab,white 18%,transparent)}
+.pa-fantasma{transform-origin:24px 16px;scale:1.12;rotate:-2deg;transition:scale .12s}
+.pa-c{transition:background .15s,transform .15s}
+.pa-c.sobre{transform:scale(1.06)}
+.pa-c.cayo{animation:pa-cae .45s ease-out}
+@keyframes pa-cae{0%{background:color-mix(in oklab,var(--tos-ok) 45%,transparent)}100%{background:color-mix(in oklab,var(--tos-ok) 0%,transparent)}}
+.pa-ev{transition:transform .12s}
+.pa-ev:active{transform:scale(.96)}
+.pa-jalador{display:block;width:40px;height:5px;margin:8px auto -4px;border-radius:3px;background:color-mix(in oklab,var(--pa-tinta) 22%,transparent)}
+.pa-hoja[open]{animation:pa-sube .3s cubic-bezier(.2,.9,.3,1)}
+@keyframes pa-sube{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@media (min-width:900px){.pa-jalador{display:none}.pa-hoja[open]{animation-name:pa-aparece}@keyframes pa-aparece{from{transform:scale(.97);opacity:0}to{transform:none;opacity:1}}}
+@media (prefers-reduced-motion:reduce){.pa-toast,.pa-c,.pa-ev,.pa-fantasma{transition:none}.pa-c.cayo,.pa-hoja[open]{animation:none}}
+
+/* Coach: una sola cosa a la vez */
+.pa-coach{display:grid;gap:12px}
+.pa-progreso{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.pa-progreso strong{font-size:16px;color:var(--pa-medio)}
+.pa-progreso .pa-barra.grande{flex:1;min-width:140px;max-width:none}
+.pa-barra b{transition:width .5s cubic-bezier(.2,.9,.3,1)}
+.pa-paso{margin:0;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--tos-ok)}
+.pa-coach h2{margin:0;font-size:clamp(24px,6vw,32px)!important;line-height:1.1}
+.pa-pregunta{margin:0;font-size:18px}
+.pa-btn.grande{min-height:56px;padding:0 24px;font-size:17px;flex:1 1 180px}
+.pa-link{justify-self:start;padding:6px 0;border:0;background:none;color:var(--pa-tinta);font:inherit;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;touch-action:auto;width:auto}
+.pa-ev.siguiente{animation:pa-late 1.6s ease-in-out infinite;box-shadow:inset 0 0 0 2px var(--tos-oro),0 0 0 3px color-mix(in oklab,var(--tos-oro) 45%,transparent)}
+.pa-ev.elegido{box-shadow:0 0 0 3px var(--tos-oro)}
+@keyframes pa-late{50%{transform:scale(1.06)}}
+.pa-anual.eligiendo .pa-c:not(.vacio){outline:1.5px dashed color-mix(in oklab,var(--tos-oro) 70%,transparent);outline-offset:-2px}
+.pa-anual.eligiendo .pa-c:not(.vacio):hover{background:color-mix(in oklab,var(--tos-oro) 30%,transparent)}
+.pa-toast:not(.ve){pointer-events:none}
+@media (prefers-reduced-motion:reduce){.pa-ev.siguiente{animation:none}.pa-barra b{transition:none}}
+.pa-botones{display:flex;flex-wrap:wrap;gap:10px}
+.pa-botones .pa-btn.grande{max-width:320px}
+@media (max-width:520px){.pa-botones .pa-btn.grande{max-width:none}}
+.pa-progreso .pa-barra.grande{width:auto}

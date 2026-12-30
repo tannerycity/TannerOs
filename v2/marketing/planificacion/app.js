@@ -18,9 +18,17 @@ const LLAVE = `tos:planificacion:${org}`;
 const hoyMx = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date());
 let guardado = {}; try { guardado = JSON.parse(localStorage.getItem(LLAVE) || '{}'); } catch { /* sin almacenamiento */ }
 let ano = Number(guardado.ano) || anoInicial(hoyMx()), vista = ['armar', 'ano', 'proximos', 'pendientes'].includes(guardado.vista) ? guardado.vista : 'armar';
-let d = null, abierto = null, arr = null, tragaClick = false;
+let d = null, abierto = null, arr = null, tragaClick = false, eligiendo = null;
 const recuerda = () => { try { localStorage.setItem(LLAVE, JSON.stringify({ ano, vista })); } catch { /* igual sirve */ } };
 const dice = (t, el = 'paMsg') => { $(el).textContent = t || ''; };
+/* Aviso flotante abajo, como en iOS: se ve aunque estés a media página. */
+let toastT = 0;
+function toast(html, ms = 6000) {
+  const t = $('paToast'); clearTimeout(toastT);
+  t.innerHTML = html; t.hidden = false; requestAnimationFrame(() => t.classList.add('ve'));
+  toastT = setTimeout(() => { t.classList.remove('ve'); setTimeout(() => { t.hidden = true; }, 250); }, ms);
+}
+const vibra = (ms = 8) => { try { navigator.vibrate?.(ms); } catch { /* no hay */ } };
 const error = (e) => String(e?.message || e || 'No se pudo').replace(/^.*?:\s*/, '');
 
 function pintaArte() {
@@ -97,11 +105,11 @@ function vistaPendientes() {
 const DIAS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const entre = (a, b) => Math.round((Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) / 864e5);
 const pad = (n) => String(n).padStart(2, '0');
-const ficha = (e) => `<button type="button" class="pa-ev t-${grupoDe(e.type)} ${e.visibility === 'families' ? 'pub' : 'oc'}" data-ev="${esc(e.id)}" title="${esc(`${e.title} · ${textoRango(e.date, e.endDate)}${e.visibility === 'families' ? ' · Publicado' : ' · Sin publicar'}`)}">${esc(e.title)}</button>`;
+const ficha = (e, sig) => `<button type="button" class="pa-ev t-${grupoDe(e.type)} ${e.visibility === 'families' ? 'pub' : 'oc'}${sig === e.id ? ' siguiente' : ''}${eligiendo === e.id ? ' elegido' : ''}" data-ev="${esc(e.id)}" title="${esc(`${e.title} · ${textoRango(e.date, e.endDate)}${e.visibility === 'families' ? ' · Publicado' : ' · Sin publicar'}`)}">${esc(e.title)}</button>`;
 function vistaArmar() {
   const ev = (d.events || []).filter((e) => e.status !== 'cancelled').sort((a, b) => (a.date || '').localeCompare(b.date || ''));
   const hechos = ev.filter((e) => e.visibility === 'families').length, pct = ev.length ? Math.round((hechos / ev.length) * 100) : 0;
-  const porDia = new Map(), rango = new Set(), hoy = hoyMx();
+  const porDia = new Map(), rango = new Set(), hoy = hoyMx(), sigId = d.canPlan ? ev.find((e) => e.visibility !== 'families')?.id : '';
   for (const e of ev) {
     if (!porDia.has(e.date)) porDia.set(e.date, []); porDia.get(e.date).push(e);
     if (e.endDate) for (let k = 1, f = sumaDias(e.date, 1); k < 120 && f <= e.endDate; k++, f = sumaDias(f, 1)) rango.add(f);
@@ -113,16 +121,23 @@ function vistaArmar() {
     for (let dia = 1; dia <= n; dia++) {
       const k = `${ano}-${pad(m + 1)}-${pad(dia)}`, dow = (off + dia - 1) % 7, s = susp.get(k);
       const cls = ['pa-c', dow === 2 ? 'mie' : '', dow >= 3 ? 'tarde' : '', rango.has(k) ? 'rango' : '', s ? 'susp' : '', k === hoy ? 'hoy' : ''].filter(Boolean).join(' ');
-      celdas.push(`<div class="${cls}" data-dia="${k}"${s ? ` title="${esc(s)}"` : ''}><span>${dia}</span>${(porDia.get(k) || []).map(ficha).join('')}</div>`);
+      celdas.push(`<div class="${cls}" data-dia="${k}"${s ? ` title="${esc(s)}"` : ''}><span>${dia}</span>${(porDia.get(k) || []).map((e) => ficha(e, sigId)).join('')}</div>`);
     }
     return `<section class="cv-carta pa-mini"><h2>${esc(nombre)}</h2><div class="pa-sem">${DIAS.map((x) => `<i>${x}</i>`).join('')}</div><div class="pa-mes-grid">${celdas.join('')}</div></section>`;
   }).join('');
-  const meta = !ev.length ? 'Toca un día para agregar el primer evento.' : hechos === ev.length ? 'Año completo: todo está publicado.' : `Te faltan ${ev.length - hechos} por publicar.`;
-  return `<section class="cv-carta pa-meta"><div><strong>${hechos} de ${ev.length} publicados</strong><small>${esc(meta)}</small></div>
-      <i class="pa-barra grande" aria-hidden="true"><b style="width:${pct}%"></b></i>
-      <ol class="pa-guia"><li><b>1</b>Arrastra cada evento a su día</li><li><b>2</b>Tócalo y llena su ficha</li><li><b>3</b>Publícalo y sale en el calendario</li></ol>
+  const sig = d.canPlan ? ev.find((e) => e.visibility !== 'families') : null, avisoSig = sig ? avisoDelDia(sig) : '';
+  const coach = !ev.length ? `<h2>Empieza tu año</h2><p class="pa-pregunta">Toca cualquier día del calendario para poner el primer evento.</p>`
+    : hechos === ev.length ? `<p class="pa-paso">Año listo</p><h2>Todo está en el calendario</h2><p class="pa-pregunta">Las familias ya ven los ${ev.length} eventos. Para agregar otro, toca un día.</p>`
+    : sig ? `<p class="pa-paso">Siguiente · ${hechos + 1} de ${ev.length}</p><h2>${esc(sig.title)}</h2>
+      <p class="pa-pregunta">¿Va el <b>${esc(textoRango(sig.date, sig.endDate))}</b>?</p>${avisoSig ? `<p class="pa-aviso">${esc(avisoSig)}</p>` : ''}
+      <div class="pa-botones"><button type="button" class="pa-btn grande" data-confirma="${esc(sig.id)}">Sí, publicar</button><button type="button" class="pa-btn claro grande" data-cambia="${esc(sig.id)}">Cambiar día</button></div>
+      <button type="button" class="pa-link" data-ev="${esc(sig.id)}">Llenar su ficha (hora, lugar, responsable)</button>`
+    : `<h2>${hechos} de ${ev.length} publicados</h2>`;
+  return `<section class="cv-carta pa-coach">
+      <div class="pa-progreso"><strong>${hechos} de ${ev.length} listos</strong><i class="pa-barra grande" aria-hidden="true"><b style="width:${pct}%"></b></i></div>
+      ${coach}
       <p class="pa-leyenda"><span class="pa-ev oc">Sin publicar</span><span class="pa-ev pub">Publicado</span><span class="pa-l mie">Miércoles: mejor día</span><span class="pa-l susp">Sin entreno</span></p></section>
-    <div class="pa-anual">${meses}</div>`;
+    <div class="pa-anual${eligiendo ? ' eligiendo' : ''}">${meses}</div>`;
 }
 async function mueve(id, dia) {
   const e = (d.events || []).find((x) => x.id === id);
@@ -134,10 +149,28 @@ async function mueve(id, dia) {
   try {
     await rpc('v2_save_planned_event', { organization_id: org, event: aGuardar(nuevo) });
     const aviso = avisoDelDia(nuevo);
-    $('paMsg').innerHTML = `${esc(`${e.title}: ${textoRango(nuevo.date, nuevo.endDate)}.`)}${antes.visibility === 'families' ? ' Las familias ya ven la nueva fecha.' : ''}${aviso ? ` <span class="pa-aviso-corto">${esc(aviso)}</span>` : ''} <button type="button" class="pa-deshacer" data-deshacer="${esc(id)}">Deshacer</button>`;
+    toast(`<span><b>${esc(e.title)}</b> · ${esc(textoRango(nuevo.date, nuevo.endDate))}${antes.visibility === 'families' ? '<small>Las familias ya ven la nueva fecha.</small>' : ''}${aviso ? `<small class="pa-aviso-corto">${esc(aviso)}</small>` : ''}</span><button type="button" class="pa-deshacer" data-deshacer="${esc(id)}">Deshacer</button>`);
+    document.querySelector(`[data-dia="${dia}"]`)?.classList.add('cayo');
     deshacer = antes;
     await carga(false);
-  } catch (err) { Object.assign(e, antes); pinta(); dice(error(err)); }
+  } catch (err) { Object.assign(e, antes); pinta(); toast(esc(error(err))); }
+}
+async function confirma(id) {
+  const e = (d.events || []).find((x) => x.id === id); if (!e) return;
+  try {
+    if (e.reviewDate) await rpc('v2_save_planned_event', { organization_id: org, event: aGuardar(e) });
+    await rpc('v2_publish_planned_event', { organization_id: org, event_id: id, publish: true });
+    vibra(15);
+    const faltan = (d.events || []).filter((x) => x.status !== 'cancelled' && x.visibility !== 'families' && x.id !== id).length;
+    toast(`<span><b>${esc(e.title)}</b> ya está en el calendario.<small>${faltan ? `Te ${faltan === 1 ? 'falta 1' : `faltan ${faltan}`}. Vas muy bien.` : 'Año completo.'}</small></span>`, 3500);
+    await carga(false);
+  } catch (err) { toast(esc(error(err))); }
+}
+function eligeDia(id) {
+  const e = (d.events || []).find((x) => x.id === id); if (!e) return;
+  eligiendo = id; pinta();
+  document.querySelector(`[data-dia="${e.date}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  toast(`<span><b>Toca el día nuevo</b> para ${esc(e.title)}.<small>También puedes arrastrarlo.</small></span><button type="button" class="pa-deshacer" data-cancela>Cancelar</button>`, 20000);
 }
 let deshacer = null;
 
@@ -146,7 +179,7 @@ function pinta() {
   const atras = proximos(d, hoy); const nAtras = atras.atrasados.length + atras.tareasAtrasadas.length;
   $('paResumen').textContent = [`${ev.length} ${ev.length === 1 ? 'actividad' : 'actividades'}`, `${pub} ${pub === 1 ? 'publicada' : 'publicadas'}`,
     `${(d.suspensions || []).length} sin entreno`, nAtras ? `${nAtras} atrasado${nAtras === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ');
-  $('paAcciones').hidden = !d.canPlan;
+  $('paAcciones').hidden = !d.canPlan || vista === 'armar';
   $('paSiguiente').textContent = d.nextYearEvents ? `Ver ${ano + 1} (${d.nextYearEvents} en borrador)` : `Crear planificación ${ano + 1}`;
   for (const b of $('paVistas').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.vista === vista));
   $('paCuerpo').innerHTML = vista === 'armar' ? vistaArmar() : vista === 'proximos' ? vistaProximos() : vista === 'pendientes' ? vistaPendientes() : vistaAno();
@@ -190,7 +223,7 @@ $('peForm').addEventListener('submit', async (ev) => {
   const datos = leeEditor();
   if (!datos.title || !datos.date) { dice('Falta el nombre o la fecha.', 'peMsg'); return; }
   dice('Guardando…', 'peMsg');
-  try { await rpc('v2_save_planned_event', { organization_id: org, event: datos }); $('paEditor').close(); dice('Guardado. Ya está en el calendario del club.'); await carga(); }
+  try { await rpc('v2_save_planned_event', { organization_id: org, event: datos }); $('paEditor').close(); toast('<span><b>Guardado.</b> Ya está en el calendario del club.</span>', 3500); await carga(false); }
   catch (e) { dice(error(e), 'peMsg'); }
 });
 $('pePublica').addEventListener('click', async () => {
@@ -199,7 +232,7 @@ $('pePublica').addEventListener('click', async () => {
   try {
     if (publicar && abierto.reviewDate) await rpc('v2_save_planned_event', { organization_id: org, event: leeEditor() });
     await rpc('v2_publish_planned_event', { organization_id: org, event_id: abierto.id, publish: publicar });
-    $('paEditor').close(); dice(publicar ? 'Publicado: ya lo ven las familias en su calendario.' : 'Oculto: las familias ya no lo ven.'); await carga();
+    $('paEditor').close(); toast(publicar ? '<span><b>Publicado.</b> Ya lo ven las familias en su calendario.</span>' : '<span><b>Oculto.</b> Las familias ya no lo ven.</span>', 3500); await carga(false);
   } catch (e) { dice(error(e), 'peMsg'); }
 });
 
@@ -231,6 +264,12 @@ $('paCuerpo').addEventListener('click', (ev) => {
 });
 $('paCuerpo').addEventListener('click', (ev) => {
   if (tragaClick) { tragaClick = false; return; }
+  const c = ev.target.closest('[data-confirma]'); if (c) { confirma(c.dataset.confirma); return; }
+  const m = ev.target.closest('[data-cambia]'); if (m) { eligeDia(m.dataset.cambia); return; }
+  if (eligiendo) {
+    const dd = ev.target.closest('[data-dia]'); if (!dd) return;
+    const id = eligiendo; eligiendo = null; $('paToast').classList.remove('ve'); mueve(id, dd.dataset.dia); return;
+  }
   const f = ev.target.closest('[data-ev]');
   if (f) { const e = (d.events || []).find((x) => x.id === f.dataset.ev); if (e) abreEditor(e); return; }
   const dia = ev.target.closest('[data-dia]');
@@ -253,25 +292,26 @@ window.addEventListener('pointermove', (ev) => {
   if (!arr.fantasma) {
     if (Math.hypot(ev.clientX - arr.x, ev.clientY - arr.y) < 6) return;
     arr.fantasma = arr.el.cloneNode(true); arr.fantasma.classList.add('pa-fantasma'); arr.fantasma.removeAttribute('data-ev');
-    document.body.append(arr.fantasma); arr.el.classList.add('moviendo'); document.body.classList.add('pa-arrastrando');
+    document.body.append(arr.fantasma); arr.el.classList.add('moviendo'); document.body.classList.add('pa-arrastrando'); vibra();
   }
   ev.preventDefault();
   arr.fantasma.style.transform = `translate(${ev.clientX - 24}px, ${ev.clientY - 16}px)`;
   const dia = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-dia]') || null;
-  if (arr.sobre !== dia) { arr.sobre?.classList.remove('sobre'); dia?.classList.add('sobre'); arr.sobre = dia; }
+  if (arr.sobre !== dia) { arr.sobre?.classList.remove('sobre'); dia?.classList.add('sobre'); arr.sobre = dia; if (dia) vibra(4); }
   if (ev.clientY < 80) window.scrollBy(0, -14); else if (ev.clientY > window.innerHeight - 80) window.scrollBy(0, 14);
 }, { passive: false });
 window.addEventListener('pointerup', () => {
   const a = sueltaArrastre(); if (!a?.fantasma) return;
   tragaClick = true; setTimeout(() => { tragaClick = false; }, 0);
-  if (a.sobre) mueve(a.id, a.sobre.dataset.dia);
+  if (a.sobre) { vibra(12); mueve(a.id, a.sobre.dataset.dia); }
 });
 window.addEventListener('pointercancel', sueltaArrastre);
-$('paMsg').addEventListener('click', async (ev) => {
+$('paToast').addEventListener('click', async (ev) => {
+  if (ev.target.closest('[data-cancela]')) { eligiendo = null; $('paToast').classList.remove('ve'); pinta(); return; }
   if (!ev.target.closest('[data-deshacer]') || !deshacer) return;
-  const antes = deshacer; deshacer = null; dice('Regresando…');
-  try { await rpc('v2_save_planned_event', { organization_id: org, event: aGuardar(antes) }); dice(`${antes.title} regresó al ${textoFecha(antes.date)}.`); await carga(false); }
-  catch (err) { dice(error(err)); }
+  const antes = deshacer; deshacer = null; toast('Regresando…');
+  try { await rpc('v2_save_planned_event', { organization_id: org, event: aGuardar(antes) }); toast(`<span><b>${esc(antes.title)}</b> regresó al ${esc(textoFecha(antes.date))}.</span>`, 3500); await carga(false); }
+  catch (err) { toast(esc(error(err))); }
 });
 $('paVistas').addEventListener('click', (ev) => { const b = ev.target.closest('[data-vista]'); if (!b) return; vista = b.dataset.vista; recuerda(); pinta(); });
 $('paAntes').addEventListener('click', () => { ano -= 1; recuerda(); carga(); });

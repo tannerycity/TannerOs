@@ -35,7 +35,7 @@ const revisiones = [], errores = [];
 const revisa = (n, ok, d = '') => revisiones.push({ n, ok, d });
 
 async function abre({ planea = true, ancho = 390 } = {}) {
-  const pg = await nav.newPage({ viewport: { width: ancho, height: ancho > 800 ? 900 : 844 } });
+  const pg = await nav.newPage({ viewport: { width: ancho, height: ancho > 800 ? 900 : 844 }, reducedMotion: 'reduce' });
   pg.on('pageerror', e => errores.push('pageerror: ' + e.message));
   await pg.addInitScript(({ PLAN, planea }) => {
     localStorage.clear(); window.__rpc = [];
@@ -53,7 +53,7 @@ async function abre({ planea = true, ancho = 390 } = {}) {
   await pg.route('**/v2/branding-auto.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
   await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await pg.goto('http://127.0.0.1:4781/v2/marketing/planificacion/', { waitUntil: 'domcontentloaded' });
-  await pg.waitForSelector('.pa-meta', { timeout: 8000 });
+  await pg.waitForSelector('.pa-coach', { timeout: 8000 });
   return pg;
 }
 const rpcs = (pg, n) => pg.evaluate(n => window.__rpc.filter(x => x.n === n).map(x => x.p), n);
@@ -64,7 +64,10 @@ const desborda = pg => pg.evaluate(() => document.documentElement.scrollWidth > 
   // Arma tu año (Mich, 29/12/2026): "un calendario anual… solo acomódalo, arrástralo".
   revisa('[arma] es la vista de entrada', await pg.getAttribute('[data-vista="armar"]', 'aria-pressed') === 'true');
   revisa('[arma] 12 mini-meses', (await pg.$$('.pa-mini')).length === 12);
-  revisa('[arma] cuenta lo publicado', /1 de 2 publicados/.test(await pg.textContent('.pa-meta')));
+  revisa('[coach] cuenta lo listo', /1 de 2 listos/.test(await pg.textContent('.pa-coach')));
+  revisa('[coach] dice UNA cosa: la Copa y su fecha', /Siguiente · 2 de 2/.test(await pg.textContent('.pa-coach')) && /Copa La Ciudad/.test(await pg.textContent('.pa-coach h2')) && /mié 13 oct/.test(await pg.textContent('.pa-pregunta')));
+  revisa('[coach] la Copa late en el calendario', Boolean(await pg.$('[data-dia="2027-10-13"] .pa-ev.siguiente')));
+  revisa('[coach] sin botones de más', await pg.isHidden('#paAcciones'));
   revisa('[arma] la Copa está en su día, sin publicar', /Copa/.test(await pg.textContent('[data-dia="2027-10-13"]')) && await pg.$('[data-dia="2027-10-13"] .pa-ev.oc'));
   revisa('[arma] la evaluación publicada y su rango pintado', await pg.$('[data-dia="2027-02-02"] .pa-ev.pub') && await pg.$('[data-dia="2027-02-03"].rango'));
   revisa('[arma] Semana Santa marcada sin entreno', Boolean(await pg.$('[data-dia="2027-03-22"].susp')));
@@ -80,29 +83,39 @@ const desborda = pg => pg.evaluate(() => document.documentElement.scrollWidth > 
     const b = await pg.locator(a).boundingBox();
     await pg.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 }); await pg.mouse.up();
   };
-  await arrastra('[data-ev="e1"]', '[data-dia="2027-10-20"]');
+  await arrastra('.pa-mes-grid [data-ev="e1"]', '[data-dia="2027-10-20"]');
   await pg.waitForFunction(() => window.__rpc.some(x => x.n === 'v2_save_planned_event'));
   const m1 = (await rpcs(pg, 'v2_save_planned_event'))[0]?.event || {};
   revisa('[arrastrar] guarda la nueva fecha y corre la fecha límite igual', m1.id === 'e1' && m1.date === '2027-10-20' && m1.planDeadline === '2027-09-15', JSON.stringify(m1));
   revisa('[arrastrar] no publica solo', !(await rpcs(pg, 'v2_publish_planned_event')).length);
   revisa('[arrastrar] no abre la ficha al soltar', await pg.isHidden('#paEditor'));
-  revisa('[arrastrar] avisa y ofrece deshacer', /mié 20 oct/.test(await pg.textContent('#paMsg')) && Boolean(await pg.$('[data-deshacer]')));
-  await pg.click('[data-deshacer]');
+  revisa('[arrastrar] aviso flotante con Deshacer', await pg.isVisible('#paToast') && /mié 20 oct/.test(await pg.textContent('#paToast')) && Boolean(await pg.$('#paToast [data-deshacer]')));
+  await pg.click('#paToast [data-deshacer]');
   await pg.waitForFunction(() => window.__rpc.filter(x => x.n === 'v2_save_planned_event').length >= 2);
   revisa('[deshacer] regresa la fecha original', (await rpcs(pg, 'v2_save_planned_event'))[1]?.event?.date === '2027-10-13');
   // Un evento de varios días conserva su duración.
-  await arrastra('[data-ev="e2"]', '[data-dia="2027-02-09"]');
+  await arrastra('.pa-mes-grid [data-ev="e2"]', '[data-dia="2027-02-09"]');
   await pg.waitForFunction(() => window.__rpc.filter(x => x.n === 'v2_save_planned_event').length >= 3);
   const m2 = (await rpcs(pg, 'v2_save_planned_event'))[2]?.event || {};
   revisa('[arrastrar] el evento de 3 días se mueve completo', m2.date === '2027-02-09' && m2.endDate === '2027-02-11', JSON.stringify(m2));
+  // Coach: "Cambiar día" y tocar el día nuevo (sin arrastrar).
+  await pg.click('[data-cambia="e1"]');
+  revisa('[coach] Cambiar día pide tocar el día', /Toca el día nuevo/.test(await pg.textContent('#paToast')) && Boolean(await pg.$('.pa-anual.eligiendo')));
+  await pg.click('[data-dia="2027-10-27"]');
+  await pg.waitForFunction(() => window.__rpc.filter(x => x.n === 'v2_save_planned_event').length >= 4);
+  revisa('[coach] tocar el día lo mueve ahí', (await rpcs(pg, 'v2_save_planned_event'))[3]?.event?.date === '2027-10-27');
+  revisa('[coach] y no abre la ficha', await pg.isHidden('#paEditor'));
+  await pg.click('[data-confirma="e1"]');
+  await pg.waitForFunction(() => window.__rpc.some(x => x.n === 'v2_publish_planned_event'));
+  revisa('[coach] Sí, publicar publica', (await rpcs(pg, 'v2_publish_planned_event'))[0]?.event_id === 'e1' && /ya está en el calendario/.test(await pg.textContent('#paToast')));
   // Tocar un día vacío abre la ficha nueva con esa fecha.
   await pg.click('[data-dia="2027-12-15"]');
   await pg.waitForSelector('#paEditor[open]');
   revisa('[día] tocar un día abre una ficha nueva con esa fecha', await pg.inputValue('#peFecha') === '2027-12-15' && await pg.inputValue('#peNombre') === '');
   await pg.fill('#peNombre', 'Posada Tanner');
   await pg.click('#peForm [type=submit]');
-  await pg.waitForFunction(() => window.__rpc.filter(x => x.n === 'v2_save_planned_event').length >= 4);
-  const nueva = (await rpcs(pg, 'v2_save_planned_event'))[3]?.event || {};
+  await pg.waitForFunction(() => window.__rpc.filter(x => x.n === 'v2_save_planned_event').length >= 5);
+  const nueva = (await rpcs(pg, 'v2_save_planned_event'))[4]?.event || {};
   revisa('[día] la Posada se guarda en su día sin inventar hora', nueva.title === 'Posada Tanner' && nueva.date === '2027-12-15' && !nueva.id && nueva.time === '', JSON.stringify(nueva));
   await pg.click('[data-vista="ano"]');
   if (process.env.QA_FOTO) await pg.screenshot({ path: `${process.env.QA_FOTO}-ano.png`, fullPage: true });
@@ -126,7 +139,7 @@ const desborda = pg => pg.evaluate(() => document.documentElement.scrollWidth > 
   await pg.selectOption('#peDueno', 'u2'); await pg.click('#peCats label:has(input[value="c10"]) span');
   if (process.env.QA_FOTO) await pg.screenshot({ path: `${process.env.QA_FOTO}-editor.png` });
   await pg.click('#peForm [type=submit]');
-  await pg.waitForFunction(() => window.__rpc.filter(x => x.n === 'v2_save_planned_event').length >= 5);
+  await pg.waitForFunction(() => window.__rpc.filter(x => x.n === 'v2_save_planned_event').length >= 6);
   const g = (await rpcs(pg, 'v2_save_planned_event')).pop()?.event || {};
   revisa('[guardar] manda la misma actividad, sin inventar hora', g.id === 'e1' && g.date === '2027-10-14' && g.time === '' && g.ownerId === 'u2' && g.categoryIds?.join() === 'c10', JSON.stringify(g));
   revisa('[guardar] vuelve a leer el año (todas las vistas desde la misma fuente)', (await rpcs(pg, 'v2_annual_plan')).length >= 2);
@@ -135,7 +148,7 @@ const desborda = pg => pg.evaluate(() => document.documentElement.scrollWidth > 
   await pg.click('[data-evento="e1"]'); await pg.waitForSelector('#paEditor[open]');
   revisa('[publicar] el botón dice publicar', /Publicar para familias/.test(await pg.textContent('#pePublica')));
   await pg.click('#pePublica');
-  await pg.waitForFunction(() => window.__rpc.some(x => x.n === 'v2_publish_planned_event'));
+  await pg.waitForFunction(() => window.__rpc.filter(x => x.n === 'v2_publish_planned_event').length >= 2);
   revisa('[publicar] publica esa actividad', (await rpcs(pg, 'v2_publish_planned_event')).pop()?.publish === true);
 
   // Próximos y Pendientes

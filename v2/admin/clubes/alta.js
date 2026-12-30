@@ -4,6 +4,7 @@
  * configurarlo fácil". Cinco pasos: identidad, plan, categorías, cobro y
  * dueño. Aquí vive lo que decide cada paso.
  */
+import { esReservada } from '../../rutas-reservadas.js';
 export const PASOS = ['Identidad', 'Plan', 'Categorías', 'Cobro', 'Dueño'];
 
 export const CATEGORIAS_SUGERIDAS = ['Sub-6', 'Sub-8', 'Sub-10', 'Sub-12', 'Sub-14', 'Sub-16', 'Sub-18', 'Femenil', 'Porteros'];
@@ -22,6 +23,7 @@ export function faltantes(paso, d) {
   if (paso === 0) {
     if (String(d.name || '').trim().length < 2) f.push('Escribe el nombre del club.');
     if (!slugValido(d.slug)) f.push('El identificador lleva entre 3 y 50 caracteres: minúsculas, números y guiones.');
+    else if (esReservada(d.slug)) f.push(`"${d.slug}" es una pantalla de la app: elige otro identificador para su link.`);
     if (!hex(d.colors?.primary) || !hex(d.colors?.secondary)) f.push('Elige los colores del club.');
   }
   if (paso === 1 && !d.planCode) f.push('Elige un plan.');
@@ -57,7 +59,10 @@ export function datosParaAlta(d) {
 const primerNombre = v => { const p = String(v || '').trim().split(/\s+/)[0] || ''; return p ? p[0].toLocaleUpperCase('es-MX') + p.slice(1) : ''; };
 
 // El mensaje que se le manda al dueño para que entre por primera vez.
-export function mensajeBienvenida({ club, dueno, correo, producto = 'Mi Club FC', url }) {
+// Link corto de registro (30/12/2026): en miclubfc.mx, /<club> manda a su registro.
+export const ligaRegistro = (origen, slug) => /miclubfc\.mx$/.test(new URL(origen).hostname) ? `${origen}/${slug}` : `${origen}/registro/?club=${encodeURIComponent(slug)}`;
+
+export function mensajeBienvenida({ club, dueno, correo, producto = 'Mi Club FC', url, registro = '' }) {
   const hola = primerNombre(dueno);
   return [
     `Hola${hola ? ` ${hola}` : ''}, ya está listo ${club} en ${producto}.`,
@@ -67,6 +72,9 @@ export function mensajeBienvenida({ club, dueno, correo, producto = 'Mi Club FC'
     '3. Al entrar ya eres Presidencia de tu club.',
     '',
     'Al entrar, ve a Administración → Primeros pasos: en 6 pasos dejas tu club listo (escudo, aviso de privacidad, cuotas, datos de pago, tu lista de Excel y tu equipo).',
+    ...(registro ? [`Tu link para que tus familias inscriban a sus hijos: ${registro}`, ''] : []),
+    'Para tenerla como app: ábrela en el celular y en Compartir toca "Agregar a inicio" (iPhone) o "Instalar app" (Android).',
+    '',
     'Cualquier duda, aquí estamos.'
   ].join('\n');
 }

@@ -1,6 +1,6 @@
 // Alta de un club (v2/admin/clubes/alta.js), sin navegador.
 import assert from 'node:assert/strict';
-import { PASOS, CATEGORIAS_SUGERIDAS, slugDe, slugValido, faltantes, datosParaAlta, mensajeBienvenida }
+import { PASOS, CATEGORIAS_SUGERIDAS, slugDe, slugValido, faltantes, datosParaAlta, mensajeBienvenida, ligaRegistro }
   from '../v2/admin/clubes/alta.js';
 import { ingresoMensual } from '../v2/admin/plan.js';
 
@@ -61,4 +61,16 @@ prueba('ingreso mensual: sólo planes de venta, fundador a mitad', () => {
 });
 
 if (fallos) { console.error(`Alta de club QA FAILED · ${fallos} de ${corridas}`); process.exit(1); }
+prueba('un club no puede llamarse como una pantalla de la app', () => {
+  assert.match(faltantes(0, { ...BUENO, slug: 'demo' }).join(), /pantalla de la app/);
+  assert.match(faltantes(0, { ...BUENO, slug: 'jugadores' }).join(), /pantalla de la app/);
+  assert.deepEqual(faltantes(0, { ...BUENO, slug: 'titanes' }), []);
+});
+prueba('link corto de registro: miclubfc.mx/<club>; en Tannery, el largo', () => {
+  assert.equal(ligaRegistro('https://app.miclubfc.mx', 'titanes'), 'https://app.miclubfc.mx/titanes');
+  assert.equal(ligaRegistro('https://app.tannerycity.com', 'tc'), 'https://app.tannerycity.com/registro/?club=tc');
+  const m = mensajeBienvenida({ club: 'Titanes', dueno: 'Juan', correo: 'j@x.mx', url: 'https://app.miclubfc.mx/?club=titanes', registro: 'https://app.miclubfc.mx/titanes' });
+  assert.match(m, /inscriban a sus hijos: https:\/\/app\.miclubfc\.mx\/titanes/);
+  assert.match(m, /Agregar a inicio/);
+});
 console.log(`Alta de club QA OK · ${corridas} casos: identificador, cinco pasos, datos limpios, bienvenida e ingreso`);

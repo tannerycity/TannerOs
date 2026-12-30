@@ -47,4 +47,24 @@ ok(m.name === 'Mi Club FC' && m.icons.every(i => fs.existsSync(i.src.slice(1))),
 const tiendaTannery = v.redirects.find(r => r.destination.includes('club=tannery-city-fc'));
 ok((tiendaTannery.missing || []).some(h => h.type === 'host' && /miclubfc/.test(h.value)), 'una liga de la tienda sin club en miclubfc.mx no cae en Tannery');
 
-console.log(`Dos dominios OK · ${n} revisiones: navegador y servidor eligen por dominio, vistas previas, manifest`);
+// Link corto de registro (30/12/2026): app.miclubfc.mx/<club> → /registro/?club=<club>.
+{
+  const { RUTAS_RESERVADAS, esReservada } = await import('../v2/rutas-reservadas.js');
+  const corto = v.redirects.filter(r => r.source.startsWith('/:club(') && r.destination === '/registro/?club=:club');
+  ok(corto.length === 1 && (corto[0].has || []).some(h => h.type === 'host' && /miclubfc/.test(h.value)), 'link corto: una sola regla y sólo en miclubfc.mx');
+  const patron = corto[0].source.slice('/:club('.length, -1);
+  const re = new RegExp(`^/(${patron})/?$`);
+  const lleva = x => { const m = re.exec(x); return m ? m[1] : null; };
+  ok(lleva('/titanes') === 'titanes' && lleva('/titanes/') === 'titanes' && lleva('/halcones-fc') === 'halcones-fc', 'link corto: /titanes lleva a su registro');
+  // Ninguna pantalla ni carpeta de la app cae en el link corto.
+  const segs = new Set();
+  for (const k of ['redirects', 'rewrites']) for (const r of v[k]) { const m = /^\/([a-z0-9-]+)(?:\/|$)/.exec(r.source); if (m) segs.add(m[1]); }
+  for (const d of fs.readdirSync('.', { withFileTypes: true })) if (d.isDirectory() && /^[a-z0-9-]+$/.test(d.name)) segs.add(d.name);
+  const faltan = [...segs].filter(x => !RUTAS_RESERVADAS.includes(x));
+  ok(!faltan.length, `link corto: rutas sin reservar en v2/rutas-reservadas.js: ${faltan.join(', ')}`);
+  const choca = RUTAS_RESERVADAS.filter(x => lleva('/' + x) || lleva('/' + x + '/'));
+  ok(!choca.length, `link corto: vercel.json deja pasar rutas reservadas: ${choca.join(', ')}`);
+  ok(esReservada('Demo') && esReservada('panel') && !esReservada('titanes'), 'link corto: el alta rechaza nombres de pantallas');
+  ok(!lleva('/a') && !lleva('/manifest.webmanifest') && !lleva('/icon-192.png'), 'link corto: archivos y nombres de una letra no caen');
+}
+console.log(`Dos dominios OK · ${n} revisiones: navegador y servidor eligen por dominio, vistas previas, manifest y link corto`);

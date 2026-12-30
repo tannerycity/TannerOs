@@ -9,6 +9,12 @@
 // sus primeras líneas:   -- solo-tannery
 // Esa se anota en el historial de Mi Club FC sin correrse.
 //
+// Una migración de reparación que se puede correr dos veces sin cambiar nada
+// (sólo create or replace, if not exists, drop ... if exists) lleva:
+//   -- repetible
+// Si llega con fecha vieja (hueco), se aplica igual. Cualquier otro hueco
+// frena todo, como siempre.
+//
 // Uso:  PLATAFORMA_DB_URL=postgres://... node scripts/plataforma/aplica-migraciones.mjs [--seco]
 //   --seco  sólo dice qué aplicaría.
 import fs from 'node:fs';
@@ -17,13 +23,14 @@ import { execFileSync } from 'node:child_process';
 
 const DIR = 'supabase/migrations';
 export const SOLO_TANNERY = /^\s*--\s*solo-tannery\b/im;
+export const REPETIBLE = /^\s*--\s*repetible\b/im;
 
 export function migracionesDelRepo(dir = DIR) {
   return fs.readdirSync(dir).filter(f => /^\d{14}_.*\.sql$/.test(f)).sort().map(f => {
     const [, version, nombre] = f.match(/^(\d{14})_(.*)\.sql$/);
     const texto = fs.readFileSync(path.join(dir, f), 'utf8');
     const cabeza = texto.split('\n').slice(0, 15).join('\n');
-    return { archivo: path.join(dir, f), version, nombre, soloTannery: SOLO_TANNERY.test(cabeza) };
+    return { archivo: path.join(dir, f), version, nombre, soloTannery: SOLO_TANNERY.test(cabeza), repetible: REPETIBLE.test(cabeza) };
   });
 }
 
@@ -40,8 +47,10 @@ export function plan(repo, aplicadas) {
   const nombres = new Set(filas.map(([, nom]) => nom).filter(Boolean));
   const ultima = [...versiones].sort().at(-1) || '';
   const faltan = repo.filter(m => !versiones.has(m.version) && !nombres.has(m.nombre));
-  const huecos = faltan.filter(m => m.version < ultima);
-  return { faltan: faltan.filter(m => m.version > ultima), huecos };
+  const viejas = faltan.filter(m => m.version < ultima);
+  // Las repetibles viejas se aplican primero; las demás viejas son hueco.
+  const huecos = viejas.filter(m => !m.repetible);
+  return { faltan: [...viejas.filter(m => m.repetible), ...faltan.filter(m => m.version > ultima)], huecos };
 }
 
 function psql(url, args, entrada) {

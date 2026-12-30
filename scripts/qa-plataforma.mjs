@@ -15,6 +15,10 @@ p = plan([m('1'), m('2'), m('3')], ['1', '2', '3']);
 ok(!p.faltan.length, 'al día: nada');
 p = plan([m('1'), m('2'), m('3')], ['1', '3']);
 ok(p.huecos.length === 1 && p.huecos[0].version === '2', 'una vieja que falta es un hueco: no se adivina');
+p = plan([m('1'), { ...m('2'), repetible: true }, m('3'), m('4')], ['1', '3']);
+ok(!p.huecos.length && p.faltan.map(x => x.version).join() === '2,4', 'una vieja marcada repetible se aplica primero, no es hueco');
+p = plan([m('1'), { ...m('2'), repetible: true }, m('3'), m('4'), m('5')], ['1', '4']);
+ok(p.huecos.map(x => x.version).join() === '3', 'una repetible no abre la puerta a otra vieja sin marca');
 p = plan([m('1'), m('2'), m('3'), m('9')], ['1|m1', '5|m2', '7|m3']);
 ok(!p.huecos.length && p.faltan.map(x => x.version).join() === '9', 'la misma migración con otra versión (aplicada en Tannery con la hora del momento) ya cuenta');
 

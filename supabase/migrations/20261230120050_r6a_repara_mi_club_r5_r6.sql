@@ -8,6 +8,7 @@
 --     cambio; las funciones son create or replace; el cron revisa si existe.
 --   · r6 son create or replace y el disparador se borra y se vuelve a crear.
 -- En Tannery no cambia nada: ya tiene todo.
+-- repetible
 
 -- ===== r5 =====
 do $$

@@ -2,17 +2,19 @@
 // las vistas y que el SQL pendiente salga del banco. La base tiene sus propias
 // pruebas en supabase/tests/voz/ (necesitan Postgres local).
 import assert from 'node:assert/strict';
-import { CUESTIONARIO } from './voz/banco.mjs';
+import { CUESTIONARIO, BANCO_COMPLETO, VOLUNTARIAS } from './voz/banco.mjs';
 import { ruta, limpia, marca, preocupa } from '../voz/motor.js';
 import { nuevaBoleta, destapa, huella, potencia } from '../voz/boleta.js';
 import { KPIS, AREAS, calcula, todos, conexion, participacion, duracion, reparto, formaDe, lectura, csv } from '../v2/encuestas/voz/kpis.js';
 
 let n = 0; const prueba = async (t, f) => { try { await f(); n++; } catch (e) { console.error(`✗ ${t}\n  ${e.message}`); process.exitCode = 1; } };
-const C = structuredClone(CUESTIONARIO), Q = c => C.preguntas.find(q => q.codigo === c);
+const C = structuredClone(BANCO_COMPLETO), Q = c => C.preguntas.find(q => q.codigo === c);
 Q('CORE-01').opciones = [{ v: 'T6', t: 'T6' }, { v: 'T10', t: 'T10' }];
 const principal = r => ruta(C, r).principal.map(q => q.codigo), temas = r => ruta(C, r).temas.flatMap(t => t.preguntas.map(q => q.codigo));
 
 await prueba('el banco trae 30 esenciales sin condición', () => { const c = C.preguntas.filter(q => q.nivel === 'core'); assert.equal(c.length, 30); assert.ok(c.every(q => !q.si)); });
+await prueba('la edición usa 15 voluntarias y no pierde ninguna de las 90', () => { const l = CUESTIONARIO.preguntas, n = x => l.filter(q => q.nivel === x); assert.equal(l.length, 90); assert.deepEqual(n('insight').map(q => q.codigo).sort(), [...VOLUNTARIAS].sort()); assert.equal(n('insight').length, 15); assert.equal(n('banco').length, 35);
+  for (const r of [{ 'CORE-13': 'entrenar' }, { 'CORE-13': 'alto', 'CORE-21': 'def_no', 'CORE-29': 'def_no', 'G-03': 'si', 'C-03': 'si' }]) { const t = ruta(CUESTIONARIO, r).temas.flatMap(x => x.preguntas).length; assert.ok(t >= 15 && t <= 17, t); } });
 await prueba('sólo quiere entrenar: sin copas, viajes ni arbitrajes', () => { const r = { 'CORE-13': 'entrenar' }, l = [...principal(r), ...temas(r)]; for (const x of ['C-01', 'C-02', 'C-03', 'C-04', 'C-05', 'E-03', 'E-06']) assert.ok(!l.includes(x), x); });
 await prueba('quiere competir: copas y presupuesto', () => assert.ok(['C-01', 'C-02', 'C-03'].every(x => principal({ 'CORE-13': 'regular' }).includes(x))));
 await prueba('no viaja: sin destinos; sí viaja: destinos y anticipación', () => { assert.ok(!principal({ 'CORE-13': 'alto', 'C-03': 'no' }).includes('C-04')); const l = principal({ 'CORE-13': 'alto', 'C-03': 'si' }); assert.ok(l.includes('C-04') && l.includes('C-05')); });

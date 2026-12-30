@@ -55,8 +55,8 @@ function inicio(previo) {
 }
 
 const camino = () => ruta(ed.cuestionario, S.r);
-/* Las pantallas de la fase actual: la ruta principal o los temas elegidos. */
-const lista = () => S.fase === 'temas' ? camino().temas.filter(t => S.temas.includes(t.k)).flatMap(t => t.preguntas) : camino().principal;
+/* Las pantallas de la fase actual: la ruta principal o, si quiso platicar más, todas las voluntarias. */
+const lista = () => S.fase === 'temas' ? camino().temas.flatMap(t => t.preguntas) : camino().principal;
 const bloqueDe = q => ed.cuestionario.bloques.find(b => b.k === (S.fase === 'preguntas' && q.nivel === 'extra' ? 'S' : q.bloque))?.t || '';
 
 function opciones(q) {
@@ -76,22 +76,22 @@ function pregunta() {
       <div class="vz-avance" role="progressbar" aria-label="Avance" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${S.i}"><i style="width:${S.i / n * 100}%"></i></div><span>${S.i + 1} de ${n}</span></header>
     <main class="vz-pregunta"><p class="vz-bloque">${tano(true)}${esc(bloqueDe(q))}</p>
       <h1 id="vzP" tabindex="-1" data-foco>${esc(q.texto)}</h1>
-      ${q.nota ? `<p class="vz-nota">${esc(q.nota)}</p>` : ''}${q.tipo === 'varias' ? '<p class="vz-nota">Puedes elegir varias.</p>' : ''}
+      ${q.nota ? `<p class="vz-nota">${esc(q.nota)}</p>` : ''}${q.tipo === 'varias' ? '<p class="vz-nota">Elige todas las que quieras y toca Siguiente.</p>' : ''}
       ${opciones(q)}<div id="vzAyuda">${preocupa(q, S.r) ? ayuda() : ''}</div></main>
     <footer class="vz-pie"><button type="button" class="vz-link" data-a="saltar"${ya ? ' hidden' : ''}>Prefiero saltarla</button>
-      <button type="button" class="vz-cta" data-a="siguiente"${ya ? '' : ' hidden'}>Siguiente</button></footer>`);
+      <button type="button" class="vz-cta" data-a="siguiente"${ya ? '' : q.tipo === 'varias' ? ' disabled' : ' hidden'}>Siguiente</button>${S.fase === 'temas' ? '<button type="button" class="vz-link" data-a="cerrar">Terminar aquí</button>' : ''}</footer>`);
   if (q.tipo === 'colonia') buscaColonia(q);
 }
 /* Seguridad o trato: el canal oficial, sin identificar a nadie. */
 const ayuda = () => { const w = String(club.whatsapp || '').replace(/\D/g, '').slice(-10);
-  return `<aside class="vz-ayuda"><p>Si hay una situación que debamos atender, cuéntanosla directamente. Esta encuesta es anónima: por aquí no podemos saber de quién se trata ni ayudarte a tiempo.</p>${w.length === 10 ? `<a href="https://wa.me/52${w}" target="_blank" rel="noopener noreferrer">Escribir al club por WhatsApp</a>` : ''}<p>En una emergencia, llama al 911.</p></aside>`; };
+  return `<aside class="vz-ayuda"><p><b>Queremos ayudarte.</b> Como esta encuesta es anónima, por aquí no sabemos quién eres. Por favor, comunícate con ${esc(club.nombre || 'el club')}.</p>${w.length === 10 ? `<a href="https://wa.me/52${w}" target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a>` : ''}</aside>`; };
 
 function buscaColonia(q) {
   const inp = document.getElementById('vzCol'), res = document.getElementById('vzCols'); if (!inp) return; let t = 0, vuelta = 0;
   inp.addEventListener('input', () => {
     clearTimeout(t); const mia = ++vuelta, b = inp.value.trim(); if (b.length < 2) { res.innerHTML = ''; return; }
     t = setTimeout(async () => {
-      let l = null; try { l = PREVIA ? [] : await rpc('v2_public_voz_colonias', { busca: b }); } catch { /* sin señal */ }
+      let l = null; try { l = await rpc('v2_public_voz_colonias', { busca: b }); } catch { /* sin señal */ }
       if (mia !== vuelta) return;
       res.innerHTML = l?.length ? l.map(c => `<button type="button" data-v="${esc(c.id)}" data-t="${esc(c.nombre)}" aria-pressed="${S.r[q.codigo] === c.id}">${esc(c.nombre)}<small>${esc([c.municipio, c.cp && `C.P. ${c.cp}`].filter(Boolean).join(' · '))}</small></button>`).join('')
         : `<p class="vz-nota">${l ? 'No la encontramos con ese nombre. Prueba con otra parte del nombre o elige una opción de abajo.' : 'No se pudo buscar. Revisa tu señal o elige una opción de abajo.'}</p>`;
@@ -99,12 +99,11 @@ function buscaColonia(q) {
   });
 }
 
-function mas(elige = false) {
-  S.fase = 'mas'; guarda();
-  if (!elige) return pon(`<main class="vz-mas">${tano(true)}<h1 tabindex="-1" data-foco>¿Tienes un poco más de tiempo?</h1><p>Nos encantaría conocer más de tu experiencia en Tannery City.</p><div class="vz-dos"><button type="button" class="vz-cta" data-a="temas">Compartir más opiniones</button><button type="button" class="vz-cta otra" data-a="cerrar">Continuar al cierre</button></div></main>`);
-  pon(`<main class="vz-mas">${tano(true)}<h1 tabindex="-1" data-foco>¿De qué te gustaría platicarnos?</h1><p>Elige los temas que quieras.</p>
-    <div class="vz-ops varias dos" role="group" aria-label="Temas">${camino().temas.map(t => `<button type="button" data-tema="${esc(t.k)}" aria-pressed="${(S.temas || []).includes(t.k)}">${esc(t.t)}<small>${t.preguntas.length} ${t.preguntas.length === 1 ? 'pregunta' : 'preguntas'}</small></button>`).join('')}</div>
-    <div class="vz-dos"><button type="button" class="vz-cta" data-a="opinar"${S.temas?.length ? '' : ' disabled'}>Empezar</button><button type="button" class="vz-cta otra" data-a="cerrar">Continuar al cierre</button></div></main>`);
+/* Mich: "si ponen que sí, ya se pongan todas". Sin elegir temas: van de
+   corrido y se puede terminar en cualquiera. */
+function mas() {
+  S.fase = 'mas'; guarda(); const n = camino().temas.reduce((a, t) => a + t.preguntas.length, 0);
+  pon(`<main class="vz-mas">${tano(true)}<h1 tabindex="-1" data-foco>¿Te gustaría platicarnos algo más?</h1><p>${n === 1 ? 'Es una pregunta rápida' : `Son ${n} preguntas rápidas`} y puedes terminar cuando quieras.</p><div class="vz-dos"><button type="button" class="vz-cta" data-a="temas">Sí, les cuento más</button><button type="button" class="vz-cta otra" data-a="cerrar">No, terminar</button></div></main>`);
 }
 function cierre() {
   S.fase = 'cierre'; guarda();
@@ -142,7 +141,6 @@ const avanza = d => { corre(); S.i = Math.max(0, S.i + d); if (S.fase === 'pregu
 let espera = 0;
 caja.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const a = b.dataset.a;
-  if (b.dataset.tema) { S.temas = marca({}, S.temas, b.dataset.tema); b.setAttribute('aria-pressed', S.temas.includes(b.dataset.tema)); caja.querySelector('[data-a="opinar"]').disabled = !S.temas.length; guarda(); return; }
   if ('v' in b.dataset) {
     const q = lista()[S.i]; if (!q || espera) return;
     if (q.tipo === 'varias') S.r[q.codigo] = marca(q, S.r[q.codigo], b.dataset.v); else S.r[q.codigo] = b.dataset.v;
@@ -150,7 +148,7 @@ caja.addEventListener('click', e => {
     S.r = limpia(ed.cuestionario, S.r); guarda();
     const v = S.r[q.codigo], hay = contestada(q, S.r);
     caja.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', Array.isArray(v) ? v.includes(x.dataset.v) : v === x.dataset.v));
-    caja.querySelector('[data-a="saltar"]').hidden = hay; caja.querySelector('[data-a="siguiente"]').hidden = !hay;
+    caja.querySelector('[data-a="saltar"]').hidden = hay; const sig = caja.querySelector('[data-a="siguiente"]'); if (q.tipo === 'varias') sig.disabled = !hay; else sig.hidden = !hay;
     const alerta = preocupa(q, S.r); document.getElementById('vzAyuda').innerHTML = alerta ? ayuda() : '';
     if (q.tipo !== 'varias' && !alerta) espera = setTimeout(() => { espera = 0; avanza(1); }, quieto ? 0 : 200);
     return;
@@ -158,11 +156,10 @@ caja.addEventListener('click', e => {
   if (espera) return;
   if (a === 'comenzar') { borra(); S = nuevo(); S.fase = 'preguntas'; reloj = performance.now(); if (!PREVIA) rpc('v2_public_voz_inicio', { club_key: CLUB, edicion: ed.slug }).catch(() => {}); guarda(); pregunta(); }
   else if (a === 'seguir') { reloj = performance.now(); S.fase === 'mas' ? mas() : S.fase === 'cierre' ? cierre() : pregunta(); }
-  else if (a === 'atras') { if (S.fase === 'temas' && !S.i) mas(true); else avanza(-1); }
+  else if (a === 'atras') { if (S.fase === 'temas' && !S.i) mas(); else avanza(-1); }
   else if (a === 'saltar') { delete S.r[lista()[S.i].codigo]; S.r = limpia(ed.cuestionario, S.r); avanza(1); }
   else if (a === 'siguiente') avanza(1);
-  else if (a === 'temas') mas(true);
-  else if (a === 'opinar') { S.fase = 'temas'; S.mas = true; S.i = 0; guarda(); pregunta(); }
+  else if (a === 'temas') { S.fase = 'temas'; S.mas = true; S.i = 0; guarda(); pregunta(); }
   else if (a === 'cerrar') cierre();
   else if (a === 'volver') { S.comentario = document.getElementById('vzTexto').value; S.fase = 'preguntas'; S.i = 0; guarda(); pregunta(); }
   else if (a === 'enviar') envia(b);
@@ -170,7 +167,7 @@ caja.addEventListener('click', e => {
 
 try {
   const ctx = await rpc('v2_public_context', { club_key: CLUB });
-  club = { tannery: ctx?.slug === 'tannery-city-fc', whatsapp: ctx?.whatsappNumber };
+  club = { tannery: ctx?.slug === 'tannery-city-fc', nombre: ctx?.brand || ctx?.organizationName, whatsapp: ctx?.whatsappNumber };
   ed = PREVIA ? JSON.parse(localStorage.getItem('voz-previa') || 'null') : await rpc('v2_public_voz', { club_key: CLUB, edicion: params.get('e') || null, token: TOKEN });
   const yaAbierta = (() => { try { return ed?.pase === 'abierta' && localStorage.getItem(`voz-lista:${ed.slug}`); } catch { return false; } })();
   if (!ed || ed.found === false) portada('No encontramos esta edición', '<p>Revisa la liga que te compartieron.</p>');

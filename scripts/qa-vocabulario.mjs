@@ -111,11 +111,13 @@ await prueba('vercel.json: sólo robots con ?club= van a la vista previa', () =>
   const v = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
   const r = v.redirects.filter(x => String(x.destination).startsWith('/api/vista-previa'));
   // registro, pedido, tienda (21/10/2026), programas, academias y centro-tanner, con y sin subruta;
-  // y la liga fácil de cada pieza (28/10/2026): /tienda/<nombre>, con club o de Tannery.
-  assert.equal(r.length, 14);
+  // y la liga fácil de cada pieza (28/10/2026): /tienda/<nombre>, con club o de Tannery;
+  // y la portada de Mi Club FC en su dominio (30/12/2026).
+  assert.equal(r.length, 15);
   for (const x of r) {
     const deTannery = x.destination.includes('pagina=producto&club=tannery-city-fc');
-    assert.ok(deTannery || x.has.some(h => h.type === 'query' && h.key === 'club'), x.source);
+    const portadaMcfc = x.destination.includes('pagina=portada') && x.has.some(h => h.type === 'host' && /miclubfc/.test(h.value));
+    assert.ok(deTannery || portadaMcfc || x.has.some(h => h.type === 'query' && h.key === 'club'), x.source);
     const ua = x.has.find(h => h.type === 'header' && h.key === 'user-agent');
     assert.ok(ua && /WhatsApp/.test(ua.value) && /facebookexternalhit/.test(ua.value), x.source);
     assert.equal(x.permanent, false);

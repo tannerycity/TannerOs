@@ -4,14 +4,13 @@
    digo". Y luego: "sí, se llama Mi Club FC". Es el nombre oficial. Cambiarlo
    es cambiar esta línea: todo lo que ve un club que no es Tannery (incluidos los clubes demo)
    sale de aquí. Tannery se sigue viendo como TannerOS. */
-import { INSTALACION } from './config-supabase.js';
+import { INSTALACION, MI_CLUB_FC } from './config-supabase.js';
 export const PLATAFORMA = Object.freeze({
   nombre: 'Mi Club FC',
   jugador: Object.freeze({ singular: 'Jugador', plural: 'Jugadores' }),
-  // Dominios propios de Mi Club FC (sin "www."). Vacío hasta que Presidencia
-  // compre el dominio: entonces se agrega aquí y la entrada sin ?club= deja de
-  // verse como Tannery en ese dominio (v2/entrada-club.js).
-  dominios: Object.freeze([])
+  // Dominios propios de Mi Club FC (sin "www."), 30/12/2026: miclubfc.mx. Viven
+  // en v2/config-supabase.js, que también elige su base por el dominio.
+  dominios: Object.freeze(MI_CLUB_FC.dominios.filter(d => !d.startsWith('www.')))
 });
 
 // ¿Estamos en un dominio de la plataforma? (las pruebas lo fuerzan con

@@ -30,6 +30,8 @@ autorización de Presidencia.
 «¿Te gustaría platicarnos algo más?» → si dice que sí, todas las voluntarias de corrido, con «Terminar aquí» en cada una → comentario opcional → envío.
 Todo se puede saltar y una mala calificación no agrega preguntas.
 
+**En pantalla** no salen esos nombres: borrador y revisión se leen «Sin abrir» y el piloto, «En prueba». «Abrir encuesta» pone el cierre y pasa por revisión sola.
+
 **Estados:** borrador → revisión → piloto → programada o abierta → en pausa → cerrada →
 archivada. Al salir, el cuestionario queda congelado. Sólo Presidencia inicia el
 piloto, programa y publica. Una edición cerrada no se reabre.

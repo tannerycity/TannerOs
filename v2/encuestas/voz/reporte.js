@@ -2,7 +2,7 @@
  * La base sólo manda sumas de 5 o más; aquí no llega ninguna respuesta suelta. */
 import { esc, num, dona, enPartes, barras, columnas, mosaico, lineas, COLOR } from '/v2/metricas/graficas.js';
 import { KPIS, CONEXION, AREAS, REALES, PRECIOS, kpiDe, todos, conexion, participacion, minutos, lectura, reparto, escalaDe, formaDe } from '/v2/encuestas/voz/kpis.js';
-import { medidor, aro, radar, tira, clave, calor, mapa, signo, pc } from '/v2/encuestas/voz/graficas.js';
+import { aro, radar, tira, clave, calor, mapa, signo, pc, ficha, gente, puntos, abanico, anillos } from '/v2/encuestas/voz/graficas.js';
 
 export const carta = (id, t, sub, html = '', { toda = false, ancha = false, extra = '' } = {}) => `<section class="tb-carta${toda ? ' toda' : ancha ? ' ancha' : ''}" aria-labelledby="${id}T"><header><div><h2 id="${id}T">${esc(t)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div>${extra}</header><div class="tb-graf" id="${id}">${html}</div></section>`;
 export const nada = t => `<p class="tb-nada">${esc(t)}</p>`;
@@ -11,34 +11,28 @@ const contra = (v, a, u = ' puntos') => a == null || v == null ? '' : Math.round
 const pocas = x => x?.corta ? ' Son pocas respuestas: tómalo como pista.' : '';
 const CORTO = { joy: 'Emoción', confianza: 'Confianza', entreno: 'Entrenos', seguridad: 'Seguridad', valor: 'Lo que recibe', claridad: 'Información', atencion: 'Atención', cercania: 'Cercanía' };
 
-export function frase(k) {
-  const l = lectura(k), s = k.csat?.valor; if (s == null) return '';
-  const de10 = Math.round(s / 10), a = l.atender[0];
-  return `${de10 === 10 ? 'Casi todas' : `${de10} de cada 10`} familias están satisfechas. Lo más fuerte: ${l.fuertes[0].t.toLowerCase()} (${pc(l.fuertes[0].valor)}).${a ? ` Lo primero por atender: ${a.t.toLowerCase()} (${pc(a.valor)}).` : ' Ningún tema quedó debajo de 80%.'}`;
-}
+/* Lo que se diría en voz alta. En pantalla lo cuentan las gráficas. */
+export const de10 = v => Math.round(v / 10);
 
 export function pintaReporte(c, { ed, res, antes, detalle }) {
-  const p = participacion(res.participacion, ed.acceso), cab = `<section class="tb-meta vi-participa"><div class="vi-dato">${aro(p.valor, 'Participación')}<span><b>${ed.acceso === 'abierta' ? `${n1(p.van, 'respuesta', 'respuestas')}` : `${num(p.van)} de ${n1(p.de, 'familia', 'familias')}`}</b><small>${ed.acceso === 'abierta' ? `Con liga abierta no se comprueba qué familia contestó. Hay ${n1(p.de, 'familia', 'familias')} en el club` : 'participaron'}</small></span></div>
-    <div class="vi-dato"><span><b>${pc(p.termino)}</b><small>terminó de los que empezaron</small></span></div><div class="vi-dato"><span><b>${minutos(p.mediana)}</b><small>tardó la mitad, o menos</small></span></div></section>`;
-  if (!res.total) { c.innerHTML = cab + `<div class="tb-grid">${carta('vzVacio', 'Todavía no hay resultados', '', nada(`Se abren en grupos, para que nadie pueda ligar una respuesta con una familia. El primer grupo sale con ${res.minimo * 2} respuestas.`), { toda: true })}</div>`; return; }
+  const p = participacion(res.participacion, ed.acceso), datos = `<ul class="vi-datos"><li><b>${ed.acceso === 'abierta' ? num(p.van) : pc(p.valor)}</b><span>${ed.acceso === 'abierta' ? (p.van === 1 ? 'respuesta' : 'respuestas') : `participó (${num(p.van)} de ${num(p.de)})`}</span></li><li><b>${pc(p.termino)}</b><span>la terminó</span></li><li><b>${p.mediana == null ? '–' : minutos(p.mediana).replace(' min', '')}</b><span>minutos</span></li></ul>`;
+  if (!res.total) { const van = Math.min(p.van, res.minimo * 2); c.innerHTML = `<section class="vi-heroe" id="vzVacio"><p class="vi-ceja">Resultados</p><p class="vi-cifra">${num(van)}<small>de ${res.minimo * 2}</small></p>${gente(Math.round(10 * van / (res.minimo * 2)), `${van} de ${res.minimo * 2} respuestas`)}<h2>El primer grupo sale con ${res.minimo * 2} respuestas</h2><p>Se abren en grupos para cuidar el anonimato.</p></section>`; return; }
   const k = todos(res.preguntas), a = antes?.length ? todos(antes.at(-1).res.preguntas) : null, cx = conexion(k), l = lectura(k), nps = k.nps, cont = reparto(res.cuestionario.preguntas.find(q => q.codigo === 'CORE-29'), res.preguntas['CORE-29']);
   const ejes = ['joy', 'entreno', 'confianza', 'seguridad', 'cercania', 'atencion', 'claridad', 'valor'].filter(x => k[x].valor != null).map(x => ({ ...kpiDe(x), ...k[x], corto: CORTO[x] }));
-  const rojas = ['CORE-11', 'CORE-12'].map(q => { const x = res.preguntas[q], m = x?.n ? (x.dist.casi_nunca || 0) + (x.dist.nunca || 0) : 0; return m ? `${m} de ${x.n} ${q === 'CORE-11' ? 'dicen que casi nunca o nunca hay trato respetuoso' : 'dicen que su Tanner casi nunca o nunca se siente seguro'}` : ''; }).filter(Boolean);
-  const renglon = x => `<li><button type="button" data-kpi="${x.k}">${aro(x.valor, x.t)}<span><b>${esc(x.t)}</b><small>${esc([x.ing, contra(x.valor, a?.[x.k]?.valor)].filter(Boolean).join(' · ') || `${num(x.n)} respuestas`)}</small></span></button></li>`;
-  c.innerHTML = `${cab}<p class="vi-frase">${esc(frase(k))}</p>${res.cerrada ? '' : `<p class="tb-aviso">Resultados parciales con ${num(res.total)} respuestas. Categorías, mapa y comentarios se abren al cerrar.</p>`}
-    ${rojas.length ? `<div class="tb-aviso vi-alerta"><span><b>Seguridad y trato: revisar primero.</b> ${esc(rojas.join('. '))}.</span></div>` : ''}
+  const rojas = [['CORE-11', 'casi nunca ve trato respetuoso', 'casi nunca ven trato respetuoso'], ['CORE-12', 'dice que su Tanner no se siente seguro', 'dicen que su Tanner no se siente seguro']].map(([q, u, d]) => { const x = res.preguntas[q], m = x?.n ? (x.dist.casi_nunca || 0) + (x.dist.nunca || 0) : 0; return { m, n: x?.n, t: m === 1 ? u : d }; }).filter(x => x.m);
+  const destaca = (x, t, clase) => x ? `<button type="button" class="vi-destaca ${clase}" data-kpi="${x.k}"><small>${t}</small>${aro(x.valor, x.t)}<b>${esc(x.t)}</b></button>` : '';
+  c.innerHTML = `<section class="vi-heroe"><p class="vi-ceja">Satisfacción</p><p class="vi-cifra">${pc(k.csat.valor)}${a?.csat.valor != null && k.csat.valor != null && Math.round(k.csat.valor) !== Math.round(a.csat.valor) ? `<small>${k.csat.valor > a.csat.valor ? '▲' : '▼'} ${Math.abs(Math.round(k.csat.valor) - Math.round(a.csat.valor))}</small>` : ''}</p>${k.csat.valor == null ? '' : `${gente(de10(k.csat.valor), `${de10(k.csat.valor)} de cada 10 familias`)}<h2>${de10(k.csat.valor)} de cada 10 familias están satisfechas</h2>`}${pocas(k.csat) ? `<p>${pocas(k.csat).trim()}</p>` : ''}${res.cerrada ? '' : '<p>Va en curso. Categorías, mapa y comentarios salen al cerrar.</p>'}${datos}<button type="button" class="vi-abre" data-kpi="csat" aria-label="Ver detalle de satisfacción">${FLECHA}</button></section>
+    <div class="vi-dos">${destaca(l.fuertes[0], 'Lo mejor', 'bien')}${destaca(l.atender[0], 'Por mejorar', 'mal')}</div>
     <div class="tb-grid">
-      ${carta('vzCsat', 'Satisfacción', 'CSAT', `${medidor({ valor: k.csat.valor, meta: 90, texto: pc(k.csat.valor), nombre: 'Satisfacción' })}<p class="tb-nota">Meta 90%. ${esc(contra(k.csat.valor, a?.csat.valor))}${pocas(k.csat)}</p>`, { extra: mas('csat') })}
-      ${carta('vzNps', 'Recomendación', 'NPS', `${medidor({ valor: nps.valor, min: -100, max: 100, meta: 60, texto: nps.valor == null ? '–' : signo(nps.valor), nombre: 'NPS' })}${nps.valor == null ? '' : tira([{ t: 'No nos recomiendan (0 a 6)', n: nps.det, pct: 100 * nps.det / nps.n }, { t: 'Neutrales (7 y 8)', n: nps.pas, pct: 100 * nps.pas / nps.n }, { t: 'Nos recomiendan (9 y 10)', n: nps.pro, pct: 100 * nps.pro / nps.n }], 'tres') + `<p class="vi-tres"><span><b>${nps.det}</b> no recomiendan</span><span><b>${nps.pas}</b> neutrales</span><span><b>${nps.pro}</b> recomiendan</span></p>`}<p class="tb-nota">Meta +60. ${esc(contra(nps.valor, a?.nps.valor))}</p>`, { extra: mas('nps') })}
-      ${carta('vzCont', 'Piensan continuar', 'Intención, no retención real', '', { extra: mas('continuidad') })}
-      ${carta('vzRadar', 'Radiografía del club', antes?.length ? `Línea punteada: ${antes.at(-1).ed.nombre}` : '% de respuestas positivas', ejes.length > 4 ? radar(ejes, antes?.length ? ejes.map(e => a[e.k]?.valor) : null) : nada('Faltan respuestas para dibujarla.'), { ancha: true })}
-      ${carta('vzConex', 'Conexión con el club', 'Tanner Connection Index', `<p class="vi-grande">${pc(cx.valor)}<small>Meta 90%</small></p><div class="vi-aros">${CONEXION.de.map(x => `<div>${aro(k[x].valor, kpiDe(x).t)}<span>${esc(kpiDe(x).t)}</span></div>`).join('')}</div>`, { extra: mas('conexion') })}
-      ${carta('vzBien', 'Lo más fuerte', '', `<ul class="vi-lista">${l.fuertes.map(renglon).join('')}</ul>`)}
-      ${carta('vzMal', 'Por atender', 'Debajo de 80%', l.atender.length ? `<ul class="vi-lista">${l.atender.map(renglon).join('')}</ul>` : nada('Todo quedó en 80% o más.'))}
-      ${carta('vzTodos', 'Los demás indicadores', '', `<ul class="vi-lista corta">${l.lista.filter(x => ![...l.fuertes, ...l.atender].some(y => y.k === x.k) && !['csat', 'continuidad'].includes(x.k)).map(renglon).join('')}</ul>`)}
-      ${antes?.length ? carta('vzHist', 'Edición contra edición', 'Satisfacción y continuidad', '', { toda: true }) : ''}
-      ${res.cerrada ? carta('vzCalor', 'Por categoría', 'Más oscuro es más alto. "–" significa que hay menos de 5 respuestas o que se podría deducir un grupo chico', '<p class="tb-nada">Cargando…</p>', { toda: true }) : ''}
-      ${res.cerrada ? carta('vzCom', 'Lo que nos dijeron', 'Revueltos y sin ligar a ninguna otra respuesta', res.comentarios.length ? `<ul class="vi-citas">${res.comentarios.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : nada('Nadie dejó comentario.'), { toda: true }) : ''}
+      ${rojas.length ? carta('vzRojas', 'Seguridad y trato', 'Cada punto es una familia. Revisar primero', `<div class="vi-rojas">${rojas.map(x => `<div>${puntos(x.m, x.n, `${x.m} de ${x.n} ${x.t}`)}<p><b>${num(x.m)}</b> ${esc(x.t)}</p></div>`).join('')}</div>`, { toda: true }) : ''}
+      ${carta('vzNps', 'Nos recomiendan', 'NPS, de −100 a +100. Meta +60', nps.valor == null ? nada('Faltan respuestas.') : `${abanico([{ n: nps.det, clase: 'd' }, { n: nps.pas, clase: 'n' }, { n: nps.pro, clase: 'p' }], signo(nps.valor), `NPS ${signo(nps.valor)}: ${nps.det} no recomiendan, ${nps.pas} neutrales, ${nps.pro} recomiendan`)}<ul class="vi-tres"><li class="d"><b>${nps.det}</b>No</li><li class="n"><b>${nps.pas}</b>Neutral</li><li class="p"><b>${nps.pro}</b>Sí</li></ul>`, { extra: mas('nps') })}
+      ${carta('vzCont', 'Piensan continuar', '', '', { extra: mas('continuidad') })}
+      ${carta('vzConex', 'Conexión con el club', cx.valor == null ? '' : `${pc(cx.valor)} en promedio`, anillos(CONEXION.de.map(x => ({ t: kpiDe(x).t, valor: k[x].valor }))), { extra: mas('conexion') })}
+      ${carta('vzRadar', 'Radiografía del club', antes?.length ? `Punteado: ${antes.at(-1).ed.nombre}` : '', ejes.length > 4 ? radar(ejes, antes?.length ? ejes.map(e => a[e.k]?.valor) : null) : nada('Faltan respuestas para dibujarla.'), { ancha: !!antes?.length, toda: !antes?.length })}
+      ${antes?.length ? carta('vzHist', 'Semestre a semestre', '', '') : ''}
+      ${carta('vzTodos', 'Todo el club', '', `${CLAVE80}<div class="vi-fichas">${l.lista.filter(x => !['csat', 'continuidad'].includes(x.k)).map(x => ficha({ k: x.k, t: x.t, valor: x.valor, antes: a?.[x.k]?.valor })).join('')}</div>`, { toda: true })}
+      ${res.cerrada ? carta('vzCalor', 'Por categoría', 'Más oscuro es mejor', '<p class="tb-nada">Cargando…</p>', { toda: true }) : ''}
+      ${res.cerrada ? carta('vzCom', 'Lo que nos dijeron', '', res.comentarios.length ? `<ul class="vi-citas">${res.comentarios.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : nada('Nadie dejó comentario.'), { toda: true }) : ''}
     </div>`;
   const caja = id => c.querySelector(`#${id}`);
   if (cont) dona(caja('vzCont'), { nombre: 'Piensan continuar', centro: pc(k.continuidad.valor), sub: 'sí continúa', partes: [{ k: 'si', t: 'Definitivamente sí', valor: cont[4].n, color: COLOR[0] }, { k: 'ps', t: 'Probablemente sí', valor: cont[3].n, color: 'color-mix(in srgb,var(--tos-dato-1) 50%,var(--tos-relleno))' }, { k: 'ns', t: 'No están seguros', valor: cont[2].n, color: 'var(--tos-dato-otros)' }, { k: 'no', t: 'Probable o definitivamente no', valor: cont[0].n + cont[1].n, color: COLOR[3] }] });
@@ -46,10 +40,13 @@ export function pintaReporte(c, { ed, res, antes, detalle }) {
   if (antes?.length) { const e = [...antes.map(x => ({ t: x.ed.nombre, k: todos(x.res.preguntas) })), { t: ed.nombre, k }]; caja('vzHist').classList.toggle('dos', e.length === 2); lineas(caja('vzHist'), { nombre: 'Edición contra edición', formato: v => `${Math.round(v)}%`, desdeCero: false, series: [['csat', 'Satisfacción'], ['continuidad', 'Continuidad']].map(([x, t], i) => ({ t, color: COLOR[i], puntos: e.map(y => ({ etiqueta: y.t, valor: y.k[x].valor })) })) }); }
   c.querySelectorAll('[data-kpi]').forEach(b => b.addEventListener('click', () => detalle(b.dataset.kpi, k)));
 }
-const mas = k => `<button type="button" class="tb-mas" data-kpi="${k}">Ver</button>`;
+const FLECHA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>', NOMBRE = { nps: 'recomendación', continuidad: 'continuidad', conexion: 'conexión' };
+const mas = k => `<button type="button" class="vi-abre" data-kpi="${k}" aria-label="Ver detalle de ${NOMBRE[k]}">${FLECHA}</button>`;
+const CLAVE80 = '<p class="vi-clave80"><span><i></i>80% o más</span><span class="baja"><i></i>Por mejorar</span></p>';
 export function pintaCalor(c, porCat) {
   const L = ['csat', 'continuidad', 'joy', 'entreno', 'entrenador', 'confianza', 'seguridad', 'horario', 'puntual', 'atencion', 'cercania', 'valor'], k = porCat.map(x => todos(x.res.preguntas));
   c.innerHTML = porCat.length ? calor(L.map(x => ({ t: kpiDe(x).t, v: k.map(y => y[x].valor) })), porCat.map(x => x.categoria)) : nada('Ninguna categoría juntó 5 respuestas.');
+  if (k.some(y => L.some(x => y[x].valor == null))) c.insertAdjacentHTML('beforeend', '<p class="tb-nota">"–": muy pocas respuestas para mostrarlas sin delatar a alguien.</p>');
 }
 
 /* La ficha de un indicador: fórmula, denominador, meta y reparto. */
@@ -67,16 +64,16 @@ export function tablaDe(q, r) {
 /* La etiqueta corta de abajo de cada columna; al tocarla sale completa. */
 const PIES = { 'C-02': ['< 500', '500', '1,000', '1,500', '2,000+', 'No'], 'C-05': ['1 mes', '2', '3', '6'], 'F-05': ['< 10', '10-20', '21-30', '31-45', '> 45'], 'A-01': ['< 3 m', '3-6 m', '6-12 m', '> 1 año'] };
 const pie = (q, o) => PIES[q.codigo]?.[q.opciones.findIndex(x => x.v === o.k)] || (q.codigo === 'F-06' ? o.t.slice(0, 3) : o.t.replace(' p. m.', ''));
-const ESCALA = ['Muy baja', 'Baja', 'Media', 'Alta', 'Muy alta'], PRECIO = ['Muy barato', 'Barato', 'Justo', 'Caro', 'Muy caro'];
+const PRECIO = ['Muy barato', 'Barato', 'Justo', 'Caro', 'Muy caro'];
 export function pintaArea(c, { res, area, k, abre }) {
   const A = AREAS.find(x => x.k === area), propias = area === 'presidencia' ? res.cuestionario.preguntas.filter(q => q.codigo.startsWith('EST-')).map(q => q.codigo) : [];
   const qs = [...A.de, ...propias].map(x => res.cuestionario.preguntas.find(q => q.codigo === x)).filter(q => q && formaDe(q) && res.preguntas[q.codigo] && !(area === 'finanzas' && q.nivel === 'banco'));
   const grupo = (l, pre) => {
     const hay = l.filter(q => res.preguntas[q.codigo].n), falta = l.length - hay.length, esc5 = hay.filter(q => formaDe(q) === 'escala'), precios = hay.filter(q => formaDe(q) === 'precio'), otras = hay.filter(q => !['escala', 'precio'].includes(formaDe(q)));
     const fila = (q, orden, der) => { const r = reparto(q, res.preguntas[q.codigo], orden); return `<li><button type="button" data-q="${q.codigo}"><span>${esc(q.texto)}</span><b>${pc(der(r))}</b>${tira(r)}</button></li>`; };
-    return (esc5.length ? carta(`${pre}E`, 'Cómo nos califican', 'El número es el % de respuestas positivas', `<ul class="vi-filas">${esc5.map(q => fila(q, escalaDe(q), r => r[3].pct + r[4].pct)).join('')}</ul>${clave(ESCALA)}`, { toda: true }) : '')
+    return (esc5.length ? carta(`${pre}E`, 'Cómo nos califican', '', `${CLAVE80}<div class="vi-fichas">${esc5.map(q => { const r = reparto(q, res.preguntas[q.codigo]); return { q: q.codigo, t: KPIS.find(x => x.q === q.codigo)?.t || q.texto.replace(/[¿?]/g, ''), valor: r[3].pct + r[4].pct }; }).sort((x, y) => y.valor - x.valor).map(ficha).join('')}</div>`, { toda: true }) : '')
       + (precios.length ? carta(`${pre}P`, 'Cómo ven los precios', 'El número es el % que lo ve caro o muy caro', `<ul class="vi-filas">${precios.map(q => fila(q, PRECIOS, r => r[3].pct + r[4].pct)).join('')}</ul>${clave(PRECIO, 'precio')}`.replaceAll('class="vi-tira ', 'class="vi-tira precio '), { toda: true }) : '')
-      + otras.map(q => carta(`q${q.codigo}`, q.texto, `${num(res.preguntas[q.codigo].n)} respuestas${q.tipo === 'varias' ? ', podían elegir varias' : ''}`, '', { extra: `<button type="button" class="tb-mas" data-q="${q.codigo}">Ver</button>` })).join('')
+      + otras.map(q => carta(`q${q.codigo}`, q.texto, `${num(res.preguntas[q.codigo].n)} respuestas${q.tipo === 'varias' ? ', podían elegir varias' : ''}`, '', { extra: `<button type="button" class="vi-abre" data-q="${q.codigo}" aria-label="Ver detalle">${FLECHA}</button>` })).join('')
       + (falta ? `<p class="tb-nota vi-toda">${falta === 1 ? '1 pregunta todavía no junta' : `${falta} preguntas todavía no juntan`} 5 respuestas.</p>` : '');
   };
   const core = qs.filter(q => q.nivel === 'core'), otras = qs.filter(q => ['extra', 'insight'].includes(q.nivel));

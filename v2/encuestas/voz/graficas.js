@@ -14,6 +14,20 @@ export function medidor({ valor, min = 0, max = 100, meta, texto, nombre }) {
 }
 export const aro = (valor, nombre) => `<svg class="vi-aro" viewBox="0 0 44 44" role="img" aria-label="${esc(nombre)}: ${pc(valor)}"><circle class="fondo" cx="22" cy="22" r="18"/>${valor > 0 ? `<circle class="va" cx="22" cy="22" r="18" pathLength="100" stroke-dasharray="${Math.min(100, valor)} 100"/>` : ''}<text x="22" y="26.5">${valor == null ? '–' : Math.round(valor)}</text></svg>`;
 
+/* Anillo grande con su nombre abajo. Oro = debajo de 80%; el número siempre se lee. */
+export const ficha = ({ k, q, t, valor, antes }) => { const d = antes == null || valor == null ? 0 : Math.round(valor) - Math.round(antes); return `<button type="button" class="vi-ficha${valor != null && Math.round(valor) < 80 ? ' baja' : ''}" ${k ? `data-kpi="${esc(k)}"` : `data-q="${esc(q)}"`}>${aro(valor, t)}<b>${esc(t)}</b>${antes == null ? '' : `<small>${d ? `${d > 0 ? '▲' : '▼'} ${Math.abs(d)}` : '='}<span class="sr"> ${d ? 'puntos contra la anterior' : 'igual que la anterior'}</span></small>`}</button>`; };
+/* Diez personas: cuántas de cada diez. */
+export const gente = (de10, nombre) => `<svg class="vi-gente" viewBox="0 0 300 62" role="img" aria-label="${esc(nombre)}">${Array.from({ length: 10 }, (_, i) => `<g class="${i < de10 ? 'si' : ''}" transform="translate(${i * 30 + 3} 0)"><circle cx="12" cy="10" r="9"/><path d="M0 62V38a12 14 0 0 1 24 0V62Z"/></g>`).join('')}</svg>`;
+/* Un punto por familia; los marcados van primero. */
+export const puntos = (m, n, nombre) => `<div class="vi-puntos" role="img" aria-label="${esc(nombre)}">${Array.from({ length: n }, (_, i) => `<i${i < m ? ' class="si"' : ''}></i>`).join('')}</div>`;
+/* Medio círculo repartido en partes [{ n, clase }], con un número al centro. */
+export function abanico(partes, texto, nombre) {
+  const l = partes.filter(x => x.n > 0), n = l.reduce((a, x) => a + x.n, 0), hueco = l.length > 1 ? 1.4 : 0; let va = -90;
+  return `<div class="vi-medidor"><svg viewBox="0 0 120 66" role="img" aria-label="${esc(nombre)}">${l.map(x => { const g = 180 * x.n / n, d = arco(60, 60, 48, va + hueco, Math.max(va + hueco + .5, va + g - hueco)); va += g; return `<path class="${x.clase}" d="${d}"/>`; }).join('')}</svg><strong>${esc(texto)}</strong></div>`;
+}
+/* Anillos uno dentro de otro, cada uno con su color y su renglón en la clave. */
+export const anillos = l => `<div class="vi-anillos"><svg viewBox="0 0 120 120" role="img" aria-label="${esc(l.map(x => `${x.t} ${pc(x.valor)}`).join(', '))}">${l.map((x, i) => `<circle class="fondo" cx="60" cy="60" r="${54 - i * 12}"/>${x.valor > 0 ? `<circle class="va" cx="60" cy="60" r="${54 - i * 12}" pathLength="100" stroke-dasharray="${Math.min(100, x.valor)} 100" style="stroke:var(--tos-dato-${i + 1})"/>` : ''}`).join('')}</svg><ul>${l.map((x, i) => `<li><i style="background:var(--tos-dato-${i + 1})"></i><b>${pc(x.valor)}</b><span>${esc(x.t)}</span></li>`).join('')}</ul></div>`;
+
 /* Radiografía: 5 a 8 ejes de 0 a 100, con la edición pasada punteada. */
 export function radar(ejes, antes = null) {
   const n = ejes.length, C = [190, 132], R = 88, p = (v, i, r = R) => punto(C[0], C[1], r * v / 100, 360 * i / n), d = l => l.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('') + 'Z';

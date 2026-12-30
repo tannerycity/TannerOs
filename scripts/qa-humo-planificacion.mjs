@@ -64,8 +64,9 @@ const desborda = pg => pg.evaluate(() => document.documentElement.scrollWidth > 
   // Arma tu año (Mich, 29/12/2026): "un calendario anual… solo acomódalo, arrástralo".
   revisa('[arma] es la vista de entrada', await pg.getAttribute('[data-vista="armar"]', 'aria-pressed') === 'true');
   revisa('[arma] 12 mini-meses', (await pg.$$('.pa-mini')).length === 12);
-  revisa('[coach] cuenta lo listo', /1 de 2 listos/.test(await pg.textContent('.pa-coach')));
-  revisa('[coach] dice UNA cosa: la Copa y su fecha', /Siguiente · 2 de 2/.test(await pg.textContent('.pa-coach')) && /Copa La Ciudad/.test(await pg.textContent('.pa-coach h2')) && /mié 13 oct/.test(await pg.textContent('.pa-pregunta')));
+  revisa('[pasos] cuenta lo listo', /1\/2/.test(await pg.textContent('.pa-progreso')) && /Evento 2 de 2/.test(await pg.textContent('.pa-coach')));
+  revisa('[pasos] paso 1: pregunta el día de la Copa en grande', /Copa La Ciudad/.test(await pg.textContent('.pa-q')) && await pg.textContent('.pa-fecha-grande strong') === '13' && /ahora/.test(await pg.getAttribute('.pa-stepper li:nth-child(1)', 'class')));
+  revisa('[pasos] sin ligas subrayadas ni leyenda', !(await pg.$('.pa-link')) && !(await pg.$('.pa-leyenda')));
   revisa('[coach] la Copa late en el calendario', Boolean(await pg.$('[data-dia="2027-10-13"] .pa-ev.siguiente')));
   revisa('[coach] sin botones de más', await pg.isHidden('#paAcciones'));
   revisa('[arma] la Copa está en su día, sin publicar', /Copa/.test(await pg.textContent('[data-dia="2027-10-13"]')) && await pg.$('[data-dia="2027-10-13"] .pa-ev.oc'));
@@ -105,6 +106,15 @@ const desborda = pg => pg.evaluate(() => document.documentElement.scrollWidth > 
   await pg.waitForFunction(() => window.__rpc.filter(x => x.n === 'v2_save_planned_event').length >= 4);
   revisa('[coach] tocar el día lo mueve ahí', (await rpcs(pg, 'v2_save_planned_event'))[3]?.event?.date === '2027-10-27');
   revisa('[coach] y no abre la ficha', await pg.isHidden('#paEditor'));
+  await pg.waitForSelector('#guiaHora');
+  revisa('[pasos] después del día pasa al paso 2', /ahora/.test(await pg.getAttribute('.pa-stepper li:nth-child(2)', 'class')));
+  await pg.fill('#guiaHora', '18:00'); await pg.fill('#guiaLugar', 'Cancha principal');
+  await pg.click('[data-guarda="e1"]');
+  await pg.waitForFunction(() => window.__rpc.filter(x => x.n === 'v2_save_planned_event').length >= 5);
+  const p2 = (await rpcs(pg, 'v2_save_planned_event'))[4]?.event || {};
+  revisa('[pasos] paso 2 guarda hora y lugar', p2.id === 'e1' && p2.time === '18:00' && p2.location === 'Cancha principal', JSON.stringify(p2));
+  await pg.waitForSelector('[data-confirma="e1"]');
+  revisa('[pasos] paso 3: un botón grande de Publicar', /Publicar/.test(await pg.textContent('[data-confirma="e1"]')));
   await pg.click('[data-confirma="e1"]');
   await pg.waitForFunction(() => window.__rpc.some(x => x.n === 'v2_publish_planned_event'));
   revisa('[coach] Sí, publicar publica', (await rpcs(pg, 'v2_publish_planned_event'))[0]?.event_id === 'e1' && /ya está en el calendario/.test(await pg.textContent('#paToast')));
@@ -114,8 +124,8 @@ const desborda = pg => pg.evaluate(() => document.documentElement.scrollWidth > 
   revisa('[día] tocar un día abre una ficha nueva con esa fecha', await pg.inputValue('#peFecha') === '2027-12-15' && await pg.inputValue('#peNombre') === '');
   await pg.fill('#peNombre', 'Posada Tanner');
   await pg.click('#peForm [type=submit]');
-  await pg.waitForFunction(() => window.__rpc.filter(x => x.n === 'v2_save_planned_event').length >= 5);
-  const nueva = (await rpcs(pg, 'v2_save_planned_event'))[4]?.event || {};
+  await pg.waitForFunction(() => window.__rpc.filter(x => x.n === 'v2_save_planned_event').length >= 6);
+  const nueva = (await rpcs(pg, 'v2_save_planned_event'))[5]?.event || {};
   revisa('[día] la Posada se guarda en su día sin inventar hora', nueva.title === 'Posada Tanner' && nueva.date === '2027-12-15' && !nueva.id && nueva.time === '', JSON.stringify(nueva));
   await pg.click('[data-vista="ano"]');
   if (process.env.QA_FOTO) await pg.screenshot({ path: `${process.env.QA_FOTO}-ano.png`, fullPage: true });
@@ -139,7 +149,7 @@ const desborda = pg => pg.evaluate(() => document.documentElement.scrollWidth > 
   await pg.selectOption('#peDueno', 'u2'); await pg.click('#peCats label:has(input[value="c10"]) span');
   if (process.env.QA_FOTO) await pg.screenshot({ path: `${process.env.QA_FOTO}-editor.png` });
   await pg.click('#peForm [type=submit]');
-  await pg.waitForFunction(() => window.__rpc.filter(x => x.n === 'v2_save_planned_event').length >= 6);
+  await pg.waitForFunction(() => window.__rpc.filter(x => x.n === 'v2_save_planned_event').length >= 7);
   const g = (await rpcs(pg, 'v2_save_planned_event')).pop()?.event || {};
   revisa('[guardar] manda la misma actividad, sin inventar hora', g.id === 'e1' && g.date === '2027-10-14' && g.time === '' && g.ownerId === 'u2' && g.categoryIds?.join() === 'c10', JSON.stringify(g));
   revisa('[guardar] vuelve a leer el año (todas las vistas desde la misma fuente)', (await rpcs(pg, 'v2_annual_plan')).length >= 2);

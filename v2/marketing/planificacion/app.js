@@ -18,7 +18,7 @@ const LLAVE = `tos:planificacion:${org}`;
 const hoyMx = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date());
 let guardado = {}; try { guardado = JSON.parse(localStorage.getItem(LLAVE) || '{}'); } catch { /* sin almacenamiento */ }
 let ano = Number(guardado.ano) || anoInicial(hoyMx()), vista = ['armar', 'ano', 'proximos', 'pendientes'].includes(guardado.vista) ? guardado.vista : 'armar';
-let d = null, abierto = null, arr = null, tragaClick = false, eligiendo = null;
+let d = null, abierto = null, arr = null, tragaClick = false, eligiendo = null, guia = { id: '', paso: 1 };
 const recuerda = () => { try { localStorage.setItem(LLAVE, JSON.stringify({ ano, vista })); } catch { /* igual sirve */ } };
 const dice = (t, el = 'paMsg') => { $(el).textContent = t || ''; };
 /* Aviso flotante abajo, como en iOS: se ve aunque estés a media página. */
@@ -125,18 +125,34 @@ function vistaArmar() {
     }
     return `<section class="cv-carta pa-mini"><h2>${esc(nombre)}</h2><div class="pa-sem">${DIAS.map((x) => `<i>${x}</i>`).join('')}</div><div class="pa-mes-grid">${celdas.join('')}</div></section>`;
   }).join('');
-  const sig = d.canPlan ? ev.find((e) => e.visibility !== 'families') : null, avisoSig = sig ? avisoDelDia(sig) : '';
-  const coach = !ev.length ? `<h2>Empieza tu año</h2><p class="pa-pregunta">Toca cualquier día del calendario para poner el primer evento.</p>`
-    : hechos === ev.length ? `<p class="pa-paso">Año listo</p><h2>Todo está en el calendario</h2><p class="pa-pregunta">Las familias ya ven los ${ev.length} eventos. Para agregar otro, toca un día.</p>`
-    : sig ? `<p class="pa-paso">Siguiente · ${hechos + 1} de ${ev.length}</p><h2>${esc(sig.title)}</h2>
-      <p class="pa-pregunta">¿Va el <b>${esc(textoRango(sig.date, sig.endDate))}</b>?</p>${avisoSig ? `<p class="pa-aviso">${esc(avisoSig)}</p>` : ''}
-      <div class="pa-botones"><button type="button" class="pa-btn grande" data-confirma="${esc(sig.id)}">Sí, publicar</button><button type="button" class="pa-btn claro grande" data-cambia="${esc(sig.id)}">Cambiar día</button></div>
-      <button type="button" class="pa-link" data-ev="${esc(sig.id)}">Llenar su ficha (hora, lugar, responsable)</button>`
-    : `<h2>${hechos} de ${ev.length} publicados</h2>`;
+  const sig = d.canPlan ? ev.find((e) => e.visibility !== 'families') : null;
+  if (sig && guia.id !== sig.id) guia = { id: sig.id, paso: 1 };
+  const pasos = ['¿Qué día?', '¿Hora y lugar?', '¿Publicamos?'];
+  const barra = `<ol class="pa-stepper">${pasos.map((t, i) => `<li class="${i + 1 < guia.paso ? 'hecho' : i + 1 === guia.paso ? 'ahora' : ''}"><b>${i + 1 < guia.paso ? '✓' : i + 1}</b><span>${t}</span></li>`).join('')}</ol>`;
+  let paso = '';
+  if (sig && guia.paso === 1) {
+    const aviso = avisoDelDia(sig);
+    paso = `<p class="pa-q">¿La <b>${esc(sig.title)}</b> va este día?</p>
+      <div class="pa-fecha-grande"><small>${esc(textoFecha(sig.date).split(' ')[0])}</small><strong>${esc(sig.date.slice(8, 10).replace(/^0/, ''))}</strong><span>${esc(MESES[+sig.date.slice(5, 7) - 1])}${sig.endDate ? ` · hasta el ${esc(textoFecha(sig.endDate))}` : ''}</span></div>
+      ${aviso ? `<p class="pa-aviso">${esc(aviso)}</p>` : ''}
+      <div class="pa-grandes"><button type="button" class="pa-gb si" data-paso="2">Sí, ese día</button><button type="button" class="pa-gb otro" data-cambia="${esc(sig.id)}">Otro día</button></div>`;
+  } else if (sig && guia.paso === 2) {
+    paso = `<p class="pa-q">¿A qué hora y dónde es la <b>${esc(sig.title)}</b>?</p>
+      <label class="pa-campo"><span>Hora</span><input type="time" id="guiaHora" value="${esc(sig.time || '')}"></label>
+      <label class="pa-campo"><span>Lugar</span><input type="text" id="guiaLugar" value="${esc(sig.location || '')}" placeholder="Ej. Cancha principal"></label>
+      <div class="pa-grandes"><button type="button" class="pa-gb si" data-guarda="${esc(sig.id)}">Siguiente</button><button type="button" class="pa-gb otro" data-paso="3">Todavía no sé</button></div>`;
+  } else if (sig) {
+    paso = `<p class="pa-q">¿Publicamos la <b>${esc(sig.title)}</b>?</p>
+      <p class="pa-explica">Sale en el calendario del club y la ven todas las familias.</p>
+      <div class="pa-grandes"><button type="button" class="pa-gb si enorme" data-confirma="${esc(sig.id)}">Publicar</button><button type="button" class="pa-gb otro" data-paso="1">Regresar</button></div>`;
+  }
+  const coach = !ev.length ? `<p class="pa-q">Toca cualquier día del calendario para poner tu primer evento.</p>`
+    : hechos === ev.length ? `<div class="pa-fin"><strong>¡Año listo!</strong><p class="pa-explica">Los ${ev.length} eventos ya están en el calendario. Para agregar otro, toca un día.</p></div>`
+    : sig ? `<p class="pa-evento-n">Evento ${hechos + 1} de ${ev.length}</p>${barra}${paso}` : `<p class="pa-q">${hechos} de ${ev.length} publicados.</p>`;
   return `<section class="cv-carta pa-coach">
-      <div class="pa-progreso"><strong>${hechos} de ${ev.length} listos</strong><i class="pa-barra grande" aria-hidden="true"><b style="width:${pct}%"></b></i></div>
-      ${coach}
-      <p class="pa-leyenda"><span class="pa-ev oc">Sin publicar</span><span class="pa-ev pub">Publicado</span><span class="pa-l mie">Miércoles: mejor día</span><span class="pa-l susp">Sin entreno</span></p></section>
+      <div class="pa-progreso"><i class="pa-barra grande" aria-hidden="true"><b style="width:${pct}%"></b></i><strong>${hechos}/${ev.length}</strong></div>
+      ${coach}</section>
+    <h2 class="pa-tu-ano">Tu año${d.canPlan ? ' <small>Arrastra un evento para cambiarlo de día, o toca un día para agregar otro.</small>' : ''}</h2>
     <div class="pa-anual${eligiendo ? ' eligiendo' : ''}">${meses}</div>`;
 }
 async function mueve(id, dia) {
@@ -162,15 +178,25 @@ async function confirma(id) {
     await rpc('v2_publish_planned_event', { organization_id: org, event_id: id, publish: true });
     vibra(15);
     const faltan = (d.events || []).filter((x) => x.status !== 'cancelled' && x.visibility !== 'families' && x.id !== id).length;
-    toast(`<span><b>${esc(e.title)}</b> ya está en el calendario.<small>${faltan ? `Te ${faltan === 1 ? 'falta 1' : `faltan ${faltan}`}. Vas muy bien.` : 'Año completo.'}</small></span>`, 3500);
+    guia = { id: '', paso: 1 };
+    toast(`<span><b>¡Listo! ${esc(e.title)}</b> ya está en el calendario.<small>${faltan ? `Te ${faltan === 1 ? 'falta 1' : `faltan ${faltan}`}. Vas muy bien.` : 'Año completo.'}</small></span>`, 3500);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     await carga(false);
+  } catch (err) { toast(esc(error(err))); }
+}
+async function guardaPaso2(id) {
+  const e = (d.events || []).find((x) => x.id === id); if (!e) return;
+  const time = $('guiaHora').value, location = $('guiaLugar').value.trim();
+  try {
+    if (time !== (e.time || '') || location !== (e.location || '')) await rpc('v2_save_planned_event', { organization_id: org, event: aGuardar({ ...e, time, location }) });
+    guia.paso = 3; await carga(false);
   } catch (err) { toast(esc(error(err))); }
 }
 function eligeDia(id) {
   const e = (d.events || []).find((x) => x.id === id); if (!e) return;
   eligiendo = id; pinta();
   document.querySelector(`[data-dia="${e.date}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  toast(`<span><b>Toca el día nuevo</b> para ${esc(e.title)}.<small>También puedes arrastrarlo.</small></span><button type="button" class="pa-deshacer" data-cancela>Cancelar</button>`, 20000);
+  toast(`<span><b>Toca el día nuevo</b> en el calendario.</span><button type="button" class="pa-deshacer" data-cancela>Cancelar</button>`, 20000);
 }
 let deshacer = null;
 
@@ -266,9 +292,11 @@ $('paCuerpo').addEventListener('click', (ev) => {
   if (tragaClick) { tragaClick = false; return; }
   const c = ev.target.closest('[data-confirma]'); if (c) { confirma(c.dataset.confirma); return; }
   const m = ev.target.closest('[data-cambia]'); if (m) { eligeDia(m.dataset.cambia); return; }
+  const ps = ev.target.closest('[data-paso]'); if (ps) { guia.paso = Number(ps.dataset.paso); pinta(); document.querySelector('.pa-coach')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  const gd = ev.target.closest('[data-guarda]'); if (gd) { guardaPaso2(gd.dataset.guarda); return; }
   if (eligiendo) {
     const dd = ev.target.closest('[data-dia]'); if (!dd) return;
-    const id = eligiendo; eligiendo = null; $('paToast').classList.remove('ve'); mueve(id, dd.dataset.dia); return;
+    const id = eligiendo; eligiendo = null; $('paToast').classList.remove('ve'); if (guia.id === id) guia.paso = 2; mueve(id, dd.dataset.dia); return;
   }
   const f = ev.target.closest('[data-ev]');
   if (f) { const e = (d.events || []).find((x) => x.id === f.dataset.ev); if (e) abreEditor(e); return; }

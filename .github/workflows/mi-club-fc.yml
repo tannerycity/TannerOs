@@ -99,7 +99,7 @@ jobs:
         run: |
           # Al preparar (o a mano) se suben todas; después, sólo las que cambiaron.
           if [ "${{ github.event_name }}" = workflow_dispatch ]; then
-            CAMBIARON=$(ls supabase/functions)
+            CAMBIARON=$(cd supabase/functions && ls -d */ | tr -d /)
           else
             CAMBIARON=$(git diff --name-only HEAD~1 HEAD -- supabase/functions | cut -d/ -f3 | sort -u)
           fi
@@ -107,6 +107,7 @@ jobs:
             JWT=$(node -e "const c=require('./supabase/plataforma/funciones.json');const f=c[process.argv[1]];process.stdout.write(f?String(f.verify_jwt):'')" "$f")
             [ -n "$JWT" ] || { echo "· $f no va a Mi Club FC (no está en supabase/plataforma/funciones.json)"; continue; }
             echo "→ $f (pide sesión: $JWT)"
-            if [ "$JWT" = true ]; then supabase functions deploy "$f" --project-ref "$PLATAFORMA_REF"
-            else supabase functions deploy "$f" --project-ref "$PLATAFORMA_REF" --no-verify-jwt; fi
+            # --yes: en GitHub no hay quién conteste "¿seguro?"; sin él la CLI no sube nada.
+            if [ "$JWT" = true ]; then supabase functions deploy "$f" --project-ref "$PLATAFORMA_REF" --yes
+            else supabase functions deploy "$f" --project-ref "$PLATAFORMA_REF" --no-verify-jwt --yes; fi
           done

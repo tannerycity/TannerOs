@@ -15,8 +15,7 @@
 --    tareas del roadmap o ligadas a un evento.
 -- 4. Avisos: 60, 30 y 7 días antes del evento y el día de su fecha límite, al
 --    responsable (o, si no tiene, a Presidencia y Marketing). Sin repetir.
--- 5. Publica los eventos 2027 de Tannery que se cargaron en r2 (Presidencia lo
---    pidió). Idempotente; deja su rastro en la auditoría.
+-- (Publicar los eventos 2027 de Tannery va aparte, en r5c, sólo para Tannery.)
 
 -- 1 ------------------------------------------------------------------------
 do $$
@@ -195,15 +194,12 @@ begin
   return v_n;
 end $$;
 revoke all on function private.avisa_preparacion_de_eventos() from public, anon, authenticated;
+-- Si la base no tiene pg_cron (otra instalación), la función queda lista y el
+-- aviso se programa cuando lo tenga.
 do $$ begin
-  if not exists (select 1 from cron.job where jobname = 'tanneros-eventos-prepara') then
-    perform cron.schedule('tanneros-eventos-prepara', '41 * * * *', 'select private.avisa_preparacion_de_eventos();');
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    if not exists (select 1 from cron.job where jobname = 'tanneros-eventos-prepara') then
+      perform cron.schedule('tanneros-eventos-prepara', '41 * * * *', 'select private.avisa_preparacion_de_eventos();');
+    end if;
   end if;
 end $$;
-
--- 5 ------------------------------------------------------------------------
-update app.club_events e set visibility = 'families', published_at = coalesce(e.published_at, now())
-  from public.organizations o
- where o.id = e.organization_id and o.slug = 'tannery-city-fc'
-   and e.plan_year = 2027 and e.series_key is not null and e.archived_at is null
-   and e.visibility = 'staff' and coalesce((e.metadata->>'borrador')::boolean, false) = false;

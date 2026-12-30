@@ -1385,6 +1385,14 @@ button.fam-profile-photo:focus-visible{outline:3px solid var(--tc-gold);outline-
 .fam-card-head+.fam-cal-ev{border-top:0}
 .fam-cal-barra{flex:none;width:4px;border-radius:4px;background:var(--fam-teal)}
 .fam-cal-ev.cumple .fam-cal-barra{background:var(--tc-gold)}
+/* Eventos del club y días sin entreno (30/12/2026). */
+.fam-cal-ev.club .fam-cal-barra{background:var(--fam-gold)}
+.fam-cal-ev.sin .fam-cal-barra{background:var(--fam-danger)}
+.fam-cal-ev.sin strong{color:var(--fam-danger)}
+.fam-cal-ev.club .fam-cal-hora,.fam-cal-ev.sin .fam-cal-hora{font-size:13px;text-align:center;line-height:1.1}
+.fam-cal-desc{font-style:normal;font-size:13px;color:var(--fam-muted)}
+.fam-cal-chip.sin{background:color-mix(in oklab,var(--fam-danger) 16%,transparent);color:var(--fam-danger)}
+.fam-cal-estrella{display:block;width:8px;height:8px;border-radius:2px;transform:rotate(45deg);background:var(--fam-gold)}
 .fam-cal-main{flex:1;display:grid;align-content:center;gap:2px}
 .fam-cal-main strong{font-size:15px;color:oklab(from var(--tc-night) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
 .fam-cal-main small{font-size:12.5px;color:oklab(from var(--tos-texto-medio) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}

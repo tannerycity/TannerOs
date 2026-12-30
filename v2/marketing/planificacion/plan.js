@@ -100,57 +100,38 @@ export function proximos(datos, hoy) {
 /** Avance de un checklist: { hechos, total }. */
 export const avance = (lista) => ({ hechos: (lista || []).filter((x) => x.done).length, total: (lista || []).length });
 
-/** Pendientes del roadmap agrupados: atrasados, este mes y después. */
-export function pendientes(datos, hoy) {
-  const abiertas = (datos?.tasks || []).filter((t) => t.status !== 'done');
-  const mes = hoy.slice(0, 7);
-  return {
-    atrasados: abiertas.filter((t) => t.dueDate && t.dueDate < hoy),
-    esteMes: abiertas.filter((t) => (!t.dueDate || t.dueDate >= hoy) && (t.dueDate || '').slice(0, 7) === mes),
-    despues: abiertas.filter((t) => !t.dueDate || (t.dueDate >= hoy && t.dueDate.slice(0, 7) !== mes)),
-    hechas: (datos?.tasks || []).filter((t) => t.status === 'done')
-  };
+/* Prepárate (30/12/2026): Presidencia quiere que cada evento "te mande 60 o
+   30 días antes para planearlo y terminarlo", no una lista. Cada evento vivo
+   tiene su etapa según los días que faltan. */
+const entreFechas = (a, b) => { const [y1, m1, d1] = partes(a), [y2, m2, d2] = partes(b); return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 864e5); };
+export const ETAPAS = {
+  lejos: 'Todavía no toca',
+  preparar: 'Toca prepararlo',
+  cerrar: 'Ciérralo: proveedores, diseño y staff',
+  semana: 'Última semana: confirma la logística',
+  hoy: '¡Es hoy!',
+  curso: 'En curso'
+};
+/** Etapa de un evento: días que faltan, desde cuándo prepararlo y cerrarlo, y
+    qué tanto de los 60 días ya pasó (0 a 1) para la línea de tiempo. */
+export function etapa(e, hoy) {
+  const dias = entreFechas(hoy, e.date), prepara = sumaDias(e.date, -60), cierra = sumaDias(e.date, -30);
+  const k = dias > 60 ? 'lejos' : dias > 30 ? 'preparar' : dias > 7 ? 'cerrar' : dias > 0 ? 'semana' : dias === 0 ? 'hoy' : 'curso';
+  const avanzado = Math.min(1, Math.max(0, (60 - dias) / 60));
+  const atrasada = Boolean(e.planDeadline && e.planDeadline < hoy && !listo(e) && dias >= 0);
+  return { k, texto: ETAPAS[k], dias, prepara, cierra, avanzado, atrasada };
 }
-
-/* Carga múltiple: una actividad por renglón.
- *   2027-04-28 Día del Niño
- *   28/04/2027 Día del Niño
- *   28/04 Día del Niño            (usa el año que se está viendo)
- *   2027-07-12 a 2027-08-06 Curso de verano | campaña
- * Al final, opcional: "| evento", "| evaluación", "| deportiva", "| campaña" o "| interna". */
-const PALABRA_TIPO = [[/evaluaci/i, 'evaluation'], [/deport|torneo|partido/i, 'tournament'], [/campa|comercial|venta/i, 'campaign'],
-  [/intern|junta|reuni/i, 'meeting'], [/inscrip/i, 'registration'], [/verano/i, 'summer_camp'], [/aniversario/i, 'anniversary'],
-  [/lanzamiento/i, 'launch'], [/evento|institucional/i, 'institutional']];
-const FECHA = String.raw`(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\/\d{1,2}(?:\/\d{4})?)`;
-const RENGLON = new RegExp(String.raw`^\s*${FECHA}(?:\s*(?:a|al|-|–)\s*${FECHA})?\s+(.+?)\s*$`, 'i');
-function aIso(txt, ano) {
-  if (txt.includes('-')) { const [y, m, d] = txt.split('-').map(Number); return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
-  const [d, m, y] = txt.split('/').map(Number);
-  return `${y || ano}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-}
-export function leeCarga(texto, ano, existentes = []) {
-  const ya = new Set(existentes.map((e) => `${e.date}|${String(e.title || '').trim().toLowerCase()}`));
-  const vistos = new Set();
-  return String(texto || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((linea) => {
-    const m = linea.match(RENGLON);
-    if (!m) return { linea, ok: false, error: 'No entiendo la fecha. Empieza el renglón con 2027-04-28 o 28/04/2027.' };
-    let [, f1, f2, resto] = m; let tipo = 'institutional';
-    const barra = resto.lastIndexOf('|');
-    if (barra >= 0) {
-      const t = resto.slice(barra + 1).trim(); resto = resto.slice(0, barra).trim();
-      const hall = PALABRA_TIPO.find(([re]) => re.test(t)); if (hall) tipo = hall[1];
-    }
-    const date = aIso(f1, ano), endDate = f2 ? aIso(f2, ano) : null, title = resto.replace(/\s+/g, ' ');
-    if (!esFecha(date) || (endDate && !esFecha(endDate))) return { linea, ok: false, error: 'Esa fecha no existe.' };
-    if (endDate && endDate < date) return { linea, ok: false, error: 'La fecha final va antes del inicio.' };
-    if (title.length < 2 || title.length > 160) return { linea, ok: false, error: 'Falta el nombre de la actividad.' };
-    const k = `${date}|${title.toLowerCase()}`;
-    const dup = ya.has(k) || vistos.has(k); vistos.add(k);
-    const fila = { linea, ok: !dup, dup, date, endDate, title, type: tipo };
-    fila.aviso = avisoDelDia({ ...fila, categoryIds: [] });
-    if (dup) fila.error = 'Ya existe: no se vuelve a cargar.';
-    return fila;
-  });
+/** Lo que toca ahora (60 días o menos, o en curso), lo que viene después y la
+    tarea del mes del roadmap. Lo ya pasado o cancelado no aparece. */
+export function preparate(datos, hoy) {
+  const ev = (datos?.events || []).filter((e) => vivo(e) && fin(e) >= hoy && e.prepStatus !== 'ejecutado')
+    .sort((a, b) => a.date.localeCompare(b.date)).map((e) => ({ e, et: etapa(e, hoy) }));
+  // Las tareas sueltas (las del roadmap de cada mes) que tocan este mes o ya se pasaron.
+  const ligadas = new Set((datos?.events || []).flatMap((e) => (e.tasks || []).map((t) => t.id)));
+  const finMes = sumaDias(`${hoy.slice(0, 7)}-01`, 40).slice(0, 7);
+  const delMes = (datos?.tasks || []).filter((t) => !ligadas.has(t.id) && t.status !== 'done' && t.dueDate && t.dueDate.slice(0, 7) < finMes)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate)).map((t) => ({ ...t, atrasada: t.dueDate < hoy }));
+  return { ahora: ev.filter((x) => x.et.k !== 'lejos'), despues: ev.filter((x) => x.et.k === 'lejos'), delMes };
 }
 
 /** Lo que se manda a guardar desde el editor (sin inventar hora). */

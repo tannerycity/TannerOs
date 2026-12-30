@@ -62,7 +62,7 @@ const primerNombre = v => { const p = String(v || '').trim().split(/\s+/)[0] || 
 // Link corto de registro (30/12/2026): en miclubfc.mx, /<club> manda a su registro.
 export const ligaRegistro = (origen, slug) => /miclubfc\.mx$/.test(new URL(origen).hostname) ? `${origen}/${slug}` : `${origen}/registro/?club=${encodeURIComponent(slug)}`;
 
-export function mensajeBienvenida({ club, dueno, correo, producto = 'Mi Club FC', url, registro = '' }) {
+export function mensajeBienvenida({ club, dueno, correo, producto = 'Mi Club FC', url, registro = '', ayuda = '' }) {
   const hola = primerNombre(dueno);
   return [
     `Hola${hola ? ` ${hola}` : ''}, ya está listo ${club} en ${producto}.`,
@@ -75,6 +75,7 @@ export function mensajeBienvenida({ club, dueno, correo, producto = 'Mi Club FC'
     ...(registro ? [`Tu link para que tus familias inscriban a sus hijos: ${registro}`, ''] : []),
     'Para tenerla como app: ábrela en el celular y en Compartir toca "Agregar a inicio" (iPhone) o "Instalar app" (Android).',
     '',
+    ...(ayuda ? [`Manual paso a paso, para ti y tu equipo: ${ayuda}`, ''] : []),
     'Cualquier duda, aquí estamos.'
   ].join('\n');
 }

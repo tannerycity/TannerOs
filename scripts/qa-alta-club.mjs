@@ -69,7 +69,8 @@ prueba('un club no puede llamarse como una pantalla de la app', () => {
 prueba('link corto de registro: miclubfc.mx/<club>; en Tannery, el largo', () => {
   assert.equal(ligaRegistro('https://app.miclubfc.mx', 'titanes'), 'https://app.miclubfc.mx/titanes');
   assert.equal(ligaRegistro('https://app.tannerycity.com', 'tc'), 'https://app.tannerycity.com/registro/?club=tc');
-  const m = mensajeBienvenida({ club: 'Titanes', dueno: 'Juan', correo: 'j@x.mx', url: 'https://app.miclubfc.mx/?club=titanes', registro: 'https://app.miclubfc.mx/titanes' });
+  const m = mensajeBienvenida({ club: 'Titanes', dueno: 'Juan', correo: 'j@x.mx', url: 'https://app.miclubfc.mx/?club=titanes', registro: 'https://app.miclubfc.mx/titanes', ayuda: 'https://app.miclubfc.mx/ayuda/' });
+  assert.match(m, /Manual paso a paso, para ti y tu equipo: https:\/\/app\.miclubfc\.mx\/ayuda\//);
   assert.match(m, /inscriban a sus hijos: https:\/\/app\.miclubfc\.mx\/titanes/);
   assert.match(m, /Agregar a inicio/);
 });

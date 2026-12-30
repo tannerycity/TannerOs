@@ -381,7 +381,7 @@ async function siguiente() {
 
 function listo(r) {
   const producto = nombreProducto();
-  const texto = mensajeBienvenida({ club: r.name, dueno: r.ownerName, correo: r.ownerEmail, producto, url: `${location.origin}/?club=${encodeURIComponent(r.slug)}&alta=1`, registro: ligaRegistro(location.origin, r.slug) });
+  const texto = mensajeBienvenida({ club: r.name, dueno: r.ownerName, correo: r.ownerEmail, producto, url: `${location.origin}/?club=${encodeURIComponent(r.slug)}&alta=1`, registro: ligaRegistro(location.origin, r.slug), ayuda: `${location.origin}/ayuda/` });
   const wa = ligaWhatsApp(r.ownerPhone, texto);
   $('azPasoTxt').textContent = 'Listo';
   $('azTitulo').textContent = `${r.name} quedó creado`;

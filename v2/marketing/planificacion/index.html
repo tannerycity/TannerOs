@@ -1,0 +1,56 @@
+<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#184159"><title>Planificación anual · TannerOS</title><link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="/tokens.css"><link rel="stylesheet" href="/v2/styles.css"><link rel="stylesheet" href="/v2/shell.css"><link rel="stylesheet" href="/v2/marketing/styles.css?v=20261229o"><link rel="stylesheet" href="/v2/marketing/planificacion/styles.css?v=20261230c"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="stylesheet" href="/icons.css?v=20260907a"><link rel="stylesheet" href="/polish.css?v=20261229o"></head><body class="tos-body"><div class="tos-layout"><aside class="tos-sidebar"><div class="tos-brand"><div class="tos-brand-mark">T</div><div><strong data-brand-product>TannerOS</strong><small><span id="sidebarName">Usuario</span> · <span id="sidebarRole">Rol</span></small><small class="tos-version" data-brand-name></small></div></div><nav id="sidebarNav" class="tos-nav"></nav><div class="tos-sidebar-bottom"><button id="shellSignOut" class="tos-signout" type="button">Salir del vestidor</button></div></aside><div id="shellNavBackdrop" class="tos-nav-backdrop"></div><div class="tos-main"><header class="tos-topbar"><div class="tos-top-left"><button id="shellMenuToggle" class="tos-menu-toggle" type="button" aria-label="Abrir menú"><span class="tos-icon tos-icon-menu" aria-hidden="true"></span></button><span id="shellTitle" class="tos-page-title">Planificación anual</span></div><div class="tos-search-wrap"><div class="tos-search-box"><span class="tos-icon tos-icon-search" aria-hidden="true"></span><input id="shellSearch" type="search" placeholder="Buscar en todo TannerOS…"><kbd>Ctrl K</kbd></div><div id="shellSearchResults" class="tos-search-results hidden"></div></div><div class="tos-top-right"><span id="shellHealth" class="tos-health"><i></i><span>Marketing</span></span><span id="shellRole" class="tos-role">Rol</span></div></header><main class="tos-content mk pa">
+<!-- Planificación anual (29/12/2026): el roadmap del club. No es otro
+calendario: es la vista de gestión del mismo calendario (eventos, suspensiones)
+y de los Pendientes de Marketing. -->
+<section class="cv-hero pa-hero" aria-labelledby="paTitulo">
+  <div class="cv-arriba">
+    <div class="pa-ano" role="group" aria-label="Año">
+      <button id="paAntes" type="button" aria-label="Año anterior">&lsaquo;</button><strong id="paAnoTxt">—</strong><button id="paDespues" type="button" aria-label="Año siguiente">&rsaquo;</button>
+    </div>
+    <div id="paVistas" class="cv-seg" role="group" aria-label="Vista">
+      <button type="button" data-vista="armar" aria-pressed="false">Arma tu año</button><button type="button" data-vista="ano" aria-pressed="true">Año</button><button type="button" data-vista="proximos" aria-pressed="false">Próximos</button><button type="button" data-vista="pendientes" aria-pressed="false">Pendientes</button>
+    </div>
+  </div>
+  <div class="cv-frase"><h1 id="paTitulo">Planificación anual</h1><div id="cvTano" class="cv-tano" aria-hidden="true"></div></div>
+  <p id="paResumen" class="pa-resumen"></p>
+</section>
+<div id="paAcciones" class="pa-acciones" hidden>
+  <button id="paNuevo" type="button" class="pa-btn">+ Actividad</button>
+  <button id="paSiguiente" type="button" class="pa-btn claro"></button>
+</div>
+<p id="paMsg" class="pa-msg" role="status" aria-live="polite"></p>
+<div id="paToast" class="pa-toast" role="status" aria-live="polite" hidden></div>
+<section id="paCuerpo" class="pa-cuerpo"><p class="cv-gris">Cargando…</p></section>
+
+<dialog id="paEditor" class="pa-hoja" aria-labelledby="peTitulo"><i class="pa-jalador" aria-hidden="true"></i>
+  <form id="peForm" method="dialog">
+    <header><h2 id="peTitulo">Actividad</h2><button type="button" class="pa-x" data-cierra aria-label="Cerrar">&times;</button></header>
+    <p id="peBorrador" class="pa-nota" hidden></p>
+    <label>Nombre<input id="peNombre" required maxlength="160" autocomplete="off"></label>
+    <label>Tipo<select id="peTipo"></select></label>
+    <div class="pa-dos"><label>Fecha<input id="peFecha" type="date" required></label><label>Termina <small>(opcional)</small><input id="peFin" type="date"></label></div>
+    <p id="peAviso" class="pa-aviso" hidden></p>
+    <div class="pa-dos"><label>Hora <small>(vacía = por confirmar)</small><input id="peHora" type="time"></label><label>Lugar<input id="peLugar" maxlength="160"></label></div>
+    <fieldset><legend>¿Para quién?</legend><div id="peCats" class="pa-chips"></div><small class="pa-ayuda">Sin elegir = todo el club.</small></fieldset>
+    <label>Descripción <small>(la ven las familias si se publica)</small><textarea id="peDesc" rows="2" maxlength="2000"></textarea></label>
+    <h3 class="pa-sub">Por dentro <small>(sólo staff)</small></h3>
+    <div class="pa-dos"><label>Área<input id="peArea" maxlength="40" list="peAreas"></label><label>Responsable<select id="peDueno"></select></label></div>
+    <datalist id="peAreas"><option>Presidencia</option><option>Marketing</option><option>Dirección deportiva</option><option>Operaciones</option></datalist>
+    <div class="pa-dos"><label>Preparación<select id="pePrep"></select></label><label>Aprobar antes de<input id="peLimite" type="date"></label></div>
+    <div class="pa-dos"><label>Entrenamientos<select id="peImpacto"></select></label><label>Nota del impacto<input id="peImpNota" maxlength="300"></label></div>
+    <label class="pa-check"><input id="peRecurrente" type="checkbox"> Se repite cada año</label>
+    <div id="peTareas" class="pa-tareas"></div>
+    <p id="peMsg" class="pa-msg" role="status" aria-live="polite"></p>
+    <footer><button id="pePublica" type="button" class="pa-btn claro" hidden></button><button type="submit" class="pa-btn">Guardar</button></footer>
+  </form>
+</dialog>
+
+<dialog id="paSigHoja" class="pa-hoja" aria-labelledby="psTitulo"><i class="pa-jalador" aria-hidden="true"></i>
+  <div class="pa-hoja-in">
+    <header><h2 id="psTitulo">Crear planificación</h2><button type="button" class="pa-x" data-cierra aria-label="Cerrar">&times;</button></header>
+    <div id="psCuerpo"></div>
+    <p id="psMsg" class="pa-msg" role="status" aria-live="polite"></p>
+    <footer><button id="psCrear" type="button" class="pa-btn">Crear borrador</button></footer>
+  </div>
+</dialog>
+</main></div></div><script type="module" src="/v2/branding-auto.js"></script><script type="module" src="/v2/marketing/planificacion/app.js?v=20261230c"></script></body></html>

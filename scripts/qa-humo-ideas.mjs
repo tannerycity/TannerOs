@@ -202,7 +202,7 @@ for (const [ancho, op] of [[390, {}], [1280, {}], [390, { falla:'v2_sponsor_admi
   revisa(`8. sin salirse ${T}`, !(await seSale(pg)));
   const chico = await pg.$$eval('.mk a:not(.cv-pie a),.mk button', bs => bs.filter(b => { const r = b.getBoundingClientRect(); return !b.closest('#tosSeccion') && r.width && (r.height < 44 || (r.width < 24)); }).map(b => b.className + b.textContent)); revisa(`8. se toca con el dedo ${T}`, !chico.length, chico.join('|'));
   if (redes) {
-    revisa('8. pestañas del área', (await pg.$$eval('#tosSeccion a', a => a.map(x => x.textContent).join())) === 'Cómo vamos,Crecer,Beneficios,Ideas,Patrocinadores,Métricas');
+    revisa('8. pestañas del área', (await pg.$$eval('#tosSeccion a', a => a.map(x => x.textContent).join())) === 'Cómo vamos,Crecer,Planificación anual,Beneficios,Ideas,Patrocinadores,Métricas');
     revisa('8. la noticia: Instagram subió 59%', /A Tannery lo vieron 59% más/.test(t) && await pg.textContent('#cvVistas .cv-lee strong') === '3,654' && (await pg.$$('#cvVistas .gr-col')).length === 8, t);
     revisa('8. prospectos y Google bajan, seguidores suben', /Llegan menos prospectos/.test(t) && /Te buscan menos en Google/.test(t) && /1,488/.test(t) && /▲ 16/.test(t) && /Igual que el/.test(t), t);
     await pg.focus('#cvVistas .gr-col:nth-child(2)'); revisa('8. tocar una columna dice su semana', await pg.textContent('#cvVistas .cv-lee strong') === '9,100' && /^Del /.test(await pg.textContent('#cvVistas .cv-lee span')));

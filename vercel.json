@@ -5,6 +5,7 @@
   "installCommand": "",
   "redirects": [
     {"source":"/","has":[{"type":"host","value":"(app\\.|www\\.)?miclubfc\\.mx"},{"type":"header","key":"user-agent","value":"(?:.*)(?:WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|Discordbot|LinkedInBot|SkypeUriPreview|Pinterest|Googlebot|bingbot|Applebot|iMessage)(?:.*)"}],"destination":"/api/vista-previa?pagina=portada","permanent":false},
+    {"source":"/admin/clubes","has":[{"type":"host","value":"(app\\.|www\\.)?miclubfc\\.mx"}],"destination":"/panel/","permanent":false},{"source":"/admin/clubes/","has":[{"type":"host","value":"(app\\.|www\\.)?miclubfc\\.mx"}],"destination":"/panel/","permanent":false},{"source":"/v2/admin/clubes","has":[{"type":"host","value":"(app\\.|www\\.)?miclubfc\\.mx"}],"destination":"/panel/","permanent":false},{"source":"/v2/admin/clubes/","has":[{"type":"host","value":"(app\\.|www\\.)?miclubfc\\.mx"}],"destination":"/panel/","permanent":false},
     {"source":"/manifest.webmanifest","has":[{"type":"host","value":"(app\\.|www\\.)?miclubfc\\.mx"}],"destination":"/manifest-mi-club-fc.webmanifest","permanent":false},
     {"source":"/icon.svg","has":[{"type":"host","value":"(app\\.|www\\.)?miclubfc\\.mx"}],"destination":"/brand/mi-club-fc/icon.svg","permanent":false},
     {"source":"/icon-plataforma.svg","has":[{"type":"host","value":"(app\\.|www\\.)?miclubfc\\.mx"}],"destination":"/brand/mi-club-fc/icon.svg","permanent":false},

@@ -1,7 +1,6 @@
-/* LA ENCUESTA (30/12/2026): una tarjeta dice cómo va y qué sigue, con un solo
- * botón principal. Lo demás (preguntas, prueba, ajustes) se abre al tocarlo.
- * Al abrirla, las preguntas quedan congeladas: la siguiente vez se duplica,
- * para que un semestre se compare con otro. */
+/* LA ENCUESTA (30/12/2026): se abre, se manda un link y la gente contesta.
+ * Un botón principal por momento; lo demás vive en «Opciones». Al abrirla, las
+ * preguntas quedan congeladas, para que un semestre se compare con otro. */
 import { esc, num } from '/v2/metricas/graficas.js';
 import { carta, nada } from '/v2/encuestas/voz/reporte.js';
 import { duracion, minutos } from '/v2/encuestas/voz/kpis.js';
@@ -11,89 +10,72 @@ export const SIN_ABRIR = Object.freeze(['borrador', 'revision', 'piloto', 'progr
 /* Lo que la base pide de camino: de borrador se pasa por revisión. */
 const CAMINO = { borrador: { publicada: ['revision', 'publicada'], programada: ['revision', 'programada'] } };
 const DICE = {
-  piloto: ['¿Empezar la prueba?', 'Tú le mandas la liga a unas cuantas familias. Lo que contesten no cuenta y después podrán participar de verdad.', 'Empezar prueba'],
-  revision: ['¿Terminar la prueba?', 'Las ligas de prueba dejan de recibir respuestas. Podrás corregir preguntas antes de abrirla.', 'Terminar prueba'],
-  publicada: ['¿Abrir la encuesta?', 'Las familias ya podrán contestar y las preguntas ya no se podrán cambiar. No se manda ningún mensaje solo: tú los envías por WhatsApp.', 'Abrir encuesta'],
-  programada: ['¿Dejarla programada?', 'Se abrirá sola ese día y las preguntas ya no se podrán cambiar.', 'Programar'],
-  cerrada: ['¿Cerrar la encuesta?', 'Ya nadie podrá contestar y no se puede volver a abrir. Se abren las categorías, el mapa y los comentarios.', 'Cerrar encuesta']
+  publicada: ['¿Abrir la encuesta?', 'La gente ya podrá contestar y las preguntas ya no se podrán cambiar.', 'Abrir encuesta'],
+  cerrada: ['¿Cerrar la encuesta?', 'Ya nadie podrá contestar y no se puede volver a abrir.', 'Cerrar encuesta']
 };
-const DIA = 864e5, PLAZOS = [[7, '1 semana'], [14, '2 semanas'], [30, '1 mes']];
 const fecha = v => new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(v));
-/* El plazo termina a las 9 de la noche de ese día. */
-const enDias = (n, desde = Date.now()) => { const d = new Date(Math.max(desde, Date.now()) + n * DIA); d.setHours(21, 0, 0, 0); return d; };
-const mosaicoDe = (id, icono, t, sub) => `<button type="button" class="tb-carta vi-toca" id="${id}">${shellIcon(icono)}<span><b>${esc(t)}</b><small>${esc(sub)}</small></span></button>`;
+/* Si nadie puso cierre: dos semanas, a las 9 de la noche. */
+const dosSemanas = () => { const d = new Date(Date.now() + 14 * 864e5); d.setHours(21, 0, 0, 0); return d.toISOString(); };
+const fila = (id, icono, t) => `<button type="button" id="${id}">${shellIcon(icono)}<span>${esc(t)}</span></button>`;
 const NIVEL = { core: 'Esencial', extra: 'Inteligente', insight: 'Voluntaria', banco: 'No se usa' };
 const local = v => { if (!v) return ''; const d = new Date(v); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
-const mensaje = (club, ed, hijos, url) => `Hola, somos ${club}. Queremos escucharte: ya está La Voz Tanner, ${ed.nombre}${hijos ? `, para la familia de ${hijos}` : ''}.\n\nEs anónima, voluntaria y toma unos 5 minutos. Esta liga es sólo de tu familia:\n${url}\n\nTu voz también construye nuestro club.`;
+const mensaje = (club, ed, hijos, url) => `Hola, somos ${club}. Queremos escucharte: ya está La Voz Tanner, ${ed.nombre}${hijos ? `, para la familia de ${hijos}` : ''}.\n\nEs anónima, voluntaria y toma unos 5 minutos. ${hijos ? 'Este link es sólo de tu familia' : 'Contesta aquí'}:\n${url}\n\nTu voz también construye nuestro club.`;
 
 export async function pintaEdicion(c, x) {
-  const { org, ed, panel, rpc } = x, edita = panel.escribe && ['borrador', 'revision'].includes(ed.estado), viva = ['piloto', 'publicada', 'pausada', 'programada'].includes(ed.estado), fin = ['cerrada', 'archivada'].includes(ed.estado), abierta = ed.acceso === 'abierta';
-  const [q, fam] = await Promise.all([rpc('v2_voz_cuestionario', { organization_id: org, edicion: ed.id }), viva && panel.escribe ? rpc('v2_voz_familias', { organization_id: org, edicion: ed.id }) : []]);
-  const cuest = q.cuestionario, p = ed.participacion, pil = duracion(p.piloto.duracion), base = x.liga('/voz/', x.ctx, { e: ed.slug }), cuantas = n => cuest.preguntas.filter(y => y.nivel === n).length;
-  const luego = edita && ed.abre && new Date(ed.abre) > new Date(), van = abierta ? p.completas : p.participaron;
-  const falta = [q.problema, panel.colonias ? '' : 'Falta cargar las colonias: esa pregunta saldrá sin buscador.'].filter(Boolean);
-  const boton = (k, t, claro) => `<button type="button" class="tb-boton${claro ? ' claro' : ''}" data-estado="${k}">${t}</button>`;
-  const avance = `<p class="vi-grande">${num(van)}<small>${abierta ? 'respuestas' : `de ${num(p.elegibles)} familias ya contestaron`}</small></p>${abierta || !p.elegibles ? '' : `<div class="vi-avance" role="img" aria-label="${Math.round(100 * van / p.elegibles)}% de las familias"><i style="width:${100 * van / p.elegibles}%"></i></div>`}`;
-  const cierre = ed.cierra ? `Cierra el ${fecha(ed.cierra)}` : 'Sin fecha de cierre';
-  const manda = panel.publica, H = {
-    sin: () => [luego ? `Se abre el ${fecha(ed.abre)}` : 'Lista para abrirse', 'Todavía nadie la ve', manda ? `${luego ? '' : `<fieldset class="vi-plazo"><legend>¿Cuánto tiempo estará abierta?</legend>${PLAZOS.map(([n, t]) => `<label><input type="radio" name="plazo" value="${n}"${n === 14 ? ' checked' : ''}><span>${t}</span></label>`).join('')}</fieldset><p class="tb-nota" id="vzCierra"></p>`}<div class="vi-botones">${luego ? boton('programada', 'Dejarla programada') : boton('publicada', 'Abrir encuesta')}</div>` : '<p class="tb-nota">Presidencia la abre.</p>'],
-    piloto: () => ['En prueba', 'Lo que contesten ahorita no cuenta', `<p class="vi-grande">${num(p.piloto.completas)}<small>${p.piloto.completas === 1 ? 'la terminó' : 'la terminaron'}</small></p><p class="tb-nota">${pil.mediana == null ? 'Aquí verás cuánto tardan. La meta son 5 minutos.' : `La mitad tardó ${minutos(pil.mediana)} o menos. La meta son 5 minutos.`}</p>${panel.escribe ? `<div class="vi-botones">${boton('revision', 'Terminar prueba')}</div>` : ''}`],
-    programada: () => [`Se abre el ${fecha(ed.abre)}`, cierre, panel.escribe ? `<div class="vi-botones">${manda ? boton('publicada', 'Abrir hoy') : ''}${boton('borrador', 'Cancelar fecha', true)}</div>` : ''],
-    publicada: () => ['Abierta', cierre, `${avance}${panel.escribe ? `<div class="vi-botones"><button type="button" class="tb-boton claro" id="vzMas">Dar una semana más</button>${boton('pausada', 'Pausar', true)}${boton('cerrada', 'Cerrar encuesta', true)}</div>` : ''}`],
-    pausada: () => ['En pausa', 'Por ahora nadie puede contestar', `${avance}${panel.escribe ? `<div class="vi-botones">${manda ? boton('publicada', 'Seguir recibiendo') : ''}${boton('cerrada', 'Cerrar encuesta', true)}</div>` : ''}`],
-    cerrada: () => ['Cerrada', ed.cierra ? `Cerró el ${fecha(ed.cierra)}` : '', `${avance}<div class="vi-botones"><button type="button" class="tb-boton" id="vzRes">Ver resultados</button></div>`]
-  }, [titulo, sub, dentro] = H[fin ? 'cerrada' : edita || ['borrador', 'revision'].includes(ed.estado) ? 'sin' : ed.estado]();
+  const { org, ed, panel, rpc } = x, edita = panel.escribe && ['borrador', 'revision'].includes(ed.estado), sin = SIN_ABRIR.includes(ed.estado), viva = ['publicada', 'pausada'].includes(ed.estado), abierta = ed.acceso === 'abierta', manda = panel.publica;
+  const [q, fam] = await Promise.all([rpc('v2_voz_cuestionario', { organization_id: org, edicion: ed.id }), viva && !abierta && panel.escribe ? rpc('v2_voz_familias', { organization_id: org, edicion: ed.id }) : []]);
+  const cuest = q.cuestionario, p = ed.participacion, base = x.liga('/voz/', x.ctx, { e: ed.slug }), van = abierta ? p.completas : p.participaron;
+  const cierra = ed.cierra && new Date(ed.cierra) > new Date() ? ed.cierra : sin ? dosSemanas() : ed.cierra;
+  const boton = (k, t) => `<button type="button" class="tb-boton" data-estado="${k}">${t}</button>`;
+  const cuenta = `<p class="vi-grande">${num(van)}<small>${van === 1 ? 'respuesta' : 'respuestas'}</small></p>`;
+  const [titulo, sub, dentro] = sin ? ['Lista para mandarse', `Se cierra sola el ${fecha(cierra)}`, manda ? boton('publicada', 'Abrir encuesta') : '<p class="tb-nota">Presidencia la abre.</p>']
+    : ed.estado === 'pausada' ? ['En pausa', 'Por ahora nadie puede contestar', cuenta + (manda ? boton('publicada', 'Seguir recibiendo') : '')]
+    : viva ? ['Abierta', cierra ? `Se cierra sola el ${fecha(cierra)}` : 'Sin fecha de cierre', cuenta + (abierta ? `<a class="tb-boton" id="vzWa" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(mensaje(x.ctx.organization_name, ed, '', base))}">Enviar por WhatsApp</a><button type="button" class="tb-boton claro" id="vzCopia">Copiar link</button>` : '')]
+    : ['Cerrada', ed.cierra ? `Cerró el ${fecha(ed.cierra)}` : '', cuenta];
   c.innerHTML = `<div class="tb-grid vi-encuesta">
-    ${carta('vzEstado', titulo, sub, `${dentro}${!viva && !fin && falta.length ? `<p class="tb-nota">${esc(falta.join(' '))}</p>` : ''}<p class="vi-error" role="alert" id="vzEstErr" hidden></p>`, { toda: true })}
-    ${viva && abierta && ed.estado !== 'piloto' ? carta('vzLiga', 'La liga', 'La misma para todos', `<div class="vi-botones"><a class="tb-boton" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(mensaje(x.ctx.organization_name, ed, '', base).replace('Esta liga es sólo de tu familia', 'Contesta aquí'))}">WhatsApp</a><button type="button" class="tb-boton claro" id="vzCopia">Copiar liga</button></div>`, { toda: true }) : ''}
-    ${viva && panel.escribe && (!abierta || ed.estado === 'piloto') ? carta('vzFam', ed.estado === 'piloto' ? 'Elige con quién probar' : 'Mándala por WhatsApp', ed.estado === 'piloto' ? 'De 5 a 10 familias. Para probarla tú, copia una liga y ábrela' : `Faltan ${num(fam.length)} por contestar. Cada liga es de una sola familia`, `<label class="vi-elige"><span>Buscar</span><input type="search" id="vzBusca" placeholder="Nombre del papá o del Tanner"></label><ul class="vi-familias" id="vzFams"></ul>`, { toda: true }) : ''}
-    ${mosaicoDe('vzPrevia', 'play', 'Verla como papá', 'Contéstala completa. No guarda nada')}
-    ${edita && manda ? mosaicoDe('vzProbar', 'users', 'Probar con familias', 'Mándala a unas cuantas antes de abrirla') : ''}
-    ${mosaicoDe('vzPreg', 'list', 'Preguntas', `${cuantas('core')} principales y ${cuantas('insight')} extra`)}
-    ${panel.escribe && !fin ? mosaicoDe('vzAjustes', 'settings', 'Ajustes', 'Nombre, fechas y quién contesta') : ''}
+    ${carta('vzEstado', titulo, sub, `${dentro}${edita && q.problema ? `<p class="tb-nota">${esc(q.problema)}</p>` : ''}<p class="vi-error" role="alert" id="vzEstErr" hidden></p><button type="button" class="tb-mas" id="vzOpc">Opciones</button>`, { toda: true })}
+    ${viva && !abierta && panel.escribe ? carta('vzFam', 'Mándala por WhatsApp', `Faltan ${num(fam.length)} familias por contestar`, `<label class="vi-elige"><span>Buscar</span><input type="search" id="vzBusca" placeholder="Nombre del papá o del Tanner"></label><ul class="vi-familias" id="vzFams"></ul>`, { toda: true }) : ''}
   </div>`;
 
   const err = e => { const er = document.getElementById('vzEstErr'); er.textContent = e.message; er.hidden = false; };
   const guarda = datos => rpc('v2_voz_guardar', { organization_id: org, datos: { id: ed.id, ...datos } });
-  const plazo = () => enDias(+(c.querySelector('[name="plazo"]:checked')?.value || 14)), dicePlazo = () => { const n = document.getElementById('vzCierra'); if (n) n.textContent = `Se cierra sola el ${fecha(plazo())}, a las 9 de la noche.`; };
-  c.querySelectorAll('[name="plazo"]').forEach(r => r.addEventListener('change', dicePlazo)); dicePlazo();
   const pasa = async (k, b) => {
     const d = ed.estado === 'pausada' && k === 'publicada' ? null : DICE[k];
     if (d && !await window.tosConfirm({ title: d[0], message: d[1], confirmText: d[2], cancelText: 'Cancelar' })) return;
     b.disabled = true;
     try {
-      if (k === 'publicada' && edita) await guarda({ cierra: plazo().toISOString() });
-      for (const e of CAMINO[ed.estado]?.[k] || [k]) await rpc('v2_voz_estado', { organization_id: org, edicion: ed.id, estado: e });
+      if (k === 'publicada' && edita) await guarda({ cierra });
+      /* La base pide pasar por revisión antes de salir. */
+      for (const e of ed.estado === 'borrador' ? ['revision', k] : [k]) await rpc('v2_voz_estado', { organization_id: org, edicion: ed.id, estado: e });
       await x.recarga();
     } catch (e) { await x.recarga().catch(() => {}); err(e); }
   };
   c.querySelectorAll('[data-estado]').forEach(b => b.addEventListener('click', () => pasa(b.dataset.estado, b)));
-  document.getElementById('vzProbar')?.addEventListener('click', e => pasa('piloto', e.currentTarget));
-  document.getElementById('vzRes')?.addEventListener('click', () => x.ir('reporte'));
-  document.getElementById('vzMas')?.addEventListener('click', async e => { e.target.disabled = true; try { await guarda({ cierra: enDias(7, ed.cierra ? +new Date(ed.cierra) : 0).toISOString() }); await x.recarga(); } catch (z) { err(z); e.target.disabled = false; } });
-  document.getElementById('vzPreg').addEventListener('click', () => {
+  document.getElementById('vzOpc').addEventListener('click', () => {
+    const h = x.abreHoja('Opciones', `<div class="vi-opciones">${fila('vzPrevia', 'play', 'Ver la encuesta')}${fila('vzPreg', 'list', edita ? 'Cambiar preguntas' : 'Ver preguntas')}${panel.escribe && (edita || viva) ? fila('vzAjustes', 'settings', edita ? 'Nombre, cierre y link' : 'Cambiar el cierre') : ''}${panel.escribe && viva ? fila('vzCerrar', 'lock', 'Cerrar encuesta') : ''}</div>`);
+    h.querySelector('#vzPrevia').addEventListener('click', previa); h.querySelector('#vzPreg').addEventListener('click', preguntas); h.querySelector('#vzAjustes')?.addEventListener('click', ajustes);
+    h.querySelector('#vzCerrar')?.addEventListener('click', e => { x.hoja.close(); pasa('cerrada', e.currentTarget); });
+  });
+  const preguntas = () => {
     const h = x.abreHoja('Preguntas', `${edita ? '' : '<p class="tb-nota">Ya salió: sus preguntas no se cambian, para poder comparar semestres.</p>'}<div class="vi-preguntas">${cuest.bloques.map(b => [b, cuest.preguntas.filter(y => y.bloque === b.k)]).filter(([, l]) => l.length).map(([b, l]) => `<details><summary>${esc(b.t)} <small>${l.length}</small></summary><ul>${l.map(y => `<li><button type="button" data-p="${y.codigo}"><span><b>${esc(y.texto)}</b></span><em>${NIVEL[y.nivel]}</em></button></li>`).join('')}</ul></details>`).join('')}</div>${edita ? '<div class="vi-botones"><button type="button" class="tb-boton claro" id="vzPregN">Agregar pregunta</button></div>' : ''}`);
     h.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => pregunta(x, cuest, cuest.preguntas.find(y => y.codigo === b.dataset.p), edita)));
     h.querySelector('#vzPregN')?.addEventListener('click', () => { const n = Math.max(0, ...cuest.preguntas.map(y => +(y.codigo.match(/^EST-(\d+)$/)?.[1] || 0))) + 1; pregunta(x, cuest, { codigo: `EST-${String(n).padStart(2, '0')}`, bloque: cuest.bloques.at(-1).k, texto: '', tipo: 'una', opciones: [], nivel: 'insight' }, true, true); });
-  });
-  document.getElementById('vzAjustes')?.addEventListener('click', () => {
-    const dis = edita ? '' : ' disabled', f = x.abreHoja('Ajustes', `<form class="vi-forma">${edita ? '' : '<p class="tb-nota">Ya salió: sólo se puede mover el cierre.</p>'}<label>Nombre<input name="nombre" maxlength="80" required value="${esc(ed.nombre)}"${dis}></label>
-      <div class="vi-par"><label>Semestre: desde<input type="date" name="desde" value="${esc(ed.desde)}"${dis}></label><label>Hasta<input type="date" name="hasta" value="${esc(ed.hasta)}"${dis}></label></div>
-      ${edita ? `<label>Abrirla otro día <small>Opcional. Vacío: la abres tú con el botón</small><input type="datetime-local" name="abre" value="${local(ed.abre)}"></label>` : ''}<label id="vzCierraF">Se cierra<input type="datetime-local" name="cierra" value="${local(ed.cierra)}"></label>
-      <label>Quién contesta<select name="acceso"${dis}><option value="personal"${abierta ? '' : ' selected'}>Una liga por familia</option><option value="abierta"${abierta ? ' selected' : ''}>Una liga para todos (permite repetir)</option></select></label>
+  };
+  const ajustes = () => {
+    const f = x.abreHoja(edita ? 'Nombre, cierre y link' : 'Cambiar el cierre', `<form class="vi-forma">${edita ? `<label>Nombre<input name="nombre" maxlength="80" required value="${esc(ed.nombre)}"></label>` : ''}<label>Se cierra<input type="datetime-local" name="cierra" required value="${local(cierra)}"></label>
+      ${edita ? `<label>Link<select name="acceso"><option value="abierta"${abierta ? ' selected' : ''}>Uno solo para todos</option><option value="personal"${abierta ? '' : ' selected'}>Uno distinto por familia</option></select></label>` : ''}
       <p class="vi-error" role="alert" hidden></p><button class="tb-boton">Guardar</button></form>`).querySelector('form');
-    /* Si la abre con el botón, el cierre sale del plazo que elija ahí. */
-    const cierraF = () => { f.querySelector('#vzCierraF').hidden = edita && !f.elements.abre.value; }; f.elements.abre?.addEventListener('input', cierraF); cierraF();
     f.addEventListener('submit', async e => {
-      e.preventDefault(); const er = f.querySelector('.vi-error'), d = Object.fromEntries(new FormData(f)); for (const k of ['abre', 'cierra']) if (k in d) d[k] = d[k] ? new Date(d[k]).toISOString() : '';
+      e.preventDefault(); const er = f.querySelector('.vi-error'), d = Object.fromEntries(new FormData(f)); d.cierra = new Date(d.cierra).toISOString();
+      if (new Date(d.cierra) <= new Date()) { er.textContent = 'Elige una fecha que no haya pasado.'; er.hidden = false; return; }
       try { await guarda(d); x.hoja.close(); await x.recarga(); } catch (z) { er.textContent = z.message; er.hidden = false; }
     });
-  });
-  document.getElementById('vzPrevia').addEventListener('click', () => {
+  };
+  const previa = () => {
     const cats = q.categorias.map(n => ({ v: n, t: n }));
     localStorage.setItem('voz-previa', JSON.stringify({ found: true, slug: ed.slug, nombre: ed.nombre, estado: 'publicada', pase: 'listo', version: 0, colonias: panel.colonias > 0, cuestionario: { ...cuest, preguntas: cuest.preguntas.map(y => y.tipo === 'categoria' && !y.opciones?.length ? { ...y, opciones: cats } : y) } }));
     window.open(x.liga('/voz/', x.ctx, { previa: 1 }), '_blank', 'noopener');
-  });
+  };
   document.getElementById('vzCopia')?.addEventListener('click', async e => { await navigator.clipboard.writeText(base); e.target.textContent = 'Copiada'; });
   const fams = document.getElementById('vzFams');
   if (fams) {

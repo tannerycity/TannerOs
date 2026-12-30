@@ -14,7 +14,10 @@ import { pintaEdicion, ESTADOS, SIN_ABRIR } from '/v2/encuestas/voz/edicion.js';
 const boot = await bootstrapProtectedShell({ active: 'encuestas', title: 'La Voz Tanner' });
 if (!boot) throw new Error('No access');
 const ctx = boot.ctx, org = ctx.organization_id, raiz = document.getElementById('voz'), hoja = document.getElementById('vzHoja');
-const VISTAS = [['reporte', 'Resumen'], ['areas', 'Áreas'], ['mapa', 'Mapa Tanner'], ['acciones', 'Mejoras'], ['edicion', 'Encuesta']];
+const VISTAS = [['edicion', 'Encuesta'], ['reporte', 'Resultados'], ['areas', 'Áreas'], ['mapa', 'Mapa'], ['acciones', 'Mejoras']];
+/* Sólo lo que sirve en ese momento: sin abrir no hay resultados; abierta, los
+ * parciales; cerrada, todo menos volver a mandarla. */
+const vistasDe = e => SIN_ABRIR.includes(e.estado) ? ['edicion'] : ['cerrada', 'archivada'].includes(e.estado) ? ['reporte', 'areas', 'mapa', 'acciones'] : ['edicion', 'reporte'];
 const hash = () => location.hash.slice(1).split('/');
 let panel, ed, vista = VISTAS.some(v => v[0] === hash()[0]) ? hash()[0] : '', area = AREAS.some(a => a.k === hash()[1]) ? hash()[1] : 'deportivo', vuelta = 0;
 const guardado = new Map(), pide = (f, p) => { const k = f + JSON.stringify(p); if (!guardado.has(k)) guardado.set(k, rpc(f, { organization_id: org, ...p }).catch(e => { guardado.delete(k); throw e; })); return guardado.get(k); };
@@ -25,11 +28,10 @@ const cuerpo = () => document.getElementById('vzCuerpo');
 const falla = e => { const c = cuerpo() || raiz; c.innerHTML = `<div class="tb-aviso" role="alert">${esc(e.message || 'No se pudo cargar.')}</div>`; };
 
 function marco() {
-  /* Antes de abrirla no hay resultados que ver: sólo su tarjeta. */
-  const hay = panel.ediciones.length, sola = hay && SIN_ABRIR.includes(ed.estado), otra = !panel.ediciones.some(e => !['cerrada', 'archivada'].includes(e.estado)); if (sola) vista = 'edicion';
+  const hay = panel.ediciones.length, puede = hay ? vistasDe(ed) : [], otra = !panel.ediciones.some(e => !['cerrada', 'archivada'].includes(e.estado)); if (hay && !puede.includes(vista)) vista = puede[0];
   raiz.innerHTML = `<header class="tb-tope"><div><h1>La Voz Tanner</h1><p>${hay === 1 ? esc(ed.nombre) : 'Escuchar. Medir. Mejorar. Crecer.'}</p></div>
       <div class="tb-filtros">${hay > 1 ? `<label class="vi-elige"><span>Semestre</span><select id="vzEd">${panel.ediciones.map(e => `<option value="${e.id}"${e.id === ed.id ? ' selected' : ''}>${esc(e.nombre)} · ${ESTADOS[e.estado]}</option>`).join('')}</select></label>` : ''}${panel.escribe && otra ? '<button type="button" class="tb-chip" id="vzNueva">Nueva encuesta</button>' : ''}</div></header>
-    ${hay && !sola ? `<div class="tb-seg" id="vzVistas" data-segmento role="group" aria-label="Secciones">${VISTAS.map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${k === vista}">${t}</button>`).join('')}</div>` : ''}<div id="vzCuerpo"></div>`;
+    ${puede.length > 1 ? `<div class="tb-seg" id="vzVistas" data-segmento role="group" aria-label="Secciones">${VISTAS.filter(([k]) => puede.includes(k)).map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${k === vista}">${t}</button>`).join('')}</div>` : ''}<div id="vzCuerpo"></div>`;
   document.getElementById('vzEd')?.addEventListener('change', e => { ed = panel.ediciones.find(x => x.id === e.target.value); marco(); muestra(); });
   document.getElementById('vzNueva')?.addEventListener('click', nueva);
   document.getElementById('vzVistas')?.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) ir(b.dataset.k); });
@@ -43,7 +45,7 @@ function nueva() {
     <p class="tb-nota">Nadie la ve hasta que Presidencia la abra.</p><p class="vi-error" role="alert" hidden></p><button class="tb-boton">Crear encuesta</button></form>`);
   c.querySelector('form').addEventListener('submit', async e => {
     e.preventDefault(); const f = new FormData(e.target), b = e.target.querySelector('button'), er = e.target.querySelector('.vi-error'); b.disabled = true; er.hidden = true;
-    try { const r = await rpc('v2_voz_guardar', { organization_id: org, datos: { nombre: f.get('nombre'), copiaDe: f.get('copiaDe') || null } }); hoja.close(); await carga(r.id); ir('edicion'); } catch (x) { er.textContent = x.message; er.hidden = false; b.disabled = false; }
+    try { const r = await rpc('v2_voz_guardar', { organization_id: org, datos: { nombre: f.get('nombre'), copiaDe: f.get('copiaDe') || null, acceso: 'abierta' } }); hoja.close(); await carga(r.id); ir('edicion'); } catch (x) { er.textContent = x.message; er.hidden = false; b.disabled = false; }
   });
 }
 
@@ -58,7 +60,7 @@ async function muestra() {
   const mia = ++vuelta, c = cuerpo(); if (!ed) { c.innerHTML = `<div class="tb-grid">${carta('vzNada', 'Aún no hay encuestas', '', nada(panel.escribe ? 'Crea la primera con «Nueva encuesta». Ya trae las preguntas.' : 'Cuando el club arme la primera, aquí ves los resultados.'), { toda: true })}</div>`; return; }
   c.setAttribute('aria-busy', 'true');
   try {
-    if (vista === 'edicion') await pintaEdicion(c, { ctx, org, ed, panel, rpc, abreHoja, hoja, liga: ligaPublica, ir, recarga: async () => { guardado.clear(); await carga(ed.id); } });
+    if (vista === 'edicion') await pintaEdicion(c, { ctx, org, ed, panel, rpc, abreHoja, hoja, liga: ligaPublica, recarga: async () => { guardado.clear(); await carga(ed.id); } });
     else if (vista === 'mapa') { const [m, res] = await Promise.all([pide('v2_voz_mapa', { edicion: ed.id }), pide('v2_voz_resultados', { edicion: ed.id })]); if (mia === vuelta) pintaMapa(c, { m, cuest: res.cuestionario, abreHoja }); }
     else if (vista === 'acciones') { const [l, res] = await Promise.all([rpc('v2_voz_acciones', { organization_id: org, edicion: ed.id }), pide('v2_voz_resultados', { edicion: ed.id })]); if (mia === vuelta) mejoras(c, l, res); }
     else {
@@ -110,7 +112,6 @@ function mejoras(c, l, res) {
 async function carga(id) {
   panel = await rpc('v2_voz_panel', { organization_id: org });
   ed = panel.ediciones.find(e => e.id === id) || panel.ediciones[0];
-  vista ||= ed && ['borrador', 'revision', 'piloto', 'programada'].includes(ed.estado) ? 'edicion' : 'reporte';
   marco(); await muestra();
 }
 try { await carga(); } catch (e) { raiz.innerHTML = `<header class="tb-tope"><div><h1>La Voz Tanner</h1></div></header><div class="tb-aviso" role="alert">${esc(/permiso/i.test(e.message) ? 'Tu cuenta no tiene acceso a La Voz Tanner. Pídelo a Presidencia.' : /find the function|schema cache/i.test(e.message) ? 'La Voz Tanner todavía no está instalada en la base de datos.' : e.message)}</div>`; }

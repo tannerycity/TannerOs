@@ -19,8 +19,17 @@ DIR="${SALIDA:-$(mktemp -d)}"; mkdir -p "$DIR"
 P="psql -X -v ON_ERROR_STOP=1 -q"
 
 # 0. Candado: la base nueva tiene que estar vacía. Nunca se pisa una base con clubes.
+# Excepción: una corrida anterior que dejó estructura, auth y catálogos (cada uno
+# en su transacción) pero ningún club. Ahí se sigue con lo que falta: buckets,
+# tareas e historial, que se pueden repetir sin duplicar nada.
+PASOS="1-estructura 2-auth-storage 3-catalogos 4-buckets 5-tareas 6-historial"
 if [ "${SECO:-0}" != 1 ] && [ "$($P "$PLATAFORMA_DB_URL" -tAc "select to_regclass('public.organizations') is not null")" = t ]; then
-  echo "La base de Mi Club FC ya tiene estructura. No se toca: para lo nuevo usa aplica-migraciones." >&2; exit 1
+  if [ "$($P "$PLATAFORMA_DB_URL" -tAc "select (select count(*) from public.organizations) = 0 and (select count(*) from public.plans) > 0")" = t ]; then
+    PASOS="4-buckets 5-tareas 6-historial"
+    echo "Estructura y catálogos ya copiados en una corrida anterior; sigo con: $PASOS"
+  else
+    echo "La base de Mi Club FC ya tiene estructura. No se toca: para lo nuevo usa aplica-migraciones." >&2; exit 1
+  fi
 fi
 if [ "$($P "$TANNERY_DB_URL" -tAc "select current_setting('server_version_num')::int >= 170000")" != t ]; then
   echo "La base de origen no es Postgres 17" >&2; exit 1; fi
@@ -51,7 +60,7 @@ pg_dump "$TANNERY_DB_URL" --data-only --no-owner \
   -t public.plans -t public.modules -t public.plan_modules -t public.platform_settings \
   -t app.business_rule_catalog -t app.voz_colonias > "$DIR/3-catalogos.sql"
 $P "$TANNERY_DB_URL" -tA > "$DIR/4-buckets.sql" <<'SQL'
-select format('insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types) values (%L, %L, %s, %s, %L) on conflict (id) do nothing;',
+select format('insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types) values (%L, %L, %L, %s, %L) on conflict (id) do nothing;',
               id, name, public, coalesce(file_size_limit::text, 'null'), allowed_mime_types)
   from storage.buckets;
 SQL
@@ -90,7 +99,7 @@ create extension if not exists "uuid-ossp" with schema extensions;
 create schema if not exists supabase_migrations;
 create table if not exists supabase_migrations.schema_migrations(version text primary key, statements text[], name text);
 SQL
-for f in 1-estructura 2-auth-storage 3-catalogos 4-buckets 5-tareas 6-historial; do
+for f in $PASOS; do
   echo "→ $f"; $P --single-transaction "$PLATAFORMA_DB_URL" -f "$DIR/$f.sql"
 done
 echo "Base de Mi Club FC lista. Siguiente: supabase/plataforma/primer-admin.sql"

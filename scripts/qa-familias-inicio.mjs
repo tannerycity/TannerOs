@@ -43,11 +43,13 @@ prueba('un papel que el club actualizó vuelve a pedirse', () => {
   assert.deepEqual(r.map(x => x.tipo), ['firma']);
 });
 
-prueba('lo próximo: el primer entrenamiento que no ha pasado, sin cumpleaños', () => {
+prueba('lo próximo: el primer entrenamiento que no ha pasado, sin cumpleaños ni eventos del club', () => {
   const ahora = Date.parse('2026-10-18T12:00:00Z');
   const e = proximoEvento([
     { kind: 'session', title: 'Ayer', starts_at: '2026-10-17T17:00:00Z' },
     { kind: 'birthday', title: 'Cumple', starts_at: '2026-10-18T13:00:00Z' },
+    { kind: 'event', title: 'Copa', starts_at: '2026-10-18T18:00:00Z', allDay: true },
+    { kind: 'no_training', title: 'Asueto', starts_at: '2026-10-18T18:00:00Z', allDay: true },
     { kind: 'session', title: 'Pasado mañana', starts_at: '2026-10-20T17:00:00Z' },
     { kind: 'session', title: 'Mañana', starts_at: '2026-10-19T17:00:00Z' }], ahora);
   assert.equal(e.title, 'Mañana');

@@ -110,6 +110,7 @@ async function abre({ direccion, vacio = false, pasada = false, presidencia = fa
       v2_session_review: prm => ({ sessionId: prm.session_id, observations: obs.filter(o => o.session === prm.session_id) }),
       v2_add_session_observation: prm => { obs.push({ session: prm.session_id, id: 'o' + obs.length, checklist: prm.checklist, note: prm.note, at: '2026-11-03T02:00:00Z', by: 'Brandon' }); return { id: 'o' }; },
       v2_my_planning: () => mia,
+      v2_training_impacts: () => [{ date: '2026-12-08', categoryIds: ['c10'], level: 'modified', title: 'Copa de prueba', note: null, source: 'evento' }],
       // Quitada (h144): después de quitar, el servidor la manda en 'removed'.
       v2_direction_week: () => window.__quitada ? { ...DIR, categories: DIR.categories.map(c => c.categoryId === window.__quitada.category_id ? { ...c, week: null, removed: { at: '2026-12-09T17:59:00Z', by: 'Mich', reason: window.__quitada.reason, primary: c.week?.primary } } : c) } : DIR,
       ...(ciclo ? { v2_reto_cycle: () => ciclo } : {}),
@@ -172,6 +173,7 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   revisa('[formador] dice la semana', /7–13 dic/.test(await p.textContent('.fm-game-top > span')), await p.textContent('.fm-game-top > span'));
   revisa('[formador] ya no hay lista de 5 pasos que parece botón', !(await p.$('.fm-pasos')));
   revisa('[formador] un solo botón principal: Confirmar mi semana (1); la de T10 espera el Reto', (await p.textContent('#fmConfirmarTodo')).trim() === 'Confirmar mi semana (1)' && /Dirección aún no publica el Reto/.test(await p.textContent('.fm-lista')), await p.textContent('#fmConfirmarTodo'));
+  revisa('[fase D] el evento del club avisa sólo en la sesión de esa categoría y ese día', (await p.$$('.fm-impacto.mod')).length === 1 && /Copa de prueba/.test(await p.textContent('.fm-impacto.mod')) && /Puede cambiar tu sesión/.test(await p.textContent('.fm-impacto.mod')));
   revisa('[formador] la sesión pendiente ya trae su jugada del Reto', /1V1/.test(await p.textContent('.fm-lista')) && !!(await p.$('[data-jugada="s2"]')));
   revisa('[formador] barra de avance: una lista, una armada, una esperando', JSON.stringify(await p.$$eval('.fm-xp i', i => i.map(x => x.className))) === '["ok","lista","gris"]', JSON.stringify(await p.$$eval('.fm-xp i', i => i.map(x => x.className))));
   await cabe(p, 'formador');

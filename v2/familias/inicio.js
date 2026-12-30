@@ -39,9 +39,11 @@ export function pendientesDe(players = [], statements = {}, paperwork = {}, hoyI
   return out.sort((a, b) => a.prioridad - b.prioridad);
 }
 
-// Lo próximo del calendario: el primer entrenamiento o evento que no ha pasado.
+// Lo próximo del calendario: el primer entrenamiento que no ha pasado. Los
+// eventos del club y los días sin entreno (30/12/2026) viven en el calendario:
+// aquí no, porque "Próximo entreno" no puede inventar una hora.
 export function proximoEvento(eventos = [], ahora = Date.now()) {
-  return (eventos || []).filter(e => e.kind !== 'birthday' && new Date(e.ends_at || e.starts_at).getTime() >= ahora)
+  return (eventos || []).filter(e => !['birthday', 'event', 'no_training'].includes(e.kind) && new Date(e.ends_at || e.starts_at).getTime() >= ahora)
     .sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at))[0] || null;
 }
 

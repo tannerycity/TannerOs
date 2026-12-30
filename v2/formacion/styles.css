@@ -842,3 +842,11 @@ button.fm-mes-sem.lista{cursor:default;opacity:.7}
 .fm-jbtn:not(.fm-jbtn-facil,.fm-jbtn-base,.fm-jbtn-dificil){background:var(--tos-boton);color:#fff}
 .fm-app .fm-tabs button{min-height:50px}
 .fm-mj-cargo b{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2}
+
+/* Fase D (30/12/2026): eventos del club y días sin entreno en la sesión. */
+.fm-impacto{margin:8px 0 0;padding:10px 12px;border-radius:14px;font-size:14px;line-height:1.35}
+.fm-impacto.mod{background:color-mix(in oklab,var(--tos-aviso) 18%,transparent);color:oklab(from var(--tos-aviso) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
+.fm-impacto.susp{background:color-mix(in oklab,var(--tos-peligro) 14%,transparent);color:var(--tos-peligro)}
+.fm-pill.sin{background:color-mix(in oklab,var(--tos-peligro) 16%,transparent);color:var(--tos-peligro)}
+.fm-cal-ses.imp-modified{box-shadow:inset 3px 0 0 var(--tos-aviso)}
+.fm-cal-ses.imp-suspended{box-shadow:inset 3px 0 0 var(--tos-peligro);opacity:.8}

@@ -37,6 +37,9 @@ let modoMes = false, mes = null, elecciones = {};
 /* h118 · Ciclo de 12 semanas: historia de Retos por categoría (v2_reto_cycle).
    Sin ella (servidor viejo), todo funciona como antes y el servidor decide. */
 let ciclo = {}, temporadaCiclo = null;
+// Fase D (30/12/2026): eventos del club y días sin entreno de la semana. Avisan,
+// no mueven nada: la sesión sigue igual y la base frena planear un día suspendido.
+let impactos = [];
 const codesDe = c => catalogo.concepts.filter(x => x.kind === (c.usesChallenges ? 'reto' : 'mundo_baby')).map(x => x.code);
 const semanasCiclo = (c, extra = []) => { const m = new Map((ciclo[c.categoryId]?.weeks || []).map(w => [w.weekStart, w])); extra.forEach(w => m.set(w.weekStart, w)); return [...m.values()]; };
 const motivoReto = (c, weekStart, code, extra) => ciclo[c.categoryId] ? revisaReto(codesDe(c), semanasCiclo(c, extra), weekStart, code) : '';
@@ -90,6 +93,20 @@ const rangoSemana = ymd => {
   return a.getUTCMonth() === b.getUTCMonth() ? `${a.getUTCDate()}–${b.getUTCDate()} ${m(b)}` : `${a.getUTCDate()} ${m(a)} – ${b.getUTCDate()} ${m(b)}`;
 };
 function aviso(t, tipo = 'ok') { const a = $('fmAviso'); a.textContent = t; a.dataset.tipo = tipo; a.classList.remove('hidden'); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.add('hidden'), tipo === 'error' ? 3600 : 2200); }
+const diaDe = iso => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date(iso));
+function impactoDe(s) {
+  const dia = diaDe(s.startsAt), items = impactos.filter(i => i.date === dia && (!(i.categoryIds || []).length || i.categoryIds.includes(s.categoryId)));
+  return { nivel: items.some(i => i.level === 'suspended') ? 'suspended' : items.length ? 'modified' : 'none', items };
+}
+function avisoImpacto(s) {
+  const { nivel, items } = impactoDe(s); if (nivel === 'none') return '';
+  if (nivel === 'suspended') {
+    const por = [...new Set(items.filter(i => i.level === 'suspended').map(i => i.title))].join(' · ');
+    return `<p class="fm-impacto susp"><b>Ese día no hay entrenamiento</b>${por ? ` · ${esc(por)}` : ''}. No hace falta planearla; si se entrena, Dirección autoriza una sesión extra.</p>`;
+  }
+  const qu = items.map(i => i.title + (i.note ? ` (${i.note})` : '')).join(' · ');
+  return `<p class="fm-impacto mod"><b>Ojo: ese día es ${esc(qu)}</b>. Puede cambiar tu sesión; ajústala o pregúntale a Dirección.</p>`;
+}
 const errorDe = e => String(e?.message || e || 'Algo falló').replace(/^.*?:\s*/, '');
 
 /* ---------- Pestañas (h117, 09/12/2026) ----------
@@ -420,12 +437,14 @@ function pintaSesiones() {
     const reto = s.plan?.challenge || s.week?.primary;
     const items = lista ? (s.plan.items || []).map(i => ({ ...i, principal: !BASE.includes(i.block) })) : a.items;
     const principales = items.map((it, i) => [it, i]).filter(([it]) => it.principal);
-    const pill = lista ? ['ok', 'Lista'] : a.lista ? ['gris', 'Sugerida'] : ['pendiente', 'Falta el Reto'];
+    const imp = impactoDe(s).nivel;
+    const pill = imp === 'suspended' ? ['sin', 'Sin entreno'] : lista ? ['ok', 'Lista'] : a.lista ? ['gris', 'Sugerida'] : ['pendiente', 'Falta el Reto'];
     return `<article class="fm-ses3${lista ? ' lista' : ''}">
       <button type="button" class="fm-ses3-cab" data-ses="${esc(s.sessionId)}"><span class="fm-ses-dia">${esc(dia(s.startsAt))}</span>
         <span class="fm-ses-txt"><b>${esc(s.category)}</b><small>${esc(hora(s.startsAt))}–${esc(hora(s.endsAt))}${reto ? ` · ${esc(nombreReto(reto))}` : ''}</small></span>
         <span class="fm-pill ${pill[0]}">${pill[1]}</span></button>
-      ${!lista && !a.lista ? `<p class="fm-ses3-falta">Dirección aún no publica el Reto. No tienes que hacer nada: te avisamos con la campana.</p>`
+      ${avisoImpacto(s)}
+      ${imp === 'suspended' ? '' : !lista && !a.lista ? `<p class="fm-ses3-falta">Dirección aún no publica el Reto. No tienes que hacer nada: te avisamos con la campana.</p>`
         : principales.map(([it, i], k) => jugadaBtn(s, it, i, principales.length > 1 ? `JUGADA ${k + 1}` : 'TU JUGADA', lista)).join('')}
     </article>`;
   };
@@ -434,7 +453,8 @@ function pintaSesiones() {
     const nom = mayus(new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', weekday: 'short' }).format(n).replace('.', ''));
     return `<div class="fm-cal-dia${x.sesiones.length ? '' : ' vacio'}"><p class="fm-cal-fecha"><b>${esc(nom)}</b> ${n.getUTCDate()}</p>
       ${x.sesiones.map(s => { const lista = s.plan?.status === 'ready', reto = s.plan?.challenge || s.week?.primary;
-        return `<button type="button" class="fm-cal-ses${lista ? ' lista' : ''}" data-ses="${esc(s.sessionId)}"><span>${esc(hora(s.startsAt))}</span><b>${esc(s.category)}</b>${reto ? `<small>${esc(nombreReto(reto))}</small>` : ''}<i class="fm-pill ${lista ? 'ok' : 'pendiente'}">${lista ? 'Lista' : 'Pendiente'}</i></button>`; }).join('')
+        const imp = impactoDe(s).nivel;
+        return `<button type="button" class="fm-cal-ses${lista ? ' lista' : ''}${imp !== 'none' ? ` imp-${imp}` : ''}" data-ses="${esc(s.sessionId)}"><span>${esc(hora(s.startsAt))}</span><b>${esc(s.category)}</b>${reto ? `<small>${esc(nombreReto(reto))}</small>` : ''}<i class="fm-pill ${imp === 'suspended' ? 'sin' : lista ? 'ok' : 'pendiente'}">${imp === 'suspended' ? 'Sin entreno' : imp === 'modified' ? 'Ojo: evento' : lista ? 'Lista' : 'Pendiente'}</i></button>`; }).join('')
         || '<small class="fm-cal-nada">Sin sesión</small>'}</div>`;
   }).join('');
   const segs = ses.map(s => s.plan?.status === 'ready' ? 'ok' : armada[s.sessionId]?.lista ? 'lista' : 'gris');
@@ -635,7 +655,7 @@ function hojaSesion(s, pre = '') {
   const textoItem = it => it.taskId ? esc(tarea(it.taskId)?.name || 'Tarea') : esc(it.text || '');
 
   let obsHtml = '';  // la observación de Dirección, si la sesión ya pasó y tiene
-  const cuerpo = () => `${obsHtml}
+  const cuerpo = () => `${avisoImpacto(s)}${obsHtml}
     <div class="fm-reto-card">${reto ? `<div class="fm-reto-cabeza" style="${estiloMundo(reto, esBaby ? 'baby' : 'tanner')}">${iconoMundo(reto)}<div><span>${esBaby ? 'MUNDO' : 'RETO'}</span><b>${esc(nombreDe(reto, esBaby))}</b></div></div>${s.week?.secondary ? `<small>Secundario: ${esc(nombreReto(s.week.secondary))}</small>` : ''}<p>${esc(concepto('reto', reto)?.question || concepto('mundo_baby', reto)?.phrase || '')}</p>${s.week?.behavior ? `<p class="fm-conducta">Buscamos: ${esc(s.week.behavior)}</p>` : ''}${tipReto(reto, { baby: esBaby })}`
       : `<span>OBJETIVO</span><p class="fm-ayuda">Dirección aún no publica el Reto de esta semana. Escribe tu objetivo: cuenta igual.</p><input id="fmObjetivo" maxlength="140" value="${esc(s.plan?.objective || '')}" placeholder="Ej. que se atrevan a encarar">`}</div>
     ${bloques.map((b, i) => {
@@ -1150,6 +1170,8 @@ async function carga() {
     ciclo = Object.fromEntries((cy?.categories || []).map(x => [x.categoryId, x]));
     temporadaCiclo = cy?.season || null;
     dataMia = mia; dataDir = dir; dataHoy = hoy; tz = mia?.settings?.tz || tz; semana = mia?.weekStart || semana;
+    const ini = mia?.weekStart || semana;
+    impactos = ini ? await rpc('v2_training_impacts', { organization_id: org, from_date: ini, to_date: masDias(ini, 6) }).catch(() => []) || [] : [];
     if (dir && (dir.categories || []).some(c => !c.week)) {
       const previa = await rpc('v2_direction_week', { organization_id: org, week_start: masDias(dir.weekStart, -7) }).catch(() => null);
       proponeSemana(previa);

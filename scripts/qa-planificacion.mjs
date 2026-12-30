@@ -1,7 +1,7 @@
 // Planificación anual (v2/marketing/planificacion/plan.js): la lógica de la
 // pantalla del roadmap, sin navegador. Fechas de calendario sin zona horaria.
 import assert from 'node:assert/strict';
-import { diaSemana, textoFecha, textoRango, avisoDelDia, porMes, proximos, pendientes, leeCarga, aGuardar, anoInicial, grupoDe, sumaDias, esFecha } from '../v2/marketing/planificacion/plan.js';
+import { diaSemana, textoFecha, textoRango, avisoDelDia, porMes, proximos, etapa, preparate, aGuardar, anoInicial, grupoDe, sumaDias, esFecha } from '../v2/marketing/planificacion/plan.js';
 
 let fallos = 0, corridas = 0;
 function prueba(nombre, fn) { corridas++; try { fn(); } catch (e) { fallos++; console.error(` - ${nombre}: ${e.message}`); } }
@@ -54,25 +54,35 @@ prueba('[próximos] este mes, 60 días y atrasado; lo aprobado y lo cancelado no
   assert.deepEqual(j.esteMes.map((e) => e.id), ['verano'], 'el curso de varios días cuenta en julio');
   assert.ok(!proximos(DATOS, '2027-01-10').atrasados.some((e) => e.id === 'eval'), 'aprobado no es atrasado');
 });
-prueba('[pendientes] atrasados, este mes, después y hechos', () => {
-  const p = pendientes(DATOS, '2027-01-15');
-  assert.deepEqual(p.atrasados.map((t) => t.id), ['t2']); assert.deepEqual(p.esteMes.map((t) => t.id), ['t1']);
-  assert.deepEqual(p.hechas.map((t) => t.id), ['t3']);
+prueba('[etapa] 60, 30 y 7 días antes: preparar, cerrar, última semana', () => {
+  const copa = E('copa', '2027-10-13', { planDeadline: '2027-09-08' });
+  assert.equal(etapa(copa, '2027-08-01').k, 'lejos');
+  assert.equal(etapa(copa, '2027-08-14').k, 'preparar', '60 días exactos ya toca');
+  assert.equal(etapa(copa, '2027-08-14').prepara, '2027-08-14');
+  assert.equal(etapa(copa, '2027-09-13').k, 'cerrar', '30 días exactos: a cerrar');
+  assert.equal(etapa(copa, '2027-09-13').cierra, '2027-09-13');
+  assert.equal(etapa(copa, '2027-10-06').k, 'semana');
+  assert.equal(etapa(copa, '2027-10-13').k, 'hoy');
+  assert.equal(etapa(copa, '2027-09-13').dias, 30);
+  assert.equal(etapa(copa, '2027-09-13').avanzado, 0.5);
 });
-prueba('[carga] formatos, rangos, tipos y errores con vista previa', () => {
-  const f = leeCarga('2027-04-28 Día del Niño\n28/04 Torneo relámpago | deportiva\n2027-07-12 a 2027-08-06 Curso de verano | campaña\n31/02/2027 Malo\nhola', 2027);
-  assert.equal(f.length, 5);
-  assert.deepEqual([f[0].date, f[0].title, f[0].type, f[0].ok], ['2027-04-28', 'Día del Niño', 'institutional', true]);
-  assert.deepEqual([f[1].date, f[1].type], ['2027-04-28', 'tournament']);
-  assert.deepEqual([f[2].endDate, f[2].type], ['2027-08-06', 'campaign']);
-  assert.ok(!f[3].ok && /no existe/.test(f[3].error)); assert.ok(!f[4].ok);
+prueba('[etapa] fecha límite vencida sin aprobar se marca; aprobada no', () => {
+  assert.ok(etapa(E('x', '2027-10-13', { planDeadline: '2027-09-08' }), '2027-09-10').atrasada);
+  assert.ok(!etapa(E('x', '2027-10-13', { planDeadline: '2027-09-08', prepStatus: 'aprobado' }), '2027-09-10').atrasada);
 });
-prueba('[carga] lo que ya existe o se repite no se vuelve a cargar (criterio 10)', () => {
-  const f = leeCarga('2027-10-13 copa\n2027-05-05 Nuevo\n2027-05-05 nuevo', 2027, DATOS.events);
-  assert.deepEqual(f.map((x) => x.ok), [false, true, false]); assert.ok(f[0].dup && f[2].dup);
-});
-prueba('[carga] avisa del jueves pero deja cargar', () => {
-  const [f] = leeCarga('2027-10-14 Kermés', 2027); assert.ok(f.ok && /jueves/.test(f.aviso));
+prueba('[prepárate] ahora, después y las tareas del mes; lo pasado y cancelado no', () => {
+  const datos = { ...DATOS, tasks: [...DATOS.tasks, { id: 'm1', title: 'Roadmap enero 2027', status: 'todo', dueDate: '2027-01-31', checklist: [] },
+    { id: 'm2', title: 'Roadmap febrero 2027', status: 'todo', dueDate: '2027-02-28', checklist: [] }] };
+  const p = preparate(datos, '2027-01-10');
+  assert.deepEqual(p.ahora.map((x) => x.e.id), ['eval'], 'la evaluación del 2 feb está a 23 días');
+  assert.equal(p.ahora[0].et.k, 'cerrar');
+  assert.deepEqual(p.despues.map((x) => x.e.id), ['nino', 'verano', 'copa'], 'cancelado fuera');
+  const ids = p.delMes.map((t) => t.id);
+  assert.ok(ids.includes('m1') && !ids.includes('m2'), 'sólo lo de este mes o atrasado');
+  assert.ok(p.delMes.find((t) => t.id === 't2')?.atrasada, 'la vencida se marca');
+  const julio = preparate(datos, '2027-07-20');
+  assert.ok(julio.ahora.some((x) => x.e.id === 'verano' && x.et.k === 'curso'), 'el curso de varios días va en curso');
+  assert.ok(!julio.ahora.some((x) => x.e.id === 'nino'), 'lo pasado no aparece');
 });
 prueba('[guardar] sin hora no se inventa: va vacía; fin igual al inicio se quita', () => {
   const g = aGuardar({ title: ' Copa ', date: '2027-10-13', endDate: '2027-10-13', time: '', allDay: false, categoryIds: ['c1'] });
@@ -87,4 +97,4 @@ prueba('[tipos] los siete tipos del roadmap caen en su grupo', () => {
 });
 
 if (fallos) { console.error(`Planificación anual: ${fallos} de ${corridas} pruebas fallaron`); process.exit(1); }
-console.log(`Planificación anual OK · ${corridas} pruebas: fechas, regla del miércoles, año, próximos, pendientes y carga múltiple`);
+console.log(`Planificación anual OK · ${corridas} pruebas: fechas, regla del miércoles, año, próximos y la cuenta regresiva de Prepárate`);

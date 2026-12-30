@@ -413,3 +413,17 @@ body.tos-body,body:has(>.tos-layout){margin:0}
 .tos-sidebar .tos-tema{display:inline-grid;grid-template-columns:repeat(3,34px);gap:2px;padding:2px;margin:0 0 8px;border-radius:10px}
 .tos-sidebar .tos-tema button{min-height:28px;padding:0;border-radius:8px}
 .tos-sidebar .tos-tema button span{display:none}
+/* Cambiar de sucursal (30/12/2026, v2/sucursales.js): arriba del menú, sólo si la persona tiene más de un club. */
+.tos-sucursal{position:relative;margin:0 0 12px}
+.tos-sucursal-boton{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;align-items:center;column-gap:8px;width:100%;min-height:52px;padding:8px 12px;border:1px solid rgba(255,255,255,.16);border-radius:14px;background:rgba(255,255,255,.08);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.tos-sucursal-boton small{grid-column:1;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:rgba(255,255,255,.66)}
+.tos-sucursal-boton b{grid-column:1;font-size:15px;font-weight:800}
+.tos-sucursal-boton .tos-icon{grid-column:2;grid-row:1 / span 2;width:18px;height:18px}
+.tos-sucursal-boton[aria-expanded="true"] .tos-icon{transform:rotate(180deg)}
+.tos-sucursal-lista{margin-top:6px;padding:6px;border-radius:14px;background:var(--tos-tarjeta);color:var(--tos-texto);box-shadow:0 10px 28px rgba(7,25,30,.28)}
+.tos-sucursal-titulo{margin:4px 8px 6px;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--tos-texto-suave)}
+.tos-sucursal-lista button{display:grid;grid-template-columns:20px 1fr;grid-template-rows:auto auto;column-gap:8px;width:100%;min-height:48px;padding:8px;border:0;border-radius:10px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.tos-sucursal-lista button:hover,.tos-sucursal-lista button:focus-visible{background:var(--tos-relleno)}
+.tos-sucursal-lista button .tos-icon{grid-row:1 / span 2;align-self:center;width:18px;height:18px;color:var(--tos-acento-texto)}
+.tos-sucursal-lista button b{font-size:15px;font-weight:800}
+.tos-sucursal-lista button small{grid-column:2;font-size:12.5px;color:var(--tos-texto-suave)}

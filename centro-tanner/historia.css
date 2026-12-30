@@ -1,0 +1,184 @@
+/* Nuestra historia (30/12/2026): el recorrido. Cada capítulo es un cartel con su
+   color; no se voltea en modo oscuro porque son láminas de marca, no pantallas. */
+html.nh-abierta .ct-shell{width:100%;padding:0}
+html.nh-abierta .ct-searchbar,html.nh-abierta .ct-topbar-link,html.nh-abierta .ct-brand-mark{display:none}
+html.nh-abierta .ct-topbar{position:absolute;z-index:5;left:0;right:0;padding:max(18px,env(safe-area-inset-top)) max(20px,4vw) 0}
+html.nh-abierta .ct-brand{color:var(--tos-crema);min-height:44px}
+html.nh-abierta .ct-brand-eyebrow{display:none}
+html.nh-abierta .ct-brand-name{font-size:15px}
+html.nh-abierta .ct-brand-name::before{content:"‹";margin-right:8px;color:var(--tos-oro)}
+html.nh-abierta .ct-footer{margin:0;padding:28px 20px 104px;background:var(--tos-noche);border:0}
+
+.nh{color:var(--tos-crema);background:var(--tos-noche);font-size:17px;line-height:1.6;overflow-x:clip}
+.nh h1,.nh h2,.nh h3,.nh p,.nh ul,.nh ol,.nh dl,.nh dd,.nh figure,.nh blockquote{margin:0;padding:0}
+.nh ul,.nh ol{list-style:none}
+.nh button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nh :focus-visible{outline:3px solid var(--tos-oro);outline-offset:4px;border-radius:8px}
+.nh-ancho{width:min(1160px,100% - 40px);margin-inline:auto;position:relative}
+.nh-cap{padding-block:clamp(88px,13vw,176px);position:relative}
+.nh-cartel{font:400 clamp(46px,9.5vw,128px)/1.13 var(--tos-font-cartel);text-transform:uppercase;text-wrap:balance;letter-spacing:-.005em}
+.nh-sub{font:700 clamp(32px,5vw,64px)/1.05 var(--tos-font-titulo);text-wrap:balance;max-width:20ch}
+.nh-entrada{font-size:clamp(17px,1.6vw,21px);line-height:1.5;max-width:46ch;margin-top:20px!important}
+.nh-letra-chica{font-size:14px;line-height:1.5;opacity:.78;max-width:62ch}
+.nh-foto{position:absolute;inset:0;background-size:cover;background-position:center}
+
+/* Portada */
+.nh-portada{position:relative;height:100svh;min-height:560px;max-height:1100px;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;align-items:center}
+.nh-portada-foto{z-index:-2;background-image:linear-gradient(to bottom,rgb(7 25 30/.72),rgb(7 25 30/.18) 45%,rgb(7 25 30/.6)),url(/brand/historia/lechuguilla-noche.webp);background-position:center 70%}
+.nh-portada-txt{text-align:center;padding:clamp(84px,13vh,130px) 20px 0;position:relative;z-index:2}
+.nh-portada h1{font:400 clamp(44px,7vw,92px)/1 var(--tos-font-cartel);text-transform:uppercase}
+.nh-portada-txt p{font-size:clamp(17px,1.8vw,22px);margin-top:12px}
+.nh-1850{position:absolute;z-index:-1;bottom:56vw;left:0;right:0;display:flex;justify-content:center;gap:.02em;font:400 min(50vw,52vh)/.9 var(--tos-font-cartel);color:var(--tos-oro)}
+.nh-portada-tano{position:absolute;bottom:-1px;left:50%;width:min(112vw,820px,88vh);height:auto;max-width:none;translate:-50% 0}
+@media(min-width:760px){.nh-1850{bottom:7vh;font-size:min(39vw,66vh);gap:.1em}.nh-portada-tano{width:min(62vw,74vh)}}
+.nh-mueve .nh-1850 span{animation:nh-sube .8s var(--tos-ease) both}
+.nh-mueve .nh-1850 span:nth-child(2){animation-delay:.09s}.nh-mueve .nh-1850 span:nth-child(3){animation-delay:.18s}.nh-mueve .nh-1850 span:nth-child(4){animation-delay:.27s}
+.nh-mueve .nh-portada-tano{animation:nh-brinca .75s .5s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes nh-sube{from{transform:translateY(45%);opacity:0}}
+@keyframes nh-brinca{from{transform:translateY(102%)}}
+
+@media(max-width:759px){.nh-portada-foto{background-position:6% 70%}}
+/* 1 · Raíces: papel y cuero */
+.nh-raices{background:var(--tos-crema);color:var(--tos-noche)}
+.nh-raices .nh-cartel{max-width:12ch}
+.nh-relato{display:grid;gap:28px;margin-top:clamp(36px,5vw,72px);font-size:clamp(19px,1.9vw,24px);line-height:1.45}
+.nh-relato strong{color:var(--tos-marca-primario)}
+@media(min-width:860px){.nh-relato{grid-template-columns:repeat(3,1fr);gap:48px}}
+.nh-rodada{position:relative;height:clamp(110px,16vw,200px);margin-block:clamp(40px,6vw,88px);overflow:hidden}
+.nh-rodada i{position:absolute;bottom:5px;left:0;width:var(--nh-bx,50%);border-bottom:4px dashed var(--tos-oro-tinta)}
+.nh-balon{position:absolute;bottom:10px;left:0;height:calc(100% - 14px);aspect-ratio:1;translate:var(--nh-bx,0) 0}
+.nh-bl-cuero{fill:rgb(150 92 48)}.nh-bl-gajo{fill:none;stroke:rgb(82 45 20);stroke-width:2.500}
+.nh-bl-aguja{fill:none;stroke:var(--tos-crema);stroke-width:2.5;stroke-linecap:round}
+.nh-hoy{display:grid;gap:22px;font-size:clamp(17px,1.5vw,20px)}
+.nh-hoy>p{max-width:58ch}
+.nh-hoy blockquote{font:700 clamp(38px,6vw,80px)/1 var(--tos-font-titulo);color:var(--tos-marca-primario);margin-top:24px!important}
+.nh-hoy cite{display:block;font:400 16px/1.5 var(--tos-font-texto);color:var(--tos-texto-medio);margin-top:12px}
+@media(min-width:860px){.nh-hoy{grid-template-columns:1fr 1fr;column-gap:64px}.nh-hoy blockquote{grid-column:1/-1}}
+
+/* 2 · La fórmula: seis verbos que se prenden */
+.nh-origen{background:var(--tos-marca-primario)}
+.nh-paises{margin-top:clamp(36px,5vw,72px)!important}
+.nh-paises li{display:grid;gap:4px 40px;padding-block:14px;align-items:center}
+.nh-paises strong{font:400 clamp(54px,11vw,140px)/1.05 var(--tos-font-cartel);text-transform:uppercase}
+.nh-paises span{max-width:34ch}
+.nh-paises b{display:block;color:var(--tos-oro-claro);font-weight:600}
+@media(min-width:860px){.nh-paises li{grid-template-columns:1fr 320px}}
+.nh [data-prende] strong,.nh [data-prende] dt{transition:color .45s,opacity .45s}
+.nh-mueve [data-prende]:not(.nh-prendido) :is(strong,dt){opacity:.22}
+.nh-paises .nh-prendido:last-child strong{color:var(--tos-oro)}
+.nh-suma{font:700 clamp(28px,4vw,48px)/1.1 var(--tos-font-titulo);margin-block:48px 18px!important}
+
+/* 3 · Once Ideal: la alineación */
+.nh-once{padding-bottom:0;background:var(--tos-noche)}
+.nh-juego{display:grid;gap:20px;margin-top:40px}
+.nh-cancha{position:relative;aspect-ratio:5/6;border-radius:12px;background:repeating-linear-gradient(to bottom,rgb(24 92 62) 0 10%,rgb(28 102 69) 10% 20%)}
+.nh-lineas{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:rgb(255 255 255/.5);stroke-width:1.500}
+.nh .nh-jugador{position:absolute;translate:-50% -50%;width:23%;padding:0;border:0;background:none;display:grid;justify-items:center;gap:3px;font-size:clamp(12px,1.3vw,15px);font-weight:600;line-height:1.15;color:var(--tos-tarjeta);text-shadow:0 1px 3px rgb(7 25 30/.8);transition:transform .25s var(--tos-ease)}
+.nh-playera{width:clamp(44px,62%,84px);overflow:visible;filter:drop-shadow(0 4px 5px rgb(7 25 30/.4))}
+.nh-pl-tela{fill:rgb(214 150 158)}.nh-pl-franja{fill:rgb(178 108 112)}.nh-pl-vivo{fill:rgb(98 186 214)}
+.nh-playera text{font:400 20px var(--tos-font-cartel);fill:var(--tos-tarjeta)}
+.nh-jugador[aria-pressed=true]{transform:scale(1.14)}
+.nh-jugador[aria-pressed=true] .nh-pl-tela{fill:var(--tos-oro)}.nh-jugador[aria-pressed=true] .nh-pl-franja{fill:var(--tos-oro-tinta)}
+@media(hover:hover){.nh-jugador:hover{transform:scale(1.08)}}
+.nh-ficha{position:relative;overflow:hidden;border-radius:12px;background:var(--tos-crema);color:var(--tos-noche);padding:26px 24px;min-height:300px;align-content:end;display:grid;gap:12px}
+.nh-ficha-n{position:absolute;right:16px;top:4px;font:400 clamp(90px,13vw,190px)/1.1 var(--tos-font-cartel);color:rgb(214 150 158/.55)}
+.nh-ficha h3{font:400 clamp(34px,4.5vw,60px)/1.05 var(--tos-font-cartel);text-transform:uppercase;position:relative;max-width:9ch}
+.nh-ficha p{position:relative}.nh-ficha b{display:block;color:var(--tos-acento-texto)}
+.nh-ficha .nh-ficha-frase{font:700 clamp(23px,2.4vw,32px)/1.15 var(--tos-font-titulo)}
+@media(min-width:860px){.nh-juego{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+.nh-doce{position:relative;isolation:isolate;margin-top:clamp(56px,8vw,110px);padding-block:clamp(56px,8vw,110px)}
+.nh-doce-foto{z-index:-1;background-image:linear-gradient(rgb(7 25 30/.68),rgb(7 25 30/.68)),url(/brand/historia/grada.webp)}
+.nh-doce .nh-ancho{display:flex;flex-wrap:wrap;align-items:center;gap:12px 48px}
+.nh-doce strong{font:400 clamp(130px,22vw,300px)/.95 var(--tos-font-cartel);color:var(--tos-oro)}
+.nh-doce .nh-ancho>div{flex:1 1 300px;max-width:48ch}
+.nh-doce h3{font:700 clamp(32px,4vw,52px)/1.1 var(--tos-font-titulo);margin-bottom:10px}
+.nh-trifuerza{display:flex;justify-content:center;gap:clamp(18px,6vw,88px);padding:40px 16px!important;font:400 clamp(27px,6vw,72px)/1.1 var(--tos-font-cartel);text-transform:uppercase;background:var(--tos-oro);color:var(--tos-noche)}
+
+/* 4 · Escudo: se queda fijo mientras sus partes se explican */
+.nh-escudo{background:var(--tos-noche);padding-top:0}
+.nh-escudo-fijo{position:sticky;top:0;z-index:2;height:46svh;display:grid;place-items:center;background:var(--tos-noche);box-shadow:0 18px 20px var(--tos-noche)}
+.nh-escudo-dibujo{position:relative;height:min(36svh,300px);aspect-ratio:1}
+.nh-escudo-dibujo i{position:absolute;inset:0;background:var(--tos-oro);-webkit-mask:url(/brand/historia/escudo.svg) center/contain no-repeat;mask:url(/brand/historia/escudo.svg) center/contain no-repeat;transition:clip-path .6s var(--tos-ease),translate .6s var(--tos-ease),background-color .6s}
+.nh-escudo-dibujo .nh-e-base{background:var(--tos-crema);opacity:.13}
+.nh-e-izq{clip-path:inset(0 50% 0 0)}.nh-e-der{clip-path:inset(0 0 0 50%)}
+[data-parte=corona] .nh-e-izq{clip-path:inset(0 50% 65% 0)}[data-parte=corona] .nh-e-der{clip-path:inset(0 0 65% 50%)}
+[data-parte=retazo] .nh-e-izq{translate:-7% 3%}[data-parte=retazo] .nh-e-der{translate:7% -3%}
+[data-parte=retazo] :is(.nh-e-izq,.nh-e-der){background:rgb(176 112 62)}[data-parte=retazo] .nh-e-base{opacity:0}
+[data-parte=ascenso] .nh-e-izq{clip-path:inset(35.5% 50% 0 0)}[data-parte=ascenso] .nh-e-der{clip-path:inset(35.5% 0 0 50%)}
+[data-parte=union] .nh-e-der{background:var(--tos-crema)}
+.nh-partes{padding-top:40px}
+.nh-parte{min-height:44svh;padding-top:40px}
+.nh-parte h3{font:400 clamp(34px,4.6vw,62px)/1.05 var(--tos-font-cartel);text-transform:uppercase;color:var(--tos-oro);margin-bottom:12px}
+.nh-parte p{max-width:44ch}
+@media(min-width:860px){
+  .nh-escudo .nh-ancho{display:grid;grid-template-columns:1fr 1fr;gap:72px}
+  .nh-escudo-fijo{height:100svh;box-shadow:none}.nh-escudo-dibujo{height:auto;width:min(100%,64svh)}
+  .nh-partes{padding-top:24svh}.nh-parte{min-height:64svh;padding-top:18svh;font-size:19px}
+}
+
+/* 5 · Fútbol Curtido: el rosa del uniforme */
+.nh-adn{background:rgb(214 150 158);color:var(--tos-noche)}
+.nh-adn dl{margin-block:clamp(36px,5vw,72px)!important}
+.nh-adn dl>div{padding-block:12px}
+.nh-adn dt{font:400 clamp(58px,14.5vw,200px)/1.02 var(--tos-font-cartel);text-transform:uppercase;letter-spacing:-.01em}
+.nh-adn dd{font-size:clamp(18px,1.9vw,24px);line-height:1.4}
+.nh-adn .nh-ancho>p{max-width:56ch}
+
+/* 6 · Canchas */
+.nh-canchas{background:var(--tos-noche);padding-bottom:0}
+.nh-campo{position:relative;margin-top:clamp(44px,7vw,96px)!important}
+.nh-campo+.nh-campo{margin-top:0!important}
+.nh-campo-foto{overflow:hidden;aspect-ratio:4/3}
+.nh-campo img{display:block;width:100%;height:100%;object-fit:cover}
+.nh-campo figcaption{padding:28px 20px 56px;display:grid;gap:12px}
+.nh-campo h3{font:400 clamp(40px,6vw,84px)/1.02 var(--tos-font-cartel);text-transform:uppercase}
+.nh-campo small{font-size:14px;line-height:1.5;color:var(--tos-oro-claro)}
+@media(min-width:860px){
+  .nh-campo{display:grid;grid-template-columns:3fr 2fr}.nh-campo-foto{aspect-ratio:auto;min-height:min(80vh,680px);position:relative}
+  .nh-campo img{position:absolute;inset:0}.nh-campo figcaption{align-content:center;padding:56px clamp(32px,4vw,72px)}
+  .nh-campo-2{grid-template-columns:2fr 3fr}.nh-campo-2 .nh-campo-foto{order:2}
+}
+@supports(animation-timeline:view()){.nh-mueve .nh-campo img{animation:nh-acerca linear both;animation-timeline:view()}}
+@keyframes nh-acerca{from{transform:scale(1.18)}to{transform:none}}
+
+/* 7 · Tano */
+.nh-tano{background:var(--tos-oro);color:var(--tos-noche);padding-bottom:clamp(56px,7vw,96px)}
+.nh-dia{display:flex;flex-wrap:wrap;gap:14px 32px;margin-top:28px!important}
+.nh-dia b,.nh-rasgos b{display:block;font:700 25px/1.2 var(--tos-font-titulo)}
+.nh .nh-tano-toca{display:block;width:min(100%,680px);margin:36px auto 0;padding:0;border:0;background:none;text-align:center}
+.nh-tano-toca img{display:block;width:100%;height:auto;transform-origin:50% 100%}
+.nh-tano-toca small{display:block;font-size:15px;font-weight:600;margin-top:12px}
+.nh-globo{display:inline-block;position:relative;background:var(--tos-noche);color:var(--tos-crema);border-radius:18px;padding:14px 22px;margin-bottom:20px;font:700 clamp(23px,2.6vw,34px)/1.15 var(--tos-font-titulo)}
+.nh-globo::after{content:"";position:absolute;left:50%;top:99%;border:12px solid transparent;border-top-color:var(--tos-noche);translate:-50% 0}
+.nh-rasgos{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:48px!important;line-height:1.4}
+@media(min-width:860px){.nh-tano .nh-ancho{display:grid;grid-template-columns:1fr 1.15fr;column-gap:56px;align-items:center}.nh-rasgos{grid-column:1/-1;grid-template-columns:repeat(4,1fr)}}
+
+/* 8 · Lema */
+.nh-lema{isolation:isolate;min-height:100svh;display:grid;align-items:center}
+.nh-lema-foto{z-index:-1;background-image:linear-gradient(90deg,rgb(7 25 30/.86),rgb(7 25 30/.62) 60%,rgb(7 25 30/.3)),url(/brand/historia/tachones.webp)}
+@media(max-width:859px){.nh-lema-foto{background-image:linear-gradient(rgb(7 25 30/.8),rgb(7 25 30/.8)),url(/brand/historia/tachones.webp);background-position:62% center}}
+.nh-lema .nh-cartel{max-width:11ch}
+.nh-siempre{font:700 clamp(29px,4vw,54px)/1.1 var(--tos-font-titulo);color:var(--tos-oro-claro);margin-top:20px!important}
+.nh-city{margin-top:24px!important}
+.nh-tuya{font-size:clamp(19px,1.9vw,24px);font-weight:600;margin-top:36px!important}
+.nh-boton{display:inline-flex;align-items:center;min-height:56px;padding:0 30px;margin-top:20px;border-radius:12px;background:var(--tos-oro);color:var(--tos-noche);font:700 23px/1 var(--tos-font-titulo);text-decoration:none;transition:background-color .2s}
+.nh-boton:hover{background:var(--tos-oro-claro)}
+
+/* El hilo: Tano rueda sobre la costura */
+.nh-hilo{position:fixed;z-index:20;left:0;right:0;bottom:0;height:calc(72px + env(safe-area-inset-bottom));pointer-events:none;translate:0 110%;visibility:hidden;transition:translate .4s var(--tos-ease),visibility .4s;color:var(--tos-crema)}
+.nh-visible{translate:0 0;visibility:visible}
+.nh-hilo::before{content:"";position:absolute;inset:auto 0 0;height:calc(30px + env(safe-area-inset-bottom));background:var(--tos-noche)}
+.nh-hilo i{position:absolute;left:0;bottom:calc(18px + env(safe-area-inset-bottom));border-bottom:3px dashed}
+.nh-hilo-linea{right:0;border-color:rgb(246 242 232/.28)!important}
+.nh-hilo-cosido{width:calc(var(--nh-x,0px) + 38px);border-color:var(--tos-oro)!important}
+.nh .nh-rueda{position:absolute;left:12px;bottom:calc(16px + env(safe-area-inset-bottom));width:52px;height:52px;padding:0;border:0;border-radius:50%;background:none;translate:var(--nh-x,0) 0;pointer-events:auto}
+.nh-rueda img{display:block;width:100%;height:100%}
+.nh-hilo-cap{position:absolute;left:74px;bottom:calc(27px + env(safe-area-inset-bottom));translate:var(--nh-x,0) 0;font:700 17px/1 var(--tos-font-titulo);white-space:nowrap;background:var(--tos-noche);padding:7px 11px;border-radius:8px;opacity:0;transition:opacity .3s}
+.nh-anuncia .nh-hilo-cap{opacity:1}
+.nh-voltea .nh-hilo-cap{left:2px;translate:calc(var(--nh-x,0px) - 100%) 0}
+.nh-lista{position:absolute;left:12px;bottom:calc(82px + env(safe-area-inset-bottom));width:min(300px,100% - 24px);max-height:calc(100svh - 120px);overflow:auto;padding:8px;border-radius:18px;background:var(--tos-crema);color:var(--tos-noche);box-shadow:var(--tos-sombra-3);pointer-events:auto;display:grid}
+.nh-voltea .nh-lista{left:auto;right:12px}
+.nh-lista[hidden]{display:none}
+.nh .nh-lista button{min-height:46px;padding:0 14px;border:0;border-radius:12px;background:none;text-align:left;font:700 21px/1 var(--tos-font-titulo)}
+.nh .nh-lista button:hover{background:rgb(7 25 30/.07)}.nh .nh-lista button[aria-current]{background:var(--tos-oro)}
+@media(prefers-reduced-motion:reduce){.nh *{transition:none!important;animation:none!important}}

@@ -193,7 +193,12 @@ a{color:inherit}
 .bk-solicitud-msg[data-type="error"]{background:oklab(from #fbeceb max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:oklab(from #9b3328 calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
 
 /* === Nuestra Historia / Tano el Tanner === */
-.hs-banner{background:linear-gradient(135deg,var(--ct-teal),var(--ct-navy))}
+/* La puerta a la historia: foto del parque y Tano asomado (30/12/2026). */
+.hs-puerta{position:relative;overflow:hidden;display:flex;min-height:230px;margin-top:22px;padding:24px 22px;border-radius:20px;text-decoration:none;color:var(--tos-crema);background:linear-gradient(90deg,rgb(7 25 30/.8),rgb(7 25 30/.25)),url(/brand/historia/lechuguilla-noche.webp) center 70%/cover}
+.hs-puerta-txt{position:relative;z-index:1;display:grid;align-content:start;gap:8px;max-width:30ch;font-size:16px;line-height:1.4}
+.hs-puerta strong{font:400 clamp(38px,8vw,60px)/1 var(--tos-font-cartel);text-transform:uppercase;color:var(--tos-oro)}
+.hs-puerta img{position:absolute;right:-30px;bottom:-2px;width:min(56%,330px);height:auto;transition:transform .35s var(--tos-ease)}
+.hs-puerta:hover img{transform:translateY(-6px) rotate(-2deg)}
 
 /* === Tanner y Comparte (26/11/2026) === */
 .tc-banner{background:linear-gradient(135deg,var(--ct-cherry),var(--ct-ink))}
@@ -238,27 +243,9 @@ a{color:inherit}
 .hs-next-label{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ct-gold)}
 .hs-next-strip strong{font-size:15px;font-weight:800}
 
-.hs-tano-grid{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
-.hs-tano-badge{flex:0 0 auto;width:64px;height:64px;border-radius:18px;background:linear-gradient(160deg,var(--ct-teal),var(--ct-navy));color:#fff;display:grid;place-items:center;font-weight:900;font-size:26px;box-shadow:0 10px 24px rgba(5,108,127,.3)}
-.hs-tano-body{flex:1;min-width:200px}
-.hs-tano-body p{margin:0 0 12px;line-height:1.6;font-size:14.5px;color:oklab(from #33403f calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
-.hs-trait-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}
-.hs-trait{background:var(--ct-ivory);border-radius:14px;padding:12px 14px}
-.hs-trait strong{display:block;font-size:13px;font-weight:800;color:oklab(from var(--ct-navy) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);margin-bottom:2px}
-.hs-trait span{font-size:12.5px;color:oklab(from var(--ct-muted) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);line-height:1.4}
-.hs-quotes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
-.hs-quote{font-size:13px;font-weight:700;font-style:italic;color:oklab(from var(--ct-teal) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);background:oklab(from #eef7f7 max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);border-radius:10px;padding:9px 12px}
 
-.hs-origin-grid{display:grid;gap:10px;margin-top:12px}
-.hs-origin-item{display:flex;gap:12px;align-items:baseline;background:oklab(from #f7f8f6 max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);border-radius:14px;padding:12px 16px}
-.hs-origin-flag{flex:0 0 auto;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:oklab(from var(--ct-muted) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);min-width:78px}
-.hs-origin-word{flex:0 0 auto;font-weight:800;font-size:14.5px;color:oklab(from var(--ct-navy) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);min-width:88px}
-.hs-origin-desc{font-size:13px;color:oklab(from var(--ct-muted) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);line-height:1.45}
 .hs-origin-sum{margin-top:14px;padding-top:14px;border-top:1px solid var(--ct-line);text-align:center;font-size:13.5px;font-weight:700;color:oklab(from var(--ct-ink) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
 
-.hs-shield-grid{display:grid;gap:12px;margin-top:12px}
-.hs-shield-item strong{display:block;font-size:13.5px;font-weight:800;color:oklab(from var(--ct-navy) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);margin-bottom:3px}
-.hs-shield-item p{margin:0;font-size:13px;color:oklab(from var(--ct-muted) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);line-height:1.5}
 
 /* === Escuela de Familias Tanner (07/12/2026) === */
 .ef-banner{background:linear-gradient(135deg,#8f7d43,var(--ct-ink))}
@@ -288,36 +275,10 @@ a{color:inherit}
 .ef-canales p{margin:0 0 8px;font-size:13.5px;line-height:1.55;color:oklab(from #33403f calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
 .ef-canales p:last-child{margin-bottom:0}
 .ef-canales-links{font-size:13px}
-.hs-ideal-list{display:grid;gap:6px;margin-top:4px}
-.hs-ideal-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:oklab(from #f7f8f6 max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);border-radius:12px;padding:9px 14px}
-.hs-ideal-row strong{flex:0 0 auto;min-width:120px;font-size:13px;font-weight:800;color:oklab(from var(--ct-navy) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
-.hs-ideal-row span:last-child{font-size:12.5px;color:oklab(from var(--ct-muted) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);line-height:1.4}
-.hs-ideal-n{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:var(--ct-teal);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center}
-.hs-ideal-anchor{background:linear-gradient(135deg,oklab(from #eef7f7 max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b),oklab(from #f7f8f6 max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b))}
-.hs-ideal-anchor .hs-ideal-n{background:var(--ct-gold)}
-.hs-values-grid{display:grid;gap:12px;margin-top:12px}
-.hs-value{border-left:3px solid var(--ct-gold);padding-left:14px}
-.hs-value strong{display:block;font-size:14.5px;font-weight:800;margin-bottom:3px}
-.hs-value p{margin:0;font-size:13.5px;color:oklab(from #33403f calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);line-height:1.55;white-space:pre-line}
 
-.hs-plaque{background:linear-gradient(160deg,#8d9b7f,#6f7d63);color:#fff;border-radius:18px;padding:22px 20px;text-align:center;margin-top:12px}
-.hs-plaque-title{font-size:18px;font-weight:900;letter-spacing:.02em;text-transform:uppercase;margin-bottom:10px}
-.hs-plaque p{margin:0 0 10px;font-size:13px;line-height:1.55;color:#eef1ea}
-.hs-plaque-meta{margin-top:12px;padding-top:12px;border-top:1px solid oklab(from rgba(255,255,255,.25) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);font-size:12px;font-weight:700;color:#e3e9dc}
 
-.hs-triangle-wrap{display:flex;justify-content:center;margin:18px 0 6px}
-.hs-triangle{display:grid;gap:4px;text-align:center}
-.hs-triangle-top{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ct-gold)}
-.hs-triangle-bottom{display:flex;gap:40px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ct-gold)}
 
-.hs-dna-list{display:grid;gap:10px;margin-top:4px}
-.hs-dna-item strong{display:block;font-size:13.5px;font-weight:800;color:oklab(from var(--ct-navy) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
-.hs-dna-item p{margin:3px 0 0;font-size:13px;color:oklab(from var(--ct-muted) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);line-height:1.5}
 
-.hs-slogan{text-align:center;padding:6px 0 2px}
-.hs-slogan-en{font-size:17px;font-weight:800;font-style:italic;color:oklab(from var(--ct-navy) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
-.hs-slogan-es{font-size:21px;font-weight:900;color:oklab(from var(--ct-teal) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);margin:4px 0 16px}
-.hs-slogan-quote{font-style:italic;color:oklab(from #33403f calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);font-size:14px;line-height:1.6;max-width:50ch;margin:0 auto}
 
 @media (max-width:640px){
   .ct-theme-grid{grid-template-columns:repeat(2,1fr)}
@@ -327,8 +288,6 @@ a{color:inherit}
   .bk-hero{padding:26px 18px 24px}
   .bk-wizard{padding:22px 16px}
   .hs-hero{padding:26px 18px 24px}
-  .hs-trait-grid,.hs-quotes{grid-template-columns:1fr}
-  .hs-triangle-bottom{gap:70px}
 }
 .bk-banner-eyebrow.ct-becas-viva{color:var(--tos-oro)}
 /* Cotizador (24/12/2026): "que te metas al Centro Tanner y tenga un botón de

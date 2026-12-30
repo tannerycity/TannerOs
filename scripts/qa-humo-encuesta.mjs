@@ -159,7 +159,7 @@ const RES = {
     { tema: 'ambiente', tipo: 'tanner', promedio: 5, n: 4 }, { tema: 'ambiente', tipo: 'visitante', promedio: 4.5, n: 2 },
     { tema: 'banos', tipo: 'tanner', promedio: 4, n: 3 }, { tema: 'banos', tipo: 'visitante', promedio: 2, n: 2 },
     { tema: 'estacionamiento', tipo: 'tanner', promedio: 3, n: 4 }, { tema: 'tienda', tipo: 'tanner', promedio: 4.5, n: 2 }],
-  distribucion: [], nps: { n: 5, promotores: 3, detractores: 1 },
+  distribucion: [{ tema: 'ambiente', nota: 5, n: 5 }, { tema: 'ambiente', nota: 4, n: 1 }, { tema: 'banos', nota: 4, n: 3 }, { tema: 'banos', nota: 2, n: 2 }, { tema: 'estacionamiento', nota: 3, n: 4 }, { tema: 'tienda', nota: 5, n: 2 }], nps: { n: 5, promotores: 3, detractores: 1 },
   npsPorTipo: { tanner: { n: 4, promotores: 3, detractores: 0 }, visitante: { n: 1, promotores: 0, detractores: 1 } },
   comentarios: [
     { tipo: 'visitante', club: 'Club León', gusto: 'La cancha', mejorar: 'Más baños', nps: 6, fecha: '2026-10-15T18:00:00Z', contacto: 'Pedro', telefono: '4771234567' },
@@ -198,68 +198,62 @@ async function abrePanel(opts = {}) {
 }
 const llamadasPanel = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n === n).map(x => x.prm), n);
 
-{ // Resultados de la de León
-  const p = await abrePanel();
-  await p.waitForSelector('.enc-barras', { timeout: 6000 });
-  if (process.env.QA_CAPTURA_PANEL) await p.screenshot({ path: process.env.QA_CAPTURA_PANEL, fullPage: true });
-  revisa('[panel] dos encuestas en la lista, la primera elegida', (await p.locator('.enc-tarjeta').count()) === 2 && /León/i.test(await p.locator('.enc-tarjeta.activa').innerText()));
-  revisa('[panel] la liga lleva el evento y el club', /\/encuesta\/\?club=tannery-city-fc&e=leon-oct26/.test(await p.locator('.enc-liga strong').innerText()), await p.locator('.enc-liga strong').innerText());
-  revisa('[panel] KPIs: 6 respuestas y NPS +40', /6/.test(await p.locator('.enc-kpis article').first().innerText()) && /\+40/.test(await p.locator('.enc-kpis').innerText()));
-  const filas = await p.locator('.enc-panel', { hasText: 'Calificación por tema' }).locator('.enc-fila-cab span').allInnerTexts();
-  revisa('[gráfica] temas ordenados de mejor a peor, sin votos al final', filas[0] === 'Ambiente general' && filas.indexOf('Baños') < filas.indexOf('Seguridad para los niños') && filas.length === 9, filas.join(' | '));
-  revisa('[gráfica] baños: barra Tanner 4.0 y visitantes 2.0', await p.locator('.enc-fila', { hasText: 'Baños' }).locator('.enc-barra b').allInnerTexts().then(v => v.join(',') === '4.0,2.0'));
-  revisa('[gráfica] leyenda con los dos tipos', (await p.locator('.enc-leyenda span').allInnerTexts()).join(',') === 'Tanner,Visitantes');
-  revisa('[gráfica] tooltip con votos', /Visitantes: 2.0 de 5 · 2 votos/.test(await p.locator('.enc-fila', { hasText: 'Baños' }).locator('.enc-barra').nth(1).getAttribute('data-tip')));
-  revisa('[semáforo] baños 3.2 dice Atender', /3.2 · Atender/.test(await p.locator('.enc-fila', { hasText: 'Baños' }).locator('.enc-sem').innerText()));
-  revisa('[conclusiones] fuertes, atender y brecha en baños', /Ambiente general/.test(await p.locator('.enc-concl .bien').innerText()) && /Estacionamiento/.test(await p.locator('.enc-concl .mal').innerText()) && /Baños/.test(await p.locator('.enc-concl .mal').innerText()) && !/Baños/.test(await p.locator('.enc-concl .bien').innerText()) && /Baños/.test(await p.locator('.enc-concl .brecha').innerText()));
-  revisa('[nps] tres barras: todos, Tanner y visitantes', (await p.locator('.enc-nps-fila').count()) === 3 && /\+75/.test(await p.locator('.enc-nps-fila').nth(1).innerText()) && /-100/.test(await p.locator('.enc-nps-fila').nth(2).innerText()));
-  revisa('[aviso] menos de 20 respuestas avisa', await p.locator('.enc-aviso').isVisible());
-  revisa('[comentarios] dos y el contacto con WhatsApp', (await p.locator('.enc-com').count()) === 2 && /wa\.me\/524771234567/.test(await p.locator('.enc-wa').getAttribute('href')));
-  await p.click('[data-com="visitante"]');
-  revisa('[comentarios] filtro por visitantes', (await p.locator('.enc-com').count()) === 1);
-  await p.click('[data-com="tanner"]');
-  revisa('[comentarios] el de Tanner dice su categoría', /Baby Tanner/.test(await p.locator('.enc-com .enc-chip').innerText()));
-  const cats = p.locator('.enc-panel', { hasText: 'Por categoría' });
-  revisa('[categoría] Baby Tanner fuerte y T6 a atender', /4.6 · Fuerte/.test(await cats.locator('.enc-fila').nth(0).innerText()) && /3.2 · Atender/.test(await cats.locator('.enc-fila').nth(1).innerText()));
-  revisa('[categoría] respuestas y NPS por categoría', /3 respuestas · NPS \+100/.test(await cats.locator('.enc-fila').nth(0).innerText()), await cats.locator('.enc-fila').nth(0).innerText());
-  revisa('[visita] a qué vinieron, en orden', /Entrenamientos 2[\s\S]*Partidos 4/.test(await p.locator('.enc-visita').innerText()), await p.locator('.enc-visita').innerText());
-  revisa('[tabla] la tabla tiene los 9 temas', (await p.locator('.enc-tabla tbody tr').count()) === 9);
-  await p.click('#encAbrir');
-  await p.waitForFunction(() => /abrir/i.test(document.getElementById('encAbrir')?.textContent || ''), null, { timeout: 3000 }).catch(() => {});
-  revisa('[cerrar] cierra y la tarjeta dice Cerrada', (await llamadasPanel(p, 'v2_set_survey_open'))[0]?.open === false && /Cerrada/i.test(await p.locator('.enc-tarjeta.activa').innerText()));
-  await p.click('.enc-tarjeta:nth-child(2)');
-  await p.waitForSelector('.enc-vacio', { timeout: 3000 }).catch(() => {});
-  revisa('[vacía] encuesta sin respuestas lo dice', /Todavía no hay respuestas/.test(await p.locator('.enc-detalle').innerText()) && /e=torneo-relampago/.test(p.url()));
+const sinDesborde = p => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+const foto = async (p, n) => { if (process.env.QA_CAPTURA_PANEL) { await p.waitForTimeout(1100); await p.screenshot({ path: `${process.env.QA_CAPTURA_PANEL}/${n}.png`, fullPage: true }); } };
+{ // La lista, una encuesta y sus gráficas, en el celular
+  const p = await abrePanel({ ancho: 390 });
+  await p.waitForSelector('.enc-lista', { timeout: 6000 }); await foto(p, 'lista');
+  revisa('[lista] La Voz Tanner arriba y las dos encuestas', await p.locator('.enc-voz').isVisible() && await p.locator('[data-slug]').count() === 2 && /6 respuestas · Abierta/.test(await p.locator('[data-slug]').first().innerText()));
+  revisa('[lista] un solo botón: Nueva encuesta', await p.locator('#enc .tb-chip, #enc .tb-boton').count() === 1); revisa('[lista] cabe a 390px', await sinDesborde(p));
+  await p.click('[data-slug="leon-oct26"]'); await p.waitForSelector('.vi-heroe', { timeout: 4000 }); await foto(p, 'celular');
+  const wa = decodeURIComponent(await p.locator('#encWa').getAttribute('href'));
+  revisa('[link] WhatsApp ya lleva el link del evento y el club', /\/encuesta\/\?club=tannery-city-fc&e=leon-oct26/.test(wa), wa);
+  revisa('[gráficas] 11 de 17 notas buenas: 65%', /65%/.test(await p.locator('.vi-heroe').innerText()) && /pocas respuestas/.test(await p.locator('.vi-heroe').innerText()));
+  revisa('[gráficas] lo mejor y por mejorar', /Ambiente general/.test(await p.locator('.vi-destaca.bien').innerText()) && /Estacionamiento/.test(await p.locator('.vi-destaca.mal').innerText()));
+  revisa('[gráficas] NPS +40 en abanico: 1 no, 1 neutral, 3 sí', /\+40/.test(await p.locator('#encNps').innerText()) && (await p.locator('#encNps .vi-tres b').allInnerTexts()).join() === '1,1,3');
+  revisa('[gráficas] quién contestó, en dona', await p.locator('#encQuien .tb-aro circle').count() === 2);
+  revisa('[gráficas] temas de mejor a peor, sólo con votos', await p.locator('#encTemas .vi-ficha').count() === 4 && /Ambiente/.test(await p.locator('#encTemas .vi-ficha').first().innerText()) && /Estacionamiento/.test(await p.locator('#encTemas .vi-ficha').last().innerText()));
+  revisa('[gráficas] Tanner y visitantes: baños 4.0 y 2.0, la mayor diferencia primero', /Baños[\s\S]*4\.0 y 2\.0/.test(await p.locator('.enc-contra li').first().innerText()));
+  revisa('[gráficas] por categoría y a qué vinieron', /4\.6[\s\S]*Baby Tanner/.test(await p.locator('#encCats').innerText()) && /Entrenamientos[\s\S]*Partidos/.test(await p.locator('#encVisitas').innerText()));
+  revisa('[comentarios] dos, y el contacto con WhatsApp', await p.locator('.enc-cita').count() === 2 && /wa\.me\/524771234567/.test(await p.locator('.enc-cita a').getAttribute('href')) && /Baby Tanner/.test(await p.locator('.enc-cita').nth(1).innerText()));
+  revisa('[detalle] cabe a 390px', await sinDesborde(p));
+  await p.click('#encTemas [data-q="banos"]'); revisa('[tema] al tocarlo sale su detalle', /Tanner: 4\.0 de 5 · Visitantes: 2\.0 de 5/.test(await p.locator('#vzHoja').innerText()) && await p.locator('#vzHoja .tb-cols button').count() === 5); await p.click('[data-cierra]');
+  await p.click('#encOpc'); revisa('[opciones] ver, QR, comentarios y cerrar', await p.locator('#vzHoja .vi-opciones button').count() === 4);
+  await p.click('#encQr'); await p.waitForFunction(() => document.querySelector('.enc-qr canvas')?.width === 1200, null, { timeout: 4000 }).catch(() => {}); revisa('[qr] se dibuja', await p.locator('.enc-qr canvas').evaluate(c => c.width === 1200)); await p.click('[data-cierra]');
+  await p.click('#encOpc'); await p.click('#encAbrir'); await p.waitForFunction(() => /Cerrada/.test(document.getElementById('encEstadoT')?.textContent || ''), null, { timeout: 3000 }).catch(() => {});
+  revisa('[cerrar] cierra y ya no ofrece mandarla', (await llamadasPanel(p, 'v2_set_survey_open'))[0]?.open === false && /Cerrada/.test(await p.locator('#encEstadoT').innerText()) && await p.locator('#encWa').count() === 0);
+  await p.click('#encRegresa'); revisa('[regresa] a la lista', await p.locator('[data-slug]').count() === 2);
+  await p.click('[data-slug="torneo-relampago"]'); await p.waitForSelector('#encVacio', { timeout: 3000 }).catch(() => {});
+  revisa('[vacía] lo dice', /primera respuesta/.test(await p.locator('#encRes').innerText()) && /e=torneo-relampago/.test(p.url()));
+  await p.goBack(); revisa('[atrás] el botón del teléfono regresa a la lista', await p.locator('[data-slug]').count() === 2);
   await p.close();
 }
 
 { // Nueva encuesta desde el botón + (?nueva=1), a 390px
   const p = await abrePanel({ ancho: 390, ruta: '/v2/encuestas/index.html?nueva=1' });
-  await p.waitForSelector('#encNueva:not(.hidden)', { timeout: 6000 });
+  await p.waitForSelector('#encNueva', { timeout: 6000 }); await foto(p, 'nueva');
   await p.click('#encCrear');
   revisa('[nueva] sin nombre no se crea', (await llamadasPanel(p, 'v2_create_survey')).length === 0);
-  await p.fill('#encTitulo', 'Partido vs Atlas'); await p.fill('#encVisita', 'Atlas');
-  await p.click('#encCrear');
-  await p.waitForFunction(() => /partido-vs-atlas/.test(document.querySelector('.enc-liga strong')?.textContent || ''), null, { timeout: 4000 }).catch(() => {});
+  await p.fill('#encTitulo', 'Partido vs Atlas'); await p.fill('#encVisita', 'Atlas'); await p.click('#encCrear');
+  await p.waitForSelector('#encWa', { timeout: 4000 }).catch(() => {});
   const c = (await llamadasPanel(p, 'v2_create_survey'))[0];
   revisa('[nueva] manda nombre y club', c?.title === 'Partido vs Atlas' && c?.visitor_club === 'Atlas', JSON.stringify(c));
-  revisa('[nueva] queda elegida con su liga', /e=partido-vs-atlas/.test(await p.locator('.enc-liga strong').innerText()) && await p.locator('#encNueva').isHidden());
-  revisa('[sin desborde] /encuestas/ cabe a 390px', !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
+  revisa('[nueva] queda lista para WhatsApp', /partido-vs-atlas/.test(decodeURIComponent(await p.locator('#encWa').getAttribute('href'))) && !(await p.locator('#vzHoja').isVisible()));
   await p.close();
 }
 
-{ // Con el permiso personal de Encuestas (Zul, Operaciones) entra y ve resultados
-  const p = await abrePanel({ rol: 'Operaciones', permiso: true });
-  await p.waitForSelector('.enc-barras', { timeout: 6000 }).catch(() => {});
-  revisa('[permiso] Operaciones con Encuestas entra y ve resultados', (await p.locator('.enc-tarjeta').count()) === 2 && await p.locator('.enc-barras').first().isVisible() && await p.locator('#encDenied').isHidden());
+{ // Con el permiso personal de Encuestas (Zul, Operaciones) entra; en computadora y con la liga directa
+  const p = await abrePanel({ rol: 'Operaciones', permiso: true, ruta: '/v2/encuestas/index.html?e=leon-oct26' });
+  await p.waitForSelector('.vi-heroe', { timeout: 6000 }).catch(() => {}); await foto(p, 'compu');
+  revisa('[permiso] Operaciones con Encuestas ve resultados', await p.locator('.vi-heroe').isVisible());
   revisa('[permiso] Encuestas aparece en su menú', (await p.locator('#sidebarNav a[href="/encuestas/"]').count()) === 1);
   await p.close();
 }
 
 { // Quien no es Presidencia ve el aviso
   const p = await abrePanel({ rol: 'Operaciones' });
-  await p.waitForSelector('#encDenied:not(.hidden)', { timeout: 6000 }).catch(() => {});
-  revisa('[acceso] no Presidencia ve el aviso', await p.locator('#encDenied').isVisible() && await p.locator('#encNuevaBtn').isHidden());
+  await p.waitForSelector('#encDenied', { timeout: 6000 }).catch(() => {});
+  revisa('[acceso] no Presidencia ve el aviso', await p.locator('#encDenied').isVisible() && await p.locator('#encNuevaBtn').count() === 0);
   for (let i = errores.length - 1; i >= 0; i--) if (errores[i] === 'pageerror: No access') errores.splice(i, 1);
   await p.close();
 }

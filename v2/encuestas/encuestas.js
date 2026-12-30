@@ -72,6 +72,13 @@ export function resumen(res) {
     nps: { ...(res?.nps || { n: 0, promotores: 0, detractores: 0 }), score: nps(res?.nps) }, npsPorTipo };
 }
 
+// % de notas buenas (4 y 5): de todas juntas y de cada tema, de mejor a peor.
+export function buenas(res) {
+  const pct = l => { const n = l.reduce((s, x) => s + Number(x.n), 0); return n ? 100 * l.filter(x => Number(x.nota) >= 4).reduce((s, x) => s + Number(x.n), 0) / n : null; };
+  const d = res?.distribucion || [], temas = TEMAS.map(({ k, t }) => { const l = d.filter(x => x.tema === k); return { k, t, valor: pct(l), notas: ESCALA.map((_, i) => Number(l.find(x => Number(x.nota) === i + 1)?.n) || 0) }; });
+  return { valor: pct(d.filter(x => TEMAS.some(t => t.k === x.tema))), temas: temas.filter(x => x.valor != null).sort((a, b) => b.valor - a.valor) };
+}
+
 // "Partido vs Club León" ya tiene su liga; esto sólo arma el texto del WhatsApp.
 export const mensajeDeEncuesta = (club, titulo, liga) =>
   `Gracias por acompañarnos${titulo ? ` (${titulo})` : ''}. ¿Nos ayudas con 1 minuto? Cuéntanos cómo te la pasaste en ${club}: ${liga}`;

@@ -112,3 +112,10 @@ export const REALES = Object.freeze([
   ['digital', 'Uso declarado de TannerOS', 'Usuarios activos', '/metricas/'],
   ['atencion', 'Atención percibida', 'Tiempo real de respuesta', '']
 ]);
+
+/* Clausura es enero a junio; Apertura, julio a diciembre. */
+export function siguiente(ultima = '', hoy = new Date()) {
+  const m = /(apertura|clausura)\s+(\d{4})/i.exec(ultima || '');
+  if (m) return /apertura/i.test(m[1]) ? `Clausura ${+m[2] + 1}` : `Apertura ${m[2]}`;
+  return `${hoy.getMonth() < 6 ? 'Clausura' : 'Apertura'} ${hoy.getFullYear()}`;
+}

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { CUESTIONARIO, BANCO_COMPLETO, VOLUNTARIAS } from './voz/banco.mjs';
 import { ruta, limpia, marca, preocupa } from '../voz/motor.js';
 import { nuevaBoleta, destapa, huella, potencia } from '../voz/boleta.js';
-import { KPIS, AREAS, calcula, todos, conexion, participacion, duracion, reparto, formaDe, lectura, csv } from '../v2/encuestas/voz/kpis.js';
+import { KPIS, AREAS, calcula, todos, conexion, participacion, duracion, reparto, formaDe, lectura, csv, siguiente } from '../v2/encuestas/voz/kpis.js';
 
 let n = 0; const prueba = async (t, f) => { try { await f(); n++; } catch (e) { console.error(`✗ ${t}\n  ${e.message}`); process.exitCode = 1; } };
 const C = structuredClone(BANCO_COMPLETO), Q = c => C.preguntas.find(q => q.codigo === c);
@@ -43,4 +43,5 @@ await prueba('firma ciega: el club firma sin ver la boleta y la firma vale', asy
   const p = 2n ** 521n - 1n, q = 2n ** 1279n - 1n, m = p * q, e = 65537n, inv = (a, b) => { let [x, y, u, v] = [a % b, b, 1n, 0n]; while (x > 1n) { const c = x / y; [x, y] = [y, x % y]; [u, v] = [v, u - c * v]; } return (u % b + b) % b; };
   const d = inv(e, (p - 1n) * (q - 1n)), llave = String(m), b = await nuevaBoleta(llave), f = await destapa(b, String(potencia(BigInt(b.tapado), d, m)), llave);
   assert.equal(potencia(BigInt(f), e, m), await huella(b.boleta)); assert.notEqual(b.tapado, String(await huella(b.boleta))); });
+assert.deepEqual([siguiente('Apertura 2026'), siguiente('Clausura 2027'), siguiente('', new Date(2027, 1, 1)), siguiente('Otra', new Date(2027, 8, 1))], ['Clausura 2027', 'Apertura 2027', 'Clausura 2027', 'Apertura 2027']); n++;
 if (!process.exitCode) console.log(`La Voz Tanner OK · ${n} pruebas`);

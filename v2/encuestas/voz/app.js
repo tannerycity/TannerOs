@@ -7,7 +7,8 @@ import { bootstrapProtectedShell, rpc, shellIcon } from '/v2/shell.js';
 import { ligaPublica } from '/v2/club-publico.js';
 import { segmentos } from '/v2/segmento.js';
 import { esc, num } from '/v2/metricas/graficas.js';
-import { AREAS, KPIS, todos, csv } from '/v2/encuestas/voz/kpis.js';
+import { hojaDe } from '/v2/encuestas/hoja.js';
+import { AREAS, KPIS, todos, csv, siguiente } from '/v2/encuestas/voz/kpis.js';
 import { pintaReporte, pintaCalor, pintaArea, pintaMapa, fichaKpi, tablaDe, carta, nada } from '/v2/encuestas/voz/reporte.js';
 import { pintaEdicion, ESTADOS, SIN_ABRIR } from '/v2/encuestas/voz/edicion.js';
 
@@ -22,15 +23,14 @@ const hash = () => location.hash.slice(1).split('/');
 let panel, ed, vista = VISTAS.some(v => v[0] === hash()[0]) ? hash()[0] : '', area = AREAS.some(a => a.k === hash()[1]) ? hash()[1] : 'deportivo', vuelta = 0;
 const guardado = new Map(), pide = (f, p) => { const k = f + JSON.stringify(p); if (!guardado.has(k)) guardado.set(k, rpc(f, { organization_id: org, ...p }).catch(e => { guardado.delete(k); throw e; })); return guardado.get(k); };
 
-export const abreHoja = (titulo, html) => { hoja.innerHTML = `<header><h2 id="vzHojaT">${esc(titulo)}</h2><button type="button" data-cierra aria-label="Cerrar">×</button></header><div id="vzHojaC">${html}</div>`; if (!hoja.open) hoja.showModal(); hoja.scrollTop = 0; return document.getElementById('vzHojaC'); };
-hoja.addEventListener('click', e => { if (e.target === hoja || e.target.closest('[data-cierra]')) hoja.close(); });
+const abreHoja = hojaDe(hoja);
 const cuerpo = () => document.getElementById('vzCuerpo');
 const falla = e => { const c = cuerpo() || raiz; c.innerHTML = `<div class="tb-aviso" role="alert">${esc(e.message || 'No se pudo cargar.')}</div>`; };
 
 function marco() {
   const hay = panel.ediciones.length, puede = hay ? vistasDe(ed) : [], otra = !panel.ediciones.some(e => !['cerrada', 'archivada'].includes(e.estado)); if (hay && !puede.includes(vista)) vista = puede[0];
   raiz.innerHTML = `${hay && ed !== panel.ediciones[0] ? `<button type="button" class="vi-regresa" data-ed="${panel.ediciones[0].id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>${esc(panel.ediciones[0].nombre)}</button>` : ''}<header class="tb-tope"><div><h1>La Voz Tanner</h1><p>${hay ? esc(ed.nombre) : 'Escuchar. Medir. Mejorar. Crecer.'}</p></div>
-      <div class="tb-filtros">${panel.escribe && otra ? '<button type="button" class="tb-chip" id="vzNueva">Nueva encuesta</button>' : ''}</div></header>
+      <div class="tb-filtros">${panel.escribe && otra ? `<button type="button" class="tb-chip" id="vzNueva">Crear ${esc(siguiente(panel.ediciones[0]?.nombre))}</button>` : ''}</div></header>
     ${puede.length > 1 ? `<div class="tb-seg" id="vzVistas" data-segmento role="group" aria-label="Secciones">${VISTAS.filter(([k]) => puede.includes(k)).map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${k === vista}">${t}</button>`).join('')}</div>` : ''}<div id="vzCuerpo"></div>
     ${hay > 1 && ed === panel.ediciones[0] ? `<section class="vi-antes" aria-labelledby="vzAntesT"><h2 id="vzAntesT">Anteriores</h2><div class="tb-carta"><div class="vi-opciones">${panel.ediciones.slice(1).map(e => `<button type="button" data-ed="${e.id}"><span>${esc(e.nombre)}</span><small>${num(e.participacion.completas)} respuestas</small>${shellIcon('chevronRight')}</button>`).join('')}</div></div></section>` : ''}`;
   raiz.querySelectorAll('[data-ed]').forEach(b => b.addEventListener('click', () => { ed = panel.ediciones.find(x => x.id === b.dataset.ed); vista = ''; marco(); muestra(); scrollTo(0, 0); }));
@@ -40,14 +40,13 @@ function marco() {
 }
 function ir(k) { vista = k; history.replaceState(null, '', `#${k}${k === 'areas' ? `/${area}` : ''}`); document.querySelectorAll('#vzVistas button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); muestra(); }
 
-function nueva() {
-  const c = abreHoja('Nueva encuesta', `<form class="vi-forma"><label>Nombre<input name="nombre" required maxlength="80" placeholder="Ej. Clausura 2027"></label>
-    <label>Preguntas<select name="copiaDe"><option value="">Las de siempre</option>${panel.ediciones.map(e => `<option value="${e.id}">Copiar de ${esc(e.nombre)}</option>`).join('')}</select></label>
-    <p class="tb-nota">Nadie la ve hasta que Presidencia la abra.</p><p class="vi-error" role="alert" hidden></p><button class="tb-boton">Crear encuesta</button></form>`);
-  c.querySelector('form').addEventListener('submit', async e => {
-    e.preventDefault(); const f = new FormData(e.target), b = e.target.querySelector('button'), er = e.target.querySelector('.vi-error'); b.disabled = true; er.hidden = true;
-    try { const r = await rpc('v2_voz_guardar', { organization_id: org, datos: { nombre: f.get('nombre'), copiaDe: f.get('copiaDe') || null, acceso: 'abierta' } }); hoja.close(); await carga(r.id); ir('edicion'); } catch (x) { er.textContent = x.message; er.hidden = false; b.disabled = false; }
-  });
+/* La del semestre que sigue: un toque, con el nombre puesto y las mismas
+ * preguntas de la última. Todo se puede cambiar en Opciones antes de abrirla. */
+async function nueva(e) {
+  const b = e.currentTarget, ultima = panel.ediciones[0], nombre = siguiente(ultima?.nombre);
+  if (!await window.tosConfirm({ title: `¿Crear ${nombre}?`, message: ultima ? `Lleva las mismas preguntas de ${ultima.nombre}. Nadie la ve hasta que la abras.` : 'Ya trae las preguntas. Nadie la ve hasta que la abras.', confirmText: 'Crear', cancelText: 'Cancelar' })) return;
+  b.disabled = true;
+  try { const r = await rpc('v2_voz_guardar', { organization_id: org, datos: { nombre, copiaDe: ultima?.id || null, acceso: 'abierta' } }); await carga(r.id); ir('edicion'); } catch (x) { b.disabled = false; falla(x); }
 }
 
 /* Las ediciones ya cerradas de antes, para comparar. */
@@ -58,7 +57,7 @@ async function anteriores() {
 const detalleQ = (res, q) => abreHoja(q.texto, `<div class="tb-det">${tablaDe(q, res.preguntas[q.codigo])}<p>${num(res.preguntas[q.codigo]?.n)} respuestas. ${num(res.preguntas[q.codigo]?.na)} no saben o no aplica, ${num(res.preguntas[q.codigo]?.sin)} sin contestar. Código ${esc(q.codigo)}.</p></div>`);
 
 async function muestra() {
-  const mia = ++vuelta, c = cuerpo(); if (!ed) { c.innerHTML = `<div class="tb-grid">${carta('vzNada', 'Aún no hay encuestas', '', nada(panel.escribe ? 'Crea la primera con «Nueva encuesta». Ya trae las preguntas.' : 'Cuando el club arme la primera, aquí ves los resultados.'), { toda: true })}</div>`; return; }
+  const mia = ++vuelta, c = cuerpo(); if (!ed) { c.innerHTML = `<div class="tb-grid">${carta('vzNada', 'Aún no hay encuestas', '', nada(panel.escribe ? 'Crea la primera con el botón de arriba. Ya trae las preguntas.' : 'Cuando el club arme la primera, aquí ves los resultados.'), { toda: true })}</div>`; return; }
   c.setAttribute('aria-busy', 'true');
   try {
     if (vista === 'edicion') await pintaEdicion(c, { ctx, org, ed, panel, rpc, abreHoja, hoja, liga: ligaPublica, recarga: async () => { guardado.clear(); await carga(ed.id); } });

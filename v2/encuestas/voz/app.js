@@ -29,8 +29,8 @@ const falla = e => { const c = cuerpo() || raiz; c.innerHTML = `<div class="tb-a
 
 function marco() {
   const hay = panel.ediciones.length, puede = hay ? vistasDe(ed) : [], otra = !panel.ediciones.some(e => !['cerrada', 'archivada'].includes(e.estado)); if (hay && !puede.includes(vista)) vista = puede[0];
-  raiz.innerHTML = `<header class="tb-tope"><div><h1>La Voz Tanner</h1><p>${hay === 1 ? esc(ed.nombre) : 'Escuchar. Medir. Mejorar. Crecer.'}</p></div>
-      <div class="tb-filtros">${hay > 1 ? `<label class="vi-elige"><span>Semestre</span><select id="vzEd">${panel.ediciones.map(e => `<option value="${e.id}"${e.id === ed.id ? ' selected' : ''}>${esc(e.nombre)} · ${ESTADOS[e.estado]}</option>`).join('')}</select></label>` : ''}${panel.escribe && otra ? '<button type="button" class="tb-chip" id="vzNueva">Nueva encuesta</button>' : ''}</div></header>
+  raiz.innerHTML = `<header class="tb-tope"><div><h1>La Voz Tanner</h1>${hay > 1 ? `<label class="vi-semestre"><span>${esc(ed.nombre)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><select id="vzEd" aria-label="Semestre">${panel.ediciones.map(e => `<option value="${e.id}"${e.id === ed.id ? ' selected' : ''}>${esc(e.nombre)}</option>`).join('')}</select></label>` : `<p>${hay ? esc(ed.nombre) : 'Escuchar. Medir. Mejorar. Crecer.'}</p>`}</div>
+      <div class="tb-filtros">${panel.escribe && otra ? '<button type="button" class="tb-chip" id="vzNueva">Nueva encuesta</button>' : ''}</div></header>
     ${puede.length > 1 ? `<div class="tb-seg" id="vzVistas" data-segmento role="group" aria-label="Secciones">${VISTAS.filter(([k]) => puede.includes(k)).map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${k === vista}">${t}</button>`).join('')}</div>` : ''}<div id="vzCuerpo"></div>`;
   document.getElementById('vzEd')?.addEventListener('change', e => { ed = panel.ediciones.find(x => x.id === e.target.value); marco(); muestra(); });
   document.getElementById('vzNueva')?.addEventListener('click', nueva);

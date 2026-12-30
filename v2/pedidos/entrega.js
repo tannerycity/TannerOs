@@ -65,10 +65,19 @@ export function textoBoton({ lleva, pendientes }) {
 }
 export const piezasParaGuardar = (sel = {}) => Object.entries(sel).filter(([, q]) => Number(q) > 0).map(([item_id, q]) => ({ item_id, quantity: Number(q) }));
 
+/* Quién recibió, como queda en el recibo. */
+export function quienRecibe({ quien = '', relacion = 'titular', de = '' } = {}) {
+  const n = limpia(quien);
+  if (n) return n;
+  if (relacion === 'mama' || relacion === 'papa') return `${CORTAS[relacion]}${de ? ` de ${primerNombre(de)}` : ''}`;
+  return '';
+}
+
 /* Lo que falta para poder entregar. */
-export function faltaParaEntregar({ lleva = 0, quien = '', acepta = false } = {}) {
+export function faltaParaEntregar({ lleva = 0, quien = '', acepta = false, relacion = 'titular' } = {}) {
   if (!lleva) return 'Elige al menos una pieza.';
-  if (limpia(quien).length < 2) return 'Escribe quién lo recoge.';
+  // Mamá o Papá ya dicen quién es (30/12/2026): el nombre es opcional.
+  if (limpia(quien).length < 2 && relacion !== 'mama' && relacion !== 'papa') return relacion === 'otro' ? 'Escribe el nombre de quien lo recoge.' : 'Escribe quién lo recoge.';
   if (!acepta) return 'Confirma que revisó y recibe en buen estado.';
   return '';
 }
@@ -126,6 +135,8 @@ function cierraCapa(fondo) {
 /* La hoja de entregar. `items` trae lo que ya se llevó (delivered) y lo que
    falta (pending). Devuelve el recibo guardado, o null si se canceló. */
 export function abreEntrega({ order, items = [], playerName = '', guarda }) {
+  // Una sola hoja a la vez (30/12/2026): un segundo toque no abre otra encima.
+  if (document.querySelector('.ent-capa')) return Promise.resolve(null);
   return new Promise(resolve => {
     const estado = estadoDePiezas(items), sel = seleccionInicial(estado);
     const pendientes = estado.filter(p => p.pendientes > 0), llevadas = estado.filter(p => p.entregadas > 0);
@@ -153,7 +164,7 @@ export function abreEntrega({ order, items = [], playerName = '', guarda }) {
         <p class="ent-pie-grupo">Al entregar sale su recibo para mandárselo por WhatsApp.</p>
       </div>
       <footer class="ent-pie"><button type="button" class="ent-cta" id="entConfirma" disabled></button><p class="ent-falta" id="entFalta" aria-live="polite"></p></footer>`, 'Entregar pedido');
-    const $ = s => fondo.querySelector(s);
+    const $ = s => fondo.querySelector(s), abiertaEn = Date.now();
     const termina = r => { cierraCapa(fondo); document.removeEventListener('keydown', tecla); resolve(r); };
     const tecla = e => { if (e.key === 'Escape' && !ocupado) termina(null); };
     document.addEventListener('keydown', tecla);
@@ -165,13 +176,15 @@ export function abreEntrega({ order, items = [], playerName = '', guarda }) {
         const out = li.querySelector('output'); if (out) out.textContent = q ? `${q} de ${p.pendientes}` : `0 de ${p.pendientes}`;
         const est = li.querySelector('.ent-estado'); if (est) est.textContent = q ? '' : 'Pendiente';
       }
-      const r = resumen(estado, sel), falta = faltaParaEntregar({ lleva: r.lleva, quien: $('#entQuien').value, acepta: $('#entAcepta').checked });
+      const r = resumen(estado, sel), falta = faltaParaEntregar({ lleva: r.lleva, quien: $('#entQuien').value, acepta: $('#entAcepta').checked, relacion });
       const b = $('#entConfirma'); b.textContent = ocupado ? 'Entregando…' : textoBoton(r); b.disabled = !!falta || ocupado;
       $('#entFalta').textContent = r.lleva && r.queda ? `${num(r.queda, 'pieza se queda', 'piezas se quedan')} pendiente${r.queda === 1 ? '' : 's'}. ${falta}`.trim() : falta;
       return falta;
     }
     const alterna = li => { const p = pendientes.find(x => x.id === li.dataset.pieza); if (!p) return; sel[p.id] = Number(sel[p.id] || 0) > 0 ? 0 : p.pendientes; pinta(); };
     fondo.addEventListener('click', async e => {
+      // El toque que abrió la hoja (o un doble toque) no la cierra: el fondo espera medio segundo.
+      if (e.target === fondo && Date.now() - abiertaEn < 500) return;
       if (e.target === fondo || e.target.closest('[data-cierra]')) { if (!ocupado) termina(null); return; }
       const li = e.target.closest('[data-pieza]');
       if (li) {
@@ -185,14 +198,16 @@ export function abreEntrega({ order, items = [], playerName = '', guarda }) {
         const antes = relacion; relacion = r.dataset.rel; fondo.querySelectorAll('[data-rel]').forEach(b => b.setAttribute('aria-checked', String(b === r)));
         // De "Quien compró" a otra persona: es otra persona, se escribe su nombre.
         const q = $('#entQuien');
-        if (antes === 'titular' && relacion !== 'titular' && limpia(q.value) === quien0) { q.value = ''; q.focus(); }
+        if (antes === 'titular' && relacion !== 'titular' && limpia(q.value) === quien0) q.value = '';
         else if (antes !== 'titular' && relacion === 'titular' && !limpia(q.value)) q.value = quien0;
+        q.placeholder = relacion === 'mama' ? 'Nombre de la mamá (opcional)' : relacion === 'papa' ? 'Nombre del papá (opcional)' : relacion === 'otro' ? 'Nombre de quien lo recoge' : 'Nombre';
+        if (relacion === 'otro') q.focus();
         pinta(); return;
       }
       if (e.target.closest('#entConfirma')) {
         if (pinta()) return;
         ocupado = true; pinta();
-        try { termina(await guarda({ receivedBy: limpia($('#entQuien').value), relation: relacion, accepted: true, items: piezasParaGuardar(sel), completo: resumen(estado, sel).queda === 0 })); }
+        try { termina(await guarda({ receivedBy: quienRecibe({ quien: $('#entQuien').value, relacion, de: playerName || quien0 }), relation: relacion, accepted: true, items: piezasParaGuardar(sel), completo: resumen(estado, sel).queda === 0 })); }
         catch (err) { ocupado = false; pinta(); $('#entFalta').textContent = err?.message || 'No se pudo entregar.'; }
       }
     });

@@ -850,3 +850,16 @@ button.fm-mes-sem.lista{cursor:default;opacity:.7}
 .fm-pill.sin{background:color-mix(in oklab,var(--tos-peligro) 16%,transparent);color:var(--tos-peligro)}
 .fm-cal-ses.imp-modified{box-shadow:inset 3px 0 0 var(--tos-aviso)}
 .fm-cal-ses.imp-suspended{box-shadow:inset 3px 0 0 var(--tos-peligro);opacity:.8}
+/* Dirección ve lo que pasa en el club (30/12/2026). */
+.fm-club{margin:12px 0;padding:14px 16px;border-radius:20px;background:var(--tos-tarjeta);border:1px solid var(--tos-linea)}
+.fm-club h3{margin:0 0 8px;font-size:17px}
+.fm-club ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fm-club li{display:flex;gap:12px;align-items:flex-start;padding:8px 10px;border-radius:14px;border-left:5px solid var(--tos-aviso);background:color-mix(in oklab,var(--tos-aviso) 10%,transparent)}
+.fm-club li.susp{border-left-color:var(--tos-peligro);background:color-mix(in oklab,var(--tos-peligro) 9%,transparent)}
+.fm-club li>b{flex:none;min-width:84px;font-size:13px}
+.fm-club li span{display:grid;gap:2px}.fm-club li strong{font-size:15px}.fm-club li small{font-size:13px;color:var(--tos-texto-medio)}
+.fm-club li.susp small{color:var(--tos-peligro)}
+.fm-cat3-imp{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.fm-cat3-imp b{font-size:12px;font-weight:800;padding:3px 8px;border-radius:999px}
+.fm-cat3-imp b.susp{background:color-mix(in oklab,var(--tos-peligro) 15%,transparent);color:var(--tos-peligro)}
+.fm-cat3-imp b.mod{background:color-mix(in oklab,var(--tos-aviso) 20%,transparent);color:oklab(from var(--tos-aviso) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}

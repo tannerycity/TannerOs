@@ -42,24 +42,54 @@ function extensionDe(mime) {
   return 'jpg';
 }
 
-/** Codifica un canvas respetando el techo de peso. Devuelve {blob, ext, mime}. */
-export async function encodeCanvas(canvas, quality, maxBytes) {
+/* Una vuelta de codificación: WebP si el navegador de verdad lo da, si no JPEG. */
+async function codifica(canvas, quality) {
   let blob = await canvasToBlob(canvas, 'image/webp', quality);
   // La comprobación que faltaba: un PNG silencioso se ve igual que un WebP
   // bueno salvo por su tipo.
   if (!blob || blob.type !== 'image/webp') {
     blob = await canvasToBlob(canvas, 'image/jpeg', quality);
   }
-  if (blob && blob.size > maxBytes) {
-    const reintento = await canvasToBlob(canvas, 'image/jpeg', Math.max(0.5, quality - 0.17));
-    if (reintento && reintento.size < blob.size) blob = reintento;
+  return blob;
+}
+
+/* El mismo dibujo, más chico (para cuando ni bajando la calidad cabe). */
+function achica(canvas, factor) {
+  const w = Math.max(1, Math.round(canvas.width * factor)), h = Math.max(1, Math.round(canvas.height * factor));
+  const chico = document.createElement('canvas');
+  chico.width = w; chico.height = h;
+  const cx = chico.getContext('2d');
+  if (!cx) return null;
+  cx.drawImage(canvas, 0, 0, w, h);
+  return chico;
+}
+
+/** Codifica un canvas respetando el techo de peso. Devuelve {blob, ext, mime}.
+ *
+ * 30/12/2026: una foto con mucho detalle tomada con el celular (un letrero,
+ * pasto, una red) no cabía al primer intento y salía "La foto es demasiado
+ * pesada" aunque fuera una foto normal. Ahora, como WhatsApp: primero baja la
+ * calidad y, si aun así no cabe, la achica poco a poco (sin bajar de un
+ * tercio). Sólo si después de todo no cabe, avisa.
+ */
+export async function encodeCanvas(canvas, quality, maxBytes) {
+  const calidades = [quality, Math.max(0.5, quality - 0.17), 0.45, 0.38].filter((q, i, a) => a.indexOf(q) === i);
+  const ladoMin = Math.max(canvas.width, canvas.height) / 3;
+  let lienzo = canvas, mejor = null;
+  for (let vuelta = 0; vuelta < 6 && lienzo; vuelta++) {
+    for (const q of (vuelta ? calidades.slice(-2) : calidades)) {
+      const blob = await codifica(lienzo, q);
+      if (blob && (!mejor || blob.size < mejor.size)) mejor = blob;
+      if (blob && blob.size <= maxBytes) {
+        const mime = blob.type || 'image/jpeg';
+        return { blob, ext: extensionDe(mime), mime };
+      }
+    }
+    if (Math.max(lienzo.width, lienzo.height) * 0.8 < ladoMin) break;
+    lienzo = achica(lienzo, 0.8);
   }
-  if (!blob) throw new Error('Tu navegador no pudo preparar la foto.');
-  if (blob.size > maxBytes) {
-    throw new Error('La foto es demasiado pesada. Prueba con una imagen más pequeña.');
-  }
-  const mime = blob.type || 'image/jpeg';
-  return { blob, ext: extensionDe(mime), mime };
+  if (!mejor) throw new Error('Tu navegador no pudo preparar la foto.');
+  throw new Error('La foto es demasiado pesada. Prueba con una imagen más pequeña.');
 }
 
 /** Dibuja la imagen reducida al lado máximo pedido. */

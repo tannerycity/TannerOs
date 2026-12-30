@@ -2,10 +2,11 @@
  *
  * Los precios salen del catalogo PUBLICADO en el servidor
  * (v2_saas_public_catalog). Mientras Presidencia no publique una version
- * aprobada, la funcion devuelve null y la pagina solo dice "muy pronto".
+ * aprobada, la funcion devuelve null y la pagina ensena el catalogo oficial v1
+ * (v2/saas/demo.js), que son los precios definitivos (30/12/2026).
  * Excepcion deliberada (Presidencia, 23/11/2026: "quiero que este para
  * mostrarla como demo"): /precios/?demo=1 ensena el catalogo v1 con letrero
- * de demostracion. Sin ?demo=1 no se ve ningun precio.
+ * de demostracion.
  */
 import { SUPABASE_LLAVE, SUPABASE_URL } from '../v2/config-supabase.js';
 import { createClient } from '/v2/supabase-client.js';
@@ -21,6 +22,9 @@ function precioDe(mensual) {
   if (ciclo === 'annual') return { monto: anualDesdeMensual(mensual, catalogo.descuentoAnualBp), sufijo: '/año + IVA' };
   return { monto: mensual, sufijo: '/mes + IVA' };
 }
+
+// El paquete de la demo con el mismo menú (30/12/2026): SEMILLA_20 → semilla.
+const paqueteDeDemo = codigo => String(codigo || '').toLowerCase().replace(/_\d+$/, '');
 
 function pinta() {
   const pct = catalogo.descuentoAnualBp / 100;
@@ -39,6 +43,7 @@ function pinta() {
     return `<article class="mc-plan${p.mensual === 0 ? ' mc-plan-semilla' : ''}">
       <h3>${esc(p.nombre)}</h3><p class="mc-rango">${esc(rango)}</p>${precio}
       <ul>${(p.funciones || []).map(f => `<li>${esc(f)}</li>`).join('')}</ul>
+      <a class="mc-ver" href="/demo/?paquete=${encodeURIComponent(paqueteDeDemo(p.codigo))}">Ver cómo se ve</a>
     </article>`;
   }).join('');
 
@@ -65,6 +70,11 @@ if (demo) {
     if (error) throw error;
     catalogo = data;
   } catch { catalogo = null; }
+  // Precios definitivos (Presidencia, 30/12/2026: "sí, precios definitivos"):
+  // mientras el sistema comercial no publique su versión en el servidor, la
+  // página enseña el catálogo oficial v1, sin letrero de demostración. Cuando
+  // el servidor publique una versión, manda esa.
+  if (!catalogo) catalogo = { ...DEMO_CATALOGO, demo: false };
 }
 $('cargando').classList.add('hidden');
 if (!catalogo) $('pronto').classList.remove('hidden');

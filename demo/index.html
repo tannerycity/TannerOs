@@ -19,7 +19,7 @@
     <header class="dm-cab">
       <p class="dm-eyebrow">Demo · sin registrarte</p>
       <h1>Mira <span data-plataforma>Mi Club FC</span> por dentro</h1>
-      <p class="dm-lema">Dos pasos: elige el club y toca un perfil para entrar. Puedes ver todo; nada de lo que hagas se guarda.</p>
+      <p class="dm-lema">Elige el club, el paquete y un perfil. Nada de lo que hagas se guarda.</p>
     </header>
 
     <h2 class="dm-paso"><span>1</span>Elige el club</h2>
@@ -32,7 +32,10 @@
       </button>
     </section>
 
-    <h2 class="dm-paso" id="dmPaso2"><span>2</span>Toca un perfil para entrar</h2>
+    <h2 class="dm-paso" id="dmPasoPaquete" hidden><span>2</span>Elige el paquete</h2>
+    <section class="dm-paquetes" id="dmPaquetes" role="radiogroup" aria-label="Qué paquete quieres ver" hidden></section>
+
+    <h2 class="dm-paso" id="dmPaso2"><span id="dmNumPerfil">2</span>Toca un perfil para entrar</h2>
     <section class="dm-perfiles" id="dmPerfiles" aria-label="Entrar como">
       <button type="button" class="dm-perfil" data-perfil="presidencia"><b>Presidencia</b><span>Todo el club: dinero, jugadores, equipo y ajustes.</span></button>
       <button type="button" class="dm-perfil" data-perfil="direccion"><b>Dirección deportiva</b><span>Categorías, horarios, planeación y asistencia.</span></button>

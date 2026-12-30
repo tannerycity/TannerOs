@@ -9,7 +9,8 @@
  * brand/wordmark-gold.png). Si alguien cambia el escudo, se vuelve a correr
  * esto y el preview no se queda con el escudo viejo.
  *
- *   node scripts/genera-og.mjs
+ *   node scripts/genera-og.mjs          (registro)
+ *   node scripts/genera-og.mjs voz      (La Voz Tanner: brand/og-voz.jpg)
  *
  * Escribe brand/og-registro.png (1200x630, la proporcion que piden WhatsApp,
  * Facebook, X y LinkedIn). El archivo SI se sube al repo: es un asset, no un
@@ -25,7 +26,8 @@ const W = 1200, H = 630;
 // JPEG y no PNG: el preview se descarga cada vez que alguien pega el link en
 // una conversacion. En PNG este degradado pesa 759 KB; en JPEG al 90% pesa una
 // decima parte y nadie nota la diferencia en una burbuja de WhatsApp.
-const SALIDA = 'brand/og-registro.jpg';
+const [SALIDA, TITULO, SUB] = process.argv[2] === 'voz' ? ['brand/og-voz.jpg', 'LA VOZ TANNER', 'TU VOZ TAMBIÉN CONSTRUYE NUESTRO CLUB']
+  : ['brand/og-registro.jpg', 'ÚNETE A TANNERY CITY', 'REGISTRO ABIERTO · TEMPORADA 2026'];
 
 const TIPOS = { '.html':'text/html', '.js':'text/javascript','.mjs':'text/javascript', '.css':'text/css',
                 '.png':'image/png', '.jpg':'image/jpeg', '.svg':'image/svg+xml', '.woff2':'font/woff2' };
@@ -38,11 +40,11 @@ const srv = http.createServer((q, r) => {
 });
 await new Promise(r => srv.listen(4699, r));
 
-const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
+const nav = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
 const pg = await nav.newPage({ viewport: { width: W, height: H } });
 await pg.goto('http://127.0.0.1:4699/brand/crest-gold.png');
 
-const dataUrl = await pg.evaluate(async ({ W, H }) => {
+const dataUrl = await pg.evaluate(async ({ W, H, TITULO, SUB }) => {
   const carga = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
   const fuente = async (fam, peso, url) => {
     try { const f = new FontFace(fam, `url(${url})`, { weight: peso }); document.fonts.add(await f.load()); } catch (e) {}
@@ -85,7 +87,7 @@ const dataUrl = await pg.evaluate(async ({ W, H }) => {
   x.textAlign = 'center';
   x.font = '800 74px "Barlow Condensed"';
   x.fillStyle = '#f6f2e8';
-  x.fillText('ÚNETE A TANNERY CITY', W / 2, 468);
+  x.fillText(TITULO, W / 2, 468);
 
   const esp = (txt, cx, cy, font, sep, color) => {
     x.font = font; x.fillStyle = color;
@@ -96,14 +98,14 @@ const dataUrl = await pg.evaluate(async ({ W, H }) => {
     [...txt].forEach((ch, i) => { x.fillText(ch, px, cy); px += anchos[i] + sep; });
     x.textAlign = 'center';
   };
-  esp('REGISTRO ABIERTO · TEMPORADA 2026', W / 2, 516, '600 20px Inter', 3, '#c8ae62');
+  esp(SUB, W / 2, 516, '600 20px Inter', 3, '#c8ae62');
 
   // Pie
   x.fillStyle = 'rgba(200,174,98,.25)'; x.fillRect(0, 560, W, 2);
   esp('#WEARETANNERS', W / 2, 600, '800 26px "Barlow Condensed"', 2, '#ffffff');
 
   return c.toDataURL('image/jpeg', 0.9);
-}, { W, H });
+}, { W, H, TITULO, SUB });
 
 fs.writeFileSync(path.join(RAIZ, SALIDA), Buffer.from(dataUrl.split(',')[1], 'base64'));
 await nav.close(); srv.close();

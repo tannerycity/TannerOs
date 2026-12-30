@@ -53,6 +53,7 @@ async function abre({ admin = true, ancho = 390, ruta = '/v2/admin/clubes/', ses
       v2_platform_board: () => JSON.parse(JSON.stringify(estado)),
       // No cambia el tablero: lo que sigue cuenta con Halcones en Cantera.
       v2_platform_set_club_plan: prm => ({ planCode: prm.plan_code }),
+      v2_import_players: prm => ({ resumen: { nuevos: prm.rows.length - 1, duplicados: 0, errores: 1, conAvisos: 0 }, filas: [{ fila: 3, nombre: 'Sin Fecha', estado: 'error', motivo: 'Falta la categoría' }] }),
       v2_platform_invoices: () => JSON.parse(JSON.stringify(cobros)),
       v2_record_club_payment: prm => { const c = cobros.invoices.find(x => x.id === prm.invoice_id); c.status = 'paid'; c.paidAt = '2026-11-16T12:00:00Z'; if (prm.waive_late_fee) { c.total -= c.lateFeeMxn; c.lateFeeMxn = 0; } c.readOnly = false; return { invoiceId: c.id, total: c.total, readOnly: false }; },
       v2_update_platform_billing: prm => { cobros.settings = { ...prm.settings }; return cobros.settings; },
@@ -85,6 +86,8 @@ async function abre({ admin = true, ancho = 390, ruta = '/v2/admin/clubes/', ses
   await p.waitForFunction(() => !document.getElementById('pf').classList.contains('hidden') || !document.getElementById('pfDenied').classList.contains('hidden') || (document.getElementById('pnEntrar') && !document.getElementById('pnEntrar').classList.contains('hidden')), null, { timeout: 8000 });
   return p;
 }
+const llamada = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n === n).at(-1)?.prm, n);
+
 // Panel de ventas (30/12/2026): el Portal solo, sin marco de club, con su propio login.
 {
   const p = await abre({ ruta: '/panel/', sesion: false, ancho: 1280 });
@@ -99,6 +102,20 @@ async function abre({ admin = true, ancho = 390, ruta = '/v2/admin/clubes/', ses
   revisa('[panel] el alta está a la mano', await p.isVisible('#pfAlta'));
   revisa('[panel] la plantilla de jugadores se descarga', /^blob:/.test(await p.getAttribute('#pnPlantilla', 'href')));
   if (process.env.CAPTURA) await p.screenshot({ path: process.env.CAPTURA, fullPage: true });
+  // Importar jugadores por el club (h211): sólo en clubes reales que pagan.
+  const botones = await p.$$eval('[data-club-importar]', b => b.map(x => x.dataset.nombre));
+  revisa('[panel] importar sólo en clubes reales (no Tannery ni demos)', JSON.stringify(botones) === '["Halcones FC"]', JSON.stringify(botones));
+  await p.click('[data-club-importar]');
+  await p.waitForSelector('#piFondo .pi', { timeout: 4000 }).catch(() => {});
+  revisa('[panel] importar abre su ventana con el nombre del club', /Halcones FC/.test(await p.textContent('#piTitulo').catch(() => '')));
+  await p.setInputFiles('#piArchivo', { name: 'jugadores.csv', mimeType: 'text/csv', buffer: Buffer.from('Nombre(s),Apellidos,Fecha de nacimiento,Categoría\nLeo,Pérez,04/03/2017,Sub-8\nAna,Ruiz,05/06/2016,Sub-10\nSin,Fecha,,\n') });
+  await p.waitForSelector('#piRevision:not([hidden])', { timeout: 4000 }).catch(() => {});
+  const seco = await llamada(p, 'v2_import_players');
+  revisa('[panel] primero revisa sin guardar, en el club elegido', seco?.dry_run === true && seco?.organization_id === 'o2' && seco?.rows?.length === 3, JSON.stringify(seco));
+  revisa('[panel] dice cuántos entran y por qué uno no', /2<\/b> entran/.test(await p.innerHTML('#piRevision')) && /Fila 3/.test(await p.textContent('#piRevision')));
+  revisa('[panel] el botón dice cuántos importa', (await p.textContent('#piGuardar')) === 'Importar 2 jugadores');
+  await p.click('#piGuardar'); await p.waitForTimeout(400);
+  revisa('[panel] al confirmar guarda de verdad', (await llamada(p, 'v2_import_players'))?.dry_run === false && /Listo: 2 jugadores nuevos en Halcones FC/.test(await p.textContent('#piMsg')));
   await p.close();
 }
 {
@@ -107,7 +124,6 @@ async function abre({ admin = true, ancho = 390, ruta = '/v2/admin/clubes/', ses
   await p.close();
 }
 
-const llamada = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n === n).at(-1)?.prm, n);
 
 {
   const p = await abre({ admin: false });

@@ -1,5 +1,5 @@
 /* Panel de ventas de Mi Club FC (30/12/2026): estilo iOS, sin marco de club. */
-.pn-body{margin:0;background:var(--tos-fondo,#f2f4f3);min-height:100vh}
+.pn-body{margin:0;background:var(--tos-fondo);min-height:100vh}
 .pn-barra{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px clamp(16px,4vw,40px);background:rgba(7,25,30,.92);backdrop-filter:saturate(180%) blur(18px);-webkit-backdrop-filter:saturate(180%) blur(18px);color:#fff}
 .pn-marca{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}
 .pn-logo{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--tos-oro);color:var(--tos-noche);font-weight:950;font-size:14px;letter-spacing:-.02em}
@@ -8,17 +8,36 @@
 .pn-ligas{display:flex;align-items:center;gap:6px}
 .pn-ligas a,.pn-salir{min-height:36px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;font:inherit;font-size:14px;font-weight:800;color:#fff;text-decoration:none;background:rgba(255,255,255,.1);border:0;cursor:pointer}
 .pn-main{max-width:1240px;margin:0 auto;padding:24px clamp(16px,4vw,40px) 60px}
-.pn-entrar{max-width:420px;margin:8vh auto 0;padding:28px;border-radius:24px;background:#fff;box-shadow:0 12px 40px rgba(0,0,0,.08)}
+.pn-entrar{max-width:420px;margin:8vh auto 0;padding:28px;border-radius:24px;background:var(--tos-card);box-shadow:0 12px 40px rgba(0,0,0,.08)}
 .pn-entrar h1{margin:0;font-size:28px;letter-spacing:-.02em}
-.pn-entrar p{margin:6px 0 18px;color:var(--tos-texto-suave,#5b6b70)}
+.pn-entrar p{margin:6px 0 18px;color:var(--tos-muted)}
 .pn-form{display:grid;gap:12px}
 .pn-form label{display:grid;gap:6px;font-size:13px;font-weight:800}
 .pn-form input{min-height:46px;padding:0 14px;border-radius:14px;border:1px solid rgba(0,0,0,.12);font:inherit;font-size:16px}
-.pn-body .pf-bloque{background:#fff;border-radius:22px;padding:20px;box-shadow:0 6px 24px rgba(0,0,0,.05)}
+.pn-body .pf-bloque{background:var(--tos-card);border-radius:22px;padding:20px;box-shadow:0 6px 24px rgba(0,0,0,.05)}
 @media (max-width:560px){.pn-ligas a{display:none}}
 .pn-kit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
-.pn-kit-grid article{display:grid;align-content:start;gap:6px;padding:16px;border-radius:18px;background:var(--tos-fondo,#f2f4f3)}
+.pn-kit-grid article{display:grid;align-content:start;gap:6px;padding:16px;border-radius:18px;background:var(--tos-fondo)}
 .pn-kit-grid b{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--tos-noche);color:#fff;font-size:14px}
 .pn-kit-grid strong{font-size:17px}
-.pn-kit-grid p{margin:0;font-size:14px;color:var(--tos-texto-suave,#5b6b70)}
+.pn-kit-grid p{margin:0;font-size:14px;color:var(--tos-muted)}
 .pn-kit-grid .pf-sec{justify-self:start;margin-top:6px;text-decoration:none}
+/* Importar jugadores por el club (30/12/2026). */
+.pf-importar{grid-column:1/-1;justify-self:start}
+.pi-fondo{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(7,25,30,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.pi{width:min(560px,100%);max-height:90vh;overflow:auto;border-radius:24px;background:var(--tos-card);box-shadow:0 24px 60px rgba(0,0,0,.25)}
+.pi-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px 20px 0}
+.pi-cab h2{margin:2px 0 0;font-size:22px}
+.pi-cuerpo{display:grid;gap:12px;padding:16px 20px}
+.pi-archivo{display:block;padding:20px;border:2px dashed rgba(0,0,0,.15);border-radius:18px;cursor:pointer;text-align:center}
+.pi-archivo input{position:absolute;opacity:0;width:1px;height:1px}
+.pi-archivo b{display:block;font-size:16px}
+.pi-archivo small{display:block;margin-top:4px;color:var(--tos-muted)}
+.pi-archivo:focus-within{outline:3px solid var(--tos-oro);outline-offset:2px}
+.pi-plantilla{justify-self:start;font-weight:800;font-size:14px;color:inherit}
+.pi-chips{display:flex;flex-wrap:wrap;gap:6px}
+.pi-chip{padding:6px 12px;border-radius:999px;font-size:14px;background:var(--tos-fondo)}
+.pi-chip.ok{background:var(--tos-ok-suave)}
+.pi-chip.aviso{background:var(--tos-aviso-suave)}
+.pi-chip.mal{background:var(--tos-peligro-suave)}
+.pi-problemas{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.5}

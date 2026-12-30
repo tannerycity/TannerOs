@@ -142,3 +142,4 @@ qa-humo-rescate.mjs
 qa-humo-tarjeta.mjs
 qa-humo-agenda-publica.mjs
 qa-humo-planificacion.mjs
+qa-humo-pretemporada.mjs

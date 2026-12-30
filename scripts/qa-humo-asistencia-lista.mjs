@@ -30,11 +30,11 @@ const revisiones = [], errores = [];
 const revisa = (n, ok, d = '') => revisiones.push({ nombre: n, ok, detalle: d });
 const nav = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
 
-async function abre({ liga = '', mias = true, escribe = true, guardada = false, porteros = false, formacion = false, ayer = false, sinHoy = false, faltan = null, avisos = false, suspende = false } = {}) {
+async function abre({ liga = '', mias = true, escribe = true, guardada = false, porteros = false, formacion = false, ayer = false, sinHoy = false, faltan = null, avisos = false, suspende = false, demo = false } = {}) {
   const p = await nav.newPage({ viewport: { width: 390, height: 844 } });
   p.on('pageerror', e => errores.push(`pageerror: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error') errores.push(`console: ${m.text()}`); });
-  await p.addInitScript(({ mias, escribe, guardada, porteros, formacion, ayer, sinHoy, faltan, avisos, suspende }) => {
+  await p.addInitScript(({ mias, escribe, guardada, porteros, formacion, ayer, sinHoy, faltan, avisos, suspende, demo }) => {
     const hoy = new Date(); hoy.setHours(18, 0, 0, 0);
     const nombres = ['Damián López Luna', 'Dario Montalvo Díaz', 'Iker Ramírez', 'Mateo Hernández'];
     let roster = nombres.map((n, i) => ({ player_id: 'p' + i, code: 'Tanner0' + (10 + i), player_name: n,
@@ -47,7 +47,7 @@ async function abre({ liga = '', mias = true, escribe = true, guardada = false, 
     const R = {
       // Fase D (30/12/2026): Mini Baby no entrena hoy.
       v2_training_impacts: () => suspende ? [{ date: hoyIso, categoryIds: ['c1'], level: 'suspended', title: 'Asueto de prueba', source: 'sin_entreno' }] : [],
-      v2_my_context: () => [{ organization_id: 'o1', organization_name: 'Tannery City FC', role: 'Formadores', display_name: 'Pepe Profe', is_owner: false }],
+      v2_my_context: () => [{ organization_id: 'o1', organization_slug: demo ? 'demo-halcones' : 'tannery-city-fc', organization_name: 'Tannery City FC', role: 'Formadores', display_name: 'Pepe Profe', is_owner: false }],
       v2_my_modules: () => [{ module_code: 'attendance', enabled: true, can_read: true, can_write: escribe }, ...(formacion ? [{ module_code: 'formacion', enabled: true, can_read: true, can_write: true }] : [])],
       v2_my_today: () => ({ sessions: [{ sessionId: 's1', category: 'T10', startsAt: hoy.toISOString(), closure: null, week: { primary: 'uno_v_uno', behavior: 'Que se atrevan a encarar' }, plan: { status: 'ready', challenge: 'uno_v_uno', items: [{ block: 'calentar', taskId: 'tx' }, { block: 'tarea', taskId: 't1' }] } }] }),
       v2_formation_catalog: () => ({ concepts: [{ kind: 'reto', code: 'uno_v_uno', name: '1V1' }], tasks: [{ id: 't1', name: 'Dos Salidas' }] }),
@@ -79,7 +79,7 @@ async function abre({ liga = '', mias = true, escribe = true, guardada = false, 
       rpc: async (n, prm) => { window.__llamadas.push({ n, prm }); return { data: R[n] ? R[n](prm) : null, error: null }; },
       channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {}
     };
-  }, { mias, escribe, guardada, porteros, formacion, ayer, sinHoy, faltan, avisos, suspende });
+  }, { mias, escribe, guardada, porteros, formacion, ayer, sinHoy, faltan, avisos, suspende, demo });
   await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await p.route('**/v2/supabase-client.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export function createClient(){ return window.__fakeSupabase; }' }));
   await p.route('**/v2/photo-cache.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: [
@@ -386,6 +386,28 @@ async function abreLista(p, cat) {
   const p = await abre({ escribe: false });
   await p.waitForTimeout(300);
   revisa('[misión] sólo lectura: no aparece', await p.isHidden('#asMision'));
+  await p.close();
+}
+
+// --- Demo de venta (30/12/2026): el club demo es de solo lectura, pero el
+// Formador sí pasa lista; no se crea ni se guarda nada en el servidor. ---
+{
+  const p = await abre({ demo: true, escribe: false, sinHoy: true, ayer: true });
+  await abreLista(p, 'c1');
+  const filas = await p.$$eval('#rosterList .roster-row', r => r.length);
+  revisa('[demo] tocar la categoría abre la lista con sus jugadores', filas === 4, String(filas));
+  revisa('[demo] la lista llega toda presente para sólo tocar faltas', await p.isVisible('#saveAttendance'));
+  await p.click('#rosterList .roster-row'); await p.click('#saveAttendance'); await p.waitForTimeout(300);
+  const ll = await p.evaluate(() => window.__llamadas.map(x => x.n));
+  revisa('[demo] no crea ni guarda nada en el servidor', !ll.includes('v2_create_attendance_session') && !ll.includes('v2_save_attendance'), ll.join(','));
+  const m = await p.textContent('#rosterMessage');
+  revisa('[demo] al guardar dice cuántos vinieron y que en la demo no se guarda', /3 presentes de 4/.test(m) && /Es la demo/.test(m), m);
+  await p.close();
+}
+{
+  const p = await abre({ escribe: false, sinHoy: true, ayer: true });
+  await p.click('#categoryCards .as-equipo[data-category="c1"]'); await p.waitForTimeout(300);
+  revisa('[demo] un club real de solo lectura sigue sin poder crear lista', /Todavía no hay lista/.test(await p.textContent('#sessionMessage')) && await p.isHidden('#rosterDrawer'));
   await p.close();
 }
 

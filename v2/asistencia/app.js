@@ -20,6 +20,19 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 // v2_attendance_sessions devuelve la llave como "id". El módulo leía
 // "session_id", que no viene en la respuesta, así que el id se perdía.
 const sesionId=s=>s?.session_id||s?.id||null;
+/* Demo de venta (30/12/2026). Presidencia, probando como Formador: "no deja
+   tomar lista". El club demo es de solo lectura (o4), así que no se puede
+   crear la lista del día. En la demo la lista se arma con los jugadores de esa
+   categoría (de su lista más reciente), se pasa completa y al guardar avisa
+   que en la demo no se guarda. En un club real nada de esto corre. */
+let enDemo=false;
+function listaDemo(c){
+  const base=sessions.filter(s=>s.category_id===c.category_id).sort((a,b)=>String(b.starts_at).localeCompare(String(a.starts_at)))[0];
+  if(!base)return null;
+  const date=$('sessionDate').value,time=$('sessionTime').value||'17:00';
+  return {...base,_demoDe:sesionId(base),session_id:'demo-'+c.category_id,id:'demo-'+c.category_id,status:'open',
+    category_name:c.name||base.category_name,title:$('sessionTitle')?.value?.trim()||'Entrenamiento',starts_at:new Date(`${date}T${time}:00`).toISOString()};
+}
 const pad=v=>String(v).padStart(2,'0'),nameOf=p=>p.player_name||'Tanner',statusOf=p=>p.attendance_status||p.status||'';
 const sinAcentos=v=>String(v||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 function show(id){['loadingView','deniedView','attendanceView'].forEach(v=>$(v)?.classList.toggle('hidden',v!==id));}
@@ -64,7 +77,7 @@ async function pintaHoyEnLista(s){
   box.innerHTML=ses?htmlHoy(ses,hoyCache.catalogo,{conCierre:ctx.canWrite}):'';
 }
 
-async function boot(){const {data:{session}}=await supabase.auth.getSession();if(!session){location.href='/';return;}const rows=await rpc('v2_my_context');if(!rows?.length){$('deniedText').textContent='Tu cuenta no está vinculada a un club.';show('deniedView');return;}ctx=rows[0];const mods=await rpc('v2_my_modules',{organization_id:ctx.organization_id}),attendance=mods?.find(m=>m.module_code==='attendance');conFormacion=!!mods?.some(m=>['formacion','formacion_direccion'].includes(m.module_code)&&m.enabled&&m.can_read);if(!attendance?.enabled||!attendance?.can_read){$('deniedText').textContent='Tu rol no tiene acceso a Asistencia.';show('deniedView');return;}ctx.canWrite=Boolean(attendance.can_write);$('orgName').textContent=ctx.organization_name||'';$('roleBadge').textContent=ctx.is_owner?'Presidencia':ctx.role;$('allPresent').classList.toggle('hidden',!ctx.canWrite);$('saveAttendance').classList.toggle('hidden',!ctx.canWrite);await Promise.all([loadCategories(),loadSessions()]);show('attendanceView');abreDeLiga();cargaImpactos();}
+async function boot(){const {data:{session}}=await supabase.auth.getSession();if(!session){location.href='/';return;}const rows=await rpc('v2_my_context');if(!rows?.length){$('deniedText').textContent='Tu cuenta no está vinculada a un club.';show('deniedView');return;}ctx=rows[0];const mods=await rpc('v2_my_modules',{organization_id:ctx.organization_id}),attendance=mods?.find(m=>m.module_code==='attendance');conFormacion=!!mods?.some(m=>['formacion','formacion_direccion'].includes(m.module_code)&&m.enabled&&m.can_read);if(!attendance?.enabled||!attendance?.can_read){$('deniedText').textContent='Tu rol no tiene acceso a Asistencia.';show('deniedView');return;}enDemo=String(ctx.organization_slug||'').startsWith('demo-');ctx.canWrite=Boolean(attendance.can_write)||enDemo;$('orgName').textContent=ctx.organization_name||'';$('roleBadge').textContent=ctx.is_owner?'Presidencia':ctx.role;$('allPresent').classList.toggle('hidden',!ctx.canWrite);$('saveAttendance').classList.toggle('hidden',!ctx.canWrite);await Promise.all([loadCategories(),loadSessions()]);show('attendanceView');abreDeLiga();cargaImpactos();}
 
 async function loadCategories(){
   categories=await rpc('v2_attendance_categories',{organization_id:ctx.organization_id})||[];
@@ -165,6 +178,7 @@ async function tocaCategoria(c,boton){
   msg('sessionMessage');
   const hoy=detallesEditados?null:listaDelDia(c.category_id);
   if(hoy){await openRoster(hoy);return;}
+  if(enDemo){const d=listaDemo(c);if(d){await openRoster(d);return;}msg('sessionMessage','Esta categoría de la demo no tiene jugadores.');return;}
   if(!ctx.canWrite){msg('sessionMessage','Todavía no hay lista de esta categoría para ese día.');return;}
   const imp=impactoCat(c.category_id);
   if(imp.nivel==='suspended'){msg('sessionMessage',`Ese día no hay entrenamiento (${imp.titulo}). Si se va a entrenar, Dirección autoriza una sesión extra.`);return;}
@@ -233,7 +247,8 @@ function marca(p,s){p.attendance_status=s;p.status=s;sucio=true;guardada=false;}
 
 async function openRoster(s,{tercer:abreTT=false}={}){
   escondeTercer();currentSession=s;rosterQuery='';$('rosterSearch').value='';msg('rosterMessage');
-  currentRoster=await rosterConMiniaturas(sesionId(s));
+  currentRoster=await rosterConMiniaturas(s._demoDe||sesionId(s));
+  if(s._demoDe)currentRoster=currentRoster.map(p=>{const q={...p,attendance_status:null,status:null};delete q._aviso;return q;});
   // Lo que ha funcionado en cancha: si la lista nunca se ha guardado, todos
   // vienen como presentes y el profe sólo toca a los que faltaron. Nada se
   // guarda hasta que él toca Guardar.
@@ -351,6 +366,13 @@ async function saveAttendance(){
   msg('rosterMessage');
   const marked=currentRoster.filter(p=>statusOf(p));
   if(!marked.length){msg('rosterMessage','Marca al menos un Tanner.');return;}
+  if(enDemo){
+    marked.forEach(p=>{p.attendance_status=statusOf(p);});
+    sucio=false;guardada=true;preMarcada=false;renderRoster();
+    const n=currentRoster.filter(p=>['present','late'].includes(statusOf(p))).length;
+    msg('rosterMessage',`Lista lista: ${n} presentes de ${currentRoster.length}. Es la demo, así que no se guarda; en tu club queda registrada al momento y la familia lo ve.`,'success');
+    return;
+  }
   const btn=$('saveAttendance');btn.disabled=true;btn.textContent='Guardando…';
   try{
     const payload=marked.map(p=>({player_id:p.player_id,status:statusOf(p),punctuality:statusOf(p)==='late'?'late':null,notes:notaDe(p)}));

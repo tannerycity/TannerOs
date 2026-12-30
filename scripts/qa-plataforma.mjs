@@ -15,6 +15,8 @@ p = plan([m('1'), m('2'), m('3')], ['1', '2', '3']);
 ok(!p.faltan.length, 'al día: nada');
 p = plan([m('1'), m('2'), m('3')], ['1', '3']);
 ok(p.huecos.length === 1 && p.huecos[0].version === '2', 'una vieja que falta es un hueco: no se adivina');
+p = plan([m('1'), m('2'), m('3'), m('9')], ['1|m1', '5|m2', '7|m3']);
+ok(!p.huecos.length && p.faltan.map(x => x.version).join() === '9', 'la misma migración con otra versión (aplicada en Tannery con la hora del momento) ya cuenta');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mig-'));
 fs.writeFileSync(path.join(dir, '20270101000000_a.sql'), 'select 1;');

@@ -6,24 +6,29 @@
 import assert from 'node:assert/strict';
 
 // Canvas simulado. `soporta` decide qué tipos entiende el navegador.
-function canvasFalso({ soporta = ['image/webp', 'image/jpeg', 'image/png'], tamanos = {} } = {}) {
+// Al achicar, el codificador crea otro canvas: hereda las reglas del último.
+let opciones = {};
+function canvasFalso(o = {}) {
+  opciones = o;
+  const { soporta = ['image/webp', 'image/jpeg', 'image/png'], tamanos = {}, porLado = null, width = 1200, height = 900 } = o;
   const pedidos = [];
   return {
     pedidos,
-    width: 1200, height: 900,
+    width, height,
     getContext: () => ({ drawImage() {} }),
     toBlob(cb, type, quality) {
       pedidos.push({ type, quality });
       // Comportamiento real del estándar: si el tipo no se soporta, usa PNG y
       // descarta la calidad.
       const real = soporta.includes(type) ? type : 'image/png';
-      const size = tamanos[real] ?? (real === 'image/png' ? 3_060_000 : real === 'image/webp' ? 204_000 : 260_000);
+      const size = porLado ? porLado(this.width, real, quality) : tamanos[real] ?? (real === 'image/png' ? 3_060_000 : real === 'image/webp' ? 204_000 : 260_000);
       cb({ type: real, size });
     },
   };
 }
 
-globalThis.document = { createElement: () => canvasFalso() };
+let reglaActual = null;
+globalThis.document = { createElement: () => canvasFalso({ ...opciones }) };
 const { encodeCanvas } = await import('../v2/image-encode.js');
 
 const errores = [];
@@ -74,6 +79,24 @@ await prueba('el techo de la variante grande filtra de verdad', async () => {
   await assert.rejects(() => encodeCanvas(canvas, 0.82, 400 * 1024), /demasiado pesada/);
 });
 
+// 30/12/2026: foto de celular con mucho detalle. A 1200 px no cabe ni bajando
+// la calidad; achicándola sí. Antes salía "demasiado pesada".
+await prueba('una foto con mucho detalle se achica hasta caber, no se rechaza', async () => {
+  reglaActual = (ancho, tipo, q) => Math.round(ancho * 560 * q);  // ~550 kB a 1200 px con q .82
+  const canvas = canvasFalso({ porLado: reglaActual });
+  const r = await encodeCanvas(canvas, 0.82, 400 * 1024);
+  assert.ok(r.blob.size <= 400 * 1024, `pesa ${r.blob.size}`);
+  reglaActual = null;
+});
+
+await prueba('primero baja la calidad antes de achicar', async () => {
+  reglaActual = (ancho, tipo, q) => Math.round(ancho * 440 * q);  // con q .82 no cabe; con q .65 sí, sin achicar
+  const canvas = canvasFalso({ porLado: reglaActual });
+  const r = await encodeCanvas(canvas, 0.82, 400 * 1024);
+  assert.ok(canvas.pedidos.length >= 2 && r.blob.size <= 400 * 1024 && r.blob.size > 300_000, `${canvas.pedidos.length} ${r.blob.size}`);
+  reglaActual = null;
+});
+
 await prueba('pide WebP primero, no al revés', async () => {
   const canvas = canvasFalso();
   await encodeCanvas(canvas, 0.82, 400 * 1024);
@@ -85,4 +108,4 @@ if (errores.length) {
   errores.forEach(e => console.error(' -', e));
   process.exit(1);
 }
-console.log('Image encode QA OK · 7 casos, incluido el PNG silencioso');
+console.log('Image encode QA OK · 9 casos, incluido el PNG silencioso y la foto que se achica hasta caber');

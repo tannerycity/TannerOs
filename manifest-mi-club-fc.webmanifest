@@ -1,0 +1,12 @@
+{
+  "name": "Mi Club FC",
+  "short_name": "Mi Club FC",
+  "description": "La app de tu club de fútbol",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1B2A41",
+  "theme_color": "#1B2A41",
+  "icons": [
+    { "src": "/icon-plataforma.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

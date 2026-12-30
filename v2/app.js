@@ -15,6 +15,7 @@ import {pintaHoyEntrenas} from '/v2/hoy-entrenas.js';
 import {pintaVienen} from '/v2/vienen.js';
 import {tarjetaProfes,tarjetaPide,abrePendientes} from '/v2/pendientes-profes.js';
 import {pintaCadena} from '/v2/cadena.js?v=20261214j';
+import {pintaPretemporada} from '/v2/pretemporada-inicio.js';
 import {pintaRadiografia} from '/v2/radiografia.js?v=20261226a';
 
 const views=['authView','pendingView','forcePasswordView','appView'];
@@ -400,7 +401,7 @@ async function loadAuthenticatedApp(){
     iniciarUsoStaff({role:ctx.role,isOwner:ctx.is_owner,modulo:'inicio',organizationId:ctx.organization_id,rpc});
     renderCumpleStrip().catch(error=>console.warn('cumpleaños',error));
     // Mi semana y el tablero del equipo (h65, 08/11/2026). Si no aplica, no sale.
-    if(esDeLaCasa(ctx))pintaCadena({rpc,ctx});pintaHoyEntrenas({rpc,ctx,puede:can('formacion')&&!can('formacion_direccion',true)}).catch(()=>{});pintaVienen({supabase,rpc,ctx,puedeFichajes:can('prospectos')}).catch(()=>{});pintaMiSemana({rpc,ctx});pintaEquipo({rpc,ctx});pintaActivarAvisos();
+    pintaPretemporada({rpc,ctx}).catch(()=>{});if(esDeLaCasa(ctx))pintaCadena({rpc,ctx});pintaHoyEntrenas({rpc,ctx,puede:can('formacion')&&!can('formacion_direccion',true)}).catch(()=>{});pintaVienen({supabase,rpc,ctx,puedeFichajes:can('prospectos')}).catch(()=>{});pintaMiSemana({rpc,ctx});pintaEquipo({rpc,ctx});pintaActivarAvisos();
     if(ctx.role==='Taquilla'){renderTaquillaHome().catch(error=>console.error('Taquilla home',error));}
     else if(ctx.role==='Academia'){renderAcademiaHome().catch(error=>console.error('Academia home',error));}
     else{

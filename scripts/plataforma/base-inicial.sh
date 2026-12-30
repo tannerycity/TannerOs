@@ -75,8 +75,13 @@ $P "$PLATAFORMA_DB_URL" <<'SQL'
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 create extension if not exists http with schema extensions;
-create extension if not exists pg_trgm with schema extensions;
-create extension if not exists unaccent with schema extensions;
+-- En Tannery pg_trgm y unaccent viven en public (la estructura dice
+-- public.gin_trgm_ops, public.unaccent): mismo lugar aquí. Si una corrida
+-- anterior las dejó en extensions, se mueven (es instantáneo, no hay datos).
+create extension if not exists pg_trgm with schema public;
+create extension if not exists unaccent with schema public;
+alter extension pg_trgm set schema public;
+alter extension unaccent set schema public;
 create extension if not exists pgcrypto with schema extensions;
 create extension if not exists "uuid-ossp" with schema extensions;
 create schema if not exists supabase_migrations;

@@ -16,11 +16,11 @@ const MS = { v2_portal_home:72, v2_portal_statement:88, v2_portal_paperwork:61, 
 const DOS = [{ id:'p1', first_name:'Gael', last_name:'Prueba', category:'T10', balance:500 }, { id:'p2', first_name:'Sofía', last_name:'Prueba', category:'T12', balance:0 }];
 const manana = new Date(Date.now() + 864e5).toISOString();
 const FICHA = '.fam-ficha,[data-ficha]', PEND = '.fam-pendientes', AVISO = '#famAvisos';
-async function abre({ lenta = '', extra = 3000, debe = true, cambia = false, muere = '', ligas = '', tarjeta = null } = {}) {
+async function abre({ lenta = '', extra = 3000, debe = true, cambia = false, muere = '', ligas = '', tarjeta = null, sinPortal = false } = {}) {
   const cx = await nav.newContext({ viewport:{ width:390, height:844 }, serviceWorkers:'block' }), p = await cx.newPage();
   p.on('pageerror', e => errores.push(e.message));
   const players = debe ? DOS : [{ ...DOS[1] }];
-  const R = { v2_portal_home:{ guardian:{ name:'Ana Prueba' }, organization:{ name:'Tannery City FC' }, players },
+  const R = { v2_portal_home:{ guardian:{ name:'Ana Prueba' }, organization:{ name:'Tannery City FC', whatsapp:'4771234567' }, players }, v2_portal_family_portal_enabled: sinPortal ? false : true,
     v2_portal_statement:{ summary:{ balance:debe ? 500 : 0 }, charges:[], payments:[], documents:[] }, v2_portal_paperwork:{ consents:[], image_consent:{ status:'autoriza' } },
     v2_portal_progress:{ attendance:{ present:9, absent:1, total:10, percent:90 }, recent:[{ date:'2026-12-20', status:'present', title:'Entrenamiento' }] },
     v2_portal_calendar:[{ kind:'session', title:'Entrenamiento T10', starts_at:manana, category:'T10' }], v2_portal_avisos:[{ id:'a1', title:'Aviso de prueba', body:'x', unread:true, publishedAt:manana }],
@@ -88,6 +88,13 @@ const CRED = '.fam-nav-item[data-sub="credencial"]';
 { const p = await abre({ muere:'v2_portal_tarjeta' }); await p.waitForSelector(PEND); await p.click(CRED); await p.waitForSelector('[data-cred-otra]'); await p.evaluate(() => { window.__d.muere = ''; }); await p.click('[data-cred-otra]'); await p.waitForSelector('#famPedirGafete'); revisa('Si falla lo dice y deja intentar otra vez', true); await p.close(); }
 { const p = await abre({ tarjeta:TARJETA, ligas:'?tab=credencial' }); await p.waitForSelector('.fam-credencial'); revisa('La liga ?tab=credencial la abre directo', true); await p.close(); }
 if (process.env.FOTO) { const p = await abre({ lenta:'v2_portal_statement' }); await p.waitForSelector(AVISO); await p.waitForTimeout(400); await p.screenshot({ path:process.env.FOTO + '-1.png' }); await p.waitForSelector(PEND, { timeout:9000 }); await p.waitForTimeout(400); await p.screenshot({ path:process.env.FOTO + '-2.png', fullPage:true }); await p.close(); }
+// Portal de familias como módulo (h213): el club no lo tiene, la familia ve un aviso y nada más.
+{ const p = await abre({ sinPortal:true }); await p.waitForSelector('.fam-sin-portal', { timeout:9000 }).catch(() => {});
+  const t = await p.textContent('#famBody').catch(() => '');
+  revisa('Sin portal de familias: aviso amable con su club', /todavía no está activo/.test(t) && /Tannery City FC/.test(t), t.slice(0, 120));
+  revisa('Sin portal de familias: sin menú ni pagos', await p.isHidden('.fam-nav') && !(await p.$(PEND)));
+  revisa('Sin portal de familias: botón a WhatsApp del club con lada', (await p.getAttribute('.fam-sin-portal a', 'href').catch(() => '')) === 'https://wa.me/524771234567');
+  await p.close(); }
 revisa('Sin errores de página', !errores.length, errores.join(' | '));
 await nav.close(); srv.close();
 const mal = revisiones.filter(r => !r[1]);

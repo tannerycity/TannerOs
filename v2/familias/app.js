@@ -2811,6 +2811,13 @@ async function boot(){
     await supabase.auth.signOut().catch(()=>{});
     return;
   }
+  // Portal de familias como módulo (h213): si el club no lo tiene, un aviso amable.
+  if(await rpc('v2_portal_family_portal_enabled').catch(()=>true)===false){
+    const n=state.home?.organization?.name||'Tu club',wa=state.home?.organization?.whatsapp;
+    show('appView');document.querySelector('.fam-nav')?.classList.add('hidden');
+    $('famBody').innerHTML=`<section class="fam-card fam-sin-portal"><h2>El portal de familias de ${esc(n)} todavía no está activo</h2><p>Tu registro ya quedó. Para pagos, horarios y avisos, el club te atiende directo.</p>${wa?`<a class="fam-btn" href="https://wa.me/${esc(String(wa).length===10?'52'+wa:wa)}" target="_blank" rel="noopener">Escribir al club</a>`:''}</section>`;
+    return;
+  }
   show('appView');
   ofreceInstalar();
   if(state.tab!=='inicio')cargaAvisos();

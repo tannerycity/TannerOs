@@ -53,6 +53,8 @@ async function abre({ admin = true, ancho = 390, ruta = '/v2/admin/clubes/', ses
       v2_platform_board: () => JSON.parse(JSON.stringify(estado)),
       // No cambia el tablero: lo que sigue cuenta con Halcones en Cantera.
       v2_platform_set_club_plan: prm => ({ planCode: prm.plan_code }),
+      v2_platform_club_modules: () => window.__mods,
+      v2_platform_set_club_module: prm => { window.__mods = window.__mods.map(m => m.code === prm.module_code ? { ...m, enabled: prm.enabled } : m); return window.__mods; },
       v2_import_players: prm => ({ resumen: { nuevos: prm.rows.length - 1, duplicados: 0, errores: 1, conAvisos: 0 }, filas: [{ fila: 3, nombre: 'Sin Fecha', estado: 'error', motivo: 'Falta la categoría' }] }),
       v2_platform_invoices: () => JSON.parse(JSON.stringify(cobros)),
       v2_record_club_payment: prm => { const c = cobros.invoices.find(x => x.id === prm.invoice_id); c.status = 'paid'; c.paidAt = '2026-11-16T12:00:00Z'; if (prm.waive_late_fee) { c.total -= c.lateFeeMxn; c.lateFeeMxn = 0; } c.readOnly = false; return { invoiceId: c.id, total: c.total, readOnly: false }; },
@@ -102,6 +104,21 @@ const llamada = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n === 
   revisa('[panel] el alta está a la mano', await p.isVisible('#pfAlta'));
   revisa('[panel] la plantilla de jugadores se descarga', /^blob:/.test(await p.getAttribute('#pnPlantilla', 'href')));
   if (process.env.CAPTURA) await p.screenshot({ path: process.env.CAPTURA, fullPage: true });
+  // Módulos del club (h213): switches; el portal de familias se apaga, la tienda se prende como extra.
+  await p.evaluate(() => { window.__mods = [
+    { code: 'cobranza', name: 'Cobranza', category: 'finance', inPlan: true, override: null, enabled: true },
+    { code: 'portal_familias', name: 'Portal de familias', category: 'club', inPlan: true, override: null, enabled: true },
+    { code: 'tienda', name: 'Tienda', category: 'commercial', inPlan: false, override: null, enabled: false }]; });
+  await p.click('[data-club-modulos]');
+  await p.waitForSelector('#pmFondo .pm-switch', { timeout: 4000 }).catch(() => {});
+  revisa('[módulos] abre con un switch por módulo', (await p.$$('#pmFondo .pm-switch')).length === 3);
+  await p.click('#pmFondo [data-modulo="portal_familias"]'); await p.waitForTimeout(300);
+  const apaga = await llamada(p, 'v2_platform_set_club_module');
+  revisa('[módulos] apagar el portal de familias va al servidor', apaga?.module_code === 'portal_familias' && apaga?.enabled === false && apaga?.organization_id === 'o2', JSON.stringify(apaga));
+  revisa('[módulos] el que trae su plan y se apaga dice Quitado', /Quitado/.test(await p.textContent('#pmFondo .pm-fila:has([data-modulo="portal_familias"])')));
+  await p.click('#pmFondo [data-modulo="tienda"]'); await p.waitForTimeout(300);
+  revisa('[módulos] prender uno fuera del plan lo marca como extra por cobrar', /Extra/.test(await p.textContent('#pmFondo .pm-fila:has([data-modulo="tienda"])')) && /extra por cobrar/.test(await p.innerHTML('#pmFondo .pm-resumen')));
+  await p.click('#pmFondo [data-pm="cerrar"]');
   // Importar jugadores por el club (h211): sólo en clubes reales que pagan.
   const botones = await p.$$eval('[data-club-importar]', b => b.map(x => x.dataset.nombre));
   revisa('[panel] importar sólo en clubes reales (no Tannery ni demos)', JSON.stringify(botones) === '["Halcones FC"]', JSON.stringify(botones));

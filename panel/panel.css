@@ -41,3 +41,20 @@
 .pi-chip.aviso{background:var(--tos-aviso-suave)}
 .pi-chip.mal{background:var(--tos-peligro-suave)}
 .pi-problemas{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.5}
+/* Módulos del club (30/12/2026): switches tipo iPhone. */
+.pf-acciones{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.pf-acciones .pf-importar{grid-column:auto}
+.pm-resumen{margin:0;font-size:14px;color:var(--tos-muted)}
+.pm-grupo{border-radius:16px;background:var(--tos-fondo);padding:4px 14px}
+.pm-grupo h3{margin:10px 0 2px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--tos-muted)}
+.pm-fila{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;border-top:1px solid var(--tos-linea-tenue)}
+.pm-grupo h3+.pm-fila{border-top:0}
+.pm-fila b{font-size:15px;font-weight:600}
+.pm-tag{margin-left:8px;padding:2px 8px;border-radius:999px;font-size:11px;font-style:normal;font-weight:700}
+.pm-plan{background:var(--tos-info-suave)}.pm-extra{background:var(--tos-ok-suave)}.pm-quitado{background:var(--tos-peligro-suave)}
+.pm-switch{appearance:none;-webkit-appearance:none;flex:none;width:51px;height:31px;border-radius:999px;background:var(--tos-linea-fuerte);position:relative;cursor:pointer;transition:background .2s}
+.pm-switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:var(--tos-card);box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}
+.pm-switch:checked{background:var(--tos-ok)}
+.pm-switch:checked::after{transform:translateX(20px)}
+.pm-switch:focus-visible{outline:3px solid var(--tos-oro);outline-offset:2px}
+.pm-switch:disabled{opacity:.6}

@@ -57,7 +57,7 @@ export function datosParaAlta(d) {
 const primerNombre = v => { const p = String(v || '').trim().split(/\s+/)[0] || ''; return p ? p[0].toLocaleUpperCase('es-MX') + p.slice(1) : ''; };
 
 // El mensaje que se le manda al dueño para que entre por primera vez.
-export function mensajeBienvenida({ club, dueno, correo, producto = 'TannerOS', url }) {
+export function mensajeBienvenida({ club, dueno, correo, producto = 'Mi Club FC', url }) {
   const hola = primerNombre(dueno);
   return [
     `Hola${hola ? ` ${hola}` : ''}, ya está listo ${club} en ${producto}.`,

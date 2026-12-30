@@ -14,7 +14,7 @@ module.exports=async function handler(req,res){
     ]:propio('appIcon512')?[
       ...(propio('appIcon192')?[{src:propio('appIcon192'),sizes:'192x192',type:'image/png',purpose:'any'}]:[]),
       {src:propio('appIcon512'),sizes:'512x512',type:'image/png',purpose:'any'}
-    ]:[{src:'/icon-plataforma.svg',sizes:'any',type:'image/svg+xml',purpose:'any'}];
+    ]:[{src:'/icon-plataforma.svg',sizes:'any',type:'image/svg+xml',purpose:'any'},{src:'/brand/mi-club-fc/icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},{src:'/brand/mi-club-fc/icon-512.png',sizes:'512x512',type:'image/png',purpose:'any'}];
     res.setHeader('Content-Type','application/manifest+json; charset=utf-8');res.setHeader('Cache-Control','public, max-age=0, s-maxage=300, stale-while-revalidate=3600');
     res.status(200).send(JSON.stringify({id:`/?org=${org}`,name,short_name:name.slice(0,18),description:b?.tagline||`${b?.brand||'Club'} · ${name}`,start_url:'/',scope:'/',display:'standalone',orientation:'any',background_color:b?.colors?.background||'#F5F3EB',theme_color:b?.colors?.primary||'#012A3A',icons}));
   }catch(e){res.status(502).json({error:'branding unavailable'});}

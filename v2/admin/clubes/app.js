@@ -20,6 +20,7 @@ import { PASOS, CATEGORIAS_SUGERIDAS, slugDe, faltantes, datosParaAlta, mensajeB
 import { ingresoMensual, usoDelPlan } from '/v2/admin/plan.js';
 import { montaComercial } from '/v2/admin/clubes/comercial.js';
 import { cuidaTelefonos, telefonosListos } from '/v2/telefono.js';
+import { PLATAFORMA, esInstalacionPlataforma } from '/v2/plataforma.js';
 cuidaTelefonos();
 
 const boot = await bootstrapProtectedShell({ active: 'admin', title: 'Portal' });
@@ -35,6 +36,12 @@ const cuando = v => {
 const ERRORES = { 'Not authorized': 'Tu cuenta no puede dar de alta clubes.' };
 const amable = e => ERRORES[e?.message] || e?.message || 'No se pudo completar.';
 function msg(id, t = '', tipo = 'error') { const e = $(id); e.textContent = t; e.dataset.type = tipo; e.classList.toggle('hidden', !t); }
+// Élite se cotiza (sin precio) y Semilla es gratis: así se ve en el Portal.
+// En la instalación de Mi Club FC el producto siempre es Mi Club FC: su base
+// trae copiado el nombre de Tannery ("TannerOS") y el mensaje de bienvenida a
+// un club nuevo no puede decir eso (30/12/2026).
+const nombreProducto = () => esInstalacionPlataforma() ? PLATAFORMA.nombre : (tablero?.product?.name || PLATAFORMA.nombre);
+const precioDe = pl => pl?.priceMxn == null ? 'A cotizar' : Number(pl.priceMxn) === 0 ? 'Gratis' : `${dinero(pl.priceMxn)}<small>/mes</small>`;
 const iniciales = n => String(n || '').split(/\s+/).filter(w => w.length > 2 || /^[A-Z]/.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'FC';
 
 let tablero = null;
@@ -72,6 +79,7 @@ function pintaCobros() {
   $('pfCobroReglas').textContent = `Vence el día ${cfg.dueDay ?? 5}; después lleva ${dinero(cfg.lateFeeMxn ?? 100)} de recargo; desde el día ${cfg.readOnlyDay ?? 15} sin pago, el club queda en solo lectura.`
     + (cfg.clabe ? '' : ' Falta tu CLABE: los clubes no sabrán a dónde pagar.');
   const pendiente = lista.filter(c => c.status === 'pending').reduce((s, c) => s + Number(c.total || 0), 0);
+  if ($('kPorCobrar')) $('kPorCobrar').textContent = dinero(pendiente);
   $('pfCobrosTitulo').textContent = pendiente ? `Cobros a clubes · ${dinero(pendiente)} por cobrar` : 'Cobros a clubes';
   $('pfCobros').innerHTML = lista.map(c => {
     const e = estadoDelCobro(c), mes = MESES[Number(String(c.period).slice(5, 7)) - 1] || '';
@@ -114,17 +122,78 @@ $('pfCobroForm').addEventListener('submit', async ev => {
   } catch (e) { msg('pfMensaje', amable(e)); }
 });
 
+// El plan de cada club se cambia aquí mismo (30/12/2026): el menú del club
+// sale de los módulos de su plan. El plan interno no se toca desde el Portal.
+function selectorDePlan(c, planes) {
+  const pastilla = `<span class="pf-plan pf-plan-${esc(c.planCode || 'x')}">${esc(c.plan || 'Sin plan')}${c.founder ? '<i>Fundador</i>' : ''}</span>`;
+  if (c.planCode === 'internal_full' || !planes.length) return pastilla;
+  const vendible = planes.some(p => p.code === c.planCode);
+  return `<label class="pf-cambia-plan"><span class="sr-only">Plan de ${esc(c.name)}</span>
+    <select data-club-plan="${esc(c.id)}" data-nombre="${esc(c.name)}" aria-label="Plan de ${esc(c.name)}">
+      ${vendible ? '' : `<option value="" selected>${esc(c.plan || 'Sin plan')}</option>`}
+      ${planes.map(p => `<option value="${esc(p.code)}"${p.code === c.planCode ? ' selected' : ''}>${esc(p.name)} · ${precioDe(p).replace(/<\/?small>/g, '')}</option>`).join('')}
+    </select></label>`;
+}
+
+$('pfClubes').addEventListener('change', async e => {
+  const sel = e.target.closest('[data-club-plan]');
+  if (!sel || !sel.value) return;
+  const plan = (tablero.plans || []).find(p => p.code === sel.value);
+  if (!window.confirm(`¿Cambiar ${sel.dataset.nombre} al plan ${plan?.name || sel.value}? Su menú quedará con los módulos de ese plan.`)) { pinta(); return; }
+  sel.disabled = true;
+  try {
+    await rpc('v2_platform_set_club_plan', { organization_id: sel.dataset.clubPlan, plan_code: sel.value });
+    tablero = await rpc('v2_platform_board'); pinta();
+    msg('pfMensaje', `Listo: ${sel.dataset.nombre} ahora tiene el plan ${plan?.name || sel.value}.`, 'success');
+  } catch (err) { msg('pfMensaje', amable(err)); pinta(); }
+});
+
+// Buscador y filtros de la lista de clubes (30/12/2026).
+let filtro = 'todos', busca = '';
+const sinAcentos = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function pasaFiltro(c) {
+  if (busca && !sinAcentos(`${c.name} ${c.city || ''} ${c.slug}`).includes(busca)) return false;
+  if (filtro === 'demo') return Boolean(c.demo);
+  if (filtro === 'pagan') return !c.demo && c.planCode !== 'internal_full' && Number(((tablero?.plans || []).find(p => p.code === c.planCode) || {}).priceMxn || 0) > 0;
+  if (filtro === 'pendientes') return !c.demo && (Boolean(c.ownerPending) || Number(c.docsPending || 0) > 0);
+  return true;
+}
+$('pfBusca')?.addEventListener('input', e => { busca = sinAcentos(e.target.value.trim()); if (tablero) pinta(); });
+document.querySelector('.pf-chips')?.addEventListener('click', e => {
+  const b = e.target.closest('[data-filtro]'); if (!b) return;
+  filtro = b.dataset.filtro;
+  document.querySelectorAll('.pf-chips [data-filtro]').forEach(x => x.classList.toggle('activo', x === b));
+  if (tablero) pinta();
+});
+
+// Cuántos clubes hay en cada plan y cuánto deja cada uno al mes.
+function pintaPorPlan(reales, planes) {
+  const caja = $('pfPorPlan'); if (!caja) return;
+  const filas = planes.map(p => {
+    const suyos = reales.filter(c => c.planCode === p.code);
+    const dinero$ = Number(p.priceMxn || 0) * suyos.reduce((s, c) => s + (c.founder ? 0.5 : 1), 0);
+    return { p, n: suyos.length, dinero$ };
+  });
+  const max = Math.max(1, ...filas.map(f => f.n));
+  caja.innerHTML = filas.map(({ p, n, dinero$ }) => `<div class="pf-porplan-fila pf-plan-${esc(p.code)}">
+      <strong>${esc(p.name)}</strong><span class="pf-porplan-barra"><i style="width:${Math.round(n / max * 100)}%"></i></span>
+      <b>${n} club${n === 1 ? '' : 'es'}</b><small>${p.priceMxn == null ? 'A cotizar' : Number(p.priceMxn) === 0 ? 'Gratis' : `${dinero(dinero$)}/mes`}</small></div>`).join('')
+    || '<p class="clubes-muted">Sin planes a la venta.</p>';
+}
+
 function pinta() {
   const t = tablero, clubes = t.clubs || [];
   const reales = clubes.filter(c => !c.demo);
-  $('pfProducto').textContent = t.product?.name || 'TannerOS';
+  $('pfProducto').textContent = nombreProducto();
   $('pfLema').textContent = t.product?.tagline || '';
   $('kClubes').textContent = reales.length;
   $('kJugadores').textContent = reales.reduce((s, c) => s + Number(c.players || 0), 0);
   $('kIngreso').textContent = dinero(ingresoMensual(reales, t.plans));
   $('kPendientes').textContent = reales.filter(c => c.ownerPending).length;
   const planDe = new Map((t.plans || []).map(pl => [pl.code, pl]));
-  $('pfClubes').innerHTML = clubes.map(c => {
+  pintaPorPlan(reales, t.plans || []);
+  const visibles = clubes.filter(pasaFiltro);
+  $('pfClubes').innerHTML = visibles.map(c => {
     const p = c.colors?.primary || '#012A3A', s = c.colors?.secondary || '#087D8E';
     const uso = usoDelPlan(c.players, planDe.get(c.planCode));
     const jugadores = uso.max == null ? `<b>${uso.activos}</b> jugadores`
@@ -137,11 +206,11 @@ function pinta() {
         ${docs ? `<span class="pf-pend">${docs === 1 ? '1 documento' : `${docs} documentos`} por completar (domicilio y contacto del aviso de privacidad)</span>` : ''}
         ${c.ownerPending ? `<span class="pf-pend">Dueño sin entrar: ${esc(c.ownerPending)}</span>` : `<span class="pf-act">${esc(cuando(c.lastActivity))}</span>`}
       </div>
-      <span class="pf-plan pf-plan-${esc(c.planCode || 'x')}">${esc(c.plan || 'Sin plan')}${c.founder ? '<i>Fundador</i>' : ''}</span>
+      ${selectorDePlan(c, t.plans || [])}
     </article>`;
-  }).join('') || '<p class="clubes-muted">Todavía no hay clubes.</p>';
+  }).join('') || `<p class="clubes-muted">${clubes.length ? 'Ningún club coincide.' : 'Todavía no hay clubes.'}</p>`;
   $('pfPlanes').innerHTML = (t.plans || []).map(p => `<article class="pf-plancard pf-plan-${esc(p.code)}">
-    <strong>${esc(p.name)}</strong><b>${dinero(p.priceMxn)}<small>/mes</small></b>
+    <strong>${esc(p.name)}</strong><b>${precioDe(p)}</b>
     <span>${p.maxPlayers ? `Hasta ${Number(p.maxPlayers)} jugadores` : 'Jugadores ilimitados'} · ${Number(p.modules)} módulos</span>
     <p>${esc(p.description || '')}</p></article>`).join('');
   setShellHealth({ state: 'ok', label: `${reales.length} club${reales.length === 1 ? '' : 'es'}` });
@@ -150,7 +219,7 @@ function pinta() {
 // === Nombre del producto ===
 $('pfRenombrar').addEventListener('click', async () => {
   const actual = tablero?.product || {};
-  const nombre = window.prompt('¿Cómo se llama el producto? (se puede cambiar después)', actual.name || 'TannerOS');
+  const nombre = window.prompt('¿Cómo se llama el producto? (se puede cambiar después)', actual.name || PLATAFORMA.nombre);
   if (nombre === null) return;
   const lema = window.prompt('Frase corta (opcional)', actual.tagline || '');
   try {
@@ -180,9 +249,11 @@ $('pfDemo').addEventListener('click', async () => {
 // === Alta en 5 pasos ===
 let paso = 0, d = null;
 const nuevo = () => ({ name: '', slug: '', slugTocado: false, city: '', colors: { primary: '#0B3D5C', secondary: '#1F9D8B', accent: '#C6AC5C' },
-  planCode: 'cantera', founder: false, cuotaBase: '', categories: [], chargeDay: 1, dueDay: 5, lateFee: 100, owner: { name: '', email: '', phone: '' } });
+  planCode: '', founder: false, cuotaBase: '', categories: [], chargeDay: 1, dueDay: 5, lateFee: 100, owner: { name: '', email: '', phone: '' } });
 
-function abreAlta() { d = nuevo(); paso = 0; $('azFondo').classList.remove('hidden'); document.body.style.overflow = 'hidden'; pintaPaso(); }
+// Plan sugerido: Formativo (el primero de paga) si se vende; si no, el primero.
+function planSugerido() { const ps = tablero?.plans || []; return (ps.find(p => p.code === 'formativo') || ps[0])?.code || ''; }
+function abreAlta() { d = nuevo(); d.planCode = planSugerido(); paso = 0; $('azFondo').classList.remove('hidden'); document.body.style.overflow = 'hidden'; pintaPaso(); }
 function cierraAlta(forzar) {
   if (!forzar && d?.name && !window.confirm('¿Salir sin crear el club?')) return;
   $('azFondo').classList.add('hidden'); document.body.style.overflow = ''; d = null;
@@ -220,7 +291,7 @@ function pintaPaso() {
     setTimeout(() => { const a = document.activeElement; if (!a || a === document.body) $('aNombre')?.focus(); }, 50);
   } else if (paso === 1) {
     c.innerHTML = `<div class="az-planes">${(tablero.plans || []).map(p => `<button type="button" class="az-plan${d.planCode === p.code ? ' activo' : ''}" data-plan="${esc(p.code)}">
-        <strong>${esc(p.name)}</strong><b>${dinero(p.priceMxn)}<small>/mes</small></b>
+        <strong>${esc(p.name)}</strong><b>${precioDe(p)}</b>
         <span>${p.maxPlayers ? `Hasta ${Number(p.maxPlayers)} jugadores` : 'Jugadores ilimitados'}</span><p>${esc(p.description || '')}</p></button>`).join('')}</div>
       <label class="az-check"><input type="checkbox" id="aFundador"${d.founder ? ' checked' : ''}> <span><b>Club fundador</b> · 50% de descuento el primer año, a cambio de feedback y un testimonio</span></label>`;
     c.querySelectorAll('[data-plan]').forEach(b => b.addEventListener('click', () => { d.planCode = b.dataset.plan; pintaPaso(); }));
@@ -272,7 +343,7 @@ function pintaPaso() {
     c.innerHTML = `<div class="az-resumen">
       <div class="az-vista" style="background:${esc(d.colors.primary)}"><span class="pf-escudo" style="background:linear-gradient(150deg,${esc(d.colors.primary)},${esc(d.colors.secondary)})">${esc(iniciales(d.name))}</span><div><strong>${esc(d.name)}</strong><small style="color:${esc(d.colors.accent)}">/${esc(d.slug)}${d.city ? ` · ${esc(d.city)}` : ''}</small></div></div>
       <dl>
-        <dt>Plan</dt><dd>${esc(plan?.name || d.planCode)} · ${dinero(plan?.priceMxn)}/mes${d.founder ? ' · Fundador (50% el primer año)' : ''}</dd>
+        <dt>Plan</dt><dd>${esc(plan?.name || d.planCode)} · ${precioDe(plan).replace(/<\/?small>/g, '')}${d.founder ? ' · Fundador (50% el primer año)' : ''}</dd>
         <dt>Categorías</dt><dd>${d.categories.map(x => `${esc(x.name)}${x.monthlyFee !== '' && x.monthlyFee != null ? ` (${dinero(x.monthlyFee)})` : ''}`).join(', ')}</dd>
         <dt>Cobro</dt><dd>Día ${esc(d.chargeDay)} · vence el ${esc(d.dueDay)} · recargo ${dinero(d.lateFee)}</dd>
         <dt>Dueño</dt><dd>${esc(d.owner.name)} · ${esc(d.owner.email.trim().toLowerCase())}${d.owner.phone ? ` · ${esc(d.owner.phone)}` : ''}</dd>
@@ -297,7 +368,7 @@ async function siguiente() {
 }
 
 function listo(r) {
-  const producto = tablero?.product?.name || 'TannerOS';
+  const producto = nombreProducto();
   const texto = mensajeBienvenida({ club: r.name, dueno: r.ownerName, correo: r.ownerEmail, producto, url: `${location.origin}/?club=${encodeURIComponent(r.slug)}&alta=1` });
   const wa = ligaWhatsApp(r.ownerPhone, texto);
   $('azPasoTxt').textContent = 'Listo';

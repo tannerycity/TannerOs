@@ -12,7 +12,7 @@
 .pf-cta:disabled{opacity:.6;cursor:wait}
 .pf-sec{appearance:none;border:1px solid rgba(7,25,30,.15);border-radius:14px;padding:10px 14px;font-weight:850;font-size:13.5px;background:oklab(from #fff max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:oklab(from var(--pf-ink) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);cursor:pointer}
 .pf-hero .pf-sec{background:oklab(from rgba(255,255,255,.12) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);border-color:oklab(from rgba(255,255,255,.25) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);color:#fff}
-.pf-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pf-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .pf-kpis article{background:oklab(from #fff max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);border:1px solid oklab(from var(--line) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);border-radius:18px;padding:14px;display:grid;gap:3px}
 .pf-kpis b{font-size:28px;font-weight:950;line-height:1;color:oklab(from var(--pf-ink) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);font-variant-numeric:tabular-nums}
 .pf-kpis span{font-size:12px;font-weight:800;color:oklab(from var(--muted) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
@@ -154,3 +154,27 @@
 .mc-form input,.mc-form select{font:inherit;font-size:14px;border:1px solid oklab(from var(--line) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);border-radius:12px;padding:9px 10px;color:oklab(from var(--pf-ink) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);background:oklab(from #fff max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b)}
 .mc-ancho{grid-column:1/-1}
 @media (max-width:720px){.mc-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Cambiar el plan de un club desde su tarjeta (30/12/2026). */
+.pf-cambia-plan select{font:inherit;font-size:13px;font-weight:800;border-radius:12px;padding:8px 10px;max-width:220px;border:1px solid var(--tos-borde,#d6dde0);background:var(--tos-fondo,#fff);color:inherit;cursor:pointer}
+.pf-cambia-plan .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* Panel de clubes (30/12/2026): filtros, buscador y clubes por plan. */
+.pf-filtros{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pf-filtros input{font:inherit;font-size:14px;border-radius:12px;padding:9px 12px;min-width:200px;border:1px solid var(--line,#d6dde0);background:var(--tos-fondo,#fff);color:inherit}
+.pf-chips{display:flex;gap:6px;flex-wrap:wrap}
+.pf-chips button{font:inherit;font-size:13px;font-weight:800;border-radius:999px;padding:7px 12px;border:1px solid var(--line,#d6dde0);background:transparent;color:inherit;cursor:pointer}
+.pf-chips button.activo{background:var(--pf-ink,#173d4c);border-color:var(--pf-ink,#173d4c);color:#fff}
+.pf-porplan{display:grid;gap:8px}
+.pf-porplan-fila{display:grid;grid-template-columns:minmax(90px,140px) 1fr auto auto;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;border:1px solid var(--line,#d6dde0);background:var(--tos-fondo,#fff)}
+.pf-porplan-fila strong{font-weight:900}
+.pf-porplan-fila small{font-weight:800;color:var(--muted,#5f7276);min-width:90px;text-align:right}
+.pf-porplan-barra{height:10px;border-radius:99px;background:color-mix(in srgb,var(--pf-ink,#173d4c) 10%,transparent);overflow:hidden}
+.pf-porplan-barra i{display:block;height:100%;min-width:6px;border-radius:99px;background:linear-gradient(90deg,#1f9d8b,#e3b341)}
+@media (max-width:900px){.pf-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pf-porplan-fila{grid-template-columns:1fr auto;}.pf-porplan-barra{grid-column:1/-1}}
+/* Tarjeta de club: escudo y datos arriba; el plan abajo, a todo lo ancho. */
+.pf-clubes{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+.pf-club{grid-template-columns:auto minmax(0,1fr);align-items:start}
+.pf-club>.pf-plan,.pf-club>.pf-cambia-plan{grid-column:1/-1;justify-self:stretch}
+.pf-club>.pf-plan{justify-items:start;text-align:left}
+.pf-cambia-plan select{width:100%;max-width:none}
+.pf-bloque-cab .pf-filtros{margin-left:auto}

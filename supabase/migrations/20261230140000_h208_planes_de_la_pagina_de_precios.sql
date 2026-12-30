@@ -55,3 +55,10 @@ delete from public.plan_modules pm using public.plans pl
    and pm.module_code not in ('admin','inicio','usuarios','club','direccion','jugadores','jugadores_estado','jugadores_familia',
      'asistencia','calendario','cobranza','taquilla','centro_tanner','correcciones','prospectos','visoria_salud',
      'contabilidad','finanzas','pago_proveedor','encuestas','callups','convocatoria','academias','utileria');
+
+-- El producto se llamaba "TannerOS" (la base de Mi Club FC lo trae copiado): el
+-- Portal y el mensaje de bienvenida a un club nuevo lo decían. Lo que se vende
+-- es Mi Club FC. Sólo lo lee el Portal de la plataforma.
+update public.platform_settings
+   set value = jsonb_build_object('name', 'Mi Club FC', 'tagline', 'La app de tu club de fútbol')
+ where key = 'product' and value->>'name' = 'TannerOS';

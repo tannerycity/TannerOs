@@ -20,6 +20,7 @@ import { PASOS, CATEGORIAS_SUGERIDAS, slugDe, faltantes, datosParaAlta, mensajeB
 import { ingresoMensual, usoDelPlan } from '/v2/admin/plan.js';
 import { montaComercial } from '/v2/admin/clubes/comercial.js';
 import { cuidaTelefonos, telefonosListos } from '/v2/telefono.js';
+import { PLATAFORMA, esInstalacionPlataforma } from '/v2/plataforma.js';
 cuidaTelefonos();
 
 const boot = await bootstrapProtectedShell({ active: 'admin', title: 'Portal' });
@@ -36,6 +37,10 @@ const ERRORES = { 'Not authorized': 'Tu cuenta no puede dar de alta clubes.' };
 const amable = e => ERRORES[e?.message] || e?.message || 'No se pudo completar.';
 function msg(id, t = '', tipo = 'error') { const e = $(id); e.textContent = t; e.dataset.type = tipo; e.classList.toggle('hidden', !t); }
 // Élite se cotiza (sin precio) y Semilla es gratis: así se ve en el Portal.
+// En la instalación de Mi Club FC el producto siempre es Mi Club FC: su base
+// trae copiado el nombre de Tannery ("TannerOS") y el mensaje de bienvenida a
+// un club nuevo no puede decir eso (30/12/2026).
+const nombreProducto = () => esInstalacionPlataforma() ? PLATAFORMA.nombre : (tablero?.product?.name || PLATAFORMA.nombre);
 const precioDe = pl => pl?.priceMxn == null ? 'A cotizar' : Number(pl.priceMxn) === 0 ? 'Gratis' : `${dinero(pl.priceMxn)}<small>/mes</small>`;
 const iniciales = n => String(n || '').split(/\s+/).filter(w => w.length > 2 || /^[A-Z]/.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'FC';
 
@@ -119,7 +124,7 @@ $('pfCobroForm').addEventListener('submit', async ev => {
 function pinta() {
   const t = tablero, clubes = t.clubs || [];
   const reales = clubes.filter(c => !c.demo);
-  $('pfProducto').textContent = t.product?.name || 'TannerOS';
+  $('pfProducto').textContent = nombreProducto();
   $('pfLema').textContent = t.product?.tagline || '';
   $('kClubes').textContent = reales.length;
   $('kJugadores').textContent = reales.reduce((s, c) => s + Number(c.players || 0), 0);
@@ -152,7 +157,7 @@ function pinta() {
 // === Nombre del producto ===
 $('pfRenombrar').addEventListener('click', async () => {
   const actual = tablero?.product || {};
-  const nombre = window.prompt('¿Cómo se llama el producto? (se puede cambiar después)', actual.name || 'TannerOS');
+  const nombre = window.prompt('¿Cómo se llama el producto? (se puede cambiar después)', actual.name || PLATAFORMA.nombre);
   if (nombre === null) return;
   const lema = window.prompt('Frase corta (opcional)', actual.tagline || '');
   try {
@@ -301,7 +306,7 @@ async function siguiente() {
 }
 
 function listo(r) {
-  const producto = tablero?.product?.name || 'TannerOS';
+  const producto = nombreProducto();
   const texto = mensajeBienvenida({ club: r.name, dueno: r.ownerName, correo: r.ownerEmail, producto, url: `${location.origin}/?club=${encodeURIComponent(r.slug)}&alta=1` });
   const wa = ligaWhatsApp(r.ownerPhone, texto);
   $('azPasoTxt').textContent = 'Listo';

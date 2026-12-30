@@ -59,6 +59,7 @@ async function pinta() {
   const numero = String(ctx?.whatsappNumber || '').replace(/\D/g, '');
   if (wa && numero) { wa.dataset.numero = numero; wa.href = `https://wa.me/${numero}`; wa.hidden = false; }
   const t = textosDeEntrada(nombre);
+  document.querySelectorAll('.brand-mark').forEach(m => { m.textContent = nombre.charAt(0).toLocaleUpperCase('es-MX'); });
   // Fuera el escudo y la firma de Tannery; el nombre del club en su lugar.
   q('.tc-escudo')?.remove();
   q('.tc-hashtag')?.remove();
@@ -107,6 +108,8 @@ function entradaDePlataforma() {
   }
   if (q('.tc-pie')) q('.tc-pie').textContent = `${PLATAFORMA.nombre} · software para clubes y academias de fútbol`;
   aplicaMarcaPublica({ brand: PLATAFORMA.nombre });
+  // La "T" de Tannery en Acceso pendiente y Crea tu contraseña (30/12/2026).
+  document.querySelectorAll('.brand-mark').forEach(m => { m.textContent = PLATAFORMA.nombre.charAt(0); });
   document.title = `${PLATAFORMA.nombre} · La app de tu club de fútbol`;
   document.documentElement.dataset.plataforma = '1';
 }

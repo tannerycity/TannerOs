@@ -41,7 +41,7 @@ window.addEventListener('tanneros:branding', pintaArte); pintaArte();
 async function carga(limpia = true) {
   if (limpia) dice('');
   $('paAnoTxt').textContent = ano;
-  try { d = await rpc('v2_annual_plan', { organization_id: org, year: ano }); }
+  try { d = await rpc('v2_annual_plan', { organization_id: org, year: ano }); if (!d) throw new Error('No llegó la planeación. Intenta de nuevo.'); }
   catch (e) { $('paCuerpo').innerHTML = `<p class="pa-vacio">${esc(error(e))}</p>`; return; }
   pinta();
 }

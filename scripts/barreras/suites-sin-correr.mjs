@@ -289,7 +289,10 @@ export default function comprobar() {
   // Sube a 114 por qa-humo-planificacion.mjs (29/12/2026): Planificación
   // anual (Año, Próximos, Pendientes, carga múltiple y año siguiente) en
   // celular y compu. La corre navegador-qa.
-  const MAX_EXCLUIDAS = 114;
+  // Sube a 115 por qa-humo-pretemporada.mjs (30/12/2026): la Pretemporada en el
+  // Inicio (tarjeta del dueño y entrada directa del club nuevo) en Chromium.
+  // La corre navegador-qa.
+  const MAX_EXCLUIDAS = 115;
   if (excluidas.length > MAX_EXCLUIDAS)
     errors.push(`Suites: hay ${excluidas.length} excluidas y el tope son ${MAX_EXCLUIDAS}. `
       + 'Excluir una suite es ocultarla: arregla lo que falla o sube el tope a proposito.');

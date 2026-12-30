@@ -970,9 +970,12 @@ async function renderCalendario(){
   const hhmm=d=>new Intl.DateTimeFormat('es-MX',{hour:'numeric',minute:'2-digit'}).format(new Date(d)).replace(/\s?([ap])\.?\s?m\.?/i,'$1');
   let celdas=['L','M','M','J','V','S','D'].map(x=>`<span class="fam-cal-sem" aria-hidden="true">${x}</span>`).join('')+'<span class="fam-cal-dia blank" aria-hidden="true"></span>'.repeat(hueco);
   for(let n=1;n<=dias;n++){
-    const k=`${llave}-${pad2(n)}`,del=porDia[k]||[],ses=del.filter(e=>e.kind!=='birthday'),cum=del.filter(e=>e.kind==='birthday');
+    const k=`${llave}-${pad2(n)}`,del=porDia[k]||[],ses=del.filter(e=>e.kind==='session'),cum=del.filter(e=>e.kind==='birthday');
+    // 30/12/2026: eventos del club y días sin entreno también se ven en el mes.
+    const evs=del.filter(e=>e.kind==='event'),sin=del.some(e=>e.kind==='no_training');
     const horas=[...new Set(ses.map(e=>hhmm(e.starts_at)))];
-    const chips=horas.slice(0,1).map(h=>`<i class="fam-cal-chip">${esc(h)}</i>`).join('')+(horas.length>1?`<i class="fam-cal-chip mas">+${horas.length-1}</i>`:'')
+    const chips=(sin?'<i class="fam-cal-chip sin">Sin entreno</i>':horas.slice(0,1).map(h=>`<i class="fam-cal-chip">${esc(h)}</i>`).join('')+(horas.length>1?`<i class="fam-cal-chip mas">+${horas.length-1}</i>`:''))
+      +(evs.length?'<i class="fam-cal-estrella" aria-hidden="true"></i>':'')
       +(cum.length?`<i class="fam-cal-pastel${cum.some(c=>c.mine)?' mio':''}" aria-hidden="true"></i>`:'');
     celdas+=`<button type="button" class="fam-cal-dia${k===hoyK?' hoy':''}${k===state.calDia?' sel':''}${((hueco+n-1)%7)>=5?' finde':''}${del.length?'':' vacio'}" data-dia="${k}" aria-pressed="${k===state.calDia}" aria-label="${n}${del.length?`, ${del.length} ${del.length===1?'actividad':'actividades'}`:''}"><b>${n}</b><span class="fam-cal-chips">${chips}</span></button>`;
   }
@@ -981,6 +984,12 @@ async function renderCalendario(){
   const titulo=state.calDia===hoyK?`Hoy · ${fecha.toLocaleDateString('es-MX',{day:'numeric',month:'long'})}`:fecha.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});
   const tarjeta=e=>{
     if(e.kind==='birthday')return `<article class="fam-cal-ev cumple${e.mine?' mio':''}"><span class="fam-cal-barra"></span><span class="fam-cal-main"><strong>${esc(e.title||'Cumpleaños')}</strong><small>${esc([e.category,e.mine&&'De su equipo'].filter(Boolean).join(' · ')||'Cumpleaños Tanner')}</small></span><span class="fam-cal-hora"><i class="fam-cal-pastel grande" aria-hidden="true"></i></span></article>`;
+    if(e.kind==='no_training')return `<article class="fam-cal-ev sin"><span class="fam-cal-barra"></span><span class="fam-cal-main"><strong>No hay entrenamiento</strong><small>${esc([e.title,e.category||'Todo el club'].filter(Boolean).join(' · '))}</small></span><span class="fam-cal-hora">Todo el día</span></article>`;
+    if(e.kind==='event'){
+      const fin=e.endsOn&&e.endsOn!==state.calDia?`Hasta el ${new Date(`${e.endsOn}T12:00:00`).toLocaleDateString('es-MX',{day:'numeric',month:'long'})}`:'';
+      const sube=[e.location,e.category||'Todo el club',fin].filter(Boolean).join(' · ');
+      return `<article class="fam-cal-ev club"><span class="fam-cal-barra"></span><span class="fam-cal-main"><strong>${esc(e.title)}</strong><small>${esc(sube)}</small>${e.description?`<em class="fam-cal-desc">${esc(e.description)}</em>`:''}</span><span class="fam-cal-hora">${esc(e.timeTbd?'Horario por confirmar':e.allDay?'Todo el día':hhmm(e.starts_at))}</span></article>`;
+    }
     const sub=[e.location,e.category].filter(Boolean).join(' · ');
     return `<article class="fam-cal-ev"><span class="fam-cal-barra"></span><span class="fam-cal-main"><strong>${esc(e.title||'Entrenamiento')}</strong><small>${esc(sub)}</small>${e.challenge?`<em class="fam-reto">Reto de la semana: ${esc(e.challenge)}</em>`:''}</span><span class="fam-cal-hora">${esc(hhmm(e.starts_at))}</span></article>`;
   };

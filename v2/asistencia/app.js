@@ -38,6 +38,18 @@ function friendly(e){const text=String(e?.message||e||'No pudimos completar la a
    Inicio: un toque en la categoría abre la lista de hoy (o la crea). Las
    categorías del profe van primero; si no tiene ninguna asignada, ve todas. */
 let detallesEditados=false;
+// Fase D (30/12/2026): días sin entreno y eventos del club del día elegido.
+// Si no hay entreno, no se abre una lista ordinaria (la base también lo frena).
+let impDia={fecha:'',items:[]};
+async function cargaImpactos(){
+  const f=$('sessionDate')?.value;if(!f||impDia.fecha===f)return;
+  const items=await rpc('v2_training_impacts',{organization_id:ctx.organization_id,from_date:f,to_date:f}).catch(()=>[])||[];
+  impDia={fecha:f,items};pintaInicio();
+}
+function impactoCat(id){
+  const it=(impDia.fecha===$('sessionDate')?.value?impDia.items:[]).filter(i=>!(i.categoryIds||[]).length||i.categoryIds.includes(id));
+  return{nivel:it.some(i=>i.level==='suspended')?'suspended':it.length?'modified':'none',titulo:[...new Set(it.map(i=>i.title))].join(' · ')};
+}
 /* Hoy entrenas (h120): al abrir la lista, arriba sale qué se entrena hoy
    (Reto, lo que buscamos y la jugada) y, al terminar, "¿Apareció?" en un
    toque. Sólo con acceso a Formación y si la sesión es de hoy. */
@@ -52,7 +64,7 @@ async function pintaHoyEnLista(s){
   box.innerHTML=ses?htmlHoy(ses,hoyCache.catalogo,{conCierre:ctx.canWrite}):'';
 }
 
-async function boot(){const {data:{session}}=await supabase.auth.getSession();if(!session){location.href='/';return;}const rows=await rpc('v2_my_context');if(!rows?.length){$('deniedText').textContent='Tu cuenta no está vinculada a un club.';show('deniedView');return;}ctx=rows[0];const mods=await rpc('v2_my_modules',{organization_id:ctx.organization_id}),attendance=mods?.find(m=>m.module_code==='attendance');conFormacion=!!mods?.some(m=>['formacion','formacion_direccion'].includes(m.module_code)&&m.enabled&&m.can_read);if(!attendance?.enabled||!attendance?.can_read){$('deniedText').textContent='Tu rol no tiene acceso a Asistencia.';show('deniedView');return;}ctx.canWrite=Boolean(attendance.can_write);$('orgName').textContent=ctx.organization_name||'';$('roleBadge').textContent=ctx.is_owner?'Presidencia':ctx.role;$('allPresent').classList.toggle('hidden',!ctx.canWrite);$('saveAttendance').classList.toggle('hidden',!ctx.canWrite);await Promise.all([loadCategories(),loadSessions()]);show('attendanceView');abreDeLiga();}
+async function boot(){const {data:{session}}=await supabase.auth.getSession();if(!session){location.href='/';return;}const rows=await rpc('v2_my_context');if(!rows?.length){$('deniedText').textContent='Tu cuenta no está vinculada a un club.';show('deniedView');return;}ctx=rows[0];const mods=await rpc('v2_my_modules',{organization_id:ctx.organization_id}),attendance=mods?.find(m=>m.module_code==='attendance');conFormacion=!!mods?.some(m=>['formacion','formacion_direccion'].includes(m.module_code)&&m.enabled&&m.can_read);if(!attendance?.enabled||!attendance?.can_read){$('deniedText').textContent='Tu rol no tiene acceso a Asistencia.';show('deniedView');return;}ctx.canWrite=Boolean(attendance.can_write);$('orgName').textContent=ctx.organization_name||'';$('roleBadge').textContent=ctx.is_owner?'Presidencia':ctx.role;$('allPresent').classList.toggle('hidden',!ctx.canWrite);$('saveAttendance').classList.toggle('hidden',!ctx.canWrite);await Promise.all([loadCategories(),loadSessions()]);show('attendanceView');abreDeLiga();cargaImpactos();}
 
 async function loadCategories(){
   categories=await rpc('v2_attendance_categories',{organization_id:ctx.organization_id})||[];
@@ -129,9 +141,10 @@ function pintaCategorias(box,lista){
   for(const c of lista){
     const hoy=listaDelDia(c.category_id);
     const total=Number(hoy?.roster_count||0),pres=Number(hoy?.present_count||0);
-    const estado=hoy?(pres?`${esHoy?'Hoy':'Ese día'} ${pres}/${total||'—'}`:'Lista abierta'):'Pasar lista';
+    const imp=impactoCat(c.category_id);
+    const estado=hoy?(pres?`${esHoy?'Hoy':'Ese día'} ${pres}/${total||'—'}`:'Lista abierta'):imp.nivel==='suspended'?'Sin entreno':imp.nivel==='modified'?'Ojo: evento':'Pasar lista';
     const b=document.createElement('button');
-    b.type='button';b.className=`category-choice as-equipo${hoy?(pres?' is-hecha':' is-abierta'):''}`;b.dataset.category=c.category_id;
+    b.type='button';b.className=`category-choice as-equipo${hoy?(pres?' is-hecha':' is-abierta'):''}${!hoy&&imp.nivel!=='none'?` imp-${imp.nivel}`:''}`;b.dataset.category=c.category_id;
     const nom=String(c.name||'Categoría');
     if(nom.length>7)b.classList.add('nom-largo');
     b.innerHTML=`<span class="as-equipo-nom">${esc(c.name||'Categoría')}</span><span class="as-equipo-n">${Number(c.active_players||0)} Tanners</span><span class="as-equipo-estado">${esc(estado)}<i aria-hidden="true">›</i></span>`;
@@ -153,6 +166,9 @@ async function tocaCategoria(c,boton){
   const hoy=detallesEditados?null:listaDelDia(c.category_id);
   if(hoy){await openRoster(hoy);return;}
   if(!ctx.canWrite){msg('sessionMessage','Todavía no hay lista de esta categoría para ese día.');return;}
+  const imp=impactoCat(c.category_id);
+  if(imp.nivel==='suspended'){msg('sessionMessage',`Ese día no hay entrenamiento (${imp.titulo}). Si se va a entrenar, Dirección autoriza una sesión extra.`);return;}
+  if(imp.nivel==='modified')msg('sessionMessage',`Ojo: ese día es ${imp.titulo}. La lista se abre igual.`,'info');
   const date=$('sessionDate').value,time=$('sessionTime').value;
   if(!date||!time){msg('sessionMessage','Revisa la fecha y la hora.');abreDetalles(true);return;}
   const starts=new Date(`${date}T${time}:00`),duration=Number($('sessionDuration').value||90),ends=new Date(starts.getTime()+duration*60000);
@@ -484,7 +500,7 @@ document.addEventListener('keydown',e=>{
   // Cambiar la hora o el nombre es pedir una lista nueva; cambiar sólo el día
   // es ver (o abrir) las de ese día.
   if(id!=='sessionDate')detallesEditados=true;
-  updateSessionSummary();pintaInicio();
+  updateSessionSummary();pintaInicio();cargaImpactos();
 }));
 $('asHorario')?.addEventListener('click',()=>abreDetalles());
 $('detailsDone')?.addEventListener('click',()=>abreDetalles(false));

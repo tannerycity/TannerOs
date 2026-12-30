@@ -1,7 +1,7 @@
 /* PLANIFICACIÓN ANUAL: la pantalla real con un Supabase falso.
  *
  * Pedido (29/12/2026, roadmap institucional): una vista de gestión del MISMO
- * calendario — Arma tu año (arrastrar al día), Año, Próximos y Pendientes —,
+ * calendario — Arma tu año (arrastrar al día), Año y Prepárate (cuenta regresiva) —,
  * la ficha para editar y publicar, y "Crear planificación del siguiente año".
  * Revisa en celular (390px) y en compu (1440px) y que un formador sólo consulte.
  */
@@ -44,7 +44,8 @@ async function abre({ planea = true, ancho = 390 } = {}) {
       v2_my_navigation: planea ? [{ module_code: 'ideas', enabled: true, can_read: true, can_write: true }, { module_code: 'calendario', enabled: true, can_read: true, can_write: true }]
         : [{ module_code: 'formacion_direccion', enabled: true, can_read: true, can_write: false }, { module_code: 'calendario', enabled: true, can_read: true, can_write: false }],
       v2_annual_plan: plan, v2_save_planned_event: 'e-nuevo', v2_publish_planned_event: null,
-      v2_bulk_planned_events: { created: 1, skipped: [] }, v2_create_next_year_plan: { year: 2028, created: 2, tasks: 13 } };
+      v2_bulk_planned_events: { created: 1, skipped: [] },
+      v2_check_plan_task: { id: 'i1', title: 'Preparar Copa', status: 'done', dueDate: '2027-09-08', checklist: [{ text: 'Actividad y objetivo definidos', done: true }, { text: 'Fecha, horario y ubicación confirmados', done: true }] }, v2_create_next_year_plan: { year: 2028, created: 2, tasks: 13 } };
     window.__fake = { auth: { getSession: async () => ({ data: { session: { user: { id: 'u1' } } } }), onAuthStateChange() { return { data: { subscription: { unsubscribe() {} } } }; } },
       rpc: async (n, p) => { window.__rpc.push({ n, p }); return { data: structuredClone(R[n] ?? null), error: null }; } };
   }, { PLAN, planea });
@@ -145,7 +146,7 @@ const desborda = pg => pg.evaluate(() => document.documentElement.scrollWidth > 
   revisa('[editor] miércoles no avisa', await pg.isHidden('#peAviso'));
   await pg.fill('#peFecha', '2027-10-14');
   revisa('[regla] jueves avisa por Baby Tanners', /jueves/.test(await pg.textContent('#peAviso')) && await pg.isVisible('#peAviso'));
-  revisa('[editor] trae su checklist de preparación', /Preparar Copa[\s\S]*1\/2/.test(await pg.textContent('#peTareas')));
+  revisa('[editor] trae su checklist de preparación', /Preparar Copa[\s\S]*1 de 2/.test(await pg.textContent('#peTareas')));
   await pg.selectOption('#peDueno', 'u2'); await pg.click('#peCats label:has(input[value="c10"]) span');
   if (process.env.QA_FOTO) await pg.screenshot({ path: `${process.env.QA_FOTO}-editor.png` });
   await pg.click('#peForm [type=submit]');
@@ -161,11 +162,27 @@ const desborda = pg => pg.evaluate(() => document.documentElement.scrollWidth > 
   await pg.waitForFunction(() => window.__rpc.filter(x => x.n === 'v2_publish_planned_event').length >= 2);
   revisa('[publicar] publica esa actividad', (await rpcs(pg, 'v2_publish_planned_event')).pop()?.publish === true);
 
-  // Próximos y Pendientes
-  await pg.click('[data-vista="proximos"]');
-  revisa('[próximos] tres bloques', (await pg.$$('.pa-bloque')).length === 3 && /Preparar · próximos 60 días/.test(await pg.textContent('#paCuerpo')));
-  await pg.click('[data-vista="pendientes"]');
-  revisa('[pendientes] lista los pendientes del roadmap', /Roadmap enero 2027/.test(await pg.textContent('#paCuerpo')));
+  // Prepárate: cuenta regresiva, palomear y marcar listo. Fija "hoy" al 1 sep 2027.
+  await pg.clock.setFixedTime(new Date('2027-09-01T18:00:00Z'));
+  await pg.click('[data-vista="preparate"]');
+  revisa('[prepárate] sin pestañas de listas viejas', !(await pg.$('[data-vista="proximos"]')) && !(await pg.$('[data-vista="pendientes"]')));
+  const tarjeta = await pg.$('.pa-prep');
+  revisa('[prepárate] la Copa con su cuenta regresiva de 42 días', Boolean(tarjeta) && /42/.test(await tarjeta.$eval('.pa-cuenta', (x) => x.textContent)) && /Toca prepararlo/.test(await tarjeta.textContent()));
+  revisa('[prepárate] su línea de 60 días con los tres momentos', /Prepara/.test(await tarjeta.textContent()) && /Ciérralo/.test(await tarjeta.textContent()) && /El día/.test(await tarjeta.textContent()));
+  revisa('[prepárate] horario sin inventar', /Horario por confirmar/.test(await tarjeta.textContent()));
+  revisa('[prepárate] lo que ya pasó no aparece', !/Evaluación inicial Clausura/.test(await pg.textContent('#paCuerpo')));
+  revisa('[prepárate] la tarea del mes atrasada sale arriba en rojo', Boolean(await pg.$('.pa-delmes .pa-tarea.tarde')) && /Roadmap enero 2027/.test(await pg.textContent('.pa-delmes')));
+  revisa('[prepárate] el checklist abierto, sin mandarte a Pendientes', Boolean(await pg.$('.pa-prep details[open] .pa-check')) && !(await pg.$('#paCuerpo a[href="/ideas/"]')));
+  await pg.click('.pa-prep details[open] .pa-check:nth-child(2)');
+  await pg.waitForFunction(() => window.__rpc.some(x => x.n === 'v2_check_plan_task'));
+  const pal = (await rpcs(pg, 'v2_check_plan_task'))[0];
+  revisa('[palomear] guarda ese punto aquí mismo', pal?.idea_id === 'i1' && pal?.item_index === 1 && pal?.done === true, JSON.stringify(pal));
+  await pg.waitForSelector('[data-listo="e1"]');
+  revisa('[palomear] completo: aparece "Marcar listo" y el anillo lleno', Boolean(await pg.$('.pa-prep .pa-anillo.lleno')));
+  await pg.click('[data-listo="e1"]');
+  await pg.waitForFunction(() => window.__rpc.filter(x => x.n === 'v2_save_planned_event').some(x => x.p.event?.prepStatus === 'listo'));
+  revisa('[listo] marca el evento listo', true);
+  revisa('[prepárate] dice cuándo llegan los avisos', /60, 30 y 7 días/.test(await pg.textContent('#paCuerpo')));
 
   // Año siguiente
   await pg.click('#paSiguiente'); await pg.waitForSelector('#paSigHoja[open]');

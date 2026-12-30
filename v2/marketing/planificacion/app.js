@@ -2,13 +2,14 @@
  * información, múltiples vistas y cero duplicidad". Lo que aquí se crea o se
  * mueve es el mismo evento del Calendario: sale en el calendario del staff, en
  * Formación y, cuando se publica, en la agenda pública y en Centro Tanner.
- * Las tareas y checklists son los Pendientes de Marketing (/ideas/).
+ * Las tareas y checklists son los Pendientes de Marketing (/ideas/) y se
+ * palomean aquí mismo, en Prepárate (v2_check_plan_task). Son sólo del staff.
  * Los permisos los revisa la base (r1–r3): aquí sólo se esconde lo que no toca. */
 import { bootstrapProtectedShell, rpc, $ } from '/v2/shell.js';
 import { arteDelClub } from '/v2/ideas/hero.js';
 import { esTannery } from '/v2/plataforma.js';
 import { TIPOS, PREP, IMPACTOS, MESES, grupoDe, nombreTipo, nombrePrep, nombreImpacto, textoFecha, textoRango, avisoDelDia,
-  porMes, proximos, pendientes, avance, aGuardar, anoInicial, sumaDias } from '/v2/marketing/planificacion/plan.js';
+  porMes, proximos, preparate, avance, aGuardar, anoInicial, sumaDias } from '/v2/marketing/planificacion/plan.js';
 
 const boot = await bootstrapProtectedShell({ active: 'planificacion', title: 'Planificación anual' });
 if (!boot) throw new Error('No access');
@@ -17,7 +18,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const LLAVE = `tos:planificacion:${org}`;
 const hoyMx = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date());
 let guardado = {}; try { guardado = JSON.parse(localStorage.getItem(LLAVE) || '{}'); } catch { /* sin almacenamiento */ }
-let ano = Number(guardado.ano) || anoInicial(hoyMx()), vista = ['armar', 'ano', 'proximos', 'pendientes'].includes(guardado.vista) ? guardado.vista : 'armar';
+let ano = Number(guardado.ano) || anoInicial(hoyMx()), vista = ['armar', 'ano', 'preparate'].includes(guardado.vista) ? guardado.vista : guardado.vista === 'proximos' || guardado.vista === 'pendientes' ? 'preparate' : 'armar';
 let d = null, abierto = null, arr = null, tragaClick = false, eligiendo = null, guia = { id: '', paso: 1 };
 const recuerda = () => { try { localStorage.setItem(LLAVE, JSON.stringify({ ano, vista })); } catch { /* igual sirve */ } };
 const dice = (t, el = 'paMsg') => { $(el).textContent = t || ''; };
@@ -65,12 +66,20 @@ function filaEvento(e, { conLimite = true } = {}) {
 }
 const filaSuspension = (s) => `<div class="pa-fila susp"><span class="pa-dia"><small>${esc(textoFecha(s.date).split(' ')[0])}</small><b>${esc(s.date.slice(8, 10).replace(/^0/, ''))}</b></span>
   <span class="pa-que"><strong>Sin entrenamiento</strong><small>${esc([s.reason, s.categorias?.length ? s.categorias.join(' · ') : 'Todo el club'].filter(Boolean).join(' · '))}</small></span></div>`;
-function filaTarea(t) {
-  const a = avance(t.checklist), vence = t.dueDate ? `Para el ${textoFecha(t.dueDate)}` : 'Sin fecha';
-  return `<a class="pa-tarea" href="/ideas/"><span><strong>${esc(t.title)}</strong><small>${esc([vence, t.ownerName || 'Sin responsable', a.total ? `${a.hechos}/${a.total}` : ''].filter(Boolean).join(' · '))}</small></span>
-    ${a.total ? `<i class="pa-barra" aria-hidden="true"><b style="width:${Math.round((a.hechos / a.total) * 100)}%"></b></i>` : ''}</a>`;
+/* Una tarea con su checklist para palomear aquí mismo (sólo staff). */
+function filaTarea(t, { abierta = false } = {}) {
+  const a = avance(t.checklist), lista = t.checklist || [], hecha = t.status === 'done';
+  const pie = [t.dueDate ? `${t.atrasada ? 'Se pasó el' : 'Para el'} ${textoFecha(t.dueDate)}` : '', t.ownerName || '', a.total ? `${a.hechos} de ${a.total}` : ''].filter(Boolean).join(' · ');
+  const puntos = lista.map((x, i) => `<label class="pa-check${x.done ? ' si' : ''}"><input type="checkbox" data-tarea="${esc(t.id)}" data-i="${i}"${x.done ? ' checked' : ''}${d.canPlan ? '' : ' disabled'}><span class="pa-bola" aria-hidden="true"></span><span>${esc(x.text)}</span></label>`).join('');
+  const sola = !lista.length ? `<label class="pa-check${hecha ? ' si' : ''}"><input type="checkbox" data-tarea="${esc(t.id)}" data-i="-1"${hecha ? ' checked' : ''}${d.canPlan ? '' : ' disabled'}><span class="pa-bola" aria-hidden="true"></span><span>Hecho</span></label>` : '';
+  return `<details class="pa-tarea${t.atrasada ? ' tarde' : ''}${hecha ? ' hecha' : ''}"${abierta ? ' open' : ''}><summary><span><strong>${esc(t.title)}</strong><small>${esc(pie)}</small></span>${anillo(a.hechos, a.total || 1, hecha ? 1 : 0)}</summary>
+    <div class="pa-checks">${puntos || sola}</div></details>`;
 }
-const bloque = (titulo, cuerpo, vacio) => `<section class="cv-carta pa-bloque"><h2>${esc(titulo)}</h2>${cuerpo || `<p class="pa-vacio">${esc(vacio)}</p>`}</section>`;
+/* Anillo de avance tipo Actividad del Apple Watch. */
+function anillo(hechos, total, forzado = 0) {
+  const p = forzado || (total ? hechos / total : 0), r = 15, c = 2 * Math.PI * r;
+  return `<svg class="pa-anillo${p >= 1 ? ' lleno' : ''}" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="${r}" class="fondo"/><circle cx="18" cy="18" r="${r}" class="va" stroke-dasharray="${(p * c).toFixed(1)} ${c.toFixed(1)}"/></svg>`;
+}
 
 /* ---------- Vistas ---------- */
 function vistaAno() {
@@ -83,18 +92,34 @@ function vistaAno() {
     ${m.items.length ? m.items.map((x) => x.k === 'evento' ? filaEvento(x.e) : filaSuspension(x.s)).join('') : '<p class="pa-vacio">Nada planeado.</p>'}</section>`).join('');
   return `${temp ? `<div class="pa-temps">${temp}</div>` : ''}<div class="pa-meses">${meses}</div>`;
 }
-function vistaProximos() {
-  const hoy = hoyMx(), p = proximos(d, hoy);
-  return [bloque(`Este mes · ${MESES[Number(hoy.slice(5, 7)) - 1]}`, p.esteMes.map((e) => filaEvento(e)).join(''), 'Nada que ejecutar este mes en este año.'),
-    bloque('Preparar · próximos 60 días', p.preparar.map((e) => filaEvento(e)).join(''), 'Nada por preparar en los próximos 60 días.'),
-    bloque('Atrasado', [...p.atrasados.map((e) => filaEvento(e)), ...p.tareasAtrasadas.map(filaTarea)].join(''), 'Nada atrasado. Así se juega.')].join('');
+/* Prepárate (30/12/2026): "que te mande 60 o 30 días antes para planearlo y
+   terminarlo… no una lista, más interactivo". Cada evento es una tarjeta con
+   su cuenta regresiva, la línea de 60 días (prepara → cierra → el día) y su
+   checklist para palomear. Lo de más adelante queda como fichas pequeñas. */
+function tarjetaPrep({ e, et }, i) {
+  const tareas = e.tasks || [], tot = tareas.reduce((a, t) => { const x = avance(t.checklist); return { h: a.h + x.hechos, t: a.t + x.total }; }, { h: 0, t: 0 });
+  const num = et.k === 'curso' ? '' : et.k === 'hoy' ? '¡Hoy!' : et.dias;
+  const urg = et.k === 'semana' || et.k === 'hoy' || et.atrasada ? ' urge' : et.k === 'cerrar' ? ' cierra' : '';
+  const hito = (k, fecha, txt) => `<span class="pa-hito${et.k === k ? ' ahora' : ''}"><b>${esc(txt)}</b><small>${esc(textoFecha(fecha))}</small></span>`;
+  return `<article class="pa-prep t-${grupoDe(e.type)}${urg}">
+    <header><span class="pa-cuenta">${num === '' ? '<b class="vivo">En curso</b>' : `<b>${esc(String(num))}</b>${typeof num === 'number' ? `<small>${num === 1 ? 'día' : 'días'}</small>` : ''}`}</span>
+      <span class="pa-prep-que"><strong>${esc(e.title)}</strong><small>${esc([textoFecha(e.date), e.timeTbd || !e.time ? 'Horario por confirmar' : e.time.slice(0, 5)].join(' · '))}</small>
+      <em class="pa-etapa">${esc(et.atrasada ? `Se pasó la fecha para aprobarlo (${textoFecha(e.planDeadline)})` : et.texto)}</em></span>
+      ${tot.t ? anillo(tot.h, tot.t) : ''}</header>
+    <div class="pa-linea" aria-hidden="true"><i style="width:${Math.round(et.avanzado * 100)}%"></i><span class="m30"></span></div>
+    <div class="pa-hitos">${hito('preparar', et.prepara, 'Prepara')}${hito('cerrar', et.cierra, 'Ciérralo')}${hito('hoy', e.date, 'El día')}</div>
+    ${tareas.length ? tareas.map((t) => filaTarea(t, { abierta: i === 0 && t.status !== 'done' })).join('') : ''}
+    <div class="pa-prep-pie"><button type="button" class="pa-gb chico" data-evento="${esc(e.id)}">Abrir ficha</button>
+      ${d.canPlan && e.prepStatus !== 'listo' && tot.t && tot.h === tot.t ? `<button type="button" class="pa-gb chico si" data-listo="${esc(e.id)}">Marcar listo</button>` : ''}</div>
+  </article>`;
 }
-function vistaPendientes() {
-  const p = pendientes(d, hoyMx());
-  return [bloque('Atrasados', p.atrasados.map(filaTarea).join(''), 'Nada atrasado.'),
-    bloque('Este mes', p.esteMes.map(filaTarea).join(''), 'Nada para este mes.'),
-    bloque('Después', p.despues.map(filaTarea).join(''), 'Nada más adelante.'),
-    p.hechas.length ? `<p class="pa-ayuda">${p.hechas.length} ${p.hechas.length === 1 ? 'pendiente hecho' : 'pendientes hechos'}. Se editan en <a href="/ideas/">Pendientes</a>.</p>` : ''].join('');
+function vistaPreparate() {
+  const hoy = hoyMx(), p = preparate(d, hoy), anoHoy = Number(hoy.slice(0, 4));
+  const mes = p.delMes.length ? `<section class="pa-delmes"><h2>Este mes toca</h2>${p.delMes.map((t) => filaTarea(t)).join('')}</section>` : '';
+  const ahora = p.ahora.length ? p.ahora.map(tarjetaPrep).join('')
+    : `<div class="pa-calma"><b>Nada urgente.</b><span>${p.despues[0] ? `Lo siguiente es ${esc(p.despues[0].e.title)}: empiezas a prepararlo el ${esc(textoFecha(p.despues[0].et.prepara))}.` : ano < anoHoy ? 'Ese año ya pasó.' : 'No hay eventos por preparar este año.'}</span></div>`;
+  const despues = p.despues.length ? `<h2 class="pa-tit">Después</h2><div class="pa-fichas">${p.despues.map(({ e, et }) => `<button type="button" class="pa-ficha t-${grupoDe(e.type)}" data-evento="${esc(e.id)}"><b>${esc(String(et.dias))}</b><small>días</small><strong>${esc(e.title)}</strong><em>Prepara desde el ${esc(textoFecha(et.prepara))}</em></button>`).join('')}</div>` : '';
+  return `${mes}<h2 class="pa-tit">Prepárate</h2><p class="pa-ayuda">60 días antes empiezas, 30 días antes cierras. Te llega un aviso a los 60, 30 y 7 días.</p>${ahora}${despues}`;
 }
 
 /* ---------- Arma tu año: el calendario del año para acomodar ----------
@@ -208,7 +233,7 @@ function pinta() {
   $('paAcciones').hidden = !d.canPlan || vista === 'armar';
   $('paSiguiente').textContent = d.nextYearEvents ? `Ver ${ano + 1} (${d.nextYearEvents} en borrador)` : `Crear planificación ${ano + 1}`;
   for (const b of $('paVistas').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.vista === vista));
-  $('paCuerpo').innerHTML = vista === 'armar' ? vistaArmar() : vista === 'proximos' ? vistaProximos() : vista === 'pendientes' ? vistaPendientes() : vistaAno();
+  $('paCuerpo').innerHTML = vista === 'armar' ? vistaArmar() : vista === 'preparate' ? vistaPreparate() : vistaAno();
 }
 
 /* ---------- Editor ---------- */
@@ -227,7 +252,7 @@ function abreEditor(e = null, fecha = '') {
   $('pePrep').innerHTML = opciones(PREP, x.prepStatus || 'sin_iniciar'); $('peLimite').value = x.planDeadline || '';
   $('peImpacto').innerHTML = opciones(IMPACTOS, x.impact || 'none'); $('peImpNota').value = x.impactNote || '';
   $('peRecurrente').checked = Boolean(x.recurring);
-  $('peTareas').innerHTML = (x.tasks || []).length ? `<h3 class="pa-sub">Preparación</h3>${x.tasks.map(filaTarea).join('')}` : '';
+  $('peTareas').innerHTML = (x.tasks || []).length ? `<h3 class="pa-sub">Preparación</h3>${x.tasks.map((t) => filaTarea(t)).join('')}` : '';
   const pub = x.visibility === 'families';
   $('pePublica').hidden = !e; $('pePublica').textContent = pub ? 'Ocultar para familias' : 'Publicar para familias';
   for (const el of $('peForm').querySelectorAll('input,select,textarea')) el.disabled = !d.canPlan;
@@ -284,7 +309,29 @@ $('psCrear').addEventListener('click', async () => {
 });
 
 /* ---------- Eventos de la pantalla ---------- */
+/* Palomear un punto del checklist: se ve al instante y se guarda atrás. */
+async function palomea(input) {
+  const id = input.dataset.tarea, i = Number(input.dataset.i), si = input.checked;
+  const todas = [...(d.tasks || []), ...(d.events || []).flatMap((e) => e.tasks || [])].filter((t) => t.id === id);
+  input.closest('.pa-check')?.classList.toggle('si', si); vibra(si ? 10 : 4);
+  try {
+    const nueva = await rpc('v2_check_plan_task', { organization_id: org, idea_id: id, item_index: i, done: si });
+    for (const t of todas) Object.assign(t, { checklist: nueva.checklist, status: nueva.status });
+    const abiertas = [...document.querySelectorAll('details.pa-tarea[open] [data-tarea]')].map((x) => x.dataset.tarea);
+    const y = window.scrollY; pinta(); window.scrollTo(0, y);
+    for (const k of new Set(abiertas)) document.querySelectorAll(`[data-tarea="${CSS.escape(k)}"]`).forEach((x) => x.closest('details')?.setAttribute('open', ''));
+    if (nueva.status === 'done') toast(`<span><b>${esc(nueva.title)}</b> quedó completa.</span>`, 3000);
+  } catch (err) { input.checked = !si; input.closest('.pa-check')?.classList.toggle('si', !si); toast(esc(error(err))); }
+}
+$('paCuerpo').addEventListener('change', (ev) => { const c = ev.target.closest('input[data-tarea]'); if (c) palomea(c); });
+$('peTareas').addEventListener('change', (ev) => { const c = ev.target.closest('input[data-tarea]'); if (c) palomea(c); });
+async function marcaListo(id) {
+  const e = (d.events || []).find((x) => x.id === id); if (!e) return;
+  try { await rpc('v2_save_planned_event', { organization_id: org, event: aGuardar({ ...e, prepStatus: 'listo' }) }); vibra(15); toast(`<span><b>${esc(e.title)}</b> está listo. ¡Bien jugado!</span>`, 3500); await carga(false); }
+  catch (err) { toast(esc(error(err))); }
+}
 $('paCuerpo').addEventListener('click', (ev) => {
+  const l = ev.target.closest('[data-listo]'); if (l) { marcaListo(l.dataset.listo); return; }
   const b = ev.target.closest('[data-evento]'); if (!b) return;
   const e = (d.events || []).find((x) => x.id === b.dataset.evento); if (e) abreEditor(e);
 });

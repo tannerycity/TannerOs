@@ -43,10 +43,68 @@
 .pa-chip.revisa,.pa-chip.i-suspended,.pa-chip.cancelado{background:color-mix(in oklab,var(--tos-peligro) 20%,transparent)}
 .pa-chip.i-modified{background:color-mix(in oklab,var(--tos-aviso) 26%,transparent)}
 .pa-chip.p-aprobado,.pa-chip.p-listo,.pa-chip.p-ejecutado{background:color-mix(in oklab,var(--tos-ok) 20%,transparent)}
-.pa-tarea{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--pa-linea);color:inherit;text-decoration:none}
-.pa-tarea span{display:grid;gap:2px;min-width:0}.pa-tarea strong{font-size:16px}.pa-tarea small{font-size:14px;color:var(--pa-medio)}
-.pa-barra{flex:none;width:64px;height:8px;border-radius:4px;background:var(--pa-linea);overflow:hidden}
-.pa-barra b{display:block;height:100%;background:var(--tos-ok)}
+/* Tarea con checklist que se palomea aquí (30/12/2026). */
+.pa-tarea{border-top:1px solid var(--pa-linea)}
+.pa-tarea summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;cursor:pointer;list-style:none}
+.pa-tarea summary::-webkit-details-marker{display:none}
+.pa-tarea summary>span{display:grid;gap:2px;min-width:0}.pa-tarea strong{font-size:16px}.pa-tarea small{font-size:14px;color:var(--pa-medio)}
+.pa-tarea.tarde small{color:var(--tos-peligro);font-weight:700}
+.pa-tarea.hecha strong{text-decoration:line-through;color:var(--pa-medio)}
+.pa-checks{display:grid;gap:2px;padding:0 0 12px}
+.pa-check{display:flex;align-items:center;gap:12px;min-height:48px;padding:4px 8px;border-radius:14px;font-size:16px;cursor:pointer;transition:background .15s}
+.pa-check:active{background:color-mix(in oklab,var(--pa-tinta) 6%,transparent)}
+.pa-check input{position:absolute;opacity:0;pointer-events:none}
+.pa-bola{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid color-mix(in oklab,var(--pa-tinta) 30%,transparent);display:grid;place-items:center;transition:background .2s,border-color .2s,transform .2s}
+.pa-check.si .pa-bola{background:var(--tos-ok);border-color:var(--tos-ok);transform:scale(1.08)}
+.pa-check.si .pa-bola::after{content:"";width:8px;height:14px;margin-top:-3px;border:solid var(--tos-sobre-oscuro,white);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.pa-check.si span:last-child{color:var(--pa-medio);text-decoration:line-through}
+.pa-check input:focus-visible+.pa-bola{outline:3px solid var(--tos-boton);outline-offset:2px}
+.pa-anillo{flex:none;width:44px;height:44px;transform:rotate(-90deg)}
+.pa-anillo circle{fill:none;stroke-width:5;stroke-linecap:round}
+.pa-anillo .fondo{stroke:var(--pa-linea)}
+.pa-anillo .va{stroke:var(--tos-ok);transition:stroke-dasharray .4s}
+/* Prepárate: tarjetas con cuenta regresiva. */
+.pa-tit{margin:18px 0 4px;font-size:24px!important}
+.pa-delmes{padding:16px 18px;border-radius:24px;background:var(--pa-carta);color:var(--pa-tinta);margin-bottom:8px}
+.pa-delmes h2{margin:0 0 4px;font-size:20px!important}
+.pa-prep{margin:12px 0;padding:18px;border-radius:26px;background:var(--pa-carta);color:var(--pa-tinta);border-left:8px solid var(--tos-oro);animation:paSube .3s ease both}
+.pa-prep.t-evaluacion{border-left-color:var(--tos-info)}.pa-prep.t-campana{border-left-color:var(--tos-acento)}
+.pa-prep.cierra{border-left-color:var(--tos-aviso)}
+.pa-prep.urge{border-left-color:var(--tos-peligro);box-shadow:0 0 0 2px color-mix(in oklab,var(--tos-peligro) 30%,transparent)}
+.pa-prep header{display:flex;align-items:center;gap:14px}
+.pa-cuenta{flex:none;display:grid;place-items:center;min-width:72px;height:72px;padding:0 6px;border-radius:20px;background:color-mix(in oklab,var(--pa-tinta) 7%,transparent);line-height:1}
+.pa-cuenta b{font-size:34px;font-weight:900;font-variant-numeric:tabular-nums}
+.pa-cuenta b.vivo{font-size:15px}
+.pa-cuenta small{font-size:12px;color:var(--pa-medio)}
+.pa-prep.urge .pa-cuenta{background:var(--tos-peligro);color:var(--tos-sobre-oscuro,white)}.pa-prep.urge .pa-cuenta small{color:inherit}
+.pa-prep.cierra .pa-cuenta{background:color-mix(in oklab,var(--tos-aviso) 35%,transparent)}
+.pa-prep-que{flex:1;display:grid;gap:2px;min-width:0}
+.pa-prep-que strong{font-size:20px;line-height:1.15}
+.pa-prep-que small{font-size:14px;color:var(--pa-medio)}
+.pa-etapa{font-style:normal;font-size:15px;font-weight:800}
+.pa-prep.urge .pa-etapa{color:var(--tos-peligro)}
+.pa-linea{position:relative;height:10px;margin:16px 0 6px;border-radius:5px;background:var(--pa-linea);overflow:hidden}
+.pa-linea i{position:absolute;inset:0 auto 0 0;border-radius:5px;background:linear-gradient(90deg,var(--tos-ok),var(--tos-aviso) 60%,var(--tos-peligro));transition:width .5s}
+.pa-linea .m30{position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--pa-carta)}
+.pa-hitos{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px}
+.pa-hito{display:grid;gap:0;font-size:13px;color:var(--pa-medio)}.pa-hito:nth-child(2){text-align:center}.pa-hito:last-child{text-align:right}
+.pa-hito b{font-size:14px;color:var(--pa-tinta)}
+.pa-hito.ahora b{color:var(--tos-boton)}
+.pa-prep-pie{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.pa-gb.chico{min-height:48px;font-size:16px;border-radius:16px;background:color-mix(in oklab,var(--pa-tinta) 8%,transparent);color:var(--pa-tinta)}
+.pa-gb.chico.si{background:var(--tos-ok);color:var(--tos-sobre-oscuro,white)}
+.pa-calma{display:grid;gap:4px;padding:22px;border-radius:24px;background:var(--pa-carta);color:var(--pa-tinta);font-size:16px}
+.pa-calma b{font-size:22px}
+.pa-fichas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.pa-ficha{display:grid;gap:2px;padding:14px;border:0;border-radius:20px;border-top:6px solid var(--tos-oro);background:var(--pa-carta);color:var(--pa-tinta);font:inherit;text-align:left;cursor:pointer;transition:transform .1s}
+.pa-ficha:active{transform:scale(.97)}
+.pa-ficha.t-evaluacion{border-top-color:var(--tos-info)}.pa-ficha.t-campana{border-top-color:var(--tos-acento)}
+.pa-ficha b{font-size:28px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.pa-ficha small{font-size:12px;color:var(--pa-medio)}
+.pa-ficha strong{font-size:16px;line-height:1.2;margin-top:4px}
+.pa-ficha em{font-style:normal;font-size:13px;color:var(--pa-medio)}
+@keyframes paSube{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.pa-prep{animation:none}.pa-linea i,.pa-anillo .va,.pa-bola{transition:none}}
 .pa-ayuda{margin:0;font-size:14px;color:var(--pa-medio)}
 .pa-nota{margin:0;padding:10px 12px;border-radius:12px;background:color-mix(in oklab,var(--tos-aviso) 18%,var(--pa-carta));font-size:14px;font-weight:600}
 .pa-aviso{margin:0;padding:10px 12px;border-radius:12px;background:color-mix(in oklab,var(--tos-aviso) 22%,var(--pa-carta));font-size:14px;font-weight:600}

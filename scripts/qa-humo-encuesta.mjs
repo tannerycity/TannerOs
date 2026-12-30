@@ -214,7 +214,7 @@ const foto = async (p, n) => { if (process.env.QA_CAPTURA_PANEL) { await p.waitF
   revisa('[gráficas] quién contestó, en dona', await p.locator('#encQuien .tb-aro circle').count() === 2);
   revisa('[gráficas] temas de mejor a peor, sólo con votos', await p.locator('#encTemas .vi-ficha').count() === 4 && /Ambiente/.test(await p.locator('#encTemas .vi-ficha').first().innerText()) && /Estacionamiento/.test(await p.locator('#encTemas .vi-ficha').last().innerText()));
   revisa('[gráficas] Tanner y visitantes: baños 4.0 y 2.0, la mayor diferencia primero', /Baños[\s\S]*4\.0 y 2\.0/.test(await p.locator('.enc-contra li').first().innerText()));
-  revisa('[gráficas] por categoría y a qué vinieron', /4\.6[\s\S]*Baby Tanner/.test(await p.locator('#encCats').innerText()) && /Entrenamientos[\s\S]*Partidos/.test(await p.locator('#encVisitas').innerText()));
+  revisa('[gráficas] por categoría y a qué vinieron', /4\.6[\s\S]*Baby Tanner/.test(await p.locator('#encCats').innerText()) && /Entrenos[\s\S]*Partidos/.test(await p.locator('#encVisitas').innerText()));
   revisa('[comentarios] dos, y el contacto con WhatsApp', await p.locator('.enc-cita').count() === 2 && /wa\.me\/524771234567/.test(await p.locator('.enc-cita a').getAttribute('href')) && /Baby Tanner/.test(await p.locator('.enc-cita').nth(1).innerText()));
   revisa('[detalle] cabe a 390px', await sinDesborde(p));
   await p.click('#encTemas [data-q="banos"]'); revisa('[tema] al tocarlo sale su detalle', /Tanner: 4\.0 de 5 · Visitantes: 2\.0 de 5/.test(await p.locator('#vzHoja').innerText()) && await p.locator('#vzHoja .tb-cols button').count() === 5); await p.click('[data-cierra]');

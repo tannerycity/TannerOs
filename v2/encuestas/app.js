@@ -92,12 +92,12 @@ function resultados(c, res) {
       ${carta('encQuien', 'Quién contestó', '')}
       ${visitas.length ? carta('encVisitas', 'A qué vinieron', '') : ''}
       ${b.temas.length ? carta('encTemas', 'Todos los temas', '% de calificaciones buenas', `<p class="vi-clave80"><span><i></i>80% o más</span><span class="baja"><i></i>Por mejorar</span></p><div class="vi-fichas">${b.temas.map(t => ficha({ q: t.k, t: t.t, valor: t.valor })).join('')}</div>`, { toda: true }) : ''}
-      ${dos.length ? carta('encContra', 'Tanner y visitantes', 'Promedio del 1 al 5', contra(dos), { ancha: true }) : ''}
+      ${dos.length ? carta('encContra', 'Tanner y visitantes', dos.length > 5 ? 'Los 5 temas donde más distinto opinan, del 1 al 5' : 'Promedio del 1 al 5', contra(dos.slice(0, 5)), { ancha: true }) : ''}
       ${cats.length ? carta('encCats', 'Por categoría', 'Promedio del 1 al 5', '') : ''}
       ${com.length ? carta('encCom', 'Lo que nos dijeron', '', `<ul class="vi-citas">${com.map(x => `<li class="enc-cita">${x.gusto ? `<p>${esc(x.gusto)}</p>` : ''}${x.mejorar ? `<p>Mejoraría: ${esc(x.mejorar)}</p>` : ''}${x.telefono ? `<a target="_blank" rel="noopener noreferrer" href="https://wa.me/52${esc(String(x.telefono).replace(/\D/g, '').slice(-10))}?text=${encodeURIComponent(`Hola${x.contacto ? ` ${x.contacto}` : ''}, gracias por tu comentario en la encuesta de ${club}.`)}">Escribirle${x.contacto ? ` a ${esc(x.contacto)}` : ''}</a>` : ''}<small>${esc([x.club || nombreTipo(x.tipo), ...(x.categorias || []), dia(x.fecha)].join(' · '))}</small></li>`).join('')}</ul>`, { toda: true }) : ''}
     </div>`;
   dona($('encQuien'), { partes: r.tipos.map(k => ({ k, t: nombreTipo(k), valor: Number(res.porTipo[k]), color: COLOR[k] })), sub: r.total === 1 ? 'respuesta' : 'respuestas', nombre: 'Quién contestó' });
-  if (visitas.length) columnas($('encVisitas'), { datos: visitas.map(v => ({ etiqueta: v.t, pie: v.t, valor: Number(res.porVisita[v.k]) })), nombre: 'A qué vinieron' });
+  if (visitas.length) columnas($('encVisitas'), { datos: visitas.map(v => ({ etiqueta: v.t, pie: v.k === 'entrenamientos' ? 'Entrenos' : v.t, valor: Number(res.porVisita[v.k]) })), nombre: 'A qué vinieron' });
   if (cats.length) columnas($('encCats'), { datos: cats.map(x => ({ etiqueta: x.categoria, pie: x.categoria, valor: Number(x.promedio) })), formato: uno, nombre: 'Promedio por categoría' });
   c.querySelectorAll('[data-q]').forEach(x => x.addEventListener('click', () => {
     const t = b.temas.find(y => y.k === x.dataset.q), g = r.temas.find(y => y.k === t.k), h = abreHoja(t.t, `<p class="tb-nota">${esc(r.tipos.filter(k => g.porTipo[k]).map(k => `${nombreTipo(k)}: ${uno(g.porTipo[k].promedio)} de 5`).join(' · '))}</p><div></div>`);

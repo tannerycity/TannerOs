@@ -1,28 +1,26 @@
-# Mi Club FC · Lanzamiento (dos instalaciones, un solo código)
+# Mi Club FC · Lanzamiento (un sitio, dos dominios, dos bases)
 
 Última actualización: 30/12/2026.
 
-**La idea:** Tannery y Mi Club FC usan **el mismo código**. Cada una tiene su propio Supabase (base de datos) y su propio proyecto en Vercel (sitio).
+**La idea:** un solo código y **un solo proyecto de Vercel** (TannerOs, el de siempre) sirve los dos dominios. La app ve por qué dominio entraron y elige la marca y la base:
 
-- Cuando un cambio entra a `main`, Vercel publica **los dos sitios al mismo tiempo**.
-- El flujo de GitHub **"Mi Club FC"** aplica a la base de Mi Club FC las migraciones y las funciones del servidor nuevas.
+| Dominio | Marca | Base (Supabase) |
+|---|---|---|
+| app.tannerycity.com | Tannery | `pacnegivzgxpanphrnwp` (cuenta de Tannery) |
+| app.miclubfc.mx | Mi Club FC | `wnagtxybxofzeaabdgfm` (cuenta fcmiclub, organización "Mi Club FC", plan gratis) |
+
+- Cuando un cambio entra a `main`, Vercel publica **una vez** y llega a los dos dominios.
+- El flujo de GitHub **"Mi Club FC"** aplica a su base las migraciones y las funciones del servidor nuevas.
 - Ningún dato de Tannery (jugadores, familias, usuarios, pagos) pasa a Mi Club FC.
+- Costo extra: $0. Supabase Pro (~25 USD/mes) cuando entre el primer club que pague.
 
-```
-                 main (GitHub)
-                /             \
-   Vercel "TannerOs"       Vercel "Mi Club FC"
-   app.tannerycity.com     <tu dominio>
-         |                        |
-   Supabase de Tannery     Supabase de Mi Club FC
-   (migraciones: como hoy) (migraciones: flujo "Mi Club FC")
-```
+Dónde vive la elección por dominio: `v2/config-supabase.js` (navegador) y `api/_instalacion.js` (servidor). Los dos dicen lo mismo; `scripts/qa-dos-dominios.mjs` lo revisa.
 
 ## Lo que ya está listo en el código
 
 | Pieza | Dónde |
 |---|---|
-| Conexión a Supabase en un solo archivo, cambia con variables de Vercel | `v2/config-supabase.js`, `scripts/construir.mjs` |
+| Conexión a Supabase en un solo archivo, elige por dominio | `v2/config-supabase.js`, `scripts/construir.mjs` |
 | Sin marca de Tannery para otros clubes; portada y SEO de Mi Club FC | `INSTALACION=plataforma` |
 | Ligas que se mandan (invitaciones, visorías, credenciales, en vivo) con el dominio de cada instalación | `SITIO_URL` |
 | Funciones del servidor que aceptan el dominio de cada instalación | secreto `SITIO_URL` en Supabase |
@@ -33,21 +31,19 @@
 
 ## El día del lanzamiento (≈ 1 hora)
 
-### 1. Comprar
-- [ ] **Dominio.** Por ejemplo `miclubfc.mx`, y la app en `app.miclubfc.mx`.
-- [ ] **Supabase:** un proyecto nuevo, plan **Pro**.
-  - Región: la misma que Tannery.
-  - Postgres 17.
-  - Nombre: `mi-club-fc`.
-- [ ] **Vercel:** un proyecto nuevo **en el mismo equipo** que TannerOs, importando el mismo repositorio `tannerycity/TannerOs`.
+### 1. Ya hecho ✅
+- [x] Dominio `miclubfc.mx` (GoDaddy).
+- [x] Gmail `fcmiclub@gmail.com` y su cuenta de Supabase, organización "Mi Club FC" (Free), proyecto `mi-club-fc` (`wnagtxybxofzeaabdgfm`, East US Ohio).
+- [x] `tannery.city.1850@gmail.com` invitado como **Developer** (no cuenta para el límite de proyectos gratis).
+- **No** se crea otro proyecto de Vercel ni otro repositorio.
 
 ### 2. Datos del Supabase nuevo (Settings del proyecto)
 
 | Qué | Dónde | Para |
 |---|---|---|
 | Project ref (las 20 letras de la URL) | Settings → General | GitHub |
-| URL del proyecto `https://<ref>.supabase.co` | Settings → API | Vercel |
-| Llave **publicable** `sb_publishable_...` (nunca la secreta) | Settings → API Keys | Vercel |
+| URL del proyecto `https://<ref>.supabase.co` | Settings → API | Ya está en el código |
+| Llave **publicable** `sb_publishable_...` (nunca la secreta) | Settings → API Keys | El código (paso 6) |
 | Conexión **Session pooler** con la contraseña de la base | Connect → Session pooler | GitHub |
 | Token de acceso personal | Account → Access Tokens | GitHub |
 
@@ -87,19 +83,13 @@ Si la base ya tiene estructura, se detiene sin tocar nada.
 - [ ] **Authentication → Password security:** activar *leaked password protection*.
 - [ ] **Notificaciones push:** generar llaves VAPID nuevas y guardarlas en Vault como `vapid_public_key` y `vapid_private_key`, además de un `push_internal_token` nuevo. **No reutilices las de Tannery.**
 
-### 6. Vercel (proyecto "Mi Club FC" → Settings → Environment Variables, en Production)
-
-| Variable | Valor |
-|---|---|
-| `SUPABASE_URL` | `https://<ref>.supabase.co` |
-| `SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_...` |
-| `INSTALACION` | `plataforma` |
-| `SITIO_URL` | `https://app.miclubfc.mx` |
-
-Después:
-- **Domains:** agrega `app.miclubfc.mx` y configura el DNS que pide Vercel.
-- **Git:** Production Branch = `main`, la misma que TannerOs. Así los dos se publican juntos.
-- Haz **Redeploy** una vez para que tome las variables.
+### 6. El dominio (Vercel TannerOs + GoDaddy)
+1. La **llave publicable** de Mi Club FC (Settings → API Keys → `sb_publishable_...`) va en `v2/config-supabase.js` y `api/_instalacion.js` (campo `llave` de `MI_CLUB_FC`). Sin ella, miclubfc.mx muestra Tannery a propósito.
+2. Vercel → proyecto **TannerOs** → Settings → **Domains** → Add:
+   - `app.miclubfc.mx`
+   - `miclubfc.mx` y `www.miclubfc.mx` → que **redirijan** a `app.miclubfc.mx`
+3. GoDaddy → miclubfc.mx → **DNS** → los registros que pida Vercel (normalmente un `CNAME` `app` → `cname.vercel-dns.com` y un `A` `@` → la IP que indique Vercel).
+4. **No** hace falta ninguna variable nueva en Vercel.
 
 ### 7. Primer administrador y demo
 1. Abre `https://app.miclubfc.mx` y crea tu cuenta con tu correo.

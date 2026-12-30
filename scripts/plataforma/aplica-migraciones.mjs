@@ -29,10 +29,17 @@ export function migracionesDelRepo(dir = DIR) {
 
 // Qué falta en la base, en orden. Las anteriores a la última aplicada que no
 // estén son un hueco: se avisa y no se adivina.
+// `aplicadas` son "version" o "version|nombre". Una migración del repositorio
+// cuenta como aplicada si coincide su versión o su nombre: en Tannery se aplican
+// con la herramienta de Supabase, que les pone la hora del momento como versión
+// (r1_planificacion_anual_modelo es 20261229120000 en el repo y 20261229215448
+// en el historial), y la base de Mi Club FC arranca con ese historial copiado.
 export function plan(repo, aplicadas) {
-  const ya = new Set(aplicadas);
-  const ultima = [...ya].sort().at(-1) || '';
-  const faltan = repo.filter(m => !ya.has(m.version));
+  const filas = aplicadas.map(a => String(a).split('|'));
+  const versiones = new Set(filas.map(([v]) => v));
+  const nombres = new Set(filas.map(([, nom]) => nom).filter(Boolean));
+  const ultima = [...versiones].sort().at(-1) || '';
+  const faltan = repo.filter(m => !versiones.has(m.version) && !nombres.has(m.nombre));
   const huecos = faltan.filter(m => m.version < ultima);
   return { faltan: faltan.filter(m => m.version > ultima), huecos };
 }
@@ -45,7 +52,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const url = process.env.PLATAFORMA_DB_URL;
   const seco = process.argv.includes('--seco');
   if (!url) { console.log('Sin PLATAFORMA_DB_URL: Mi Club FC todavía no tiene base. Nada que hacer.'); process.exit(0); }
-  const aplicadas = psql(url, ['-tA', '-c', 'select version from supabase_migrations.schema_migrations']).split('\n').filter(Boolean);
+  const aplicadas = psql(url, ['-tA', '-c', "select version || '|' || coalesce(name, '') from supabase_migrations.schema_migrations"]).split('\n').filter(Boolean);
   if (!aplicadas.length) { console.error('La base de Mi Club FC no tiene historial: corre primero base-inicial.sh'); process.exit(1); }
   const { faltan, huecos } = plan(migracionesDelRepo(), aplicadas);
   if (huecos.length) {

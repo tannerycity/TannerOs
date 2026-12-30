@@ -1,7 +1,7 @@
-const KEY=process.env.SUPABASE_PUBLISHABLE_KEY||'sb_publishable_XG-mi_NVeit5BSco9t9AaQ_pk8CU0QG';// por instalación: v2/config-supabase.js
+const {instalacionDe}=require('./_instalacion.js');// por dominio: Tannery o Mi Club FC
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const SUPABASE_URL=process.env.SUPABASE_URL||'https://pacnegivzgxpanphrnwp.supabase.co';
 module.exports=async function handler(req,res){
+  const {url:SUPABASE_URL,llave:KEY}=instalacionDe(req);
   const org=String(req.query?.org||'');if(!uuid.test(org)){res.status(400).json({error:'invalid organization'});return;}
   try{
     const r=await fetch(`${SUPABASE_URL}/rest/v1/rpc/v2_public_branding_by_org`,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({organization_id:org})});

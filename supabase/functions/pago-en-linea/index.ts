@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import { asunto, html, texto } from "./correo.ts";
+const SITIO = (Deno.env.get("SITIO_URL") || "https://app.tannerycity.com").replace(/\/+$/, ""); // Mi Club FC: su dominio (docs/mi-club-fc/LANZAMIENTO.md)
 
 // Pago en línea con Mercado Pago: tienda (h50, 28/10/2026) y todo lo que debe
 // una familia desde su portal (h112, 01/12/2026: "mensualidades, inscripción,
@@ -65,7 +66,7 @@ import { asunto, html, texto } from "./correo.ts";
 
 // Sólo el dominio del club y SUS vistas previas de Vercel (las del equipo
 // tannery-city): cualquier *.vercel.app sería una redirección abierta.
-const ORIGENES = [/^https:\/\/app\.tannerycity\.com$/, /^https:\/\/tanneros-[a-z0-9-]+-tannery-city\.vercel\.app$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
+const ORIGENES = [new RegExp("^" + SITIO.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&") + "$"), /^https:\/\/tanneros-[a-z0-9-]+-tannery-city\.vercel\.app$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const TOKEN_LIGA = /^[A-Za-z0-9_-]{20,40}$/;
 const MP = "https://api.mercadopago.com";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -81,7 +82,7 @@ class FaltaCorreo extends Error {}
 function cors(origin: string | null) {
   const ok = origin && ORIGENES.some((r) => r.test(origin));
   return {
-    "Access-Control-Allow-Origin": ok ? origin! : "https://app.tannerycity.com",
+    "Access-Control-Allow-Origin": ok ? origin! : SITIO,
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Content-Type": "application/json",
@@ -116,7 +117,7 @@ async function firmaValida(req: Request, dataId: string, secret: string) {
 }
 
 const origenDe = (body: Record<string, unknown>) =>
-  ORIGENES.some((r) => r.test(String(body.origen || ""))) ? String(body.origen) : "https://app.tannerycity.com";
+  ORIGENES.some((r) => r.test(String(body.origen || ""))) ? String(body.origen) : SITIO;
 const comoUsuario = (auth: string) => createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
   global: { headers: { Authorization: auth } }, auth: { persistSession: false },
 });

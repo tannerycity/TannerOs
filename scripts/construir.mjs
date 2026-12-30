@@ -105,6 +105,18 @@ const SEO_PLATAFORMA = {
   titulo: 'Mi Club FC · La app de tu club de fútbol',
   descripcion: 'Mi Club FC: cobranza, jugadores, asistencia, tienda y portal de familias para clubes y academias de fútbol.',
 };
+// La dirección del sitio (30/12/2026): SITIO_URL=https://... en Vercel. Las
+// ligas que se mandan a familias y staff llevan a esta instalación.
+export function aplicaSitio(contenido, env = process.env) {
+  const sitio = String(env.SITIO_URL || '').trim().replace(/\/+$/, '');
+  if (!sitio) return null;
+  if (!/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}$/i.test(sitio)) throw new Error(`SITIO_URL debe ser https://dominio, sin ruta: "${sitio}"`);
+  const conf = contenido.get(CONFIG).toString('utf8');
+  if (!/SITIO = '[^']*'/.test(conf)) throw new Error(`${CONFIG} ya no declara SITIO = '...'`);
+  contenido.set(CONFIG, Buffer.from(conf.replace(/SITIO = '[^']*'/, `SITIO = '${sitio}'`)));
+  return sitio;
+}
+
 export function aplicaInstalacion(contenido, env = process.env) {
   const inst = String(env.INSTALACION || '').trim().toLowerCase();
   if (!inst) return null;
@@ -147,6 +159,8 @@ export function construir(destino = DESTINO) {
   if (supabase) console.log(`Supabase de esta instalación: ${supabase}`);
   const instalacion = aplicaInstalacion(contenido);
   if (instalacion) console.log(`Instalación: ${instalacion}`);
+  const sitio = aplicaSitio(contenido);
+  if (sitio) console.log(`Sitio: ${sitio}`);
   const conRefs = r => CON_REFERENCIAS.has(path.extname(r));
   for (const r of todos) {
     if (path.extname(r) !== '.js') continue;

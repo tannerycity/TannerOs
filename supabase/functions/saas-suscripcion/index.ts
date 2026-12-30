@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 // @ts-ignore modulo JS compartido con las pruebas de Node
 import { MP_API, verifySignature, preapprovalBody, eventKey, topicOf, dataIdOf, ambiente, pagoSeguro, preapprovalSeguro } from "./mp.js";
+const SITIO = (Deno.env.get("SITIO_URL") || "https://app.tannerycity.com").replace(/\/+$/, ""); // Mi Club FC: su dominio (docs/mi-club-fc/LANZAMIENTO.md)
 
 // SUSCRIPCION A MI CLUB FC con Mercado Pago (23/11/2026) — BORRADOR, NO DESPLEGADA.
 //
@@ -33,13 +34,13 @@ import { MP_API, verifySignature, preapprovalBody, eventKey, topicOf, dataIdOf, 
 // Sin token: contesta "no configurado" y no hace nada.
 
 const env = (k: string) => Deno.env.get(k) ?? "";
-const ORIGENES = [/^https:\/\/app\.tannerycity\.com$/, /^https:\/\/[a-z0-9-]+\.vercel\.app$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
+const ORIGENES = [new RegExp("^" + SITIO.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&") + "$"), /^https:\/\/[a-z0-9-]+\.vercel\.app$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function cors(origin: string | null) {
   const ok = origin && ORIGENES.some((r) => r.test(origin));
   return {
-    "Access-Control-Allow-Origin": ok ? origin! : "https://app.tannerycity.com",
+    "Access-Control-Allow-Origin": ok ? origin! : SITIO,
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Content-Type": "application/json",
@@ -84,7 +85,7 @@ async function checkout(req: Request, body: Record<string, unknown>) {
   if (!r.requierePago) return { status: 200, body: { ok: true, status: r.status, gratis: true } };
   const pre = await mp(amb.token, "POST", "/preapproval", preapprovalBody({
     subscriptionId: r.subscriptionId, planName: r.cotizacion?.plan, cycle: r.cotizacion?.ciclo, totalCents: Number(r.total),
-    payerEmail: user.user.email, backUrl: `${env("MC_SITE_URL") || "https://app.tannerycity.com"}/admin/?suscripcion=revisar`,
+    payerEmail: user.user.email, backUrl: `${env("MC_SITE_URL") || SITIO}/admin/?suscripcion=revisar`,
     startDate: r.inicia,
   }), r.subscriptionId);
   const liga = amb.env === "sandbox" ? (pre.sandbox_init_point || pre.init_point) : pre.init_point;

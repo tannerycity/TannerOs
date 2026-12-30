@@ -30,3 +30,4 @@ sin-marcas-de-conflicto.mjs
 sin-indicador-en-vivo.mjs
 historial-de-migraciones.mjs
 supabase-en-un-solo-lugar.mjs
+migraciones-para-dos-bases.mjs

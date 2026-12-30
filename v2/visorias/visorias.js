@@ -1,6 +1,7 @@
+import { SITIO } from '../config-supabase.js';
 /* Lo de la visoría que no toca la pantalla (29/10/2026): edades, conteos y
  * filtros. Sin DOM: se prueba con node. */
-export const LIGA_PUBLICA = 'https://app.tannerycity.com/visoria';
+export const LIGA_PUBLICA = `${SITIO}/visoria`;
 
 export function edad(fecha, hoy = new Date()) {
   if (!fecha) return null;

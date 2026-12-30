@@ -1,4 +1,4 @@
-import { SUPABASE_LLAVE, SUPABASE_URL } from '../v2/config-supabase.js';
+import { SUPABASE_LLAVE, SUPABASE_URL, SITIO } from '../v2/config-supabase.js';
 import '/v2/tema.js';
 import { createClient } from '/v2/supabase-client.js';
 import { llaveDeLiga, conClub, propagaClub } from '/v2/club-publico.js';
@@ -101,7 +101,7 @@ function setMeta(title, description) {
   $('ctTitle').textContent = `${title} · Centro Tanner`;
   $('ctOgTitle').setAttribute('content', `${title} · Centro Tanner`);
   if (description) { $('ctOgDescription').setAttribute('content', description); const m = document.querySelector('meta[name="description"]'); if (m) m.setAttribute('content', description); }
-  $('ctCanonical').setAttribute('href', `https://app.tannerycity.com${location.pathname}`);
+  $('ctCanonical').setAttribute('href', `${SITIO}${location.pathname}`);
 }
 function render(html) { $('ctContent').innerHTML = html; window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' }); }
 function injectFaqSchema(items) {

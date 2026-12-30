@@ -107,6 +107,27 @@ function avisoImpacto(s) {
   const qu = items.map(i => i.title + (i.note ? ` (${i.note})` : '')).join(' · ');
   return `<p class="fm-impacto mod"><b>Ojo: ese día es ${esc(qu)}</b>. Puede cambiar tu sesión; ajústala o pregúntale a Dirección.</p>`;
 }
+/* Dirección (30/12/2026): "que Dirección Deportiva también lo vea". Lo que
+   pasa en el club en ese rango, una línea por día y evento, y en cada
+   categoría cuántos días le tocan. */
+const deCat = (i, catId) => !(i.categoryIds || []).length || i.categoryIds.includes(catId);
+const diaCorto = ymd => new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${ymd}T12:00:00Z`)).replace(/\./g, '').replace(/^./, m => m.toUpperCase());
+function franjaClub(desde, hasta, titulo) {
+  const nombres = Object.fromEntries((dataDir?.categories || []).map(c => [c.categoryId, c.category]));
+  const vistos = new Set();
+  const filas = impactos.filter(i => i.date >= desde && i.date <= hasta).filter(i => { const k = `${i.date}|${i.title}|${i.level}`; if (vistos.has(k)) return false; vistos.add(k); return true; });
+  if (!filas.length) return '';
+  return `<section class="fm-club"><h3>${esc(titulo)}</h3><ul>${filas.map(i => {
+    const quien = (i.categoryIds || []).length ? i.categoryIds.map(id => nombres[id] || 'Una categoría').join(', ') : 'Todo el club';
+    return `<li class="${i.level === 'suspended' ? 'susp' : 'mod'}"><b>${esc(diaCorto(i.date))}</b><span><strong>${esc(i.title)}</strong><small>${esc(quien)} · ${i.level === 'suspended' ? 'No hay entrenamiento' : 'Puede cambiar el entreno'}${i.note ? ` · ${esc(i.note)}` : ''}</small></span></li>`;
+  }).join('')}</ul></section>`;
+}
+function notaCat(catId, desde, hasta) {
+  const it = impactos.filter(i => i.date >= desde && i.date <= hasta && deCat(i, catId));
+  if (!it.length) return '';
+  const sin = [...new Set(it.filter(i => i.level === 'suspended').map(i => diaCorto(i.date)))], ojo = [...new Set(it.filter(i => i.level !== 'suspended').map(i => diaCorto(i.date)))];
+  return `<span class="fm-cat3-imp">${sin.length ? `<b class="susp">Sin entreno: ${esc(sin.join(', '))}</b>` : ''}${ojo.length ? `<b class="mod">Evento: ${esc(ojo.join(', '))}</b>` : ''}</span>`;
+}
 const errorDe = e => String(e?.message || e || 'Algo falló').replace(/^.*?:\s*/, '');
 
 /* ---------- Pestañas (h117, 09/12/2026) ----------
@@ -213,6 +234,7 @@ function pintaSemana() {
       ${w?.primary ? `<span class="fm-cat3-reto">${iconoMundo(w.primary)}<span><small>${baby ? 'MUNDO' : 'RETO'}</small><strong>${esc(nombreDe(w.primary, baby))}${w.secondary ? `<i> + ${esc(nombreReto(w.secondary))}</i>` : ''}</strong>
           <em>${String(w.behavior || '').trim() ? `Queremos ver: ${esc(w.behavior)}` : 'Toca para decir qué quieres ver'}</em></span><span class="fm-cat3-ir">${ICO.flecha}</span></span>`
         : `<span class="fm-cat3-vacia">+ Elegir ${baby ? 'mundo' : 'Reto'}</span>`}
+      ${notaCat(c.categoryId, d.weekStart, masDias(d.weekStart, 6))}
       <small class="fm-cat3-pie">${textoCiclo(c, d.weekStart) ? `<b class="fm-ciclo">${esc(textoCiclo(c, d.weekStart))}</b> · ` : ''}${borrador[c.categoryId]?.repite ? 'Se repite: la semana pasada salió «Todavía no» · ' : ''}${borrador[c.categoryId]?.base && temporadaCiclo ? `De la base de ${esc(temporadaCiclo.name)} · ` : ''}${esc(plan)}${c.week?.lastBy ? ` · Último cambio: ${esc(c.week.lastBy)}, ${esc(haceCuanto(c.week.updatedAt))}` : ''}</small>
     </button>`;
   }).join('');
@@ -228,6 +250,7 @@ function pintaSemana() {
       ${st.n && !listo ? chipReloj(d.publishBy, `vie ${hora(d.publishBy)}`) : ''}
       ${cta}
     </section>
+    ${franjaClub(d.weekStart, masDias(d.weekStart, 6), 'Esta semana en el club')}
     ${cats.length ? `<div class="fm-cats3">${tarjetas}</div>` : '<p class="fm-vacio">Ninguna categoría tiene horario esa semana.</p>'}`;
 }
 const segPlan = () => { const m = tab === 'temporada' ? 'temporada' : modoMes ? 'mes' : 'semana';
@@ -247,7 +270,8 @@ function pintaMes() {
       ${barraXP(segs)}
       ${pendientes ? `<button type="button" id="fmPublicarMes" class="fm-play">${ICO.play}<span>Publicar ${pendientes} ${pendientes === 1 ? 'semana' : 'semanas'}</span></button>` : ''}
     </section>
-    <div class="fm-cats3">${mes.cats.map(k => `<section class="fm-mes-cat"><h3>${esc(k.c.category)}</h3><div class="fm-mes-grid">${k.plan.map((p, i) => `<button type="button" class="fm-mes-sem${p.publicada ? ' lista' : ''}" data-mes-cat="${esc(k.c.categoryId)}" data-mes-i="${i}"${p.publicada ? ' disabled' : ''} style="${estiloMundo(p.primary, k.c.usesChallenges ? 'tanner' : 'baby')}">${iconoMundo(p.primary)}<span><small>${esc(rangoSemana(p.weekStart))}${p.publicada ? ' · Publicada' : ''}</small><b>${esc(nombreDe(p.primary, !k.c.usesChallenges))}</b></span></button>`).join('')}</div></section>`).join('')}</div>`;
+    ${franjaClub(mes.fechas[0], masDias(mes.fechas[3], 6), 'En estas 4 semanas en el club')}
+    <div class="fm-cats3">${mes.cats.map(k => `<section class="fm-mes-cat"><h3>${esc(k.c.category)}</h3>${notaCat(k.c.categoryId, mes.fechas[0], masDias(mes.fechas[3], 6))}<div class="fm-mes-grid">${k.plan.map((p, i) => `<button type="button" class="fm-mes-sem${p.publicada ? ' lista' : ''}" data-mes-cat="${esc(k.c.categoryId)}" data-mes-i="${i}"${p.publicada ? ' disabled' : ''} style="${estiloMundo(p.primary, k.c.usesChallenges ? 'tanner' : 'baby')}">${iconoMundo(p.primary)}<span><small>${esc(rangoSemana(p.weekStart))}${p.publicada ? ' · Publicada' : ''}</small><b>${esc(nombreDe(p.primary, !k.c.usesChallenges))}</b></span></button>`).join('')}</div></section>`).join('')}</div>`;
 }
 
 /* Cambiar una semana del mes (29/12/2026): los Retos con su color y su ícono,
@@ -1170,8 +1194,9 @@ async function carga() {
     ciclo = Object.fromEntries((cy?.categories || []).map(x => [x.categoryId, x]));
     temporadaCiclo = cy?.season || null;
     dataMia = mia; dataDir = dir; dataHoy = hoy; tz = mia?.settings?.tz || tz; semana = mia?.weekStart || semana;
-    const ini = mia?.weekStart || semana;
-    impactos = ini ? await rpc('v2_training_impacts', { organization_id: org, from_date: ini, to_date: masDias(ini, 6) }).catch(() => []) || [] : [];
+    // 4 semanas: la semana del Formador, la de Dirección y su Plan del mes.
+    const ini = dir?.weekStart || mia?.weekStart || semana;
+    impactos = ini ? await rpc('v2_training_impacts', { organization_id: org, from_date: ini, to_date: masDias(ini, 27) }).catch(() => []) || [] : [];
     if (dir && (dir.categories || []).some(c => !c.week)) {
       const previa = await rpc('v2_direction_week', { organization_id: org, week_start: masDias(dir.weekStart, -7) }).catch(() => null);
       proponeSemana(previa);

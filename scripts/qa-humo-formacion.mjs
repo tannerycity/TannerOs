@@ -110,7 +110,7 @@ async function abre({ direccion, vacio = false, pasada = false, presidencia = fa
       v2_session_review: prm => ({ sessionId: prm.session_id, observations: obs.filter(o => o.session === prm.session_id) }),
       v2_add_session_observation: prm => { obs.push({ session: prm.session_id, id: 'o' + obs.length, checklist: prm.checklist, note: prm.note, at: '2026-11-03T02:00:00Z', by: 'Brandon' }); return { id: 'o' }; },
       v2_my_planning: () => mia,
-      v2_training_impacts: () => [{ date: '2026-12-08', categoryIds: ['c10'], level: 'modified', title: 'Copa de prueba', note: null, source: 'evento' }],
+      v2_training_impacts: () => [{ date: '2026-12-08', categoryIds: ['c10'], level: 'modified', title: 'Copa de prueba', note: null, source: 'evento' }, ...(direccion ? [{ date: '2026-12-12', categoryIds: [], level: 'suspended', title: 'Posada de prueba', note: null, source: 'sin_entreno' }] : [])],
       // Quitada (h144): después de quitar, el servidor la manda en 'removed'.
       v2_direction_week: () => window.__quitada ? { ...DIR, categories: DIR.categories.map(c => c.categoryId === window.__quitada.category_id ? { ...c, week: null, removed: { at: '2026-12-09T17:59:00Z', by: 'Mich', reason: window.__quitada.reason, primary: c.week?.primary } } : c) } : DIR,
       ...(ciclo ? { v2_reto_cycle: () => ciclo } : {}),
@@ -539,6 +539,9 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
   const pies = await p.$$eval('.fm-cat3-pie', s => s.map(x => x.textContent));
   revisa('[dirección] cada categoría dice cómo va su Formador', /1\/2 sesiones listas/.test(pies[1]) && /Sin Formador asignado/.test(pies[2]) && /3\/3/.test(pies[3]), JSON.stringify(pies));
   revisa('[trazabilidad] la tarjeta dice quién la tocó al último', /Último cambio: Mich/.test(pies[2]), pies[2]);
+  const club = ((await p.textContent('.fm-club').catch(() => '')) || '').replace(/\s+/g, ' ');
+  revisa('[fase D] Dirección ve lo que pasa en el club esa semana', /Esta semana en el club/.test(club) && /Copa de prueba/.test(club) && /T10/.test(club) && /Posada de prueba/.test(club) && /Todo el club/.test(club) && /No hay entrenamiento/.test(club), club);
+  revisa('[fase D] cada categoría dice qué días le tocan', /Evento: mar 8 (de )?dic/i.test(await card('c10')) && /Sin entreno: sáb 12 (de )?dic/i.test(await card('c10')) && /Sin entreno: sáb 12 (de )?dic/i.test(await card('c6')) && !/Evento:/.test(await card('c6')), await card('c10') + ' | ' + await card('c6'));
   await cabe(p, 'dirección');
   if (process.env.QA_FOTO) await p.screenshot({ path: process.env.QA_FOTO + '-direccion.png', fullPage: true });
   await p.click('.fm-game [data-guiado]');
@@ -607,6 +610,8 @@ const cabe = async (p, donde) => revisa(`[${donde}] nada se sale a 390px`, await
     const mes = await p.evaluate(() => ({ cats: document.querySelectorAll('.fm-mes-cat').length, sel: document.querySelectorAll('.fm-mes-cat .fm-mes-sem').length,
       libres: document.querySelectorAll('.fm-mes-cat .fm-mes-sem:not([disabled])').length, boton: document.getElementById('fmPublicarMes')?.textContent.trim(),
       ancho: document.documentElement.scrollWidth <= window.innerWidth + 1 }));
+    const clubMes = ((await p.textContent('.fm-club').catch(() => '')) || '').replace(/\s+/g, ' ');
+    revisa('[fase D] el Plan del mes también dice qué pasa en el club', /En estas 4 semanas en el club/.test(clubMes) && /Posada de prueba/.test(clubMes) && !!(await p.$('.fm-mes-cat .fm-cat3-imp')), clubMes);
     revisa('[mes] cada categoría con sus 4 semanas, sin salir de Planear', mes.cats === 4 && mes.sel === 16, JSON.stringify(mes));
     revisa('[mes] el botón dice cuántas semanas publica y cabe en 390px', new RegExp(`Publicar ${mes.libres} semanas`).test(mes.boton || '') && mes.libres > 0 && mes.ancho, JSON.stringify(mes));
     await p.click('.fm-mes-sem[data-mes-cat="c6"]:not([disabled]) >> nth=0');

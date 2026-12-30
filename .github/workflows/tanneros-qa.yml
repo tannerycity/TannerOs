@@ -112,7 +112,8 @@ jobs:
     # No hay lista escrita a mano: corre toda suite que importe playwright-core.
     # Una suite de navegador nueva entra sola, igual que en static-qa.
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # 45 (30/12/2026): con 100+ suites de navegador ya pasaba de 30 y se cortaba en el último paso.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -3,7 +3,7 @@
  * el mapa, las acciones de mejora y la edición (preguntas, fechas, ligas).
  * Permiso: el de Encuestas. Leer ve sumas; escribir arma y comparte; que salga
  * al público lo autoriza sólo Presidencia. La base lo exige en cada RPC. */
-import { bootstrapProtectedShell, rpc } from '/v2/shell.js';
+import { bootstrapProtectedShell, rpc, shellIcon } from '/v2/shell.js';
 import { ligaPublica } from '/v2/club-publico.js';
 import { segmentos } from '/v2/segmento.js';
 import { esc, num } from '/v2/metricas/graficas.js';
@@ -29,10 +29,11 @@ const falla = e => { const c = cuerpo() || raiz; c.innerHTML = `<div class="tb-a
 
 function marco() {
   const hay = panel.ediciones.length, puede = hay ? vistasDe(ed) : [], otra = !panel.ediciones.some(e => !['cerrada', 'archivada'].includes(e.estado)); if (hay && !puede.includes(vista)) vista = puede[0];
-  raiz.innerHTML = `<header class="tb-tope"><div><h1>La Voz Tanner</h1>${hay > 1 ? `<label class="vi-semestre"><span>${esc(ed.nombre)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><select id="vzEd" aria-label="Semestre">${panel.ediciones.map(e => `<option value="${e.id}"${e.id === ed.id ? ' selected' : ''}>${esc(e.nombre)}</option>`).join('')}</select></label>` : `<p>${hay ? esc(ed.nombre) : 'Escuchar. Medir. Mejorar. Crecer.'}</p>`}</div>
+  raiz.innerHTML = `${hay && ed !== panel.ediciones[0] ? `<button type="button" class="vi-regresa" data-ed="${panel.ediciones[0].id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>${esc(panel.ediciones[0].nombre)}</button>` : ''}<header class="tb-tope"><div><h1>La Voz Tanner</h1><p>${hay ? esc(ed.nombre) : 'Escuchar. Medir. Mejorar. Crecer.'}</p></div>
       <div class="tb-filtros">${panel.escribe && otra ? '<button type="button" class="tb-chip" id="vzNueva">Nueva encuesta</button>' : ''}</div></header>
-    ${puede.length > 1 ? `<div class="tb-seg" id="vzVistas" data-segmento role="group" aria-label="Secciones">${VISTAS.filter(([k]) => puede.includes(k)).map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${k === vista}">${t}</button>`).join('')}</div>` : ''}<div id="vzCuerpo"></div>`;
-  document.getElementById('vzEd')?.addEventListener('change', e => { ed = panel.ediciones.find(x => x.id === e.target.value); marco(); muestra(); });
+    ${puede.length > 1 ? `<div class="tb-seg" id="vzVistas" data-segmento role="group" aria-label="Secciones">${VISTAS.filter(([k]) => puede.includes(k)).map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${k === vista}">${t}</button>`).join('')}</div>` : ''}<div id="vzCuerpo"></div>
+    ${hay > 1 && ed === panel.ediciones[0] ? `<section class="vi-antes" aria-labelledby="vzAntesT"><h2 id="vzAntesT">Anteriores</h2><div class="tb-carta"><div class="vi-opciones">${panel.ediciones.slice(1).map(e => `<button type="button" data-ed="${e.id}"><span>${esc(e.nombre)}</span><small>${num(e.participacion.completas)} respuestas</small>${shellIcon('chevronRight')}</button>`).join('')}</div></div></section>` : ''}`;
+  raiz.querySelectorAll('[data-ed]').forEach(b => b.addEventListener('click', () => { ed = panel.ediciones.find(x => x.id === b.dataset.ed); vista = ''; marco(); muestra(); scrollTo(0, 0); }));
   document.getElementById('vzNueva')?.addEventListener('click', nueva);
   document.getElementById('vzVistas')?.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) ir(b.dataset.k); });
   segmentos(raiz);

@@ -321,8 +321,11 @@ const llamadas = (pg, n) => pg.evaluate(x => window.__rpc.filter(r => r.n === x)
   revisa('5. en Entregar, cada pedido trae Avisar y Entregado a la vista', await pg.isVisible(`${fila} [data-avisa]`) && await pg.isVisible(`${fila} [data-entregado]`));
   revisa('5. Avisar lleva el WhatsApp de la familia con el mensaje', /^https:\/\/wa\.me\/524779876543\?text=Hola%2C%20ya%20lleg/.test(await pg.getAttribute(`${fila} [data-avisa]`, 'href')));
   // Entrega con recibo (26/11/2026, h104): todo viene palomeado; quién recoge y "revisó y recibe en buen estado".
-  await pg.click(`${fila} [data-entregado]`);
+  // 30/12/2026: dos toques rápidos abren UNA sola hoja.
+  await pg.click(`${fila} [data-entregado]`, { clickCount:2 });
   await pg.waitForSelector('.ent-hoja #entConfirma', { timeout:4000 });
+  await pg.waitForTimeout(400);
+  revisa('5. dos toques en Entregado abren una sola hoja', await pg.evaluate(() => document.querySelectorAll('.ent-capa').length) === 1, String(await pg.evaluate(() => document.querySelectorAll('.ent-capa').length)));
   revisa('5. Entregado no abre el pedido: abre la hoja de entrega', !(await pg.isVisible('#drawer:not(.hidden)')));
   revisa('5. la hoja trae la pieza ya palomeada y a quien compró', /Hoodie/.test(await pg.textContent('.ent-grupo')) && (await pg.getAttribute('.ent-fila[data-pieza="i3"]', 'aria-checked')) === 'true' && (await pg.inputValue('#entQuien')) === 'Abuelo Pérez');
   revisa('5. sin confirmar que lo revisó no deja entregar', await pg.isDisabled('#entConfirma') && /revisó/.test(await pg.textContent('#entFalta')));
@@ -330,6 +333,15 @@ const llamadas = (pg, n) => pg.evaluate(x => window.__rpc.filter(r => r.n === x)
   revisa('5. si no llegó nada, el botón lo dice', /Elige qué se lleva/.test(await pg.textContent('#entConfirma')) && await pg.isDisabled('#entConfirma'));
   await pg.click('.ent-fila[data-pieza="i3"]');
   await pg.click('.ent-acepta');
+  // 30/12/2026: con Mamá o Papá ya se puede entregar sin escribir nombre; con Otro pide el nombre.
+  await pg.click('.ent-segmento [data-rel="mama"]');
+  revisa('5. Mamá: el nombre queda opcional y ya deja entregar', (await pg.inputValue('#entQuien')) === '' && /opcional/.test(await pg.getAttribute('#entQuien', 'placeholder')) && !(await pg.isDisabled('#entConfirma')), await pg.textContent('#entFalta'));
+  await pg.click('.ent-segmento [data-rel="papa"]');
+  revisa('5. Papá: igual, ya deja entregar', !(await pg.isDisabled('#entConfirma')));
+  await pg.click('.ent-segmento [data-rel="otro"]');
+  revisa('5. Otro: pide el nombre de quien lo recoge', await pg.isDisabled('#entConfirma') && /nombre de quien lo recoge/.test(await pg.textContent('#entFalta')));
+  await pg.click('.ent-segmento [data-rel="titular"]');
+  revisa('5. de vuelta a Quien compró, regresa su nombre', (await pg.inputValue('#entQuien')) === 'Abuelo Pérez');
   revisa('5. listo: "Entregar 1 pieza"', !(await pg.isDisabled('#entConfirma')) && /Entregar 1 pieza/.test(await pg.textContent('#entConfirma')), await pg.textContent('#entConfirma'));
   await pg.click('#entConfirma');
   await pg.waitForSelector('.ent-recibo[src]', { timeout:6000 });

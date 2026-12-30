@@ -3,8 +3,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { aplicaSupabase, construir } from './construir.mjs';
-import { SUPABASE_URL, SUPABASE_LLAVE, LLAVE_SESION_AUTH, urlPublica } from '../v2/config-supabase.js';
+import { aplicaSupabase, aplicaSitio, construir } from './construir.mjs';
+import { SUPABASE_URL, SUPABASE_LLAVE, LLAVE_SESION_AUTH, urlPublica, SITIO } from '../v2/config-supabase.js';
 
 let n = 0;
 const ok = (c, m) => { if (!c) { console.error(`FALLA: ${m}`); process.exit(1); } n++; };
@@ -54,5 +54,15 @@ const quedan = [];
 })(destino);
 fs.rmSync(destino, { recursive: true, force: true });
 ok(quedan.length === 0, `con Mi Club FC, dist/ aún nombra a Tannery en: ${quedan.join(', ')}`);
+
+// La dirección del sitio (30/12/2026): las ligas que se mandan llevan a esta instalación.
+ok(SITIO === 'https://app.tannerycity.com', 'sin variables, el sitio de Tannery');
+{ const c = base(); ok(aplicaSitio(c, {}) === null, 'sin SITIO_URL no se toca');
+  ok(aplicaSitio(c, { SITIO_URL: 'https://app.miclubfc.mx/' }) === 'https://app.miclubfc.mx', 'acepta el dominio de Mi Club FC');
+  ok(c.get('/v2/config-supabase.js').toString().includes("SITIO = 'https://app.miclubfc.mx'"), 'lo escribe en la config');
+  for (const malo of ['http://app.miclubfc.mx', 'https://app.miclubfc.mx/familias', "https://x.mx'; alert(1)//"]) {
+    let fallo = false; try { aplicaSitio(base(), { SITIO_URL: malo }); } catch { fallo = true; }
+    ok(fallo, `rechaza ${malo}`);
+  } }
 
 console.log(`Config de Supabase OK · ${n} revisiones: un solo archivo, cambia por instalación, nunca la llave secreta`);

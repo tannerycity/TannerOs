@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
+const SITIO = (Deno.env.get("SITIO_URL") || "https://app.tannerycity.com").replace(/\/+$/, ""); // Mi Club FC: su dominio (docs/mi-club-fc/LANZAMIENTO.md)
 
 // Portal de familias, fase 1 (18/10/2026): "quiero que la gente ya empiece a
 // meterse". La familia abre la liga que el club le mandó por WhatsApp
@@ -11,11 +12,11 @@ import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 // puede llamar la llave de servicio, el token vence en 14 días y sirve una vez.
 // Con la misma liga, quien ya tenía cuenta elige una contraseña nueva.
 
-const ORIGENES = [/^https:\/\/app\.tannerycity\.com$/, /^https:\/\/[a-z0-9-]+\.vercel\.app$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
+const ORIGENES = [new RegExp("^" + SITIO.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&") + "$"), /^https:\/\/[a-z0-9-]+\.vercel\.app$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 function cors(origin: string | null) {
   const ok = origin && ORIGENES.some((r) => r.test(origin));
   return {
-    "Access-Control-Allow-Origin": ok ? origin! : "https://app.tannerycity.com",
+    "Access-Control-Allow-Origin": ok ? origin! : SITIO,
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Content-Type": "application/json",

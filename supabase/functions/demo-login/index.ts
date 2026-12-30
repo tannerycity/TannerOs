@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
+const SITIO = (Deno.env.get("SITIO_URL") || "https://app.tannerycity.com").replace(/\/+$/, ""); // Mi Club FC: su dominio (docs/mi-club-fc/LANZAMIENTO.md)
 
 // Demo pública con perfiles (Presidencia, 12/10/2026): "un botón que diga
 // entra, para que veas los distintos perfiles".
@@ -17,14 +18,14 @@ import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 // en total). Y las cuentas demo ya no pueden cambiar su correo, contraseña,
 // teléfono ni nombre (trigger en auth.users).
 
-const ORIGENES = [/^https:\/\/app\.tannerycity\.com$/, /^https:\/\/[a-z0-9-]+\.vercel\.app$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
+const ORIGENES = [new RegExp("^" + SITIO.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&") + "$"), /^https:\/\/[a-z0-9-]+\.vercel\.app$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const PERFILES = new Set(["presidencia", "direccion", "formador", "taquilla", "contabilidad", "familia"]);
 const VARIANTES = new Set(["datos", "vacio"]);
 
 function cors(origin: string | null) {
   const ok = origin && ORIGENES.some((r) => r.test(origin));
   return {
-    "Access-Control-Allow-Origin": ok ? origin! : "https://app.tannerycity.com",
+    "Access-Control-Allow-Origin": ok ? origin! : SITIO,
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Content-Type": "application/json",

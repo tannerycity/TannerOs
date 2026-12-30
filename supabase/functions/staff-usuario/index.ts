@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
+const SITIO = (Deno.env.get("SITIO_URL") || "https://app.tannerycity.com").replace(/\/+$/, ""); // Mi Club FC: su dominio (docs/mi-club-fc/LANZAMIENTO.md)
 
 // Cambiar el @usuario de una llave del staff (13/11/2026).
 //
@@ -16,7 +17,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 // mismo que staff-access). Nunca la cuenta del dueño, nunca una llave de otro
 // club, nunca una llave que entra con correo.
 const corsHeaders={
-  "Access-Control-Allow-Origin":"https://app.tannerycity.com",
+  "Access-Control-Allow-Origin":SITIO,
   "Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods":"POST, OPTIONS",
   "Content-Type":"application/json"

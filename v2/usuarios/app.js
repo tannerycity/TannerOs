@@ -1,4 +1,4 @@
-import { SUPABASE_LLAVE, SUPABASE_URL } from '../config-supabase.js';
+import { SUPABASE_LLAVE, SUPABASE_URL, SITIO } from '../config-supabase.js';
 import {createClient} from '/v2/supabase-client.js';
 import { nombreDelClub } from '/v2/club.js';
 import { fechaNacimiento } from '/v2/fecha-nacimiento.js';
@@ -558,7 +558,7 @@ function showCredentialResult(result,displayName,portal='staff'){
   $('accessForm').classList.add('hidden');$('credentialResult').classList.remove('hidden');
   if(result.temporary_password){
     const porUsuario=Boolean(result.username);
-    const login=porUsuario?result.username:(result.email||'Correo'),loginLabel=porUsuario?'Usuario':'Correo',url=portal==='family'?'https://app.tannerycity.com/familias/':'https://app.tannerycity.com/';
+    const login=porUsuario?result.username:(result.email||'Correo'),loginLabel=porUsuario?'Usuario':'Correo',url=portal==='family'?`${SITIO}/familias/`:`${SITIO}/`;
     $('credentialTitle').textContent=`${displayName} ya tiene su llave`;
     $('credentialHelp').textContent='Entrégale estos datos ahora. La contraseña temporal sólo se muestra una vez.';
     $('credentialRows').innerHTML=`<div class="credential-row"><span>${loginLabel}</span><strong>${safe(login)}</strong></div><div class="credential-row"><span>Contraseña temporal</span><code>${safe(result.temporary_password)}</code></div>`;

@@ -1,0 +1,112 @@
+name: Mi Club FC
+
+# Un solo código, dos instalaciones. Tannery sigue como hoy; esto mantiene al
+# día la base y las funciones de Mi Club FC con lo que llega a main.
+# Mientras no existan los secretos de Mi Club FC, cada paso dice "todavía no
+# hay base" y termina en verde: no estorba a nadie.
+# Guía completa: docs/mi-club-fc/LANZAMIENTO.md
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/functions/**'
+      - 'scripts/plataforma/**'
+  workflow_dispatch:
+    inputs:
+      paso:
+        description: 'preparar (base nueva, una vez) · primer-admin (una vez) · al-dia (migraciones y funciones)'
+        required: true
+        default: al-dia
+        type: choice
+        options: [al-dia, preparar, primer-admin]
+      correo:
+        description: 'Sólo para primer-admin: el correo con el que entraste a Mi Club FC'
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mi-club-fc
+  cancel-in-progress: false
+
+jobs:
+  mi-club-fc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PLATAFORMA_DB_URL: ${{ secrets.MCFC_DB_URL }}
+      PLATAFORMA_REF: ${{ secrets.MCFC_PROJECT_REF }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.MCFC_SUPABASE_TOKEN }}
+      TANNERY_DB_URL: ${{ secrets.TANNERY_DB_URL_LECTURA }}
+      PASO: ${{ github.event_name == 'push' && 'al-dia' || inputs.paso }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: ¿Ya existe Mi Club FC?
+        id: hay
+        shell: bash
+        run: |
+          if [ -z "$PLATAFORMA_DB_URL" ]; then
+            echo "::notice::Mi Club FC todavía no tiene base (falta el secreto MCFC_DB_URL). Nada que hacer."
+            echo "base=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "base=si" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Cliente de Postgres 17
+        if: steps.hay.outputs.base == 'si'
+        shell: bash
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Preparar la base nueva (una vez)
+        if: steps.hay.outputs.base == 'si' && env.PASO == 'preparar'
+        shell: bash
+        run: |
+          [ -n "$TANNERY_DB_URL" ] || { echo "::error::Falta el secreto TANNERY_DB_URL_LECTURA"; exit 1; }
+          bash scripts/plataforma/base-inicial.sh
+
+      - name: Primer administrador y demo (una vez)
+        if: steps.hay.outputs.base == 'si' && env.PASO == 'primer-admin'
+        shell: bash
+        env:
+          CORREO: ${{ inputs.correo }}
+        run: |
+          [ -n "$CORREO" ] || { echo "::error::Escribe tu correo en el campo 'correo'"; exit 1; }
+          psql -X "$PLATAFORMA_DB_URL" -v correo="$CORREO" -f supabase/plataforma/primer-admin.sql
+
+      - name: Migraciones nuevas
+        if: steps.hay.outputs.base == 'si' && env.PASO != 'primer-admin'
+        run: node scripts/plataforma/aplica-migraciones.mjs
+
+      - uses: supabase/setup-cli@v1
+        if: steps.hay.outputs.base == 'si' && env.SUPABASE_ACCESS_TOKEN != ''
+        with:
+          version: latest
+      - name: Funciones del servidor
+        if: steps.hay.outputs.base == 'si' && env.SUPABASE_ACCESS_TOKEN != '' && env.PASO != 'primer-admin'
+        shell: bash
+        run: |
+          # Al preparar (o a mano) se suben todas; después, sólo las que cambiaron.
+          if [ "${{ github.event_name }}" = workflow_dispatch ]; then
+            CAMBIARON=$(ls supabase/functions)
+          else
+            CAMBIARON=$(git diff --name-only HEAD~1 HEAD -- supabase/functions | cut -d/ -f3 | sort -u)
+          fi
+          for f in $CAMBIARON; do
+            JWT=$(node -e "const c=require('./supabase/plataforma/funciones.json');const f=c[process.argv[1]];process.stdout.write(f?String(f.verify_jwt):'')" "$f")
+            [ -n "$JWT" ] || { echo "· $f no va a Mi Club FC (no está en supabase/plataforma/funciones.json)"; continue; }
+            echo "→ $f (pide sesión: $JWT)"
+            if [ "$JWT" = true ]; then supabase functions deploy "$f" --project-ref "$PLATAFORMA_REF"
+            else supabase functions deploy "$f" --project-ref "$PLATAFORMA_REF" --no-verify-jwt; fi
+          done

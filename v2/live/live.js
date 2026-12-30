@@ -1,3 +1,4 @@
+import { SITIO } from '../config-supabase.js';
 // Tanner LIVE · reglas de pantalla (sin DOM, sin red). Las comparten la
 // pantalla del staff (/live/) y la de familias (/familias/live/), y las prueba
 // scripts/qa-live.mjs.
@@ -185,7 +186,7 @@ export const NO_ENCIENDE = {
 // ---------- Botón "Transmitir" ----------
 // El enlace lleva el código después de #: el navegador no lo manda al
 // servidor ni lo deja en el historial de quien comparte una página.
-export const enlaceDe = (codigo, origen = 'https://app.tannerycity.com') => `${origen}/ver/#${codigo}`;
+export const enlaceDe = (codigo, origen = SITIO) => `${origen}/ver/#${codigo}`;
 export function codigoDeEnlace(hash = '') {
   const c = String(hash || '').replace(/^#/, '').trim().toLowerCase();
   return /^[0-9a-f]{32}$/.test(c) ? c : null;

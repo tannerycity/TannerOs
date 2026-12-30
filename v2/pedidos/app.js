@@ -963,7 +963,9 @@ async function entregasDe(o,det){
   catch(e){if(!faltaFuncion(e))throw e;return {items:(det?.items||[]).map(i=>({...i,itemId:i.id,delivered:0,pending:Number(i.quantity||1)})),recibos:[],h104:false};}
 }
 const marcaEnviado=rec=>rec?.id?rpc('v2_mark_delivery_sent',{organization_id:ctx.organization_id,delivery_id:rec.id}).catch(()=>{}):null;
+let entregando=false;
 async function entregaConRecibo(o,btn){
+  if(entregando)return;entregando=true;
   if(btn)btn.disabled=true;
   try{
     const det=await rpc('v2_order_detail',{organization_id:ctx.organization_id,order_id:o.id});details.set(o.id,det);
@@ -982,7 +984,7 @@ async function entregaConRecibo(o,btn){
     if(current?.order?.id===o.id)await refreshCurrent(o.id);else await load();
     await muestraRecibo(rec,{club:nombreClub(),alMandar:marcaEnviado});
   }catch(e){await window.tosAlert({kicker:'ENTREGAR',title:'No se pudo entregar',message:e.message||String(e)});}
-  finally{if(btn)btn.disabled=false;}
+  finally{entregando=false;if(btn)btn.disabled=false;}
 }
 const totalPendiente=rec=>(rec?.pending||[]).reduce((n,p)=>n+Number(p.quantity||0),0);
 const entregaDeFila=(o,btn)=>entregaConRecibo(o,btn);

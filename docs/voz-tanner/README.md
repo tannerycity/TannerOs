@@ -21,13 +21,13 @@ autorización de Presidencia.
 | Qué | Dónde |
 |---|---|
 | Banco (90 preguntas) | `scripts/voz/banco.mjs` |
-| Base de datos | Migraciones `h202_voz_tanner_base`, `h203_voz_tanner_funciones`, `h204_voz_tanner_banco` y `h205_voz_tanner_permisos` |
+| Base de datos | Migraciones `h202_voz_tanner_base`, `h203_voz_tanner_funciones`, `h204_voz_tanner_banco`, `h205_voz_tanner_permisos` y `h206_voz_tanner_quince_voluntarias` (15 voluntarias en uso; 35 guardadas) |
 | Encuesta de la familia | `/voz/`: `app.js`, `motor.js` (condiciones), `boleta.js` (firma ciega) |
 | Reporte y administración | `/encuestas/voz/`: `reporte.js`, `graficas.js`, `kpis.js` (fórmulas), `edicion.js` |
 | Entradas | Encuestas, Métricas, acciones rápidas y portal de familias |
 
 **Recorrido:** liga → bienvenida → 30 esenciales → hasta 8 inteligentes →
-«¿Tienes un poco más de tiempo?» → temas voluntarios → comentario opcional → envío.
+«¿Te gustaría platicarnos algo más?» → si dice que sí, todas las voluntarias de corrido, con «Terminar aquí» en cada una → comentario opcional → envío.
 Todo se puede saltar y una mala calificación no agrega preguntas.
 
 **Estados:** borrador → revisión → piloto → programada o abierta → en pausa → cerrada →

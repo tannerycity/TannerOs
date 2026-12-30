@@ -5,7 +5,7 @@
  *   · no se entrega sin piezas, sin quién recoge o sin confirmar que lo revisó;
  *   · el WhatsApp va a quien compró, con lo que se llevó, lo pendiente y la garantía.
  */
-import { piezaDe, piezasDe, totalPiezas, estadoDePiezas, seleccionInicial, resumen, textoBoton, piezasParaGuardar, faltaParaEntregar, textoWhatsApp, ligaWhatsApp, nombreArchivo, etiquetaRelacion, DIAS_GARANTIA, RELACIONES } from '../v2/pedidos/entrega.js';
+import { piezaDe, piezasDe, totalPiezas, estadoDePiezas, seleccionInicial, resumen, textoBoton, piezasParaGuardar, faltaParaEntregar, quienRecibe, textoWhatsApp, ligaWhatsApp, nombreArchivo, etiquetaRelacion, DIAS_GARANTIA, RELACIONES } from '../v2/pedidos/entrega.js';
 
 const casos = [];
 const revisa = (n, ok, d = '') => casos.push({ n, ok, d });
@@ -41,6 +41,12 @@ revisa('con todo, se puede entregar', faltaParaEntregar(base) === '');
 revisa('falta elegir piezas', /al menos una pieza/.test(faltaParaEntregar({ ...base, lleva: 0 })));
 revisa('falta quién recoge', /quién lo recoge/.test(faltaParaEntregar({ ...base, quien: ' ' })));
 revisa('falta confirmar que lo revisó', /revisó/.test(faltaParaEntregar({ ...base, acepta: false })));
+// 30/12/2026: con Mamá o Papá basta tocar el botón; sólo "Otro" pide el nombre.
+revisa('Mamá sin nombre ya se puede entregar', faltaParaEntregar({ ...base, quien: '', relacion: 'mama' }) === '');
+revisa('Papá sin nombre ya se puede entregar', faltaParaEntregar({ ...base, quien: '', relacion: 'papa' }) === '');
+revisa('Otro sin nombre pide el nombre', /nombre de quien lo recoge/.test(faltaParaEntregar({ ...base, quien: '', relacion: 'otro' })));
+revisa('en el recibo: "Mamá de Camila" si no escribió nombre', quienRecibe({ quien: '', relacion: 'mama', de: 'Camila López' }) === 'Mamá de Camila');
+revisa('en el recibo: el nombre escrito manda', quienRecibe({ quien: ' Rosa ', relacion: 'mama', de: 'Camila' }) === 'Rosa');
 
 const rec = { receiptFolio: 'E-PED-2026-00020-1', folio: 'PED-2026-00020', customerName: 'Abuelo Pérez', customerPhone: '+524779876543', playerName: 'Leo Ávila',
   receivedBy: 'Ana Ávila', relation: 'mama', items: [{ itemId: 'i3', description: 'Calcetas', quantity: 1, talla: 'Universal' }],

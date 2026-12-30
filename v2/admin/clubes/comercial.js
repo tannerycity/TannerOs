@@ -30,12 +30,15 @@ export async function montaComercial({ rpc, $, esc, aviso }) {
     else [board, cat] = await Promise.all([rpc('v2_saas_admin_board'), rpc('v2_saas_admin_catalog')]);
   } catch (e) {
     const falta = /does not exist|Could not find the function|schema cache/i.test(e?.message || '');
+    // Sin el sistema comercial instalado la sección no se muestra (30/12/2026).
+    if (falta) { raiz.hidden = true; return; }
     raiz.innerHTML = `<div class="pf-bloque-cab"><h2>Mi Club FC · Comercial</h2></div>
       <p class="clubes-muted">${falta ? 'Pendiente de activar: falta aplicar la migración del sistema comercial (docs/saas-comercial/04-despliegue.md).' : esc(e?.message || 'No se pudo cargar.')}</p>`;
     return;
   }
   if (!board || !cat) {
-    raiz.innerHTML = '<div class="pf-bloque-cab"><h2>Mi Club FC · Comercial</h2></div><p class="clubes-muted">Pendiente de activar: falta aplicar la migración del sistema comercial.</p>';
+    // Sin el sistema comercial instalado la sección no se muestra (30/12/2026).
+    raiz.hidden = true;
     return;
   }
   const recarga = () => montaComercial({ rpc, $, esc, aviso });

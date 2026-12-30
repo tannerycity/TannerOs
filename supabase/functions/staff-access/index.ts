@@ -1,8 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
+const SITIO = (Deno.env.get("SITIO_URL") || "https://app.tannerycity.com").replace(/\/+$/, ""); // Mi Club FC: su dominio (docs/mi-club-fc/LANZAMIENTO.md)
 
 const corsHeaders={
-  "Access-Control-Allow-Origin":"https://app.tannerycity.com",
+  "Access-Control-Allow-Origin":SITIO,
   "Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods":"POST, OPTIONS",
   "Content-Type":"application/json"
@@ -202,20 +203,20 @@ Deno.serve(async(req:Request)=>{
       if(existing){
         const {error:existingMetadataError}=await admin.auth.admin.updateUserById(existing.id,{user_metadata:{...(existing.user_metadata||{}),...invitationData}});
         if(existingMetadataError)throw existingMetadataError;
-        const {error:resendError}=await admin.auth.resend({type:"signup",email,options:{emailRedirectTo:"https://app.tannerycity.com/"}});
+        const {error:resendError}=await admin.auth.resend({type:"signup",email,options:{emailRedirectTo:`${SITIO}/`}});
         if(resendError){
-          const {data:generated,error:linkError}=await admin.auth.admin.generateLink({type:"magiclink",email,options:{redirectTo:"https://app.tannerycity.com/"}});
+          const {data:generated,error:linkError}=await admin.auth.admin.generateLink({type:"magiclink",email,options:{redirectTo:`${SITIO}/`}});
           if(linkError)throw new Error(resendError.message+"; "+linkError.message);
           invitedUser=generated.user||existing;invitationLink=generated.properties?.action_link||"";
         }else emailSent=true;
       }else{
-        const {data:invited,error:inviteError}=await admin.auth.admin.inviteUserByEmail(email,{redirectTo:"https://app.tannerycity.com/",data:invitationData});
+        const {data:invited,error:inviteError}=await admin.auth.admin.inviteUserByEmail(email,{redirectTo:`${SITIO}/`,data:invitationData});
         if(inviteError){
           const {data:afterPage,error:afterListError}=await admin.auth.admin.listUsers({page:1,perPage:1000});
           if(afterListError)throw afterListError;
           const afterExisting=(afterPage.users||[]).find(candidate=>String(candidate.email||"").toLowerCase()===email);
           const linkType:"magiclink"|"invite"=afterExisting?"magiclink":"invite";
-          const {data:generated,error:linkError}=await admin.auth.admin.generateLink({type:linkType,email,options:{redirectTo:"https://app.tannerycity.com/",data:invitationData}});
+          const {data:generated,error:linkError}=await admin.auth.admin.generateLink({type:linkType,email,options:{redirectTo:`${SITIO}/`,data:invitationData}});
           if(linkError)throw new Error(inviteError.message+"; "+linkError.message);
           invitedUser=generated.user||afterExisting||null;invitationLink=generated.properties?.action_link||"";
         }else{invitedUser=invited.user;emailSent=true;}

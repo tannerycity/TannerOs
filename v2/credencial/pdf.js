@@ -1,3 +1,4 @@
+import { SITIO } from '../config-supabase.js';
 /* Credencial Tanner en PDF (01/12/2026, h110).
  *
  * Presidencia: "credenciales digitales de todos los jugadores... más vergas...
@@ -25,7 +26,7 @@ const rgb = (hex, def) => { const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''
 const MM = 72 / 25.4;
 export const CR80 = { w: 54 * MM, h: 85.6 * MM };
 
-export const ligaDeVerificacion = (token, host = 'https://app.tannerycity.com') => `${host}/credencial/#${encodeURIComponent(String(token || ''))}`;
+export const ligaDeVerificacion = (token, host = SITIO) => `${host}/credencial/#${encodeURIComponent(String(token || ''))}`;
 
 const PIES = { right: 'Derecho', left: 'Izquierdo', both: 'Ambos', derecho: 'Derecho', izquierdo: 'Izquierdo', ambos: 'Ambos' };
 const SANGRE = /^(A|B|AB|O)[+-]$/i;

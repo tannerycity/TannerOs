@@ -1,3 +1,4 @@
+const SITIO = (Deno.env.get("SITIO_URL") || "https://app.tannerycity.com").replace(/\/+$/, ""); // Mi Club FC: su dominio (docs/mi-club-fc/LANZAMIENTO.md)
 // El correo "Pago recibido" de Tannery City (h117).
 //
 // Mercado Pago ya manda su comprobante genérico. Éste es el del club: escudo,
@@ -12,7 +13,7 @@ export type Recibo = {
   club?: string | null; whatsapp?: string | null;
 };
 
-const APP = "https://app.tannerycity.com";
+const APP = SITIO;
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const pesos = (n: unknown) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(Number(n || 0));
 const fechaLarga = (f?: string | null) => f ? new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${f}T12:00:00Z`)) : "";

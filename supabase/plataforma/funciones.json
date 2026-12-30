@@ -1,0 +1,13 @@
+{
+  "_nota": "Funciones del servidor que se suben a Mi Club FC y si piden sesión de Supabase antes de entrar (verify_jwt). Igual que en Tannery. bi-recolector no va: es la analítica interna de Tannery.",
+  "credencial": { "verify_jwt": false },
+  "demo-login": { "verify_jwt": false },
+  "family-access": { "verify_jwt": false },
+  "ficha": { "verify_jwt": false },
+  "pago-en-linea": { "verify_jwt": false },
+  "saas-suscripcion": { "verify_jwt": false },
+  "send-push": { "verify_jwt": false },
+  "staff-access": { "verify_jwt": true },
+  "staff-usuario": { "verify_jwt": true },
+  "visoria-expediente": { "verify_jwt": false }
+}

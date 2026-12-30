@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import * as PDFLib from "npm:pdf-lib@1.17.1";
 import { armaExpediente } from "./pdf.js";
+const SITIO = (Deno.env.get("SITIO_URL") || "https://app.tannerycity.com").replace(/\/+$/, ""); // Mi Club FC: su dominio (docs/mi-club-fc/LANZAMIENTO.md)
 
 // Expediente de consentimiento de visoría (29/10/2026, h54).
 //
@@ -20,14 +21,14 @@ import { armaExpediente } from "./pdf.js";
 // descarga queda en la bitácora. Las ligas firmadas viven 2 minutos.
 // Sin verificación de JWT: la familia no tiene cuenta; la autoriza su liga.
 
-const ORIGENES = [/^https:\/\/app\.tannerycity\.com$/, /^https:\/\/[a-z0-9-]+\.vercel\.app$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
+const ORIGENES = [new RegExp("^" + SITIO.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&") + "$"), /^https:\/\/[a-z0-9-]+\.vercel\.app$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BUCKET = "tanneros-visoria-expedientes";
 
 function cors(origin: string | null) {
   const ok = origin && ORIGENES.some((r) => r.test(origin));
   return {
-    "Access-Control-Allow-Origin": ok ? origin! : "https://app.tannerycity.com",
+    "Access-Control-Allow-Origin": ok ? origin! : SITIO,
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Content-Type": "application/json",

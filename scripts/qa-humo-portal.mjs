@@ -51,6 +51,8 @@ async function abre({ admin = true, ancho = 390 } = {}) {
       // "Tu plan" en Administración: un Cantera con 53 de 50 y el aviso por completar.
       v2_my_plan: () => ({ plan: 'Cantera', planCode: 'cantera', forSale: window.__planDeVenta !== false, priceMxn: 990, founder: false, maxPlayers: 50, activePlayers: 53, extraPlayers: 3, extraPlayerMxn: 15, docsPending: 1 }),
       v2_platform_board: () => JSON.parse(JSON.stringify(estado)),
+      // No cambia el tablero: lo que sigue cuenta con Halcones en Cantera.
+      v2_platform_set_club_plan: prm => ({ planCode: prm.plan_code }),
       v2_platform_invoices: () => JSON.parse(JSON.stringify(cobros)),
       v2_record_club_payment: prm => { const c = cobros.invoices.find(x => x.id === prm.invoice_id); c.status = 'paid'; c.paidAt = '2026-11-16T12:00:00Z'; if (prm.waive_late_fee) { c.total -= c.lateFeeMxn; c.lateFeeMxn = 0; } c.readOnly = false; return { invoiceId: c.id, total: c.total, readOnly: false }; },
       v2_update_platform_billing: prm => { cobros.settings = { ...prm.settings }; return cobros.settings; },
@@ -101,6 +103,17 @@ const llamada = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n === 
   revisa('[tablero] el club que pasó su límite dice cuántos extras y cuánto', /53\/50 jugadores · \+3 extra \(\$45\)/.test(halcones), halcones);
   revisa('[tablero] y que le falta completar su aviso', /1 documento por completar/.test(halcones));
   revisa('[tablero] los tres planes con su precio', (await p.$$('#pfPlanes .pf-plancard')).length === 3 && /\$1,990/.test(await p.innerText('#pfPlanes')));
+  revisa('[plan] el club de la casa (plan interno) no tiene selector de plan', !(await p.$('[data-club-plan="o1"]')));
+  p.once('dialog', d => d.accept());
+  await p.selectOption('[data-club-plan="o2"]', 'primera');
+  await p.waitForFunction(() => window.__llamadas.some(x => x.n === 'v2_platform_set_club_plan'));
+  const cambio = await llamada(p, 'v2_platform_set_club_plan');
+  revisa('[plan] cambiar el plan de un club desde su tarjeta llama al servidor con el club y el plan', cambio?.organization_id === 'o2' && cambio?.plan_code === 'primera', JSON.stringify(cambio));
+  p.once('dialog', d => d.dismiss());
+  const antes = await p.evaluate(() => window.__llamadas.filter(x => x.n === 'v2_platform_set_club_plan').length);
+  await p.selectOption('[data-club-plan="o2"]', 'seleccion');
+  await p.waitForTimeout(300);
+  revisa('[plan] si no confirma, no cambia nada', antes === await p.evaluate(() => window.__llamadas.filter(x => x.n === 'v2_platform_set_club_plan').length));
 
   // Alta
   await p.click('#pfAlta');

@@ -121,6 +121,32 @@ $('pfCobroForm').addEventListener('submit', async ev => {
   } catch (e) { msg('pfMensaje', amable(e)); }
 });
 
+// El plan de cada club se cambia aquí mismo (30/12/2026): el menú del club
+// sale de los módulos de su plan. El plan interno no se toca desde el Portal.
+function selectorDePlan(c, planes) {
+  const pastilla = `<span class="pf-plan pf-plan-${esc(c.planCode || 'x')}">${esc(c.plan || 'Sin plan')}${c.founder ? '<i>Fundador</i>' : ''}</span>`;
+  if (c.planCode === 'internal_full' || !planes.length) return pastilla;
+  const vendible = planes.some(p => p.code === c.planCode);
+  return `<label class="pf-cambia-plan"><span class="sr-only">Plan de ${esc(c.name)}</span>
+    <select data-club-plan="${esc(c.id)}" data-nombre="${esc(c.name)}" aria-label="Plan de ${esc(c.name)}">
+      ${vendible ? '' : `<option value="" selected>${esc(c.plan || 'Sin plan')}</option>`}
+      ${planes.map(p => `<option value="${esc(p.code)}"${p.code === c.planCode ? ' selected' : ''}>${esc(p.name)} · ${precioDe(p).replace(/<\/?small>/g, '')}</option>`).join('')}
+    </select></label>`;
+}
+
+$('pfClubes').addEventListener('change', async e => {
+  const sel = e.target.closest('[data-club-plan]');
+  if (!sel || !sel.value) return;
+  const plan = (tablero.plans || []).find(p => p.code === sel.value);
+  if (!window.confirm(`¿Cambiar ${sel.dataset.nombre} al plan ${plan?.name || sel.value}? Su menú quedará con los módulos de ese plan.`)) { pinta(); return; }
+  sel.disabled = true;
+  try {
+    await rpc('v2_platform_set_club_plan', { organization_id: sel.dataset.clubPlan, plan_code: sel.value });
+    tablero = await rpc('v2_platform_board'); pinta();
+    msg('pfMensaje', `Listo: ${sel.dataset.nombre} ahora tiene el plan ${plan?.name || sel.value}.`, 'success');
+  } catch (err) { msg('pfMensaje', amable(err)); pinta(); }
+});
+
 function pinta() {
   const t = tablero, clubes = t.clubs || [];
   const reales = clubes.filter(c => !c.demo);
@@ -144,7 +170,7 @@ function pinta() {
         ${docs ? `<span class="pf-pend">${docs === 1 ? '1 documento' : `${docs} documentos`} por completar (domicilio y contacto del aviso de privacidad)</span>` : ''}
         ${c.ownerPending ? `<span class="pf-pend">Dueño sin entrar: ${esc(c.ownerPending)}</span>` : `<span class="pf-act">${esc(cuando(c.lastActivity))}</span>`}
       </div>
-      <span class="pf-plan pf-plan-${esc(c.planCode || 'x')}">${esc(c.plan || 'Sin plan')}${c.founder ? '<i>Fundador</i>' : ''}</span>
+      ${selectorDePlan(c, t.plans || [])}
     </article>`;
   }).join('') || '<p class="clubes-muted">Todavía no hay clubes.</p>';
   $('pfPlanes').innerHTML = (t.plans || []).map(p => `<article class="pf-plancard pf-plan-${esc(p.code)}">

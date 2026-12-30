@@ -154,3 +154,6 @@
 .mc-form input,.mc-form select{font:inherit;font-size:14px;border:1px solid oklab(from var(--line) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);border-radius:12px;padding:9px 10px;color:oklab(from var(--pf-ink) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);background:oklab(from #fff max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b)}
 .mc-ancho{grid-column:1/-1}
 @media (max-width:720px){.mc-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Cambiar el plan de un club desde su tarjeta (30/12/2026). */
+.pf-cambia-plan select{font:inherit;font-size:13px;font-weight:800;border-radius:12px;padding:8px 10px;max-width:220px;border:1px solid var(--tos-borde,#d6dde0);background:var(--tos-fondo,#fff);color:inherit;cursor:pointer}
+.pf-cambia-plan .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}

@@ -127,7 +127,7 @@ function armaPortadaPlataforma(origen) {
 <meta property="og:title" content="${esc(titulo)}">
 <meta property="og:description" content="${esc(texto)}">
 <meta property="og:url" content="${esc(origen)}/">
-<meta property="og:image" content="${esc(origen)}/icon-plataforma.svg">
+<meta property="og:image" content="${esc(origen)}/brand/mi-club-fc/icon-512.png">
 <meta name="twitter:card" content="summary">
 <link rel="canonical" href="${esc(origen)}/">
 </head><body><p><a href="${esc(origen)}/">${esc(titulo)}</a></p>

@@ -20,7 +20,9 @@ export function paqueteDe(ctx) {
   try {
     const p = JSON.parse(sessionStorage.getItem(LLAVE) || 'null');
     const slug = String(ctx?.organization_slug || '');
-    if (!p || !slug.startsWith('demo-') || p.slug !== slug || !Array.isArray(p.modules)) return null;
+    // Cualquier club demo (Halcones y su sucursal): el usuario demo puede estar en
+    // varios. Un club real nunca se recorta.
+    if (!p || !slug.startsWith('demo-') || !String(p.slug || '').startsWith('demo-') || !Array.isArray(p.modules)) return null;
     return p;
   } catch { return null; }
 }

@@ -131,7 +131,7 @@ async function abre(ruta, { falla = false } = {}) {
     };
   });
   revisa('[paquetes] el menú del club demo queda con los módulos del paquete', r.demo === 'inicio,jugadores,cobranza,contabilidad', r.demo);
-  revisa('[paquetes] otro club demo o un club real no se recortan', r.otro === 6 && r.real === 6, JSON.stringify(r));
+  revisa('[paquetes] la sucursal demo también se recorta; un club real nunca', r.otro === 4 && r.real === 6, JSON.stringify(r));
   await p.close();
 }
 

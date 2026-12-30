@@ -53,7 +53,7 @@ async function abre({ planea = true, ancho = 390 } = {}) {
   await pg.route('**/v2/branding-auto.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
   await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await pg.goto('http://127.0.0.1:4781/v2/marketing/planificacion/', { waitUntil: 'domcontentloaded' });
-  await pg.waitForSelector('.pa-mes', { timeout: 8000 });
+  await pg.waitForSelector('.pa-meta', { timeout: 8000 });
   return pg;
 }
 const rpcs = (pg, n) => pg.evaluate(n => window.__rpc.filter(x => x.n === n).map(x => x.p), n);
@@ -61,6 +61,33 @@ const desborda = pg => pg.evaluate(() => document.documentElement.scrollWidth > 
 
 {
   const pg = await abre();
+  // Arma tu año (Mich, 29/12/2026): la vista de entrada; tarjetas con 3 pasos.
+  revisa('[arma] es la vista de entrada', await pg.getAttribute('[data-vista="armar"]', 'aria-pressed') === 'true');
+  revisa('[arma] cuenta lo publicado', /1 de 2 listos/.test(await pg.textContent('.pa-meta')));
+  const copaCard = '[data-armar="e1"]';
+  revisa('[arma] la Copa trae su fecha y pasos', await pg.inputValue(`${copaCard} [data-campo="date"]`) === '2027-10-13' && (await pg.$$(`${copaCard} .pa-pasos li`)).length === 3);
+  revisa('[arma] lo publicado va en "Ya en el calendario"', /Ya está en el calendario: 2–4 feb/.test(await pg.textContent('[data-armar="e2"]')));
+  await pg.fill(`${copaCard} [data-campo="date"]`, '2027-10-14');
+  revisa('[arma] avisa del jueves en la tarjeta', /jueves/.test(await pg.textContent(`${copaCard} [data-aviso]`)));
+  await pg.fill(`${copaCard} [data-campo="date"]`, '2027-10-13');
+  await pg.fill(`${copaCard} [data-campo="time"]`, '18:00');
+  await pg.fill(`${copaCard} [data-campo="location"]`, 'Tannery City Park');
+  if (process.env.QA_FOTO) await pg.screenshot({ path: `${process.env.QA_FOTO}-arma.png`, fullPage: true });
+  await pg.click(`${copaCard} [data-publicar]`);
+  await pg.waitForFunction(() => window.__rpc.some(x => x.n === 'v2_publish_planned_event'));
+  const g1 = (await rpcs(pg, 'v2_save_planned_event'))[0]?.event || {};
+  revisa('[arma] Agendar y publicar guarda hora y lugar y luego publica', g1.id === 'e1' && g1.time === '18:00' && g1.location === 'Tannery City Park'
+    && (await rpcs(pg, 'v2_publish_planned_event'))[0]?.publish === true, JSON.stringify(g1));
+  await pg.fill('#paNuevoNombre', 'Posada Tanner'); await pg.fill('#paNuevoFecha', '2027-12-15');
+  await pg.click('#paNuevoPublicar');
+  await pg.waitForFunction(() => window.__rpc.filter(x => x.n === 'v2_publish_planned_event').length >= 2);
+  const g2 = (await rpcs(pg, 'v2_save_planned_event'))[1]?.event || {};
+  revisa('[arma] un evento nuevo se agenda y publica sin inventar hora', g2.title === 'Posada Tanner' && g2.date === '2027-12-15' && !g2.id && g2.time === ''
+    && (await rpcs(pg, 'v2_publish_planned_event'))[1]?.event_id === 'e-nuevo', JSON.stringify(g2));
+  await pg.fill('#paNuevoNombre', 'Mal año'); await pg.fill('#paNuevoFecha', '2028-01-10'); await pg.click('#paNuevoPublicar');
+  revisa('[arma] no deja agendar fuera del año', /tiene que ser de 2027/.test(await pg.textContent('#paNuevoMsg')));
+  revisa('[arma] celular sin desbordar', !(await desborda(pg)));
+  await pg.click('[data-vista="ano"]');
   if (process.env.QA_FOTO) await pg.screenshot({ path: `${process.env.QA_FOTO}-ano.png`, fullPage: true });
   revisa('[año] pide el plan del año siguiente en diciembre', (await rpcs(pg, 'v2_annual_plan'))[0]?.year === 2027);
   revisa('[año] 12 meses', (await pg.$$('.pa-mes')).length === 12);
@@ -83,8 +110,8 @@ const desborda = pg => pg.evaluate(() => document.documentElement.scrollWidth > 
   await pg.selectOption('#peDueno', 'u2'); await pg.click('#peCats label:has(input[value="c10"]) span');
   if (process.env.QA_FOTO) await pg.screenshot({ path: `${process.env.QA_FOTO}-editor.png` });
   await pg.click('#peForm [type=submit]');
-  await pg.waitForFunction(() => window.__rpc.some(x => x.n === 'v2_save_planned_event'));
-  const g = (await rpcs(pg, 'v2_save_planned_event'))[0]?.event || {};
+  await pg.waitForFunction(() => window.__rpc.filter(x => x.n === 'v2_save_planned_event').length >= 3);
+  const g = (await rpcs(pg, 'v2_save_planned_event')).pop()?.event || {};
   revisa('[guardar] manda la misma actividad, sin inventar hora', g.id === 'e1' && g.date === '2027-10-14' && g.time === '' && g.ownerId === 'u2' && g.categoryIds?.join() === 'c10', JSON.stringify(g));
   revisa('[guardar] vuelve a leer el año (todas las vistas desde la misma fuente)', (await rpcs(pg, 'v2_annual_plan')).length >= 2);
 
@@ -92,8 +119,8 @@ const desborda = pg => pg.evaluate(() => document.documentElement.scrollWidth > 
   await pg.click('[data-evento="e1"]'); await pg.waitForSelector('#paEditor[open]');
   revisa('[publicar] el botón dice publicar', /Publicar para familias/.test(await pg.textContent('#pePublica')));
   await pg.click('#pePublica');
-  await pg.waitForFunction(() => window.__rpc.some(x => x.n === 'v2_publish_planned_event'));
-  revisa('[publicar] publica esa actividad', (await rpcs(pg, 'v2_publish_planned_event'))[0]?.publish === true);
+  await pg.waitForFunction(() => window.__rpc.filter(x => x.n === 'v2_publish_planned_event').length >= 3);
+  revisa('[publicar] publica esa actividad', (await rpcs(pg, 'v2_publish_planned_event')).pop()?.publish === true);
 
   // Próximos y Pendientes
   await pg.click('[data-vista="proximos"]');
@@ -124,6 +151,8 @@ const desborda = pg => pg.evaluate(() => document.documentElement.scrollWidth > 
 }
 {
   const pg = await abre({ ancho: 1440 });
+  if (process.env.QA_FOTO) await pg.screenshot({ path: `${process.env.QA_FOTO}-compu-arma.png` });
+  await pg.click('[data-vista="ano"]');
   if (process.env.QA_FOTO) await pg.screenshot({ path: `${process.env.QA_FOTO}-compu.png` });
   revisa('[compu] meses en columnas y sin desbordar', !(await desborda(pg)) && await pg.evaluate(() => {
     const [a, b] = document.querySelectorAll('.pa-mes'); return a.getBoundingClientRect().top === b.getBoundingClientRect().top; }));
@@ -132,6 +161,8 @@ const desborda = pg => pg.evaluate(() => document.documentElement.scrollWidth > 
 {
   const pg = await abre({ planea: false });
   revisa('[permiso] dirección deportiva consulta sin botones de planear', await pg.isHidden('#paAcciones'));
+  revisa('[permiso] en Arma tu año no puede publicar', await pg.isDisabled('[data-publicar="e1"]') && !(await pg.$('#paNuevoPublicar')));
+  await pg.click('[data-vista="ano"]');
   await pg.click('[data-evento="e1"]'); await pg.waitForSelector('#paEditor[open]');
   revisa('[permiso] el editor es sólo lectura', await pg.isDisabled('#peNombre') && await pg.isHidden('#peForm [type=submit]') && await pg.isHidden('#pePublica'));
   await pg.close();

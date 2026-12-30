@@ -17,7 +17,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const LLAVE = `tos:planificacion:${org}`;
 const hoyMx = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date());
 let guardado = {}; try { guardado = JSON.parse(localStorage.getItem(LLAVE) || '{}'); } catch { /* sin almacenamiento */ }
-let ano = Number(guardado.ano) || anoInicial(hoyMx()), vista = ['ano', 'proximos', 'pendientes'].includes(guardado.vista) ? guardado.vista : 'ano';
+let ano = Number(guardado.ano) || anoInicial(hoyMx()), vista = ['armar', 'ano', 'proximos', 'pendientes'].includes(guardado.vista) ? guardado.vista : 'armar';
 let d = null, abierto = null, cargaFilas = [];
 const recuerda = () => { try { localStorage.setItem(LLAVE, JSON.stringify({ ano, vista })); } catch { /* igual sirve */ } };
 const dice = (t, el = 'paMsg') => { $(el).textContent = t || ''; };
@@ -89,6 +89,61 @@ function vistaPendientes() {
     p.hechas.length ? `<p class="pa-ayuda">${p.hechas.length} ${p.hechas.length === 1 ? 'pendiente hecho' : 'pendientes hechos'}. Se editan en <a href="/ideas/">Pendientes</a>.</p>` : ''].join('');
 }
 
+/* ---------- Arma tu año: paso 1 fecha, paso 2 detalles, paso 3 publicar ----------
+   Mich (29/12/2026): "ya tenemos estos eventos… defínelos, pum, pum, pum…
+   Agendar y publicar y ya que salga". Cada tarjeta es el mismo evento del
+   calendario; al publicar sale en el calendario, la agenda pública y Centro Tanner. */
+const PASOS = (e) => [Boolean(e.date) && !e.reviewDate, Boolean(e.time || e.location || e.allDay), e.visibility === 'families'];
+function tarjetaArmar(e) {
+  const pasos = PASOS(e), listo = pasos[2], aviso = avisoDelDia(e);
+  const paso = (n, t, ok) => `<li class="${ok ? 'ok' : ''}"><i aria-hidden="true">${ok ? '✓' : n}</i>${esc(t)}</li>`;
+  return `<article class="cv-carta pa-armar${listo ? ' listo' : ''}" data-armar="${esc(e.id)}">
+    <header><span class="pa-chip t-${grupoDe(e.type)}">${esc(nombreTipo(e.type))}</span><h3>${esc(e.title)}</h3></header>
+    <ol class="pa-pasos">${paso(1, 'Fecha', pasos[0])}${paso(2, 'Hora y lugar', pasos[1])}${paso(3, 'Publicado', pasos[2])}</ol>
+    ${listo ? `<p class="pa-hecho">Ya está en el calendario: ${esc(textoRango(e.date, e.endDate))}${e.time ? ` · ${esc(e.time)}` : ''}${e.location ? ` · ${esc(e.location)}` : ''}</p>
+      <button type="button" class="pa-btn claro" data-evento="${esc(e.id)}">Cambiar</button>`
+    : `<div class="pa-rapido">
+      <label>Fecha<input type="date" data-campo="date" value="${esc(e.date || '')}"></label>
+      <label>Hora <small>(si ya la sabes)</small><input type="time" data-campo="time" value="${esc(e.time || '')}"></label>
+      <label class="ancho">Lugar <small>(opcional)</small><input type="text" data-campo="location" value="${esc(e.location || '')}" placeholder="Cancha principal"></label>
+    </div>
+    ${e.reviewDate && e.originalDate ? `<p class="pa-nota">El año pasado fue el ${esc(textoFecha(e.originalDate))}. Confirma la fecha.</p>` : ''}
+    <p class="pa-aviso" data-aviso${aviso ? '' : ' hidden'}>${esc(aviso)}</p>
+    <div class="pa-botones"><button type="button" class="pa-btn" data-publicar="${esc(e.id)}">Agendar y publicar</button>
+      <button type="button" class="pa-btn claro" data-evento="${esc(e.id)}">Más detalles</button></div>
+    <p class="pa-msg" data-msg></p>`}
+  </article>`;
+}
+function vistaArmar() {
+  const ev = (d.events || []).filter((e) => e.status !== 'cancelled').sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const hechos = ev.filter((e) => e.visibility === 'families').length, pct = ev.length ? Math.round((hechos / ev.length) * 100) : 0;
+  const faltan = ev.filter((e) => e.visibility !== 'families'), listos = ev.filter((e) => e.visibility === 'families');
+  const meta = !ev.length ? 'Agrega el primer evento del año.' : hechos === ev.length ? '¡Año completo! Todo está en el calendario.' : `Te faltan ${ev.length - hechos}. Uno por uno: confirma la fecha y publica.`;
+  return `<section class="cv-carta pa-meta"><div><strong>${hechos} de ${ev.length} listos</strong><small>${esc(meta)}</small></div>
+      <i class="pa-barra grande" aria-hidden="true"><b style="width:${pct}%"></b></i></section>
+    <div class="pa-armar-lista">${faltan.map(tarjetaArmar).join('')}</div>
+    ${d.canPlan ? `<article class="cv-carta pa-armar nuevo"><header><h3>Otro evento</h3></header>
+      <div class="pa-rapido"><label class="ancho">Nombre<input type="text" id="paNuevoNombre" placeholder="Posada Tanner"></label>
+      <label>Fecha<input type="date" id="paNuevoFecha" min="${ano}-01-01" max="${ano}-12-31"></label>
+      <label>Hora <small>(si ya la sabes)</small><input type="time" id="paNuevoHora"></label></div>
+      <p class="pa-aviso" id="paNuevoAviso" hidden></p>
+      <div class="pa-botones"><button type="button" class="pa-btn" id="paNuevoPublicar">Agendar y publicar</button></div><p class="pa-msg" id="paNuevoMsg"></p></article>` : ''}
+    ${listos.length ? `<h2 class="pa-sub-listos">Ya en el calendario</h2><div class="pa-armar-lista">${listos.map(tarjetaArmar).join('')}</div>` : ''}`;
+}
+async function agendaYPublica(base, campos, msg) {
+  const datos = aGuardar({ ...base, ...campos });
+  if (!datos.title) { msg.textContent = 'Falta el nombre.'; return; }
+  if (!datos.date) { msg.textContent = 'Falta la fecha.'; return; }
+  if (Number(datos.date.slice(0, 4)) !== ano) { msg.textContent = `La fecha tiene que ser de ${ano}.`; return; }
+  msg.textContent = 'Agendando…';
+  try {
+    const id = (await rpc('v2_save_planned_event', { organization_id: org, event: datos })) || base.id;
+    await rpc('v2_publish_planned_event', { organization_id: org, event_id: id, publish: true });
+    dice(`Listo: ${datos.title} ya está en el calendario y lo ven las familias.`);
+    await carga();
+  } catch (e) { msg.textContent = error(e); }
+}
+
 function pinta() {
   const ev = d.events || [], pub = ev.filter((e) => e.visibility === 'families').length, hoy = hoyMx();
   const atras = proximos(d, hoy); const nAtras = atras.atrasados.length + atras.tareasAtrasadas.length;
@@ -97,7 +152,8 @@ function pinta() {
   $('paAcciones').hidden = !d.canPlan;
   $('paSiguiente').textContent = d.nextYearEvents ? `Ver ${ano + 1} (${d.nextYearEvents} en borrador)` : `Crear planificación ${ano + 1}`;
   for (const b of $('paVistas').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.vista === vista));
-  $('paCuerpo').innerHTML = vista === 'proximos' ? vistaProximos() : vista === 'pendientes' ? vistaPendientes() : vistaAno();
+  $('paCuerpo').innerHTML = vista === 'armar' ? vistaArmar() : vista === 'proximos' ? vistaProximos() : vista === 'pendientes' ? vistaPendientes() : vistaAno();
+  if (!d.canPlan) for (const el of $('paCuerpo').querySelectorAll('.pa-armar input, [data-publicar]')) el.disabled = true;
 }
 
 /* ---------- Editor ---------- */
@@ -199,6 +255,28 @@ $('psCrear').addEventListener('click', async () => {
 $('paCuerpo').addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-evento]'); if (!b) return;
   const e = (d.events || []).find((x) => x.id === b.dataset.evento); if (e) abreEditor(e);
+});
+$('paCuerpo').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-publicar]');
+  if (b) {
+    const card = b.closest('[data-armar]'), e = (d.events || []).find((x) => x.id === b.dataset.publicar); if (!e) return;
+    const campo = (k) => card.querySelector(`[data-campo="${k}"]`).value;
+    agendaYPublica({ ...e }, { date: campo('date'), time: campo('time'), location: campo('location') }, card.querySelector('[data-msg]'));
+    return;
+  }
+  if (ev.target.closest('#paNuevoPublicar')) {
+    agendaYPublica({ type: 'institutional', categoryIds: [], impact: 'none', prepStatus: 'sin_iniciar', recurring: true },
+      { title: $('paNuevoNombre').value, date: $('paNuevoFecha').value, time: $('paNuevoHora').value }, $('paNuevoMsg'));
+  }
+});
+$('paCuerpo').addEventListener('input', (ev) => {
+  const card = ev.target.closest('[data-armar]');
+  if (card) {
+    const e = (d.events || []).find((x) => x.id === card.dataset.armar), av = card.querySelector('[data-aviso]');
+    if (e && av) { const t = avisoDelDia({ ...e, date: card.querySelector('[data-campo="date"]').value }); av.hidden = !t; av.textContent = t; }
+  } else if (ev.target.id === 'paNuevoFecha') {
+    const t = avisoDelDia({ type: 'institutional', categoryIds: [], date: ev.target.value }); $('paNuevoAviso').hidden = !t; $('paNuevoAviso').textContent = t;
+  }
 });
 $('paVistas').addEventListener('click', (ev) => { const b = ev.target.closest('[data-vista]'); if (!b) return; vista = b.dataset.vista; recuerda(); pinta(); });
 $('paAntes').addEventListener('click', () => { ano -= 1; recuerda(); carga(); });

@@ -84,3 +84,30 @@
   .pa-hoja{margin:auto;border-radius:24px}
 }
 @media (min-width:1300px){.pa-meses{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Arma tu año: tarjetas con 3 pasos */
+.pa-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.pa-meta div{display:grid;gap:2px}.pa-meta strong{font-size:22px}.pa-meta small{font-size:15px;color:var(--pa-medio)}
+.pa-barra.grande{width:min(320px,100%);height:12px;border-radius:6px}
+.pa-armar-lista{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.pa-armar{display:grid;gap:12px}
+.pa-armar header{display:grid;gap:6px;justify-items:start}
+.pa-armar h3{margin:0;font-size:20px}
+.pa-armar.listo{opacity:.92}
+.pa-armar.nuevo{box-shadow:inset 0 0 0 2px color-mix(in oklab,var(--tos-oro) 60%,transparent)}
+.pa-pasos{display:flex;gap:6px;margin:0;padding:0;list-style:none;flex-wrap:wrap}
+.pa-pasos li{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 10px 0 4px;border-radius:999px;background:color-mix(in oklab,var(--pa-tinta) 7%,transparent);font-size:13.5px;font-weight:700;color:var(--pa-medio)}
+.pa-pasos i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:color-mix(in oklab,var(--pa-tinta) 14%,transparent);font-style:normal;font-size:12.5px}
+.pa-pasos li.ok{color:var(--pa-tinta);background:color-mix(in oklab,var(--tos-ok) 18%,transparent)}
+.pa-pasos li.ok i{background:var(--tos-ok);color:var(--tos-sobre-oscuro,white)}
+.pa-rapido{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pa-rapido label{display:grid;gap:4px;font-size:14px;font-weight:700}
+.pa-rapido label small{font-weight:600;color:var(--pa-medio)}
+.pa-rapido .ancho{grid-column:1/-1}
+.pa-rapido input{width:100%;min-height:46px;padding:8px 12px;border:1.5px solid var(--tos-linea-control);border-radius:12px;background:var(--pa-carta);color:var(--pa-tinta);font:inherit;font-size:16px}
+.pa-botones{display:flex;flex-wrap:wrap;gap:10px}
+.pa-hecho{margin:0;font-size:15px;font-weight:600}
+.pa-sub-listos{margin:8px 0 0;font-size:20px!important}
+@media (min-width:900px){.pa-armar-lista{grid-template-columns:repeat(2,minmax(0,1fr))}.pa-rapido{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pa #paVistas{max-width:100%;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
+.pa #paVistas button{white-space:nowrap;flex:none}

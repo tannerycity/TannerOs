@@ -58,3 +58,16 @@
 .pm-switch:checked::after{transform:translateX(20px)}
 .pm-switch:focus-visible{outline:3px solid var(--tos-oro);outline-offset:2px}
 .pm-switch:disabled{opacity:.6}
+.pm-precio{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 10px;font-size:13px;color:var(--tos-muted)}
+.pm-precio span{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--tos-texto)}
+.pm-precio input{width:90px;min-height:36px;padding:0 10px;border:1px solid var(--tos-linea-tenue);border-radius:10px;font-size:16px;text-align:right}
+/* Tu equipo del panel (h214) */
+.pn-equipo{display:grid;gap:8px}
+.pn-persona{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--tos-fondo)}
+.pn-persona div{flex:1;min-width:0}.pn-persona strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pn-persona small{color:var(--tos-muted)}
+.pn-inicial{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--tos-noche);color:var(--tos-card);font-weight:700}
+.pn-equipo-form{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-top:12px}
+.pn-equipo-form label{display:grid;gap:4px;font-size:13px;font-weight:600}
+.pn-equipo-form input{min-height:44px;padding:0 12px;border:1px solid var(--tos-linea-tenue);border-radius:12px;font-size:16px}
+@media(max-width:640px){.pn-equipo-form{grid-template-columns:1fr}}

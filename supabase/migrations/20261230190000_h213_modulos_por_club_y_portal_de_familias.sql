@@ -46,11 +46,13 @@ begin
       'code', v.code, 'name', v.name, 'category', v.category,
       'inPlan', exists (select 1 from public.plan_modules pm where pm.plan_id = v_plan and pm.module_code = v.code and pm.enabled),
       'override', (select o.enabled from public.organization_module_overrides o where o.organization_id = p_organization_id and o.module_code = v.code),
+      'priceMxn', (select nullif(o.limits->>'priceMxn','')::numeric from public.organization_module_overrides o where o.organization_id = p_organization_id and o.module_code = v.code and o.enabled),
       'enabled', private.module_enabled(p_organization_id, v.code))
     order by v.sort_order) from private.modulos_vendibles() v), '[]'::jsonb);
 end $$;
 
-create or replace function private.platform_set_club_module(p_organization_id uuid, p_module_code text, p_enabled boolean)
+-- p_price_mxn: lo que se le cobra al mes por un extra (se suma a su mensualidad).
+create or replace function private.platform_set_club_module(p_organization_id uuid, p_module_code text, p_enabled boolean, p_price_mxn numeric default null)
 returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
@@ -59,6 +61,7 @@ begin
   if not private.is_platform_admin() then raise exception 'Not authorized'; end if;
   if not exists (select 1 from public.organizations where id = p_organization_id) then raise exception 'Club no encontrado'; end if;
   if not exists (select 1 from private.modulos_vendibles() v where v.code = p_module_code) then raise exception 'Ese módulo no se vende'; end if;
+  if p_price_mxn is not null and (p_price_mxn < 0 or p_price_mxn > 100000) then raise exception 'Precio fuera de rango'; end if;
   select s.plan_id into v_plan from public.subscriptions s
    where s.organization_id = p_organization_id order by s.created_at desc limit 1;
   v_en_plan := exists (select 1 from public.plan_modules pm where pm.plan_id = v_plan and pm.module_code = p_module_code and pm.enabled);
@@ -66,9 +69,14 @@ begin
     -- Igual que su plan: sin excepción guardada.
     delete from public.organization_module_overrides where organization_id = p_organization_id and module_code = p_module_code;
   else
-    insert into public.organization_module_overrides (organization_id, module_code, enabled, reason, updated_at)
-    values (p_organization_id, p_module_code, p_enabled, case when p_enabled then 'extra' else 'quitado' end, now())
-    on conflict (organization_id, module_code) do update set enabled = excluded.enabled, reason = excluded.reason, updated_at = now();
+    insert into public.organization_module_overrides (organization_id, module_code, enabled, limits, reason, updated_at)
+    values (p_organization_id, p_module_code, p_enabled,
+            case when p_enabled and p_price_mxn is not null then jsonb_build_object('priceMxn', p_price_mxn) else '{}'::jsonb end,
+            case when p_enabled then 'extra' else 'quitado' end, now())
+    on conflict (organization_id, module_code) do update set enabled = excluded.enabled, reason = excluded.reason, updated_at = now(),
+      limits = case when not excluded.enabled then '{}'::jsonb
+                    when p_price_mxn is not null then coalesce(public.organization_module_overrides.limits, '{}'::jsonb) || excluded.limits
+                    else public.organization_module_overrides.limits end;
   end if;
   return private.platform_club_modules(p_organization_id);
 end $$;
@@ -87,20 +95,20 @@ end $$;
 create or replace function public.v2_platform_club_modules(organization_id uuid)
 returns jsonb language sql stable security definer set search_path = ''
 as $$ select private.platform_club_modules(organization_id) $$;
-create or replace function public.v2_platform_set_club_module(organization_id uuid, module_code text, enabled boolean)
+create or replace function public.v2_platform_set_club_module(organization_id uuid, module_code text, enabled boolean, price_mxn numeric default null)
 returns jsonb language sql security definer set search_path = ''
-as $$ select private.platform_set_club_module(organization_id, module_code, enabled) $$;
+as $$ select private.platform_set_club_module(organization_id, module_code, enabled, price_mxn) $$;
 create or replace function public.v2_portal_family_portal_enabled()
 returns boolean language sql stable security definer set search_path = ''
 as $$ select private.portal_familias_activo() $$;
 
 revoke all on function private.modulos_vendibles() from public, anon, authenticated;
 revoke all on function private.platform_club_modules(uuid) from public, anon, authenticated;
-revoke all on function private.platform_set_club_module(uuid, text, boolean) from public, anon, authenticated;
+revoke all on function private.platform_set_club_module(uuid, text, boolean, numeric) from public, anon, authenticated;
 revoke all on function private.portal_familias_activo() from public, anon, authenticated;
 revoke all on function public.v2_platform_club_modules(uuid) from public, anon;
-revoke all on function public.v2_platform_set_club_module(uuid, text, boolean) from public, anon;
+revoke all on function public.v2_platform_set_club_module(uuid, text, boolean, numeric) from public, anon;
 revoke all on function public.v2_portal_family_portal_enabled() from public, anon;
 grant execute on function public.v2_platform_club_modules(uuid) to authenticated;
-grant execute on function public.v2_platform_set_club_module(uuid, text, boolean) to authenticated;
+grant execute on function public.v2_platform_set_club_module(uuid, text, boolean, numeric) to authenticated;
 grant execute on function public.v2_portal_family_portal_enabled() to authenticated;

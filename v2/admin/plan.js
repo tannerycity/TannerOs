@@ -44,7 +44,10 @@ const ddmm=iso=>{const [,m,d]=String(iso||'').slice(0,10).split('-');return d&&m
 export function textoDelCobro(c){
   if(!c)return null;
   const mes=MESES[Number(String(c.period).slice(5,7))-1]||'';
-  const pagarA=c.payTo?.clabe?`Transferencia a la CLABE ${String(c.payTo.clabe).replace(/(\d{4})(?=\d)/g,'$1 ')}${c.payTo.bank?` (${c.payTo.bank})`:''}${c.payTo.holder?` a nombre de ${c.payTo.holder}`:''}.`:'';
+  const transferencia=c.payTo?.clabe?`Transferencia a la CLABE ${String(c.payTo.clabe).replace(/(\d{4})(?=\d)/g,'$1 ')}${c.payTo.bank?` (${c.payTo.bank})`:''}${c.payTo.holder?` a nombre de ${c.payTo.holder}`:''}.`:'';
+  const tiendas=c.payTo?.cashCode?`En OXXO, 7-Eleven y otras tiendas, con el código ${String(c.payTo.cashCode).replace(/(\d{4})(?=\d)/g,'$1 ')}.`:'';
+  const enLinea=c.payTo?.payUrl?`En línea: ${c.payTo.payUrl}`:'';
+  const pagarA=[transferencia,tiendas,enLinea].filter(Boolean).join(' ');
   if(c.status==='paid')return {tono:'ok',titulo:`Mensualidad de ${mes} pagada`,detalle:`${pesos(c.total)}${c.paidAt?` · ${ddmm(c.paidAt)}`:''}. Gracias.`,pagarA:''};
   if(c.readOnly)return {tono:'bloqueo',titulo:'Tu club está en solo lectura',
     detalle:`Tu equipo puede ver todo, pero no guardar cambios, hasta que se registre el pago de ${pesos(c.total)} (mensualidad de ${mes} con recargo).`,pagarA};

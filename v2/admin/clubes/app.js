@@ -56,6 +56,7 @@ async function carga() {
   $('pf').classList.remove('hidden');
   pinta();
   await cargaCobros();
+  pintaEquipo();
   await montaComercial({ rpc, $, esc, aviso: (t, tipo) => msg('pfMensaje', t, tipo) });
 }
 
@@ -79,7 +80,8 @@ async function cargaCobros() {
 function pintaCobros() {
   const cfg = cobros?.settings || {}, lista = cobros?.invoices || [];
   $('pfCobroReglas').textContent = `Vence el día ${cfg.dueDay ?? 5}; después lleva ${dinero(cfg.lateFeeMxn ?? 100)} de recargo; desde el día ${cfg.readOnlyDay ?? 15} sin pago, el club queda en solo lectura.`
-    + (cfg.clabe ? '' : ' Falta tu CLABE: los clubes no sabrán a dónde pagar.');
+    + (cfg.clabe ? '' : ' Falta tu CLABE: los clubes no sabrán a dónde pagar.')
+    + (cfg.cashCode ? ' También pueden pagar en tiendas.' : '') + (cfg.payUrl ? ' Tienen link de pago.' : '');
   const pendiente = lista.filter(c => c.status === 'pending').reduce((s, c) => s + Number(c.total || 0), 0);
   if ($('kPorCobrar')) $('kPorCobrar').textContent = dinero(pendiente);
   $('pfCobrosTitulo').textContent = pendiente ? `Cobros a clubes · ${dinero(pendiente)} por cobrar` : 'Cobros a clubes';
@@ -109,6 +111,7 @@ $('pfCobroAjustes').addEventListener('click', () => {
   const f = $('pfCobroForm'), cfg = cobros?.settings || {};
   if (f.classList.toggle('hidden')) return;
   $('cbBanco').value = cfg.bank || ''; $('cbClabe').value = cfg.clabe || ''; $('cbTitular').value = cfg.holder || '';
+  if ($('cbCodigo')) { $('cbCodigo').value = cfg.cashCode || ''; $('cbLink').value = cfg.payUrl || ''; }
   $('cbVence').value = cfg.dueDay ?? 5; $('cbRecargo').value = cfg.lateFeeMxn ?? 100; $('cbSoloLectura').value = cfg.readOnlyDay ?? 15;
 });
 $('pfCobroForm').addEventListener('submit', async ev => {
@@ -118,6 +121,7 @@ $('pfCobroForm').addEventListener('submit', async ev => {
   if (Number($('cbSoloLectura').value) <= Number($('cbVence').value)) { msg('pfMensaje', 'El día de solo lectura va después del vencimiento.'); return; }
   try {
     const v = await rpc('v2_update_platform_billing', { settings: { bank: $('cbBanco').value, clabe, holder: $('cbTitular').value,
+      cashCode: $('cbCodigo')?.value || '', payUrl: $('cbLink')?.value || '',
       dueDay: Number($('cbVence').value), lateFeeMxn: Number($('cbRecargo').value), readOnlyDay: Number($('cbSoloLectura').value) } });
     cobros = { ...(cobros || {}), settings: v || cobros?.settings }; pintaCobros();
     $('pfCobroForm').classList.add('hidden'); msg('pfMensaje', 'Datos de cobro guardados.', 'success');
@@ -405,3 +409,30 @@ $('azSig').addEventListener('click', () => { if (paso === -1) { cierraAlta(true)
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('azFondo').classList.contains('hidden')) cierraAlta(paso === -1); });
 
 try { await carga(); } catch (e) { msg('pfMensaje', amable(e)); setShellHealth({ state: 'attention', label: 'Error' }); }
+
+// === Tu equipo del panel (h214) ===
+// Presidencia: "que ahí incluso yo pueda meter a otros... alguien que me esté ayudando".
+async function pintaEquipo(lista) {
+  const caja = $('pnEquipo'); if (!caja) return;
+  if (!lista) { try { lista = await rpc('v2_platform_team'); } catch (e) { caja.innerHTML = `<p class="clubes-muted">${esc(amable(e))}</p>`; return; } }
+  caja.innerHTML = (lista || []).map(a => `<article class="pn-persona">
+    <span class="pn-inicial" aria-hidden="true">${esc(String(a.email || '?').slice(0, 1).toUpperCase())}</span>
+    <div><strong>${esc(a.email || 'Sin correo')}</strong><small>${a.me ? 'Tú' : esc(a.note || 'Administrador')}</small></div>
+    ${a.me ? '' : `<button type="button" class="pf-sec" data-quitar-admin="${esc(a.userId)}" data-correo="${esc(a.email || '')}">Quitar</button>`}
+  </article>`).join('');
+}
+if ($('pnEquipoForm')) {
+  $('pnEquipoForm').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    try {
+      await pintaEquipo(await rpc('v2_platform_add_admin', { email: $('pnEquipoCorreo').value.trim(), note: $('pnEquipoNota').value.trim() || null }));
+      msg('pfMensaje', `Listo: ${$('pnEquipoCorreo').value.trim()} ya entra al panel.`, 'success');
+      $('pnEquipoForm').reset();
+    } catch (e) { msg('pfMensaje', amable(e)); }
+  });
+  $('pnEquipo').addEventListener('click', async ev => {
+    const b = ev.target.closest('[data-quitar-admin]'); if (!b) return;
+    if (!window.confirm(`¿Quitar a ${b.dataset.correo || 'esta persona'} del panel?`)) return;
+    try { await pintaEquipo(await rpc('v2_platform_remove_admin', { user_id: b.dataset.quitarAdmin })); } catch (e) { msg('pfMensaje', amable(e)); }
+  });
+}

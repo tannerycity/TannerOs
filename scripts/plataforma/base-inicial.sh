@@ -47,7 +47,7 @@ select format('create policy %I on storage.objects as %s for %s to %s%s%s;', pol
 SQL
 
 # 3. Catálogos del producto (no son de ningún club) y los buckets.
-pg_dump "$TANNERY_DB_URL" --data-only --no-owner --disable-triggers \
+pg_dump "$TANNERY_DB_URL" --data-only --no-owner \
   -t public.plans -t public.modules -t public.plan_modules -t public.platform_settings \
   -t app.business_rule_catalog -t app.voz_colonias > "$DIR/3-catalogos.sql"
 $P "$TANNERY_DB_URL" -tA > "$DIR/4-buckets.sql" <<'SQL'

@@ -171,6 +171,14 @@ const llamada = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n === 
   await p.click('#azSig');
   revisa('[tablero] el club nuevo ya sale, con su dueño pendiente', (await p.textContent('#kClubes')) === '3' && /Dueño sin entrar: juan@leonnorte\.mx/.test(await p.innerText('#pfClubes')) && (await p.textContent('#kPendientes')) === '1');
   revisa('[tablero] el ingreso estimado cuenta al fundador a mitad', /\$2,030/.test(await p.textContent('#kIngreso')), await p.textContent('#kIngreso'));
+  revisa('[filtros] Pagan deja menos clubes y Todos los regresa', await (async () => {
+    await p.click('.pf-chips [data-filtro="pagan"]'); const pagan = (await p.$$('#pfClubes .pf-club')).length;
+    await p.click('.pf-chips [data-filtro="todos"]'); const todos = (await p.$$('#pfClubes .pf-club')).length;
+    return pagan >= 1 && pagan < todos; })());
+  await p.fill('#pfBusca', 'halcon');
+  revisa('[filtros] el buscador encuentra un club por su nombre', (await p.$$('#pfClubes .pf-club')).length === 1);
+  await p.fill('#pfBusca', '');
+  revisa('[por plan] cuántos clubes hay en cada plan', (await p.$$('#pfPorPlan .pf-porplan-fila')).length === 3);
   revisa('[sin desborde] nada se sale a 390px', !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
 
   // Nombre del producto

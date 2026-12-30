@@ -79,6 +79,7 @@ function pintaCobros() {
   $('pfCobroReglas').textContent = `Vence el día ${cfg.dueDay ?? 5}; después lleva ${dinero(cfg.lateFeeMxn ?? 100)} de recargo; desde el día ${cfg.readOnlyDay ?? 15} sin pago, el club queda en solo lectura.`
     + (cfg.clabe ? '' : ' Falta tu CLABE: los clubes no sabrán a dónde pagar.');
   const pendiente = lista.filter(c => c.status === 'pending').reduce((s, c) => s + Number(c.total || 0), 0);
+  if ($('kPorCobrar')) $('kPorCobrar').textContent = dinero(pendiente);
   $('pfCobrosTitulo').textContent = pendiente ? `Cobros a clubes · ${dinero(pendiente)} por cobrar` : 'Cobros a clubes';
   $('pfCobros').innerHTML = lista.map(c => {
     const e = estadoDelCobro(c), mes = MESES[Number(String(c.period).slice(5, 7)) - 1] || '';
@@ -147,6 +148,39 @@ $('pfClubes').addEventListener('change', async e => {
   } catch (err) { msg('pfMensaje', amable(err)); pinta(); }
 });
 
+// Buscador y filtros de la lista de clubes (30/12/2026).
+let filtro = 'todos', busca = '';
+const sinAcentos = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function pasaFiltro(c) {
+  if (busca && !sinAcentos(`${c.name} ${c.city || ''} ${c.slug}`).includes(busca)) return false;
+  if (filtro === 'demo') return Boolean(c.demo);
+  if (filtro === 'pagan') return !c.demo && c.planCode !== 'internal_full' && Number(((tablero?.plans || []).find(p => p.code === c.planCode) || {}).priceMxn || 0) > 0;
+  if (filtro === 'pendientes') return !c.demo && (Boolean(c.ownerPending) || Number(c.docsPending || 0) > 0);
+  return true;
+}
+$('pfBusca')?.addEventListener('input', e => { busca = sinAcentos(e.target.value.trim()); if (tablero) pinta(); });
+document.querySelector('.pf-chips')?.addEventListener('click', e => {
+  const b = e.target.closest('[data-filtro]'); if (!b) return;
+  filtro = b.dataset.filtro;
+  document.querySelectorAll('.pf-chips [data-filtro]').forEach(x => x.classList.toggle('activo', x === b));
+  if (tablero) pinta();
+});
+
+// Cuántos clubes hay en cada plan y cuánto deja cada uno al mes.
+function pintaPorPlan(reales, planes) {
+  const caja = $('pfPorPlan'); if (!caja) return;
+  const filas = planes.map(p => {
+    const suyos = reales.filter(c => c.planCode === p.code);
+    const dinero$ = Number(p.priceMxn || 0) * suyos.reduce((s, c) => s + (c.founder ? 0.5 : 1), 0);
+    return { p, n: suyos.length, dinero$ };
+  });
+  const max = Math.max(1, ...filas.map(f => f.n));
+  caja.innerHTML = filas.map(({ p, n, dinero$ }) => `<div class="pf-porplan-fila pf-plan-${esc(p.code)}">
+      <strong>${esc(p.name)}</strong><span class="pf-porplan-barra"><i style="width:${Math.round(n / max * 100)}%"></i></span>
+      <b>${n} club${n === 1 ? '' : 'es'}</b><small>${p.priceMxn == null ? 'A cotizar' : Number(p.priceMxn) === 0 ? 'Gratis' : `${dinero(dinero$)}/mes`}</small></div>`).join('')
+    || '<p class="clubes-muted">Sin planes a la venta.</p>';
+}
+
 function pinta() {
   const t = tablero, clubes = t.clubs || [];
   const reales = clubes.filter(c => !c.demo);
@@ -157,7 +191,9 @@ function pinta() {
   $('kIngreso').textContent = dinero(ingresoMensual(reales, t.plans));
   $('kPendientes').textContent = reales.filter(c => c.ownerPending).length;
   const planDe = new Map((t.plans || []).map(pl => [pl.code, pl]));
-  $('pfClubes').innerHTML = clubes.map(c => {
+  pintaPorPlan(reales, t.plans || []);
+  const visibles = clubes.filter(pasaFiltro);
+  $('pfClubes').innerHTML = visibles.map(c => {
     const p = c.colors?.primary || '#012A3A', s = c.colors?.secondary || '#087D8E';
     const uso = usoDelPlan(c.players, planDe.get(c.planCode));
     const jugadores = uso.max == null ? `<b>${uso.activos}</b> jugadores`
@@ -172,7 +208,7 @@ function pinta() {
       </div>
       ${selectorDePlan(c, t.plans || [])}
     </article>`;
-  }).join('') || '<p class="clubes-muted">Todavía no hay clubes.</p>';
+  }).join('') || `<p class="clubes-muted">${clubes.length ? 'Ningún club coincide.' : 'Todavía no hay clubes.'}</p>`;
   $('pfPlanes').innerHTML = (t.plans || []).map(p => `<article class="pf-plancard pf-plan-${esc(p.code)}">
     <strong>${esc(p.name)}</strong><b>${precioDe(p)}</b>
     <span>${p.maxPlayers ? `Hasta ${Number(p.maxPlayers)} jugadores` : 'Jugadores ilimitados'} · ${Number(p.modules)} módulos</span>

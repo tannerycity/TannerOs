@@ -210,7 +210,7 @@ let esDueno=false;
 // se vende (Patrocinadores, Encuestas) sale suelto en el menú.
 let esClubTannery=true;
 // En la instalación de Mi Club FC ningún club es la casa; en la de Tannery, todos menos los demo.
-const esDeLaCasa=ctx=>INSTALACION!=='plataforma'&&!String(ctx?.organization_slug||'').startsWith('demo-');
+export const esDeLaCasa=ctx=>INSTALACION!=='plataforma'&&!String(ctx?.organization_slug||'').startsWith('demo-');
 function puedeEntrar(rows,active){const item=navItems.find(x=>x.code===active);if(item?.soloDueno&&!esDueno)return false;if(moduleAccess(rows,active,false))return true;return Boolean(item&&!item.always&&itemReadable(rows,item));}
 function itemReadable(rows,item){if(item.soloDueno&&!esDueno)return false;if(item.soloTannery&&!esClubTannery)return false;if(item.always)return true;return [item.code,...(item.aliases||[]),...(item.lee||[])].some(code=>moduleAccess(rows,code,false));}
 function itemActive(item,active){return item.code===active||(item.aliases||[]).includes(active);}

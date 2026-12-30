@@ -8,7 +8,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 const NO_SON_PANTALLA = /^(docs|supabase|node_modules)\//;
-const DE_LA_PLATAFORMA = ['demo/index.html', 'precios/index.html'];
+const DE_LA_PLATAFORMA = ['demo/index.html', 'precios/index.html', 'panel/index.html'];
 
 export default function iconos() {
   const errores = [];

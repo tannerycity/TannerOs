@@ -23,7 +23,9 @@ import { cuidaTelefonos, telefonosListos } from '/v2/telefono.js';
 import { PLATAFORMA, esInstalacionPlataforma } from '/v2/plataforma.js';
 cuidaTelefonos();
 
-const boot = await bootstrapProtectedShell({ active: 'admin', title: 'Portal' });
+// En /panel/ el Portal va solo, sin el marco de un club (v2/admin/clubes/panel.js).
+const enPanel = document.body.dataset.panel === '1';
+const boot = enPanel ? await (await import('/v2/admin/clubes/panel.js')).entraAlPanel() : await bootstrapProtectedShell({ active: 'admin', title: 'Portal' });
 if (!boot) throw new Error('No access');
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

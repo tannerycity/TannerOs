@@ -101,3 +101,18 @@
 .cd-avance-barra i{display:block;height:100%;border-radius:99px;background:var(--tos-oro);transition:width .5s ease}
 .cd-avance-barra[data-lleno="1"] i{background:var(--tos-ok)}
 .cd-avance b{font-size:.82rem;color:oklab(from var(--tos-tinta) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);white-space:nowrap}
+/* Pretemporada en el Inicio (30/12/2026): tarjeta tipo iOS con el siguiente reto. */
+.pt-inicio{display:grid;gap:8px;margin-bottom:16px}
+.pt-tarjeta{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:18px;border-radius:22px;background:var(--tos-noche);color:#fff;text-decoration:none;box-shadow:0 10px 30px rgba(0,0,0,.14)}
+.pt-ico{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:var(--tos-oro);color:var(--tos-noche)}
+.pt-ico svg{width:28px;height:28px}
+.pt-texto{display:grid;gap:3px;min-width:0}
+.pt-texto small{font-size:11px;font-weight:900;letter-spacing:.12em;color:var(--tos-oro)}
+.pt-texto strong{font-size:20px;line-height:1.15;letter-spacing:-.02em}
+.pt-texto>span:not(.pt-barra){font-size:14px;opacity:.8}
+.pt-barra{display:flex;gap:4px;margin-top:8px}
+.pt-barra i{flex:1;height:6px;border-radius:999px;background:rgba(255,255,255,.18)}
+.pt-barra i[data-estado="hecho"]{background:var(--tos-oro)}
+.pt-barra i[data-estado="siguiente"]{background:rgba(255,255,255,.55)}
+.pt-ir{font-size:30px;line-height:1;opacity:.6}
+.pt-todos{justify-self:end;font-size:13px;font-weight:800;color:inherit;opacity:.7}

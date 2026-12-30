@@ -26,12 +26,12 @@ const revisiones = [], errores = [];
 const revisa = (n, ok, d = '') => revisiones.push({ nombre: n, ok, detalle: d });
 const nav = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
 
-async function abre({ admin = true, ancho = 390 } = {}) {
+async function abre({ admin = true, ancho = 390, ruta = '/v2/admin/clubes/', sesion = true } = {}) {
   const p = await nav.newPage({ viewport: { width: ancho, height: 844 } });
   p.on('pageerror', e => errores.push(`pageerror: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errores.push(`console: ${m.text()}`); });
-  await p.addInitScript(({ admin }) => {
-    window.__llamadas = [];
+  await p.addInitScript(({ admin, sesion }) => {
+    window.__llamadas = []; window.__sesion = sesion;
     const planes = [
       { code: 'cantera', name: 'Cantera', priceMxn: 990, maxPlayers: 50, extraPlayerMxn: 15, modules: 14, description: 'Lo básico' },
       { code: 'primera', name: 'Primera', priceMxn: 1990, maxPlayers: 150, modules: 22, description: 'Todo Cantera y más' },
@@ -72,19 +72,41 @@ async function abre({ admin = true, ancho = 390 } = {}) {
       }
     };
     window.__fakeSupabase = {
-      auth: { getSession: async () => ({ data: { session: { user: { id: 'u1' } } } }), getUser: async () => ({ data: { user: { id: 'u1' } } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) },
+      auth: { getSession: async () => ({ data: { session: window.__sesion ? { user: { id: 'u1' } } : null } }), signInWithPassword: async ({ password }) => { if (password !== 'bien') return { error: { message: 'Invalid' } }; window.__sesion = true; return { data: {}, error: null }; }, signOut: async () => ({ error: null }), getUser: async () => ({ data: { user: { id: 'u1' } } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) },
       rpc: async (n, prm) => { window.__llamadas.push({ n, prm }); return { data: R[n] ? R[n](prm) : null, error: null }; },
       from: () => ({ select() { return this; }, eq() { return this; }, then(r) { return Promise.resolve({ data: [], error: null }).then(r); } }),
       channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {}
     };
-  }, { admin });
+  }, { admin, sesion });
   await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await p.route('**/v2/supabase-client.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export function createClient(){ return window.__fakeSupabase; }' }));
   await p.route('**/v2/photo-cache.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export async function getSignedPhotoUrls(){return {};}export async function getSignedPhotoUrl(){return null;}export async function getRawSignedPhotoUrl(){return null;}export function clearPhotoCache(){}export function forgetPhoto(){}' }));
-  await p.goto('http://127.0.0.1:4807/v2/admin/clubes/', { waitUntil: 'domcontentloaded' });
-  await p.waitForFunction(() => !document.getElementById('pf').classList.contains('hidden') || !document.getElementById('pfDenied').classList.contains('hidden'), null, { timeout: 8000 });
+  await p.goto('http://127.0.0.1:4807' + ruta, { waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => !document.getElementById('pf').classList.contains('hidden') || !document.getElementById('pfDenied').classList.contains('hidden') || (document.getElementById('pnEntrar') && !document.getElementById('pnEntrar').classList.contains('hidden')), null, { timeout: 8000 });
   return p;
 }
+// Panel de ventas (30/12/2026): el Portal solo, sin marco de club, con su propio login.
+{
+  const p = await abre({ ruta: '/panel/', sesion: false, ancho: 1280 });
+  revisa('[panel] sin sesión pide entrar ahí mismo', await p.isVisible('#pnEntrar') && await p.isHidden('#pf'));
+  await p.fill('#pnCorreo', 'yo@x.mx'); await p.fill('#pnClave', 'mal'); await p.click('#pnForm button[type=submit]');
+  await p.waitForSelector('#pnMsg:not(.hidden)', { timeout: 4000 }).catch(() => {});
+  revisa('[panel] contraseña mala: lo dice y no entra', /incorrectos/.test(await p.textContent('#pnMsg')) && await p.isHidden('#pf'));
+  await p.fill('#pnClave', 'bien'); await p.click('#pnForm button[type=submit]');
+  await p.waitForSelector('#pf:not(.hidden)', { timeout: 6000 }).catch(() => {});
+  revisa('[panel] al entrar sale el tablero', await p.isVisible('#pf') && (await p.textContent('#kClubes')) === '2');
+  revisa('[panel] sin menú de club ni sucursal', !(await p.$('#sidebarNav')) && await p.isVisible('#pnSalir'));
+  revisa('[panel] el alta está a la mano', await p.isVisible('#pfAlta'));
+  revisa('[panel] la plantilla de jugadores se descarga', /^blob:/.test(await p.getAttribute('#pnPlantilla', 'href')));
+  if (process.env.CAPTURA) await p.screenshot({ path: process.env.CAPTURA, fullPage: true });
+  await p.close();
+}
+{
+  const p = await abre({ ruta: '/panel/', admin: false });
+  revisa('[panel] quien no administra la plataforma no ve el tablero', await p.isVisible('#pfDenied') && await p.isHidden('#pf'));
+  await p.close();
+}
+
 const llamada = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n === n).at(-1)?.prm, n);
 
 {

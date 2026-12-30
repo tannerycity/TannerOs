@@ -137,6 +137,12 @@ function selectorDePlan(c, planes) {
     </select></label>`;
 }
 
+// Panel: importar jugadores por el club (v2/admin/clubes/importar-panel.js, h211).
+$('pfClubes').addEventListener('click', async e => {
+  const b = e.target.closest('[data-club-importar]'); if (!b) return;
+  const { abreImportar } = await import('/v2/admin/clubes/importar-panel.js');
+  abreImportar({ id: b.dataset.clubImportar, nombre: b.dataset.nombre }, { alTerminar: async () => { tablero = await rpc('v2_platform_board'); pinta(); } });
+});
 $('pfClubes').addEventListener('change', async e => {
   const sel = e.target.closest('[data-club-plan]');
   if (!sel || !sel.value) return;
@@ -209,6 +215,7 @@ function pinta() {
         ${c.ownerPending ? `<span class="pf-pend">Dueño sin entrar: ${esc(c.ownerPending)}</span>` : `<span class="pf-act">${esc(cuando(c.lastActivity))}</span>`}
       </div>
       ${selectorDePlan(c, t.plans || [])}
+      ${enPanel && !c.demo && c.planCode !== 'internal_full' ? `<button type="button" class="pf-sec pf-importar" data-club-importar="${esc(c.id)}" data-nombre="${esc(c.name)}">Importar jugadores</button>` : ''}
     </article>`;
   }).join('') || `<p class="clubes-muted">${clubes.length ? 'Ningún club coincide.' : 'Todavía no hay clubes.'}</p>`;
   $('pfPlanes').innerHTML = (t.plans || []).map(p => `<article class="pf-plancard pf-plan-${esc(p.code)}">

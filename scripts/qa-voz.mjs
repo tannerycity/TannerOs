@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { CUESTIONARIO, BANCO_COMPLETO, VOLUNTARIAS } from './voz/banco.mjs';
 import { ruta, limpia, marca, preocupa } from '../voz/motor.js';
 import { nuevaBoleta, destapa, huella, potencia } from '../voz/boleta.js';
-import { KPIS, AREAS, calcula, todos, conexion, participacion, duracion, reparto, formaDe, lectura, csv, siguiente } from '../v2/encuestas/voz/kpis.js';
+import { KPIS, AREAS, calcula, todos, conexion, participacion, duracion, reparto, formaDe, lectura, csv, siguiente, completa } from '../v2/encuestas/voz/kpis.js';
 
 let n = 0; const prueba = async (t, f) => { try { await f(); n++; } catch (e) { console.error(`✗ ${t}\n  ${e.message}`); process.exitCode = 1; } };
 const C = structuredClone(BANCO_COMPLETO), Q = c => C.preguntas.find(q => q.codigo === c);
@@ -44,4 +44,10 @@ await prueba('firma ciega: el club firma sin ver la boleta y la firma vale', asy
   const d = inv(e, (p - 1n) * (q - 1n)), llave = String(m), b = await nuevaBoleta(llave), f = await destapa(b, String(potencia(BigInt(b.tapado), d, m)), llave);
   assert.equal(potencia(BigInt(f), e, m), await huella(b.boleta)); assert.notEqual(b.tapado, String(await huella(b.boleta))); });
 assert.deepEqual([siguiente('Apertura 2026'), siguiente('Clausura 2027'), siguiente('', new Date(2027, 1, 1)), siguiente('Otra', new Date(2027, 8, 1))], ['Clausura 2027', 'Apertura 2027', 'Clausura 2027', 'Apertura 2027']); n++;
+await prueba('Clausura 2027 sale completa: las guardadas pasan a voluntarias y nada más cambia', () => {
+  const C = CUESTIONARIO, g = C.preguntas.filter(q => q.nivel === 'banco').length, r = completa('Clausura 2027', C), sin = l => l.map(({ nivel, ...q }) => q);
+  assert.equal(r.n, g); assert.equal(r.cuestionario.preguntas.filter(q => q.nivel === 'banco').length, 0); assert.deepEqual(sin(r.cuestionario.preguntas), sin(C.preguntas));
+  assert.deepEqual(r.cuestionario.preguntas.filter(q => ['core', 'extra'].includes(q.nivel)), C.preguntas.filter(q => ['core', 'extra'].includes(q.nivel)));
+  assert.equal(completa('Apertura 2027', C), null); assert.equal(completa('Clausura 2027', r.cuestionario), null);
+  console.log(`  Clausura 2027: ${g} guardadas suben, ${r.cuestionario.preguntas.filter(q => q.nivel === 'insight').length} voluntarias`); });
 if (!process.exitCode) console.log(`La Voz Tanner OK · ${n} pruebas`);

@@ -119,3 +119,11 @@ export function siguiente(ultima = '', hoy = new Date()) {
   if (m) return /apertura/i.test(m[1]) ? `Clausura ${+m[2] + 1}` : `Apertura ${m[2]}`;
   return `${hoy.getMonth() < 6 ? 'Clausura' : 'Apertura'} ${hoy.getFullYear()}`;
 }
+
+/* Presidencia, 30/12/2026: Clausura 2027 sale completa, con las preguntas que
+ * Apertura 2026 dejó guardadas ya como voluntarias. De ahí en adelante, cada
+ * edición copia a la anterior tal cual. Devuelve null si no hay nada que sumar. */
+export function completa(nombre, cuestionario) {
+  const n = nombre === 'Clausura 2027' ? (cuestionario?.preguntas || []).filter(q => q.nivel === 'banco').length : 0;
+  return n ? { n, cuestionario: { ...cuestionario, preguntas: cuestionario.preguntas.map(q => q.nivel === 'banco' ? { ...q, nivel: 'insight' } : q) } } : null;
+}

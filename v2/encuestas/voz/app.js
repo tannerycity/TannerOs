@@ -8,7 +8,7 @@ import { ligaPublica } from '/v2/club-publico.js';
 import { segmentos } from '/v2/segmento.js';
 import { esc, num } from '/v2/metricas/graficas.js';
 import { hojaDe } from '/v2/encuestas/hoja.js';
-import { AREAS, KPIS, todos, csv, siguiente } from '/v2/encuestas/voz/kpis.js';
+import { AREAS, KPIS, todos, csv, siguiente, completa } from '/v2/encuestas/voz/kpis.js';
 import { pintaReporte, pintaCalor, pintaArea, pintaMapa, fichaKpi, tablaDe, carta, nada } from '/v2/encuestas/voz/reporte.js';
 import { pintaEdicion, ESTADOS, SIN_ABRIR } from '/v2/encuestas/voz/edicion.js';
 
@@ -43,10 +43,11 @@ function ir(k) { vista = k; history.replaceState(null, '', `#${k}${k === 'areas'
 /* La del semestre que sigue: un toque, con el nombre puesto y las mismas
  * preguntas de la última. Todo se puede cambiar en Opciones antes de abrirla. */
 async function nueva(e) {
-  const b = e.currentTarget, ultima = panel.ediciones[0], nombre = siguiente(ultima?.nombre);
-  if (!await window.tosConfirm({ title: `¿Crear ${nombre}?`, message: ultima ? `Lleva las mismas preguntas de ${ultima.nombre}. Nadie la ve hasta que la abras.` : 'Ya trae las preguntas. Nadie la ve hasta que la abras.', confirmText: 'Crear', cancelText: 'Cancelar' })) return;
+  const b = e.currentTarget, ultima = panel.ediciones[0], nombre = siguiente(ultima?.nombre); let mas = null;
+  try { mas = ultima && completa(nombre, (await rpc('v2_voz_cuestionario', { organization_id: org, edicion: ultima.id })).cuestionario); } catch (x) { falla(x); return; }
+  if (!await window.tosConfirm({ title: `¿Crear ${nombre}?`, message: ultima ? `Lleva las preguntas de ${ultima.nombre}${mas ? ` y las ${mas.n} que estaban guardadas` : ''}. Nadie la ve hasta que la abras.` : 'Ya trae las preguntas. Nadie la ve hasta que la abras.', confirmText: 'Crear', cancelText: 'Cancelar' })) return;
   b.disabled = true;
-  try { const r = await rpc('v2_voz_guardar', { organization_id: org, datos: { nombre, copiaDe: ultima?.id || null, acceso: 'abierta' } }); await carga(r.id); ir('edicion'); } catch (x) { b.disabled = false; falla(x); }
+  try { const r = await rpc('v2_voz_guardar', { organization_id: org, datos: { nombre, copiaDe: ultima?.id || null, acceso: 'abierta', ...(mas ? { cuestionario: mas.cuestionario } : {}) } }); await carga(r.id); ir('edicion'); } catch (x) { b.disabled = false; falla(x); }
 }
 
 /* Las ediciones ya cerradas de antes, para comparar. */

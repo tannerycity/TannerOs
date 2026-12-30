@@ -1,8 +1,8 @@
 {
-  "migraciones": 788,
-  "bytes": 5441407,
-  "huella": "7e8ecf7eb6fb560bfe848ceed51868c1",
+  "migraciones": 789,
+  "bytes": 5442144,
+  "huella": "1e6bf83015a1e7c87c8c5fb173c37b69",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
-  "ultima": "20261230170000_h211_plataforma_importa_jugadores.sql",
+  "ultima": "20261230180000_h212_search_path_fijo.sql",
   "verificadoContraLaBase": "2026-12-30"
 }

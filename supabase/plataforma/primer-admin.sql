@@ -50,6 +50,13 @@ begin
       'owner', jsonb_build_object('name', 'Demo', 'email', 'demo.dueno.nuevo@example.com')));
     update public.organizations set settings = settings || '{"demo":true,"demoPublic":"vacio"}'::jsonb where id = (v_res->>'organizationId')::uuid;
   end if;
+
+  -- El administrador necesita un club donde "vivir" para entrar al vestidor
+  -- (y de ahí al Portal de la plataforma): Presidencia del demo y su sucursal.
+  insert into public.organization_memberships (organization_id, user_id, role, active, is_owner)
+  select o.id, v_admin, 'Presidencia', true, true
+    from public.organizations o where o.settings->>'demoPublic' in ('datos', 'sucursal')
+  on conflict (organization_id, user_id) do update set role = 'Presidencia', active = true, is_owner = true;
 end $$;
 select slug, name from public.organizations order by created_at;
 commit;

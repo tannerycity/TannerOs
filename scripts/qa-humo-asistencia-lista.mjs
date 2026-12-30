@@ -30,11 +30,11 @@ const revisiones = [], errores = [];
 const revisa = (n, ok, d = '') => revisiones.push({ nombre: n, ok, detalle: d });
 const nav = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
 
-async function abre({ liga = '', mias = true, escribe = true, guardada = false, porteros = false, formacion = false, ayer = false, sinHoy = false, faltan = null, avisos = false } = {}) {
+async function abre({ liga = '', mias = true, escribe = true, guardada = false, porteros = false, formacion = false, ayer = false, sinHoy = false, faltan = null, avisos = false, suspende = false } = {}) {
   const p = await nav.newPage({ viewport: { width: 390, height: 844 } });
   p.on('pageerror', e => errores.push(`pageerror: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error') errores.push(`console: ${m.text()}`); });
-  await p.addInitScript(({ mias, escribe, guardada, porteros, formacion, ayer, sinHoy, faltan, avisos }) => {
+  await p.addInitScript(({ mias, escribe, guardada, porteros, formacion, ayer, sinHoy, faltan, avisos, suspende }) => {
     const hoy = new Date(); hoy.setHours(18, 0, 0, 0);
     const nombres = ['Damián López Luna', 'Dario Montalvo Díaz', 'Iker Ramírez', 'Mateo Hernández'];
     let roster = nombres.map((n, i) => ({ player_id: 'p' + i, code: 'Tanner0' + (10 + i), player_name: n,
@@ -43,7 +43,10 @@ async function abre({ liga = '', mias = true, escribe = true, guardada = false, 
     // Listas de hoy (26/12/2026): una de ayer que se quedó sin pasar.
     if (ayer) { const d = new Date(hoy); d.setDate(d.getDate() - 1); sesiones.push({ id: 's0', category_id: 'c1', title: 'Entrenamiento', category_name: 'Mini Baby Tanner', starts_at: d.toISOString(), roster_count: 4, present_count: 0, status: 'scheduled' }); }
     window.__llamadas = [];
+    const hoyIso = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
     const R = {
+      // Fase D (30/12/2026): Mini Baby no entrena hoy.
+      v2_training_impacts: () => suspende ? [{ date: hoyIso, categoryIds: ['c1'], level: 'suspended', title: 'Asueto de prueba', source: 'sin_entreno' }] : [],
       v2_my_context: () => [{ organization_id: 'o1', organization_name: 'Tannery City FC', role: 'Formadores', display_name: 'Pepe Profe', is_owner: false }],
       v2_my_modules: () => [{ module_code: 'attendance', enabled: true, can_read: true, can_write: escribe }, ...(formacion ? [{ module_code: 'formacion', enabled: true, can_read: true, can_write: true }] : [])],
       v2_my_today: () => ({ sessions: [{ sessionId: 's1', category: 'T10', startsAt: hoy.toISOString(), closure: null, week: { primary: 'uno_v_uno', behavior: 'Que se atrevan a encarar' }, plan: { status: 'ready', challenge: 'uno_v_uno', items: [{ block: 'calentar', taskId: 'tx' }, { block: 'tarea', taskId: 't1' }] } }] }),
@@ -76,7 +79,7 @@ async function abre({ liga = '', mias = true, escribe = true, guardada = false, 
       rpc: async (n, prm) => { window.__llamadas.push({ n, prm }); return { data: R[n] ? R[n](prm) : null, error: null }; },
       channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {}
     };
-  }, { mias, escribe, guardada, porteros, formacion, ayer, sinHoy, faltan, avisos });
+  }, { mias, escribe, guardada, porteros, formacion, ayer, sinHoy, faltan, avisos, suspende });
   await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await p.route('**/v2/supabase-client.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export function createClient(){ return window.__fakeSupabase; }' }));
   await p.route('**/v2/photo-cache.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: [
@@ -95,6 +98,18 @@ async function abreLista(p, cat) {
   await p.click(`#categoryCards .as-equipo[data-category="${cat}"]`);
   await p.waitForSelector('#rosterList .roster-row', { timeout: 6000 });
   await p.waitForTimeout(300);
+}
+
+// --- Fase D: día sin entreno ---
+{
+  const p = await abre({ suspende: true });
+  await p.waitForFunction(() => /Sin entreno/.test(document.querySelector('#categoryCards .as-equipo[data-category="c1"]')?.textContent || ''), null, { timeout: 6000 }).catch(() => {});
+  revisa('[fase D] la categoría sin entreno lo dice en su botón', /Sin entreno/.test(await p.textContent('#categoryCards .as-equipo[data-category="c1"]')));
+  revisa('[fase D] las demás siguen igual', /Lista abierta/.test(await p.textContent('#categoryCards .as-equipo[data-category="c2"]')));
+  await p.click('#categoryCards .as-equipo[data-category="c1"]');
+  await p.waitForTimeout(300);
+  revisa('[fase D] al tocarla explica por qué y no crea una lista', /no hay entrenamiento \(Asueto de prueba\)/.test(await p.textContent('#sessionMessage')) && (await llamadas(p, 'v2_create_attendance_session')).length === 0, await p.textContent('#sessionMessage'));
+  await p.close();
 }
 
 // --- Inicio: mis categorías primero ---

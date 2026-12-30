@@ -489,3 +489,8 @@
 .tt-seguir.hidden{display:none}
 @media(min-width:621px){.as-faltan{border-radius:28px}}
 @media(prefers-reduced-motion:reduce){.tt-completo .tt-heroe{animation:none}}
+
+/* Fase D (30/12/2026): día sin entreno o con evento del club. */
+.as-equipo.imp-suspended{opacity:.7}
+.as-equipo.imp-suspended .as-equipo-estado{color:var(--tos-peligro)}
+.as-equipo.imp-modified .as-equipo-estado{color:oklab(from var(--tos-aviso) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}

@@ -12,6 +12,7 @@
    No es seguridad ni la reemplaza: esto sólo decide qué se pinta. Cada consulta
    y cada escritura las sigue autorizando la base con la sesión real. */
 import { LLAVE_SESION_AUTH } from './config-supabase.js';
+import { ordenaContextos } from './sucursales.js';
 const GUARDABLES = new Set(['v2_my_context', 'v2_my_navigation', 'v2_my_modules']);
 // Lo que cambia quién soy o qué puedo: borra lo guardado.
 const CAMBIAN = /^v2_(update_membership|set_membership_module_access|link_staff_account|accept_\w+|delete_staff_member|save_staff_member)$/;
@@ -45,7 +46,12 @@ export function conPermisosGuardados(cliente) {
     // Copia por quien pregunta: nadie le mueve los renglones a otro.
     return enVuelo.get(k).then(r => ({ ...r, data: r.data == null ? r.data : structuredClone(r.data) }));
   };
-  cliente.rpc = (nombre, args, opciones) => {
+  // Sucursales (30/12/2026): el club elegido en este teléfono va primero en
+  // v2_my_context, que es el que abren todas las pantallas.
+  const sucursal = (nombre, p) => nombre !== 'v2_my_context' ? p
+    : Promise.resolve(p).then(r => r && !r.error && Array.isArray(r.data) ? { ...r, data: ordenaContextos(r.data, deQuien() || r.data[0]?.user_id) } : r);
+  cliente.rpc = (nombre, args, opciones) => sucursal(nombre, rpcGuardado(nombre, args, opciones));
+  const rpcGuardado = (nombre, args, opciones) => {
     if (CAMBIAN.test(nombre)) {
       const olvida = () => { vuelta++; enVuelo.clear(); olvidaPermisos(); };
       olvida();

@@ -26,7 +26,7 @@ const BASE_SITIO = 'https://app.tannerycity.com';
 // Mi Club FC: su propio Supabase (organización "Mi Club FC", cuenta aparte).
 export const MI_CLUB_FC = Object.freeze({
   url: 'https://wnagtxybxofzeaabdgfm.supabase.co',
-  llave: '',
+  llave: 'sb_publishable_A0ufyCH4rBy4b9xPhj7EDQ_lMOistft',
   sitio: 'https://app.miclubfc.mx',
   dominios: Object.freeze(['app.miclubfc.mx', 'miclubfc.mx', 'www.miclubfc.mx'])
 });

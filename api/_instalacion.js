@@ -14,7 +14,7 @@ const TANNERY = Object.freeze({
 // Mismos valores que MI_CLUB_FC en v2/config-supabase.js.
 const MI_CLUB_FC = Object.freeze({
   url: 'https://wnagtxybxofzeaabdgfm.supabase.co',
-  llave: '',
+  llave: 'sb_publishable_A0ufyCH4rBy4b9xPhj7EDQ_lMOistft',
   sitio: 'https://app.miclubfc.mx',
   nombre: 'Mi Club FC',
   plataforma: true

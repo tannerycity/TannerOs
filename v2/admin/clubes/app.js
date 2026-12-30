@@ -16,7 +16,7 @@
  */
 import { bootstrapProtectedShell, rpc, $, setShellHealth } from '/v2/shell.js';
 import { ligaWhatsApp } from '/v2/pedido-mensajes.js';
-import { PASOS, CATEGORIAS_SUGERIDAS, slugDe, faltantes, datosParaAlta, mensajeBienvenida } from '/v2/admin/clubes/alta.js';
+import { PASOS, CATEGORIAS_SUGERIDAS, slugDe, faltantes, datosParaAlta, mensajeBienvenida, ligaRegistro } from '/v2/admin/clubes/alta.js';
 import { ingresoMensual, usoDelPlan } from '/v2/admin/plan.js';
 import { montaComercial } from '/v2/admin/clubes/comercial.js';
 import { cuidaTelefonos, telefonosListos } from '/v2/telefono.js';
@@ -280,7 +280,7 @@ function pintaPaso() {
   if (paso === 0) {
     c.innerHTML = `
       <label class="az-campo">Nombre del club<input id="aNombre" maxlength="80" value="${esc(d.name)}" placeholder="Ej. Club Atlético León Norte" autocomplete="off"></label>
-      <label class="az-campo">Identificador<span class="az-slug">/<input id="aSlug" maxlength="50" value="${esc(d.slug)}"></span><small>Va en sus ligas públicas y no se cambia después.</small></label>
+      <label class="az-campo">Identificador<span class="az-slug">/<input id="aSlug" maxlength="50" value="${esc(d.slug)}"></span><small>Es su link de registro: <b id="aLiga">${esc(ligaRegistro(location.origin, d.slug || 'su-club'))}</b>. No se cambia después.</small></label>
       <label class="az-campo">Ciudad<input id="aCiudad" maxlength="60" value="${esc(d.city)}" placeholder="León, Gto."></label>
       <div class="az-colores">
         <label>Color principal<input type="color" id="aC1" value="${esc(d.colors.primary)}"></label>
@@ -289,8 +289,9 @@ function pintaPaso() {
       </div>
       <div id="aVista" class="az-vista"></div>`;
     const vista = () => { $('aVista').innerHTML = `<span class="pf-escudo" style="background:linear-gradient(150deg,${esc(d.colors.primary)},${esc(d.colors.secondary)})">${esc(iniciales(d.name))}</span><div><strong>${esc(d.name || 'Tu club')}</strong><small style="color:${esc(d.colors.accent)}">Así se verá en su app</small></div>`; $('aVista').style.background = d.colors.primary; };
-    $('aNombre').addEventListener('input', e => { d.name = e.target.value; if (!d.slugTocado) { d.slug = slugDe(d.name); $('aSlug').value = d.slug; } vista(); });
-    $('aSlug').addEventListener('input', e => { d.slugTocado = true; d.slug = slugDe(e.target.value); });
+    $('aNombre').addEventListener('input', e => { d.name = e.target.value; if (!d.slugTocado) { d.slug = slugDe(d.name); $('aSlug').value = d.slug; ponLiga(); } vista(); });
+    const ponLiga = () => { const l = $('aLiga'); if (l) l.textContent = ligaRegistro(location.origin, d.slug || 'su-club'); };
+    $('aSlug').addEventListener('input', e => { d.slugTocado = true; d.slug = slugDe(e.target.value); ponLiga(); });
     $('aSlug').addEventListener('blur', e => { e.target.value = d.slug; });
     $('aCiudad').addEventListener('input', e => { d.city = e.target.value; });
     [['aC1', 'primary'], ['aC2', 'secondary'], ['aC3', 'accent']].forEach(([id, k]) => $(id).addEventListener('input', e => { d.colors[k] = e.target.value; vista(); }));
@@ -378,7 +379,7 @@ async function siguiente() {
 
 function listo(r) {
   const producto = nombreProducto();
-  const texto = mensajeBienvenida({ club: r.name, dueno: r.ownerName, correo: r.ownerEmail, producto, url: `${location.origin}/?club=${encodeURIComponent(r.slug)}&alta=1` });
+  const texto = mensajeBienvenida({ club: r.name, dueno: r.ownerName, correo: r.ownerEmail, producto, url: `${location.origin}/?club=${encodeURIComponent(r.slug)}&alta=1`, registro: ligaRegistro(location.origin, r.slug) });
   const wa = ligaWhatsApp(r.ownerPhone, texto);
   $('azPasoTxt').textContent = 'Listo';
   $('azTitulo').textContent = `${r.name} quedó creado`;

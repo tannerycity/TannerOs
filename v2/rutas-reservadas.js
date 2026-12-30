@@ -1,0 +1,8 @@
+/* Nombres que un club no puede usar como su link corto (30/12/2026).
+   Presidencia: "que sea miclubfc.mx/titanes... pon el nombre que quieres que
+   salga en tu link". En miclubfc.mx, /<club> manda a /registro/?club=<club>
+   (vercel.json). Estos son las pantallas y carpetas de la app: si un club se
+   llamara así, su link chocaría con ellas. qa-dos-dominios revisa que esta
+   lista y la regla de vercel.json digan lo mismo y que no falte ninguna ruta. */
+export const RUTAS_RESERVADAS = ["academias", "admin", "agenda", "api", "app", "asistencia", "aviso-de-privacidad", "ayuda", "becas", "brand", "calendario", "cambios", "candidatos", "captura", "caseta", "catalogo", "centro-tanner", "club", "clubes", "contabilidad", "convocatoria", "costos", "credencial", "cumpleanos", "demo", "deportivo", "dinero", "direccion", "dist", "docs", "encuesta", "encuestas", "entrar", "estacionamiento", "familias", "ficha", "finanzas", "fonts", "formacion", "gafete", "gateway", "ideas", "index", "inscripcion", "invitaciones", "jugadores", "live", "login", "marcador", "marketing", "mensajes", "metricas", "mi-academia", "mi-club-fc", "miclubfc", "modulos", "nuevo", "operacion", "pagar", "panel", "paquetes", "partidos", "patrocinadores", "pedido", "pedidos", "planes", "porteros", "precio", "precios", "preventas", "produccion", "programas", "prospectos", "qa", "registro", "salir", "scouting", "scripts", "soporte", "staff", "supabase", "tanner", "tannery", "tannery-city-fc", "taquilla", "tarjeta", "tienda", "trabaja", "unete", "usuarios", "utileria", "v2", "vendor", "ver", "visoria", "visorias", "voz", "www"];
+export const esReservada = slug => RUTAS_RESERVADAS.includes(String(slug || '').toLowerCase());

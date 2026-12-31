@@ -297,7 +297,9 @@ const cabe = p => p.evaluate(() => document.documentElement.scrollWidth <= inner
   const pend = await p.$$eval('.fam-pend', b => b.map(x => x.dataset.tipo));
   revisa('[un lugar] Pendientes sólo cobra: los trámites viven en "Completar ahora"', JSON.stringify(pend) === '["pago"]' && /Completar ahora · 2 pasos/.test(await p.textContent('[data-jugar]')), JSON.stringify(pend));
   revisa('[inicio] el pago dice cuánto', /\$1,250\.00/.test(await p.textContent('.fam-pend[data-tipo="pago"]')));
-  revisa('[inicio] lo próximo: mañana, con lugar', /Mañana/.test(await p.textContent('.fam-prox')) && /Cancha 1/.test(await p.textContent('.fam-prox')));
+  // El último día del mes el entrenamiento de ejemplo se queda en hoy, para no salirse del mes del calendario.
+  const manana = new Date(); manana.setDate(manana.getDate() + 1); const cuando = manana.getDate() === 1 ? 'Hoy' : 'Mañana';
+  revisa(`[inicio] lo próximo: ${cuando.toLowerCase()}, con lugar`, (await p.textContent('.fam-prox')).includes(cuando) && /Cancha 1/.test(await p.textContent('.fam-prox')));
   revisa('[avisos] el nuevo se marca y dice su categoría', /Nuevo/.test(await p.textContent('.fam-aviso-item.nuevo')) && /Para T10/.test(await p.textContent('.fam-aviso-item.nuevo')));
   await p.waitForTimeout(300);
   revisa('[avisos] abrir Inicio los marca como vistos', (await llamadas(p, 'v2_portal_avisos_vistos')).length === 1);

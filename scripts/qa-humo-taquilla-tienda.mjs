@@ -206,8 +206,8 @@ async function abre(puedeTienda, ruta = '/v2/taquilla/', veCobranza = true) {
   const { pg } = await abre(true);
   await pg.click('#openCollect'); await pg.click('.cobrar-que [data-que="otro"]');
   await pg.click('.cashier-tabs [data-mode="general"]');
-  await pg.click('#generalMasCats'); await pg.click('#generalCats [data-cat="Uniforme"]');
-  revisa('elegir Uniforme en Otro ingreso avisa', await pg.isVisible('#generalTiendaAviso'));
+  await pg.click('#generalMasCats'); await pg.click('#generalCats [data-cat="Pedido Tienda"]');
+  revisa('elegir Pedido Tienda (antes Uniforme) en Otro ingreso avisa', await pg.isVisible('#generalTiendaAviso'));
   await pg.click('#irATienda'); await pg.waitForTimeout(300);
   revisa('y el aviso lleva a Tienda / uniformes', await pg.isVisible('#tiendaFields'));
   await pg.close();
@@ -320,7 +320,7 @@ async function abre(puedeTienda, ruta = '/v2/taquilla/', veCobranza = true) {
   await pg.click('#openCollect'); await pg.click('.cobrar-que [data-que="otro"]');
   revisa('quien no escribe en Tienda no ve la pestaña', !(await pg.isVisible('#tabTienda')));
   await pg.click('.cashier-tabs [data-mode="general"]');
-  await pg.click('#generalMasCats'); await pg.click('#generalCats [data-cat="Uniforme"]');
+  await pg.click('#generalMasCats'); await pg.click('#generalCats [data-cat="Pedido Tienda"]');
   revisa('ni el aviso que manda a ella', !(await pg.isVisible('#generalTiendaAviso')));
   revisa('quien no escribe en Estacionamiento no ve esa pestaña', !(await pg.isVisible('#tabGafete')));
   await pg.close();

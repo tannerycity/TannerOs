@@ -125,6 +125,7 @@ const ICONOS_DINERO={
   'Proveedor':'<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/>',
   'Merchandising':'<path d="M8 4 4 7l2 3 2-1v11h8V9l2 1 2-3-4-3c-.6 1.2-2 2-4 2s-3.4-.8-4-2z"/>',
   'Uniforme':'<path d="M8 4 4 7l2 3 2-1v11h8V9l2 1 2-3-4-3c-.6 1.2-2 2-4 2s-3.4-.8-4-2z"/>',
+  'Pedido Tienda':'<path d="M8 4 4 7l2 3 2-1v11h8V9l2 1 2-3-4-3c-.6 1.2-2 2-4 2s-3.4-.8-4-2z"/>',
   'Torneo':'<path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>',
   'Arbitraje':'<path d="M4 9h9a4 4 0 1 1-4 4"/><circle cx="9" cy="13" r="1.2"/><path d="M13 9V6h3"/>',
   'Patrocinio':'<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9L12 3z"/>',
@@ -888,8 +889,8 @@ document.querySelectorAll('.tienda-atajos [data-parte]').forEach(b=>b.addEventLi
   const o=pedidos.find(x=>String(x.id)===String($('tiendaOrder').value));if(!o)return;
   $('tiendaAmount').value=escribeMonto(parteDe(o.balance,b.dataset.parte));$('tiendaAmount').dispatchEvent(new Event('input'));
 }));
-// Otro ingreso: si eligen Uniforme o Tienda, se avisa que hay un camino que sí guarda el pedido.
-$('generalCategory')?.addEventListener('change',e=>$('generalTiendaAviso')?.classList.toggle('hidden',!canTienda||!/^(uniforme|tienda)$/i.test(e.target.value)));
+// Otro ingreso: si eligen Pedido Tienda (31/12/2026: Uniforme y Tienda se juntaron), se avisa que hay un camino que sí guarda el pedido.
+$('generalCategory')?.addEventListener('change',e=>$('generalTiendaAviso')?.classList.toggle('hidden',!canTienda||!/^(uniforme|tienda|pedido tienda)$/i.test(e.target.value)));
 $('irATienda')?.addEventListener('click',()=>{
   const id=$('generalPlayer').value,nombre=$('generalPlayerSearch').value;
   setCollectMode('tienda');

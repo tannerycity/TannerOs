@@ -44,6 +44,7 @@
 // todo o nada. Cada parte es el pago de siempre, en la cuenta de su Tanner,
 // ligado por folio: Conciliación y Contabilidad no cambian.
 import { TARIFAS, aplicaPrecios } from '/costos/tarifas.js';
+import { temporadaInscripcion } from '/costos/calculo.js';
 import { supabase } from '/v2/shell.js';
 import { getSignedPhotoUrl } from '/v2/photo-cache.js';
 
@@ -132,11 +133,14 @@ function edad(fecha) {
 }
 // Las categorías de Costos con su inscripción. Se propone la que corresponde
 // a la edad del Tanner; si no se sabe, la primera. Siempre se puede cambiar.
+// Ingreso nuevo según el mes de hoy (31/12/2026): enero-junio la de su
+// categoría; julio-septiembre y octubre-diciembre la de su temporada.
 function inscripciones() {
   const t = aplicaPrecios(TARIFAS, principal()?.col?.prices || null);
+  const temp = temporadaInscripcion(Number(hoyLocal().slice(5, 7)), t);
   return (t.categorias || []).filter(c => Number(c.inscripcion) > 0).map(c => {
     const n = String(c.edades || '').match(/\d+/g)?.map(Number) || [];
-    return { clave: c.clave, nombre: c.nombre, precio: Number(c.inscripcion), min: n[0] ?? 0, max: n[1] ?? n[0] ?? 99 };
+    return { clave: c.clave, nombre: c.nombre, precio: temp ? temp.monto : Number(c.inscripcion), min: n[0] ?? 0, max: n[1] ?? n[0] ?? 99 };
   });
 }
 function inscripcionSugerida(nacimiento) {
@@ -145,6 +149,17 @@ function inscripcionSugerida(nacimiento) {
   const caben = a == null ? [] : cats.filter(c => a >= c.min && a <= c.max).sort((x, y) => y.min - x.min);
   return caben[0] || cats[0];
 }
+/* Un solo botón de Inscripción (31/12/2026, Presidencia: "que solamente haya
+   un botón de inscripción"). Se reinscribe quien ya estuvo en el club: tiene
+   mensualidades de meses anteriores o empezó a pagar antes de este mes. Si no,
+   es ingreso nuevo. Siempre se puede cambiar con Nuevo | Reinscripción. */
+function esReinscripcion(cuenta) {
+  const m = cuenta?.col?.monthly || {}, mes = String(cuenta?.col?.today || hoyLocal()).slice(0, 7);
+  const antes = (Array.isArray(m.charged) ? m.charged : []).some(x => String(x).slice(0, 7) < mes);
+  return antes || (!!m.start && String(m.start).slice(0, 7) < mes);
+}
+// Reinscripción de familias actuales: la del tarifario.
+const reinscripcionSugerida = () => { const r = Number(aplicaPrecios(TARIFAS, principal()?.col?.prices || null).reinscripcion); return r > 0 ? r : ''; };
 
 // La mensualidad que le toca: la de su ficha y, si aún no tiene, la de Costos
 // por su edad (la primera opción de su categoría).
@@ -231,6 +246,7 @@ function agrega(o) {
   if (o.kind === 'charge' || o.kind === 'order') item.amount = o.max;
   else if (o.kind === 'month') item.amount = o.sugerido ?? '';
   else if (o.kind === 'registration') { const c = inscripcionSugerida(o.nacimiento); item.cat = c?.clave || ''; item.total = c?.precio || ''; item.amount = c?.precio || ''; }
+  else if (o.key === 'reins') item.amount = reinscripcionSugerida();
   else item.amount = '';
   s.sel.set(o.key, item);
 }
@@ -377,11 +393,17 @@ function lineaHtml(i) {
   const esRecargo = i.type === 'late_fee';
   const renglon = (titulo, nota, abajo = '') => `<li class="cobro-linea${esRecargo ? ' cobro-linea--recargo' : ''}" data-linea="${esc(i.key)}">${quita}
     <div class="cobro-linea-txt"><strong>${esc(titulo)}</strong>${esRecargo ? '<span class="cobro-tag-recargo">Cargo extra por atraso</span>' : ''}${nota ? `<small class="cobro-nota">${nota}</small>` : ''}</div>${monto()}${abajo ? `<div class="cobro-linea-mas">${abajo}</div>` : ''}</li>`;
+  // Nuevo | Reinscripción: sólo si no debe ya un cargo de inscripción.
+  const tipoInsc = (i.kind === 'registration' || i.key === 'reins') && opcionesDe(principal()).reg.length
+    ? `<div class="pres-seg cobro-seg2" role="radiogroup" aria-label="Tipo de inscripción">
+        <button type="button" role="radio" aria-checked="${i.kind === 'registration'}" data-tipoinsc="nuevo" data-de="${esc(i.key)}">Nuevo</button>
+        <button type="button" role="radio" aria-checked="${i.key === 'reins'}" data-tipoinsc="reins" data-de="${esc(i.key)}">Reinscripción</button></div>` : '';
+  if (i.key === 'reins') return renglon('Reinscripción', 'Ya estuvo en el club', tipoInsc);
   if (i.kind === 'registration') {
     const cats = inscripciones();
     const elige = cats.length > 1 ? `<div class="cobro-mini">${cats.map(c => `<button type="button" data-cat="${esc(c.clave)}" data-reg="${esc(i.key)}" aria-pressed="${i.cat === c.clave}">${esc(c.nombre)} ${money.format(c.precio)}</button>`).join('')}</div>` : '';
     const abono = num(i.amount) > 0 && num(i.total) > num(i.amount) ? `Queda a deber ${money.format(num(i.total) - num(i.amount))} de inscripción.` : 'Paga completa';
-    return renglon(i.label, esc(abono), `${elige}<label class="cobro-precio">Precio de la inscripción<span class="cobro-peso"><input type="text" inputmode="decimal" data-total="${esc(i.key)}" value="${esc(String(i.total ?? ''))}" placeholder="0"></span></label>`);
+    return renglon(i.label, esc(abono), `${tipoInsc}${elige}<label class="cobro-precio">Precio de la inscripción<span class="cobro-peso"><input type="text" inputmode="decimal" data-total="${esc(i.key)}" value="${esc(String(i.total ?? ''))}" placeholder="0"></span></label>`);
   }
   if (i.kind === 'income' && i.key === 'otro') {
     const opts = ['', ...OTROS].map(c => `<option value="${esc(c)}"${c === i.category ? ' selected' : ''}>${c ? esc(c) : 'Elige…'}</option>`).join('');
@@ -591,6 +613,10 @@ function alClic(e) {
   else if (t.dataset.cat) {
     const c = inscripciones().find(x => x.clave === t.dataset.cat), i = s.sel.get(t.dataset.reg);
     if (c && i) { i.cat = c.clave; i.total = c.precio; i.amount = c.precio; pinta(); }
+  } else if (t.dataset.tipoinsc) {
+    const de = s.sel.get(t.dataset.de);
+    const otro = t.dataset.tipoinsc === 'reins' ? extras().find(x => x.key === 'reins') : opcionesDe(principal()).reg[0];
+    if (de && otro && de.key !== otro.key) { s.sel.delete(de.key); agrega(otro); pinta(); }
   } else if (t.dataset.metodo) {
     s.metodo = t.dataset.metodo;
     if (s.metodo2 === s.metodo) s.metodo2 = METODOS.find(([v]) => v !== s.metodo)[0];
@@ -791,7 +817,9 @@ export async function abrirCobro({ rpc, org, playerId, nombre, telefono = '', na
       else if (o.meses[0]) agrega(o.meses[0]);
     } else if (preseleccion === 'inscripcion') {
       const o = opcionesDe(principal()), debe = o.cargos.filter(c => c.type === 'registration');
-      if (debe.length) debe.forEach(agrega); else if (o.reg[0]) agrega(o.reg[0]);
+      if (debe.length) debe.forEach(agrega);
+      else if (esReinscripcion(principal())) agrega(extras().find(x => x.key === 'reins'));
+      else if (o.reg[0]) agrega(o.reg[0]);
     } else if (preseleccion === 'reinscripcion') {
       agrega(extras().find(x => x.key === 'reins'));
     }

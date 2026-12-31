@@ -45,7 +45,12 @@ async function abre(rol, ruta, pos = r => POS(r), dia = '2026-12-31T12:00:00') {
       v2_player_account_statement:ESTADO,
       v2_billing_players:[{ player_id:'p1', player_name:'Adán Ibarra', last_payment_date:'2026-10-05' },{ player_id:'p2', player_name:'Ana Sofía', last_payment_date:null }],
       v2_open_receivables:[], v2_search_index:[], v2_club_config:null, v2_collection_snapshot:null,
-      v2_money_position:window.__pos
+      v2_money_position:window.__pos,
+      v2_inscripciones: window.__insc ?? { anio:2027, tanners:[
+        { id:'p1', nombre:'Adán Ibarra', categoria:'Sub-12', cargo:800, pagado:800, debe:0, estado:'pagado', via:'cargo' },
+        { id:'p2', nombre:'Ana Sofía', categoria:'Sub-12', cargo:800, pagado:0, debe:800, estado:'falta', via:'cargo' },
+        { id:'p3', nombre:'Beto Ruiz', categoria:'Sub-10', cargo:800, pagado:500, debe:300, estado:'parcial', via:'cargo' },
+        { id:'p4', nombre:'Caro Paz', categoria:'Sub-10', cargo:1000, pagado:1000, debe:0, estado:'pagado', via:'al_entrar' } ] }
     };
     window.__fakeSupabase = {
       auth:{ getSession:async()=>({data:{session:{user:{id:'u1'}}}}), getUser:async()=>({data:{user:{id:'u1',app_metadata:{}}}}), onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}) },
@@ -147,6 +152,25 @@ for (const [dia, cuenta, esperado] of [['2027-01-01T09:00:00', '2026-12-31', 'To
   await p.waitForSelector('#dnHoy:not([hidden])', { timeout:8000 });
   await p.click('[data-bolsa="efectivo"]');
   revisa('[hoy] efectivo negativo sale en rojo y dice que no puede ser', await p.$eval('[data-bolsa="efectivo"]', b => b.dataset.alerta) === 'true' && /no puede ser/.test(await txt(p, '#dnHoyExplica')));
+  await p.close();
+}
+
+{
+  const p = await abre('Presidencia', '/v2/dinero/index.html');
+  await p.waitForSelector('#dnInsc:not([hidden])', { timeout:8000 });
+  revisa('[inscripciones] va después de quién nos debe y dice cuántos pagaron', await p.evaluate(() => document.querySelector('#cobrar').compareDocumentPosition(document.querySelector('#dnInsc')) & Node.DOCUMENT_POSITION_FOLLOWING)
+    && (await txt(p, '#dnInscAnio')) === '2027' && (await txt(p, '#dnInscPagados')) === '2' && (await txt(p, '#dnInscDe')) === 'de 4 ya pagaron' && (await txt(p, '#dnInscPct')) === '50%');
+  revisa('[inscripciones] cada categoría pinta su avance (50% = media barra)', await p.$eval('#dnInscCats i', i => { const w = parseFloat(getComputedStyle(i, '::before').width), t = i.getBoundingClientRect().width; return t > 0 && Math.abs(w / t - 0.5) < 0.05; }));
+  if (process.env.FOTO_INSC) { await p.evaluate(() => scrollTo(0, document.querySelector('#dnInsc').getBoundingClientRect().top + scrollY - 70)); await p.waitForTimeout(900); await p.screenshot({ path: process.env.FOTO_INSC }); }
+  revisa('[inscripciones] cuánto entró y cuánto falta', /Entró \$2,300 · falta \$1,100 · 1 ya abonó/.test(await txt(p, '#dnInscF')), await txt(p, '#dnInscF'));
+  revisa('[inscripciones] lista de quién falta, de la deuda más grande a la más chica, con Cobrar', JSON.stringify(await p.$$eval('#dnInscLista .dn-insc-fila b', b => b.map(x => x.textContent))) === '["Ana Sofía","Beto Ruiz"]'
+    && (await p.getAttribute('#dnInscLista .dn-insc-fila a', 'href')).includes('action=cobrar&player=p2&amount=800'));
+  await p.click('#dnInscCats [data-cat="Sub-10"]');
+  revisa('[inscripciones] tocar una categoría filtra la lista', JSON.stringify(await p.$$eval('#dnInscLista .dn-insc-fila b', b => b.map(x => x.textContent))) === '["Beto Ruiz"]');
+  await p.click('#dnInscChips [data-ver="pagaron"]');
+  revisa('[inscripciones] «Ya pagaron» muestra quién pagó al entrar', /Pagó al entrar/.test(await txt(p, '#dnInscLista')) && /Caro Paz/.test(await txt(p, '#dnInscLista')));
+  await p.click('#dnInscBarra [data-ver="faltan"]');
+  revisa('[inscripciones] la barra también filtra', /Beto Ruiz/.test(await txt(p, '#dnInscLista')) && !/Caro Paz/.test(await txt(p, '#dnInscLista')));
   await p.close();
 }
 

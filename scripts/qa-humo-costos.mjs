@@ -72,6 +72,7 @@ async function hijos(pg, n) {
   revisa('la página abre directo en el cotizador, con un hijo y sin portada larga', (await pg.$$eval('.co-hijo', h => h.length)) === 1 && await pg.isVisible('#coAgregar') && (await pg.$eval('#calculadora', e => e.getBoundingClientRect().top)) < 400);
   revisa('los precios y paquetes quedan plegados', !(await pg.isVisible('.co-planes')) && !(await pg.isVisible('.co-tabla')));
   revisa('los paquetes oficiales no dicen "Por confirmar"', !(await pg.$('#coPaqAviso')) && (await pg.$$eval('.co-tabla .co-pill', p => p.length)) === 0);
+  revisa('inscripción según el mes: ene-jun $1,000, jul-sep $800, oct-dic $500 y reinscripción $800', (await pg.textContent('#coInscTabla')).replace(/\s+/g, ' ').includes('Enero a junio$1,000Julio a septiembre$800Octubre a diciembre$500 ReinscripciónFamilias actuales$800'), (await pg.textContent('#coInscTabla')).replace(/\s+/g, ' '));
   const tabla = await pg.textContent('.co-tabla');
   revisa('la tabla de hermanos es la del tarifario, con los días de cada uno',
     /Hermanos Baby Tanner\s*2 Baby Tanners de 3 días\s*\$1,200/.test(tabla) && /Tanner \+ Baby Tanner\s*1 Tanner de 4 días \+ 1 Baby Tanner de 3 días\s*\$1,500/.test(tabla)

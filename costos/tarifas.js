@@ -32,6 +32,12 @@ export const TARIFAS = {
   incluyeInscripcion: '',
   // Inscripción por familia: individual, o dos hermanos juntos.
   inscripcion: { individual: 1000, hermanos: 1600 },
+  /* Inscripción según el mes de ingreso (Presidencia, 31/12/2026): "va
+     bajando... por lo del seguro". Ingreso nuevo: enero a junio la del
+     tarifario ($1,000), julio a septiembre $800, octubre a diciembre $500,
+     por niño. Reinscripción (familias actuales): $800. */
+  inscripcionPorTemporada: [{ desde: 7, hasta: 9, monto: 800 }, { desde: 10, hasta: 12, monto: 500 }],
+  reinscripcion: 800,
 
   /* Paquetes familiares del tarifario: cada uno dice qué hermanos lleva y
      cuántos días va cada uno ("completo" = Baby 3 días, Tanner 4 días). Con

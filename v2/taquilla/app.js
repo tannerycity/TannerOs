@@ -827,6 +827,7 @@ function setCollectMode(mode){
    cobro se liga al pedido. Si todavía no pidió nada, "Nuevo pedido" abre el
    mostrador y regresa aquí para cobrar el anticipo. */
 const canTienda=moduleAccess(navigation,'tienda',true);
+if(!canTienda)document.querySelector('.cobrar-que [data-que="tienda"]')?.remove();
 let pedidos=[],pedidosCargados=false,jugadoresTienda=null;
 /* El buscador de Taquilla usa v2_billing_players, que pide permiso de
    Cobranza. Quien cobra sin ver Cobranza (Operaciones: desde i2 ya puede
@@ -1506,7 +1507,10 @@ $('collectVolver')?.addEventListener('click',()=>{const c=$('collectSponsorMode'
   // Desde "¿de quién?" u "Otro cobro" se regresa a los cuatro botones; desde Tienda y lo demás, a "Otro cobro".
   if(collectMode==='player'&&!c.checked){setCollectQue('');return;}
   if(c.checked){c.checked=false;c.dispatchEvent(new Event('change'));}setCollectMode('player');$('collectPlayerSearch')?.focus();});
-document.querySelector('.cobrar-que')?.addEventListener('click',e=>{const b=e.target.closest('[data-que]');if(b)setCollectQue(b.dataset.que);});
+document.querySelector('.cobrar-que')?.addEventListener('click',e=>{const b=e.target.closest('[data-que]');if(!b)return;
+  // Tienda (31/12/2026): el segundo cobro más común, a un toque.
+  if(b.dataset.que==='tienda'){collectQue='tienda';setCollectMode('tienda');return;}
+  setCollectQue(b.dataset.que);});
 // "¿A quién le cobras?": lo primero de la pantalla.
 $('cobroRapido')?.classList.toggle('hidden',!canCashWrite);
 if(canCashWrite)cargaJugadoresTienda();

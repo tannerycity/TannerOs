@@ -328,3 +328,34 @@ export function montoParaCampo(v) {
   const ent = Math.floor(c / 100), dec = c % 100;
   return ent.toLocaleString('en-US') + (dec ? '.' + String(dec).padStart(2, '0') : '');
 }
+
+// Inscripciones del año (31/12/2026): cuántos Tanners activos ya pagaron, cuánto
+// entró, cuánto falta y por categoría. Viene de v2_inscripciones. "parcial" es
+// quien ya abonó algo; "sin_cargo" es quien no tiene cargo ni pago (falta).
+export function avanceInscripciones(tanners) {
+  const xs = (Array.isArray(tanners) ? tanners : []).filter((t) => t && t.id);
+  const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+  const estado = (t) => (t.estado === 'pagado' ? 'pagado' : t.estado === 'parcial' ? 'parcial' : 'falta');
+  const cats = new Map();
+  let pagados = 0, parciales = 0, faltan = 0, cobrado = 0, falta = 0;
+  for (const t of xs) {
+    const e = estado(t), debe = Math.max(0, num(t.debe));
+    if (e === 'pagado') pagados += 1; else if (e === 'parcial') parciales += 1; else faltan += 1;
+    cobrado += Math.max(0, num(t.pagado)); falta += debe;
+    const c = String(t.categoria || 'Sin categoría');
+    const g = cats.get(c) || { categoria: c, total: 0, pagados: 0, falta: 0 };
+    g.total += 1; if (e === 'pagado') g.pagados += 1; g.falta += debe; cats.set(c, g);
+  }
+  const total = xs.length;
+  const pendientes = xs.filter((t) => estado(t) !== 'pagado')
+    .map((t) => ({ id: t.id, nombre: String(t.nombre || ''), categoria: String(t.categoria || 'Sin categoría'), debe: Math.max(0, num(t.debe)), pagado: Math.max(0, num(t.pagado)), estado: estado(t) }))
+    .sort((a, b) => b.debe - a.debe || a.nombre.localeCompare(b.nombre, 'es'));
+  return {
+    total, pagados, parciales, faltan,
+    cobrado: Math.round(cobrado * 100) / 100, falta: Math.round(falta * 100) / 100,
+    pct: porcentaje(pagados, total),
+    porCategoria: [...cats.values()].map((g) => ({ ...g, pct: porcentaje(g.pagados, g.total) }))
+      .sort((a, b) => (a.pct ?? 0) - (b.pct ?? 0) || b.total - a.total || a.categoria.localeCompare(b.categoria, 'es')),
+    pendientes,
+  };
+}

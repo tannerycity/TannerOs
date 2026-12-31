@@ -15,7 +15,7 @@
  *      antes vivía en Métricas › Dinero; ahora vive sólo aquí).
  * Cada número sale de indicadores.js / por-cobrar.js (probados en node). */
 import { bootstrapProtectedShell, moduleAccess, rpc, $ } from '/v2/shell.js';
-import { resumenMes, lineaASuperar, posesion, comoEntra, pesos, hoyHay, cuadreBanco, diferenciaBanco, montoParaCampo } from '/v2/dinero/indicadores.js';
+import { resumenMes, lineaASuperar, posesion, comoEntra, pesos, hoyHay, cuadreBanco, diferenciaBanco, montoParaCampo, avanceInscripciones } from '/v2/dinero/indicadores.js';
 import { leeMonto } from '/v2/dinero.js?v=20261113a';
 import { porCobrar, filtra, GRUPOS, ETAPA } from '/v2/dinero/por-cobrar.js';
 import { preparaCobro } from '/v2/cobranza-whatsapp.js';
@@ -37,7 +37,7 @@ const corto = (n) => pesos(n).replace(/\.00$/, '');
 
 if (!veDinero) {
   $('dnDenied').classList.remove('hidden');
-  document.querySelectorAll('.dn-hoy,.dn-marcador,.dn-cobrar,.dn-entra').forEach((el) => { el.hidden = true; });
+  document.querySelectorAll('.dn-hoy,.dn-marcador,.dn-cobrar,.dn-insc,.dn-entra').forEach((el) => { el.hidden = true; });
   throw new Error('Sin acceso a Dinero');
 }
 
@@ -318,6 +318,52 @@ function abreFicha(t) {
 }
 $('dnHoja').addEventListener('click', (ev) => { if (ev.target === $('dnHoja')) $('dnHoja').close(); });
 
+// ── 3b. Inscripciones del año (31/12/2026) ──────────────────────────────
+// Presidencia: "cuánto tengo de inscripciones... quién falta de pagar". Un
+// anillo con el % que ya pagó, la barra pagaron/abonaron/faltan (tocar =
+// filtrar), cada categoría con su avance y la lista con Cobrar.
+let insc = null, inscRows = [], inscVer = 'faltan', inscCat = null;
+async function cargaInscripciones() {
+  const r = await safe(rpc('v2_inscripciones', { p_organization_id: org, p_anio: null }), null);
+  inscRows = Array.isArray(r?.tanners) ? r.tanners : [];
+  if (!inscRows.length) { $('dnInsc').hidden = true; return; }
+  insc = avanceInscripciones(inscRows);
+  $('dnInsc').hidden = false;
+  $('dnInscAnio').textContent = String(r.anio || '');
+  pintaInscripciones();
+}
+function pintaInscripciones() {
+  const a = insc;
+  $('dnInscPagados').textContent = String(a.pagados);
+  $('dnInscDe').textContent = `de ${a.total} ya pagaron`;
+  $('dnInscPct').textContent = `${Math.round(a.pct ?? 0)}%`;
+  requestAnimationFrame(() => $('dnInscAnillo').style.setProperty('--p', String(a.pct ?? 0)));
+  $('dnInscF').textContent = `Entró ${corto(a.cobrado)} · falta ${corto(a.falta)}`
+    + (a.parciales ? ` · ${a.parciales} ${a.parciales === 1 ? 'ya abonó' : 'ya abonaron'}` : '');
+  const partes = [['pagaron', a.pagados, 'ok', a.pagados === 1 ? 'pagó' : 'pagaron'], ['abonaron', a.parciales, 'aviso', a.parciales === 1 ? 'abonó' : 'abonaron'], ['faltan', a.faltan, 'peligro', a.faltan === 1 ? 'falta' : 'faltan']].filter(([, n]) => n > 0);
+  $('dnInscBarra').innerHTML = partes.map(([k, n, tono, txt]) => `<button type="button" class="dn-insc-parte" data-tono="${tono}" data-ver="${k}" aria-pressed="${inscVer === k}" style="flex:${n}"><b>${n}</b><span>${txt}</span></button>`).join('');
+  $('dnInscBarra').querySelectorAll('[data-ver]').forEach((b) => b.addEventListener('click', () => { inscVer = b.dataset.ver; pintaInscripciones(); $('dnInscLista').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }));
+  $('dnInscCats').innerHTML = a.porCategoria.map((g) => `<button type="button" class="dn-insc-cat" data-cat="${esc(g.categoria)}" aria-pressed="${inscCat === g.categoria}" aria-label="${esc(g.categoria)}: ${g.pagados} de ${g.total} pagaron"><span>${esc(g.categoria)}</span><i style="--avance:${g.pct ?? 0}"></i><small>${g.pagados}/${g.total}</small></button>`).join('');
+  $('dnInscCats').querySelectorAll('[data-cat]').forEach((b) => b.addEventListener('click', () => { inscCat = inscCat === b.dataset.cat ? null : b.dataset.cat; if (inscVer === 'pagaron') inscVer = 'faltan'; pintaInscripciones(); }));
+  const cuenta = { faltan: a.faltan + a.parciales, pagaron: a.pagados };
+  $('dnInscChips').innerHTML = [['faltan', 'Les falta'], ['pagaron', 'Ya pagaron']].map(([k, t]) => `<button type="button" class="dn-chip" role="tab" data-ver="${k}" aria-selected="${inscVer === k || (k === 'faltan' && inscVer === 'abonaron')}">${t}<small>${cuenta[k]}</small></button>`).join('')
+    + (inscCat ? `<button type="button" class="dn-chip" data-quita-cat aria-selected="true">${esc(inscCat)} ✕</button>` : '');
+  $('dnInscChips').querySelectorAll('[data-ver]').forEach((b) => b.addEventListener('click', () => { inscVer = b.dataset.ver; pintaInscripciones(); }));
+  $('dnInscChips').querySelector('[data-quita-cat]')?.addEventListener('click', () => { inscCat = null; pintaInscripciones(); });
+  let filas;
+  if (inscVer === 'pagaron') filas = inscRows.filter((t) => t.estado === 'pagado').map((t) => ({ ...t, debe: 0 }));
+  else filas = a.pendientes.filter((t) => inscVer !== 'abonaron' || t.estado === 'parcial');
+  if (inscCat) filas = filas.filter((t) => (t.categoria || 'Sin categoría') === inscCat);
+  if (!filas.length) { $('dnInscLista').innerHTML = `<p class="dn-insc-vacio">${inscVer === 'pagaron' ? 'Nadie ha pagado todavía.' : '¡Todos pagaron!'}</p>`; return; }
+  $('dnInscLista').innerHTML = filas.map((t, i) => {
+    const pagado = Number(t.pagado || 0), debe = Number(t.debe || 0);
+    const nota = t.estado === 'pagado' ? (t.via === 'al_entrar' ? 'Pagó al entrar' : 'Pagada') : pagado > 0 ? `Abonó ${corto(pagado)}` : 'No ha pagado';
+    const accion = debe > 0 ? `<a class="dn-btn dn-btn-oro" href="/taquilla/?action=cobrar&player=${encodeURIComponent(t.id)}&amount=${Math.round(debe)}&name=${encodeURIComponent(t.nombre)}">Cobrar ${esc(corto(debe))}</a>`
+      : `<a class="dn-btn" href="/tanner/?id=${encodeURIComponent(t.id)}">Estado de cuenta</a>`;
+    return `<article class="dn-insc-fila" style="--i:${Math.min(i, 20)}"><small>${esc(t.categoria || 'Sin categoría')} · ${esc(nota)}</small><b>${esc(t.nombre)}</b>${debe > 0 ? `<strong>${esc(corto(debe))}</strong>` : ''}${accion}</article>`;
+  }).join('');
+}
+
 // ── 4. Análisis (lo que era Métricas › Dinero) ───────────────────────────
 async function montaAnalisis() {
   const m = await import('/v2/metricas/dinero.js');
@@ -326,5 +372,5 @@ async function montaAnalisis() {
 }
 
 conLigaDePago(rpc);
-await Promise.allSettled([pintaHoy(), pintaMarcador(), cargaDeben(), montaAnalisis()]);
+await Promise.allSettled([pintaHoy(), pintaMarcador(), cargaDeben(), cargaInscripciones(), montaAnalisis()]);
 if (location.hash === '#cobrar') $('cobrar').scrollIntoView({ block: 'start' });

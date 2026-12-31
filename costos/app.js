@@ -5,7 +5,7 @@
 import { SUPABASE_LLAVE, SUPABASE_URL } from '../v2/config-supabase.js';
 import '/v2/tema.js';
 import { TARIFAS, aplicaPrecios, nombreOpcion, porClase } from '/costos/tarifas.js';
-import { cotiza, dinero, textoCotizacion, ligaWhatsApp, fechaLarga, fechaCorta, mesDe, mesSiguiente, leeFecha } from '/costos/calculo.js';
+import { MESES as MESES_INSC, cotiza, dinero, textoCotizacion, ligaWhatsApp, fechaLarga, fechaCorta, mesDe, mesSiguiente, leeFecha } from '/costos/calculo.js';
 import { cuidaTelefonos, telefonosListos, numeroDe } from '/v2/telefono.js';
 
 const $ = id => document.getElementById(id);
@@ -40,6 +40,20 @@ function lleva(x) {
   x.miembros.forEach(m => { const k = `${m.categoria}:${m.dias}`; cuenta.set(k, (cuenta.get(k) || 0) + 1); });
   return [...cuenta].map(([k, n]) => { const [cl, d] = k.split(':'); const c = catDe(cl);
     return `${n} ${esc(c ? c.nombre.replace(/s$/, n === 1 ? '' : 's') : cl)} de ${d} días`; }).join(' + ');
+}
+/* Inscripción según el mes de ingreso (Presidencia, 31/12/2026). */
+function tablaInscripcion() {
+  const t = Array.isArray(T.inscripcionPorTemporada) ? T.inscripcionPorTemporada : [];
+  const base = T.inscripcion?.individual;
+  if (!t.length || base == null) return '';
+  const rango = (d, h) => `${MESES_INSC[d - 1].replace(/^./, x => x.toUpperCase())} a ${MESES_INSC[h - 1]}`;
+  const primero = Math.min(...t.map(x => x.desde));
+  const filas = [...(primero > 1 ? [[rango(1, primero - 1), base]] : []), ...t.map(x => [rango(x.desde, x.hasta), x.monto])];
+  return `<section class="co-sec" aria-labelledby="coInscT"><p class="co-eyebrow">Tu lugar en el club</p><h2 id="coInscT" class="co-h2 cond">Inscripción</h2>
+    <table class="co-tabla" id="coInscTabla"><thead><tr><th scope="col">Ingreso nuevo</th><th scope="col">Por niño</th></tr></thead><tbody>
+    ${filas.map(([n, m]) => `<tr><th scope="row">${esc(n)}</th><td>${dinero(m)}</td></tr>`).join('')}
+    ${T.reinscripcion != null ? `<tr class="co-insc"><th scope="row">Reinscripción<small>Familias actuales</small></th><td>${dinero(T.reinscripcion)}</td></tr>` : ''}
+    </tbody></table></section>`;
 }
 function tablaPaquetes() {
   const p = T.paquetes;
@@ -106,7 +120,7 @@ function pintaResultado() {
   const filas = [];
   filas.push(c.fecha ? [`Mensualidad de ${mesDe(c.fecha)}`, c.completo ? 'Mes completo' : `Proporcional: ${c.semanas} de ${c.base} semanas`, dinero(c.proporcionalIndividual)]
     : ['Mensualidad', 'Completa, la que acordaste al inscribirte', dinero(c.proporcionalIndividual)]);
-  if (c.nuevaInscripcion) filas.push([`Inscripción`, `${c.detalle.length === 1 ? '1 alumno' : T.inscripcion?.hermanos != null ? `${c.detalle.length} hermanos` : `${c.detalle.length} alumnos`}${T.incluyeInscripcion ? ` · incluye ${T.incluyeInscripcion.toLowerCase()}` : ''}`, dinero(c.inscripcion)]);
+  if (c.nuevaInscripcion) filas.push([`Inscripción`, `${c.detalle.length === 1 ? '1 alumno' : T.inscripcion?.hermanos != null ? `${c.detalle.length} hermanos` : `${c.detalle.length} alumnos`}${c.temporada ? ` · ingreso de ${MESES_INSC[c.temporada.desde - 1]} a ${MESES_INSC[c.temporada.hasta - 1]}` : ''}${T.incluyeInscripcion ? ` · incluye ${T.incluyeInscripcion.toLowerCase()}` : ''}`, dinero(c.inscripcion)]);
   if (c.paquete.estado === 'aplica') filas.push(['Ajuste familiar', c.paquete.paquete.nombre, dinero(c.ajusteFamiliar)]);
   paqBox.innerHTML = c.paquete.estado === 'referencia'
     ? `<p class="co-nota-paq" data-paquete="referencia"><b>Paquete ${esc(c.paquete.paquete.nombre)}: ${dinero(c.paquete.paquete.mensualidad)} al mes, por confirmar.</b> No está sumado.</p>`
@@ -172,6 +186,7 @@ function pinta() {
           <p class="co-importante claro" id="coImportante">${esc(T.notaProporcional)}</p>
           ${T.recargo ? `<p class="co-importante claro rojo" id="coRecargoNota"><b>Importante:</b> paga a más tardar el día ${T.recargo.diaLimite} de cada mes. Después del día ${T.recargo.diaLimite} se cobra un recargo de ${dinero(T.recargo.monto)}${T.recargo.porAlumno ? ' por cada mensualidad' : ''}.</p>` : ''}</section>
         ${tablaPaquetes()}
+        ${tablaInscripcion()}
       </details>
       <p class="co-pie">¿Dudas? <a href="https://wa.me/${T.whatsapp.numero}" target="_blank" rel="noopener">${T.whatsapp.visible}</a> · <a href="/registro/">Inscribe a tu hijo</a></p>
     </main>`;

@@ -579,7 +579,7 @@ button.cob-tile{cursor:pointer}
 .cobrar-que-ico svg{width:23px;height:23px}
 .cobrar-que-ico.mes{background:var(--tos-teal,var(--tos-acento))}
 .cobrar-que-ico.ins{background:#2f7d4a}
-.cobrar-que-ico.rei{background:#3d4fa8}
+.cobrar-que-ico.tie{background:#3d4fa8}
 .cobrar-que-ico.otr{background:var(--tos-texto-suave)}
 .cobrar-que-txt{flex:1;display:grid;gap:1px;min-width:0}
 .cobrar-que-txt b{font-size:17px;font-weight:800;letter-spacing:-.01em}

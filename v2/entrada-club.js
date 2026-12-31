@@ -87,31 +87,90 @@ async function pinta() {
   document.documentElement.dataset.club = club;
 }
 
+/* La portada de Mi Club FC (31/12/2026). Presidencia: "nuestra pantalla de
+   inicio tiene que quedar más verga... bienvenidos a Mi Club FC... iniciar
+   sesión, ve la demo... busca tu contraseña. Todo eso es lo que hace falta".
+   Tres puertas (Iniciar sesión, Ver la demo, Planes y precios) y, a la vista,
+   "¿Olvidaste tu contraseña?", que abre la tarjeta ya en modo recuperar. */
+const WA_VENTAS = '524772464659';
+const ICONO = {
+  entrar: '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>',
+  demo: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>',
+  precios: '<svg viewBox="0 0 24 24"><path d="M4 12.5 11.5 5H19v7.5L11.5 20z"/><circle cx="15.5" cy="8.5" r="1.3"/></svg>'
+};
+const puerta = (clase, href, icono, titulo, sub, dato) => {
+  const a = document.createElement('a');
+  a.className = `tc-puerta ${clase}`.trim(); a.href = href; a.dataset.puerta = dato;
+  a.innerHTML = `<span class="tc-icono" aria-hidden="true">${icono}</span><span class="tc-puerta-txt"><b>${titulo}</b><small>${sub}</small></span><span class="tc-chevron" aria-hidden="true">›</span>`;
+  return a;
+};
+
+// La tarjeta del login con las palabras de Mi Club FC (no "vestidor" ni "Presidencia").
+const TEXTOS_LOGIN = { pill: 'Tu club', h2: 'Inicia sesión.', p: 'Para el dueño, los coordinadores y el staff de tu club. ¿Primera vez? Toca «Tengo invitación».' };
+const TEXTOS_RECUPERAR = { pill: 'Recuperar acceso', h2: 'Recupera tu contraseña.', p: 'Escribe el correo con el que entras. Te mandamos un enlace para crear una contraseña nueva.' };
+function textosDeTarjeta(t) {
+  const card = q('.auth-card'); if (!card) return;
+  if (card.querySelector('.preview-pill')) card.querySelector('.preview-pill').textContent = t.pill;
+  if (card.querySelector('h2')) card.querySelector('h2').textContent = t.h2;
+  if (card.querySelector('p.muted')) card.querySelector('p.muted').textContent = t.p;
+}
+export function modoRecuperar(si) {
+  const card = q('.auth-card'); if (!card || !q('#authForm')) return;
+  if (si && q('#signInTab') && !q('#signInTab').classList.contains('active')) q('#signInTab').click();
+  card.classList.toggle('modo-recuperar', si);
+  textosDeTarjeta(si ? TEXTOS_RECUPERAR : TEXTOS_LOGIN);
+  const etiqueta = q('#credentialLabel'), correo = q('#email');
+  if (etiqueta) etiqueta.textContent = si ? 'Tu correo' : 'Usuario, teléfono o correo';
+  if (correo) { correo.placeholder = si ? 'tu@correo.com' : 'Tu correo, usuario o teléfono'; if (si) correo.focus({ preventScroll: true }); }
+  if (!q('#volverLogin')) {
+    const v = document.createElement('button');
+    v.type = 'button'; v.id = 'volverLogin'; v.className = 'auth-link-button tc-volver-login'; v.textContent = '‹ Ya me acordé, iniciar sesión';
+    v.addEventListener('click', () => modoRecuperar(false));
+    card.appendChild(v);
+  }
+  // El botón lo pone la app al conectar; se le cambia el texto cuando llegue.
+  let n = 0;
+  const texto = () => { const b = q('#forgotPassword'); if (b) b.textContent = card.classList.contains('modo-recuperar') ? 'Mándame el enlace' : '¿Olvidaste tu contraseña?'; else if (++n < 100) setTimeout(texto, 100); };
+  texto();
+}
+
 function entradaDePlataforma() {
   ['.tc-escudo', '.tc-hashtag', '.tc-trabaja', '.tc-social'].forEach(s => q(s)?.remove());
   document.querySelectorAll('.tc-familias [data-familia]').forEach(a => a.remove());
   const firma = q('.tc-wordmark');
   if (firma) { const h = document.createElement('p'); h.className = 'tc-club-nombre'; h.textContent = PLATAFORMA.nombre; firma.replaceWith(h); }
-  if (q('.tc-titular')) q('.tc-titular').textContent = 'La app de tu club.';
-  if (q('.tc-bajada')) q('.tc-bajada').textContent = 'Cobranza, jugadores, asistencia, tienda y familias en un solo lugar.';
+  if (q('.tc-titular')) q('.tc-titular').innerHTML = `Bienvenido a<br>${PLATAFORMA.nombre}.`;
+  if (q('.tc-bajada')) q('.tc-bajada').textContent = 'La app para llevar tu club de fútbol desde el celular: cobranza, jugadores, asistencia y familias.';
   const nav = q('.tc-familias');
-  // Aquí el staff es el público principal: su puerta va grande, no como liga.
   q('.tc-atajos')?.remove();
   q('.tc-apoyo')?.remove();
   const staff = q('#abreStaff');
-  if (nav && staff && !nav.dataset.sesion) { staff.className = 'tc-puerta'; nav.prepend(staff); }
-  if (nav && !nav.querySelector('[data-puerta="demo"]')) {
-    const demo = document.createElement('a');
-    demo.className = 'tc-puerta principal'; demo.href = '/demo/'; demo.dataset.puerta = 'demo';
-    demo.innerHTML = '<span class="tc-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></span><span class="tc-puerta-txt"><b>Ver la demo</b><small>Entra sin registrarte</small></span><span class="tc-chevron" aria-hidden="true">›</span>';
-    nav.prepend(demo);
+  if (nav && staff && !nav.dataset.sesion) {
+    // "Iniciar sesión" es la puerta grande: es a lo que viene casi todos los días.
+    staff.className = 'tc-puerta principal';
+    staff.querySelector('.tc-puerta-txt').innerHTML = '<b>Iniciar sesión</b><small>Dueños, coordinadores y staff</small>';
+    nav.prepend(staff);
+  }
+  if (nav && !nav.querySelector('[data-puerta="demo"]')) staff ? staff.after(puerta('', '/demo/', ICONO.demo, 'Ver la demo', 'Entra sin registrarte y pruébala', 'demo')) : nav.prepend(puerta('', '/demo/', ICONO.demo, 'Ver la demo', 'Entra sin registrarte y pruébala', 'demo'));
+  if (nav && !nav.querySelector('[data-puerta="precios"]')) nav.querySelector('[data-puerta="demo"]')?.after(puerta('', '/precios/', ICONO.precios, 'Planes y precios', 'Desde $0 · precios fijos, sin contrato', 'precios'));
+  if (nav && !q('#olvideEntrada')) {
+    const fila = document.createElement('div'); fila.className = 'tc-plataforma-ligas';
+    fila.innerHTML = `<button type="button" id="olvideEntrada" class="tc-liga">¿Olvidaste tu contraseña?</button>`
+      + `<a class="tc-liga" href="https://wa.me/${WA_VENTAS}?text=${encodeURIComponent('Hola, quiero Mi Club FC para mi club')}" target="_blank" rel="noopener">¿Quieres Mi Club FC para tu club?</a>`;
+    nav.appendChild(fila);
+    q('#olvideEntrada').addEventListener('click', () => { staff?.click(); modoRecuperar(true); });
   }
   if (q('.tc-pie')) q('.tc-pie').textContent = `${PLATAFORMA.nombre} · software para clubes y academias de fútbol`;
+  textosDeTarjeta(TEXTOS_LOGIN);
+  if (q('#email')) q('#email').placeholder = 'Tu correo, usuario o teléfono';
+  q('#abreStaff')?.addEventListener('click', () => { if (!q('.auth-card.modo-recuperar')) textosDeTarjeta(TEXTOS_LOGIN); });
   aplicaMarcaPublica({ brand: PLATAFORMA.nombre });
   // La "T" de Tannery en Acceso pendiente y Crea tu contraseña (30/12/2026).
   document.querySelectorAll('.brand-mark').forEach(m => { m.textContent = PLATAFORMA.nombre.charAt(0); });
   document.title = `${PLATAFORMA.nombre} · La app de tu club de fútbol`;
   document.documentElement.dataset.plataforma = '1';
+  // Liga directa: app.miclubfc.mx/#recuperar abre "Recupera tu contraseña".
+  if (location.hash === '#recuperar') modoRecuperar(true);
 }
 
 pinta();

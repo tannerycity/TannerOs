@@ -363,3 +363,16 @@ html:has(.tc-entrada:not(.hidden)) body{background:#0a1d33!important}
 
 /* Entrada de Mi Club FC (22/11/2026): sin la marca de agua del escudo de Tannery. */
 html[data-plataforma="1"] .tc-entrada::after{content:none}
+
+/* Portada de Mi Club FC (31/12/2026): ligas a la vista y modo recuperar. */
+.tc-plataforma-ligas{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin-top:6px}
+.tc-liga{appearance:none;border:0;background:none;padding:10px 4px;min-height:44px;font:inherit;font-size:14.5px;font-weight:600;color:rgba(244,239,226,.86);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.tc-liga:hover{color:#fff}
+.tc-liga:focus-visible{outline:2px solid #64a8ff;outline-offset:2px;border-radius:6px}
+.auth-card.modo-recuperar .tabs,.auth-card.modo-recuperar .tc-campo,.auth-card.modo-recuperar #nameField,.auth-card.modo-recuperar #authSubmit{display:none!important}
+.auth-card.modo-recuperar #forgotPassword{display:block;width:100%;min-height:52px;margin-top:8px;border-radius:14px;background:var(--tos-oro);color:var(--tos-noche);font-weight:700;font-size:16px;text-decoration:none}
+.tc-volver-login{display:none}
+.auth-card.modo-recuperar .tc-volver-login{display:block;margin:12px auto 0}
+html[data-plataforma="1"] #abreStaff.principal .tc-icono-staff{background:var(--tos-noche);color:var(--tos-oro-claro)}
+.tc-entrada .auth-card.modo-recuperar #forgotPassword{color:var(--tos-noche)!important}
+.tc-entrada .auth-card.modo-recuperar #forgotPassword:hover{color:var(--tos-noche)!important;background:var(--tos-oro-claro)}

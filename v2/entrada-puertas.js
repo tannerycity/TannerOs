@@ -12,7 +12,7 @@ const lugar = typeof document === 'undefined' ? null : import('/v2/tano-lugar.js
    contraseña). El "atrás" del teléfono regresa a las puertas. */
 export function abreStaffDeEntrada(loc = location) {
   const p = new URLSearchParams(loc.search);
-  return loc.hash === '#staff' || p.get('alta') === '1' || p.has('staff') || /type=recovery|access_token|error_description/.test(loc.hash);
+  return loc.hash === '#staff' || loc.hash === '#recuperar' || p.get('alta') === '1' || p.has('staff') || /type=recovery|access_token|error_description/.test(loc.hash);
 }
 export function instalaPuertas() {
   const vista = q('#authView');

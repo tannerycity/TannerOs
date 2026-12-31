@@ -36,12 +36,18 @@ export function montoValido(texto) {
 
 // Lo que dice el botón: qué falta, o exactamente qué se va a pagar.
 // verbo: 'Pagar' (salida) o 'Cobrar' (entrada).
-export function textoBoton({ monto, categoria, otra = '', concepto = '', verbo = 'Pagar' }) {
+// La nómina siempre lleva a quién (auditoría del cierre 2026: sin el nombre no
+// se puede saber cuánto se le pagó a cada profe).
+export const PIDE_QUIEN = Object.freeze(['Nómina profesores', 'Profesor de porteros']);
+export const faltaQuien = (categoria, quien) => PIDE_QUIEN.includes(String(categoria || '').trim()) && !String(quien || '').trim();
+
+export function textoBoton({ monto, categoria, otra = '', concepto = '', verbo = 'Pagar', quien = null }) {
   const hecho = verbo === 'Cobrar' ? 'cobraste' : 'pagaste';
   const m = montoValido(monto);
   if (m == null) return { listo: false, texto: `Escribe cuánto ${hecho}` };
   const cat = categoria === OTRA ? String(otra || '').trim() : String(categoria || '').trim();
   if (!cat) return { listo: false, texto: `${fmt.format(m)} · elige qué ${hecho}` };
+  if (quien !== null && faltaQuien(cat, quien)) return { listo: false, texto: `${fmt.format(m)} · ¿a quién le pagaste?` };
   if (!String(concepto || '').trim()) return { listo: false, texto: `${fmt.format(m)} · di para qué fue` };
   return { listo: true, texto: `${verbo} ${fmt.format(m)} · ${cat}` };
 }

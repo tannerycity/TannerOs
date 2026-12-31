@@ -75,6 +75,8 @@ const elige = async (p, r) => { const t = await titulo(p), q = C.preguntas.find(
 
 { // La ruta completa
   const p = await abre(LIGA, { falla: 1 }); await p.waitForSelector('[data-a="comenzar"]');
+  await p.click('.vz-como summary'); revisa('[inicio] explica el anonimato fácil', /papelito sin nombre/.test(await p.innerText('.vz-como p'))); revisa('[inicio] el fondo de la página también es oscuro', await p.evaluate(() => getComputedStyle(document.documentElement).backgroundColor === getComputedStyle(document.body).backgroundColor && getComputedStyle(document.body).backgroundColor === 'rgb(7, 25, 30)'), await p.evaluate(() => getComputedStyle(document.body).backgroundColor));
+  if (process.env.QA_CAPTURA) await p.screenshot({ path: `${process.env.QA_CAPTURA}/anonima.png`, fullPage: true });
   revisa('[inicio] nombre, anónima y 5 minutos', /Apertura 2026/i.test(await titulo(p)) && /anónima y voluntaria/.test(await p.innerText('main')) && /5 minutos/.test(await p.innerText('main')));
   revisa('[inicio] cabe a 390px', await cabe(p)); await foto(p, '1-inicio');
   await p.click('[data-a="comenzar"]');

@@ -51,7 +51,7 @@ function inicio(previo) {
     <p class="vz-tiempo">Tiempo estimado: 5 minutos</p>
     <button type="button" class="vz-cta" data-a="${previo ? 'seguir' : 'comenzar'}">${previo ? 'Continuar donde me quedé' : 'Comenzar'}</button>
     ${previo ? '<button type="button" class="vz-link" data-a="comenzar">Empezar de nuevo</button>' : ''}
-    <details class="vz-como"><summary>¿Cómo es que es anónima?</summary><p>Tu liga sólo sirve para que cada familia participe una vez. Al enviar, tu teléfono pide una boleta sellada: el club la firma sin ver cuál es, y tus respuestas entran a la urna con esa boleta, sin tu nombre ni tu liga. Sabemos quién ya participó, nunca qué contestó.</p></details>`);
+    <details class="vz-como"><summary>¿Por qué es anónima?</summary><p>Es como meter un papelito sin nombre en una caja: leemos lo que dice, pero no sabemos quién lo escribió.</p></details>`);
 }
 
 const camino = () => ruta(ed.cuestionario, S.r);

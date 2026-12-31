@@ -257,7 +257,7 @@ async function abre(puedeTienda, ruta = '/v2/taquilla/', veCobranza = true) {
   const { pg, errs } = await abre(true, '/v2/taquilla/?action=cobrar');
   await pg.waitForSelector('#collectModal:not(.hidden)', { timeout:5000 }).catch(() => {});
   revisa('?action=cobrar abre en "¿Qué vas a cobrar?"', await pg.$eval('#collectModal', m => m.classList.contains('en-inicio')).catch(() => false));
-  revisa('con los cuatro botones a la vista: Mensualidad, Inscripción, Reinscripción y Otro', (await pg.$$eval('.cobrar-que button', b => b.filter(x => x.offsetParent).length)) === 4);
+  revisa('con los cuatro botones a la vista: Mensualidad, Inscripción, Tienda y Otro', (await pg.$$eval('.cobrar-que button', b => b.filter(x => x.offsetParent).length)) === 4);
   await pg.click('.cobrar-que [data-que="otro"]');
   revisa('y en Otro, las tarjetas Tienda y Otro ingreso', (await pg.isVisible('#tabTienda')) && (await pg.isVisible('#collectModal [data-mode="general"]')));
   revisa('y sin el botón suelto de Registrar cobro', !(await pg.isVisible('#saveCollect')));

@@ -432,7 +432,8 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
   // ¿Qué vas a cobrar? (13/11/2026): lo de todos los días a un toque.
   await p.click('#openCollect');
   const que = await p.$$eval('.cobrar-que button', bs => bs.filter(b => b.offsetParent).map(b => b.querySelector('b').textContent));
-  revisa('[taquilla] COBRAR abre cuatro botones: Mensualidad, Inscripción, Reinscripción y Otro', JSON.stringify(que) === JSON.stringify(['Mensualidad','Inscripción','Reinscripción','Otro']) && /¿Qué vas a cobrar\?/.test(await texto(p, '#collectTitle')), JSON.stringify(que));
+  await foto(p, 'cobrar-cuatro-botones');
+  revisa('[taquilla] COBRAR abre cuatro botones: Mensualidad, Inscripción, Tienda y Otro', JSON.stringify(que) === JSON.stringify(['Mensualidad','Inscripción','Tienda','Otro']) && /¿Qué vas a cobrar\?/.test(await texto(p, '#collectTitle')), JSON.stringify(que));
   revisa('[taquilla] al inicio no hay nada más: ni buscador, ni tarjetas, ni enviar, ni "‹"', !(await p.isVisible('#collectPlayerSearch')) && !(await p.isVisible('.cobrar-opciones')) && !(await p.isVisible('#collectAmount')) && !(await p.isVisible('#saveCollect')) && !(await p.isVisible('#collectVolver')));
   revisa('[taquilla] cada botón mide lo que un dedo (44 px o más)', await p.$$eval('.cobrar-que button', bs => bs.every(b => b.getBoundingClientRect().height >= 44)));
   await p.setViewportSize({ width:390, height:844 }); await p.waitForTimeout(250); await foto(p, 'cobrar-inicio'); await p.setViewportSize({ width:1280, height:844 });
@@ -450,12 +451,22 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
   await p.click('#cobroBody [data-cobro-cerrar]');
   await p.click('#openCollect');
   revisa('[taquilla] al volver a abrir empieza otra vez en los cuatro botones', await p.isVisible('.cobrar-que') && !(await p.isVisible('#collectPlayerSearch')));
-  await p.click('.cobrar-que [data-que="reinscripcion"]');
+  // Un solo botón de Inscripción (31/12/2026): Liam ya estuvo en el club
+  // (mensualidades desde agosto), así que sale como Reinscripción de $800.
+  await p.click('.cobrar-que [data-que="inscripcion"]');
   await p.fill('#collectPlayerSearch', 'Liam');
   await p.click('#collectPlayerResults .tsearch-opt');
   await p.waitForSelector(hoja, { timeout:5000 });
-  revisa('[taquilla] Reinscripción abre la hoja con ese renglón, listo para el importe', JSON.stringify(await lineas(p)) === '["reins"]' && /Reinscripción/.test(await texto(p, '#cobroBody')), JSON.stringify(await lineas(p)));
+  revisa('[taquilla] Inscripción a quien ya estuvo: sale Reinscripción con $800', JSON.stringify(await lineas(p)) === '["reins"]' && await p.inputValue('[data-monto="reins"]') === '800' && /Ya estuvo en el club/.test(await texto(p, '#cobroBody')), JSON.stringify(await lineas(p)));
+  await p.click('[data-tipoinsc="nuevo"]');
+  revisa(`[taquilla] el switch Nuevo la cambia a inscripción nueva de $${INSC}`, JSON.stringify(await lineas(p)) === '["reg:p1"]' && await p.inputValue('[data-total="reg:p1"]') === String(INSC) && await p.getAttribute('[data-tipoinsc="nuevo"]', 'aria-checked') === 'true', JSON.stringify(await lineas(p)));
+  await p.click('[data-tipoinsc="reins"]');
+  revisa('[taquilla] y Reinscripción la regresa', JSON.stringify(await lineas(p)) === '["reins"]' && await p.inputValue('[data-monto="reins"]') === '800');
   await p.click('#cobroBody [data-cobro-cerrar]');
+  await p.click('#openCollect');
+  await p.click('.cobrar-que [data-que="tienda"]');
+  revisa('[taquilla] Tienda abre directo Tienda, con "‹" para regresar', /Tienda/.test(await texto(p, '#collectTitle')) && await p.isVisible('#collectVolver'), await texto(p, '#collectTitle'));
+  await p.click('#collectModal [data-close]');
   await p.click('#openCollect');
   await p.click('.cobrar-que [data-que="inscripcion"]');
   revisa('[taquilla] Inscripción pregunta a quién inscribes; "‹" regresa a los cuatro botones', /¿A quién inscribes\?/.test(await texto(p, '#collectPlayerBox .tsearch-label')));

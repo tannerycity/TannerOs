@@ -146,8 +146,8 @@ function installAuthExtras(){
   form.after(button);
   button.addEventListener('click',async()=>{
     const credential=$('email')?.value.trim();
-    if(!credential){setMessage('Escribe primero tu usuario o correo.');$('email')?.focus();return;}
-    if(!credential.includes('@')){setMessage('Pide a Presidencia una contraseña temporal nueva para tu usuario.');return;}
+    if(!credential){setMessage(document.documentElement.dataset.plataforma==='1'?'Escribe primero tu correo.':'Escribe primero tu usuario o correo.');$('email')?.focus();return;}
+    if(!credential.includes('@')){setMessage(document.documentElement.dataset.plataforma==='1'?'Escribe tu correo. Si entras con usuario o teléfono, pide al administrador de tu club una contraseña temporal nueva.':'Pide a Presidencia una contraseña temporal nueva para tu usuario.');return;}
     button.disabled=true;
     try{
       const {error}=await supabase.auth.resetPasswordForEmail(credential.toLowerCase(),{redirectTo:`${location.origin}/?recovery=1`});
@@ -206,7 +206,7 @@ async function resendConfirmation(){
 async function renderRecovery(){
   const card=document.querySelector('.auth-card');if(!card)return;
   showView('authView');
-  card.innerHTML=`<div class="preview-pill">Recuperar acceso</div><h2>Nueva contraseña</h2><p class="muted">Elige una contraseña nueva para volver al vestidor.</p><form id="recoveryForm"><label>Nueva contraseña<input id="newPassword" type="password" minlength="8" autocomplete="new-password" required></label><label>Confirmar contraseña<input id="confirmPassword" type="password" minlength="8" autocomplete="new-password" required></label><button id="savePassword" class="primary" type="submit">Guardar contraseña</button></form><div id="authMessage" class="message hidden"></div>`;
+  card.innerHTML=`<div class="preview-pill">Recuperar acceso</div><h2>Nueva contraseña</h2><p class="muted">Elige una contraseña nueva para volver ${document.documentElement.dataset.plataforma==='1'?'a tu club':'al vestidor'}.</p><form id="recoveryForm"><label>Nueva contraseña<input id="newPassword" type="password" minlength="8" autocomplete="new-password" required></label><label>Confirmar contraseña<input id="confirmPassword" type="password" minlength="8" autocomplete="new-password" required></label><button id="savePassword" class="primary" type="submit">Guardar contraseña</button></form><div id="authMessage" class="message hidden"></div>`;
   $('recoveryForm')?.addEventListener('submit',async event=>{
     event.preventDefault();const a=$('newPassword').value,b=$('confirmPassword').value;
     if(a.length<8){setMessage('La contraseña debe tener al menos 8 caracteres.');return;}

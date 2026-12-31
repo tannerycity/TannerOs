@@ -51,7 +51,7 @@ await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => /\/rpc\/v2_public_home/.test
 await pg.route(/\/v2\/supabase-client\.js(\?.*)?$/, r => r.fulfill({ status:200, contentType:'text/javascript', body:`
   const CLUBES=${JSON.stringify(CLUBES)};
   export function createClient(){return{
-    auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange(){return{data:{subscription:{unsubscribe(){}}}}}},
+    auth:{getSession:async()=>({data:{session:null}}),resetPasswordForEmail:async(e,o)=>{window.__reset={e,o};return{error:null};},onAuthStateChange(){return{data:{subscription:{unsubscribe(){}}}}}},
     storage:{from:()=>({createSignedUrls:async(ps)=>({data:[],error:null})})},
     rpc:async(n,p={})=>{
       await window.__anota(n, JSON.parse(JSON.stringify(p)));
@@ -227,6 +227,26 @@ const ent = await pg.evaluate(() => ({ nombre: document.querySelector('.tc-club-
   titulo: document.title, texto: document.querySelector('#authView')?.innerText || '' }));
 revisa('[plataforma] la entrada dice Mi Club FC, sin escudo ni firma de Tannery', ent.nombre === 'Mi Club FC' && !ent.escudo && !ent.firma && /^Mi Club FC/.test(ent.titulo), JSON.stringify(ent));
 revisa('[plataforma] sólo Staff y Ver la demo (sin puertas de familias de Tannery)', ent.familias === 0 && ent.demo === '/demo/' && ent.staff, JSON.stringify(ent));
+// Portada de Mi Club FC (31/12/2026): Iniciar sesión, demo, precios y "¿Olvidaste tu contraseña?" a la vista.
+revisa('[plataforma] tres puertas: Iniciar sesión, Ver la demo, Planes y precios', JSON.stringify(await pg.$$eval('.tc-puertas .tc-puerta b', b => b.map(x => x.textContent))) === JSON.stringify(['Iniciar sesión', 'Ver la demo', 'Planes y precios']), JSON.stringify(await pg.$$eval('.tc-puertas .tc-puerta b', b => b.map(x => x.textContent))));
+revisa('[plataforma] dice Bienvenido a Mi Club FC', /Bienvenido a\s*Mi Club FC/.test(await pg.innerText('.tc-titular')));
+revisa('[plataforma] "¿Olvidaste tu contraseña?" se ve sin abrir nada', await pg.isVisible('#olvideEntrada'));
+revisa('[plataforma] y el WhatsApp de ventas', /wa\.me\/524772464659/.test(await pg.getAttribute('.tc-plataforma-ligas a', 'href')));
+await pg.click('#abreStaff'); await pg.waitForSelector('#forgotPassword', { timeout: 8000 }).catch(() => {});
+revisa('[plataforma] la tarjeta dice "Inicia sesión", sin vestidor ni Presidencia', /Inicia sesión/.test(await pg.innerText('.auth-card')) && !/vestidor|Presidencia/i.test(await pg.innerText('.auth-card')), await pg.innerText('.auth-card'));
+await pg.click('#cierraStaff'); await pg.waitForTimeout(200);
+await pg.click('#olvideEntrada'); await pg.waitForTimeout(400);
+revisa('[recuperar] abre la tarjeta en modo recuperar, sin contraseña ni pestañas', await pg.isVisible('.auth-card.modo-recuperar') && !(await pg.isVisible('#password')) && !(await pg.isVisible('.auth-card .tabs')) && /Recupera tu contraseña/.test(await pg.innerText('.auth-card h2')));
+revisa('[recuperar] el botón dice "Mándame el enlace"', (await pg.textContent('#forgotPassword'))?.trim() === 'Mándame el enlace');
+await pg.fill('#email', 'Dueno@Club.mx'); await pg.click('#forgotPassword'); await pg.waitForTimeout(300);
+const reset = await pg.evaluate(() => window.__reset);
+revisa('[recuperar] manda el enlace al correo, de regreso a la app', reset?.e === 'dueno@club.mx' && /\/\?recovery=1$/.test(reset?.o?.redirectTo || ''), JSON.stringify(reset));
+revisa('[recuperar] y avisa que ya se mandó', /Te enviamos un correo/.test(await pg.innerText('#authMessage')));
+await pg.click('#volverLogin'); await pg.waitForTimeout(200);
+revisa('[recuperar] "Ya me acordé" regresa al login con contraseña', await pg.isVisible('#password') && !(await pg.$('.auth-card.modo-recuperar')));
+await pg.goto('about:blank'); await pg.goto(BASE + '/#recuperar', { waitUntil:'networkidle' }); await pg.waitForTimeout(400);
+revisa('[recuperar] la liga /#recuperar abre directo en recuperar', await pg.isVisible('.auth-card.modo-recuperar'));
+if (process.env.QA_FOTO_MCFC) { await pg.goto(BASE + '/', { waitUntil:'networkidle' }); await pg.waitForTimeout(400); await pg.screenshot({ path: process.env.QA_FOTO_MCFC + '-inicio.png', fullPage: true }); await pg.click('#olvideEntrada'); await pg.waitForTimeout(800); await pg.screenshot({ path: process.env.QA_FOTO_MCFC + '-recuperar.png', fullPage: true }); }
 revisa('[plataforma] ni Tannery ni Tanner en lo que se ve', !/Tannery|Tanner\b|TannerOS|WEARETANNERS/i.test(ent.texto), ent.texto.slice(0, 300));
 await nav.close(); srv.close();
 console.log(fallos

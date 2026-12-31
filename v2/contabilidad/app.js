@@ -194,3 +194,25 @@ async function applyCredit(playerId,btn){
 
 // Jalar para actualizar (v2/jalar.js): vuelve a pedir los datos sin recargar.
 window.tosAlActualizar=()=>loadAll();
+
+/* Pestañas (31/12/2026). Presidencia: "como si fuera un programa... que esté
+   bien acomodada la info, fácil de llegar por el celular". Una cosa a la vez:
+   Gastos · Por resolver · Ajustes · Patrocinios. #ajustes y #saldoAFavor (las
+   ligas de Dinero) abren su pestaña; ?ver= deja la liga directa. */
+{
+  const PEST=['mov','resolver','ajustes','patro'],vista=$('view');
+  const pon=(t,{guarda=true}={})=>{
+    if(!PEST.includes(t))t='mov';vista.dataset.ver=t;
+    $('ctTabs').querySelectorAll('[data-ct]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.ct===t)));
+    if(guarda){const u=new URL(location.href);u.hash='';if(t==='mov')u.searchParams.delete('ver');else u.searchParams.set('ver',t);history.replaceState(null,'',u);}
+    window.scrollTo({top:0});
+  };
+  $('ctTabs').addEventListener('click',e=>{const b=e.target.closest('[data-ct]');if(b)pon(b.dataset.ct);});
+  const porHash={'#ajustes':'ajustes','#saldoAFavor':'resolver'};
+  pon(porHash[location.hash]||new URLSearchParams(location.search).get('ver')||'mov',{guarda:false});
+  // Los gastos se registran en Taquilla › Pagar (un solo lugar): el botón grande lleva ahí.
+  // Lo que espera una decisión, contado en su pestaña.
+  const cuenta=(lista,vacio,id,uno,varios)=>{const n=$(lista).children.length,v=$(vacio);const hay=n&&!(v&&!v.classList.contains('hidden'));$(id).textContent=hay?`${n} ${n===1?uno:varios}`:'al día';$(id).dataset.pendiente=String(!!hay);};
+  const pinta=()=>{cuenta('creditList','creditEmpty','ctTabResolver','pendiente','pendientes');cuenta('waiverQueue','waiverQueueEmpty','ctTabAjustes','en cola','en cola');};
+  new MutationObserver(pinta).observe($('creditList'),{childList:true});new MutationObserver(pinta).observe($('waiverQueue'),{childList:true});pinta();
+}

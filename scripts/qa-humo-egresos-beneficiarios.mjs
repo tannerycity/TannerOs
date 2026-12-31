@@ -92,7 +92,17 @@ async function abre(url, ancho) {
   await pg.route('**/v2/supabase-client.js', (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE }));
   await pg.route('**/v2/branding-auto.js', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
   await pg.goto(BASE + url, { waitUntil: 'networkidle' });
-  await pg.waitForSelector(url.includes('dinero') ? '#secDinero:not([hidden])' : '#view:not(.hidden)', { timeout: 8000 });
+  await pg.waitForSelector(url.includes('dinero') ? '#secDinero:not([hidden])' : '#view:not(.hidden)', { timeout: 8000, state: url.includes('dinero') ? 'attached' : 'visible' });
+  if (url.includes('dinero')) {
+    // Dinero va en pestañas (31/12/2026): antes de tocar algo, se toca su
+    // pestaña (y su sub-pestaña del Análisis), como lo haría una persona.
+    const muestra = (sel) => pg.evaluate((s) => {
+      const e = document.querySelector(s) || document.querySelector(s.split(' ')[0]); if (!e) return;
+      const t = e.closest('[data-pestana]'); if (t) document.querySelector(`#dnTabs [data-tab="${t.dataset.pestana}"]`)?.click();
+      const sb = e.closest('article[data-sub]'); if (sb) document.querySelector(`#dnSubtabs [data-sub="${sb.dataset.sub}"]`)?.click();
+    }, sel).catch(() => {});
+    for (const f of ['click', 'fill', 'waitForSelector']) { const orig = pg[f].bind(pg); pg[f] = async (sel, ...r) => { await muestra(sel); return orig(sel, ...r); }; }
+  }
   return { pg, errs };
 }
 // Taquilla y Contabilidad usan el mismo campo.
@@ -287,6 +297,7 @@ for (const ancho of [1280, 390]) {
   // La lista en tarjetas (26/11/2026): "hazla más interactiva... que no sea una fila larguísima".
   const chips = await g.pg.$$eval('#grListaFiltro button', (bs) => bs.map((b) => b.textContent.replace(/\s+/g, ' ').trim()));
   revisa('L. filtros con cuántos hay en cada uno' + n, JSON.stringify(chips) === '["Todos 3","Staff 1","Proveedores 2","De baja 1"]', JSON.stringify(chips));
+  await g.pg.waitForSelector('#grLista .gr-persona');
   const tarjetas = await g.pg.$$eval('#grLista .gr-persona', (t) => t.map((x) => x.innerText.replace(/\s+/g, ' ')));
   revisa('L. tarjetas con iniciales y lo pagado, lo que más se paga primero (sin los de baja)' + n, tarjetas.length === 3 && /^T Tremor/.test(tarjetas[0]) && /\$40,060/.test(tarjetas[0]) && !/Maxi/.test(tarjetas.join(' ')), JSON.stringify(tarjetas));
   await g.pg.click('#grListaFiltro [data-filtro-lista="baja"]');
@@ -314,6 +325,7 @@ for (const ancho of [1280, 390]) {
   await g.pg.evaluate(() => { window.__largo = 1; });
   // ¿Cómo invertimos en Tannery City? (31/12/2026): los rubros como tarjetas.
   revisa('7. rubros: el título dice el nombre del club, en positivo' + n, (await g.pg.textContent('#grRubrosPanel h2')).trim() === '¿Cómo invertimos en Tannery City FC?', await g.pg.textContent('#grRubrosPanel h2'));
+  await g.pg.waitForSelector('#grRubros .gr-rubro');
   { const rub = await g.pg.$$eval('#grRubros .gr-rubro', (e) => e.map((x) => ({ n: x.querySelector('b').textContent, m: x.querySelector('strong').textContent, p: x.querySelector('.gr-rubro-pct').textContent, h: x.getBoundingClientRect().height })));
     revisa('7. rubros: 4 tarjetas de mayor a menor' + n, rub.map((x) => x.n).join('|') === 'Nómina profesores|Renta cancha|Torneos, eventos y premios|Otros', JSON.stringify(rub));
     revisa('7. rubros: los % suman 100' + n, rub.reduce((s, x) => s + parseInt(x.p, 10), 0) === 100, rub.map((x) => x.p).join());

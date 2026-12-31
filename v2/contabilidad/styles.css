@@ -32,3 +32,36 @@
 .conta-metricas small{font-size:12px;color:oklab(from var(--tos-texto-suave) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
 .conta-metricas em{flex:0 0 auto;font-style:normal;font-weight:800;font-size:13px;color:oklab(from var(--tos-boton) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
 .conta-metricas em::after{content:" \2192"}
+
+/* === Pestañas, estilo app (31/12/2026) === */
+.ct-app{max-width:880px;margin:0 auto;display:grid;gap:16px;padding-bottom:48px}
+.ct-app>*{min-width:0}
+.ct-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0}
+.ct-volver{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;font-weight:800;text-decoration:none;color:inherit;background:oklab(from var(--tos-tarjeta) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);border:1px solid oklab(from var(--tos-linea-fuerte) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b)}
+.ct-club{display:flex;align-items:center;gap:8px;min-width:0;font-size:13px}
+.ct-club strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct-rol{font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:oklab(from var(--tos-fondo-2) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);white-space:nowrap}
+.ct-hero h1{margin:0;font-size:clamp(28px,7vw,40px);letter-spacing:-.02em}
+.ct-hero p{margin:4px 0 0;color:oklab(from var(--tos-texto-suave) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
+.ct-tabs{position:sticky;top:0;z-index:30;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border-radius:16px;background:oklab(from var(--tos-tarjeta) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);border:1px solid oklab(from var(--tos-linea-fuerte) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);box-shadow:0 6px 18px rgba(7,25,30,.08)}
+.ct-tabs [data-ct]{display:grid;gap:1px;justify-items:center;align-content:center;min-height:52px;padding:6px 4px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.ct-tabs [data-ct] span{font-weight:800;font-size:14px;line-height:1.1;text-align:center}
+.ct-tabs [data-ct] small{font-size:11.5px;font-weight:700;opacity:.7;white-space:nowrap;min-height:1em}
+.ct-tabs small[data-pendiente="true"]{color:var(--tos-peligro);opacity:1}
+.ct-tabs [data-ct][aria-selected="true"]{background:var(--tos-noche);color:var(--tos-tarjeta)}
+.ct-tabs [data-ct][aria-selected="true"] small{color:var(--tos-oro);opacity:1}
+.ct-app[data-ver="mov"] [data-ct-panel]:not([data-ct-panel="mov"]),
+.ct-app[data-ver="resolver"] [data-ct-panel]:not([data-ct-panel="resolver"]),
+.ct-app[data-ver="ajustes"] [data-ct-panel]:not([data-ct-panel="ajustes"]),
+.ct-app[data-ver="patro"] [data-ct-panel]:not([data-ct-panel="patro"]){display:none!important}
+.ct-panel{display:grid;gap:14px}
+.ct-panel .conta-metricas{margin:0}
+.ct-panel>.panel{margin:0}
+.ct-acciones{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ct-btn{display:grid;gap:3px;align-content:center;min-height:72px;padding:14px 18px;border-radius:18px;text-align:left;text-decoration:none;color:inherit;font:inherit;cursor:pointer;background:oklab(from var(--tos-tarjeta) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);border:1px solid oklab(from var(--tos-linea-fuerte) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b)}
+.ct-btn b{font-size:16px}
+.ct-btn small{font-size:12.5px;opacity:.75}
+.ct-btn-oro{background:var(--tos-noche);border-color:var(--tos-noche);color:var(--tos-tarjeta)}
+.ct-btn-oro small{color:var(--tos-oro);opacity:1}
+.ct-gasto[hidden]{display:none}
+@media(max-width:560px){.ct-acciones{grid-template-columns:1fr}.ct-tabs [data-ct] span{font-size:13px}.ct-tabs [data-ct] small{font-size:11px}.ct-panel .form-grid{grid-template-columns:1fr}.ct-panel .form-grid .span-2{grid-column:auto}.ct-panel .panel-head{flex-wrap:wrap}}

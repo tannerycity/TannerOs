@@ -261,3 +261,30 @@ export function comoEntra(items, ingresoDelMes = null) {
     frase: total > 0 ? `La mayor parte entra por ${lider.t.toLowerCase()}: ${pesos(lider.monto)} (${lider.pct}%).` : 'Este mes todavía no entra dinero.',
   };
 }
+
+// ── Hoy hay (30/12/2026) ─────────────────────────────────────────────────
+// Dos números, efectivo y banco, cada uno desde su último conteo (h176, h215).
+// pos = v2_money_position: { cash:{expected,countDate,countAmount,cashIn,cashOut,deposits,withdrawals},
+//                            bank:{expected,countDate,countAmount,countNote,bankIn,bankOut,fromCash} }
+const MES3 = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const diaCorto = (iso) => { const [, m, d] = String(iso || '').split('-').map(Number); return m && d ? `${d} ${MES3[m - 1]}` : ''; };
+function bolsa(x, entra, sale, extra, nombre) {
+  const v = aCentavos(x?.expected) / 100;
+  const desde = x?.countDate ? `Contaste ${pesos(Number(x.countAmount || 0))} el ${diaCorto(x.countDate)}` : 'Todavía no se ha contado: suma todo desde el primer día';
+  const mov = [entra > 0 ? `entró ${pesos(entra)}` : '', sale > 0 ? `salió ${pesos(sale)}` : '', extra].filter(Boolean).join(', ');
+  return {
+    monto: v,
+    contado: Boolean(x?.countDate),
+    alerta: v < 0,
+    frase: v < 0
+      ? `${nombre} sale en ${pesos(v)}: no puede ser. Falta registrar algo o hay que contarlo de nuevo.`
+      : `${desde}${mov ? `; desde entonces ${mov}` : '; desde entonces no se ha movido'}. Hoy debe haber ${pesos(v)}.`,
+  };
+}
+export function hoyHay(pos) {
+  if (!pos) return null;
+  const c = pos.cash || {}, b = pos.bank || {};
+  const efectivo = bolsa(c, Number(c.cashIn || 0) + Number(c.deposits || 0), Number(c.cashOut || 0) + Number(c.withdrawals || 0), '', 'El efectivo');
+  const banco = bolsa(b, Number(b.bankIn || 0), Number(b.bankOut || 0), Number(b.fromCash || 0) > 0 ? `llegó ${pesos(Number(b.fromCash))} de la caja` : '', 'El banco');
+  return { efectivo, banco, total: (aCentavos(efectivo.monto) + aCentavos(banco.monto)) / 100 };
+}

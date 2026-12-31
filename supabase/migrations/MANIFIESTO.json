@@ -1,8 +1,8 @@
 {
-  "migraciones": 794,
-  "bytes": 5499530,
-  "huella": "9567a0fbd25e1f51b9f6fdc61c171f5a",
+  "migraciones": 795,
+  "bytes": 5502680,
+  "huella": "0715e8b907690de0ec62350941a47598",
   "primera": "20260818183130_cleanup_old_tanneros_prototype.sql",
-  "ultima": "20261231091833_h217_cierre_limpio_cuadre_y_comision_mp.sql",
+  "ultima": "20261231143850_h218_inscripciones_del_anio.sql",
   "verificadoContraLaBase": "2026-12-31"
 }

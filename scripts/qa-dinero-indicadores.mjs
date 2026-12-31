@@ -18,7 +18,7 @@ import {
   porcentaje, repartePorcentajes, cuadra, resumenMes, lineaASuperar, posesion, porTanner, margenPorTanner,
   cobradoDelMes, nominaVsIngreso, diasParaCobrar, antiguedadDeuda, retencion, costoPorAlta, valorDeVida,
   ocupacion, valorInventario, margenTienda, cierreEstimado, RETENCION, LTV_CAC,
-  hoyHay, cuadreBanco, diferenciaBanco, montoParaCampo,
+  hoyHay, cuadreBanco, diferenciaBanco, montoParaCampo, avanceInscripciones,
 } from '../v2/dinero/indicadores.js';
 
 let fallos = 0, corridas = 0;
@@ -314,6 +314,30 @@ prueba('campo: lo que espera el sistema, listo para editar', () => {
   assert.equal(montoParaCampo(0), '');
   assert.equal(montoParaCampo(-5), '');
   assert.equal(montoParaCampo('basura'), '');
+});
+
+// ── Inscripciones del año (31/12/2026) ──
+const T = (id, estado, debe, pagado, categoria = 'T10') => ({ id, nombre: 'Tanner ' + id, categoria, estado, debe, pagado });
+prueba('inscripciones: vacío o basura -> todo en cero y sin %', () => {
+  for (const v of [[], null, undefined, 'x', [null, {}]]) {
+    const r = avanceInscripciones(v);
+    assert.equal(r.total, 0); assert.equal(r.pct, null); assert.equal(r.falta, 0); assert.deepEqual(r.pendientes, []);
+  }
+});
+prueba('inscripciones: frontera debe 0 / 0.01 y estados', () => {
+  const r = avanceInscripciones([T('a', 'pagado', 0, 800), T('b', 'parcial', 0.01, 799.99), T('c', 'falta', 800, 0), T('d', 'sin_cargo', 0, 0)]);
+  assert.equal(r.total, 4); assert.equal(r.pagados, 1); assert.equal(r.parciales, 1); assert.equal(r.faltan, 2);
+  assert.equal(r.pct, 25); assert.equal(r.cobrado, 1599.99); assert.equal(r.falta, 800.01);
+  assert.deepEqual(r.pendientes.map((x) => x.id), ['c', 'b', 'd']);
+});
+prueba('inscripciones: todos pagaron -> 100% y nadie pendiente; negativos no restan', () => {
+  const r = avanceInscripciones([T('a', 'pagado', -5, 800), T('b', 'pagado', 0, 1000)]);
+  assert.equal(r.pct, 100); assert.equal(r.falta, 0); assert.equal(r.pendientes.length, 0); assert.equal(r.cobrado, 1800);
+});
+prueba('inscripciones: por categoría, primero la más atrasada', () => {
+  const r = avanceInscripciones([T('a', 'pagado', 0, 800, 'T10'), T('b', 'falta', 800, 0, 'T10'), T('c', 'falta', 800, 0, 'T12'), T('d', 'pagado', 0, 800, 'T8')]);
+  assert.deepEqual(r.porCategoria.map((g) => g.categoria + ':' + g.pct), ['T12:0', 'T10:50', 'T8:100']);
+  assert.equal(r.porCategoria[1].falta, 800);
 });
 
 if (fallos) { console.error(`qa-dinero-indicadores: ${fallos} de ${corridas} pruebas fallaron`); process.exit(1); }

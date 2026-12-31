@@ -196,3 +196,37 @@
 .dn-contar-no{border:1.5px solid var(--tos-linea);background:transparent;color:inherit}
 .dn-contar-si{border:0;background:var(--tos-acento);color:var(--tos-tarjeta)}
 .dn-bolsa:focus-visible,.dn-hoy-contar:focus-visible,.dn-contar-botones button:focus-visible{outline:3px solid var(--tos-acento);outline-offset:2px}
+
+/* Inscripciones del año (31/12/2026) */
+.dn-insc{border-radius:28px;background:oklab(from var(--tos-tarjeta) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);border:1px solid oklab(from var(--tos-linea) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);overflow:hidden}
+.dn-insc-head{padding:22px;background:linear-gradient(160deg,var(--tos-marca-primario),var(--tos-noche));color:var(--tos-crema)}
+.dn-insc-head .dn-sub{color:rgba(245,243,235,.8)}
+.dn-insc-top{display:flex;align-items:center;gap:16px}
+.dn-insc-top h2{margin:0;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font:800 18px/1.1 var(--tos-font-titulo,"Barlow Condensed",sans-serif);letter-spacing:.08em;text-transform:uppercase}
+.dn-insc-top h2 strong{font-size:clamp(40px,8vw,72px);letter-spacing:0;color:rgb(127 209 193);font-variant-numeric:tabular-nums}
+.dn-insc-anillo{--p:0;flex:none;width:86px;height:86px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(rgb(127 209 193) calc(var(--p) * 1%),oklab(from rgba(255,255,255,.14) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b) 0);transition:--p .8s}
+.dn-insc-anillo b{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;background:var(--tos-tinta);font:800 22px/1 var(--tos-font-titulo,"Barlow Condensed",sans-serif)}
+.dn-insc-barra{display:flex;gap:4px;margin-top:16px}
+.dn-insc-parte{min-width:84px;display:grid;gap:2px;text-align:left;padding:10px 12px;border:0;border-radius:14px;cursor:pointer;color:oklab(from var(--tos-noche) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);animation:dn-entra .35s var(--tos-ease-out,ease-out) both}
+.dn-insc-parte b{font:800 22px/1 var(--tos-font-titulo,"Barlow Condensed",sans-serif)}
+.dn-insc-parte span{font-size:12px;font-weight:700}
+.dn-insc-parte[data-tono="ok"]{background:rgb(168 220 207)}
+.dn-insc-parte[data-tono="aviso"]{background:var(--tos-oro-claro)}
+.dn-insc-parte[data-tono="peligro"]{background:rgb(240 185 168)}
+.dn-insc-parte[aria-pressed="true"]{outline:3px solid var(--tos-crema);outline-offset:2px}
+.dn-insc-cuerpo{padding:18px;display:grid;gap:14px}
+.dn-insc-sec{color:oklab(from var(--tos-texto-suave) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
+.dn-insc-cats{display:grid;gap:8px}
+.dn-insc-cat{display:grid;grid-template-columns:minmax(64px,auto) 1fr auto;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border:0;border-radius:14px;background:transparent;color:inherit;font:700 15px/1.1 var(--tos-font-texto,Inter,system-ui);text-align:left;cursor:pointer}
+.dn-insc-cat[aria-pressed="true"]{background:oklab(from var(--tos-fondo-frio) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b)}
+.dn-insc-cat i{display:block;height:14px;border-radius:999px;background:oklab(from var(--tos-relleno) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);overflow:hidden}
+.dn-insc-cat i::before{content:"";display:block;height:100%;width:calc(var(--avance,0) * 1%);border-radius:inherit;background:var(--tos-marca-primario);transition:width .6s var(--tos-ease-out,ease-out)}
+.dn-insc-cat small{font-weight:800;font-variant-numeric:tabular-nums;color:oklab(from var(--tos-texto-medio) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
+.dn-insc-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:10px}
+.dn-insc-fila{display:grid;gap:6px;padding:14px;border-radius:18px;background:oklab(from var(--tos-fondo-frio) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);animation:dn-entra .35s var(--tos-ease-out,ease-out) both;animation-delay:calc(var(--i) * 25ms)}
+.dn-insc-fila b{font-size:16px;line-height:1.2}
+.dn-insc-fila small{font-size:13px;color:oklab(from var(--tos-texto-medio) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
+.dn-insc-fila strong{font:800 28px/1 var(--tos-font-titulo,"Barlow Condensed",sans-serif);font-variant-numeric:tabular-nums}
+.dn-insc-fila .dn-btn{min-height:44px;justify-self:start}
+.dn-insc-vacio{margin:0;padding:18px;border-radius:18px;text-align:center;font-weight:700;background:oklab(from var(--tos-ok-suave) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b)}
+@media (prefers-reduced-motion: reduce){.dn-insc-parte,.dn-insc-fila{animation:none}.dn-insc-cat i::before{transition:none}}

@@ -1,4 +1,4 @@
-/* Precio de un club desde el panel (31/12/2026, h215).
+/* Precio de un club desde el panel (31/12/2026, h216).
    Presidencia: "tiene este club más la sucursal y eso tiene un costo de
    tanto. Y le ponemos así como descuento... el motivo, pues es de que fue el
    fundador... pero eso a la interna".

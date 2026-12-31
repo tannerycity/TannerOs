@@ -18,6 +18,7 @@ import {
   porcentaje, repartePorcentajes, cuadra, resumenMes, lineaASuperar, posesion, porTanner, margenPorTanner,
   cobradoDelMes, nominaVsIngreso, diasParaCobrar, antiguedadDeuda, retencion, costoPorAlta, valorDeVida,
   ocupacion, valorInventario, margenTienda, cierreEstimado, RETENCION, LTV_CAC,
+  hoyHay,
 } from '../v2/dinero/indicadores.js';
 
 let fallos = 0, corridas = 0;
@@ -245,6 +246,35 @@ prueba('cuadra: diferencia de un centavo se detecta', () => {
 prueba('ningún indicador regresa NaN ni Infinity con entradas vacías', () => {
   for (const r of [resumenMes(), lineaASuperar(), posesion(), margenPorTanner(), cobradoDelMes(), nominaVsIngreso(),
     diasParaCobrar(), antiguedadDeuda([], hoy), retencion(), costoPorAlta(), valorDeVida(), ocupacion(), valorInventario(), margenTienda(), cierreEstimado()]) sinNaN(r);
+});
+
+// ── Hoy hay: efectivo y banco desde su conteo (30/12/2026) ─────────────────
+const cierre = { cash:{ expected:3500, countDate:'2026-12-30', countAmount:3500, cashIn:0, cashOut:0, deposits:0, withdrawals:0 },
+  bank:{ expected:50000, countDate:'2026-12-30', countAmount:50000, countNote:'Cierre de año 2026', bankIn:0, bankOut:0, fromCash:0 } };
+prueba('hoy hay: efectivo + banco = total', () => {
+  const h = hoyHay(cierre);
+  assert.equal(h.total, 53500); assert.equal(h.efectivo.monto, 3500); assert.equal(h.banco.monto, 50000);
+  assert.match(h.banco.frase, /Contaste \$50,000\.00 el 30 dic; desde entonces no se ha movido/);
+});
+prueba('hoy hay: lo que entra y sale después del conteo se explica', () => {
+  const h = hoyHay({ ...cierre, bank:{ ...cierre.bank, expected:50800, bankIn:1500, bankOut:700 } });
+  assert.match(h.banco.frase, /entró \$1,500\.00, salió \$700\.00\. Hoy debe haber \$50,800\.00/);
+});
+prueba('hoy hay: el efectivo que se lleva al banco aparece en los dos', () => {
+  const h = hoyHay({ cash:{ ...cierre.cash, expected:2500, withdrawals:1000 }, bank:{ ...cierre.bank, expected:51000, fromCash:1000 } });
+  assert.equal(h.total, 53500); assert.match(h.efectivo.frase, /salió \$1,000\.00/); assert.match(h.banco.frase, /llegó \$1,000\.00 de la caja/);
+});
+prueba('hoy hay: frontera del cero (−0.01 alerta, 0 y 0.01 no)', () => {
+  const con = (v) => hoyHay({ cash:{ expected:v }, bank:{ expected:0 } }).efectivo.alerta;
+  assert.equal(con(-0.01), true); assert.equal(con(0), false); assert.equal(con(0.01), false);
+});
+prueba('hoy hay: sin conteo lo dice; sin datos, nada', () => {
+  assert.match(hoyHay({ cash:{ expected:-120.5, cashIn:1000, cashOut:1120.5 }, bank:{} }).efectivo.frase, /no puede ser/);
+  assert.match(hoyHay({ cash:{ expected:10, cashIn:10 }, bank:{} }).efectivo.frase, /Todavía no se ha contado/);
+  assert.equal(hoyHay(null), null);
+});
+prueba('hoy hay: centavos sin residuo (0.1 + 0.2)', () => {
+  assert.equal(hoyHay({ cash:{ expected:0.1 }, bank:{ expected:0.2 } }).total, 0.3);
 });
 
 if (fallos) { console.error(`qa-dinero-indicadores: ${fallos} de ${corridas} pruebas fallaron`); process.exit(1); }

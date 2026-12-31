@@ -15,7 +15,8 @@
  *      antes vivía en Métricas › Dinero; ahora vive sólo aquí).
  * Cada número sale de indicadores.js / por-cobrar.js (probados en node). */
 import { bootstrapProtectedShell, moduleAccess, rpc, $ } from '/v2/shell.js';
-import { resumenMes, lineaASuperar, posesion, comoEntra, pesos } from '/v2/dinero/indicadores.js';
+import { resumenMes, lineaASuperar, posesion, comoEntra, pesos, hoyHay } from '/v2/dinero/indicadores.js';
+import { leeMonto } from '/v2/dinero.js?v=20261113a';
 import { porCobrar, filtra, GRUPOS, ETAPA } from '/v2/dinero/por-cobrar.js';
 import { preparaCobro } from '/v2/cobranza-whatsapp.js';
 import { mensajeSegunEtapa, fechaCorta } from '/v2/cobranza-etapas.js';
@@ -36,9 +37,54 @@ const corto = (n) => pesos(n).replace(/\.00$/, '');
 
 if (!veDinero) {
   $('dnDenied').classList.remove('hidden');
-  document.querySelectorAll('.dn-marcador,.dn-cobrar,.dn-entra').forEach((el) => { el.hidden = true; });
+  document.querySelectorAll('.dn-hoy,.dn-marcador,.dn-cobrar,.dn-entra').forEach((el) => { el.hidden = true; });
   throw new Error('Sin acceso a Dinero');
 }
+
+// ── 0. Hoy hay: efectivo y banco, cada uno desde su conteo (30/12/2026) ──
+// Presidencia: "que cuadre lo que tenemos ahorita, el dinero en la cuenta y
+// en efectivo". El efectivo se cuenta en Taquilla (corte); el banco, aquí.
+let hoy = null;
+async function pintaHoy() {
+  const pos = await safe(rpc('v2_money_position', { organization_id: org }), null);
+  hoy = hoyHay(pos);
+  $('dnHoy').hidden = !hoy;
+  if (!hoy) return;
+  $('dnHoyTotal').textContent = corto(hoy.total);
+  for (const [k, id] of [['efectivo', 'dnHoyEf'], ['banco', 'dnHoyBa']]) {
+    $(id).textContent = corto(hoy[k].monto);
+    $(id).closest('.dn-bolsa').dataset.alerta = String(hoy[k].alerta);
+  }
+  $('dnContarBanco').hidden = !pos.canCount || !$('dnContar').hidden;
+  const abierta = document.querySelector('.dn-bolsa[aria-expanded="true"]');
+  if (abierta) $('dnHoyExplica').textContent = hoy[abierta.dataset.bolsa].frase;
+}
+document.querySelectorAll('.dn-bolsa').forEach((b) => b.addEventListener('click', () => {
+  const abrir = b.getAttribute('aria-expanded') !== 'true';
+  document.querySelectorAll('.dn-bolsa').forEach((x) => x.setAttribute('aria-expanded', String(abrir && x === b)));
+  $('dnHoyExplica').hidden = !abrir || !hoy;
+  if (abrir && hoy) $('dnHoyExplica').textContent = hoy[b.dataset.bolsa].frase;
+}));
+const cierraContar = () => { $('dnContar').hidden = true; $('dnContarBanco').hidden = false; $('dnContarError').hidden = true; };
+$('dnContarBanco').addEventListener('click', () => {
+  $('dnContar').hidden = false; $('dnContarBanco').hidden = true; $('dnContarMonto').value = '';
+  setTimeout(() => $('dnContarMonto').focus(), 30);
+});
+$('dnContarNo').addEventListener('click', cierraContar);
+$('dnContar').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const l = leeMonto($('dnContarMonto').value, { max: 100000000, que: 'Lo del banco' }), err = $('dnContarError'), si = $('dnContarSi');
+  if (!l.ok) { err.textContent = l.error; err.hidden = false; return; }
+  const monto = l.valor;
+  si.disabled = true; si.textContent = 'Guardando…';
+  try {
+    await rpc('v2_bank_count', { organization_id: org, amount: monto, count_date: null, note: 'Conteo del banco' });
+    cierraContar();
+    await pintaHoy();
+  } catch (x) {
+    err.textContent = /fecha|monto/i.test(x?.message || '') ? 'Revisa el monto.' : 'No se pudo guardar. Intenta de nuevo.'; err.hidden = false;
+  } finally { si.disabled = false; si.textContent = 'Guardar conteo'; }
+});
 
 // ── 1. El marcador del mes ───────────────────────────────────────────────
 let mes = hoyLocal().slice(0, 7);
@@ -242,5 +288,5 @@ async function montaAnalisis() {
 }
 
 conLigaDePago(rpc);
-await Promise.allSettled([pintaMarcador(), cargaDeben(), montaAnalisis()]);
+await Promise.allSettled([pintaHoy(), pintaMarcador(), cargaDeben(), montaAnalisis()]);
 if (location.hash === '#cobrar') $('cobrar').scrollIntoView({ block: 'start' });

@@ -128,7 +128,7 @@ const llamada = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n === 
   revisa('[módulos] y el resumen suma lo que se cobra al mes', /\$300/.test(await p.textContent('#pmFondo .pm-resumen')));
   revisa('[módulos] lo que viene incluido con otro extra no sale aparte', !(await p.$('#pmFondo [data-modulo="catalogo"]')));
   await p.click('#pmFondo [data-pm="cerrar"]');
-  // Precio del club (h215): plan + sede + extras − descuento con motivo interno.
+  // Precio del club (h216): plan + sede + extras − descuento con motivo interno.
   await p.waitForSelector('[data-id-precio="o2"], .pf-paga', { timeout: 4000 }).catch(() => {});
   revisa('[precio] la tarjeta dice cuánto paga al mes', /\$1,299\/mes/.test(await p.textContent('#pfClubes')), await p.textContent('#pfClubes').then(t => t.slice(0, 300)));
   await p.click('[data-club-precio="o2"]');

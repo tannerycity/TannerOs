@@ -47,7 +47,7 @@ const precioDe = pl => pl?.priceMxn == null ? 'A cotizar' : Number(pl.priceMxn) 
 const iniciales = n => String(n || '').split(/\s+/).filter(w => w.length > 2 || /^[A-Z]/.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'FC';
 
 let tablero = null;
-// Precio real de cada club (h215): plan + sedes + extras − descuento.
+// Precio real de cada club (h216): plan + sedes + extras − descuento.
 let precios = {};
 const pesos0 = n => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(Number(n || 0));
 const cargaPrecios = async () => { try { precios = (await rpc('v2_platform_club_prices')) || {}; } catch (_) { precios = {}; } };

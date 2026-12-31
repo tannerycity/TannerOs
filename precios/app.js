@@ -3,7 +3,7 @@
  * 31/12/2026, Presidencia: "hagamos precios fijos... que esté en los de
  * precios y que sea fácil... que sea un poco más vendible la página".
  * Los precios salen de v2/precios-mcfc.js, la misma fuente que usan el panel
- * y el cobro (migración h215). Página estática: no pide nada al servidor.
+ * y el cobro (migración h216). Página estática: no pide nada al servidor.
  */
 import { PLANES, EXTRAS_EN_VENTA, SEDE_EXTRA, precioDeLista } from '/v2/precios-mcfc.js';
 

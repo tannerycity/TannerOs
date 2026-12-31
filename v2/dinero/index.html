@@ -1,4 +1,20 @@
 <!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07191e"><title>Dinero · TannerOS</title><link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="/tokens.css"><link rel="stylesheet" href="/v2/styles.css"><link rel="stylesheet" href="/v2/shell.css"><link rel="stylesheet" href="/v2/metricas/dinero.css?v=20261229o"><link rel="stylesheet" href="/v2/dinero/dinero.css?v=20261229o"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="stylesheet" href="/icons.css?v=20260907a"><link rel="stylesheet" href="/polish.css?v=20261229o"></head><body class="tos-body"><div class="tos-layout"><aside class="tos-sidebar"><div class="tos-brand"><div class="tos-brand-mark">T</div><div><strong data-brand-product>TannerOS</strong><small><span id="sidebarName">Usuario</span> · <span id="sidebarRole">Rol</span></small><small class="tos-version" data-brand-name></small></div></div><nav id="sidebarNav" class="tos-nav"></nav><div class="tos-sidebar-bottom"><button id="shellSignOut" class="tos-signout" type="button">Salir del vestidor</button></div></aside><div id="shellNavBackdrop" class="tos-nav-backdrop"></div><div class="tos-main"><header class="tos-topbar"><div class="tos-top-left"><button id="shellMenuToggle" class="tos-menu-toggle" type="button" aria-label="Abrir menú"><span class="tos-icon tos-icon-menu" aria-hidden="true"></span></button><span id="shellTitle" class="tos-page-title">Dinero</span></div><div class="tos-search-wrap"><div class="tos-search-box"><span class="tos-icon tos-icon-search" aria-hidden="true"></span><input id="shellSearch" type="search" placeholder="Buscar en todo TannerOS…"><kbd>Ctrl K</kbd></div><div id="shellSearchResults" class="tos-search-results hidden"></div></div><div class="tos-top-right"><span id="shellRole" class="tos-role">Rol</span></div></header><main class="tos-content dn-page">
+<section class="dn-hoy" id="dnHoy" aria-labelledby="dnHoyT" hidden>
+  <h2 id="dnHoyT"><span>Hoy hay</span> <strong id="dnHoyTotal">—</strong></h2>
+  <div class="dn-bolsas">
+    <button type="button" class="dn-bolsa" data-bolsa="efectivo" aria-expanded="false"><span>Efectivo</span><strong id="dnHoyEf">—</strong></button>
+    <button type="button" class="dn-bolsa" data-bolsa="banco" aria-expanded="false"><span>Banco</span><strong id="dnHoyBa">—</strong></button>
+  </div>
+  <p class="dn-hoy-explica" id="dnHoyExplica" aria-live="polite" hidden></p>
+  <form class="dn-contar" id="dnContar" hidden>
+    <label>¿Cuánto hay hoy en el banco? <small>Tarjeta, transferencias y Mercado Pago, todo junto</small>
+      <input id="dnContarMonto" type="text" inputmode="decimal" autocomplete="off" placeholder="$0"></label>
+    <p class="dn-contar-error" id="dnContarError" role="alert" hidden></p>
+    <div class="dn-contar-botones"><button type="button" class="dn-contar-no" id="dnContarNo">Cancelar</button><button type="submit" class="dn-contar-si" id="dnContarSi">Guardar conteo</button></div>
+  </form>
+  <button type="button" class="dn-hoy-contar" id="dnContarBanco" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 21h18"/><path d="M12 3 3 8h18z"/></svg>Actualizar saldo del banco</button>
+</section>
+
 <section class="dn-marcador" aria-labelledby="dnMesT">
   <div class="dn-jornada">
     <button type="button" class="dn-flecha" id="dnMesAntes" aria-label="Mes anterior">‹</button>

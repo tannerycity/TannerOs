@@ -4,7 +4,7 @@
  * hay que dejarlos". Regla: los planes terminan en 99 y los extras van en
  * cientos cerrados, así que cualquier suma termina en 99 ($699 → $1,099).
  *
- * Lo leen la página de precios, el panel y, a través de la migración h215
+ * Lo leen la página de precios, el panel y, a través de la migración h216
  * (platform_settings 'extraPrices'), el cobro del día 1.
  * scripts/barreras/precios-una-fuente.mjs falla si este archivo y la
  * migración no dicen lo mismo, o si un extra deja de ser cientos cerrados.
@@ -50,7 +50,7 @@ export const EXTRAS = {
 export const EXTRAS_EN_VENTA = Object.entries(EXTRAS).filter(([, e]) => e.mensual > 0).map(([codigo, e]) => ({ codigo, ...e }));
 
 // El precio de lista de un club: plan + sedes extra + extras. Lo mismo que
-// calcula el servidor en private.club_monthly_price (h215).
+// calcula el servidor en private.club_monthly_price (h216).
 export function precioDeLista({ planMensual = 0, sedesExtra = 0, extras = [] }) {
   return Number(planMensual || 0) + Number(sedesExtra || 0) * SEDE_EXTRA
     + extras.reduce((t, c) => t + Number(EXTRAS[c]?.mensual || 0), 0);

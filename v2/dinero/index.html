@@ -9,10 +9,13 @@
   <form class="dn-contar" id="dnContar" hidden>
     <label>¿Cuánto hay hoy en el banco? <small>Tarjeta, transferencias y Mercado Pago, todo junto</small>
       <input id="dnContarMonto" type="text" inputmode="decimal" autocomplete="off" placeholder="$0"></label>
+    <p class="dn-contar-sistema" id="dnContarSistema"></p>
     <p class="dn-contar-error" id="dnContarError" role="alert" hidden></p>
-    <div class="dn-contar-botones"><button type="button" class="dn-contar-no" id="dnContarNo">Cancelar</button><button type="submit" class="dn-contar-si" id="dnContarSi">Guardar conteo</button></div>
+    <div class="dn-contar-dif" id="dnContarDif" role="status" hidden><p id="dnContarDifFrase"></p>
+      <div class="dn-contar-botones"><button type="button" class="dn-contar-no" id="dnDifAsi">Guardar así</button><button type="button" class="dn-contar-si" id="dnDifComision">Registrar comisión</button></div></div>
+    <div class="dn-contar-botones" id="dnContarBotones"><button type="button" class="dn-contar-no" id="dnContarNo">Cancelar</button><button type="submit" class="dn-contar-si" id="dnContarSi">Sí cuadra</button></div>
   </form>
-  <button type="button" class="dn-hoy-contar" id="dnContarBanco" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 21h18"/><path d="M12 3 3 8h18z"/></svg>Actualizar saldo del banco</button>
+  <button type="button" class="dn-hoy-contar" id="dnContarBanco" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 21h18"/><path d="M12 3 3 8h18z"/></svg><span>Cuadrar con el banco</span><span class="dn-cuadre-aviso" id="dnCuadreAviso"></span></button>
 </section>
 
 <section class="dn-marcador" aria-labelledby="dnMesT">

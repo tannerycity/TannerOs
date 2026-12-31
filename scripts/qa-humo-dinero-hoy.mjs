@@ -30,8 +30,9 @@ const revisiones = [], errores = [];
 const revisa = (n, ok, d = '') => revisiones.push({ nombre:n, ok, detalle:d });
 const nav = await chromium.launch({ executablePath:process.env.CHROME_PATH||'/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args:['--no-sandbox'] });
 
-async function abre(rol, ruta, pos = r => POS(r)) {
+async function abre(rol, ruta, pos = r => POS(r), dia = '2026-12-31T12:00:00') {
   const p = await nav.newPage({ viewport:{ width:390, height:844 } });
+  await p.clock.setFixedTime(new Date(dia));
   p.on('pageerror', e => errores.push(`[${rol} ${ruta}] pageerror: ${e.message}`));
   await p.addInitScript(({ rol, mods, ESTADO, POS }) => {
     window.__llamadas = []; window.__pos = POS;
@@ -78,19 +79,61 @@ const txt = (p, s) => p.$eval(s, e => e.textContent.replace(/\s+/g, ' ').trim())
   const alto = await p.$$eval('.dn-bolsa, #dnContarBanco', e => e.map(x => Math.round(x.getBoundingClientRect().height)));
   revisa('[hoy] botones que se tocan fácil (44 px o más)', alto.every(h => h >= 44), JSON.stringify(alto));
   if (process.env.FOTOS) await p.screenshot({ path:`${process.env.FOTOS}/dinero-hoy.png` });
+  revisa('[cuadrar] el botón es discreto y dice cuándo se cuadró', /Cuadrar con el banco ?Cuadrado el 30 dic/.test(await txt(p, '#dnContarBanco')) && await p.$eval('#dnContarBanco', b => b.dataset.pendiente) === 'false', await txt(p, '#dnContarBanco'));
   await p.click('#dnContarBanco');
   revisa('[contar] abre el campo y esconde el botón', await p.isVisible('#dnContarMonto') && await p.isHidden('#dnContarBanco'));
+  revisa('[cuadrar] el campo ya trae lo que espera el sistema', await p.inputValue('#dnContarMonto') === '50,800' && /El sistema espera \$50,800\.00/.test(await txt(p, '#dnContarSistema')), await p.inputValue('#dnContarMonto'));
+  revisa('[cuadrar] si es igual, el botón dice «Sí cuadra»', (await txt(p, '#dnContarSi')) === 'Sí cuadra');
+  await p.fill('#dnContarMonto', '50,500');
+  revisa('[cuadrar] si cambia el número, el botón dice que va a revisar', (await txt(p, '#dnContarSi')) === 'Revisar con el sistema');
+  await p.click('#dnContarSi');
+  revisa('[cuadrar] $300 menos: lo dice claro y ofrece la comisión', /El banco tiene \$300\.00 menos que el sistema/.test(await txt(p, '#dnContarDifFrase')) && (await txt(p, '#dnDifComision')) === 'Registrar comisión de $300.00' && !(await llamadas(p, 'v2_bank_count')).length, await txt(p, '#dnContarDifFrase'));
+  await p.fill('#dnContarMonto', '50,800');
+  revisa('[cuadrar] si corriges el número, se quita el aviso', await p.isHidden('#dnContarDif') && (await txt(p, '#dnContarSi')) === 'Sí cuadra');
   for (const [v, re] of [['', /Escribe el monto/], ['0', /mayor a cero/], ['-5', /negativo/], ['100000000.01', /no puede pasar/], ['12.345', /dos decimales/]]) {
     await p.fill('#dnContarMonto', v); await p.click('#dnContarSi');
     revisa(`[contar] "${v}" no se guarda y dice por qué`, re.test(await txt(p, '#dnContarError')) && !(await llamadas(p, 'v2_bank_count')).length, await txt(p, '#dnContarError'));
   }
   await p.fill('#dnContarMonto', '$90,000.50'); await p.click('#dnContarSi');
+  revisa('[cuadrar] dinero de más: dice que falta registrar un cobro, sin comisión', /\$39,200\.50 más que el sistema: falta registrar un cobro/.test(await txt(p, '#dnContarDifFrase')) && await p.isHidden('#dnDifComision'), await txt(p, '#dnContarDifFrase'));
+  await p.click('#dnDifAsi');
   await p.waitForSelector('#dnContar[hidden]', { state:'attached' });
   const c = await llamadas(p, 'v2_bank_count');
-  revisa('[contar] guarda una sola vez, con el monto bien leído', c.length === 1 && c[0].amount === 90000.5 && c[0].organization_id === 'o1', JSON.stringify(c));
+  revisa('[contar] guarda una sola vez, con el monto bien leído', c.length === 1 && c[0].amount === 90000.5 && c[0].organization_id === 'o1' && !(await llamadas(p, 'v2_post_expense')).length, JSON.stringify(c));
   revisa('[contar] el número se actualiza solo', (await txt(p, '#dnHoyBa')) === '$90,000.50' && (await txt(p, '#dnHoyTotal')) === '$93,500.50', await txt(p, '#dnHoyBa'));
   if (process.env.FOTOS) { await p.click('#dnContarBanco'); await p.fill('#dnContarMonto', '50000'); await p.screenshot({ path:`${process.env.FOTOS}/dinero-contar.png` }); }
   revisa('[hoy] nada se sale de la pantalla', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await p.close();
+}
+{
+  // Sí cuadra: un toque, sin comisión.
+  const p = await abre('Presidencia', '/v2/dinero/index.html');
+  await p.waitForSelector('#dnHoy:not([hidden])', { timeout:8000 });
+  await p.click('#dnContarBanco'); await p.click('#dnContarSi');
+  await p.waitForSelector('#dnContar[hidden]', { state:'attached' });
+  const c = await llamadas(p, 'v2_bank_count');
+  revisa('[sí cuadra] un toque guarda el conteo con lo que esperaba el sistema', c.length === 1 && c[0].amount === 50800 && !(await llamadas(p, 'v2_post_expense')).length, JSON.stringify(c));
+  await p.close();
+}
+{
+  // Comisión: se registra el gasto en Administración y el banco queda en lo real.
+  const p = await abre('Presidencia', '/v2/dinero/index.html');
+  await p.waitForSelector('#dnHoy:not([hidden])', { timeout:8000 });
+  await p.click('#dnContarBanco'); await p.fill('#dnContarMonto', '50,500'); await p.click('#dnContarSi');
+  if (process.env.FOTOS) await p.screenshot({ path:`${process.env.FOTOS}/dinero-cuadre-comision.png` });
+  await p.click('#dnDifComision');
+  await p.waitForSelector('#dnContar[hidden]', { state:'attached' });
+  const g = await llamadas(p, 'v2_post_expense'), c = await llamadas(p, 'v2_bank_count');
+  revisa('[comisión] registra $300 en Administración, a Comisiones bancarias, por banco', g.length === 1 && g[0].amount === 300 && g[0].category === 'Administración' && g[0].supplier_name === 'Comisiones bancarias' && g[0].method === 'transfer' && g[0].expense_date === '2026-12-31', JSON.stringify(g));
+  revisa('[comisión] y el banco queda en lo que dice el banco', c.length === 1 && c[0].amount === 50500 && (await txt(p, '#dnHoyBa')) === '$50,500', JSON.stringify(c));
+  await p.close();
+}
+for (const [dia, cuenta, esperado] of [['2027-01-01T09:00:00', '2026-12-31', 'Toca cuadrar diciembre 2026'], ['2027-01-01T09:00:00', '2027-01-01', 'Cuadrado el 1 ene'], ['2026-12-01T09:00:00', '2026-11-30', 'Toca cuadrar noviembre']]) {
+  const p = await abre('Presidencia', '/v2/dinero/index.html', r => ({ ...POS(r), bank:{ ...POS(r).bank, countDate:cuenta } }), dia);
+  await p.waitForSelector('#dnHoy:not([hidden])', { timeout:8000 });
+  const t = await txt(p, '#dnContarBanco'), pen = await p.$eval('#dnContarBanco', b => b.dataset.pendiente);
+  revisa(`[cada mes] ${dia.slice(0, 10)} con conteo del ${cuenta}: «${esperado}»`, t.endsWith(esperado) && pen === String(esperado.startsWith('Toca')), t + ' · ' + pen);
+  if (process.env.FOTOS && esperado.startsWith('Toca cuadrar dic')) await p.screenshot({ path:`${process.env.FOTOS}/dinero-cuadre-mes.png` });
   await p.close();
 }
 {

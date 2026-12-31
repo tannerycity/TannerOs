@@ -108,7 +108,7 @@ async function abre(url, ancho) {
 // Taquilla y Contabilidad usan el mismo campo.
 const taq = fs.readFileSync('v2/taquilla/app.js', 'utf8'), con = fs.readFileSync('v2/contabilidad/app.js', 'utf8');
 revisa('Taquilla pega la lista en "A quién"', /pegaSelector\(\$\('expenseWho'\)/.test(taq));
-revisa('Contabilidad la pega al registrar y al editar', /pegaSelector\(\$\('who'\)/.test(con) && /pegaSelector\(document\.getElementById\(`eeWho-/.test(con));
+revisa('Contabilidad la pega al corregir un gasto (registrar es en Taquilla)', /pegaSelector\(document\.getElementById\(`eeWho-/.test(con) && !/v2_post_expense/.test(con));
 const txt = async (pg, sel) => (await pg.textContent(sel)).replace(/\s+/g, ' ').trim();
 
 for (const ancho of [1280, 390]) {

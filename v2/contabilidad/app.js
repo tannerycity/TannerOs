@@ -189,8 +189,8 @@ async function cargaPendientes() {
 function pintaPendientes() {
   const p = V.pendientes(creditos, ajustes);
   const tarjetas = [];
-  if (p.pagos) tarjetas.push(`<button type="button" class="ct-pend-card" data-tono="aviso" data-abre="pagos"><strong>${esc(pesos(p.montoPagos))}</strong><b>${p.pagos === 1 ? 'Un pago' : `${p.pagos} pagos`} sin acomodar</b><small>Entró dinero que no se usó en ninguna deuda. Tócalo para acomodarlo.</small></button>`);
-  if (p.descuentos) tarjetas.push(`<button type="button" class="ct-pend-card" data-tono="aviso" data-abre="descuentos"><strong>${esc(pesos(p.montoDescuentos))}</strong><b>${p.descuentos === 1 ? 'Un descuento espera' : `${p.descuentos} descuentos esperan`}</b><small>Presidencia ya dijo que sí. Falta un toque para que ya no se cobre.</small></button>`);
+  if (p.pagos) tarjetas.push(`<button type="button" class="ct-pend-card" data-tono="aviso" data-abre="pagos"><strong>${esc(pesos(p.montoPagos))}</strong><b>${p.pagos === 1 ? 'Un pago' : `${p.pagos} pagos`} sin acomodar</b><small>Entró y no pagó ninguna deuda</small><i class="ct-chev" aria-hidden="true">›</i></button>`);
+  if (p.descuentos) tarjetas.push(`<button type="button" class="ct-pend-card" data-tono="aviso" data-abre="descuentos"><strong>${esc(pesos(p.montoDescuentos))}</strong><b>${p.descuentos === 1 ? 'Un descuento espera' : `${p.descuentos} descuentos esperan`}</b><small>Presidencia ya dijo que sí</small><i class="ct-chev" aria-hidden="true">›</i></button>`);
   $('ctPend').innerHTML = tarjetas.length ? tarjetas.join('') : '<div class="ct-pend-card" data-tono="ok"><span class="ct-palomita" aria-hidden="true"></span><b>Todo en orden</b><small>No hay pagos ni descuentos pendientes.</small></div>';
   $('ctPend').querySelector('[data-abre="pagos"]')?.addEventListener('click', abrePagos);
   $('ctPend').querySelector('[data-abre="descuentos"]')?.addEventListener('click', abreDescuentosPorAplicar);

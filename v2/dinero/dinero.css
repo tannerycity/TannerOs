@@ -231,14 +231,15 @@
 .dn-insc-vacio{margin:0;padding:18px;border-radius:18px;text-align:center;font-weight:700;background:oklab(from var(--tos-ok-suave) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b)}
 @media (prefers-reduced-motion: reduce){.dn-insc-parte,.dn-insc-fila{animation:none}.dn-insc-cat i::before{transition:none}}
 
-/* Pestañas (31/12/2026): una sección a la vez, pegadas arriba, a un dedo. */
-.dn-tabs{position:sticky;top:var(--dn-barra,0px);z-index:30;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border-radius:16px;background:oklab(from var(--tos-tarjeta) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);border:1px solid oklab(from var(--tos-linea-fuerte) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);box-shadow:0 6px 18px rgba(7,25,30,.08)}
-.dn-tabs [data-tab]{display:grid;gap:1px;justify-items:center;align-content:center;min-height:52px;padding:6px 4px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;cursor:pointer;transition:background .18s ease,color .18s ease}
+/* Pestañas (31/12/2026): control segmentado tipo iOS. No flota: se queda
+   arriba de la página. Cuatro casillas iguales; la elegida es una pastilla blanca. */
+.dn-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:3px;border-radius:14px;background:oklab(from var(--tos-fondo-2) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b)}
+.dn-tabs [data-tab]{display:grid;gap:2px;justify-items:center;align-content:center;min-width:0;min-height:54px;padding:6px 2px;border:0;border-radius:11px;background:transparent;color:oklab(from var(--tos-texto-medio) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);font:inherit;cursor:pointer;transition:background .18s ease,color .18s ease,box-shadow .18s ease}
 .dn-tabs [data-tab][hidden]{display:none}
-.dn-tabs [data-tab] span{font-weight:800;font-size:14px;line-height:1.1;text-align:center}
-.dn-tabs [data-tab] small{font-size:11.5px;font-weight:700;opacity:.7;min-height:1em;white-space:nowrap}
-.dn-tabs [data-tab][aria-selected="true"]{background:var(--tos-noche);color:var(--tos-tarjeta)}
-.dn-tabs [data-tab][aria-selected="true"] small{color:var(--tos-oro);opacity:1}
+.dn-tabs [data-tab] span{max-width:100%;font-weight:800;font-size:14px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dn-tabs [data-tab] small{max-width:100%;font-size:12px;font-weight:700;opacity:.75;min-height:1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.dn-tabs [data-tab][aria-selected="true"]{background:oklab(from var(--tos-tarjeta) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:oklab(from var(--tos-noche) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);box-shadow:0 1px 3px rgba(7,25,30,.12)}
+.dn-tabs [data-tab][aria-selected="true"] small{color:oklab(from var(--tos-oro-tinta) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);opacity:1}
 .dn-tabs:has([data-tab="insc"][hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
 .dn-page[data-ver="hoy"] [data-pestana]:not([data-pestana="hoy"]),
 .dn-page[data-ver="deben"] [data-pestana]:not([data-pestana="deben"]),
@@ -255,7 +256,9 @@
 #secDinero[data-subver="deuda"] article[data-sub]:not([data-sub="deuda"]){display:none!important}
 /* "Ver los N" al final de una lista corta */
 .dn-vertodos{grid-column:1/-1;justify-self:center;min-height:48px;padding:0 26px;border-radius:999px;border:1px solid oklab(from var(--tos-linea-fuerte) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);background:oklab(from var(--tos-tarjeta) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:inherit;font:inherit;font-weight:800;cursor:pointer}
-@media (max-width:520px){.dn-tabs{border-radius:14px}.dn-tabs [data-tab]{min-height:50px}.dn-tabs [data-tab] span{font-size:13px}.dn-tabs [data-tab] small{font-size:11px}}
+@media (max-width:400px){.dn-tabs [data-tab] span{font-size:13px}.dn-tabs [data-tab] small{font-size:11px}}
 @media (prefers-reduced-motion:reduce){.dn-tabs [data-tab]{transition:none}}
 .dn-page>*,.dn-analisis>*{min-width:0}
 .dn-subtabs{max-width:100%}
+
+.gr-mes-elegido:empty{display:none}

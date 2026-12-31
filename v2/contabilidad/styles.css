@@ -38,7 +38,8 @@
 /* 3. Lo que espera una decisión */
 .ct-pend{display:grid;gap:10px}
 .ct-pend-card{display:grid;gap:3px;text-align:left;padding:16px 18px;border-radius:22px;border:1px solid var(--ct-linea);background:var(--ct-tarjeta);color:inherit;font:inherit}
-button.ct-pend-card{cursor:pointer}
+button.ct-pend-card{cursor:pointer;position:relative;padding-right:44px}
+.ct-chev{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-style:normal;font-size:26px;color:var(--ct-suave)}
 .ct-pend-card strong{font:800 30px/1 var(--tos-font-titulo,"Barlow Condensed",sans-serif)}
 .ct-pend-card b{font-size:16px}
 .ct-pend-card small{font-size:13.5px;color:var(--ct-suave)}

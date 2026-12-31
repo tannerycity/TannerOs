@@ -231,7 +231,7 @@ function eligeMes(boton) {
   caja.querySelector('.gr-mas')?.remove();
   if (ya) {
     caja.querySelectorAll('.gr-det li').forEach((li) => { li.hidden = false; });
-    if (p) p.textContent = 'Toca un mes para ver cuánto ' + verbo + '.';
+    if (p) p.textContent = '';
     p?.classList.remove('activo');
     return;
   }
@@ -252,7 +252,7 @@ function htmlDesglose(dim, titulo, rows, clave = '') {
   const meses = esAdeudo(dim) ? [] : porMes(rows);
   // Cada mes es un botón: al tocarlo dice cuánto fue ese mes y deja sólo sus movimientos.
   const mini = meses.length > 1 ? '<div class="gr-meses" role="group" aria-label="Por mes">' + meses.map((m) => '<button type="button" class="gr-mes" data-mes="' + esc(m.mes) + '" aria-pressed="false" aria-label="' + esc(etiquetaMes(m.mes) + ': ' + money.format(m.total)) + '"><i data-pct="' + m.pct + '"></i><small>' + esc(etiquetaMes(m.mes).split(' ')[0]) + '</small></button>').join('') + '</div>' +
-    '<p class="gr-mes-elegido" aria-live="polite" data-dim="' + esc(dim) + '">Toca un mes para ver cuánto ' + (esIngreso(dim) ? 'entró' : 'se pagó') + '.</p>' : '';
+    '<p class="gr-mes-elegido" aria-live="polite" data-dim="' + esc(dim) + '"></p>' : '';
   const semanas = dim === 'beneficiario' && esStaff(clave) ? htmlSemanas(rows, clave) : '';
   const VISIBLES = 8;
   const li = (x, i) => '<li style="--i:' + Math.min(i, 12) + '"' + (x.fecha ? ' data-mes="' + esc(String(x.fecha).slice(0, 7)) + '"' : '') + (i >= VISIBLES ? ' hidden' : '') + '>' + (esAdeudo(dim)

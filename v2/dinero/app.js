@@ -415,10 +415,6 @@ document.querySelector('.gr-kpis')?.addEventListener('click', (e) => {
 const pedida = new URLSearchParams(location.search).get('ver');
 ponPestana(location.hash === '#cobrar' ? 'deben' : pedida || 'hoy', { guarda: false });
 ponSub('resumen');
-// La pestaña queda pegada debajo de la barra de arriba.
-const barra = document.querySelector('.tos-topbar');
-const altoBarra = () => pagina.style.setProperty('--dn-barra', `${barra?.offsetHeight || 0}px`);
-altoBarra(); addEventListener('resize', altoBarra);
 
 conLigaDePago(rpc);
 await Promise.allSettled([pintaHoy(), pintaMarcador(), cargaDeben(), cargaInscripciones(), montaAnalisis()]);

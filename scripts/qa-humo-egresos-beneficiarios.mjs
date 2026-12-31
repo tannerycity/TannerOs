@@ -269,7 +269,7 @@ for (const ancho of [1280, 390]) {
   const visibles = await g.pg.$$eval('#grBenef .gr-det li:not([hidden])', (l) => l.map((x) => x.dataset.mes));
   revisa('8. y deja sólo los movimientos de ese mes' + n, visibles.length === 5 && visibles.every((m) => m === '2026-11'), JSON.stringify(visibles));
   await g.pg.click('#grBenef .gr-meses [data-mes$="-11"]');
-  revisa('8. tocarlo otra vez regresa a todos' + n, (await g.pg.$$('#grBenef .gr-det li:not([hidden])')).length === 10 && /Toca un mes/.test(await txt(g.pg, '#grBenef .gr-mes-elegido')));
+  revisa('8. tocarlo otra vez regresa a todos, sin texto de instrucciones' + n, (await g.pg.$$('#grBenef .gr-det li:not([hidden])')).length === 10 && (await txt(g.pg, '#grBenef .gr-mes-elegido')) === '' && await g.pg.isHidden('#grBenef .gr-mes-elegido'));
   await g.pg.click('#grBenef button.gr-fila[data-clave="b"]'); await g.pg.waitForTimeout(350);
   await g.pg.click('#grBenef button.gr-fila[data-clave="b"]');
   await g.pg.waitForSelector('#grBenef .gr-desglose.abierto .gr-det', { timeout: 3000 });

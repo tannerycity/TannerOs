@@ -47,12 +47,18 @@ const precioDe = pl => pl?.priceMxn == null ? 'A cotizar' : Number(pl.priceMxn) 
 const iniciales = n => String(n || '').split(/\s+/).filter(w => w.length > 2 || /^[A-Z]/.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'FC';
 
 let tablero = null;
+// Precio real de cada club (h216): plan + sedes + extras − descuento.
+let precios = {};
+const pesos0 = n => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(Number(n || 0));
+const cargaPrecios = async () => { try { precios = (await rpc('v2_platform_club_prices')) || {}; } catch (_) { precios = {}; } };
+async function recarga() { tablero = await rpc('v2_platform_board'); await cargaPrecios(); pinta(); }
 
 async function carga() {
   if (!(await rpc('v2_am_i_platform_admin'))) {
     $('pfDenied').classList.remove('hidden'); setShellHealth({ state: 'attention', label: 'Sin permiso' }); return;
   }
   tablero = await rpc('v2_platform_board');
+  await cargaPrecios();
   $('pf').classList.remove('hidden');
   pinta();
   await cargaCobros();
@@ -143,11 +149,18 @@ function selectorDePlan(c, planes) {
 
 // Panel: importar jugadores por el club (v2/admin/clubes/importar-panel.js, h211).
 $('pfClubes').addEventListener('click', async e => {
+  const pr = e.target.closest('[data-club-precio]');
+  if (pr) {
+    const { abrePrecio } = await import('/v2/admin/clubes/precio-panel.js');
+    const hoja = await abrePrecio({ id: pr.dataset.clubPrecio, nombre: pr.dataset.nombre, precio: precios[pr.dataset.clubPrecio], clubes: tablero?.clubs || [] });
+    hoja.addEventListener('precio-guardado', async () => { await cargaPrecios(); pinta(); });
+    return;
+  }
   const m = e.target.closest('[data-club-modulos]');
   if (m) { const { abreModulos } = await import('/v2/admin/clubes/modulos-panel.js'); abreModulos({ id: m.dataset.clubModulos, nombre: m.dataset.nombre }); return; }
   const b = e.target.closest('[data-club-importar]'); if (!b) return;
   const { abreImportar } = await import('/v2/admin/clubes/importar-panel.js');
-  abreImportar({ id: b.dataset.clubImportar, nombre: b.dataset.nombre }, { alTerminar: async () => { tablero = await rpc('v2_platform_board'); pinta(); } });
+  abreImportar({ id: b.dataset.clubImportar, nombre: b.dataset.nombre }, { alTerminar: async () => { await recarga(); } });
 });
 $('pfClubes').addEventListener('change', async e => {
   const sel = e.target.closest('[data-club-plan]');
@@ -157,7 +170,7 @@ $('pfClubes').addEventListener('change', async e => {
   sel.disabled = true;
   try {
     await rpc('v2_platform_set_club_plan', { organization_id: sel.dataset.clubPlan, plan_code: sel.value });
-    tablero = await rpc('v2_platform_board'); pinta();
+    await recarga();
     msg('pfMensaje', `Listo: ${sel.dataset.nombre} ahora tiene el plan ${plan?.name || sel.value}.`, 'success');
   } catch (err) { msg('pfMensaje', amable(err)); pinta(); }
 });
@@ -202,7 +215,9 @@ function pinta() {
   $('pfLema').textContent = t.product?.tagline || '';
   $('kClubes').textContent = reales.length;
   $('kJugadores').textContent = reales.reduce((s, c) => s + Number(c.players || 0), 0);
-  $('kIngreso').textContent = dinero(ingresoMensual(reales, t.plans));
+  // Lo que de verdad entra al mes: el precio final de cada club que se cobra solo.
+  const conPrecio = reales.filter(c => precios[c.id] && !precios[c.id].billedWith);
+  $('kIngreso').textContent = dinero(conPrecio.length ? conPrecio.reduce((s, c) => s + Number(precios[c.id].totalMxn || 0), 0) : ingresoMensual(reales, t.plans));
   $('kPendientes').textContent = reales.filter(c => c.ownerPending).length;
   const planDe = new Map((t.plans || []).map(pl => [pl.code, pl]));
   pintaPorPlan(reales, t.plans || []);
@@ -221,7 +236,8 @@ function pinta() {
         ${c.ownerPending ? `<span class="pf-pend">Dueño sin entrar: ${esc(c.ownerPending)}</span>` : `<span class="pf-act">${esc(cuando(c.lastActivity))}</span>`}
       </div>
       ${selectorDePlan(c, t.plans || [])}
-      ${enPanel && !c.demo && c.planCode !== 'internal_full' ? `<div class="pf-acciones"><button type="button" class="pf-sec" data-club-modulos="${esc(c.id)}" data-nombre="${esc(c.name)}">Módulos</button><button type="button" class="pf-sec pf-importar" data-club-importar="${esc(c.id)}" data-nombre="${esc(c.name)}">Importar jugadores</button></div>` : ''}
+      ${enPanel && !c.demo && c.planCode !== 'internal_full' && precios[c.id] ? lineaDePrecio(precios[c.id]) : ''}
+      ${enPanel && !c.demo && c.planCode !== 'internal_full' ? `<div class="pf-acciones"><button type="button" class="pf-sec" data-club-precio="${esc(c.id)}" data-nombre="${esc(c.name)}">Precio</button><button type="button" class="pf-sec" data-club-modulos="${esc(c.id)}" data-nombre="${esc(c.name)}">Módulos</button><button type="button" class="pf-sec pf-importar" data-club-importar="${esc(c.id)}" data-nombre="${esc(c.name)}">Importar jugadores</button></div>` : ''}
     </article>`;
   }).join('') || `<p class="clubes-muted">${clubes.length ? 'Ningún club coincide.' : 'Todavía no hay clubes.'}</p>`;
   $('pfPlanes').innerHTML = (t.plans || []).map(p => `<article class="pf-plancard pf-plan-${esc(p.code)}">
@@ -239,7 +255,7 @@ $('pfRenombrar').addEventListener('click', async () => {
   const lema = window.prompt('Frase corta (opcional)', actual.tagline || '');
   try {
     await rpc('v2_set_product_name', { name: nombre, tagline: lema });
-    tablero = await rpc('v2_platform_board'); pinta();
+    await recarga();
     msg('pfMensaje', `El producto ahora se llama ${tablero.product?.name}.`, 'success');
   } catch (e) { msg('pfMensaje', amable(e)); }
 });
@@ -254,7 +270,7 @@ $('pfDemo').addEventListener('click', async () => {
   const btn = $('pfDemo'); btn.disabled = true; btn.textContent = 'Creando demo…';
   try {
     const r = await rpc('v2_create_demo_club', { owner_email: limpio });
-    tablero = await rpc('v2_platform_board'); pinta();
+    await recarga();
     const n = r?.datos?.jugadores;
     msg('pfMensaje', `Listo: ${r.name}${n ? ` con ${n} jugadores de ejemplo` : ''}. Entra con ${limpio} en ${location.origin}/?club=${r.slug}`, 'success');
   } catch (e) { msg('pfMensaje', amable(e)); }
@@ -379,7 +395,7 @@ async function siguiente() {
   try {
     const r = await rpc('v2_provision_club', { club: datosParaAlta(d) });
     listo(r);
-    tablero = await rpc('v2_platform_board'); pinta();
+    await recarga();
   } catch (e) { msg('azMsg', amable(e)); btn.disabled = false; btn.textContent = 'Crear club'; }
 }
 
@@ -436,3 +452,12 @@ if ($('pnEquipoForm')) {
     try { await pintaEquipo(await rpc('v2_platform_remove_admin', { user_id: b.dataset.quitarAdmin })); } catch (e) { msg('pfMensaje', amable(e)); }
   });
 }
+
+// La línea de precio en la tarjeta: lo que paga, y si tiene precio especial.
+function lineaDePrecio(p) {
+  if (p.billedWith) return `<span class="pf-paga pf-paga-con">Se cobra con ${esc(p.billedWithName || 'su club principal')}</span>`;
+  const especial = Number(p.discountMxn) > 0;
+  return `<span class="pf-paga"><b>${pesos0(p.totalMxn)}</b>/mes${especial ? `<em class="pf-especial">Precio especial · lista ${pesos0(p.listMxn)}</em>` : ''}</span>`;
+}
+// Prender o quitar un extra cambia lo que paga el club: la tarjeta se pone al día.
+document.addEventListener('modulos-cambiados', async () => { await cargaPrecios(); pinta(); });

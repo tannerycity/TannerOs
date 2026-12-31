@@ -164,7 +164,7 @@ const cierra = p => p.click('#tbHoja [data-cierra]');
   await ve(p, 'redes'); await foto(p, 'tb-redes-web'); altos.redes = await alto();
   revisa('[redes] TikTok capturado a mano suma y sale en la dona', /TikTok 150/.test(await T(p, '#gDona')), await T(p, '#gDona'));
   revisa('[redes] las partes de la dona suman lo que dice el centro', await p.evaluate(() => { const n = t => Number(t.replace(/\D/g, '')); return n(document.querySelector('#gDona .tb-aro strong').textContent) === [...document.querySelectorAll('#gDona .tb-parte b')].reduce((s, b) => s + n(b.textContent), 0); }));
-  revisa('[redes] dice qué día te ven más', /^El \w+ es cuando más te ven$/.test(await p.innerText('#gSemanaT')) && (await p.$$('#gSemana .tb-cols button')).length === 7, await p.innerText('#gSemanaT'));
+  revisa('[redes] dice qué día te ven más', /^El \p{L}+ es cuando más te ven$/u.test(await p.innerText('#gSemanaT')) && (await p.$$('#gSemana .tb-cols button')).length === 7, await p.innerText('#gSemanaT'));
   const antesRed = await kpi(p, 'Te vieron');
   await p.click('#gDona .tb-parte[data-k="facebook"]');
   revisa('[redes] tocar una red filtra todo', /Sólo Facebook/.test(await T(p, '#rQuita')) && await kpi(p, 'Te vieron') !== antesRed && /Sin medir/.test(await kpi(p, 'Seguidores nuevos')));

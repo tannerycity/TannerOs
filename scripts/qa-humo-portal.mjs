@@ -55,6 +55,8 @@ async function abre({ admin = true, ancho = 390, ruta = '/v2/admin/clubes/', ses
       v2_platform_set_club_plan: prm => ({ planCode: prm.plan_code }),
       v2_platform_club_modules: () => window.__mods,
       v2_platform_set_club_module: prm => { window.__mods = window.__mods.map(m => m.code === prm.module_code ? { ...m, enabled: prm.enabled, priceMxn: prm.price_mxn ?? m.priceMxn ?? null } : m); return window.__mods; },
+      v2_platform_club_prices: () => !location.pathname.startsWith('/panel') ? {} : window.__precios || (window.__precios = { o2: { organizationId: 'o2', planCode: 'primera', planName: 'Primera', planMxn: 999, extraPlayers: 0, extraPlayersMxn: 0, extraBranches: 1, branchesMxn: 300, modules: [], modulesMxn: 0, listMxn: 1299, discountMxn: 0, reason: null, totalMxn: 1299, billedWith: null } }),
+      v2_platform_set_club_deal: prm => { const p = window.__precios.o2; const lista = p.planMxn + prm.extra_branches * 300 + p.modulesMxn; window.__precios.o2 = { ...p, extraBranches: prm.extra_branches, branchesMxn: prm.extra_branches * 300, listMxn: lista, discountMxn: prm.discount_mxn, reason: prm.reason, totalMxn: lista - prm.discount_mxn, billedWith: prm.billed_with }; return window.__precios.o2; },
       v2_platform_team: () => window.__team || [{ userId: 'u-yo', email: 'dueno@ejemplo.mx', me: true }],
       v2_platform_add_admin: prm => { window.__team = [...(window.__team || [{ userId: 'u-yo', email: 'dueno@ejemplo.mx', me: true }]), { userId: 'u-2', email: prm.email, note: prm.note }]; return window.__team; },
       v2_platform_remove_admin: prm => { window.__team = (window.__team || []).filter(a => a.userId !== prm.user_id); return window.__team; },
@@ -111,7 +113,8 @@ const llamada = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n === 
   await p.evaluate(() => { window.__mods = [
     { code: 'cobranza', name: 'Cobranza', category: 'finance', inPlan: true, override: null, enabled: true },
     { code: 'portal_familias', name: 'Portal de familias', category: 'club', inPlan: true, override: null, enabled: true },
-    { code: 'tienda', name: 'Tienda', category: 'commercial', inPlan: false, override: null, enabled: false }]; });
+    { code: 'tienda', name: 'Tienda', category: 'commercial', inPlan: false, override: null, enabled: false, listPriceMxn: 300, priceMxn: 300 },
+    { code: 'catalogo', name: 'Catálogo', category: 'commercial', inPlan: false, override: null, enabled: false, listPriceMxn: 0, includedWith: 'tienda' }]; });
   await p.click('[data-club-modulos]');
   await p.waitForSelector('#pmFondo .pm-switch', { timeout: 4000 }).catch(() => {});
   revisa('[módulos] abre con un switch por módulo', (await p.$$('#pmFondo .pm-switch')).length === 3);
@@ -121,12 +124,27 @@ const llamada = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n === 
   revisa('[módulos] el que trae su plan y se apaga dice Quitado', /Quitado/.test(await p.textContent('#pmFondo .pm-fila:has([data-modulo="portal_familias"])')));
   await p.click('#pmFondo [data-modulo="tienda"]'); await p.waitForTimeout(300);
   revisa('[módulos] prender uno fuera del plan lo marca como extra por cobrar', /Extra/.test(await p.textContent('#pmFondo .pm-fila:has([data-modulo="tienda"])')) && /extra por cobrar/.test(await p.innerHTML('#pmFondo .pm-resumen')));
-  await p.fill('#pmFondo [data-precio="tienda"]', '400'); await p.dispatchEvent('#pmFondo [data-precio="tienda"]', 'change'); await p.waitForTimeout(300);
-  const precio = await llamada(p, 'v2_platform_set_club_module');
-  revisa('[módulos] el precio del extra va al servidor', precio?.module_code === 'tienda' && precio?.enabled === true && precio?.price_mxn === 400, JSON.stringify(precio));
-  revisa('[módulos] y el resumen suma lo que se cobra al mes', /\$400/.test(await p.textContent('#pmFondo .pm-resumen')));
-  revisa('[módulos] lo que trae su plan no pide precio', !(await p.$('#pmFondo [data-precio="cobranza"]')));
+  revisa('[módulos] el extra enseña su precio fijo, sin casilla para inventar otro', /\+\$300\/mes/.test(await p.textContent('#pmFondo .pm-fila:has([data-modulo="tienda"])')) && !(await p.$('#pmFondo [data-precio]')));
+  revisa('[módulos] y el resumen suma lo que se cobra al mes', /\$300/.test(await p.textContent('#pmFondo .pm-resumen')));
+  revisa('[módulos] lo que viene incluido con otro extra no sale aparte', !(await p.$('#pmFondo [data-modulo="catalogo"]')));
   await p.click('#pmFondo [data-pm="cerrar"]');
+  // Precio del club (h216): plan + sede + extras − descuento con motivo interno.
+  await p.waitForSelector('[data-id-precio="o2"], .pf-paga', { timeout: 4000 }).catch(() => {});
+  revisa('[precio] la tarjeta dice cuánto paga al mes', /\$1,299\/mes/.test(await p.textContent('#pfClubes')), await p.textContent('#pfClubes').then(t => t.slice(0, 300)));
+  await p.click('[data-club-precio="o2"]');
+  await p.waitForSelector('#ppFondo .pp-desglose', { timeout: 4000 }).catch(() => {});
+  const desglose = await p.textContent('#ppFondo .pp-desglose').catch(() => '');
+  revisa('[precio] el desglose: plan, sede, extras y precio de lista', /Plan Primera\$999/.test(desglose) && /1 sede extra\$300/.test(desglose) && /Precio de lista\$1,299/.test(desglose), desglose);
+  await p.fill('#ppDescuento', '600'); await p.fill('#ppMotivo', 'Fundador: de los primeros'); await p.dispatchEvent('#ppDescuento', 'input');
+  revisa('[precio] antes de guardar ya dice cuánto pagaría', /paga \$699 al mes/.test(await p.textContent('#ppAyuda')));
+  await p.click('#ppForm button[type=submit]'); await p.waitForTimeout(300);
+  const trato = await llamada(p, 'v2_platform_set_club_deal');
+  revisa('[precio] el descuento y su motivo van al servidor', trato?.organization_id === 'o2' && trato?.discount_mxn === 600 && trato?.extra_branches === 1 && trato?.reason === 'Fundador: de los primeros' && trato?.billed_with === null, JSON.stringify(trato));
+  revisa('[precio] y el desglose enseña el descuento con su motivo', /Descuento · Fundador: de los primeros−\$600/.test(await p.textContent('#ppFondo .pp-desglose')) && /Paga al mes\$699/.test(await p.textContent('#ppFondo .pp-desglose')));
+  revisa('[precio] solo se puede cobrar junto con otro club real', (await p.$$eval('#ppCobraCon option', o => o.map(x => x.textContent))).join('|') === 'Se cobra sola|Tannery City FC');
+  await p.click('#ppFondo [data-pp="cerrar"]'); await p.waitForTimeout(200);
+  revisa('[precio] la tarjeta dice precio especial y su precio de lista', /\$699\/mes/.test(await p.textContent('#pfClubes')) && /Precio especial · lista \$1,299/.test(await p.textContent('#pfClubes')));
+  revisa('[precio] el ingreso del mes usa lo que de verdad pagan', /699/.test(await p.textContent('#kIngreso')), await p.textContent('#kIngreso'));
   // Tu equipo del panel (h214)
   await p.waitForSelector('#pnEquipo .pn-persona', { timeout: 4000 }).catch(() => {});
   revisa('[equipo] el panel enseña quién entra, y tú sin botón de quitar', /dueno@ejemplo\.mx/.test(await p.textContent('#pnEquipo')) && /Tú/.test(await p.textContent('#pnEquipo')) && !(await p.$('#pnEquipo [data-quitar-admin]')));

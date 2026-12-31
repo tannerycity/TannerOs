@@ -263,7 +263,7 @@ export function comoEntra(items, ingresoDelMes = null) {
 }
 
 // ── Hoy hay (30/12/2026) ─────────────────────────────────────────────────
-// Dos números, efectivo y banco, cada uno desde su último conteo (h176, h215).
+// Dos números, efectivo y banco, cada uno desde su último conteo (h176, h216).
 // pos = v2_money_position: { cash:{expected,countDate,countAmount,cashIn,cashOut,deposits,withdrawals},
 //                            bank:{expected,countDate,countAmount,countNote,bankIn,bankOut,fromCash} }
 const MES3 = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];

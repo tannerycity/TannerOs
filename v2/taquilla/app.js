@@ -16,6 +16,7 @@ import {preparaCobro,ligaDeCobro} from '/v2/cobranza-whatsapp.js';
 import {conLigaDePago} from '/v2/liga-de-pago.js';
 import {resumenCobranza,filtraCobranza,textoEstado,misionCobranza,barraCobranza} from '/v2/taquilla/cobranza.js';
 import {pegaSelector} from '/v2/beneficiarios.js';
+import {ICONOS_RUBRO} from '/v2/rubros.js';
 import {ordenaCategorias,textoBoton,fechaDe,conceptoSugerido,diasAtras,OTRA,INGRESOS_FRECUENTES} from '/v2/taquilla/pagar.js';
 
 const boot=await bootstrapProtectedShell({active:'taquilla',title:'Taquilla'});
@@ -114,6 +115,7 @@ function resetExpenseForm(){
    dice exactamente qué se va a registrar. Los <select> de siempre siguen ahí,
    ocultos: lo que se guarda no cambia. */
 const ICONOS_DINERO={
+  ...ICONOS_RUBRO,
   'Nómina profesores':'<circle cx="12" cy="7" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/>',
   'Profesor de porteros':'<path d="M7 21v-7a2 2 0 0 1 4 0V6a1.5 1.5 0 0 1 3 0v6"/><path d="M14 8a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7"/>',
   'Academia · Academia de porteros':'<path d="M7 21v-7a2 2 0 0 1 4 0V6a1.5 1.5 0 0 1 3 0v6"/><path d="M14 8a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7"/>',
@@ -122,11 +124,6 @@ const ICONOS_DINERO={
   'Renta de cancha':'<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.5"/>',
   'Proveedor':'<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/>',
   'Merchandising':'<path d="M8 4 4 7l2 3 2-1v11h8V9l2 1 2-3-4-3c-.6 1.2-2 2-4 2s-3.4-.8-4-2z"/>',
-  'Uniformes y mercancía':'<path d="M8 4 4 7l2 3 2-1v11h8V9l2 1 2-3-4-3c-.6 1.2-2 2-4 2s-3.4-.8-4-2z"/>',
-  'Torneos, eventos y premios':'<path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>',
-  'Marketing y ventas':'<path d="M3 10v4h3l6 4V6L6 10H3z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>',
-  'Mobiliario y equipo':'<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M12 3v18M9.5 11v2M14.5 11v2"/>',
-  'Administración':'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/>',
   'Uniforme':'<path d="M8 4 4 7l2 3 2-1v11h8V9l2 1 2-3-4-3c-.6 1.2-2 2-4 2s-3.4-.8-4-2z"/>',
   'Torneo':'<path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>',
   'Arbitraje':'<path d="M4 9h9a4 4 0 1 1-4 4"/><circle cx="9" cy="13" r="1.2"/><path d="M13 9V6h3"/>',

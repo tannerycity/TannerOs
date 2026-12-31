@@ -41,7 +41,7 @@ const ANALITICA = {
   proveedores: [{ name: 'Tremor', total: 40060, pagos: [{ fecha: '2026-09-01', monto: 20000, concepto: 'Uniformes T10' }] },
     // Textos largos de verdad (Presidencia, 26/11: "se ve descuadrado... checa que no se vea así en todos los textos").
     { name: 'Publicidad en internet y redes sociales del club', total: 1690, pagos: [{ fecha: '2026-09-08', monto: 890, concepto: 'Pago de publicidad de Facebook - Campaña Septiembre Tanners y porteros 2026' }, { fecha: '2026-08-27', monto: 800, concepto: 'Publicidad en Instagram - Campaña de Tanners Septiembre larga larga' }] }],
-  egresosPorCategoria: [{ name: 'Proveedor', total: 41292 }], ingresosPorTipo: [{ name: 'Mensualidad', total: 136563 }, { name: 'Uniformes y tienda', total: 81915 }],
+  egresosPorCategoria: [{ name: 'Nómina profesores', total: 25900 }, { name: 'Renta cancha', total: 20000 }, { name: 'Torneos, eventos y premios', total: 8800 }, { name: 'Proveedor', total: 4100 }], ingresosPorTipo: [{ name: 'Mensualidad', total: 136563 }, { name: 'Uniformes y tienda', total: 81915 }],
   ingresosPorCategoria: [{ name: 'T10', total: 83357 }], adeudoPorCategoria: [{ name: 'Baby Tanner', total: 13538, cargos: 47 }], adeudoPorTipo: [{ name: 'Mensualidad', total: 34138, cargos: 70 }],
   uniformes: { entro: 81915, pagadoProveedor: 40060 },
 };
@@ -312,7 +312,23 @@ for (const ancho of [1280, 390]) {
   if (process.env.SHOTS) await g.pg.waitForTimeout(1500), await g.pg.screenshot({ path: `${process.env.SHOTS}/graficas-dinero${ancho === 390 ? '-cel' : ''}.png`, fullPage: true });
   revisa('6. Gráficas no se sale' + n, await g.pg.evaluate(() => document.documentElement.scrollWidth) <= ancho);
   await g.pg.evaluate(() => { window.__largo = 1; });
-  await g.pg.click('#grEgCat button.gr-fila'); await g.pg.waitForSelector('#grEgCat .gr-desglose.abierto .gr-det', { timeout: 4000 });
+  // ¿En qué se nos va? (31/12/2026): los rubros como tarjetas.
+  { const rub = await g.pg.$$eval('#grRubros .gr-rubro', (e) => e.map((x) => ({ n: x.querySelector('b').textContent, m: x.querySelector('strong').textContent, p: x.querySelector('.gr-rubro-pct').textContent, h: x.getBoundingClientRect().height })));
+    revisa('7. rubros: 4 tarjetas de mayor a menor' + n, rub.map((x) => x.n).join('|') === 'Nómina profesores|Renta cancha|Torneos, eventos y premios|Otros', JSON.stringify(rub));
+    revisa('7. rubros: los % suman 100' + n, rub.reduce((s, x) => s + parseInt(x.p, 10), 0) === 100, rub.map((x) => x.p).join());
+    revisa('7. rubros: lo que no es rubro sale como Otros' + n, rub[3]?.m.replace(/\D/g, '') === '4100');
+    revisa('7. rubros: tarjetas de 88 px o más' + n, rub.every((x) => x.h >= 88), rub.map((x) => Math.round(x.h)).join());
+    revisa('7. rubros: el total y lo que más pesa' + n, /58,800/.test(await g.pg.textContent('#grRubrosTotal')) && /Nómina profesores/.test(await g.pg.textContent('#grRubrosTotal')));
+    revisa('7. rubros: barra partida con un trozo por rubro' + n, (await g.pg.$$eval('#grRubrosMapa i', (e) => e.length)) === 4);
+    revisa('7. rubros: Gráficas ya no repite "Egresos por categoría"' + n, !(await g.pg.$('#grEgCat')));
+    await g.pg.click('#grRubros .gr-rubro:nth-child(2)'); await g.pg.waitForSelector('#grRubrosDesglose.abierto .gr-det', { timeout: 4000 });
+    const det = await g.pg.evaluate(() => window.__det.filter((x) => x.dimension === 'egresoCategoria').pop());
+    revisa('7. rubros: tocar Renta cancha pide sus pagos' + n, det?.clave === 'Renta cancha', JSON.stringify(det));
+    revisa('7. rubros: la tarjeta queda marcada' + n, await g.pg.getAttribute('#grRubros .gr-rubro:nth-child(2)', 'aria-expanded') === 'true');
+    await g.pg.click('#grRubros .gr-rubro:nth-child(2)'); await g.pg.waitForTimeout(350);
+    revisa('7. rubros: otro toque lo cierra' + n, await g.pg.$eval('#grRubrosDesglose', (e) => e.hidden));
+    if (process.env.SHOTS) await (await g.pg.$('#grRubrosPanel')).screenshot({ path: `${process.env.SHOTS}/rubros${ancho === 390 ? '-cel' : ''}.png` });
+    await g.pg.click('#grRubros .gr-rubro:nth-child(1)'); await g.pg.waitForSelector('#grRubrosDesglose.abierto .gr-det', { timeout: 4000 }); }
   // Ningún texto se sale de su tarjeta (los que se desplazan de lado a propósito no cuentan).
   const salidos = await g.pg.evaluate(() => {
     const raiz = document.querySelector('.dn-page'); const malos = [];

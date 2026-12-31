@@ -54,7 +54,7 @@ export function uniformes(u) {
 
 /* Desglose (h103): al picarle a una barra se ven sus renglones. */
 export const DIMENSIONES = Object.freeze({
-  grBenef: 'beneficiario', grEgCat: 'egresoCategoria', grIngTipo: 'ingresoTipo', grIngCat: 'ingresoCategoria',
+  grBenef: 'beneficiario', grRubros: 'egresoCategoria', grIngTipo: 'ingresoTipo', grIngCat: 'ingresoCategoria',
   grDeuCat: 'adeudoCategoria', grDeuTipo: 'adeudoTipo',
 });
 export const esAdeudo = (dim) => dim === 'adeudoCategoria' || dim === 'adeudoTipo';

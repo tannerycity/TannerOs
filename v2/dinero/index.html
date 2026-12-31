@@ -70,11 +70,12 @@
   <section class="kpis compact-kpis gr-kpis" aria-label="Resumen" hidden>
     <button type="button" class="gr-kpi" data-ir="grIngTipo"><span>Entró</span><strong id="kIngresos">—</strong><small class="gr-delta" id="dIngresos" hidden></small></button>
     <button type="button" class="gr-kpi" data-ir="grBenef"><span>Salió</span><strong id="kEgresos">—</strong><small class="gr-delta" id="dEgresos" hidden></small></button>
-    <button type="button" class="gr-kpi" data-ir="grEgCat"><span>Quedó</span><strong id="kQueda">—</strong><small class="gr-delta" id="dQueda" hidden></small></button>
+    <button type="button" class="gr-kpi" data-ir="grRubros"><span>Quedó</span><strong id="kQueda">—</strong><small class="gr-delta" id="dQueda" hidden></small></button>
     <button type="button" class="gr-kpi" data-ir="grDeuCat"><span>Nos deben hoy</span><strong id="kAdeudo">—</strong></button>
   </section>
   <div id="grMensaje" class="inline-message hidden"></div>
   <section class="gr-grid">
+    <article class="panel gr-ancho gr-rubros-panel" id="grRubrosPanel"><div class="panel-head"><div><div class="eyebrow">EN QUÉ SE GASTA</div><h2>¿En qué se nos va?</h2><p class="muted tiny">Los 10 rubros del club. Toca uno para ver cada pago.</p></div></div><div id="grRubrosTotal" class="gr-rubros-total" aria-live="polite"></div><div id="grRubrosMapa" class="gr-rubros-mapa" aria-hidden="true"></div><div id="grRubros" class="gr-rubros" role="group" aria-label="Rubros de gasto"></div><div id="grRubrosDesglose" class="gr-desglose" hidden></div></article>
     <article class="panel gr-ancho gr-mespanel" id="grMesPanel" hidden><div class="panel-head"><div><div class="eyebrow">MES A MES</div><h2>Lo que entró y lo que salió</h2><p class="muted tiny">Toca un mes para ver cuánto quedó.</p></div>
       <div class="gr-leyenda" aria-hidden="true"><span><i class="ing"></i>Entró</span><span><i class="eg"></i>Salió</span></div></div>
       <div id="grMesDetalle" class="gr-mes-detalle" aria-live="polite"></div><div id="grMes" class="gr-mesames" role="group" aria-label="Meses"></div></article>
@@ -83,7 +84,6 @@
     <article class="panel"><div class="panel-head"><div><div class="eyebrow">INGRESOS</div><h2>Por tipo</h2></div></div><div id="grIngTipo"></div></article>
     <article class="panel"><div class="panel-head"><div><div class="eyebrow">INGRESOS</div><h2>Por categoría</h2></div></div><div id="grIngCat"></div></article>
     <article class="panel"><div class="panel-head"><div><div class="eyebrow">UNIFORMES Y TIENDA</div><h2>Lo que entró y lo pagado a Tremor</h2></div></div><div id="grUniformes"></div></article>
-    <article class="panel"><div class="panel-head"><div><div class="eyebrow">EGRESOS</div><h2>Por categoría</h2></div></div><div id="grEgCat"></div></article>
     <article class="panel"><div class="panel-head"><div><div class="eyebrow">NOS DEBEN HOY</div><h2>Por categoría</h2><p class="muted tiny">Quién se atrasa más. Toca una para ver quién debe.</p></div></div><div id="grDeuCat"></div></article>
     <article class="panel"><div class="panel-head"><div><div class="eyebrow">NOS DEBEN HOY</div><h2>Por tipo</h2><p class="muted tiny">Mensualidad, uniforme, inscripción…</p></div></div><div id="grDeuTipo"></div></article>
     <article class="panel gr-ancho"><div class="panel-head"><div><div class="eyebrow">PROVEEDORES</div><h2>Cuándo y cuánto se les pagó</h2></div></div><div id="grProv" class="gr-prov"></div></article>

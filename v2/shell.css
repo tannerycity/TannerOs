@@ -292,7 +292,7 @@ body.tos-body,body:has(>.tos-layout){margin:0}
 .tos-seccion[data-mas="derecha"]{-webkit-mask-image:linear-gradient(90deg,black calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,black calc(100% - 40px),transparent)}
 .tos-seccion[data-mas="izquierda"]{-webkit-mask-image:linear-gradient(90deg,transparent,black 40px);mask-image:linear-gradient(90deg,transparent,black 40px)}
 .tos-seccion[data-mas="ambos"]{-webkit-mask-image:linear-gradient(90deg,transparent,black 40px,black calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,transparent,black 40px,black calc(100% - 40px),transparent)}
-.tos-seccion a{flex:0 0 auto;display:inline-flex;align-items:center;min-height:36px;padding:0 15px;border-radius:10px;font-size:14px;font-weight:700;color:oklab(from var(--tos-texto-medio) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);text-decoration:none;white-space:nowrap}
+.tos-seccion a{flex:0 0 auto;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;font-size:14px;font-weight:700;color:oklab(from var(--tos-texto-medio) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);text-decoration:none;white-space:nowrap}
 .tos-seccion a:hover{color:oklab(from var(--tos-noche) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
 .tos-seccion a[aria-current="page"]{background:oklab(from #fff max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:oklab(from var(--tos-noche) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);box-shadow:0 1px 3px rgba(7,25,30,.12)}
 .tcs-todos{margin-left:auto;font-size:13px;font-weight:800;color:oklab(from var(--tos-acento-texto) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);text-decoration:none}.tcs-todos:hover{text-decoration:underline}

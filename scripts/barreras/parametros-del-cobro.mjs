@@ -25,8 +25,10 @@ const VIGILADAS = [
     exigidos: ['collected_by_name', 'expected_amount', 'observations', 'idempotency_key'] },
   { archivo: 'v2/taquilla/app.js', rpc: 'v2_post_expense',
     exigidos: ['supplier_name', 'paid_by_name', 'idempotency_key'] },
-  { archivo: 'v2/contabilidad/app.js', rpc: 'v2_post_expense',
-    exigidos: ['supplier_name', 'idempotency_key'] }
+  // Contabilidad ya no registra gastos (31/12/2026: un solo lugar, Taquilla
+  // › Pagar); sí los corrige, y al corregir no se pierde a quién ni el folio.
+  { archivo: 'v2/contabilidad/app.js', rpc: 'v2_update_expense',
+    exigidos: ['supplier_name', 'reference', 'expense_date', 'category', 'method'] }
 ];
 
 export default function comprobar() {

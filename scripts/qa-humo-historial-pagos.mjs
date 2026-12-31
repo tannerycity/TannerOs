@@ -82,7 +82,7 @@ async function abre(rol, ruta) {
 
 /* ---------- Finanzas (desde el 18/12/2026, en Dinero) ---------- */
 {
-  const p = await abre('Presidencia', '/v2/dinero/index.html');
+  const p = await abre('Presidencia', '/v2/dinero/index.html?ver=deben');
   await p.waitForSelector('#dnBusca', { timeout:8000 });
   revisa('[finanzas] está el buscador de estado de cuenta', await p.isVisible('#dnBusca'));
   await p.fill('#dnBusca', 'adan');

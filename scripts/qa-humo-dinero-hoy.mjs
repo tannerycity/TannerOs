@@ -155,9 +155,38 @@ for (const [dia, cuenta, esperado] of [['2027-01-01T09:00:00', '2026-12-31', 'To
   await p.close();
 }
 
+/* Pestañas (31/12/2026): "es una pantalla infinita... que lo separaras". */
 {
   const p = await abre('Presidencia', '/v2/dinero/index.html');
+  await p.waitForSelector('#dnHoy:not([hidden])', { timeout:8000 });
+  const nombres = await p.$$eval('#dnTabs [data-tab] span', s => s.map(x => x.textContent));
+  revisa('[pestañas] arriba: Hoy, Nos deben, Inscripciones y Análisis', JSON.stringify(nombres) === '["Hoy","Nos deben","Inscripciones","Análisis"]', JSON.stringify(nombres));
+  revisa('[pestañas] abre en Hoy: se ve el efectivo y no la lista de quién debe', await p.isVisible('#dnHoy') && await p.isHidden('#cobrar') && await p.isHidden('#dnInsc'));
+  const altos = await p.$$eval('#dnTabs [data-tab]', b => b.map(x => Math.round(x.getBoundingClientRect().height)));
+  revisa('[pestañas] se tocan fácil con el dedo (44 px o más) y caben en el celular', altos.every(h => h >= 44) && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), JSON.stringify(altos));
+  if (process.env.FOTOS) await p.waitForTimeout(900), await p.screenshot({ path: `${process.env.FOTOS}/dinero-hoy.png` });
+  await p.click('#dnTabs [data-tab="deben"]');
+  await p.waitForTimeout(300);
+  if (process.env.FOTOS) await p.waitForTimeout(900), await p.screenshot({ path: `${process.env.FOTOS}/dinero-deben.png` });
+  revisa('[pestañas] Nos deben enseña sólo quién debe y deja la liga ?ver=deben', await p.isVisible('#cobrar') && await p.isHidden('#dnHoy') && new URL(p.url()).searchParams.get('ver') === 'deben');
+  revisa('[pestañas] la pestaña dice cuánto nos deben', /\$/.test(await txt(p, '#dnTabDeben')), await txt(p, '#dnTabDeben'));
+  await p.click('#dnTabs [data-tab="analisis"]');
+  if (process.env.FOTOS) await p.waitForTimeout(900), await p.screenshot({ path: `${process.env.FOTOS}/dinero-analisis.png` });
+  revisa('[pestañas] Análisis trae Resumen, Ingresos, Gastos y Deuda', JSON.stringify(await p.$$eval('#dnSubtabs [data-sub]', b => b.map(x => x.textContent.trim()))) === '["Resumen","Ingresos","Gastos","Deuda"]' && await p.isHidden('#cobrar'));
+  await p.click('#dnTabs [data-tab="hoy"]');
+  revisa('[pestañas] Hoy regresa y quita ?ver', await p.isVisible('#dnHoy') && !new URL(p.url()).searchParams.get('ver'));
+  await p.close();
+}
+{
+  const p = await abre('Presidencia', '/v2/dinero/index.html#cobrar');
+  await p.waitForSelector('#cobrar', { state:'visible', timeout:8000 });
+  revisa('[pestañas] la liga vieja #cobrar abre Nos deben', await p.getAttribute('#dnTabs [data-tab="deben"]', 'aria-selected') === 'true');
+  await p.close();
+}
+{
+  const p = await abre('Presidencia', '/v2/dinero/index.html?ver=insc');
   await p.waitForSelector('#dnInsc:not([hidden])', { timeout:8000 });
+  revisa('[pestañas] ?ver=insc abre directo Inscripciones con su %', await p.isVisible('#dnInsc') && await p.isHidden('#dnHoy') && /50% pagó/.test(await txt(p, '#dnTabInsc')), await txt(p, '#dnTabInsc'));
   revisa('[inscripciones] va después de quién nos debe y dice cuántos pagaron', await p.evaluate(() => document.querySelector('#cobrar').compareDocumentPosition(document.querySelector('#dnInsc')) & Node.DOCUMENT_POSITION_FOLLOWING)
     && (await txt(p, '#dnInscAnio')) === '2027' && (await txt(p, '#dnInscPagados')) === '2' && (await txt(p, '#dnInscDe')) === 'de 4 ya pagaron' && (await txt(p, '#dnInscPct')) === '50%');
   revisa('[inscripciones] cada categoría pinta su avance (50% = media barra)', await p.$eval('#dnInscCats i', i => { const w = parseFloat(getComputedStyle(i, '::before').width), t = i.getBoundingClientRect().width; return t > 0 && Math.abs(w / t - 0.5) < 0.05; }));

@@ -1,196 +1,397 @@
-import { SUPABASE_LLAVE, SUPABASE_URL } from '../config-supabase.js';
-import { createClient } from '/v2/supabase-client.js';
+/* CONTABILIDAD (31/12/2026), estilo app.
+ * Presidencia: "parece un pinche sistema... imagínate que la ve cualquier
+ * persona... los contadores luego no saben de programas... todo sencillo,
+ * Apple, nada de ajustar, nada de sincronizar... un botón, un pago, una card,
+ * y ya... quieres ver lo de este mes, paro".
+ *
+ * De arriba hacia abajo:
+ *   1. El mes (‹ ›): cuánto gastamos y en qué. Tocas un rubro y la lista se
+ *      queda con ese rubro.
+ *   2. Registrar un gasto: un solo botón, lleva a Taquilla › Pagar (un solo
+ *      lugar para pagar).
+ *   3. Lo que espera una decisión, en tarjetas (o "Todo en orden").
+ *   4. Los gastos del mes en tarjetas. Tocas una: su hoja con Corregir y
+ *      Cancelar este gasto. El historial nunca se borra.
+ *   5. Perdonar o descontar (Presidencia) y Patrocinios: hojas paso a paso.
+ * Los números salen de vista.js (probado en node). Mismas RPCs de siempre. */
+import { bootstrapProtectedShell, moduleAccess, rpc, $ } from '/v2/shell.js';
 import { pegaSelector } from '/v2/beneficiarios.js';
-const supabase=createClient(SUPABASE_URL,SUPABASE_LLAVE,{auth:{persistSession:true,autoRefreshToken:true}});
-const $=id=>document.getElementById(id);let ctx=null,canWrite=false,isPresidency=false,expenses=[],billingPlayers=[],receivables=[],adjustments=[],credits=[];const money=new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',maximumFractionDigits:2});const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function show(id){['loadingView','deniedView','view'].forEach(v=>$(v)?.classList.toggle('hidden',v!==id));}function msg(id,t='',type='error'){const e=$(id);if(!e)return;e.textContent=t;e.dataset.type=type;e.classList.toggle('hidden',!t);}async function rpc(n,p={}){const {data,error}=await supabase.rpc(n,p);if(error)throw error;return data;}function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}function monthValue(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;}function periodDate(){return `${$('period').value||monthValue()}-01`;}function idem(prefix='expense'){return globalThis.crypto?.randomUUID?`${prefix}:${ctx.organization_id}:${crypto.randomUUID()}`:`${prefix}:${ctx.organization_id}:${Date.now()}:${Math.random()}`;}
-function friendly(e){const t=String(e?.message||e||'Error');const map={'Not authorized':'No tienes permiso para registrar este movimiento.','Expense amount must be greater than zero':'El monto debe ser mayor a cero.','Expense concept required':'Escribe el concepto del egreso.','Void reason required':'Escribe el motivo de anulación.','Only Presidencia can authorize debt adjustments':'Solo Presidencia puede autorizar un ajuste de deuda.','Accounting permission required':'Se requiere permiso de Contabilidad para aplicar el ajuste.','Adjustment exceeds outstanding balance':'El ajuste supera el saldo pendiente.','Authorized amount now exceeds outstanding balance':'El saldo cambió y ya es menor al monto autorizado.','Financial configuration requires Presidencia or Contabilidad':'Solo Presidencia o Contabilidad pueden configurar financiamiento.'};return map[t]||t;}
-async function boot(){const {data:{session}}=await supabase.auth.getSession();if(!session){location.href='/v2';return;}const rows=await rpc('v2_my_context');if(!rows?.length){$('deniedText').textContent='Sin organización.';show('deniedView');return;}ctx=rows[0];const mods=await rpc('v2_my_modules',{organization_id:ctx.organization_id}),mod=mods.find(m=>m.module_code==='accounting');if(!mod?.enabled||!mod?.can_read){$('deniedText').textContent='Tu rol no tiene acceso a Contabilidad.';show('deniedView');return;}canWrite=!!mod.can_write;isPresidency=ctx.role==='Presidencia';pegaSelector($('who'),{rpc,org:ctx.organization_id,puedeAgregar:canWrite});$('orgName').textContent=ctx.organization_name||'';$('roleBadge').textContent=ctx.is_owner?'Propietario':ctx.role;$('date').value=today();$('period').value=monthValue();$('fundingStart').value=today();$('saveExpense').disabled=!canWrite;$('saveFunding').disabled=!canWrite;$('authorizeAdjustment').classList.toggle('hidden',!isPresidency);await loadAll();show('view');}
-async function loadAll(){const tasks=[rpc('v2_expenses',{organization_id:ctx.organization_id,period:periodDate()}),rpc('v2_billing_players',{organization_id:ctx.organization_id}),rpc('v2_open_receivables',{organization_id:ctx.organization_id}),rpc('v2_adjustment_authorizations',{organization_id:ctx.organization_id,status_filter:null})];tasks.push(rpc('v2_unresolved_credit',{organization_id:ctx.organization_id}).catch(()=>[]));const [e,p,r,a,c]=await Promise.all(tasks);expenses=Array.isArray(e)?e:[];billingPlayers=Array.isArray(p)?p:[];receivables=Array.isArray(r)?r:[];adjustments=Array.isArray(a)?a:[];credits=Array.isArray(c)?c:[];renderAccountingOverview();renderExpenses();renderFunding();renderReceivables();renderAdjustments();renderCredits();}
-async function loadExpenses(){expenses=await rpc('v2_expenses',{organization_id:ctx.organization_id,period:periodDate()})||[];renderExpenses();}
-function renderExpenses(){const posted=expenses.filter(x=>x.status==='posted'),voided=expenses.filter(x=>x.status==='void'),total=posted.reduce((s,x)=>s+Number(x.amount||0),0),byCat={};posted.forEach(x=>byCat[x.category||'Sin categoría']=(byCat[x.category||'Sin categoría']||0)+Number(x.amount||0));const top=Object.entries(byCat).sort((a,b)=>b[1]-a[1])[0];$('kpiTotal').textContent=money.format(total);$('kpiCount').textContent=posted.length;$('kpiVoided').textContent=voided.length;$('kpiCategory').textContent=top?top[0]:'—';const box=$('expenseList');box.innerHTML='';$('empty').classList.toggle('hidden',expenses.length>0);expenses.forEach(x=>{const linked=x.metadata?.productionBatchId||x.production_batch_id;const row=document.createElement('article');row.className=`expense-card ${x.status==='void'?'voided':''}`;row.dataset.id=x.id;row.innerHTML=`<div><div class="expense-title"><strong>${esc(x.concept||x.category||'Egreso')}</strong><span class="status-chip">${x.status==='void'?'Anulado':'Publicado'}</span></div><span>${esc(x.expense_date||'')} · ${esc(x.category||'Sin categoría')} · ${esc(x.method||'Sin método')}${x.supplier_name?` · ${esc(x.supplier_name)}`:' · <em>sin beneficiario</em>'}</span>${x.reference?`<small>Ref: ${esc(x.reference)}</small>`:''}${linked?`<small>Ligado a corte de producción</small>`:''}${x.status==='void'&&x.void_reason?`<small>Motivo: ${esc(x.void_reason)}</small>`:''}</div><div class="expense-side"><b>${money.format(Number(x.amount||0))}</b><span class="expense-actions">${isPresidency&&x.status==='posted'?`<button class="secondary mini edit-expense" data-id="${x.id}" type="button">Editar</button>`:''}${canWrite&&x.status==='posted'?`<button class="secondary mini void-expense" data-id="${x.id}" type="button">Anular</button>`:''}</span></div>`;box.appendChild(row);});box.querySelectorAll('.void-expense').forEach(b=>b.addEventListener('click',()=>voidExpense(b.dataset.id)));box.querySelectorAll('.edit-expense').forEach(b=>b.addEventListener('click',()=>openEditExpense(b.dataset.id)));}
-// === Editar egreso (solo Presidencia): sobre todo para poner/corregir el
-// beneficiario sin tener que anular y volver a capturar el movimiento. ===
-function openEditExpense(id){
-  const x=expenses.find(e=>e.id===id);if(!x)return;
-  const row=document.querySelector(`.expense-card[data-id="${CSS.escape(id)}"]`);if(!row)return;
-  if(row.querySelector('.expense-edit-form'))return;
-  row.insertAdjacentHTML('beforeend',`<form class="expense-edit-form form-grid" id="expenseEditForm-${esc(id)}">
-    <label>Monto<input id="eeAmount-${esc(id)}" type="number" min="1" step="1" inputmode="numeric" value="${Math.round(Number(x.amount||0))}"></label>
-    <label>Fecha<input id="eeDate-${esc(id)}" type="date" value="${esc(x.expense_date||'')}"></label>
-    <label>Categoría<input id="eeCategory-${esc(id)}" value="${esc(x.category||'')}"></label>
-    <label>Método<select id="eeMethod-${esc(id)}"><option value="Efectivo"${x.method==='Efectivo'?' selected':''}>Efectivo</option><option value="Transferencia"${x.method==='Transferencia'?' selected':''}>Transferencia</option><option value="Tarjeta"${x.method==='Tarjeta'?' selected':''}>Tarjeta</option><option value="Otro"${!['Efectivo','Transferencia','Tarjeta'].includes(x.method)?' selected':''}>Otro</option></select></label>
-    <label class="span-2">Concepto<input id="eeConcept-${esc(id)}" value="${esc(x.concept||'')}"></label>
-    <label class="span-2">A quién se le pagó<input id="eeWho-${esc(id)}" value="${esc(x.supplier_name||'')}" placeholder="A quién le pagaste" autocomplete="off"></label>
-    <label class="span-2">Referencia<input id="eeReference-${esc(id)}" value="${esc(x.reference||'')}"></label>
-    <div id="eeMessage-${esc(id)}" class="inline-message hidden span-2"></div>
-    <div class="waiver-actions span-2"><button type="submit" class="primary mini">Guardar cambios</button>
-      <button type="button" class="secondary mini" data-eecancel="${esc(id)}">Cancelar</button></div>
-  </form>`);
-  pegaSelector(document.getElementById(`eeWho-${id}`),{rpc,org:ctx.organization_id,puedeAgregar:canWrite});
-  row.querySelector(`[data-eecancel="${CSS.escape(id)}"]`).addEventListener('click',()=>row.querySelector('.expense-edit-form')?.remove());
-  document.getElementById(`expenseEditForm-${id}`).addEventListener('submit',async e=>{
-    e.preventDefault();
-    const box=document.getElementById(`eeMessage-${id}`);box.classList.add('hidden');
-    const amount=Math.round(Number(document.getElementById(`eeAmount-${id}`).value));
-    if(!Number.isFinite(amount)||amount<=0){box.textContent='El monto debe ser mayor a cero.';box.classList.remove('hidden');return;}
-    const btn=e.target.querySelector('[type="submit"]');btn.disabled=true;
-    try{
-      await rpc('v2_update_expense',{organization_id:ctx.organization_id,expense_id:id,amount,
-        method:document.getElementById(`eeMethod-${id}`).value,
-        category:document.getElementById(`eeCategory-${id}`).value.trim(),
-        concept:document.getElementById(`eeConcept-${id}`).value.trim(),
-        supplier_name:document.getElementById(`eeWho-${id}`).value.trim()||null,
-        expense_date:document.getElementById(`eeDate-${id}`).value||null,
-        reference:document.getElementById(`eeReference-${id}`).value.trim()||null});
-      await loadExpenses();
-    }catch(err){box.textContent=friendly(err);box.classList.remove('hidden');btn.disabled=false;}
-  });
-}
-function renderFunding(){const s=$('fundingPlayer'),selected=s.value;s.innerHTML='<option value="">Selecciona Tanner</option>';billingPlayers.forEach(p=>{const o=document.createElement('option');o.value=p.player_id;o.textContent=`${p.player_name} · ${money.format(Number(p.base_monthly_fee||0))}${p.sponsor_source?` · ${p.sponsor_source}`:''}`;s.appendChild(o);});if(selected&&billingPlayers.some(p=>p.player_id===selected))s.value=selected;const list=$('fundingList');list.innerHTML='';const rows=billingPlayers.filter(p=>p.sponsor_benefit_id);$('fundingEmpty').classList.toggle('hidden',rows.length>0);rows.forEach(p=>{const configured=!!p.sponsor_configured_at,unit=p.sponsor_mode==='percentage'?`${Number(p.sponsor_value||0)}%`:p.sponsor_value!=null?money.format(Number(p.sponsor_value)):'Sin definir';const card=document.createElement('button');card.type='button';card.className=`funding-card ${configured?'configured':'needs-config'}`;card.innerHTML=`<div><strong>${esc(p.player_name)}</strong><span>${esc(p.sponsor_source||'Patrocinador')} · ${configured?`cubre ${unit}`:'apoyo pendiente de configurar'}</span></div><b>${money.format(Number(p.base_monthly_fee||0))}</b>`;card.onclick=()=>{$('fundingPlayer').value=p.player_id;$('fundingPlayer').dispatchEvent(new Event('change',{bubbles:true}));};list.appendChild(card);});}
-function fillFundingForm(){const p=billingPlayers.find(x=>x.player_id===$('fundingPlayer').value);if(!p)return;$('fundingMonthlyTotal').value=Number(p.base_monthly_fee||0).toFixed(2);$('fundingSource').value=p.sponsor_source||'Curtibrother';$('fundingMode').value=['fixed_amount','percentage'].includes(p.sponsor_mode)?p.sponsor_mode:'fixed_amount';$('fundingValue').value=p.sponsor_value==null?'':Number(p.sponsor_value);$('fundingStart').value=today();$('fundingEnd').value='';$('fundingNotes').value='';updateFundingHint();}
-function updateFundingHint(){const total=Number($('fundingMonthlyTotal').value||0),value=Number($('fundingValue').value||0),mode=$('fundingMode').value,sponsor=mode==='percentage'?total*Math.min(100,Math.max(0,value))/100:value,family=Math.max(0,total-sponsor);$('fundingHint').textContent=`Patrocinador: ${money.format(Math.max(0,sponsor))} · Familia: ${money.format(family)} · Total: ${money.format(total)}`;}
-async function saveFunding(e){e.preventDefault();msg('fundingMessage');const p=billingPlayers.find(x=>x.player_id===$('fundingPlayer').value);if(!p){msg('fundingMessage','Selecciona un Tanner.');return;}const total=Number($('fundingMonthlyTotal').value),value=Number($('fundingValue').value);if(!Number.isFinite(total)||total<0||!Number.isFinite(value)||value<0){msg('fundingMessage','Revisa total mensual y cobertura del patrocinador.');return;}const btn=$('saveFunding');btn.disabled=true;try{await rpc('v2_configure_sponsor_funding',{organization_id:ctx.organization_id,player_id:p.player_id,benefit_id:p.sponsor_benefit_id||null,funding_source_name:$('fundingSource').value.trim(),monthly_total:total,funding_mode:$('fundingMode').value,sponsor_value:value,starts_on:$('fundingStart').value||today(),ends_on:$('fundingEnd').value||null,notes:$('fundingNotes').value.trim()||null});billingPlayers=await rpc('v2_billing_players',{organization_id:ctx.organization_id})||[];renderFunding();$('fundingPlayer').value=p.player_id;fillFundingForm();msg('fundingMessage','Financiamiento configurado. Los próximos cargos separarán patrocinador y familia.','success');}catch(err){msg('fundingMessage',friendly(err));}finally{btn.disabled=!canWrite;}}
-function renderReceivables(){const s=$('waiverCharge'),selected=s.value;s.innerHTML='<option value="">Selecciona cargo pendiente</option>';receivables.forEach(r=>{const o=document.createElement('option');o.value=r.charge_id;o.textContent=`${r.player_name||'Sin Tanner'} · ${r.concept} · saldo ${money.format(Number(r.balance_due||0))}${r.payer_type==='sponsor'?` · ${r.payer_name||'Patrocinador'}`:''}`;s.appendChild(o);});if(selected&&receivables.some(r=>r.charge_id===selected))s.value=selected;}
-function fillAdjustment(){const r=receivables.find(x=>x.charge_id===$('waiverCharge').value);if(r){$('waiverAmount').value=Math.round(Number(r.balance_due||0));$('waiverBalance').textContent=`Saldo actual: ${money.format(Number(r.balance_due||0))}`;}else{$('waiverAmount').value='';$('waiverBalance').textContent='';}}
-async function authorizeAdjustment(e){e.preventDefault();if(!isPresidency)return;msg('waiverMessage');const r=receivables.find(x=>x.charge_id===$('waiverCharge').value),amount=Math.round(Number($('waiverAmount').value)),reason=$('waiverReason').value.trim();if(!r||!Number.isFinite(amount)||amount<=0||!reason){msg('waiverMessage','Selecciona cargo, monto y escribe el motivo.');return;}const btn=$('authorizeAdjustment');btn.disabled=true;try{await rpc('v2_authorize_charge_adjustment',{organization_id:ctx.organization_id,charge_id:r.charge_id,adjustment_type:$('waiverType').value,amount,reason,idempotency_key:idem('adjustment-auth')});$('waiverReason').value='';await refreshFinancialQueues();msg('waiverMessage','Ajuste autorizado por Presidencia. Contabilidad ya puede aplicarlo.','success');}catch(err){msg('waiverMessage',friendly(err));}finally{btn.disabled=false;}}
-async function refreshFinancialQueues(){[receivables,adjustments,credits]=await Promise.all([rpc('v2_open_receivables',{organization_id:ctx.organization_id}),rpc('v2_adjustment_authorizations',{organization_id:ctx.organization_id,status_filter:null}),rpc('v2_unresolved_credit',{organization_id:ctx.organization_id}).catch(()=>[])]);renderReceivables();renderAdjustments();renderCredits();}
-function renderAdjustments(){const box=$('waiverQueue');box.innerHTML='';$('waiverQueueEmpty').classList.toggle('hidden',adjustments.length>0);adjustments.forEach(a=>{const card=document.createElement('article');card.className=`waiver-card ${a.status}`;card.innerHTML=`<div><strong>${esc(a.player_name||'Sin Tanner')} · ${money.format(Number(a.amount||0))}</strong><span>${esc(a.charge_concept||'Cargo')} · ${esc(a.adjustment_type)} · ${esc(a.status)}</span><small>${esc(a.reason)} · autorizado ${new Intl.DateTimeFormat('es-MX',{dateStyle:'medium',timeStyle:'short'}).format(new Date(a.authorized_at))}</small></div><div class="waiver-actions"></div>`;const acts=card.querySelector('.waiver-actions');if(a.status==='approved'&&canWrite){const apply=document.createElement('button');apply.className='primary mini';apply.type='button';apply.textContent='Aplicar';apply.onclick=()=>postAdjustment(a.id);acts.appendChild(apply);}if(a.status==='approved'&&isPresidency){const revoke=document.createElement('button');revoke.className='secondary mini';revoke.type='button';revoke.textContent='Revocar';revoke.onclick=()=>revokeAdjustment(a.id);acts.appendChild(revoke);}box.appendChild(card);});}
-async function postAdjustment(id){
-  const ok=await tosConfirm({kicker:'CONTABILIDAD',title:'¿Aplicar este ajuste?',
-    message:'Ya está autorizado. El cargo original se conserva y el ajuste queda aparte.',
-    confirmText:'Sí, aplicar'});
-  if(!ok)return;
-  try{await rpc('v2_post_authorized_adjustment',{organization_id:ctx.organization_id,authorization_id:id});await refreshFinancialQueues();}
-  catch(err){await tosAlert({kicker:'CONTABILIDAD',title:'No se pudo aplicar',message:friendly(err)});}}
-async function revokeAdjustment(id){
-  const reason=await tosPrompt({kicker:'CONTABILIDAD',title:'¿Por qué se revoca?',
-    message:'La autorización queda cancelada y el ajuste no se aplica.',
-    required:true,requiredText:'Escribe el motivo.',maxlength:200,
-    confirmText:'Revocar',danger:true});
-  if(reason===null)return;
-  try{await rpc('v2_revoke_charge_adjustment_authorization',{organization_id:ctx.organization_id,authorization_id:id,reason});await refreshFinancialQueues();}
-  catch(err){await tosAlert({kicker:'CONTABILIDAD',title:'No se pudo revocar',message:friendly(err)});}}
-async function saveExpense(e){e.preventDefault();msg('expenseMessage');const amount=Math.round(Number($('amount').value));if(!Number.isFinite(amount)||amount<=0){msg('expenseMessage','El monto debe ser mayor a cero.');return;}const who=$('who').value.trim()||null;const btn=$('saveExpense');btn.disabled=true;try{await rpc('v2_post_expense',{organization_id:ctx.organization_id,amount,expense_date:$('date').value,category:$('category').value,method:$('method').value,reference:$('reference').value.trim()||null,concept:$('concept').value.trim(),metadata:who?{who}:{source:'v2_accounting_console'},supplier_name:who,idempotency_key:idem()});e.target.reset();$('who').dataset.libre='';$('date').value=today();$('category').value='Proveedor';$('method').value='Efectivo';await loadExpenses();msg('expenseMessage','Egreso registrado.','success');}catch(err){msg('expenseMessage',friendly(err));}finally{btn.disabled=!canWrite;}}
-async function voidExpense(id){
-  const reason=await tosPrompt({kicker:'CONTABILIDAD',title:'¿Por qué se anula el gasto?',
-    message:'El gasto se conserva en el histórico, marcado como anulado.',
-    required:true,requiredText:'Escribe el motivo.',maxlength:200,
-    confirmText:'Anular gasto',danger:true});
-  if(reason===null)return;
-  try{await rpc('v2_void_expense',{organization_id:ctx.organization_id,expense_id:id,reason});await loadExpenses();}
-  catch(err){await tosAlert({kicker:'CONTABILIDAD',title:'No se pudo anular',message:friendly(err)});}}
-$('expenseForm').addEventListener('submit',saveExpense);$('fundingForm').addEventListener('submit',saveFunding);$('fundingPlayer').addEventListener('change',fillFundingForm);['fundingMonthlyTotal','fundingMode','fundingValue'].forEach(id=>$(id).addEventListener('input',updateFundingHint));$('waiverForm').addEventListener('submit',authorizeAdjustment);$('waiverCharge').addEventListener('change',fillAdjustment);$('refresh').addEventListener('click',loadExpenses);$('period').addEventListener('change',loadExpenses);boot().catch(e=>{$('deniedText').textContent=friendly(e);show('deniedView');});
-let __contaPeriod=null;
-async function renderAccountingOverview(){
-  // Los egresos se registran en Taquilla › Pagar. Los números del mes viven en
-  // Dinero (18/12/2026): aquí sólo queda lo que espera una decisión.
-  try{const ef=$('expenseForm');if(ef){const sec=ef.closest('.accounting-grid')||ef.closest('.panel');if(sec)sec.style.display='none';}}catch(e){}
-  const box=$('accountingOverview');if(!box)return;
-  // Mandar p_period:null (en vez de omitirlo) pisa el default de la función en
-  // Postgres con NULL real — todo el rango de fechas queda NULL y ningún
-  // movimiento hace match, así se veía todo en $0.00 hasta que alguien tocaba
-  // el selector de mes. Por eso aquí siempre se manda una fecha válida.
-  let ov;try{ov=await rpc('v2_accounting_overview',{p_organization_id:ctx.organization_id,p_period:(__contaPeriod||monthValue())+'-01'});}catch(e){return;}
-  if(!ov)return;
-  const m=v=>money.format(Number(v||0));
-  const cb=ov.clubBalance||{},mo=ov.month||{},q=ov.quality||{},be=ov.breakEven||{};
-  const rec=Number(q.recurrent||0),ext=Number(q.extraordinary||0),qt=rec+ext,recPct=qt?Math.round(rec/qt*100):0;
-  const per=ov.period||__contaPeriod||'';__contaPeriod=per;
-  // Mismos nombres que ya se han usado para pagar, para no volver a escribir
-  // "Brandon" un día y "DT Brandon" al siguiente.
-  const dl=$('payeeDatalist');
-  if(dl)dl.innerHTML=(ov.payeesAll||[]).map(x=>x.payee).filter(p=>p&&p!=='(sin beneficiario)').sort((a,b)=>a.localeCompare(b,'es-MX')).map(p=>`<option value="${esc(p)}">`).join('');
-  const P=(t,inner,sub)=>`<section style="background:oklab(from #fff max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);border:1px solid oklab(from #e4ebe9 calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);border-radius:18px;padding:18px;margin-bottom:14px"><div style="margin-bottom:12px"><strong style="font-size:16px;color:oklab(from #0b1418 calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)">${t}</strong>${sub?`<div style="font-size:12px;color:#8a969b">${sub}</div>`:''}</div>${inner}</section>`;
-  const card=(l,v,c)=>`<div style="flex:1;min-width:150px;background:oklab(from #fff max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);border:1px solid oklab(from #e4ebe9 calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);border-radius:16px;padding:16px"><div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:oklab(from #68737a calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)">${l}</div><div style="font-size:24px;font-weight:900;color:${c||'#0b1418'};margin-top:4px">${v}</div></div>`;
-  const rowList=(arr,c,k,itemFn)=>`<div style="display:flex;flex-direction:column">${(arr||[]).slice(0,25).map(x=>`<details style="border-bottom:1px solid oklab(from #f1f0ea calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b)"><summary style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;padding:9px 2px;cursor:pointer;list-style:none"><span style="color:oklab(from #40595f calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)"><span style="color:#b8c2c0;margin-right:5px">&#9656;</span>${esc(x[k])} <span style="color:#9aa4a8;font-size:12px">(${x.count})</span></span><b style="color:${c}">${m(x.amount)}</b></summary><div style="padding:2px 2px 9px 18px">${(x.items||[]).map(itemFn).join('')||'<span style="color:#9aa4a8;font-size:12px">Sin detalle</span>'}</div></details>`).join('')||'<span style="color:#9aa4a8;font-size:13px">Sin movimientos</span>'}</div>`;
-  const incItem=it=>`<div style="display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:4px 0;border-top:1px solid oklab(from #f6f5ef calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b)"><span style="color:oklab(from #66737a calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)">${(it.date||'').slice(5)} &middot; ${esc(it.concept||'—')}${it.who&&it.who!=='—'?' &middot; '+esc(it.who):''} <span style="color:#9aa4a8">(${esc(it.method||'')})</span></span><b style="color:oklab(from #0b1418 calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);white-space:nowrap">${m(it.amount)}</b></div>`;
-  const expItem=it=>`<div style="display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:4px 0;border-top:1px solid oklab(from #f6f5ef calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b)"><span style="color:oklab(from #66737a calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)">${(it.date||'').slice(5)} &middot; ${esc(it.who||it.category||'—')}${it.concept&&it.concept!=='—'?' &middot; '+esc(it.concept):''}</span><b style="color:oklab(from #0b1418 calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);white-space:nowrap">${m(it.amount)}</b></div>`;
-  const payItem=it=>`<div style="display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:4px 0;border-top:1px solid oklab(from #f6f5ef calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b)"><span style="color:oklab(from #66737a calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)">${(it.date||'').slice(5)} &middot; ${esc(it.category||'—')}${it.concept&&it.concept!=='—'?' &middot; '+esc(it.concept):''}</span><b style="color:oklab(from #0b1418 calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);white-space:nowrap">${m(it.amount)}</b></div>`;
-  const trend=ov.trend||[],maxT=Math.max(1,...trend.map(t=>Math.max(Number(t.income||0),Number(t.expense||0))));
-  const trendBars=trend.map(t=>{const ih=Math.round(Number(t.income||0)/maxT*60),eh=Math.round(Number(t.expense||0)/maxT*60);return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><div style="display:flex;gap:2px;align-items:flex-end;height:62px"><div style="width:11px;height:${ih}px;background:#087d8e;border-radius:3px 3px 0 0"></div><div style="width:11px;height:${eh}px;background:#d9a441;border-radius:3px 3px 0 0"></div></div><span style="font-size:12px;color:#8a969b">${(t.month||'').slice(5)}</span></div>`;}).join('');
-  const pnl=ov.pnlBySource||[],pnlTot=pnl.reduce((s,x)=>s+Number(x.amount||0),0);
-  const pnlRows=pnl.map(x=>{const pct=pnlTot?Math.round(Number(x.amount)/pnlTot*100):0;return `<div style="margin-bottom:9px"><div style="display:flex;justify-content:space-between;font-size:13px"><span>${esc(x.source)}</span><b style="color:oklab(from #087d8e calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)">${m(x.amount)} <span style="color:#9aa4a8;font-weight:600">${pct}%</span></b></div><div style="height:6px;background:oklab(from #eef1ee max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);border-radius:3px;margin-top:3px"><div style="height:6px;width:${pct}%;background:#c6ac5c;border-radius:3px"></div></div></div>`;}).join('');
-  const meth=(cb.byMethod||[]).map(x=>`<tr><td style="padding:8px 4px;font-weight:700">${esc(x.method)}</td><td style="padding:8px 4px;text-align:right;color:oklab(from #0b2a33 calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)">${m(x.in)}</td><td style="padding:8px 4px;text-align:right;color:oklab(from #d23829 calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)">${Number(x.out)?m(x.out):'—'}</td><td style="padding:8px 4px;text-align:right;font-weight:800">${m(x.balance)}</td></tr>`).join('');
-  const picker=`<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap"><label style="font-size:12px;font-weight:800;text-transform:uppercase;color:oklab(from #68737a calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)">Mes</label><input type="month" id="periodPicker" value="${esc(per)}" style="border:1px solid oklab(from #dfe6e4 calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);border-radius:12px;padding:9px 12px;font:inherit;font-size:14px;background:oklab(from #fff max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b)"></div>`;
-  const payeeBlock=P('Pagos por beneficiario',`<div style="display:flex;gap:6px;margin-bottom:10px"><button type="button" id="payeeMesBtn" style="border:1px solid #087d8e;background:oklab(from #e7f2f4 max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:oklab(from #0c6270 calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);border-radius:10px;padding:6px 13px;font-weight:800;font-size:12.5px;cursor:pointer">Este mes</button><button type="button" id="payeeAllBtn" style="border:1px solid oklab(from #dce5e3 calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b);background:oklab(from #fff max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:oklab(from #68737a calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);border-radius:10px;padding:6px 13px;font-weight:800;font-size:12.5px;cursor:pointer">Histórico</button></div><div id="payeeMesList">${rowList(ov.payeesMonth,'#d23829','payee',payItem)}</div><div id="payeeAllList" style="display:none">${rowList(ov.payeesAll,'#d23829','payee',payItem)}</div>`,'A quién le pagaste (profes, proveedores…)');
-  box.innerHTML=
-    '<style>#accountingOverview details summary::-webkit-details-marker{display:none}#accountingOverview details[open] summary span span:first-child{transform:rotate(90deg);display:inline-block}</style>'
-    +picker
-    +`<div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">${card('Ingresos del mes',m(mo.income),'#0b2a33')}${card('Egresos del mes',m(mo.expense),'#d23829')}${card('Resultado del mes',m(mo.result),Number(mo.result)>=0?'#0b2a33':'#d23829')}</div>`
-    +P('Calidad del ingreso',`<div style="height:10px;border-radius:5px;overflow:hidden;background:#c6ac5c;display:flex;margin-bottom:10px"><div style="width:${recPct}%;background:#087d8e"></div></div><div style="display:flex;justify-content:space-between;font-size:13px;flex-wrap:wrap;gap:6px"><span><b style="color:oklab(from #087d8e calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)">Recurrente</b> ${m(rec)} (${recPct}%)</span><span><b style="color:oklab(from #a9791b calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)">Extraordinario</b> ${m(ext)} (${100-recPct}%)</span></div><p style="font-size:12px;color:#8a969b;margin:8px 0 0">Entre más alto el recurrente (mensualidades y academias), más estable el club.</p>`,'Recurrente vs extraordinario · este mes')
-    +P('Punto de equilibrio',`<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center"><div><div style="font-size:12px;font-weight:800;text-transform:uppercase;color:oklab(from #68737a calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)">Costo fijo mensual</div><div style="font-size:22px;font-weight:900;color:oklab(from #0b1418 calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)">${m(be.fixedMonthly)}</div></div><div style="font-size:20px;color:#cbd3d0">vs</div><div><div style="font-size:12px;font-weight:800;text-transform:uppercase;color:oklab(from #68737a calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)">Ingreso recurrente</div><div style="font-size:22px;font-weight:900;color:oklab(from #087d8e calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)">${m(be.recurrentMonth)}</div></div><div style="margin-left:auto;padding:8px 14px;border-radius:12px;font-weight:800;font-size:13px;background:${be.covered?'#e7f5ec':'#fdeceb'};color:${be.covered?'#0b2a33':'#d23829'}">${be.covered?'Cubierto':'No cubierto'}</div></div><p style="font-size:12px;color:#8a969b;margin:10px 0 0">Necesitas ${m(be.fixedMonthly)} al mes en ingresos recurrentes para cubrir nómina, renta y servicios.</p>`,'¿Cubres tus costos fijos con lo recurrente?')
-    +P('Ingresos por categoría',rowList(ov.incomeByCategory,'#0b2a33','category',incItem),'Del mes · toca para ver el detalle')
-    +P('Egresos por categoría',rowList(ov.expenseByCategory,'#d23829','category',expItem),'Del mes · toca para ver el detalle')
-    +payeeBlock
-    +`<div style="display:flex;align-items:center;gap:10px;margin:18px 2px 12px"><span style="font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.08em;color:#9aa4a8">Histórico</span><div style="flex:1;height:1px;background:oklab(from #e4ebe9 max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b)"></div></div>`
-    +P('Saldo del club',`<div style="font-size:30px;font-weight:900;color:oklab(from #0b2a33 calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)">${m(cb.total)}</div><div style="font-size:12px;color:#8a969b;margin-top:2px">${m(cb.income)} entradas − ${m(cb.expense)} salidas</div>`)
-    +P('Saldo por método',`<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="color:#8a969b;font-size:12px;text-transform:uppercase"><th style="text-align:left;padding:4px">Método</th><th style="text-align:right;padding:4px">Entró</th><th style="text-align:right;padding:4px">Salió</th><th style="text-align:right;padding:4px">Saldo</th></tr></thead><tbody>${meth}</tbody></table>`,'Histórico · todos los métodos')
-    +P('Tendencia · 6 meses',`<div style="display:flex;gap:6px;align-items:flex-end">${trendBars}</div><div style="display:flex;gap:16px;margin-top:8px;font-size:12px;color:oklab(from #68737a calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)"><span><i style="display:inline-block;width:9px;height:9px;background:#087d8e;border-radius:2px"></i> Ingresos</span><span><i style="display:inline-block;width:9px;height:9px;background:#d9a441;border-radius:2px"></i> Egresos</span></div>`)
-    +P('P&L por fuente',pnlRows,'De dónde viene el dinero · histórico');
-  const pk=box.querySelector('#periodPicker');if(pk)pk.onchange=()=>{__contaPeriod=pk.value;renderAccountingOverview();};
-  const pm=box.querySelector('#payeeMesBtn'),pa=box.querySelector('#payeeAllBtn'),pml=box.querySelector('#payeeMesList'),pal=box.querySelector('#payeeAllList');
-  if(pm&&pa){pm.onclick=()=>{pml.style.display='';pal.style.display='none';pm.style.background='#e7f2f4';pm.style.color='#0c6270';pm.style.borderColor='#087d8e';pa.style.background='#fff';pa.style.color='#68737a';pa.style.borderColor='#dce5e3';};pa.onclick=()=>{pml.style.display='none';pal.style.display='';pa.style.background='#e7f2f4';pa.style.color='#0c6270';pa.style.borderColor='#087d8e';pm.style.background='#fff';pm.style.color='#68737a';pm.style.borderColor='#dce5e3';};}
-}
+import { RUBROS_EGRESO, ICONOS_RUBRO, OTROS } from '/v2/rubros.js';
+import * as V from '/v2/contabilidad/vista.js';
 
-// === Saldo a favor por resolver ===
-// Dinero cobrado que no se aplicó a ningún cargo. Mientras vive aquí es invisible:
-// no baja la deuda de nadie y tampoco aparece como algo que devolver.
-const SIT={
-  sin_tanner:{etiqueta:'Sin dueño',tono:'danger',ayuda:'Nadie sabe de quién es este pago.'},
-  aplicable:{etiqueta:'Se puede aplicar',tono:'warn',ayuda:'Este Tanner debe: su propio dinero cubre su deuda.'},
-  tanner_de_baja:{etiqueta:'Tanner de baja',tono:'warn',ayuda:'Ya no está en el club: se devuelve o se da por cerrado.'},
-  a_favor:{etiqueta:'A favor',tono:'',ayuda:'Está al corriente. Queda a cuenta del próximo mes.'}
+const boot = await bootstrapProtectedShell({ active: 'contabilidad', title: 'Contabilidad' });
+if (!boot) throw new Error('No access');
+const { ctx, navigation } = boot;
+const org = ctx.organization_id;
+const esPresidencia = Boolean(ctx.is_owner) || ctx.role === 'Presidencia';
+const puedeEscribir = moduleAccess(navigation, 'contabilidad', true);
+
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dinero = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 2 });
+const pesos = (n) => dinero.format(Number(n || 0)).replace(/\.00$/, '');
+const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const idem = (p) => `${p}:${org}:${globalThis.crypto?.randomUUID?.() || `${Date.now()}:${Math.random()}`}`;
+const svg = (trazo) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${trazo || ICONOS_RUBRO[OTROS]}</svg>`;
+const FRASES = {
+  'Not authorized': 'Tu cuenta no puede hacer esto.',
+  'Expense amount must be greater than zero': 'El monto debe ser mayor a cero.',
+  'Expense concept required': 'Escribe qué se pagó.',
+  'Void reason required': 'Escribe por qué se cancela.',
+  'Only Presidencia can authorize debt adjustments': 'Sólo Presidencia puede perdonar o descontar una deuda.',
+  'Accounting permission required': 'Se necesita permiso de Contabilidad.',
+  'Adjustment exceeds outstanding balance': 'Es más de lo que debe.',
+  'Authorized amount now exceeds outstanding balance': 'Ya debe menos que eso. Revisa el monto.',
 };
-function renderCredits(){
-  const box=$('creditList');if(!box)return;
-  const total=credits.reduce((a,c)=>a+Number(c.held_credit||0),0);
-  $('creditTotal').textContent=credits.length?`${money.format(total)} en ${credits.length}`:'Todo aplicado';
-  $('creditEmpty').classList.toggle('hidden',credits.length>0);
-  box.innerHTML='';
-  credits.forEach(c=>{
-    const s=SIT[c.situation]||SIT.a_favor;
-    const quien=c.player_name?`${esc(c.player_name)}${c.player_code?` · ${esc(c.player_code)}`:''}`:'<em>Sin Tanner asignado</em>';
-    const card=document.createElement('article');
-    card.className=`credit-card ${s.tono}`;
-    card.innerHTML=`<div class="credit-main"><strong>${money.format(Number(c.held_credit||0))} · ${quien}</strong>`+
-      `<span>${esc(c.concept||'Movimiento')} · ${esc(c.method||'')} · ${esc(c.payment_date||'')}</span>`+
-      `<small>${esc(s.ayuda)}${Number(c.player_open_debt||0)>0?` Debe ${money.format(Number(c.player_open_debt))}.`:''}</small></div>`+
-      `<div class="credit-actions"><span class="credit-tag">${esc(s.etiqueta)}</span></div>`;
-    const acts=card.querySelector('.credit-actions');
-    if(c.situation==='sin_tanner'&&isPresidency){
-      const sel=document.createElement('select');sel.className='credit-picker';
-      sel.innerHTML='<option value="">Asignar a…</option>'+billingPlayers
-        .map(p=>`<option value="${esc(p.player_id)}">${esc(p.player_name||'Tanner')}</option>`).join('');
-      sel.onchange=()=>{if(sel.value)assignCredit(c.payment_id,sel.value,sel);};
-      acts.appendChild(sel);
-    }
-    if(c.situation==='aplicable'&&canWrite){
-      const b=document.createElement('button');b.className='primary mini';b.type='button';
-      b.textContent=`Aplicar a su deuda`;b.onclick=()=>applyCredit(c.player_id,b);
-      acts.appendChild(b);
-    }
-    box.appendChild(card);
+const amable = (e) => { const t = String(e?.message || e || 'Error'); return FRASES[t] || 'No se pudo. Intenta de nuevo.'; };
+
+if (!moduleAccess(navigation, 'contabilidad')) {
+  document.querySelectorAll('#ctPage > section:not(#ctDenied), #ctRegistrar').forEach((el) => { el.hidden = true; });
+  $('ctDenied').hidden = false;
+  throw new Error('Sin acceso a Contabilidad');
+}
+$('ctDescuentos').hidden = !esPresidencia;
+
+let mes = hoy().slice(0, 7), gastos = [], rubroVer = null, todos = false;
+let jugadores = [], cargos = [], ajustes = [], creditos = [];
+
+/* ── La hoja (abajo, como en el iPhone) ─────────────────────────────────── */
+const hoja = $('ctHoja'), cuerpo = $('ctHojaCuerpo');
+function abreHoja(html, alMontar) {
+  cuerpo.innerHTML = `<button type="button" class="dn-hoja-cerrar" aria-label="Cerrar">×</button>${html}`;
+  cuerpo.querySelector('.dn-hoja-cerrar').addEventListener('click', cierraHoja);
+  alMontar?.(cuerpo);
+  if (!hoja.open) { if (typeof hoja.showModal === 'function') hoja.showModal(); else hoja.setAttribute('open', ''); }
+  cuerpo.scrollTop = 0;
+}
+function cierraHoja() { if (typeof hoja.close === 'function') hoja.close(); else hoja.removeAttribute('open'); }
+hoja.addEventListener('click', (e) => { if (e.target === hoja) cierraHoja(); });
+const pasos = (i, n) => `<p class="ct-pasos" aria-label="Paso ${i} de ${n}">${Array.from({ length: n }, (_, k) => `<i data-hecho="${k < i}"></i>`).join('')}<span>Paso ${i} de ${n}</span></p>`;
+const atras = '<button type="button" class="ct-atras" data-atras>‹ Atrás</button>';
+const avisa = (box, t, tipo = 'error') => { const p = box.querySelector('[data-aviso]'); if (!p) return; p.textContent = t; p.dataset.tipo = tipo; p.hidden = !t; };
+// Al tocar o escribir otra cosa, el aviso rojo se va.
+cuerpo.addEventListener('input', () => { const p = cuerpo.querySelector('[data-aviso]'); if (p && p.dataset.tipo !== 'ok') p.hidden = true; });
+cuerpo.addEventListener('click', (e) => { if (e.target.closest('.ct-opciones [data-v], .ct-gran')) { const p = cuerpo.querySelector('[data-aviso]'); if (p && p.dataset.tipo !== 'ok') p.hidden = true; } });
+
+/* ── 1. El mes ──────────────────────────────────────────────────────────── */
+async function cargaMes() {
+  $('ctMesT').textContent = V.etiquetaMes(mes);
+  $('ctMesDespues').disabled = mes >= hoy().slice(0, 7);
+  $('ctTotal').textContent = '…';
+  try { gastos = (await rpc('v2_expenses', { organization_id: org, period: `${mes}-01` })) || []; }
+  catch { gastos = []; $('ctTotalF').textContent = 'No se pudo leer el mes. Jala hacia abajo para intentar de nuevo.'; }
+  pintaMes();
+}
+function pintaMes() {
+  const r = V.resumenGastos(gastos);
+  $('ctTotal').textContent = pesos(r.total);
+  $('ctTotalF').textContent = r.cuantos ? `en ${r.cuantos} ${r.cuantos === 1 ? 'pago' : 'pagos'}${r.cancelados ? ` · ${r.cancelados} ${r.cancelados === 1 ? 'cancelado' : 'cancelados'}` : ''}` : 'Sin gastos este mes';
+  if (rubroVer && !r.rubros.some((x) => x.rubro === rubroVer)) rubroVer = null;
+  $('ctBarra').innerHTML = r.rubros.map((x, i) => `<i style="flex:${x.total};--c:var(--ct-c${Math.min(i, 4)})"></i>`).join('');
+  $('ctBarra').hidden = !r.rubros.length;
+  $('ctRubros').innerHTML = r.rubros.map((x, i) => `<button type="button" class="ct-rubro" data-rubro="${esc(x.rubro)}" aria-pressed="${rubroVer === x.rubro}" style="--c:var(--ct-c${Math.min(i, 4)})">
+    <span class="ct-rubro-ico">${svg(ICONOS_RUBRO[x.rubro])}</span><b>${esc(x.rubro)}</b><strong>${esc(pesos(x.total))}</strong><small>${x.pct}%</small></button>`).join('');
+  $('ctRubros').querySelectorAll('[data-rubro]').forEach((b) => b.addEventListener('click', () => {
+    rubroVer = rubroVer === b.dataset.rubro ? null : b.dataset.rubro; todos = false; pintaMes();
+    $('ctListaT').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }));
+  pintaLista();
+}
+$('ctMesAntes').addEventListener('click', () => { mes = V.moverMes(mes, -1); rubroVer = null; todos = false; cargaMes(); });
+$('ctMesDespues').addEventListener('click', () => { if (mes < hoy().slice(0, 7)) { mes = V.moverMes(mes, 1); rubroVer = null; todos = false; cargaMes(); } });
+
+/* ── 4. Los gastos en tarjetas ──────────────────────────────────────────── */
+const CORTA = 10;
+function pintaLista() {
+  const lista = V.listaGastos(gastos, rubroVer);
+  $('ctListaT').textContent = rubroVer ? `${rubroVer} en ${V.nombreMes(mes)}` : `Gastos de ${V.nombreMes(mes)}`;
+  const q = $('ctQuitaFiltro'); q.hidden = !rubroVer; q.textContent = 'Ver todos';
+  if (!lista.length) { $('ctLista').innerHTML = '<p class="ct-vacio">No hubo gastos en este mes.</p>'; return; }
+  const ver = todos ? lista : lista.slice(0, CORTA);
+  $('ctLista').innerHTML = ver.map((x, i) => {
+    const r = V.rubroDe(x.category), cancelado = x.status === 'void';
+    return `<button type="button" class="ct-gasto" data-i="${i}" data-cancelado="${cancelado}" style="--i:${Math.min(i, 12)}">
+      <span class="ct-gasto-ico">${svg(ICONOS_RUBRO[r])}</span>
+      <span class="ct-gasto-txt"><b>${esc(x.concept || x.category || 'Gasto')}</b><small>${esc([x.supplier_name, V.fechaCorta(x.expense_date), x.method].filter(Boolean).join(' · '))}</small></span>
+      <strong>${cancelado ? '<em>Cancelado</em>' : ''}${esc(pesos(x.amount))}</strong></button>`;
+  }).join('') + (lista.length > ver.length ? `<button type="button" class="dn-vertodos" data-vertodos>Ver los ${lista.length}</button>` : '');
+  $('ctLista').querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => abreGasto(ver[Number(b.dataset.i)])));
+  $('ctLista').querySelector('[data-vertodos]')?.addEventListener('click', () => { todos = true; pintaLista(); });
+}
+$('ctQuitaFiltro').addEventListener('click', () => { rubroVer = null; todos = false; pintaMes(); });
+
+function abreGasto(x) {
+  const cancelado = x.status === 'void';
+  const fila = (t, v) => (v ? `<li><span>${t}</span><b>${esc(v)}</b></li>` : '');
+  abreHoja(`<p class="dn-hoja-etapa">${esc(V.rubroDe(x.category) === OTROS ? (x.category || OTROS) : x.category)}</p>
+    <h2 id="ctHojaT">${esc(x.concept || 'Gasto')}</h2>
+    <div class="dn-hoja-debe"><strong>${esc(pesos(x.amount))}</strong></div>
+    ${cancelado ? `<p class="dn-hoja-aviso">Cancelado${x.void_reason ? `: ${esc(x.void_reason)}` : ''}. Se queda en el historial.</p>` : ''}
+    <ul class="dn-hoja-lineas">${fila('A quién', x.supplier_name || 'Sin anotar')}${fila('Cuándo', V.fechaCorta(x.expense_date))}${fila('Cómo se pagó', x.method)}${fila('Folio', x.reference)}</ul>
+    <div class="dn-hoja-acciones">
+      ${!cancelado && esPresidencia ? '<button type="button" class="dn-btn dn-btn-oro" data-corregir>Corregir</button>' : ''}
+      ${!cancelado && puedeEscribir ? '<button type="button" class="dn-btn ct-btn-rojo" data-cancelar>Cancelar este gasto</button>' : ''}
+    </div>`, (c) => {
+    c.querySelector('[data-corregir]')?.addEventListener('click', () => corrigeGasto(x));
+    c.querySelector('[data-cancelar]')?.addEventListener('click', () => cancelaGasto(x));
   });
 }
-async function assignCredit(paymentId,playerId,el){
-  msg('creditMessage');el.disabled=true;
-  try{
-    const aplicado=await rpc('v2_assign_payment_player',{organization_id:ctx.organization_id,payment_id:paymentId,player_id:playerId});
-    await refreshFinancialQueues();
-    msg('creditMessage',Number(aplicado)>0
-      ?`Pago asignado y ${money.format(Number(aplicado))} aplicados a su deuda.`
-      :'Pago asignado. Ese Tanner no debe nada, así que queda a su favor.','success');
-  }catch(err){msg('creditMessage',friendly(err));el.disabled=false;}
+async function cancelaGasto(x) {
+  cierraHoja();
+  const motivo = await window.tosPrompt({ kicker: 'CONTABILIDAD', title: '¿Por qué se cancela?', message: `${x.concept || 'Este gasto'} de ${pesos(x.amount)} se queda en el historial, marcado como cancelado.`, required: true, requiredText: 'Escribe por qué.', maxlength: 200, confirmText: 'Cancelar el gasto', danger: true });
+  if (motivo === null) return;
+  try { await rpc('v2_void_expense', { organization_id: org, expense_id: x.id, reason: motivo }); await cargaMes(); }
+  catch (e) { await window.tosAlert({ kicker: 'CONTABILIDAD', title: 'No se pudo cancelar', message: amable(e) }); }
 }
-async function applyCredit(playerId,btn){
-  msg('creditMessage');btn.disabled=true;btn.textContent='Aplicando…';
-  try{
-    const aplicado=await rpc('v2_apply_player_credit',{organization_id:ctx.organization_id,player_id:playerId});
-    await refreshFinancialQueues();
-    msg('creditMessage',`${money.format(Number(aplicado||0))} aplicados a su deuda.`,'success');
-  }catch(err){msg('creditMessage',friendly(err));btn.disabled=false;btn.textContent='Aplicar a su deuda';}
+function corrigeGasto(x) {
+  const rubros = RUBROS_EGRESO.includes(x.category) || !x.category ? RUBROS_EGRESO : [...RUBROS_EGRESO, x.category];
+  const metodos = ['Efectivo', 'Transferencia', 'Tarjeta'];
+  const id = x.id;
+  abreHoja(`<p class="dn-hoja-etapa">Corregir</p><h2 id="ctHojaT">${esc(x.concept || 'Gasto')}</h2>
+    <form class="ct-form" id="ctCorrige" novalidate>
+      <label class="ct-campo"><span>¿Cuánto fue?</span><input id="eeAmount-${esc(id)}" inputmode="decimal" value="${esc(Number(x.amount || 0))}" autocomplete="off"></label>
+      <label class="ct-campo"><span>¿Qué se pagó?</span><input id="eeConcept-${esc(id)}" value="${esc(x.concept || '')}" maxlength="200"></label>
+      <label class="ct-campo"><span>¿A quién?</span><input id="eeWho-${esc(id)}" value="${esc(x.supplier_name || '')}" autocomplete="off"></label>
+      <fieldset class="ct-campo"><legend>¿En qué?</legend><div class="ct-opciones" data-grupo="rubro">${rubros.map((r) => `<button type="button" data-v="${esc(r)}" aria-pressed="${r === x.category}">${esc(r)}</button>`).join('')}</div></fieldset>
+      <fieldset class="ct-campo"><legend>¿Cómo se pagó?</legend><div class="ct-opciones ct-opciones-3" data-grupo="metodo">${metodos.map((m) => `<button type="button" data-v="${m}" aria-pressed="${m === x.method}">${m}</button>`).join('')}</div></fieldset>
+      <label class="ct-campo"><span>¿Cuándo?</span><input id="eeDate-${esc(id)}" type="date" value="${esc(x.expense_date || hoy())}" max="${hoy()}"></label>
+      <label class="ct-campo"><span>Folio <small>(si hay)</small></span><input id="eeReference-${esc(id)}" value="${esc(x.reference || '')}" maxlength="160"></label>
+      <p class="ct-aviso" data-aviso role="alert" hidden></p>
+      <button type="submit" class="dn-btn dn-btn-oro ct-grande">Guardar cambios</button>
+    </form>`, (c) => {
+    pegaSelector(document.getElementById(`eeWho-${id}`), { rpc, org, puedeAgregar: puedeEscribir });
+    c.querySelectorAll('.ct-opciones').forEach((g) => g.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; g.querySelectorAll('[data-v]').forEach((o) => o.setAttribute('aria-pressed', String(o === b))); }));
+    c.querySelector('#ctCorrige').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const monto = V.leeMonto(document.getElementById(`eeAmount-${id}`).value);
+      const concepto = document.getElementById(`eeConcept-${id}`).value.trim();
+      if (!monto) return avisa(c, 'Escribe cuánto fue, mayor a cero.');
+      if (!concepto) return avisa(c, 'Escribe qué se pagó.');
+      const elegido = (g) => c.querySelector(`[data-grupo="${g}"] [aria-pressed="true"]`)?.dataset.v;
+      const btn = e.target.querySelector('[type="submit"]'); btn.disabled = true; btn.textContent = 'Guardando…';
+      try {
+        await rpc('v2_update_expense', { organization_id: org, expense_id: id, amount: monto, method: elegido('metodo') || x.method || 'Efectivo', category: elegido('rubro') || x.category || OTROS, concept: concepto, supplier_name: document.getElementById(`eeWho-${id}`).value.trim() || null, expense_date: document.getElementById(`eeDate-${id}`).value || null, reference: document.getElementById(`eeReference-${id}`).value.trim() || null });
+        cierraHoja(); await cargaMes();
+      } catch (err) { avisa(c, amable(err)); btn.disabled = false; btn.textContent = 'Guardar cambios'; }
+    });
+  });
 }
 
-// Jalar para actualizar (v2/jalar.js): vuelve a pedir los datos sin recargar.
-window.tosAlActualizar=()=>loadAll();
+/* ── 3. Lo que espera una decisión ──────────────────────────────────────── */
+async function cargaPendientes() {
+  const [c, a, r] = await Promise.all([
+    rpc('v2_unresolved_credit', { organization_id: org }).catch(() => []),
+    rpc('v2_adjustment_authorizations', { organization_id: org, status_filter: null }).catch(() => []),
+    esPresidencia ? rpc('v2_open_receivables', { organization_id: org }).catch(() => []) : Promise.resolve([]),
+  ]);
+  creditos = Array.isArray(c) ? c : []; ajustes = Array.isArray(a) ? a : []; cargos = Array.isArray(r) ? r : [];
+  pintaPendientes();
+}
+function pintaPendientes() {
+  const p = V.pendientes(creditos, ajustes);
+  const tarjetas = [];
+  if (p.pagos) tarjetas.push(`<button type="button" class="ct-pend-card" data-tono="aviso" data-abre="pagos"><strong>${esc(pesos(p.montoPagos))}</strong><b>${p.pagos === 1 ? 'Un pago' : `${p.pagos} pagos`} sin acomodar</b><small>Entró dinero que no se usó en ninguna deuda. Tócalo para acomodarlo.</small></button>`);
+  if (p.descuentos) tarjetas.push(`<button type="button" class="ct-pend-card" data-tono="aviso" data-abre="descuentos"><strong>${esc(pesos(p.montoDescuentos))}</strong><b>${p.descuentos === 1 ? 'Un descuento espera' : `${p.descuentos} descuentos esperan`}</b><small>Presidencia ya dijo que sí. Falta un toque para que ya no se cobre.</small></button>`);
+  $('ctPend').innerHTML = tarjetas.length ? tarjetas.join('') : '<div class="ct-pend-card" data-tono="ok"><span class="ct-palomita" aria-hidden="true"></span><b>Todo en orden</b><small>No hay pagos ni descuentos pendientes.</small></div>';
+  $('ctPend').querySelector('[data-abre="pagos"]')?.addEventListener('click', abrePagos);
+  $('ctPend').querySelector('[data-abre="descuentos"]')?.addEventListener('click', abreDescuentosPorAplicar);
+}
+const SIT = {
+  sin_tanner: 'No se sabe de quién es este pago.',
+  aplicable: 'Este Tanner debe: su propio dinero puede pagar su deuda.',
+  tanner_de_baja: 'Ya no está en el club: se le devuelve o se da por cerrado.',
+  a_favor: 'Está al corriente. Se usa en su próximo cobro.',
+};
+function abrePagos() {
+  const lista = creditos.filter((x) => Number(x.held_credit) > 0);
+  abreHoja(`<p class="dn-hoja-etapa">Sin acomodar</p><h2 id="ctHojaT">Pagos sin acomodar</h2>
+    <p class="dn-hoja-frase">Es dinero de familias que entró pero no pagó ninguna deuda.</p>
+    <div class="ct-tarjetas">${lista.map((x, i) => `<article class="ct-mini" data-i="${i}"><strong>${esc(pesos(x.held_credit))}</strong><b>${esc(x.player_name || 'Sin Tanner')}</b><small>${esc(SIT[x.situation] || SIT.a_favor)}</small>
+      ${x.situation === 'aplicable' && puedeEscribir ? '<button type="button" class="dn-btn dn-btn-oro" data-usar>Usarlo en lo que debe</button>' : ''}
+      ${x.situation === 'sin_tanner' && esPresidencia ? '<button type="button" class="dn-btn" data-dueno>¿De quién es?</button>' : ''}</article>`).join('') || '<p class="ct-vacio">Nada por acomodar.</p>'}</div>
+    <p class="ct-aviso" data-aviso role="status" hidden></p>`, (c) => {
+    c.querySelectorAll('[data-usar]').forEach((b) => b.addEventListener('click', async () => {
+      const x = lista[Number(b.closest('[data-i]').dataset.i)]; b.disabled = true; b.textContent = 'Un momento…';
+      try { const n = await rpc('v2_apply_player_credit', { organization_id: org, player_id: x.player_id }); await cargaPendientes(); avisa(c, `Listo: ${pesos(n)} pagaron su deuda.`, 'ok'); b.closest('.ct-mini').remove(); }
+      catch (e) { avisa(c, amable(e)); b.disabled = false; b.textContent = 'Usarlo en lo que debe'; }
+    }));
+    c.querySelectorAll('[data-dueno]').forEach((b) => b.addEventListener('click', () => eligeTanner({
+      titulo: '¿De quién es este pago?', lista: jugadores.map((j) => ({ id: j.player_id, nombre: j.player_name })),
+      alElegir: async (j) => {
+        const x = lista[Number(b.closest('[data-i]').dataset.i)];
+        try { const n = await rpc('v2_assign_payment_player', { organization_id: org, payment_id: x.payment_id, player_id: j.id }); await cargaPendientes(); cierraHoja(); await window.tosAlert({ kicker: 'LISTO', title: `Es de ${j.nombre}`, message: Number(n) > 0 ? `Se usaron ${pesos(n)} en lo que debía.` : 'No debía nada: se usa en su próximo cobro.' }); }
+        catch (e) { await window.tosAlert({ kicker: 'CONTABILIDAD', title: 'No se pudo', message: amable(e) }); }
+      },
+    })));
+  });
+}
+function abreDescuentosPorAplicar() {
+  const lista = ajustes.filter((a) => a.status === 'approved');
+  abreHoja(`<p class="dn-hoja-etapa">Por aplicar</p><h2 id="ctHojaT">Descuentos que esperan</h2>
+    <p class="dn-hoja-frase">Presidencia ya los autorizó. El cobro original se queda en el historial.</p>
+    <div class="ct-tarjetas">${lista.map((a, i) => `<article class="ct-mini" data-i="${i}"><strong>${esc(pesos(a.amount))}</strong><b>${esc(a.player_name || 'Sin Tanner')}</b><small>${esc(a.charge_concept || 'Cargo')} · ${esc(a.reason || '')}</small>
+      <div class="ct-mini-btns">${puedeEscribir ? '<button type="button" class="dn-btn dn-btn-oro" data-aplica>Ya no se cobra</button>' : ''}${esPresidencia ? '<button type="button" class="dn-btn" data-revoca>Siempre sí se cobra</button>' : ''}</div></article>`).join('')}</div>
+    <p class="ct-aviso" data-aviso role="status" hidden></p>`, (c) => {
+    const de = (b) => lista[Number(b.closest('[data-i]').dataset.i)];
+    c.querySelectorAll('[data-aplica]').forEach((b) => b.addEventListener('click', async () => {
+      b.disabled = true;
+      try { await rpc('v2_post_authorized_adjustment', { organization_id: org, authorization_id: de(b).id }); b.closest('.ct-mini').remove(); avisa(c, 'Listo: ya no se le cobra.', 'ok'); await cargaPendientes(); }
+      catch (e) { avisa(c, amable(e)); b.disabled = false; }
+    }));
+    c.querySelectorAll('[data-revoca]').forEach((b) => b.addEventListener('click', async () => {
+      const motivo = await window.tosPrompt({ kicker: 'CONTABILIDAD', title: '¿Por qué sí se cobra?', message: 'El descuento se cancela y la deuda sigue igual.', required: true, requiredText: 'Escribe por qué.', maxlength: 200, confirmText: 'Sí se cobra' });
+      if (motivo === null) return;
+      try { await rpc('v2_revoke_charge_adjustment_authorization', { organization_id: org, authorization_id: de(b).id, reason: motivo }); b.closest('.ct-mini').remove(); await cargaPendientes(); }
+      catch (e) { avisa(c, amable(e)); }
+    }));
+  });
+}
+
+/* Elegir un Tanner: buscador + tarjetas (lo usan los pasos). */
+function eligeTanner({ titulo, lista, alElegir, paso = '', sub = (x) => '', vacio = 'Nadie con ese nombre.' }) {
+  abreHoja(`${paso}<h2 id="ctHojaT">${esc(titulo)}</h2>
+    <label class="ct-busca"><span class="tos-icon tos-icon-search" aria-hidden="true"></span><input type="search" placeholder="Escribe su nombre" autocomplete="off" data-busca></label>
+    <div class="ct-tarjetas" data-lista></div>`, (c) => {
+    const pinta = () => {
+      const hits = V.busca(lista, c.querySelector('[data-busca]').value).slice(0, 30);
+      c.querySelector('[data-lista]').innerHTML = hits.map((x, i) => `<button type="button" class="ct-elige" data-i="${i}"><b>${esc(x.nombre)}</b>${sub(x) ? `<small>${esc(sub(x))}</small>` : ''}<span aria-hidden="true">›</span></button>`).join('') || `<p class="ct-vacio">${esc(vacio)}</p>`;
+      c.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => alElegir(hits[Number(b.dataset.i)])));
+    };
+    c.querySelector('[data-busca]').addEventListener('input', pinta); pinta();
+  });
+}
+
+/* ── 5a. Perdonar o descontar (Presidencia), en 4 pasos ─────────────────── */
+function abreDescontar(estado = {}) {
+  const lista = V.deudores(cargos);
+  if (!lista.length) { abreHoja('<h2 id="ctHojaT">Perdonar o descontar</h2><p class="ct-vacio">Nadie debe nada. Todo al corriente.</p>'); return; }
+  eligeTanner({ paso: pasos(1, 4), titulo: '¿A quién?', lista, sub: (d) => `Debe ${pesos(d.total)}${d.baja ? ' · ya no viene' : ''}`, vacio: 'Nadie con ese nombre debe.',
+    alElegir: (d) => descPaso2({ ...estado, d }) });
+}
+function descPaso2(s) {
+  if (s.d.cargos.length === 1 && !s.volvio) return descPaso3({ ...s, cargo: s.d.cargos[0] });
+  abreHoja(`${pasos(2, 4)}${atras}<h2 id="ctHojaT">¿Qué le perdonas a ${esc(s.d.nombre)}?</h2>
+    <div class="ct-tarjetas">${s.d.cargos.map((c, i) => `<button type="button" class="ct-elige" data-i="${i}"><b>${esc(V.nombreCargo(c))}</b><small>Debe ${esc(pesos(c.balance_due))}</small><span aria-hidden="true">›</span></button>`).join('')}</div>`, (c) => {
+    c.querySelector('[data-atras]').addEventListener('click', () => abreDescontar());
+    c.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => descPaso3({ ...s, cargo: s.d.cargos[Number(b.dataset.i)] })));
+  });
+}
+function descPaso3(s) {
+  const saldo = Number(s.cargo.balance_due);
+  abreHoja(`${pasos(3, 4)}${atras}<h2 id="ctHojaT">¿Cuánto?</h2><p class="dn-hoja-frase">${esc(V.nombreCargo(s.cargo))} · debe ${esc(pesos(saldo))}</p>
+    <div class="ct-grandes"><button type="button" class="ct-gran" data-todo><b>Todo</b><strong>${esc(pesos(saldo))}</strong><small>Ya no debe nada de esto</small></button>
+    <button type="button" class="ct-gran" data-parte><b>Una parte</b><strong>$ …</strong><small>Tú dices cuánto</small></button></div>
+    <form class="ct-form" data-forma hidden novalidate><label class="ct-campo"><span>¿Cuánto le descuentas?</span><input inputmode="decimal" data-monto placeholder="Máximo ${esc(pesos(saldo))}" autocomplete="off"></label>
+    <p class="ct-aviso" data-aviso role="alert" hidden></p><button type="submit" class="dn-btn dn-btn-oro ct-grande">Siguiente</button></form>`, (c) => {
+    c.querySelector('[data-atras]').addEventListener('click', () => descPaso2({ ...s, volvio: true }));
+    c.querySelector('[data-todo]').addEventListener('click', () => descPaso4({ ...s, monto: saldo }));
+    c.querySelector('[data-parte]').addEventListener('click', () => { c.querySelector('[data-forma]').hidden = false; c.querySelector('[data-monto]').focus(); });
+    c.querySelector('[data-forma]').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const m = V.leeMonto(c.querySelector('[data-monto]').value, saldo);
+      if (!m) return avisa(c, `Escribe un monto entre $0.01 y ${pesos(saldo)}.`);
+      descPaso4({ ...s, monto: m });
+    });
+  });
+}
+const MOTIVOS = ['Beca', 'Acuerdo con la familia', 'Error del sistema', 'Ya no viene'];
+function descPaso4(s) {
+  abreHoja(`${pasos(4, 4)}${atras}<h2 id="ctHojaT">¿Por qué?</h2>
+    <div class="ct-opciones" data-grupo="motivo">${MOTIVOS.map((m) => `<button type="button" data-v="${esc(m)}" aria-pressed="false">${esc(m)}</button>`).join('')}</div>
+    <form class="ct-form" novalidate><label class="ct-campo"><span>Cuéntalo en corto</span><input data-motivo maxlength="300" placeholder="Ej. le dimos media beca"></label>
+    <div class="ct-resumen"><strong>${esc(pesos(s.monto))}</strong><span>se le ${s.monto >= Number(s.cargo.balance_due) ? 'perdonan' : 'descuentan'} a <b>${esc(s.d.nombre)}</b> de ${esc(V.nombreCargo(s.cargo))}.</span><small>El cobro original se queda en el historial.</small></div>
+    <p class="ct-aviso" data-aviso role="alert" hidden></p>
+    <button type="submit" class="dn-btn dn-btn-oro ct-grande">${s.monto >= Number(s.cargo.balance_due) ? 'Perdonar' : 'Descontar'} ${esc(pesos(s.monto))}</button></form>`, (c) => {
+    c.querySelector('[data-atras]').addEventListener('click', () => descPaso3(s));
+    const inp = c.querySelector('[data-motivo]');
+    c.querySelector('[data-grupo="motivo"]').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; c.querySelectorAll('[data-grupo="motivo"] [data-v]').forEach((o) => o.setAttribute('aria-pressed', String(o === b))); if (!inp.value.trim() || MOTIVOS.includes(inp.value.trim())) inp.value = b.dataset.v; });
+    c.querySelector('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const motivo = inp.value.trim();
+      if (!motivo) return avisa(c, 'Toca un motivo o escríbelo.');
+      const tipo = V.tipoDescuento(s.cargo.balance_due, s.monto);
+      if (!tipo) return avisa(c, 'Es más de lo que debe. Regresa y revisa el monto.');
+      const btn = e.target.querySelector('[type="submit"]'); btn.disabled = true; btn.textContent = 'Un momento…';
+      try {
+        const id = await rpc('v2_authorize_charge_adjustment', { organization_id: org, charge_id: s.cargo.charge_id, adjustment_type: tipo, amount: s.monto, reason: motivo, idempotency_key: idem('adjustment-auth') });
+        // Quien autoriza y también lleva Contabilidad lo deja listo de una vez.
+        let aplicado = false;
+        if (puedeEscribir && id) { try { await rpc('v2_post_authorized_adjustment', { organization_id: org, authorization_id: id }); aplicado = true; } catch { aplicado = false; } }
+        await cargaPendientes();
+        abreHoja(`<div class="ct-listo"><span class="ct-palomita" aria-hidden="true"></span><h2 id="ctHojaT">Listo</h2>
+          <p>${aplicado ? `A ${esc(s.d.nombre)} ya no se le cobran ${esc(pesos(s.monto))}.` : `Autorizado. Contabilidad lo deja listo con un toque.`}</p>
+          <button type="button" class="dn-btn dn-btn-oro ct-grande" data-otro>Otro descuento</button><button type="button" class="dn-btn ct-grande" data-fin>Terminar</button></div>`, (k) => {
+          k.querySelector('[data-otro]').addEventListener('click', () => abreDescontar());
+          k.querySelector('[data-fin]').addEventListener('click', cierraHoja);
+        });
+      } catch (err) { avisa(c, amable(err)); btn.disabled = false; btn.textContent = 'Intentar de nuevo'; }
+    });
+  });
+}
+$('ctDescuentos').addEventListener('click', () => abreDescontar());
+
+/* ── 5b. Patrocinios ────────────────────────────────────────────────────── */
+async function cargaJugadores() {
+  jugadores = (await rpc('v2_billing_players', { organization_id: org }).catch(() => [])) || [];
+  const n = V.patrocinados(jugadores).length;
+  $('ctPatroF').textContent = n ? `${n} ${n === 1 ? 'Tanner tiene' : 'Tanners tienen'} patrocinio` : 'Quién le paga a un Tanner';
+}
+function abrePatrocinios() {
+  const lista = V.patrocinados(jugadores);
+  abreHoja(`<p class="dn-hoja-etapa">Patrocinios</p><h2 id="ctHojaT">Quién le paga a un Tanner</h2>
+    <div class="ct-tarjetas">${lista.map((p, i) => `<button type="button" class="ct-elige" data-i="${i}"><b>${esc(p.nombre)}</b><small>${p.paga == null ? `${esc(p.quien)} · falta decir cuánto` : `${esc(p.quien)} paga ${esc(pesos(p.paga))} · la familia ${esc(pesos(p.familia))}`}</small><span aria-hidden="true">›</span></button>`).join('') || '<p class="ct-vacio">Ningún Tanner tiene patrocinio todavía.</p>'}</div>
+    ${puedeEscribir ? '<button type="button" class="dn-btn dn-btn-oro ct-grande" data-nuevo>Agregar un patrocinio</button>' : ''}`, (c) => {
+    c.querySelector('[data-nuevo]')?.addEventListener('click', () => patroPaso1());
+    c.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => { if (!puedeEscribir) return; const j = jugadores.find((x) => x.player_id === lista[Number(b.dataset.i)].id); if (j) patroPaso2({ j, desdeLista: true }); }));
+  });
+}
+function patroPaso1() {
+  eligeTanner({ paso: pasos(1, 3), titulo: '¿A qué Tanner?', lista: jugadores.map((j) => ({ id: j.player_id, nombre: j.player_name, j })), sub: (x) => `Mensualidad ${pesos(x.j.base_monthly_fee)}${x.j.sponsor_source ? ` · ya lo apoya ${x.j.sponsor_source}` : ''}`,
+    alElegir: (x) => patroPaso2({ j: x.j }) });
+}
+function patroPaso2(s) {
+  const m = Number(s.j.base_monthly_fee || 0), ya = V.pagaPatrocinador(s.j);
+  abreHoja(`${pasos(2, 3)}${atras}<h2 id="ctHojaT">¿Cuánto paga el patrocinador al mes?</h2><p class="dn-hoja-frase">${esc(s.j.player_name)} · mensualidad ${esc(pesos(m))}</p>
+    <div class="ct-opciones ct-opciones-2" data-grupo="monto"><button type="button" data-v="${m}">Todo · ${esc(pesos(m))}</button><button type="button" data-v="${m / 2}">La mitad · ${esc(pesos(m / 2))}</button></div>
+    <form class="ct-form" novalidate><label class="ct-campo"><span>O escribe cuánto</span><input inputmode="decimal" data-monto value="${ya != null ? esc(ya) : ''}" placeholder="Ej. 500" autocomplete="off"></label>
+    <div class="ct-resumen" data-reparto></div><p class="ct-aviso" data-aviso role="alert" hidden></p>
+    <button type="submit" class="dn-btn dn-btn-oro ct-grande">Siguiente</button></form>`, (c) => {
+    c.querySelector('[data-atras]').addEventListener('click', () => (s.desdeLista ? abrePatrocinios() : patroPaso1()));
+    const inp = c.querySelector('[data-monto]');
+    const pinta = () => { const v = V.leeMonto(inp.value, m); const r = V.reparto(m, v || 0); c.querySelector('[data-reparto]').innerHTML = v ? `<span>Patrocinador <b>${esc(pesos(r.patrocinador))}</b></span><span>Familia <b>${esc(pesos(r.familia))}</b></span>` : '<small>El patrocinador paga una parte y la familia el resto.</small>'; };
+    c.querySelector('[data-grupo="monto"]').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; inp.value = String(Number(b.dataset.v)); pinta(); });
+    inp.addEventListener('input', pinta); pinta();
+    c.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); const v = V.leeMonto(inp.value, m); if (!v) return avisa(c, `Escribe un monto entre $0.01 y ${pesos(m)}.`); patroPaso3({ ...s, monto: v }); });
+  });
+}
+function patroPaso3(s) {
+  const conocidos = V.patrocinadores(jugadores), r = V.reparto(s.j.base_monthly_fee, s.monto);
+  abreHoja(`${pasos(3, 3)}${atras}<h2 id="ctHojaT">¿Quién lo patrocina?</h2>
+    ${conocidos.length ? `<div class="ct-opciones" data-grupo="quien">${conocidos.map((q) => `<button type="button" data-v="${esc(q)}" aria-pressed="${q === s.j.sponsor_source}">${esc(q)}</button>`).join('')}</div>` : ''}
+    <form class="ct-form" novalidate><label class="ct-campo"><span>${conocidos.length ? 'U otro' : 'Nombre del patrocinador'}</span><input data-quien maxlength="120" value="${esc(s.j.sponsor_source || '')}" placeholder="Ej. Curtibrother"></label>
+    <div class="ct-resumen"><strong>${esc(pesos(r.patrocinador))}</strong><span>al mes paga el patrocinador por <b>${esc(s.j.player_name)}</b>. La familia paga ${esc(pesos(r.familia))}.</span></div>
+    <p class="ct-aviso" data-aviso role="alert" hidden></p><button type="submit" class="dn-btn dn-btn-oro ct-grande">Guardar</button></form>`, (c) => {
+    c.querySelector('[data-atras]').addEventListener('click', () => patroPaso2(s));
+    const inp = c.querySelector('[data-quien]');
+    c.querySelector('[data-grupo="quien"]')?.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; c.querySelectorAll('[data-grupo="quien"] [data-v]').forEach((o) => o.setAttribute('aria-pressed', String(o === b))); inp.value = b.dataset.v; });
+    c.querySelector('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const quien = inp.value.trim();
+      if (!quien) return avisa(c, 'Escribe quién lo patrocina.');
+      const btn = e.target.querySelector('[type="submit"]'); btn.disabled = true; btn.textContent = 'Guardando…';
+      try {
+        await rpc('v2_configure_sponsor_funding', { organization_id: org, player_id: s.j.player_id, benefit_id: s.j.sponsor_benefit_id || null, funding_source_name: quien, monthly_total: Number(s.j.base_monthly_fee || 0), funding_mode: 'fixed_amount', sponsor_value: s.monto, starts_on: hoy(), ends_on: null, notes: null });
+        await cargaJugadores(); abrePatrocinios();
+      } catch (err) { avisa(c, amable(err)); btn.disabled = false; btn.textContent = 'Guardar'; }
+    });
+  });
+}
+$('ctPatro').addEventListener('click', abrePatrocinios);
+
+/* ── Arranque ───────────────────────────────────────────────────────────── */
+await Promise.allSettled([cargaMes(), cargaPendientes(), cargaJugadores()]);
+$('ctPage').setAttribute('aria-busy', 'false');
+// Las ligas de Dinero: #ajustes (una baja con deuda) y #saldoAFavor.
+if (location.hash === '#ajustes') { if (esPresidencia) abreDescontar(); else if (ajustes.some((a) => a.status === 'approved')) abreDescuentosPorAplicar(); }
+else if (location.hash === '#saldoAFavor' && creditos.length) abrePagos();
+// Jalar para actualizar (v2/jalar.js).
+window.tosAlActualizar = () => Promise.allSettled([cargaMes(), cargaPendientes(), cargaJugadores()]);

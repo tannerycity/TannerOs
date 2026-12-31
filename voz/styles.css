@@ -7,6 +7,8 @@ button,textarea,input{font:inherit;color:inherit}
 [hidden]{display:none!important}
 #voz{min-height:100dvh;display:flex;flex-direction:column}
 #voz.noche{color:var(--tos-tarjeta);background:radial-gradient(120% 70% at 50% 0%,var(--tos-boton) 0%,var(--tos-noche) 72%)}
+/* Safari en iPhone pinta su barra de abajo con el fondo de la página. */
+html:has(#voz.noche),body.vz:has(#voz.noche){background:var(--tos-noche)}
 #voz.entra main{animation:vz-entra var(--tos-normal) var(--tos-ease)}
 @keyframes vz-entra{from{opacity:0;transform:translateY(10px)}}
 :focus-visible{outline:3px solid var(--tos-oro);outline-offset:3px}

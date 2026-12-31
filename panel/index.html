@@ -50,12 +50,20 @@
       <label>Banco<input id="cbBanco" autocomplete="off"></label>
       <label>CLABE<input id="cbClabe" inputmode="numeric" autocomplete="off" placeholder="18 dígitos"></label>
       <label>Titular<input id="cbTitular" autocomplete="off"></label>
+      <label>Código para pagar en tiendas<input id="cbCodigo" inputmode="numeric" autocomplete="off" placeholder="OXXO, 7-Eleven… (opcional)"></label>
+      <label>Link de pago<input id="cbLink" type="url" inputmode="url" autocomplete="off" placeholder="https://… (opcional)"></label>
       <label>Vence el día<input id="cbVence" type="number" min="1" max="27"></label>
       <label>Recargo<input id="cbRecargo" type="number" min="0" step="10"></label>
       <label>Solo lectura desde el día<input id="cbSoloLectura" type="number" min="2" max="28"></label>
       <button type="submit" class="pf-cta">Guardar</button>
     </form>
     <div id="pfCobros" class="pf-cobros"></div>
+  </section>
+  <section class="pf-bloque" aria-labelledby="pnEquipoTitulo">
+    <div class="pf-bloque-cab"><h2 id="pnEquipoTitulo">Tu equipo del panel</h2></div>
+    <p class="clubes-muted">Quien esté aquí puede dar de alta clubes, cobrar y prender módulos. Primero debe entrar una vez a la app con su correo.</p>
+    <div id="pnEquipo" class="pn-equipo"></div>
+    <form id="pnEquipoForm" class="pn-equipo-form"><label>Correo<input id="pnEquipoCorreo" type="email" autocomplete="off" required placeholder="correo@ejemplo.com"></label><label>¿Qué hace?<input id="pnEquipoNota" autocomplete="off" maxlength="80" placeholder="Ventas, soporte…"></label><button type="submit" class="pf-cta">Agregar</button></form>
   </section>
   <section id="mcComercial" class="pf-bloque mc" aria-label="Mi Club FC comercial"></section>
   <section class="pf-bloque"><h2>Planes</h2><div id="pfPlanes" class="pf-planes"></div></section>

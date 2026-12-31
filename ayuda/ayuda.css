@@ -1,0 +1,18 @@
+/* Centro de ayuda: tarjetas tipo iOS, sólo tokens. */
+.ay-body{margin:0;min-height:100vh;background:var(--tos-fondo);font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--tos-texto)}
+.ay-cab{max-width:720px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 20px 8px}
+.ay-eyebrow{margin:0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tos-muted)}
+.ay-cab h1{margin:4px 0 16px;font-size:32px;letter-spacing:-.02em}
+.ay-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ay-buscar input{box-sizing:border-box;width:100%;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--tos-card);font-size:16px;box-shadow:0 1px 2px rgba(3,47,59,.06)}
+.ay-tabs{display:flex;gap:4px;margin-top:14px;padding:3px;border-radius:12px;background:var(--tos-linea-tenue)}
+.ay-tabs button{flex:1;min-height:36px;border:0;border-radius:9px;background:transparent;font:inherit;font-size:14px;font-weight:600;color:inherit;cursor:pointer}
+.ay-tabs button[aria-selected="true"]{background:var(--tos-card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.ay-cuerpo{max-width:720px;margin:0 auto;padding:12px 20px 48px;display:grid;gap:12px}
+.ay-card{display:flex;gap:14px;padding:18px;border-radius:22px;background:var(--tos-card);box-shadow:0 1px 2px rgba(3,47,59,.04),0 8px 24px rgba(3,47,59,.06)}
+.ay-card h2{margin:0 0 4px;font-size:18px;letter-spacing:-.01em}
+.ay-card p{margin:0;font-size:15px;line-height:1.45;color:var(--tos-muted)}
+.ay-num{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--tos-noche);color:var(--tos-card);font-weight:700}
+.ay-pasos{margin:10px 0 0;padding-left:20px;font-size:15px;line-height:1.5}
+.ay-ir{display:inline-block;margin-top:10px;padding:8px 16px;border-radius:999px;background:var(--tos-noche);color:var(--tos-card);font-size:14px;font-weight:600;text-decoration:none}
+.ay-nada{text-align:center;color:var(--tos-muted)}

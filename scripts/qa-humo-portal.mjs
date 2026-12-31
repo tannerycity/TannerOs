@@ -53,6 +53,11 @@ async function abre({ admin = true, ancho = 390, ruta = '/v2/admin/clubes/', ses
       v2_platform_board: () => JSON.parse(JSON.stringify(estado)),
       // No cambia el tablero: lo que sigue cuenta con Halcones en Cantera.
       v2_platform_set_club_plan: prm => ({ planCode: prm.plan_code }),
+      v2_platform_club_modules: () => window.__mods,
+      v2_platform_set_club_module: prm => { window.__mods = window.__mods.map(m => m.code === prm.module_code ? { ...m, enabled: prm.enabled, priceMxn: prm.price_mxn ?? m.priceMxn ?? null } : m); return window.__mods; },
+      v2_platform_team: () => window.__team || [{ userId: 'u-yo', email: 'dueno@ejemplo.mx', me: true }],
+      v2_platform_add_admin: prm => { window.__team = [...(window.__team || [{ userId: 'u-yo', email: 'dueno@ejemplo.mx', me: true }]), { userId: 'u-2', email: prm.email, note: prm.note }]; return window.__team; },
+      v2_platform_remove_admin: prm => { window.__team = (window.__team || []).filter(a => a.userId !== prm.user_id); return window.__team; },
       v2_import_players: prm => ({ resumen: { nuevos: prm.rows.length - 1, duplicados: 0, errores: 1, conAvisos: 0 }, filas: [{ fila: 3, nombre: 'Sin Fecha', estado: 'error', motivo: 'Falta la categoría' }] }),
       v2_platform_invoices: () => JSON.parse(JSON.stringify(cobros)),
       v2_record_club_payment: prm => { const c = cobros.invoices.find(x => x.id === prm.invoice_id); c.status = 'paid'; c.paidAt = '2026-11-16T12:00:00Z'; if (prm.waive_late_fee) { c.total -= c.lateFeeMxn; c.lateFeeMxn = 0; } c.readOnly = false; return { invoiceId: c.id, total: c.total, readOnly: false }; },
@@ -102,6 +107,33 @@ const llamada = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n === 
   revisa('[panel] el alta está a la mano', await p.isVisible('#pfAlta'));
   revisa('[panel] la plantilla de jugadores se descarga', /^blob:/.test(await p.getAttribute('#pnPlantilla', 'href')));
   if (process.env.CAPTURA) await p.screenshot({ path: process.env.CAPTURA, fullPage: true });
+  // Módulos del club (h213): switches; el portal de familias se apaga, la tienda se prende como extra.
+  await p.evaluate(() => { window.__mods = [
+    { code: 'cobranza', name: 'Cobranza', category: 'finance', inPlan: true, override: null, enabled: true },
+    { code: 'portal_familias', name: 'Portal de familias', category: 'club', inPlan: true, override: null, enabled: true },
+    { code: 'tienda', name: 'Tienda', category: 'commercial', inPlan: false, override: null, enabled: false }]; });
+  await p.click('[data-club-modulos]');
+  await p.waitForSelector('#pmFondo .pm-switch', { timeout: 4000 }).catch(() => {});
+  revisa('[módulos] abre con un switch por módulo', (await p.$$('#pmFondo .pm-switch')).length === 3);
+  await p.click('#pmFondo [data-modulo="portal_familias"]'); await p.waitForTimeout(300);
+  const apaga = await llamada(p, 'v2_platform_set_club_module');
+  revisa('[módulos] apagar el portal de familias va al servidor', apaga?.module_code === 'portal_familias' && apaga?.enabled === false && apaga?.organization_id === 'o2', JSON.stringify(apaga));
+  revisa('[módulos] el que trae su plan y se apaga dice Quitado', /Quitado/.test(await p.textContent('#pmFondo .pm-fila:has([data-modulo="portal_familias"])')));
+  await p.click('#pmFondo [data-modulo="tienda"]'); await p.waitForTimeout(300);
+  revisa('[módulos] prender uno fuera del plan lo marca como extra por cobrar', /Extra/.test(await p.textContent('#pmFondo .pm-fila:has([data-modulo="tienda"])')) && /extra por cobrar/.test(await p.innerHTML('#pmFondo .pm-resumen')));
+  await p.fill('#pmFondo [data-precio="tienda"]', '400'); await p.dispatchEvent('#pmFondo [data-precio="tienda"]', 'change'); await p.waitForTimeout(300);
+  const precio = await llamada(p, 'v2_platform_set_club_module');
+  revisa('[módulos] el precio del extra va al servidor', precio?.module_code === 'tienda' && precio?.enabled === true && precio?.price_mxn === 400, JSON.stringify(precio));
+  revisa('[módulos] y el resumen suma lo que se cobra al mes', /\$400/.test(await p.textContent('#pmFondo .pm-resumen')));
+  revisa('[módulos] lo que trae su plan no pide precio', !(await p.$('#pmFondo [data-precio="cobranza"]')));
+  await p.click('#pmFondo [data-pm="cerrar"]');
+  // Tu equipo del panel (h214)
+  await p.waitForSelector('#pnEquipo .pn-persona', { timeout: 4000 }).catch(() => {});
+  revisa('[equipo] el panel enseña quién entra, y tú sin botón de quitar', /dueno@ejemplo\.mx/.test(await p.textContent('#pnEquipo')) && /Tú/.test(await p.textContent('#pnEquipo')) && !(await p.$('#pnEquipo [data-quitar-admin]')));
+  await p.fill('#pnEquipoCorreo', 'ayuda@ejemplo.mx'); await p.fill('#pnEquipoNota', 'Ventas'); await p.click('#pnEquipoForm button[type=submit]'); await p.waitForTimeout(300);
+  const alta = await llamada(p, 'v2_platform_add_admin');
+  revisa('[equipo] agregar a alguien va al servidor con su correo y qué hace', alta?.email === 'ayuda@ejemplo.mx' && alta?.note === 'Ventas', JSON.stringify(alta));
+  revisa('[equipo] y sale en la lista con botón de quitar', /ayuda@ejemplo\.mx/.test(await p.textContent('#pnEquipo')) && !!(await p.$('#pnEquipo [data-quitar-admin="u-2"]')));
   // Importar jugadores por el club (h211): sólo en clubes reales que pagan.
   const botones = await p.$$eval('[data-club-importar]', b => b.map(x => x.dataset.nombre));
   revisa('[panel] importar sólo en clubes reales (no Tannery ni demos)', JSON.stringify(botones) === '["Halcones FC"]', JSON.stringify(botones));
@@ -262,7 +294,7 @@ const llamada = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n === 
   revisa('[cobros] registra el pago con su referencia y perdonando el recargo', pago?.invoice_id === 'i1' && pago.reference === 'SPEI 4455' && pago.waive_late_fee === true, JSON.stringify(pago));
   revisa('[cobros] y se ve pagado', /\$1,035/.test(await p.textContent('#pfMensaje')) && await p.$eval('[data-id="i1"]', e => e.classList.contains('pf-cobro-ok')));
   await p.click('#pfCobroAjustes');
-  await p.fill('#cbBanco', 'BBVA'); await p.fill('#cbTitular', 'Michel E.');
+  await p.fill('#cbBanco', 'BBVA'); await p.fill('#cbTitular', 'Michel E.'); await p.fill('#cbCodigo', '1111 2222 3333 4444'); await p.fill('#cbLink', 'https://link.ejemplo.mx/pago');
   await p.fill('#cbClabe', '0121 8000 1234'); await p.click('#pfCobroForm button[type=submit]');
   revisa('[cobros] una CLABE corta no llega al servidor', /18 dígitos/.test(await p.textContent('#pfMensaje')) && !(await llamada(p, 'v2_update_platform_billing')));
   await p.fill('#cbClabe', '0121 8000 1234 5678 90'); await p.fill('#cbSoloLectura', '4'); await p.click('#pfCobroForm button[type=submit]');
@@ -270,6 +302,7 @@ const llamada = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n === 
   await p.fill('#cbSoloLectura', '12'); await p.fill('#cbRecargo', '150'); await p.click('#pfCobroForm button[type=submit]');
   await p.waitForFunction(() => /guardados/.test(document.getElementById('pfMensaje').textContent), null, { timeout: 4000 }).catch(() => {});
   const cfg = (await llamada(p, 'v2_update_platform_billing'))?.settings;
+  revisa('[cobros] manda código de tiendas y link de pago', cfg?.cashCode === '1111 2222 3333 4444' && cfg?.payUrl === 'https://link.ejemplo.mx/pago', JSON.stringify(cfg));
   revisa('[cobros] guarda CLABE limpia y reglas', cfg?.clabe === '012180001234567890' && cfg.bank === 'BBVA' && cfg.lateFeeMxn === 150 && cfg.readOnlyDay === 12 && cfg.dueDay === 5, JSON.stringify(cfg));
   revisa('[cobros] y las reglas nuevas se leen', /\$150 de recargo; desde el día 12/.test(await p.textContent('#pfCobroReglas')) && !/Falta tu CLABE/.test(await p.textContent('#pfCobroReglas')));
   revisa('[sin desborde] los cobros caben a 390px', !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
@@ -282,7 +315,7 @@ const llamada = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n === 
   await p.addInitScript(() => {
     window.__modo = { mode: 'solo_lectura', reason: 'pago' };
     window.__cobroClub = { id: 'i1', period: '2026-11-01', status: 'pending', total: 1135, lateFeeMxn: 100, dueDate: '2026-11-05', readOnlyDate: '2026-11-15', readOnly: true,
-      payTo: { bank: 'BBVA', clabe: '012180001234567890', holder: 'Michel E.' } };
+      payTo: { bank: 'BBVA', clabe: '012180001234567890', holder: 'Michel E.', cashCode: '1111222233334444', payUrl: 'https://link.ejemplo.mx/pago' } };
   });
   await p.reload({ waitUntil: 'domcontentloaded' });
   await p.waitForSelector('#tosSoloLectura', { timeout: 5000 }).catch(() => {});
@@ -294,6 +327,7 @@ const llamada = (p, n) => p.evaluate(n => window.__llamadas.filter(x => x.n === 
     d: document.getElementById('planCobroDetalle').textContent, pagar: document.getElementById('planCobroPagar').textContent, oculto: document.getElementById('planCobro').classList.contains('hidden') }));
   revisa('[tu plan] el club ve que está en solo lectura y cuánto debe', !cobro.oculto && cobro.tono === 'bloqueo' && /solo lectura/.test(cobro.t) && /\$1,135/.test(cobro.d), JSON.stringify(cobro));
   revisa('[tu plan] y a dónde pagar', /CLABE 0121 8000 1234 5678 90 \(BBVA\) a nombre de Michel E\./.test(cobro.pagar), cobro.pagar);
+  revisa('[tu plan] también puede pagar en tiendas o en línea', /tiendas, con el código 1111 2222 3333 4444/.test(cobro.pagar) && /En línea: https:\/\/link\.ejemplo\.mx\/pago/.test(cobro.pagar), cobro.pagar);
   await p.addInitScript(() => { window.__modo = { mode: 'solo_lectura', reason: 'demo' }; });
   await p.goto('http://127.0.0.1:4807/v2/admin/clubes/', { waitUntil: 'domcontentloaded' });
   await p.waitForSelector('#tosSoloLectura', { timeout: 5000 }).catch(() => {});

@@ -312,7 +312,8 @@ for (const ancho of [1280, 390]) {
   if (process.env.SHOTS) await g.pg.waitForTimeout(1500), await g.pg.screenshot({ path: `${process.env.SHOTS}/graficas-dinero${ancho === 390 ? '-cel' : ''}.png`, fullPage: true });
   revisa('6. Gráficas no se sale' + n, await g.pg.evaluate(() => document.documentElement.scrollWidth) <= ancho);
   await g.pg.evaluate(() => { window.__largo = 1; });
-  // ¿En qué se nos va? (31/12/2026): los rubros como tarjetas.
+  // ¿Cómo invertimos en Tannery City? (31/12/2026): los rubros como tarjetas.
+  revisa('7. rubros: el título dice el nombre del club, en positivo' + n, (await g.pg.textContent('#grRubrosPanel h2')).trim() === '¿Cómo invertimos en Tannery City FC?', await g.pg.textContent('#grRubrosPanel h2'));
   { const rub = await g.pg.$$eval('#grRubros .gr-rubro', (e) => e.map((x) => ({ n: x.querySelector('b').textContent, m: x.querySelector('strong').textContent, p: x.querySelector('.gr-rubro-pct').textContent, h: x.getBoundingClientRect().height })));
     revisa('7. rubros: 4 tarjetas de mayor a menor' + n, rub.map((x) => x.n).join('|') === 'Nómina profesores|Renta cancha|Torneos, eventos y premios|Otros', JSON.stringify(rub));
     revisa('7. rubros: los % suman 100' + n, rub.reduce((s, x) => s + parseInt(x.p, 10), 0) === 100, rub.map((x) => x.p).join());

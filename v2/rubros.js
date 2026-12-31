@@ -1,7 +1,7 @@
 /* Los 10 rubros de egreso (limpieza del cierre 2026, 31/12/2026).
  * Presidencia: "esos son los indicadores que necesitamos ver... todo lo que
  * hemos gastado". Una sola fuente para Taquilla (botones de Pagar) y para
- * Dinero (¿En qué se nos va?). Sin DOM: se prueba en scripts/qa-rubros.mjs. */
+ * Dinero (¿Cómo invertimos en Tannery City?). Sin DOM: se prueba en scripts/qa-rubros.mjs. */
 export const RUBROS_EGRESO = Object.freeze([
   'Nómina profesores', 'Profesor de porteros', 'Renta cancha', 'Uniformes y mercancía', 'Utilería',
   'Curso de Verano', 'Torneos, eventos y premios', 'Marketing y ventas', 'Mobiliario y equipo', 'Administración',

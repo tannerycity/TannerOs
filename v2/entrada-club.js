@@ -96,6 +96,7 @@ const WA_VENTAS = '524772464659';
 const ICONO = {
   entrar: '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>',
   demo: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>',
+  crear: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   precios: '<svg viewBox="0 0 24 24"><path d="M4 12.5 11.5 5H19v7.5L11.5 20z"/><circle cx="15.5" cy="8.5" r="1.3"/></svg>'
 };
 const puerta = (clase, href, icono, titulo, sub, dato) => {
@@ -152,6 +153,8 @@ function entradaDePlataforma() {
     nav.prepend(staff);
   }
   if (nav && !nav.querySelector('[data-puerta="demo"]')) staff ? staff.after(puerta('', '/demo/', ICONO.demo, 'Ver la demo', 'Entra sin registrarte y pruébala', 'demo')) : nav.prepend(puerta('', '/demo/', ICONO.demo, 'Ver la demo', 'Entra sin registrarte y pruébala', 'demo'));
+  // Registro (31/12/2026): "regístrate y utiliza Mi Club FC".
+  if (nav && !nav.querySelector('[data-puerta="crear"]')) nav.querySelector('[data-puerta="demo"]')?.before(puerta('oro', '/crear/', ICONO.crear, 'Crea tu club gratis', 'Sin tarjeta · listo en 3 minutos', 'crear'));
   if (nav && !nav.querySelector('[data-puerta="precios"]')) nav.querySelector('[data-puerta="demo"]')?.after(puerta('', '/precios/', ICONO.precios, 'Planes y precios', 'Desde $0 · precios fijos, sin contrato', 'precios'));
   if (nav && !q('#olvideEntrada')) {
     const fila = document.createElement('div'); fila.className = 'tc-plataforma-ligas';

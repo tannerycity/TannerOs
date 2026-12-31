@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#07191e" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>Crea tu club · Mi Club FC</title>
+  <meta name="description" content="Crea la app de tu club de fútbol en 3 minutos. Gratis hasta 20 jugadores, sin tarjeta." />
+  <link rel="icon" href="/icon-plataforma.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/fonts.css">
+  <link rel="stylesheet" href="/tokens.css">
+  <link rel="stylesheet" href="/crear/crear.css" />
+</head>
+<body>
+  <main class="cc-page">
+    <header class="cc-cab">
+      <a class="cc-marca" href="/">Mi Club FC</a>
+      <ol class="cc-pasos" id="pasos" aria-label="Pasos">
+        <li data-paso="1" aria-current="step"><b>1</b><span>Tu club</span></li>
+        <li data-paso="2"><b>2</b><span>Tú</span></li>
+        <li data-paso="3"><b>3</b><span>¡Listo!</span></li>
+      </ol>
+    </header>
+
+    <section class="cc-tarjeta" id="paso1">
+      <p class="cc-eyebrow">Paso 1 de 3</p>
+      <h1>Crea tu club gratis.</h1>
+      <p class="cc-sub">Sin tarjeta · Listo en 3 minutos · Gratis hasta 20 jugadores</p>
+      <form id="formClub" novalidate>
+        <label>Nombre de tu club<input id="clubNombre" autocomplete="organization" maxlength="80" placeholder="Ej. Titanes de León" required></label>
+        <label>Ciudad<input id="clubCiudad" autocomplete="address-level2" maxlength="80" placeholder="Ej. León, Gto."></label>
+        <label>Tu link para las familias
+          <span class="cc-link"><span class="cc-link-pre">miclubfc.mx/</span><input id="clubSlug" maxlength="50" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="tu-club"></span>
+        </label>
+        <p class="cc-libre" id="slugEstado" aria-live="polite"></p>
+        <fieldset class="cc-colores"><legend>Color de tu club</legend><div id="colores"></div></fieldset>
+        <p class="cc-error" id="errorClub" role="alert"></p>
+        <button class="cc-boton" type="submit">Seguir</button>
+      </form>
+    </section>
+
+    <section class="cc-tarjeta hidden" id="paso2">
+      <p class="cc-eyebrow">Paso 2 de 3</p>
+      <h1 id="paso2Titulo">Ahora tú.</h1>
+      <p class="cc-sub" id="paso2Sub">Serás el dueño del club: entras con este correo y contraseña.</p>
+      <form id="formDueno" novalidate>
+        <div id="soloNuevos">
+          <label>Tu nombre<input id="duenoNombre" autocomplete="name" maxlength="80" placeholder="Nombre y apellido"></label>
+          <label>Tu WhatsApp<input id="duenoWhats" inputmode="tel" autocomplete="tel-national" maxlength="15" placeholder="10 dígitos"></label>
+        </div>
+        <label>Tu correo<input id="duenoCorreo" type="email" autocomplete="email" maxlength="120" placeholder="tu@correo.com"></label>
+        <label>Contraseña<input id="duenoClave" type="password" autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres"></label>
+        <p class="cc-legal">Al crear tu club aceptas el <a href="/aviso-de-privacidad/" target="_blank" rel="noopener">aviso de privacidad</a>.</p>
+        <p class="cc-error" id="errorDueno" role="alert"></p>
+        <button class="cc-boton" type="submit" id="botonCrear">Crear mi club</button>
+        <button class="cc-liga" type="button" id="yaTengo">Ya tengo cuenta</button>
+        <button class="cc-liga" type="button" id="atras1">‹ Cambiar datos del club</button>
+      </form>
+    </section>
+
+    <section class="cc-tarjeta hidden" id="pasoCorreo">
+      <div class="cc-ico" aria-hidden="true">✉️</div>
+      <h1>Revisa tu correo.</h1>
+      <p class="cc-sub">Te mandamos un enlace a <b id="correoMandado"></b>. Tócalo y tu club queda creado al momento.</p>
+      <p class="cc-nota">¿No llega? Revisa en spam o promociones. Puede tardar un par de minutos.</p>
+      <button class="cc-liga" type="button" id="reenviar">Mandar el enlace otra vez</button>
+      <p class="cc-libre" id="reenviarEstado" aria-live="polite"></p>
+    </section>
+
+    <section class="cc-tarjeta hidden" id="pasoCreando">
+      <div class="cc-cargando" aria-hidden="true"></div>
+      <h1>Creando tu club…</h1>
+      <p class="cc-sub">Estamos poniendo tu escudo, tus documentos y tu link.</p>
+      <p class="cc-error" id="errorCreando" role="alert"></p>
+      <a class="cc-liga hidden" id="ayudaCreando" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>
+    </section>
+
+    <section class="cc-tarjeta cc-listo hidden" id="paso3">
+      <div class="cc-trofeo" aria-hidden="true">🏆</div>
+      <p class="cc-eyebrow">Paso 3 de 3</p>
+      <h1><span id="listoNombre"></span> ya está en Mi Club FC.</h1>
+      <p class="cc-sub">Tu link para que las familias registren a sus hijos:</p>
+      <p class="cc-link-final" id="listoLink"></p>
+      <button class="cc-boton" type="button" id="entrar">Entrar a mi club</button>
+      <a class="cc-boton cc-boton-sec" id="mejorar" href="/admin/?plan=1">Ver planes para crecer</a>
+      <p class="cc-nota">Empiezas en Semilla: gratis hasta 20 jugadores. Cuando crezcas, mejoras tu plan desde la app.</p>
+    </section>
+
+    <p class="cc-pie"><a href="/precios/">Planes y precios</a> · <a href="/demo/">Ver la demo</a> · <a href="/">Iniciar sesión</a></p>
+  </main>
+  <script type="module" src="/crear/app.js"></script>
+</body>
+</html>

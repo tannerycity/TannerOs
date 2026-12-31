@@ -300,7 +300,8 @@ export default function comprobar() {
   // (planes, extras, sedes y calculadora) en Chromium. La corre navegador-qa.
   // Sube a 119 por qa-humo-contabilidad.mjs (31/12/2026): Contabilidad estilo
   // app (el mes, hojas paso a paso) en Chromium. La corre navegador-qa.
-  const MAX_EXCLUIDAS = 119;
+  // 120 (31/12/2026): qa-humo-crear-club, el registro de clubes en el navegador.
+  const MAX_EXCLUIDAS = 120;
   if (excluidas.length > MAX_EXCLUIDAS)
     errors.push(`Suites: hay ${excluidas.length} excluidas y el tope son ${MAX_EXCLUIDAS}. `
       + 'Excluir una suite es ocultarla: arregla lo que falla o sube el tope a proposito.');

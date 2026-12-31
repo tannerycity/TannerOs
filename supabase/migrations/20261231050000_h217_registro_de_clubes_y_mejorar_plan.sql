@@ -41,8 +41,8 @@ returns boolean language sql immutable set search_path = '' as $$
     'invitaciones','jugadores','live','login','marcador','marketing','mensajes','metricas','mi-academia','mi-club-fc','miclubfc',
     'modulos','nuevo','operacion','pagar','panel','paquetes','partidos','patrocinadores','pedido','pedidos','planes','porteros',
     'precio','precios','preventas','produccion','programas','prospectos','qa','registro','salir','scouting','scripts','soporte',
-    'staff','supabase','tanner','tannery','tannery-city-fc','taquilla','tarjeta','tienda','trabaja','unete','usuarios','utileria',
-    'v2','vendor','ver','visoria','visorias','voz','www'])
+    'staff','supabase','taquilla','tarjeta','tienda','trabaja','unete','usuarios','utileria',
+    'v2','vendor','ver','visoria','visorias','voz','www']) or lower(coalesce(p_slug, '')) like 'tanner%'
 $$;
 
 -- ¿Está libre ese link? Lo pregunta la pantalla de registro mientras escribe.
@@ -456,7 +456,7 @@ create or replace function public.v2_platform_decide_plan_request(request_id uui
 returns jsonb language sql security definer set search_path = ''
 as $$ select private.platform_decide_plan_request(request_id, approve, note) $$;
 
-revoke all on function public.v2_club_slug_available(text) from public;
+revoke all on function public.v2_club_slug_available(text) from public, anon;
 grant execute on function public.v2_club_slug_available(text) to anon, authenticated;
 revoke all on function public.v2_self_create_club(jsonb) from public, anon;
 grant execute on function public.v2_self_create_club(jsonb) to authenticated;

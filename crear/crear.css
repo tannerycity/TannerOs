@@ -1,0 +1,52 @@
+/* Crea tu club · Mi Club FC. Estilo iOS: una tarjeta, un botón grande por paso. */
+:root{color-scheme:light;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--tos-tinta)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 80% 0%,color-mix(in srgb,var(--tos-oro) 22%,transparent),transparent 40%),linear-gradient(170deg,var(--tos-boton),var(--tos-noche) 60%)}
+.hidden{display:none!important}
+.cc-page{width:min(520px,100%);margin:0 auto;padding:20px 16px 40px;display:grid;gap:16px}
+.cc-cab{display:grid;gap:14px;color:var(--tos-tarjeta)}
+.cc-marca{font-weight:950;font-size:20px;letter-spacing:-.01em;color:var(--tos-tarjeta);text-decoration:none}
+.cc-pasos{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cc-pasos li{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:rgba(255,255,255,.08);font-size:13px;font-weight:800;color:rgba(255,255,255,.65)}
+.cc-pasos b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.14);font-size:12px}
+.cc-pasos li[data-estado="actual"]{background:rgba(255,255,255,.16);color:var(--tos-tarjeta)}
+.cc-pasos li[data-estado="actual"] b,.cc-pasos li[data-estado="hecho"] b{background:var(--tos-oro);color:var(--tos-noche)}
+.cc-pasos li[data-estado="hecho"]{color:var(--tos-oro-claro)}
+.cc-tarjeta{background:var(--tos-tarjeta);border-radius:26px;padding:26px 20px;box-shadow:0 24px 60px rgba(0,0,0,.28);display:grid;gap:10px}
+.cc-eyebrow{margin:0;font-size:12px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:var(--tos-oro-tinta)}
+.cc-tarjeta h1{margin:0;font-size:clamp(26px,7vw,34px);line-height:1.08;letter-spacing:-.02em}
+.cc-sub{margin:0;font-size:16px;line-height:1.45;color:var(--tos-texto-medio)}
+.cc-tarjeta form{display:grid;gap:14px;margin-top:6px}
+.cc-tarjeta label{display:grid;gap:6px;font-size:14px;font-weight:800;color:var(--tos-texto)}
+.cc-tarjeta input{font:inherit;font-size:17px;font-weight:600;min-height:50px;padding:12px 14px;border-radius:14px;border:1px solid var(--tos-linea-fuerte);background:var(--tos-fondo-frio);color:var(--tos-tinta);width:100%}
+.cc-tarjeta input:focus{outline:3px solid color-mix(in srgb,var(--tos-acento) 35%,transparent);border-color:var(--tos-acento);background:var(--tos-tarjeta)}
+.cc-link{display:flex;align-items:center;border-radius:14px;border:1px solid var(--tos-linea-fuerte);background:var(--tos-fondo-frio);overflow:hidden}
+.cc-link:focus-within{outline:3px solid color-mix(in srgb,var(--tos-acento) 35%,transparent);border-color:var(--tos-acento)}
+.cc-link-pre{padding-left:14px;font-size:16px;font-weight:700;color:var(--tos-texto-suave);white-space:nowrap}
+.cc-link input{border:0;background:transparent;padding-left:2px;outline:0!important}
+.cc-libre{margin:-6px 0 0;min-height:18px;font-size:14px;font-weight:700;color:var(--tos-texto-suave)}
+.cc-libre[data-tono="ok"]{color:var(--tos-ok)}
+.cc-libre[data-tono="mal"]{color:var(--tos-peligro)}
+.cc-colores{border:0;margin:0;padding:0}
+.cc-colores legend{font-size:14px;font-weight:800;color:var(--tos-texto);margin-bottom:8px}
+.cc-colores div{display:flex;gap:10px;flex-wrap:wrap}
+.cc-color{width:44px;height:44px;border-radius:50%;border:3px solid var(--tos-tarjeta);background:var(--c);box-shadow:0 0 0 1px var(--tos-linea-fuerte);cursor:pointer}
+.cc-color[aria-pressed="true"]{box-shadow:0 0 0 3px var(--tos-oro)}
+.cc-error{margin:0;min-height:0;font-size:14px;font-weight:700;color:var(--tos-peligro)}
+.cc-error:empty{display:none}
+.cc-boton{display:flex;align-items:center;justify-content:center;font:inherit;font-size:17px;font-weight:900;min-height:54px;border:0;border-radius:16px;background:var(--tos-oro);color:var(--tos-noche);cursor:pointer;text-decoration:none;width:100%}
+.cc-boton:disabled{opacity:.6;cursor:wait}
+.cc-boton-sec{background:var(--tos-fondo-2);color:var(--tos-tinta)}
+.cc-liga{font:inherit;font-size:15px;font-weight:800;border:0;background:transparent;color:var(--tos-acento-texto);cursor:pointer;min-height:44px;text-align:center;text-decoration:none}
+.cc-legal{margin:0;font-size:13px;color:var(--tos-texto-suave)}
+.cc-legal a{color:var(--tos-acento-texto)}
+.cc-nota{margin:0;font-size:14px;line-height:1.45;color:var(--tos-texto-suave)}
+.cc-ico,.cc-trofeo{font-size:52px;line-height:1}
+.cc-listo{text-align:center;justify-items:center}
+.cc-listo .cc-boton{max-width:380px}
+.cc-link-final{margin:0;padding:12px 16px;border-radius:14px;background:var(--tos-oro-suave,var(--tos-fondo-2));font-size:18px;font-weight:900;color:var(--tos-tinta);word-break:break-all}
+.cc-cargando{width:44px;height:44px;border-radius:50%;border:4px solid var(--tos-linea);border-top-color:var(--tos-oro);animation:cc-gira 1s linear infinite}
+@keyframes cc-gira{to{transform:rotate(360deg)}}
+.cc-pie{margin:0;text-align:center;font-size:14px;color:rgba(255,255,255,.7)}
+.cc-pie a{color:var(--tos-tarjeta);font-weight:700}
+@media (prefers-reduced-motion:reduce){.cc-cargando{animation:none}}

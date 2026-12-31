@@ -462,6 +462,9 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
   await p.click('#collectVolver');
   revisa('[taquilla] desde una tarjeta, "‹" regresa a Otro cobro', /Otro cobro/.test(await texto(p, '#collectTitle')) && await p.isVisible('.cobrar-opciones'));
   revisa('[taquilla] sin campos que nadie usaba: método "Otro" e "Inscripción" en otro ingreso', !(await p.$('#collectMethod option[value="other"]')) && !(await p.$$eval('#generalCategory option', os => os.some(o => o.textContent === 'Inscripción'))));
+  revisa('[taquilla] otro ingreso: Uniforme y Tienda son un solo "Pedido Tienda" y avisa del camino de Tienda',
+    await p.$$eval('#generalCategory option', os => { const t = os.map(o => o.textContent.trim()); return t.includes('Pedido Tienda') && !t.includes('Uniforme') && !t.includes('Tienda'); })
+    && await p.$eval('#generalCategory', s => { const pon = v => { s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }; pon('Pedido Tienda'); const ok = !document.getElementById('generalTiendaAviso').classList.contains('hidden'); pon(''); return ok; }));
   await p.fill('#collectPlayerSearch', 'Liam');
   await p.click('#collectPlayerResults .tsearch-opt');
   await p.waitForSelector(hoja, { timeout:5000 });

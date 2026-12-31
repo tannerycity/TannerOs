@@ -8,7 +8,9 @@
 import { leeMonto } from '../dinero.js';
 
 // Las seis que se ven siempre, en el orden en que más se usan.
-export const CATEGORIAS_FRECUENTES = ['Nómina profesores', 'Profesor de porteros', 'Utilería', 'Renta cancha', 'Proveedor', 'Merchandising'];
+// Los 10 rubros de egreso (31/12/2026, limpieza del cierre 2026): las seis
+// primeras salen como botones; las demás en "Más categorías".
+export const CATEGORIAS_FRECUENTES = ['Nómina profesores', 'Profesor de porteros', 'Renta cancha', 'Uniformes y mercancía', 'Utilería', 'Torneos, eventos y premios'];
 // Otro ingreso (lo que no es de un Tanner ni de la tienda): lo más cobrado.
 // Uniforme y Tienda no van aquí: se cobran en Tienda para que quede el pedido.
 export const INGRESOS_FRECUENTES = ['Torneo', 'Arbitraje', 'Patrocinio', 'Renta de cancha', 'Curso de Verano'];
@@ -34,12 +36,18 @@ export function montoValido(texto) {
 
 // Lo que dice el botón: qué falta, o exactamente qué se va a pagar.
 // verbo: 'Pagar' (salida) o 'Cobrar' (entrada).
-export function textoBoton({ monto, categoria, otra = '', concepto = '', verbo = 'Pagar' }) {
+// La nómina siempre lleva a quién (auditoría del cierre 2026: sin el nombre no
+// se puede saber cuánto se le pagó a cada profe).
+export const PIDE_QUIEN = Object.freeze(['Nómina profesores', 'Profesor de porteros']);
+export const faltaQuien = (categoria, quien) => PIDE_QUIEN.includes(String(categoria || '').trim()) && !String(quien || '').trim();
+
+export function textoBoton({ monto, categoria, otra = '', concepto = '', verbo = 'Pagar', quien = null }) {
   const hecho = verbo === 'Cobrar' ? 'cobraste' : 'pagaste';
   const m = montoValido(monto);
   if (m == null) return { listo: false, texto: `Escribe cuánto ${hecho}` };
   const cat = categoria === OTRA ? String(otra || '').trim() : String(categoria || '').trim();
   if (!cat) return { listo: false, texto: `${fmt.format(m)} · elige qué ${hecho}` };
+  if (quien !== null && faltaQuien(cat, quien)) return { listo: false, texto: `${fmt.format(m)} · ¿a quién le pagaste?` };
   if (!String(concepto || '').trim()) return { listo: false, texto: `${fmt.format(m)} · di para qué fue` };
   return { listo: true, texto: `${verbo} ${fmt.format(m)} · ${cat}` };
 }

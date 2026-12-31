@@ -16,7 +16,8 @@ import {preparaCobro,ligaDeCobro} from '/v2/cobranza-whatsapp.js';
 import {conLigaDePago} from '/v2/liga-de-pago.js';
 import {resumenCobranza,filtraCobranza,textoEstado,misionCobranza,barraCobranza} from '/v2/taquilla/cobranza.js';
 import {pegaSelector} from '/v2/beneficiarios.js';
-import {ordenaCategorias,textoBoton,fechaDe,conceptoSugerido,diasAtras,OTRA,INGRESOS_FRECUENTES} from '/v2/taquilla/pagar.js';
+import {ICONOS_RUBRO} from '/v2/rubros.js';
+import {faltaQuien,ordenaCategorias,textoBoton,fechaDe,conceptoSugerido,diasAtras,OTRA,INGRESOS_FRECUENTES} from '/v2/taquilla/pagar.js';
 
 const boot=await bootstrapProtectedShell({active:'taquilla',title:'Taquilla'});
 if(!boot)throw new Error('No access');
@@ -114,6 +115,7 @@ function resetExpenseForm(){
    dice exactamente qué se va a registrar. Los <select> de siempre siguen ahí,
    ocultos: lo que se guarda no cambia. */
 const ICONOS_DINERO={
+  ...ICONOS_RUBRO,
   'Nómina profesores':'<circle cx="12" cy="7" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/>',
   'Profesor de porteros':'<path d="M7 21v-7a2 2 0 0 1 4 0V6a1.5 1.5 0 0 1 3 0v6"/><path d="M14 8a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7"/>',
   'Academia · Academia de porteros':'<path d="M7 21v-7a2 2 0 0 1 4 0V6a1.5 1.5 0 0 1 3 0v6"/><path d="M14 8a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7"/>',
@@ -143,7 +145,7 @@ function segmentaMetodo(selId){
   sel.addEventListener('change',pinta);pinta();
   return pinta;
 }
-function flujoMonto({monto,cat,cats,mas,otraWrap,otra,metodo,dias,fecha,concepto,boton,botonTxt,verbo,preferidas}){
+function flujoMonto({monto,cat,cats,mas,otraWrap,otra,metodo,dias,fecha,concepto,boton,botonTxt,verbo,preferidas,quien}){
   let dia='hoy',auto='',atras=false;
   const sel=$(cat),caja=$(cats);
   // "Otro día": tarjetas de los días anteriores; "Más atrás" abre el calendario.
@@ -181,7 +183,7 @@ function flujoMonto({monto,cat,cats,mas,otraWrap,otra,metodo,dias,fecha,concepto
     const f=$(fecha).value,enCal=!!cal.querySelector(`[data-cal="${f}"]`);
     cal.querySelectorAll('[data-cal]').forEach(b=>b.setAttribute('aria-checked',String(dia==='otro'&&(b.dataset.cal==='mas'?(atras||!enCal):b.dataset.cal===f&&!atras))));
     $(fecha).classList.toggle('hidden',!(dia==='otro'&&(atras||!enCal)));
-    const r=textoBoton({monto:$(monto).value,categoria:c,otra:$(otra)?.value,concepto:$(concepto).value,verbo});
+    const r=textoBoton({monto:$(monto).value,categoria:c,otra:$(otra)?.value,concepto:$(concepto).value,verbo,quien:quien?($(quien)?.value??''):null});
     if(botonTxt&&$(botonTxt))$(botonTxt).textContent=r.texto;else $(boton).textContent=r.texto;
     $(boton).classList.toggle('pago-listo',r.listo);
   }
@@ -199,12 +201,13 @@ function flujoMonto({monto,cat,cats,mas,otraWrap,otra,metodo,dias,fecha,concepto
     atras=false;$(fecha).value=b.dataset.cal;reSugiere();pinta();
   });
   $(fecha)?.addEventListener('change',()=>{reSugiere();pinta();});
-  [monto,concepto,otra].forEach(id=>$(id)?.addEventListener('input',pinta));
+  [monto,concepto,otra,quien].forEach(id=>id&&$(id)?.addEventListener('input',pinta));
+  if(quien)$(quien)?.addEventListener('change',pinta);
   $(monto)?.addEventListener('blur',()=>setTimeout(pinta,0));
   return {pinta,reinicia(){dia='hoy';auto='';atras=false;const m=$(mas);if(m){m.setAttribute('aria-expanded','false');m.textContent='Más categorías';}pinta();}};
 }
 var flujoPago=flujoMonto({monto:'expenseAmount',cat:'expenseCategory',cats:'expenseCats',mas:'expenseMasCats',otraWrap:'expenseCategoryOtherWrap',otra:'expenseCategoryOther',
-  metodo:'expenseMethod',dias:'expenseDias',fecha:'expenseDate',concepto:'expenseConcept',boton:'saveExpense',botonTxt:'expenseBotonTxt',verbo:'Pagar'});
+  metodo:'expenseMethod',dias:'expenseDias',fecha:'expenseDate',concepto:'expenseConcept',boton:'saveExpense',botonTxt:'expenseBotonTxt',verbo:'Pagar',quien:'expenseWho'});
 var flujoIngreso=flujoMonto({monto:'generalAmount',cat:'generalCategory',cats:'generalCats',mas:'generalMasCats',otraWrap:'generalCategoryOtherWrap',otra:'generalCategoryOther',
   metodo:'generalMethod',dias:'generalDias',fecha:'generalDate',concepto:'generalConcept',boton:'saveCollect',verbo:'Cobrar',preferidas:INGRESOS_FRECUENTES});
 // Tienda y Gafete: el método también como botones.
@@ -1120,6 +1123,7 @@ async function postExpense(){
   try{
     const amount=montoDe('expenseAmount'),date=$('expenseDate').value,category=(($('expenseCategory').value==='__otra__')?($('expenseCategoryOther')?.value||''):$('expenseCategory').value).trim(),concept=$('expenseConcept').value.trim(),who=$('expenseWho').value.trim();
     if(!Number.isFinite(amount)||amount<=0||!date||!category||!concept)throw new Error('Completa monto, fecha, categoría y concepto.');
+    if(faltaQuien(category,who))throw new Error('Escribe a quién le pagaste: la nómina va con el nombre del profe.');
     const idGasto=await rpc('v2_post_expense',{organization_id:org,amount,expense_date:date,category,method:$('expenseMethod').value,reference:null,concept,metadata:who?{who}: {},supplier_name:who||null,paid_by_name:quienDelClub('expensePaidBy'),idempotency_key:key('cashier-expense')});
     closeModals();await load();
     if(idGasto)ofreceDeshacer({kind:'expense',id:idGasto,texto:`Pago registrado · ${money.format(amount)} · ${who||concept}`});

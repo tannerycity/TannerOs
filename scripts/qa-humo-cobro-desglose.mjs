@@ -482,7 +482,7 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
   await foto(p, 'pagar-vacio');
   revisa('[pagar] el monto va en grande, sin "0.00"', await p.getAttribute('#expenseAmount', 'placeholder') === '0' && await p.$eval('#expenseAmount', e => parseFloat(getComputedStyle(e).fontSize) >= 48));
   revisa('[pagar] 4 preguntas con su número', JSON.stringify(await p.$$eval('#expenseForm .pago-num', e => e.map(x => x.textContent))) === '["1","2","3","4"]');
-  revisa('[pagar] 6 categorías a la vista, las más usadas primero', JSON.stringify(await p.$$eval('#expenseCats .pago-cat.pago-visible span', e => e.map(x => x.textContent))) === '["Nómina profesores","Profesor de porteros","Utilería","Renta cancha","Proveedor","Merchandising"]');
+  revisa('[pagar] 6 categorías a la vista, las más usadas primero', JSON.stringify(await p.$$eval('#expenseCats .pago-cat.pago-visible span', e => e.map(x => x.textContent))) === '["Nómina profesores","Profesor de porteros","Renta cancha","Uniformes y mercancía","Utilería","Torneos, eventos y premios"]');
   revisa('[pagar] cada categoría mide 88 px o más', (await p.$$eval('#expenseCats .pago-cat.pago-visible', e => e.map(x => x.getBoundingClientRect().height))).every(h => h >= 88));
   revisa('[pagar] sin monto, el botón dice qué falta', (await texto(p, '#saveExpense')) === 'Escribe cuánto pagaste' && !(await p.$eval('#saveExpense', b => b.classList.contains('pago-listo'))));
   await p.click('#expenseMasCats');
@@ -492,6 +492,12 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
   revisa('[pagar] con monto pide qué se pagó', (await texto(p, '#saveExpense')) === '$800.00 · elige qué pagaste');
   await p.click('#expenseCats [data-cat="Nómina profesores"]');
   revisa('[pagar] tocar una categoría la marca y sugiere el para qué', await p.$eval('#expenseCats [data-cat="Nómina profesores"]', b => b.getAttribute('aria-checked')) === 'true' && /^Nómina · /.test(await p.inputValue('#expenseConcept')) && await p.inputValue('#expenseCategory') === 'Nómina profesores');
+  revisa('[pagar] nómina sin a quién: el botón lo pide', (await texto(p, '#saveExpense')) === '$800.00 · ¿a quién le pagaste?' && !(await p.$eval('#saveExpense', b => b.classList.contains('pago-listo'))), await texto(p, '#saveExpense'));
+  // "A quién" abre la lista del club: se escoge a la persona (o "Otro" para escribirla).
+  await p.click('#expenseWho'); await p.waitForSelector('.benef-hoja', { timeout:4000 });
+  if (await p.$('.benef-op')) await p.click('.benef-op'); else { await p.click('.benef-hoja [data-otro]'); await p.waitForTimeout(200); if (!(await p.inputValue('#expenseWho'))) await p.fill('#expenseWho', 'Checo Martínez'); }
+  await p.waitForFunction(() => !document.querySelector('.benef-fondo:not([hidden]) .benef-hoja') || !document.querySelector('.benef-fondo')?.offsetParent, null, { timeout:4000 }).catch(() => {});
+  revisa('[pagar] nómina: ya con a quién', !!(await p.inputValue('#expenseWho')), await p.inputValue('#expenseWho'));
   revisa('[pagar] listo: el botón dice exactamente qué se paga', (await texto(p, '#saveExpense')) === 'Pagar $800.00 · Nómina profesores' && await p.$eval('#saveExpense', b => b.classList.contains('pago-listo')));
   await p.click('#expenseMethods [data-met="transfer"]');
   revisa('[pagar] el método es un botón y cambia el de siempre', await p.inputValue('#expenseMethod') === 'transfer' && await p.$eval('#expenseMethods [data-met="transfer"]', b => b.getAttribute('aria-checked')) === 'true');
@@ -529,7 +535,7 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
   // Deshacer en lugar de "¿Seguro?" (19/11/2026, h95).
   const antes = await p.evaluate(() => window.__confirmos || 0);
   await p.fill('#expenseAmount', '250');
-  await p.click('#expenseCats [data-cat="Nómina profesores"]');
+  await p.click('#expenseCats [data-cat="Utilería"]');
   if (await p.isVisible('#expenseCategoryOther')) await p.fill('#expenseCategoryOther', 'Papelería');
   await p.fill('#expenseConcept', 'Garrafones');
   await p.click('#saveExpense');
@@ -572,7 +578,7 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
   // Presidencia: "se queda siempre... no lo podemos quitar".
   await p.click('#openExpense');
   await p.fill('#expenseAmount', '90');
-  await p.click('#expenseCats [data-cat="Nómina profesores"]');
+  await p.click('#expenseCats [data-cat="Utilería"]');
   if (await p.isVisible('#expenseCategoryOther')) await p.fill('#expenseCategoryOther', 'Papelería');
   await p.fill('#expenseConcept', 'Hielo');
   await p.click('#saveExpense');

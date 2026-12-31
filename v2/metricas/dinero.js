@@ -13,6 +13,7 @@ import { rpc } from '/v2/shell.js';
 import { PERIODOS, rangoDe, barras, tablaNomina, etiquetaMes, filtraTipo, ETIQUETA_TIPO, uniformes, esAdeudo, metodo, resumenDetalle, porMes, delMes, suaviza, semanasDePago, rangoAnterior, cambioPct, sumaMeses, mesAMes } from '/v2/contabilidad/graficas/graficas.js';
 import { cargaBeneficiarios } from '/v2/beneficiarios.js';
 import { segmentos } from '/v2/segmento.js';
+import { rubrosEgreso, ICONOS_RUBRO } from '/v2/rubros.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -86,7 +87,7 @@ function pinta() {
   pintaBarras('grIngCat', d.ingresosPorCategoria, { dim: 'ingresoCategoria' });
   pintaBarras('grDeuCat', d.adeudoPorCategoria, { dim: 'adeudoCategoria', nota: (x) => x.cargos + (x.cargos === 1 ? ' cargo' : ' cargos') });
   pintaBarras('grDeuTipo', d.adeudoPorTipo, { dim: 'adeudoTipo', nota: (x) => x.cargos + (x.cargos === 1 ? ' cargo' : ' cargos') });
-  pintaBarras('grEgCat', d.egresosPorCategoria, { dim: 'egresoCategoria' });
+  pintaRubros(d.egresosPorCategoria);
   const u = uniformes(d.uniformes), tremor = idDe('Tremor');
   const ub = barras([{ name: 'Entró (uniformes y tienda)', total: u.entro, dim: 'ingresoTipo', clave: 'Uniformes y tienda' }, { name: 'Pagado a Tremor', total: u.pagado, dim: tremor ? 'beneficiario' : null, clave: tremor }]);
   $('grUniformes').innerHTML = !u.entro && !u.pagado ? '<p class="gr-vacio">Sin uniformes en este periodo.</p>'
@@ -102,6 +103,29 @@ function pinta() {
   document.querySelectorAll('.gr-entra').forEach((e) => e.classList.remove('gr-entra'));
   void document.body.offsetWidth;
   document.querySelectorAll('.gr-grid > .panel').forEach((e) => e.classList.add('gr-entra'));
+}
+
+/* ¿En qué se nos va? (31/12/2026): los 10 rubros como tarjetas grandes con
+   icono, monto, % del gasto y su barra; arriba una barra partida con todos.
+   Tocar uno abre cada pago debajo (el mismo desglose de siempre). */
+const TONOS = 10;
+function pintaRubros(lista) {
+  const r = rubrosEgreso(lista), caja = $('grRubros');
+  $('grRubrosDesglose').hidden = true; $('grRubrosDesglose').innerHTML = ''; $('grRubrosDesglose').classList.remove('abierto');
+  if (!r.filas.length) {
+    $('grRubrosTotal').innerHTML = ''; $('grRubrosMapa').innerHTML = '';
+    caja.innerHTML = '<p class="gr-vacio">Sin gastos en este periodo.</p>'; return;
+  }
+  $('grRubrosTotal').innerHTML = '<span><small>Se gastó</small><strong>' + money.format(r.total) + '</strong></span>' +
+    '<p>Lo que más pesa: <b>' + esc(r.mayor.name) + '</b>, ' + r.mayor.pct + ' de cada 100 pesos.</p>';
+  $('grRubrosMapa').innerHTML = r.filas.map((f, i) => '<i style="--w:' + Math.max(f.pct, 0.6) + ';--tono:' + (i % TONOS) + '"></i>').join('');
+  caja.innerHTML = r.filas.map((f, i) => '<button type="button" class="gr-rubro" aria-expanded="false" style="--i:' + i + ';--tono:' + (i % TONOS) + '"' +
+    ' data-dim="egresoCategoria" data-clave="' + esc(f.claves[0] || f.name) + '"' + (f.claves.length > 1 ? ' data-claves="' + esc(JSON.stringify(f.claves)) + '"' : '') +
+    ' data-titulo="' + esc(f.name) + '" aria-label="' + esc(f.name + ': ' + money.format(f.total) + ', ' + f.pct + '% del gasto') + '">' +
+    '<span class="gr-rubro-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (ICONOS_RUBRO[f.name] || '') + '</svg></span>' +
+    '<b>' + esc(f.name) + '</b><strong>' + money.format(f.total) + '</strong>' +
+    '<span class="gr-rubro-pct">' + f.pct + '%</span><span class="gr-carril" aria-hidden="true"><i data-pct="' + f.ancho + '"></i></span></button>').join('');
+  creceBarras(caja);
 }
 
 /* Contra el periodo anterior: sólo si antes hubo movimientos (h104). */
@@ -146,6 +170,7 @@ async function abreDesglose(boton) {
   const dim = boton.dataset.dim, clave = boton.dataset.clave, titulo = boton.dataset.titulo || '';
   let caja = boton.nextElementSibling?.classList.contains('gr-desglose') ? boton.nextElementSibling : null;
   if (boton.classList.contains('gr-celda')) caja = $('grNominaDesglose');
+  if (boton.classList.contains('gr-rubro')) caja = $('grRubrosDesglose');
   if (!caja) return;
   const abierto = boton.getAttribute('aria-expanded') === 'true';
   // Uno abierto a la vez por gráfica.
@@ -156,7 +181,9 @@ async function abreDesglose(boton) {
   caja.innerHTML = '<div class="gr-cargando"><i></i><i></i><i></i></div>';
   requestAnimationFrame(() => caja.classList.add('abierto'));
   let rows = [];
-  try { rows = await rpc('v2_finance_detail', { organization_id: ctx.organization_id, desde: esAdeudo(dim) ? null : rango.desde, hasta: esAdeudo(dim) ? null : rango.hasta, dimension: dim, clave }) || []; }
+  const claves = boton.dataset.claves ? JSON.parse(boton.dataset.claves) : [clave];
+  const detalle = (k) => rpc('v2_finance_detail', { organization_id: ctx.organization_id, desde: esAdeudo(dim) ? null : rango.desde, hasta: esAdeudo(dim) ? null : rango.hasta, dimension: dim, clave: k });
+  try { rows = (await Promise.all(claves.map(detalle))).flatMap((x) => x || []); if (claves.length > 1) rows.sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || ''))); }
   catch { caja.innerHTML = '<p class="gr-vacio">No se pudo abrir el desglose.</p>'; return; }
   if (caja.dataset.de !== clave) return;
   caja.innerHTML = htmlDesglose(dim, titulo, rows, clave);
@@ -167,7 +194,7 @@ async function abreDesglose(boton) {
 }
 function cierra(boton) {
   boton.setAttribute('aria-expanded', 'false');
-  const caja = boton.classList.contains('gr-celda') ? $('grNominaDesglose') : boton.nextElementSibling;
+  const caja = boton.classList.contains('gr-celda') ? $('grNominaDesglose') : boton.classList.contains('gr-rubro') ? $('grRubrosDesglose') : boton.nextElementSibling;
   if (!caja?.classList.contains('gr-desglose')) return;
   caja.classList.remove('abierto');
   setTimeout(() => { if (!caja.classList.contains('abierto')) { caja.hidden = true; caja.innerHTML = ''; } }, quieto() ? 0 : 260);

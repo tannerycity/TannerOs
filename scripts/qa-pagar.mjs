@@ -2,7 +2,7 @@
  * Valores frontera del monto, el texto del botón, Hoy/Ayer y el orden de las
  * categorías. */
 import assert from 'node:assert/strict';
-import { ordenaCategorias, montoValido, textoBoton, fechaDe, conceptoSugerido, diasAtras, semanaDe, OTRA, INGRESOS_FRECUENTES } from '../v2/taquilla/pagar.js';
+import { faltaQuien, PIDE_QUIEN, ordenaCategorias, montoValido, textoBoton, fechaDe, conceptoSugerido, diasAtras, semanaDe, OTRA, INGRESOS_FRECUENTES } from '../v2/taquilla/pagar.js';
 
 let n = 0; const t = (nombre, f) => { f(); n++; };
 
@@ -66,5 +66,30 @@ t('cobrar: el mismo botón con "Cobrar" y "cobraste"', () => {
 t('cobrar: las categorías de ingreso frecuentes primero', () => {
   const r = ordenaCategorias(['Tienda', 'Torneo', 'Uniforme', 'Estacionamiento', OTRA], INGRESOS_FRECUENTES);
   assert.deepEqual(r, { frecuentes:['Torneo'], mas:['Tienda', 'Uniforme', 'Estacionamiento'] });
+});
+
+// La nómina siempre lleva a quién (auditoría del cierre 2026).
+t('nómina sin a quién: el botón lo pide y no deja pagar', () => {
+  const r = textoBoton({ monto:'200', categoria:'Nómina profesores', concepto:'Semana', quien:'' });
+  assert.equal(r.listo, false); assert.match(r.texto, /¿a quién le pagaste\?$/);
+});
+t('nómina con solo espacios en a quién cuenta como vacío', () => {
+  assert.equal(textoBoton({ monto:'200', categoria:'Profesor de porteros', concepto:'Semana', quien:'   ' }).listo, false);
+});
+t('nómina con a quién: listo', () => {
+  assert.equal(textoBoton({ monto:'200', categoria:'Nómina profesores', concepto:'Semana', quien:'Mafer Terrones' }).listo, true);
+});
+t('otros rubros no piden a quién', () => {
+  assert.equal(textoBoton({ monto:'200', categoria:'Utilería', concepto:'Conos', quien:'' }).listo, true);
+});
+t('a quién se pide antes que el para qué', () => {
+  assert.match(textoBoton({ monto:'200', categoria:'Nómina profesores', concepto:'', quien:'' }).texto, /a quién/);
+});
+t('Cobrar (sin campo a quién) no cambia', () => {
+  assert.equal(textoBoton({ monto:'200', categoria:'Nómina profesores', concepto:'x', verbo:'Cobrar' }).listo, true);
+});
+t('faltaQuien: solo los 2 rubros de nómina', () => {
+  assert.deepEqual([...PIDE_QUIEN], ['Nómina profesores', 'Profesor de porteros']);
+  assert.equal(faltaQuien(' Nómina profesores ', ''), true); assert.equal(faltaQuien('Renta cancha', ''), false); assert.equal(faltaQuien(null, null), false);
 });
 console.log(`qa-pagar: ${n}/${n} pruebas`);

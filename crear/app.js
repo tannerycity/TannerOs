@@ -149,7 +149,8 @@ async function creaClub(club) {
   muestra('paso3');
   return data;
 }
-$('entrar').addEventListener('click', () => { location.href = '/'; });
+// Directo a Primeros pasos: los retos tipo videojuego (v2/admin/juego.js).
+$('entrar').addEventListener('click', () => { location.href = '/admin/onboarding/'; });
 
 /* ===== Regresa del correo de confirmación (o ya tenía sesión) ===== */
 async function alCargar() {

@@ -93,7 +93,8 @@ const r1 = await pg.evaluate(() => window.__rpc.filter(x => x.n === 'v2_self_cre
 revisa('al volver, crea el club solo', r1.length === 1 && r1[0].p.club.slug === 'titanes');
 revisa('"¡Listo!" con su link miclubfc.mx/titanes', await pg.isVisible('#paso3') && await pg.innerText('#listoLink') === 'miclubfc.mx/titanes', await pg.innerText('#paso3'));
 revisa('y ya no guarda el club pendiente', (await pg.evaluate(() => window.__update))?.data?.pendingClub === null);
-revisa('ofrece entrar y ver planes', await pg.isVisible('#entrar') && await pg.getAttribute('#mejorar', 'href') === '/admin/?plan=1');
+revisa('enseña sus primeros 3 retos', (await pg.$$('.cc-retos li')).length === 3);
+revisa('ofrece empezar sus retos y ver planes', await pg.isVisible('#entrar') && await pg.getAttribute('#mejorar', 'href') === '/admin/?plan=1');
 await pg.close();
 
 // Ya tengo cuenta.
@@ -116,6 +117,13 @@ await pg.close();
 pg = await pagina(false);
 await pg.goto(BASE + '/crear/'); await pg.waitForURL(u => !/crear/.test(String(u)), { timeout: 5000 }).catch(() => {});
 revisa('fuera de Mi Club FC manda a la portada', !/\/crear\//.test(pg.url()), pg.url());
+await pg.close();
+
+pg = await pagina();
+await pg.addInitScript(() => sessionStorage.setItem('qaSesion', JSON.stringify({ user: { email: 'z@club.mx', user_metadata: { pendingClub: { name: 'Zorros', slug: 'zorros', colors: {}, owner: {} } } } })));
+await pg.goto(BASE + '/crear/?listo=1', { waitUntil: 'networkidle' }); await pg.waitForSelector('#entrar:visible');
+await Promise.all([pg.waitForURL(/\/admin\/onboarding\/$/, { timeout: 5000 }).catch(() => {}), pg.click('#entrar')]);
+revisa('"Empezar mis retos" lleva a Primeros pasos', /\/admin\/onboarding\/$/.test(pg.url()), pg.url());
 await pg.close();
 
 revisa('sin errores de página', errs.length === 0, errs.join('\n     '));

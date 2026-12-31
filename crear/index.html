@@ -60,7 +60,7 @@
     </section>
 
     <section class="cc-tarjeta hidden" id="pasoCorreo">
-      <div class="cc-ico" aria-hidden="true">✉️</div>
+      <div class="cc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.5 7 7.5 6 7.5-6"/></svg></div>
       <h1>Revisa tu correo.</h1>
       <p class="cc-sub">Te mandamos un enlace a <b id="correoMandado"></b>. Tócalo y tu club queda creado al momento.</p>
       <p class="cc-nota">¿No llega? Revisa en spam o promociones. Puede tardar un par de minutos.</p>
@@ -77,12 +77,14 @@
     </section>
 
     <section class="cc-tarjeta cc-listo hidden" id="paso3">
-      <div class="cc-trofeo" aria-hidden="true">🏆</div>
+      <div class="cc-trofeo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4.5h8v5a4 4 0 0 1-8 0zM8 6.5H5.5a2.5 2.5 0 0 0 2.6 3.5M16 6.5h2.5a2.5 2.5 0 0 1-2.6 3.5M12 13.5v3.5M8.5 19.5h7"/></svg></div>
       <p class="cc-eyebrow">Paso 3 de 3</p>
       <h1><span id="listoNombre"></span> ya está en Mi Club FC.</h1>
       <p class="cc-sub">Tu link para que las familias registren a sus hijos:</p>
       <p class="cc-link-final" id="listoLink"></p>
-      <button class="cc-boton" type="button" id="entrar">Entrar a mi club</button>
+      <div class="cc-retos"><p class="cc-eyebrow">Tus primeros retos</p>
+        <ol><li><b>Sube tu escudo</b><span>Tu club se ve profesional desde el día 1</span></li><li><b>Pon cuánto cobras</b><span>Las cuotas se cargan solas cada mes</span></li><li><b>Comparte tu link</b><span>Cada familia registra a su hijo sola</span></li></ol></div>
+      <button class="cc-boton" type="button" id="entrar">Empezar mis retos</button>
       <a class="cc-boton cc-boton-sec" id="mejorar" href="/admin/?plan=1">Ver planes para crecer</a>
       <p class="cc-nota">Empiezas en Semilla: gratis hasta 20 jugadores. Cuando crezcas, mejoras tu plan desde la app.</p>
     </section>

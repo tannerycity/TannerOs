@@ -91,3 +91,24 @@
 .pp-ancho{grid-column:1/-1}
 .pp-ayuda{grid-column:1/-1;margin:0;font-size:14px;font-weight:600}
 @media(max-width:640px){.pp-form{grid-template-columns:1fr}}
+/* Bandeja (h217, 31/12/2026): lo que el panel tiene que resolver hoy. */
+.pf-bandeja{border:2px solid color-mix(in srgb,var(--tos-oro) 55%,transparent)}
+.bj-cuenta{font-size:13px;font-weight:900;color:var(--tos-oro-tinta)}
+.bj-h3{margin:6px 0 0;font-size:14px;color:var(--tos-texto-medio)}
+.bj-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.bj-tarjeta{display:grid;gap:6px;padding:16px;border-radius:20px;background:var(--tos-tarjeta);border:1px solid var(--tos-linea);box-shadow:0 8px 24px rgba(7,25,30,.06)}
+.bj-tarjeta[data-tono="pagado"]{border-color:var(--tos-oro)}
+.bj-cab{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bj-cab small{font-size:12px;color:var(--tos-texto-suave)}
+.bj-chip{font-size:12px;font-weight:900;padding:4px 10px;border-radius:999px;background:var(--tos-aviso-suave);color:var(--tos-aviso)}
+.bj-tarjeta[data-tono="pagado"] .bj-chip{background:color-mix(in srgb,var(--tos-oro) 22%,var(--tos-tarjeta));color:var(--tos-oro-tinta)}
+.bj-chip-nuevo{background:var(--tos-ok-suave);color:var(--tos-ok)}
+.bj-club{font-size:18px}
+.bj-linea{margin:0;font-size:14px;color:var(--tos-texto-medio)}
+.bj-monto{margin:0;font-size:20px;font-weight:900}.bj-monto small{font-size:13px;color:var(--tos-texto-suave)}.bj-monto span{font-size:13px;font-weight:800;color:var(--tos-texto-medio)}
+.bj-nota{margin:0;font-size:14px;font-style:italic;color:var(--tos-texto-medio)}
+.bj-acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.bj-acciones>*{font:inherit;font-size:14px;font-weight:800;min-height:42px;padding:0 14px;border-radius:12px;border:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.bj-sec{background:var(--tos-fondo-2);color:var(--tos-tinta)}
+.bj-no{background:transparent;color:var(--tos-peligro);border:1px solid var(--tos-linea)!important}
+.bj-si{background:var(--tos-oro);color:var(--tos-noche);margin-left:auto}

@@ -175,6 +175,9 @@ async function boot(){
   renderVestidores({puede,checks:readiness?.checks,conPlan:Boolean(plan?.forSale)});
   renderCuarto({puede,conPlataforma});
   try{renderPlan(plan);}catch(_){}
+  // Mejorar plan (h217): el dueño arma su plan, paga y Mi Club FC lo confirma.
+  if(plan?.forSale&&(ctx.is_owner||esPresidencia)){const b=$('planMejorar');b.classList.remove('hidden');
+    import('/v2/admin/mejorar-plan.js').then(m=>m.instalaMejorarPlan({supabase,ctx,boton:b,abrir:new URLSearchParams(location.search).get('plan')==='1'})).catch(()=>b.classList.add('hidden'));}
   try{renderCobro(await rpc('v2_my_club_invoice',{organization_id:ctx.organization_id}));}catch(_){}
   show('view');
 }

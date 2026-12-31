@@ -51,6 +51,7 @@ async function pintaHoy() {
   $('dnHoy').hidden = !hoy;
   if (!hoy) return;
   $('dnHoyTotal').textContent = corto(hoy.total);
+  $('dnTabHoy').textContent = corto(hoy.total);
   for (const [k, id] of [['efectivo', 'dnHoyEf'], ['banco', 'dnHoyBa']]) {
     $(id).textContent = corto(hoy[k].monto);
     $(id).closest('.dn-bolsa').dataset.alerta = String(hoy[k].alerta);
@@ -187,6 +188,10 @@ function pintaComoEntra(ov, ingreso) {
 
 // ── 2. Quién nos debe ────────────────────────────────────────────────────
 let resumen = null, grupo = 'todos', club = null, telefonos = {}, padron = [];
+// Listas cortas (31/12/2026, Presidencia: "es una lista interminable").
+const CORTA = 8;
+let tilesTodos = false, inscTodos = false;
+const verTodos = (n, k) => `<button type="button" class="dn-vertodos" data-vertodos="${k}">Ver los ${n}</button>`;
 async function cargaDeben() {
   const [rec, idx, conc, cred, cfg, ajustes, snap, lista, fams] = await Promise.all([
     safe(rpc('v2_open_receivables', { organization_id: org }), []),
@@ -211,6 +216,7 @@ async function cargaDeben() {
   const pill = $('dnPorAutorizar');
   pill.hidden = !pendientes;
   pill.textContent = `Por autorizar · ${pendientes}`;
+  $('dnTabDeben').textContent = corto(resumen.total);
   pintaDeben();
 }
 
@@ -243,8 +249,9 @@ function pintaTiles() {
   const r = resumen;
   const cuenta = (k) => (k === 'todos' ? r.tanners : r.grupos[k]?.cuantos || 0);
   $('dnChips').innerHTML = GRUPOS.map((g) => `<button type="button" role="tab" class="dn-chip" data-grupo="${g.k}" aria-selected="${g.k === grupo}">${esc(g.t)} <small>${cuenta(g.k)}</small></button>`).join('');
-  $('dnChips').querySelectorAll('[data-grupo]').forEach((b) => b.addEventListener('click', () => { grupo = b.dataset.grupo; pintaTiles(); }));
+  $('dnChips').querySelectorAll('[data-grupo]').forEach((b) => b.addEventListener('click', () => { grupo = b.dataset.grupo; tilesTodos = false; pintaTiles(); }));
   const lista = filtra(r, grupo, $('dnBusca').value);
+  const corta = !tilesTodos && !$('dnBusca').value.trim() && lista.length > CORTA;
   const aviso = $('dnAviso');
   aviso.hidden = grupo === 'bajas' ? false : !r.enRevision;
   aviso.textContent = grupo === 'bajas'
@@ -254,7 +261,7 @@ function pintaTiles() {
     $('dnTiles').innerHTML = `<p class="dn-vacio">${grupo === 'bajas' ? 'Ninguna baja con saldo.' : $('dnBusca').value ? 'Nadie con ese nombre debe.' : 'Nadie debe aquí. Todo al corriente.'}</p>`;
     return;
   }
-  $('dnTiles').innerHTML = lista.map((t, i) => {
+  $('dnTiles').innerHTML = (corta ? lista.slice(0, CORTA) : lista).map((t, i) => {
     const e = ETAPA[t.etapa] || ETAPA.vencido;
     const sub = t.etapa === 'baja' ? `Se fue debiendo · desde ${fechaCorta(t.desde)}`
       : t.etapa === 'por_vencer' ? `Vence el ${fechaCorta(t.vence)}`
@@ -262,7 +269,9 @@ function pintaTiles() {
     const marcas = [t.enRevision > 0 ? '<i class="dn-marca">Transferencia por revisar</i>' : '', t.aFavor > 0 ? '<i class="dn-marca">Tiene saldo a favor</i>' : '', t.esFamilia ? `<i class="dn-marca">${t.tanners.length} hermanos</i>` : t.familia ? `<i class="dn-marca">Familia: ${esc(corto(t.familia.monto))}</i>` : ''].join('');
     return `<button type="button" class="dn-tile${i === 0 && grupo !== 'bajas' ? ' dn-tile-grande' : ''}" data-tono="${e.tono}" data-i="${i}" style="--i:${Math.min(i, 12)}"><span class="dn-tile-etapa">${esc(e.t)}</span><strong>${esc(corto(t.monto))}</strong><b>${esc(t.nombre)}</b><small>${esc(sub)}</small>${marcas ? `<span class="dn-marcas">${marcas}</span>` : ''}</button>`;
   }).join('');
+  if (corta) $('dnTiles').insertAdjacentHTML('beforeend', verTodos(lista.length, 'tiles'));
   $('dnTiles').querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => abreFicha(lista[Number(b.dataset.i)])));
+  $('dnTiles').querySelector('[data-vertodos]')?.addEventListener('click', () => { tilesTodos = true; pintaTiles(); });
 }
 // El mismo buscador abre el estado de cuenta de cualquier Tanner, deba o no.
 function pintaPadron() {
@@ -326,10 +335,11 @@ let insc = null, inscRows = [], inscVer = 'faltan', inscCat = null;
 async function cargaInscripciones() {
   const r = await safe(rpc('v2_inscripciones', { p_organization_id: org, p_anio: null }), null);
   inscRows = Array.isArray(r?.tanners) ? r.tanners : [];
-  if (!inscRows.length) { $('dnInsc').hidden = true; return; }
+  if (!inscRows.length) { $('dnInsc').hidden = true; document.querySelector('#dnTabs [data-tab="insc"]').hidden = true; return; }
   insc = avanceInscripciones(inscRows);
   $('dnInsc').hidden = false;
   $('dnInscAnio').textContent = String(r.anio || '');
+  $('dnTabInsc').textContent = `${Math.round(insc.pct ?? 0)}% pagó`;
   pintaInscripciones();
 }
 function pintaInscripciones() {
@@ -342,19 +352,21 @@ function pintaInscripciones() {
     + (a.parciales ? ` · ${a.parciales} ${a.parciales === 1 ? 'ya abonó' : 'ya abonaron'}` : '');
   const partes = [['pagaron', a.pagados, 'ok', a.pagados === 1 ? 'pagó' : 'pagaron'], ['abonaron', a.parciales, 'aviso', a.parciales === 1 ? 'abonó' : 'abonaron'], ['faltan', a.faltan, 'peligro', a.faltan === 1 ? 'falta' : 'faltan']].filter(([, n]) => n > 0);
   $('dnInscBarra').innerHTML = partes.map(([k, n, tono, txt]) => `<button type="button" class="dn-insc-parte" data-tono="${tono}" data-ver="${k}" aria-pressed="${inscVer === k}" style="flex:${n}"><b>${n}</b><span>${txt}</span></button>`).join('');
-  $('dnInscBarra').querySelectorAll('[data-ver]').forEach((b) => b.addEventListener('click', () => { inscVer = b.dataset.ver; pintaInscripciones(); $('dnInscLista').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }));
+  $('dnInscBarra').querySelectorAll('[data-ver]').forEach((b) => b.addEventListener('click', () => { inscVer = b.dataset.ver; inscTodos = false; pintaInscripciones(); $('dnInscLista').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }));
   $('dnInscCats').innerHTML = a.porCategoria.map((g) => `<button type="button" class="dn-insc-cat" data-cat="${esc(g.categoria)}" aria-pressed="${inscCat === g.categoria}" aria-label="${esc(g.categoria)}: ${g.pagados} de ${g.total} pagaron"><span>${esc(g.categoria)}</span><i style="--avance:${g.pct ?? 0}"></i><small>${g.pagados}/${g.total}</small></button>`).join('');
-  $('dnInscCats').querySelectorAll('[data-cat]').forEach((b) => b.addEventListener('click', () => { inscCat = inscCat === b.dataset.cat ? null : b.dataset.cat; if (inscVer === 'pagaron') inscVer = 'faltan'; pintaInscripciones(); }));
+  $('dnInscCats').querySelectorAll('[data-cat]').forEach((b) => b.addEventListener('click', () => { inscCat = inscCat === b.dataset.cat ? null : b.dataset.cat; inscTodos = false; if (inscVer === 'pagaron') inscVer = 'faltan'; pintaInscripciones(); }));
   const cuenta = { faltan: a.faltan + a.parciales, pagaron: a.pagados };
   $('dnInscChips').innerHTML = [['faltan', 'Les falta'], ['pagaron', 'Ya pagaron']].map(([k, t]) => `<button type="button" class="dn-chip" role="tab" data-ver="${k}" aria-selected="${inscVer === k || (k === 'faltan' && inscVer === 'abonaron')}">${t}<small>${cuenta[k]}</small></button>`).join('')
     + (inscCat ? `<button type="button" class="dn-chip" data-quita-cat aria-selected="true">${esc(inscCat)} ✕</button>` : '');
-  $('dnInscChips').querySelectorAll('[data-ver]').forEach((b) => b.addEventListener('click', () => { inscVer = b.dataset.ver; pintaInscripciones(); }));
+  $('dnInscChips').querySelectorAll('[data-ver]').forEach((b) => b.addEventListener('click', () => { inscVer = b.dataset.ver; inscTodos = false; pintaInscripciones(); }));
   $('dnInscChips').querySelector('[data-quita-cat]')?.addEventListener('click', () => { inscCat = null; pintaInscripciones(); });
   let filas;
   if (inscVer === 'pagaron') filas = inscRows.filter((t) => t.estado === 'pagado').map((t) => ({ ...t, debe: 0 }));
   else filas = a.pendientes.filter((t) => inscVer !== 'abonaron' || t.estado === 'parcial');
   if (inscCat) filas = filas.filter((t) => (t.categoria || 'Sin categoría') === inscCat);
   if (!filas.length) { $('dnInscLista').innerHTML = `<p class="dn-insc-vacio">${inscVer === 'pagaron' ? 'Nadie ha pagado todavía.' : '¡Todos pagaron!'}</p>`; return; }
+  const cortaI = !inscTodos && filas.length > CORTA, todas = filas;
+  if (cortaI) filas = filas.slice(0, CORTA);
   $('dnInscLista').innerHTML = filas.map((t, i) => {
     const pagado = Number(t.pagado || 0), debe = Number(t.debe || 0);
     const nota = t.estado === 'pagado' ? (t.via === 'al_entrar' ? 'Pagó al entrar' : 'Pagada') : pagado > 0 ? `Abonó ${corto(pagado)}` : 'No ha pagado';
@@ -362,6 +374,10 @@ function pintaInscripciones() {
       : `<a class="dn-btn" href="/tanner/?id=${encodeURIComponent(t.id)}">Estado de cuenta</a>`;
     return `<article class="dn-insc-fila" style="--i:${Math.min(i, 20)}"><small>${esc(t.categoria || 'Sin categoría')} · ${esc(nota)}</small><b>${esc(t.nombre)}</b>${debe > 0 ? `<strong>${esc(corto(debe))}</strong>` : ''}${accion}</article>`;
   }).join('');
+  if (cortaI) {
+    $('dnInscLista').insertAdjacentHTML('beforeend', verTodos(todas.length, 'insc'));
+    $('dnInscLista').querySelector('[data-vertodos]').addEventListener('click', () => { inscTodos = true; pintaInscripciones(); });
+  }
 }
 
 // ── 4. Análisis (lo que era Métricas › Dinero) ───────────────────────────
@@ -371,6 +387,38 @@ async function montaAnalisis() {
   $('secDinero').hidden = !ok;
 }
 
+/* Pestañas (31/12/2026). Presidencia: "es una pantalla infinita... que lo
+   separaras: ¿quién nos debe? arriba, y así". Una sección a la vez:
+   Hoy · Nos deben · Inscripciones · Análisis (con Resumen, Ingresos, Gastos
+   y Deuda). ?ver= deja la liga directa; #cobrar abre Nos deben. */
+const PESTANAS = ['hoy', 'deben', 'insc', 'analisis'], SUBS = ['resumen', 'ingresos', 'gastos', 'deuda'];
+const pagina = document.querySelector('.dn-page');
+function ponPestana(t, { guarda = true } = {}) {
+  if (!PESTANAS.includes(t)) t = 'hoy';
+  pagina.dataset.ver = t;
+  $('dnTabs').querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+  if (guarda) { const u = new URL(location.href); u.hash = ''; if (t === 'hoy') u.searchParams.delete('ver'); else u.searchParams.set('ver', t); history.replaceState(null, '', u); }
+  window.scrollTo({ top: 0 });
+}
+function ponSub(sub) {
+  if (!SUBS.includes(sub)) sub = 'resumen';
+  $('secDinero').dataset.subver = sub;
+  $('dnSubtabs').querySelectorAll('[data-sub]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.sub === sub)));
+}
+$('dnTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) ponPestana(b.dataset.tab); });
+$('dnSubtabs').addEventListener('click', (e) => { const b = e.target.closest('[data-sub]'); if (b) ponSub(b.dataset.sub); });
+// Los números de arriba del Análisis llevan a su gráfica: primero su sub-pestaña.
+document.querySelector('.gr-kpis')?.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ir]'); const sub = b && $(b.dataset.ir)?.closest('[data-sub]')?.dataset.sub;
+  if (sub) ponSub(sub);
+});
+const pedida = new URLSearchParams(location.search).get('ver');
+ponPestana(location.hash === '#cobrar' ? 'deben' : pedida || 'hoy', { guarda: false });
+ponSub('resumen');
+// La pestaña queda pegada debajo de la barra de arriba.
+const barra = document.querySelector('.tos-topbar');
+const altoBarra = () => pagina.style.setProperty('--dn-barra', `${barra?.offsetHeight || 0}px`);
+altoBarra(); addEventListener('resize', altoBarra);
+
 conLigaDePago(rpc);
 await Promise.allSettled([pintaHoy(), pintaMarcador(), cargaDeben(), cargaInscripciones(), montaAnalisis()]);
-if (location.hash === '#cobrar') $('cobrar').scrollIntoView({ block: 'start' });

@@ -169,7 +169,19 @@
 .dn-bolsa[data-alerta="true"] strong{color:var(--tos-peligro)}
 .dn-hoy-explica{margin:10px 0 0;padding:12px 14px;border-radius:14px;background:var(--tos-fondo-frio);font-size:14px;line-height:1.4}
 .dn-hoy-explica[hidden]{display:none}
-.dn-hoy-contar{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;min-height:50px;padding:0 16px;border:0;border-radius:14px;background:var(--tos-acento-suave);font:inherit;font-size:16px;font-weight:700;letter-spacing:-.01em;color:var(--tos-acento);cursor:pointer;transition:transform .1s ease,filter .15s ease}
+.dn-hoy-contar{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;width:100%;margin-top:6px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:transparent;font:inherit;font-size:14px;font-weight:700;letter-spacing:-.01em;color:var(--tos-texto-suave);cursor:pointer;transition:transform .1s ease,filter .15s ease}
+/* Cuadrar con el banco (31/12/2026): discreto; una vez al mes, con puntito. */
+.dn-hoy-contar svg{opacity:.75}
+.dn-cuadre-aviso{flex-basis:100%;font-size:13px;font-weight:600;line-height:1.2}
+.dn-cuadre-aviso:empty{display:none}
+.dn-hoy-contar:has(.dn-cuadre-aviso:not(:empty)){padding:8px 12px;row-gap:2px}
+.dn-hoy-contar[data-pendiente="true"]{color:var(--tos-acento);background:var(--tos-acento-suave)}
+.dn-hoy-contar[data-pendiente="true"]::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tos-acento);flex:none}
+.dn-contar-sistema{margin:0;font-size:13px;line-height:1.4;color:var(--tos-texto-suave)}
+.dn-contar-dif{display:grid;gap:10px;padding:14px;border-radius:14px;background:var(--tos-acento-suave)}
+.dn-contar-dif p{margin:0;font-size:15px;font-weight:700;line-height:1.35}
+.dn-contar-dif[hidden],.dn-contar-botones[hidden],.dn-contar-botones [hidden]{display:none}
+.dn-contar-dif .dn-contar-botones:has(> [hidden]){grid-template-columns:1fr}
 .dn-hoy-contar svg{width:19px;height:19px;flex:none}
 .dn-hoy-contar:active{transform:scale(.98);filter:brightness(.96)}
 @media (hover:hover){.dn-hoy-contar:hover{filter:brightness(.97)}}

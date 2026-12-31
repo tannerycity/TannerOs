@@ -288,3 +288,43 @@ export function hoyHay(pos) {
   const banco = bolsa(b, Number(b.bankIn || 0), Number(b.bankOut || 0), Number(b.fromCash || 0) > 0 ? `llegó ${pesos(Number(b.fromCash))} de la caja` : '', 'El banco');
   return { efectivo, banco, total: (aCentavos(efectivo.monto) + aCentavos(banco.monto)) / 100 };
 }
+
+/* Cuadrar con el banco (31/12/2026). Presidencia: "¿para qué tenemos ese
+ * botón si ya todo cuadra?". Se queda, discreto, porque el banco es lo único
+ * que no se equivoca: comisiones, transferencias sin registrar. Una vez al
+ * mes avisa con un puntito, y si no cuadra dice cuánto y ofrece registrarlo. */
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+// ¿Ya se cuadró este mes? Si el último conteo es de antes del día 1 (o no hay),
+// toca cuadrar el mes que acaba de cerrar.
+export function cuadreBanco(banco, hoyISO) {
+  const h = ISO.exec(String(hoyISO || ''));
+  if (!h) return { pendiente: false, mes: '', texto: '' };
+  const [a, m] = [Number(h[1]), Number(h[2])];
+  const inicio = `${h[1]}-${h[2]}-01`;
+  const conteo = ISO.test(String(banco?.countDate || '')) ? banco.countDate : null;
+  const mes = MESES[(m + 10) % 12] + (m === 1 ? ` ${a - 1}` : '');
+  if (conteo && conteo >= inicio) {
+    const [, cm, cd] = conteo.split('-').map(Number);
+    return { pendiente: false, mes, texto: `Cuadrado el ${cd} ${MES3[cm - 1]}` };
+  }
+  return { pendiente: true, mes, texto: `Toca cuadrar ${mes}` };
+}
+
+// El banco contra el sistema, en centavos. "menos": falta un gasto (casi
+// siempre comisión); "mas": falta registrar un cobro.
+export function diferenciaBanco(esperado, real) {
+  const e = aCentavos(esperado), r = aCentavos(real), d = r - e, monto = Math.abs(d) / 100;
+  if (d === 0) return { tipo: 'igual', monto: 0, frase: 'Cuadra al centavo con el sistema.' };
+  if (d < 0) return { tipo: 'menos', monto, frase: `El banco tiene ${pesos(monto)} menos que el sistema. ¿Fue comisión del banco o de Mercado Pago?` };
+  return { tipo: 'mas', monto, frase: `El banco tiene ${pesos(monto)} más que el sistema: falta registrar un cobro. Guárdalo así y después regístralo en Taquilla.` };
+}
+
+// Lo que el sistema espera, listo para el campo: 12345 -> "12,345"; 0.5 -> "0.50".
+export function montoParaCampo(v) {
+  const c = aCentavos(v);
+  if (!Number.isFinite(c) || c <= 0) return '';
+  const ent = Math.floor(c / 100), dec = c % 100;
+  return ent.toLocaleString('en-US') + (dec ? '.' + String(dec).padStart(2, '0') : '');
+}

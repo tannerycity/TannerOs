@@ -18,7 +18,7 @@ import {
   porcentaje, repartePorcentajes, cuadra, resumenMes, lineaASuperar, posesion, porTanner, margenPorTanner,
   cobradoDelMes, nominaVsIngreso, diasParaCobrar, antiguedadDeuda, retencion, costoPorAlta, valorDeVida,
   ocupacion, valorInventario, margenTienda, cierreEstimado, RETENCION, LTV_CAC,
-  hoyHay,
+  hoyHay, cuadreBanco, diferenciaBanco, montoParaCampo,
 } from '../v2/dinero/indicadores.js';
 
 let fallos = 0, corridas = 0;
@@ -275,6 +275,45 @@ prueba('hoy hay: sin conteo lo dice; sin datos, nada', () => {
 });
 prueba('hoy hay: centavos sin residuo (0.1 + 0.2)', () => {
   assert.equal(hoyHay({ cash:{ expected:0.1 }, bank:{ expected:0.2 } }).total, 0.3);
+});
+
+/* ===== Cuadrar con el banco: una vez al mes (frontera en el día 1) ===== */
+prueba('cuadre: contado el último día del mes pasado -> toca; el día 1 -> ya no', () => {
+  assert.equal(cuadreBanco({ countDate:'2026-12-31' }, '2027-01-01').pendiente, true);
+  assert.equal(cuadreBanco({ countDate:'2027-01-01' }, '2027-01-01').pendiente, false);
+  assert.equal(cuadreBanco({ countDate:'2027-01-02' }, '2027-01-15').pendiente, false);
+});
+prueba('cuadre: dice qué mes toca, con el año cuando cambia', () => {
+  assert.equal(cuadreBanco({ countDate:'2026-12-31' }, '2027-01-05').texto, 'Toca cuadrar diciembre 2026');
+  assert.equal(cuadreBanco({ countDate:'2026-10-02' }, '2026-12-01').texto, 'Toca cuadrar noviembre');
+  assert.equal(cuadreBanco({ countDate:'2026-12-30' }, '2026-12-31').texto, 'Cuadrado el 30 dic');
+});
+prueba('cuadre: sin conteo nunca -> toca; fecha basura -> no avisa', () => {
+  assert.equal(cuadreBanco({}, '2026-12-31').pendiente, true);
+  assert.equal(cuadreBanco(null, '2026-12-31').pendiente, true);
+  assert.equal(cuadreBanco({ countDate:'ayer' }, '2026-12-31').pendiente, true);
+  assert.equal(cuadreBanco({ countDate:'2026-12-01' }, 'hoy').pendiente, false);
+});
+prueba('diferencia: frontera del centavo (−0.01, 0, +0.01)', () => {
+  assert.equal(diferenciaBanco(12345, 12344.99).tipo, 'menos');
+  assert.equal(diferenciaBanco(12345, 12345).tipo, 'igual');
+  assert.equal(diferenciaBanco(12345, 12345.01).tipo, 'mas');
+  assert.equal(diferenciaBanco(12345, 12344.99).monto, 0.01);
+});
+prueba('diferencia: el monto y la frase, sin error de punto flotante', () => {
+  const d = diferenciaBanco(0.3, 0.1 + 0.2);
+  assert.equal(d.tipo, 'igual');
+  const m = diferenciaBanco(12345, 12045);
+  assert.equal(m.monto, 300); assert.match(m.frase, /\$300\.00 menos.*comisión/);
+  assert.match(diferenciaBanco(100, 150.5).frase, /\$50\.50 más.*Taquilla/);
+});
+prueba('campo: lo que espera el sistema, listo para editar', () => {
+  assert.equal(montoParaCampo(12345), '12,345');
+  assert.equal(montoParaCampo(12345.5), '12,345.50');
+  assert.equal(montoParaCampo(0.01), '0.01');
+  assert.equal(montoParaCampo(0), '');
+  assert.equal(montoParaCampo(-5), '');
+  assert.equal(montoParaCampo('basura'), '');
 });
 
 if (fallos) { console.error(`qa-dinero-indicadores: ${fallos} de ${corridas} pruebas fallaron`); process.exit(1); }

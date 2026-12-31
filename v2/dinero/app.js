@@ -15,7 +15,7 @@
  *      antes vivía en Métricas › Dinero; ahora vive sólo aquí).
  * Cada número sale de indicadores.js / por-cobrar.js (probados en node). */
 import { bootstrapProtectedShell, moduleAccess, rpc, $ } from '/v2/shell.js';
-import { resumenMes, lineaASuperar, posesion, comoEntra, pesos, hoyHay } from '/v2/dinero/indicadores.js';
+import { resumenMes, lineaASuperar, posesion, comoEntra, pesos, hoyHay, cuadreBanco, diferenciaBanco, montoParaCampo } from '/v2/dinero/indicadores.js';
 import { leeMonto } from '/v2/dinero.js?v=20261113a';
 import { porCobrar, filtra, GRUPOS, ETAPA } from '/v2/dinero/por-cobrar.js';
 import { preparaCobro } from '/v2/cobranza-whatsapp.js';
@@ -44,7 +44,7 @@ if (!veDinero) {
 // ── 0. Hoy hay: efectivo y banco, cada uno desde su conteo (30/12/2026) ──
 // Presidencia: "que cuadre lo que tenemos ahorita, el dinero en la cuenta y
 // en efectivo". El efectivo se cuenta en Taquilla (corte); el banco, aquí.
-let hoy = null;
+let hoy = null, cuadre = null;
 async function pintaHoy() {
   const pos = await safe(rpc('v2_money_position', { organization_id: org }), null);
   hoy = hoyHay(pos);
@@ -55,6 +55,11 @@ async function pintaHoy() {
     $(id).textContent = corto(hoy[k].monto);
     $(id).closest('.dn-bolsa').dataset.alerta = String(hoy[k].alerta);
   }
+  // Cuadrar con el banco (31/12/2026): discreto; una vez al mes avisa con un puntito.
+  cuadre = cuadreBanco(pos.bank, hoyLocal());
+  $('dnContarBanco').dataset.pendiente = String(cuadre.pendiente);
+  $('dnCuadreAviso').textContent = cuadre.texto;
+  $('dnContarBanco').setAttribute('aria-label', 'Cuadrar con el banco' + (cuadre.texto ? '. ' + cuadre.texto : ''));
   $('dnContarBanco').hidden = !pos.canCount || !$('dnContar').hidden;
   const abierta = document.querySelector('.dn-bolsa[aria-expanded="true"]');
   if (abierta) $('dnHoyExplica').textContent = hoy[abierta.dataset.bolsa].frase;
@@ -65,26 +70,59 @@ document.querySelectorAll('.dn-bolsa').forEach((b) => b.addEventListener('click'
   $('dnHoyExplica').hidden = !abrir || !hoy;
   if (abrir && hoy) $('dnHoyExplica').textContent = hoy[b.dataset.bolsa].frase;
 }));
-const cierraContar = () => { $('dnContar').hidden = true; $('dnContarBanco').hidden = false; $('dnContarError').hidden = true; };
+const cierraContar = () => { $('dnContar').hidden = true; $('dnContarBanco').hidden = false; $('dnContarError').hidden = true; escondeDif(); };
+const escondeDif = () => { $('dnContarDif').hidden = true; $('dnContarBotones').hidden = false; };
+const esperado = () => hoy?.banco?.monto ?? 0;
+const leeBanco = () => leeMonto($('dnContarMonto').value, { max: 100000000, que: 'Lo del banco' });
+// El botón dice qué va a pasar: si el número es el del sistema, "Sí cuadra".
+function textoContar() {
+  const l = leeBanco();
+  $('dnContarSi').textContent = l.ok && diferenciaBanco(esperado(), l.valor).tipo === 'igual' ? 'Sí cuadra' : 'Revisar con el sistema';
+}
 $('dnContarBanco').addEventListener('click', () => {
-  $('dnContar').hidden = false; $('dnContarBanco').hidden = true; $('dnContarMonto').value = '';
-  setTimeout(() => $('dnContarMonto').focus(), 30);
+  $('dnContar').hidden = false; $('dnContarBanco').hidden = true; escondeDif();
+  $('dnContarMonto').value = montoParaCampo(esperado());
+  $('dnContarSistema').textContent = 'El sistema espera ' + pesos(esperado()) + '. Si el banco dice lo mismo, toca «Sí cuadra»; si no, escribe lo que dice el banco.';
+  textoContar();
+  setTimeout(() => { $('dnContarMonto').focus(); $('dnContarMonto').select(); }, 30);
 });
+$('dnContarMonto').addEventListener('input', () => { escondeDif(); $('dnContarError').hidden = true; textoContar(); });
 $('dnContarNo').addEventListener('click', cierraContar);
-$('dnContar').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const l = leeMonto($('dnContarMonto').value, { max: 100000000, que: 'Lo del banco' }), err = $('dnContarError'), si = $('dnContarSi');
-  if (!l.ok) { err.textContent = l.error; err.hidden = false; return; }
-  const monto = l.valor;
-  si.disabled = true; si.textContent = 'Guardando…';
+let pendiente = null;
+async function guardaBanco(monto, comision) {
+  const err = $('dnContarError'), botones = [$('dnContarSi'), $('dnDifAsi'), $('dnDifComision')];
+  botones.forEach((b) => { b.disabled = true; });
   try {
-    await rpc('v2_bank_count', { organization_id: org, amount: monto, count_date: null, note: 'Conteo del banco' });
+    if (comision > 0) {
+      const dia = hoyLocal();
+      await rpc('v2_post_expense', { organization_id: org, amount: comision, expense_date: dia, category: 'Administración', method: 'transfer', reference: null,
+        concept: 'Comisiones bancarias (cuadre del banco)', metadata: { origen: 'cuadre-banco' }, supplier_name: 'Comisiones bancarias', paid_by_name: null,
+        idempotency_key: `cuadre-banco-${dia}-${Math.round(comision * 100)}` });
+    }
+    await rpc('v2_bank_count', { organization_id: org, amount: monto, count_date: null, note: comision > 0 ? 'Cuadre del banco con comisión' : 'Cuadre del banco' });
     cierraContar();
     await pintaHoy();
   } catch (x) {
     err.textContent = /fecha|monto/i.test(x?.message || '') ? 'Revisa el monto.' : 'No se pudo guardar. Intenta de nuevo.'; err.hidden = false;
-  } finally { si.disabled = false; si.textContent = 'Guardar conteo'; }
+  } finally { botones.forEach((b) => { b.disabled = false; }); }
+}
+$('dnContar').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const l = leeBanco(), err = $('dnContarError');
+  if (!l.ok) { err.textContent = l.error; err.hidden = false; return; }
+  const d = diferenciaBanco(esperado(), l.valor);
+  if (d.tipo === 'igual') { await guardaBanco(l.valor, 0); return; }
+  // No cuadra: lo dice claro y ofrece registrar la comisión en un toque.
+  pendiente = { monto: l.valor, dif: d };
+  $('dnContarDifFrase').textContent = d.frase;
+  $('dnDifComision').hidden = d.tipo !== 'menos';
+  $('dnDifComision').textContent = 'Registrar comisión de ' + pesos(d.monto);
+  $('dnDifAsi').className = d.tipo === 'menos' ? 'dn-contar-no' : 'dn-contar-si';
+  $('dnContarDif').dataset.tipo = d.tipo;
+  $('dnContarDif').hidden = false; $('dnContarBotones').hidden = true;
 });
+$('dnDifAsi').addEventListener('click', () => pendiente && guardaBanco(pendiente.monto, 0));
+$('dnDifComision').addEventListener('click', () => pendiente && guardaBanco(pendiente.monto, pendiente.dif.monto));
 
 // ── 1. El marcador del mes ───────────────────────────────────────────────
 let mes = hoyLocal().slice(0, 7);

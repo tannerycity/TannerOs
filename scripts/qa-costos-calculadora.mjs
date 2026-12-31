@@ -14,7 +14,7 @@
  */
 import fs from 'node:fs';
 import { TARIFAS, aplicaPrecios, preciosDelFormulario, porClase, nombreOpcion } from '../costos/tarifas.js';
-import { cotiza, dinero, semanasACobrar, proporcional, paqueteDe, leeFecha, textoCotizacion, ligaWhatsApp } from '../costos/calculo.js';
+import { cotiza, dinero, semanasACobrar, proporcional, paqueteDe, leeFecha, textoCotizacion, ligaWhatsApp, temporadaInscripcion } from '../costos/calculo.js';
 
 let fallos = 0, corridas = 0;
 const revisa = (nombre, ok, detalle) => { corridas++; if (!ok) { fallos++; console.error(` - ${nombre}${detalle !== undefined ? `\n   ${JSON.stringify(detalle)}` : ''}`); } };
@@ -23,7 +23,8 @@ const revisa = (nombre, ok, detalle) => { corridas++; if (!ok) { fallos++; conso
    siempre. T27: el Tarifario 2027 de Tannery (lo que sale si la base no
    contesta; idéntico a Paquetes). */
 const T27 = TARIFAS;
-const T = { ...TARIFAS, nombre: '', vigenteDesde: '', inscripcion: null, reglas: [],
+// Un club sin inscripción por temporada (precio por categoría todo el año).
+const T = { ...TARIFAS, nombre: '', vigenteDesde: '', inscripcion: null, inscripcionPorTemporada: null, reinscripcion: null, reglas: [],
   categorias: [
     { clave: 'tanner', nombre: 'Tanners', edades: 'De 6 a 12 años', inscripcion: 800, opciones: [{ clave: 'tanner-3', dias: 3, mensualidad: 800 }] },
     { clave: 'baby', nombre: 'Baby Tanners', edades: 'De 3 a 6 años', inscripcion: 500, opciones: [{ clave: 'baby-1', dias: 1, mensualidad: 400 }, { clave: 'baby-2', dias: 2, mensualidad: 550 }] }],
@@ -131,6 +132,16 @@ revisa('se redondea al peso (550 x 3/4 = 412.5 → 413)', proporcional(550, 10, 
   revisa('tres hermanos: sin paquete, tarifa individual', z([T4, T4, BB3], '', false).mensualidadRegular === 2900 && !z([T4, T4, BB3], '', false).estimacion);
   const p19 = z([T4, T4], '2027-01-19');
   revisa('Hermanos Tanner 4 días, ingreso el 19: $950 + $1,600', p19.proporcionalIndividual + p19.ajusteFamiliar === 950 && p19.primerPago === 2550, p19);
+  // Inscripción según el mes de ingreso (31/12/2026): valores frontera.
+  const ins = (f, h = [T2]) => z(h, f).inscripcion;
+  revisa('inscripción 1 ene y 30 jun: $1,000 (la del tarifario)', ins('2027-01-01') === 1000 && ins('2027-06-30') === 1000);
+  revisa('inscripción 1 jul y 30 sep: $800', ins('2027-07-01') === 800 && ins('2027-09-30') === 800);
+  revisa('inscripción 1 oct y 31 dic: $500', ins('2027-10-01') === 500 && ins('2027-12-31') === 500);
+  revisa('hermanos: ene-jun $1,600; jul-sep 2 x $800; oct-dic 2 x $500', ins('2027-06-30', [T2, BB2]) === 1600 && ins('2027-07-01', [T2, BB2]) === 1600 && ins('2027-10-01', [T2, BB2, BB3]) === 1500);
+  revisa('ya inscrito: sin inscripción en cualquier mes', z([T2], '2027-10-01', false).inscripcion === 0);
+  revisa('temporadaInscripcion: meses fuera de rango no aplican', temporadaInscripcion(0, T27) === null && temporadaInscripcion(13, T27) === null && temporadaInscripcion(6, T27) === null && temporadaInscripcion(7, T27)?.monto === 800 && temporadaInscripcion(12, T27)?.monto === 500 && temporadaInscripcion(7, {}) === null);
+  revisa('reinscripción de familias actuales: $800', T27.reinscripcion === 800);
+  revisa('el texto dice la temporada', /Inscripción \(1 alumno, ingreso de octubre a diciembre\): \$500/.test(textoCotizacion(z([T2], '2027-11-15'), T27)));
   const txt = textoCotizacion(z([T2, T4], '2027-01-04'), T27);
   revisa('el texto dice "2 hermanos" y que es tarifa individual', /Inscripción \(2 hermanos\): \$1,600/.test(txt) && /tarifa individual/.test(txt), txt);
   revisa('las reglas públicas no traen precios con beca', T27.reglas.length === 2 && !T27.reglas.some(r => /beca/i.test(r)));

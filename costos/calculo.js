@@ -18,7 +18,7 @@ import { nombreOpcion, porClase } from './tarifas.js';
 const peso = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: 0, maximumFractionDigits: 0 });
 export const dinero = n => peso.format(Math.round(Number(n) || 0));
 
-const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+export const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 
 // "2026-10-19" → {anio, mes(1-12), dia}, sin pasar por zonas horarias.
 export function leeFecha(iso) {
@@ -82,11 +82,23 @@ export function paqueteDe(hijos, tarifas, sumaIndividual = Infinity) {
 /* Inscripción de los hijos nuevos. Con tarifario: individual para uno, la de
    hermanos para dos y, de ahí, una individual más por cada hijo extra. Sin
    tarifario, la de cada categoría. */
-export function inscripcionDe(detalle, tarifas) {
+export function inscripcionDe(detalle, tarifas, mes = null) {
+  const t = temporadaInscripcion(mes, tarifas);
+  if (t) return detalle.length * t.monto;
   const ins = tarifas.inscripcion;
   if (!ins || ins.individual == null) return detalle.reduce((s, d) => s + d.inscripcion, 0);
   if (detalle.length < 2) return detalle.length * ins.individual;
   return (ins.hermanos ?? 2 * ins.individual) + (detalle.length - 2) * ins.individual;
+}
+
+/* La temporada de inscripción que toca en el mes de ingreso (1-12), o null
+   si ese mes paga la del tarifario. Por niño: en julio-diciembre ya no hay
+   precio de hermanos: cada niño paga el de su temporada. */
+export function temporadaInscripcion(mes, tarifas) {
+  const m = Number(mes), lista = Array.isArray(tarifas?.inscripcionPorTemporada) ? tarifas.inscripcionPorTemporada : [];
+  if (!Number.isInteger(m) || m < 1 || m > 12) return null;
+  const t = lista.find(x => m >= x.desde && m <= x.hasta && Number(x.monto) >= 0);
+  return t ? { desde: t.desde, hasta: t.hasta, monto: Number(t.monto) } : null;
 }
 
 /* La cotización completa. Devuelve {error} si falta algo; nunca un número
@@ -115,7 +127,7 @@ export function cotiza({ hijos = [], fechaIngreso, nuevaInscripcion } = {}, tari
   const parte = m => Math.round(m * semanas / pr.base);
   const proporcionalIndividual = parte(sumaIndividual);
   const ajusteFamiliar = paq.estado === 'aplica' ? parte(paq.paquete.mensualidad) - proporcionalIndividual : 0;
-  const inscripcion = nuevaInscripcion ? inscripcionDe(detalle, tarifas) : 0;
+  const inscripcion = nuevaInscripcion ? inscripcionDe(detalle, tarifas, f?.mes) : 0;
   const primerPago = proporcionalIndividual + ajusteFamiliar + inscripcion;
   const rec = tarifas.recargo;
   const recargo = rec ? rec.monto * (rec.porAlumno ? hijos.length : 1) : 0;
@@ -124,6 +136,7 @@ export function cotiza({ hijos = [], fechaIngreso, nuevaInscripcion } = {}, tari
     fecha: f, semanas, base: pr.base, completo: semanas === pr.base,
     detalle, sumaIndividual, paquete: paq,
     proporcionalIndividual, ajusteFamiliar, inscripcion, nuevaInscripcion,
+    temporada: nuevaInscripcion ? temporadaInscripcion(f?.mes, tarifas) : null,
     primerPago, mensualidadRegular,
     // Si se paga después del día límite: recargo por cada mensualidad (hijo).
     recargo, mensualidadConRecargo: mensualidadRegular + recargo,
@@ -141,7 +154,7 @@ export function textoCotizacion(c, tarifas) {
   l.push('');
   l.push(c.fecha ? `Mensualidad de ${mesDe(c.fecha)}${c.completo ? '' : ` (${c.semanas} de ${c.base} semanas)`}: ${dinero(c.proporcionalIndividual)}`
     : `Mensualidad completa: ${dinero(c.proporcionalIndividual)}`);
-  if (c.nuevaInscripcion) l.push(`Inscripción (${c.detalle.length === 1 ? '1 alumno' : tarifas.inscripcion?.hermanos != null ? `${c.detalle.length} hermanos` : `${c.detalle.length} alumnos`}): ${dinero(c.inscripcion)}`);
+  if (c.nuevaInscripcion) l.push(`Inscripción (${c.detalle.length === 1 ? '1 alumno' : tarifas.inscripcion?.hermanos != null ? `${c.detalle.length} hermanos` : `${c.detalle.length} alumnos`}${c.temporada ? `, ingreso de ${MESES[c.temporada.desde - 1]} a ${MESES[c.temporada.hasta - 1]}` : ''}): ${dinero(c.inscripcion)}`);
   if (c.paquete.estado === 'aplica') l.push(`Ajuste familiar (${c.paquete.paquete.nombre}): ${dinero(c.ajusteFamiliar)}`);
   if (c.paquete.estado === 'referencia') l.push(`Paquete familiar ${c.paquete.paquete.nombre}: ${dinero(c.paquete.paquete.mensualidad)} al mes, por confirmar`);
   if (c.paquete.estado === 'sin_tarifa') l.push('Paquete familiar: solicitar cotización');

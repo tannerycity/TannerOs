@@ -8,7 +8,9 @@
 import { leeMonto } from '../dinero.js';
 
 // Las seis que se ven siempre, en el orden en que más se usan.
-export const CATEGORIAS_FRECUENTES = ['Nómina profesores', 'Profesor de porteros', 'Utilería', 'Renta cancha', 'Proveedor', 'Merchandising'];
+// Los 10 rubros de egreso (31/12/2026, limpieza del cierre 2026): las seis
+// primeras salen como botones; las demás en "Más categorías".
+export const CATEGORIAS_FRECUENTES = ['Nómina profesores', 'Profesor de porteros', 'Renta cancha', 'Uniformes y mercancía', 'Utilería', 'Torneos, eventos y premios'];
 // Otro ingreso (lo que no es de un Tanner ni de la tienda): lo más cobrado.
 // Uniforme y Tienda no van aquí: se cobran en Tienda para que quede el pedido.
 export const INGRESOS_FRECUENTES = ['Torneo', 'Arbitraje', 'Patrocinio', 'Renta de cancha', 'Curso de Verano'];

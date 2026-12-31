@@ -482,7 +482,7 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
   await foto(p, 'pagar-vacio');
   revisa('[pagar] el monto va en grande, sin "0.00"', await p.getAttribute('#expenseAmount', 'placeholder') === '0' && await p.$eval('#expenseAmount', e => parseFloat(getComputedStyle(e).fontSize) >= 48));
   revisa('[pagar] 4 preguntas con su número', JSON.stringify(await p.$$eval('#expenseForm .pago-num', e => e.map(x => x.textContent))) === '["1","2","3","4"]');
-  revisa('[pagar] 6 categorías a la vista, las más usadas primero', JSON.stringify(await p.$$eval('#expenseCats .pago-cat.pago-visible span', e => e.map(x => x.textContent))) === '["Nómina profesores","Profesor de porteros","Utilería","Renta cancha","Proveedor","Merchandising"]');
+  revisa('[pagar] 6 categorías a la vista, las más usadas primero', JSON.stringify(await p.$$eval('#expenseCats .pago-cat.pago-visible span', e => e.map(x => x.textContent))) === '["Nómina profesores","Profesor de porteros","Renta cancha","Uniformes y mercancía","Utilería","Torneos, eventos y premios"]');
   revisa('[pagar] cada categoría mide 88 px o más', (await p.$$eval('#expenseCats .pago-cat.pago-visible', e => e.map(x => x.getBoundingClientRect().height))).every(h => h >= 88));
   revisa('[pagar] sin monto, el botón dice qué falta', (await texto(p, '#saveExpense')) === 'Escribe cuánto pagaste' && !(await p.$eval('#saveExpense', b => b.classList.contains('pago-listo'))));
   await p.click('#expenseMasCats');

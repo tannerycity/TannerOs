@@ -2,7 +2,7 @@
 <nav class="dn-tabs" id="dnTabs" role="tablist" aria-label="Qué ver en Dinero">
   <button type="button" role="tab" data-tab="hoy" aria-selected="true"><span>Hoy</span><small id="dnTabHoy"></small></button>
   <button type="button" role="tab" data-tab="deben" aria-selected="false"><span>Nos deben</span><small id="dnTabDeben"></small></button>
-  <button type="button" role="tab" data-tab="insc" aria-selected="false"><span>Inscripciones</span><small id="dnTabInsc"></small></button>
+  <button type="button" role="tab" data-tab="insc" aria-selected="false"><span>Inscritos</span><small id="dnTabInsc"></small></button>
   <button type="button" role="tab" data-tab="analisis" aria-selected="false"><span>Análisis</span><small>Gráficas</small></button>
 </nav>
 <section class="dn-hoy" data-pestana="hoy" id="dnHoy" aria-labelledby="dnHoyT" hidden>
@@ -77,7 +77,7 @@
     <p class="dn-sub" id="dnInscF"></p>
   </header>
   <div class="dn-insc-cuerpo">
-    <p class="dn-eyebrow dn-insc-sec">Por categoría · toca una para ver quién falta</p>
+    <p class="dn-eyebrow dn-insc-sec">Por categoría</p>
     <div class="dn-insc-cats" id="dnInscCats"></div>
     <div class="dn-chips" id="dnInscChips" role="tablist" aria-label="Qué ver"></div>
     <div class="dn-insc-lista" id="dnInscLista" aria-live="polite"></div>
@@ -92,7 +92,7 @@
 </section>
 
 <section id="secDinero" data-pestana="analisis" class="dn-analisis" aria-labelledby="secDineroT" hidden>
-  <header class="dn-analisis-head"><p class="dn-eyebrow">Análisis</p><h2 id="secDineroT">De dónde entra, a dónde se va</h2><p class="dn-sub">Toca cualquier barra o mes para ver el detalle.</p></header>
+  <header class="dn-analisis-head"><p class="dn-eyebrow">Análisis</p><h2 id="secDineroT">De dónde entra, a dónde se va</h2></header>
   <nav class="dn-subtabs" id="dnSubtabs" role="tablist" aria-label="Qué análisis">
     <button type="button" role="tab" data-sub="resumen" aria-selected="true">Resumen</button>
     <button type="button" role="tab" data-sub="ingresos" aria-selected="false">Ingresos</button>
@@ -108,8 +108,8 @@
   </section>
   <div id="grMensaje" class="inline-message hidden"></div>
   <section class="gr-grid">
-    <article data-sub="resumen" class="panel gr-ancho gr-rubros-panel" id="grRubrosPanel"><div class="panel-head"><div><div class="eyebrow">INVERSIÓN EN EL CLUB</div><h2>¿Cómo invertimos en <span id="grRubrosClub">el club</span>?</h2><p class="muted tiny">Los 10 rubros donde el club pone su dinero. Toca uno para ver cada pago.</p></div></div><div id="grRubrosTotal" class="gr-rubros-total" aria-live="polite"></div><div id="grRubrosMapa" class="gr-rubros-mapa" aria-hidden="true"></div><div id="grRubros" class="gr-rubros" role="group" aria-label="Rubros de gasto"></div><div id="grRubrosDesglose" class="gr-desglose" hidden></div></article>
-    <article data-sub="resumen" class="panel gr-ancho gr-mespanel" id="grMesPanel" hidden><div class="panel-head"><div><div class="eyebrow">MES A MES</div><h2>Lo que entró y lo que salió</h2><p class="muted tiny">Toca un mes para ver cuánto quedó.</p></div>
+    <article data-sub="resumen" class="panel gr-ancho gr-rubros-panel" id="grRubrosPanel"><div class="panel-head"><div><div class="eyebrow">INVERSIÓN EN EL CLUB</div><h2>¿Cómo invertimos en <span id="grRubrosClub">el club</span>?</h2></div></div><div id="grRubrosTotal" class="gr-rubros-total" aria-live="polite"></div><div id="grRubrosMapa" class="gr-rubros-mapa" aria-hidden="true"></div><div id="grRubros" class="gr-rubros" role="group" aria-label="Rubros de gasto"></div><div id="grRubrosDesglose" class="gr-desglose" hidden></div></article>
+    <article data-sub="resumen" class="panel gr-ancho gr-mespanel" id="grMesPanel" hidden><div class="panel-head"><div><div class="eyebrow">MES A MES</div><h2>Lo que entró y lo que salió</h2></div>
       <div class="gr-leyenda" aria-hidden="true"><span><i class="ing"></i>Entró</span><span><i class="eg"></i>Salió</span></div></div>
       <div id="grMesDetalle" class="gr-mes-detalle" aria-live="polite"></div><div id="grMes" class="gr-mesames" role="group" aria-label="Meses"></div></article>
     <article data-sub="gastos" class="panel gr-ancho"><div class="panel-head"><div><div class="eyebrow">EGRESOS</div><h2>¿A quién se le paga más?</h2></div><div id="filtroTipo" class="gr-chips chico" data-segmento role="group" aria-label="Tipo"></div></div><div id="grBenef"></div></article>
@@ -117,10 +117,10 @@
     <article data-sub="ingresos" class="panel"><div class="panel-head"><div><div class="eyebrow">INGRESOS</div><h2>Por tipo</h2></div></div><div id="grIngTipo"></div></article>
     <article data-sub="ingresos" class="panel"><div class="panel-head"><div><div class="eyebrow">INGRESOS</div><h2>Por categoría</h2></div></div><div id="grIngCat"></div></article>
     <article data-sub="ingresos" class="panel"><div class="panel-head"><div><div class="eyebrow">UNIFORMES Y TIENDA</div><h2>Lo que entró y lo pagado a Tremor</h2></div></div><div id="grUniformes"></div></article>
-    <article data-sub="deuda" class="panel"><div class="panel-head"><div><div class="eyebrow">NOS DEBEN HOY</div><h2>Por categoría</h2><p class="muted tiny">Quién se atrasa más. Toca una para ver quién debe.</p></div></div><div id="grDeuCat"></div></article>
-    <article data-sub="deuda" class="panel"><div class="panel-head"><div><div class="eyebrow">NOS DEBEN HOY</div><h2>Por tipo</h2><p class="muted tiny">Mensualidad, uniforme, inscripción…</p></div></div><div id="grDeuTipo"></div></article>
+    <article data-sub="deuda" class="panel"><div class="panel-head"><div><div class="eyebrow">NOS DEBEN HOY</div><h2>Por categoría</h2></div></div><div id="grDeuCat"></div></article>
+    <article data-sub="deuda" class="panel"><div class="panel-head"><div><div class="eyebrow">NOS DEBEN HOY</div><h2>Por tipo</h2></div></div><div id="grDeuTipo"></div></article>
     <article data-sub="gastos" class="panel gr-ancho"><div class="panel-head"><div><div class="eyebrow">PROVEEDORES</div><h2>Cuándo y cuánto se les pagó</h2></div></div><div id="grProv" class="gr-prov"></div></article>
-    <article data-sub="gastos" class="panel gr-ancho"><div class="panel-head"><div><div class="eyebrow">LA LISTA</div><h2>A quién se le paga</h2><p class="muted tiny">Es la lista que sale al registrar un egreso en Taquilla. Quien ya no está se da de baja: sus pagos se quedan.</p></div><button id="grAgregar" class="primary mini" type="button">+ Agregar</button></div><div class="gr-lista-barra"><div id="grListaFiltro" class="gr-chips chico" data-segmento role="group" aria-label="Quiénes"></div><label class="gr-lista-busca"><input id="grListaBusca" type="search" autocomplete="off" placeholder="Buscar" aria-label="Buscar en la lista"></label></div><div id="grLista"></div></article>
+    <article data-sub="gastos" class="panel gr-ancho"><div class="panel-head"><div><div class="eyebrow">LA LISTA</div><h2>A quién se le paga</h2></div><button id="grAgregar" class="primary mini" type="button">+ Agregar</button></div><div class="gr-lista-barra"><div id="grListaFiltro" class="gr-chips chico" data-segmento role="group" aria-label="Quiénes"></div><label class="gr-lista-busca"><input id="grListaBusca" type="search" autocomplete="off" placeholder="Buscar" aria-label="Buscar en la lista"></label></div><div id="grLista"></div></article>
   </section>
 </section>
 

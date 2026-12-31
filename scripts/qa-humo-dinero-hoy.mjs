@@ -160,11 +160,15 @@ for (const [dia, cuenta, esperado] of [['2027-01-01T09:00:00', '2026-12-31', 'To
   const p = await abre('Presidencia', '/v2/dinero/index.html');
   await p.waitForSelector('#dnHoy:not([hidden])', { timeout:8000 });
   const nombres = await p.$$eval('#dnTabs [data-tab] span', s => s.map(x => x.textContent));
-  revisa('[pestañas] arriba: Hoy, Nos deben, Inscripciones y Análisis', JSON.stringify(nombres) === '["Hoy","Nos deben","Inscripciones","Análisis"]', JSON.stringify(nombres));
+  revisa('[pestañas] arriba: Hoy, Nos deben, Inscritos y Análisis', JSON.stringify(nombres) === '["Hoy","Nos deben","Inscritos","Análisis"]', JSON.stringify(nombres));
   revisa('[pestañas] abre en Hoy: se ve el efectivo y no la lista de quién debe', await p.isVisible('#dnHoy') && await p.isHidden('#cobrar') && await p.isHidden('#dnInsc'));
   const altos = await p.$$eval('#dnTabs [data-tab]', b => b.map(x => Math.round(x.getBoundingClientRect().height)));
   revisa('[pestañas] se tocan fácil con el dedo (44 px o más) y caben en el celular', altos.every(h => h >= 44) && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), JSON.stringify(altos));
   if (process.env.FOTOS) await p.waitForTimeout(900), await p.screenshot({ path: `${process.env.FOTOS}/dinero-hoy.png` });
+  const anchos = await p.$$eval('#dnTabs [data-tab]', (b) => b.map((x) => Math.round(x.getBoundingClientRect().width)));
+  revisa('[pestañas] cuatro casillas iguales', Math.max(...anchos) - Math.min(...anchos) <= 1, JSON.stringify(anchos));
+  revisa('[pestañas] ningún nombre se corta ni toca la orilla', await p.$$eval('#dnTabs [data-tab] span', (s) => s.every((x) => x.scrollWidth <= x.clientWidth)));
+  revisa('[pestañas] no flotan: se quedan arriba de la página al bajar', await p.$eval('#dnTabs', (n) => getComputedStyle(n).position) === 'static');
   await p.click('#dnTabs [data-tab="deben"]');
   await p.waitForTimeout(300);
   if (process.env.FOTOS) await p.waitForTimeout(900), await p.screenshot({ path: `${process.env.FOTOS}/dinero-deben.png` });

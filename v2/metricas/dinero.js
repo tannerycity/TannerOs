@@ -14,6 +14,7 @@ import { PERIODOS, rangoDe, barras, tablaNomina, etiquetaMes, filtraTipo, ETIQUE
 import { cargaBeneficiarios } from '/v2/beneficiarios.js';
 import { segmentos } from '/v2/segmento.js';
 import { rubrosEgreso, ICONOS_RUBRO } from '/v2/rubros.js';
+import { nombreDelClub } from '/v2/club.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -105,19 +106,20 @@ function pinta() {
   document.querySelectorAll('.gr-grid > .panel').forEach((e) => e.classList.add('gr-entra'));
 }
 
-/* ¿En qué se nos va? (31/12/2026): los 10 rubros como tarjetas grandes con
+/* ¿Cómo invertimos en Tannery City? (31/12/2026): los 10 rubros como tarjetas grandes con
    icono, monto, % del gasto y su barra; arriba una barra partida con todos.
    Tocar uno abre cada pago debajo (el mismo desglose de siempre). */
 const TONOS = 10;
 function pintaRubros(lista) {
   const r = rubrosEgreso(lista), caja = $('grRubros');
+  if ($('grRubrosClub')) $('grRubrosClub').textContent = nombreDelClub(ctx);
   $('grRubrosDesglose').hidden = true; $('grRubrosDesglose').innerHTML = ''; $('grRubrosDesglose').classList.remove('abierto');
   if (!r.filas.length) {
     $('grRubrosTotal').innerHTML = ''; $('grRubrosMapa').innerHTML = '';
-    caja.innerHTML = '<p class="gr-vacio">Sin gastos en este periodo.</p>'; return;
+    caja.innerHTML = '<p class="gr-vacio">Sin inversión registrada en este periodo.</p>'; return;
   }
-  $('grRubrosTotal').innerHTML = '<span><small>Se gastó</small><strong>' + money.format(r.total) + '</strong></span>' +
-    '<p>Lo que más pesa: <b>' + esc(r.mayor.name) + '</b>, ' + r.mayor.pct + ' de cada 100 pesos.</p>';
+  $('grRubrosTotal').innerHTML = '<span><small>Invertimos</small><strong>' + money.format(r.total) + '</strong></span>' +
+    '<p>Donde más invertimos: <b>' + esc(r.mayor.name) + '</b>, ' + r.mayor.pct + ' de cada 100 pesos.</p>';
   $('grRubrosMapa').innerHTML = r.filas.map((f, i) => '<i style="--w:' + Math.max(f.pct, 0.6) + ';--tono:' + (i % TONOS) + '"></i>').join('');
   caja.innerHTML = r.filas.map((f, i) => '<button type="button" class="gr-rubro" aria-expanded="false" style="--i:' + i + ';--tono:' + (i % TONOS) + '"' +
     ' data-dim="egresoCategoria" data-clave="' + esc(f.claves[0] || f.name) + '"' + (f.claves.length > 1 ? ' data-claves="' + esc(JSON.stringify(f.claves)) + '"' : '') +

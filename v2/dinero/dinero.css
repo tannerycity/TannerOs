@@ -155,3 +155,32 @@
 .dn-padron .dn-eyebrow{color:oklab(from var(--tos-oro-tinta) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b)}
 .dn-padron-fila{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 14px;border-radius:16px;background:oklab(from var(--tos-ok-suave) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);color:var(--tos-noche);text-decoration:none}
 .dn-padron-fila small{color:oklab(from var(--tos-texto-suave) calc(l + var(--tos-oscuro,0) * (1.03 - 1.57 * l)) a b);font-size:13px}
+
+/* Hoy hay (30/12/2026): efectivo y banco, cada uno desde su conteo. */
+.dn-hoy{margin-bottom:16px;padding:18px 20px;border-radius:28px;background:oklab(from var(--tos-tarjeta) max(0.12, l + var(--tos-oscuro,0) * (l - 1.76)) a b);border:1px solid oklab(from var(--tos-linea) calc(l + var(--tos-oscuro,0) * (1.04 - 1.8 * l)) a b)}
+.dn-hoy[hidden]{display:none}
+.dn-hoy h2{margin:0 0 12px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;font:800 18px/1.1 var(--tos-font-titulo,"Barlow Condensed",sans-serif);letter-spacing:.1em;text-transform:uppercase}
+.dn-hoy h2 strong{font-size:clamp(40px,8vw,64px);letter-spacing:0;color:var(--tos-acento);font-variant-numeric:tabular-nums}
+.dn-bolsas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dn-bolsa{display:grid;gap:4px;justify-items:start;min-height:76px;padding:12px 14px;border-radius:18px;border:1.5px solid var(--tos-linea);background:transparent;color:inherit;font:inherit;cursor:pointer;text-align:left}
+.dn-bolsa span{font:800 12px/1 var(--tos-font-texto,Inter,system-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--tos-texto-suave)}
+.dn-bolsa strong{font:800 clamp(26px,5vw,36px)/1 var(--tos-font-titulo,"Barlow Condensed",sans-serif);font-variant-numeric:tabular-nums}
+.dn-bolsa[aria-expanded="true"]{border-color:var(--tos-acento);box-shadow:inset 0 0 0 1px var(--tos-acento)}
+.dn-bolsa[data-alerta="true"] strong{color:var(--tos-peligro)}
+.dn-hoy-explica{margin:10px 0 0;padding:12px 14px;border-radius:14px;background:var(--tos-fondo-frio);font-size:14px;line-height:1.4}
+.dn-hoy-explica[hidden]{display:none}
+.dn-hoy-contar{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;min-height:50px;padding:0 16px;border:0;border-radius:14px;background:var(--tos-acento-suave);font:inherit;font-size:16px;font-weight:700;letter-spacing:-.01em;color:var(--tos-acento);cursor:pointer;transition:transform .1s ease,filter .15s ease}
+.dn-hoy-contar svg{width:19px;height:19px;flex:none}
+.dn-hoy-contar:active{transform:scale(.98);filter:brightness(.96)}
+@media (hover:hover){.dn-hoy-contar:hover{filter:brightness(.97)}}
+.dn-hoy-contar[hidden],.dn-contar[hidden],.dn-contar-error[hidden]{display:none}
+.dn-contar{display:grid;gap:10px;margin-top:12px}
+.dn-contar label{display:grid;gap:6px;font-weight:800;font-size:15px}
+.dn-contar small{font-weight:600;font-size:13px;color:var(--tos-texto-suave)}
+.dn-contar input{min-height:56px;border:1.5px solid var(--tos-linea-fuerte);border-radius:14px;padding:0 14px;font:800 24px/1 var(--tos-font-titulo,"Barlow Condensed",sans-serif);font-size:24px!important;color:inherit;background:transparent}
+.dn-contar-error{margin:0;color:var(--tos-peligro);font-size:14px;font-weight:700}
+.dn-contar-botones{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+.dn-contar-botones button{min-height:52px;border-radius:14px;font:inherit;font-weight:800;cursor:pointer}
+.dn-contar-no{border:1.5px solid var(--tos-linea);background:transparent;color:inherit}
+.dn-contar-si{border:0;background:var(--tos-acento);color:var(--tos-tarjeta)}
+.dn-bolsa:focus-visible,.dn-hoy-contar:focus-visible,.dn-contar-botones button:focus-visible{outline:3px solid var(--tos-acento);outline-offset:2px}

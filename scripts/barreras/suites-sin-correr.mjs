@@ -294,7 +294,9 @@ export default function comprobar() {
   // La corre navegador-qa.
   // Sube a 116 por qa-humo-ayuda.mjs (30/12/2026): el Centro de ayuda
   // (Empieza, por puesto, por módulo y buscador) en Chromium. La corre navegador-qa.
-  const MAX_EXCLUIDAS = 116;
+  // Sube a 117 por qa-humo-dinero-hoy.mjs (30/12/2026): "Hoy hay" en Dinero
+  // necesita Chromium; la corre navegador-qa.
+  const MAX_EXCLUIDAS = 117;
   if (excluidas.length > MAX_EXCLUIDAS)
     errors.push(`Suites: hay ${excluidas.length} excluidas y el tope son ${MAX_EXCLUIDAS}. `
       + 'Excluir una suite es ocultarla: arregla lo que falla o sube el tope a proposito.');

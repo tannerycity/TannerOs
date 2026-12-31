@@ -7,7 +7,7 @@
   <!-- Fuera de buscadores hasta el lanzamiento comercial (docs/saas-comercial/04-despliegue.md). -->
   <meta name="robots" content="noindex,nofollow" />
   <title>Precios · Mi Club FC</title>
-  <meta name="description" content="Profesionaliza tu club de fútbol. Toda tu academia en una sola plataforma." />
+  <meta name="description" content="Cobra a tiempo, pasa lista en 3 toques y lleva tu academia de fútbol desde el celular. Precios fijos, sin contrato." />
   <link rel="icon" href="/icon-plataforma.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="/fonts.css">
   <link rel="stylesheet" href="/tokens.css">
@@ -17,60 +17,68 @@
   <main class="mc-page">
     <header class="mc-hero">
       <p class="mc-eyebrow">Mi Club FC</p>
-      <h1>Profesionaliza tu club de fútbol.</h1>
-      <p class="mc-sub">Toda tu academia en una sola plataforma. Comienza gratis y crece a tu ritmo.</p>
-      <div class="mc-cta"><a class="mc-cta-principal" href="https://wa.me/524772464659?text=Hola%2C%20quiero%20Mi%20Club%20FC%20para%20mi%20club" target="_blank" rel="noopener">Quiero mi club</a><a class="mc-cta-sec" href="/demo/">Ver la demo</a></div>
+      <h1>Cobra a tiempo.<br>Pasa lista en 3 toques.<br>Todo tu club en el celular.</h1>
+      <p class="mc-sub">La app para academias de fútbol que quieren dejar el Excel y el WhatsApp desordenado. Precios fijos, sin contrato.</p>
+      <div class="mc-cta"><a class="mc-cta-principal" data-wa href="https://wa.me/524772464659?text=Hola%2C%20quiero%20Mi%20Club%20FC%20para%20mi%20club" target="_blank" rel="noopener">Quiero mi club</a><a class="mc-cta-sec" href="/demo/">Probar la demo</a></div>
+      <ul class="mc-confianza"><li>Sin contrato</li><li>Te cargamos tus jugadores</li><li>Soporte por WhatsApp</li></ul>
     </header>
 
-    <section id="cargando" class="mc-estado" aria-live="polite">Cargando planes…</section>
-
-    <section id="pronto" class="mc-estado hidden">
-      <h2>Estamos preparando los planes de Mi Club FC</h2>
-      <p>Muy pronto podrás consultar aquí los planes y contratar en línea.</p>
+    <section class="mc-beneficios" aria-label="Lo que resuelve">
+      <article><b>Se acabó perseguir pagos</b><p>Las cuotas se cargan solas, los recargos también, y ves quién debe en un vistazo.</p></article>
+      <article><b>La lista en 3 toques</b><p>El formador toca su categoría, marca a los que faltaron y listo. Tú ves todo al momento.</p></article>
+      <article><b>Tu club se ve profesional</b><p>Tu escudo, tus colores y tu link de registro: miclubfc.mx/tu-club.</p></article>
     </section>
 
-    <div id="catalogo" class="hidden">
-      <div class="mc-ciclo" role="radiogroup" aria-label="Forma de pago">
-        <button type="button" role="radio" aria-checked="true" data-ciclo="monthly">Mensual</button>
-        <button type="button" role="radio" aria-checked="false" data-ciclo="annual">Anual <span id="ahorro"></span></button>
+    <section aria-labelledby="planesTitulo">
+      <h2 id="planesTitulo" class="mc-h2">Elige tu plan</h2>
+      <p class="mc-nota">Según tus jugadores activos. Precios mensuales en pesos, más IVA.</p>
+      <div id="planes" class="mc-planes"></div>
+    </section>
+
+    <section aria-labelledby="extrasTitulo">
+      <h2 id="extrasTitulo" class="mc-h2">Arma tu club con extras</h2>
+      <p class="mc-nota">Súmalos a cualquier plan cuando los necesites. Precio fijo al mes.</p>
+      <div id="extras" class="mc-extras"></div>
+      <p class="mc-sedes"><b>¿Tienes varias sedes?</b> Cada sede extra suma <span id="precioSede"></span> al mes, con su propia cobranza y su staff.</p>
+    </section>
+
+    <section class="mc-calc" aria-labelledby="calcTitulo">
+      <h2 id="calcTitulo">Calcula tu precio</h2>
+      <div class="mc-calc-grid">
+        <label>Tu plan<select id="cPlan"></select></label>
+        <label>Sedes extra<input id="cSedes" type="number" min="0" max="20" value="0" inputmode="numeric"></label>
       </div>
-      <p class="mc-nota" id="notaIva"></p>
+      <fieldset class="mc-calc-extras"><legend>Extras</legend><div id="cExtras"></div></fieldset>
+      <p class="mc-calc-total" aria-live="polite"><span>Pagarías</span><b id="cTotal">$0</b><small>al mes + IVA</small></p>
+      <a id="cPedir" class="mc-cta-principal mc-calc-cta" href="#" target="_blank" rel="noopener">Lo quiero así</a>
+    </section>
 
-      <section id="planes" class="mc-planes" aria-label="Planes"></section>
+    <section class="mc-semilla" aria-labelledby="semillaTitulo">
+      <p class="mc-eyebrow">Programa social · Semilla 20</p>
+      <h2 id="semillaTitulo">Los primeros 20 juegan gratis.</h2>
+      <p>Sabemos lo difícil que es comenzar una academia de fútbol. Por eso te ayudamos a profesionalizarla desde el primer día.</p>
+      <ul>
+        <li>Gratis mientras tengas hasta 20 jugadores activos, sin fecha de caducidad.</li>
+        <li>Sin tarjeta. Los extras se suman cuando quieras, nunca son obligatorios.</li>
+        <li>Si creces, te avisamos con anticipación y tus datos siempre son tuyos.</li>
+      </ul>
+    </section>
 
-      <section class="mc-semilla" aria-labelledby="semillaTitulo">
-        <p class="mc-eyebrow">Programa social · Semilla 20</p>
-        <h2 id="semillaTitulo">Los primeros 20 juegan gratis.</h2>
-        <p>Sabemos lo difícil que es comenzar una academia de fútbol. Por eso te ayudamos a profesionalizarla desde el primer día.</p>
-        <ul>
-          <li>Gratis mientras tengas hasta 20 jugadores activos, sin fecha de caducidad.</li>
-          <li>Sin tarjeta. Puedes sumar complementos cuando quieras, nunca son obligatorios.</li>
-          <li>Si creces, te avisamos con anticipación y tus datos siempre son tuyos.</li>
-        </ul>
-      </section>
-
-      <section aria-labelledby="compTitulo">
-        <h2 id="compTitulo" class="mc-h2">Complementos</h2>
-        <p class="mc-nota">Se contratan en cualquier plan, incluido Semilla 20.</p>
-        <div id="complementos" class="mc-complementos"></div>
-      </section>
-
-      <section aria-labelledby="faqTitulo" class="mc-faq">
-        <h2 id="faqTitulo" class="mc-h2">Preguntas frecuentes</h2>
-        <details><summary>¿Cómo se cuentan los jugadores?</summary><p>Contamos jugadores activos únicos de tu academia. Un jugador en dos categorías cuenta una sola vez. Inactivos, egresados y archivados no cuentan.</p></details>
-        <details><summary>¿Qué pasa si paso del límite de mi plan?</summary><p>No bloqueamos tu academia. Te avisamos, te damos <span data-gracia>15</span> días de gracia y te mostramos el plan que te corresponde. Ningún cambio se cobra sin que lo autorices.</p></details>
-        <details><summary>¿Los precios incluyen IVA?</summary><p>No. Los precios se muestran antes de IVA; antes de pagar verás el IVA y el total.</p></details>
-        <details><summary>¿Cómo funciona el pago anual?</summary><p>Se paga por adelantado y equivale a 12 meses con <span data-descuento>10</span> % de descuento. Verás el total antes de autorizar el pago.</p></details>
-        <details><summary>¿Puedo cancelar?</summary><p>Sí. Cancelas la renovación y conservas el acceso hasta el final del periodo que ya pagaste. Tus datos básicos siguen disponibles y puedes exportarlos.</p></details>
-        <details><summary>¿Cómo se paga?</summary><p>Por transferencia cada mes, o en línea con Mercado Pago cuando lo prefieras. Mi Club FC nunca guarda los datos de tu tarjeta.</p></details>
-        <details><summary>¿Emiten factura?</summary><p>Sí. Captura tus datos fiscales en tu cuenta y solicita la factura de cada pago.</p></details>
-      </section>
-    </div>
+    <section aria-labelledby="faqTitulo" class="mc-faq">
+      <h2 id="faqTitulo" class="mc-h2">Preguntas frecuentes</h2>
+      <details><summary>¿Cómo se cuentan los jugadores?</summary><p>Contamos jugadores activos únicos de tu academia. Un jugador en dos categorías cuenta una sola vez. Inactivos, egresados y archivados no cuentan.</p></details>
+      <details><summary>¿Qué pasa si paso del límite de mi plan?</summary><p>No bloqueamos tu academia. Te avisamos y te mostramos el plan que te corresponde. Ningún cambio se cobra sin que lo autorices.</p></details>
+      <details><summary>¿Los precios cambian?</summary><p>No. Son precios fijos: lo que ves aquí es lo que pagas cada mes, más IVA.</p></details>
+      <details><summary>¿Puedo cancelar?</summary><p>Sí, sin contrato. Conservas el acceso hasta el final del mes que pagaste y tus datos son tuyos.</p></details>
+      <details><summary>¿Cómo se paga?</summary><p>Por transferencia, en tiendas (OXXO, 7-Eleven y más) o con link de pago. Mi Club FC nunca guarda los datos de tu tarjeta.</p></details>
+      <details><summary>¿Me ayudan a empezar?</summary><p>Sí. Cargamos tu lista de jugadores desde Excel y te dejamos el club funcionando. Además tienes un manual paso a paso para ti y tu staff.</p></details>
+      <details><summary>¿Emiten factura?</summary><p>Sí. Captura tus datos fiscales y solicita la factura de cada pago.</p></details>
+    </section>
 
     <section class="mc-final" aria-labelledby="finalTitulo">
       <h2 id="finalTitulo">Tu club, listo esta semana.</h2>
       <p>Te ayudamos a cargar tus jugadores y a dejar tu club funcionando.</p>
-      <div class="mc-cta"><a class="mc-cta-principal" href="https://wa.me/524772464659?text=Hola%2C%20quiero%20Mi%20Club%20FC%20para%20mi%20club" target="_blank" rel="noopener">Hablar por WhatsApp</a><a class="mc-cta-sec mc-cta-claro" href="/demo/">Ver la demo</a></div>
+      <div class="mc-cta"><a class="mc-cta-principal" data-wa href="https://wa.me/524772464659?text=Hola%2C%20quiero%20Mi%20Club%20FC%20para%20mi%20club" target="_blank" rel="noopener">Hablar por WhatsApp</a><a class="mc-cta-sec mc-cta-claro" href="/demo/">Probar la demo</a></div>
     </section>
 
     <footer class="mc-pie">Mi Club FC · software para clubes y academias de fútbol</footer>

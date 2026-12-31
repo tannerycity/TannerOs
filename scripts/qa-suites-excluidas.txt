@@ -144,3 +144,4 @@ qa-humo-agenda-publica.mjs
 qa-humo-planificacion.mjs
 qa-humo-pretemporada.mjs
 qa-humo-ayuda.mjs
+qa-humo-precios.mjs

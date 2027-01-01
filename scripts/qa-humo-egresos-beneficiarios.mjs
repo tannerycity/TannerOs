@@ -87,6 +87,9 @@ let fallos = 0, corridas = 0;
 const revisa = (n, ok, d) => { corridas++; if (!ok) { fallos++; console.error(` - ${n}${d ? `\n   ${d}` : ''}`); } };
 async function abre(url, ancho) {
   const pg = await nav.newPage({ viewport: { width: ancho, height: 900 } });
+  // Los datos de prueba son de oct–dic 2026: el reloj se queda ahí para que
+  // "este año" no sea un 2027 vacío cuando la prueba corre después (01/01/2027).
+  await pg.clock.setFixedTime(new Date('2026-12-15T12:00:00-06:00'));
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.route(/^https?:\/\/(?!127)/, (r) => r.abort());
   await pg.route('**/v2/supabase-client.js', (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE }));
@@ -116,6 +119,9 @@ for (const ancho of [1280, 390]) {
   // El campo "A quién" tal como lo pega Taquilla (una página mínima con el
   // mismo módulo y la misma función del servidor, de mentira).
   const pg = await nav.newPage({ viewport: { width: ancho, height: 900 } });
+  // Los datos de prueba son de oct–dic 2026: el reloj se queda ahí para que
+  // "este año" no sea un 2027 vacío cuando la prueba corre después (01/01/2027).
+  await pg.clock.setFixedTime(new Date('2026-12-15T12:00:00-06:00'));
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.route(/^https?:\/\/(?!127)/, (r) => r.abort());
   await pg.route('**/__benef.html', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:16px;font-family:sans-serif"><div class="hoja-taquilla" style="position:fixed;inset:0;z-index:9991;background:#fff;padding:16px"><form id="f"><label>A quién<input id="who" style="width:100%;box-sizing:border-box"></label><input id="concept"><button id="save">Guardar</button></form></div>' +

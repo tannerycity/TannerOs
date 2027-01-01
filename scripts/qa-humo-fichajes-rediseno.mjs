@@ -35,6 +35,9 @@ const CAPTURAS = process.env.CAPTURAS || '';
 
 async function abre({ escribe = true, hash = '', pidio = false } = {}) {
   const p = await nav.newPage({ viewport: { width: 390, height: 844 } });
+  // "Este mes" cuenta fichajes de hace días: a mitad de mes, para que el 1.º
+  // de mes (01/01/2027) no los mande al mes pasado.
+  await p.clock.setFixedTime(new Date('2026-12-15T12:00:00-06:00'));
   p.on('pageerror', e => errores.push(`pageerror: ${e.message}`));
   await p.addInitScript(({ escribe, pidio }) => {
     window.__rpc = [];

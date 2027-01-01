@@ -228,7 +228,8 @@ const ent = await pg.evaluate(() => ({ nombre: document.querySelector('.tc-club-
 revisa('[plataforma] la entrada dice Mi Club FC, sin escudo ni firma de Tannery', ent.nombre === 'Mi Club FC' && !ent.escudo && !ent.firma && /^Mi Club FC/.test(ent.titulo), JSON.stringify(ent));
 revisa('[plataforma] sólo Staff y Ver la demo (sin puertas de familias de Tannery)', ent.familias === 0 && ent.demo === '/demo/' && ent.staff, JSON.stringify(ent));
 // Portada de Mi Club FC (31/12/2026): Iniciar sesión, demo, precios y "¿Olvidaste tu contraseña?" a la vista.
-revisa('[plataforma] tres puertas: Iniciar sesión, Ver la demo, Planes y precios', JSON.stringify(await pg.$$eval('.tc-puertas .tc-puerta b', b => b.map(x => x.textContent))) === JSON.stringify(['Iniciar sesión', 'Ver la demo', 'Planes y precios']), JSON.stringify(await pg.$$eval('.tc-puertas .tc-puerta b', b => b.map(x => x.textContent))));
+revisa('[plataforma] cuatro puertas: Iniciar sesión, Crea tu club gratis, Ver la demo, Planes y precios', JSON.stringify(await pg.$$eval('.tc-puertas .tc-puerta b', b => b.map(x => x.textContent))) === JSON.stringify(['Iniciar sesión', 'Crea tu club gratis', 'Ver la demo', 'Planes y precios']), JSON.stringify(await pg.$$eval('.tc-puertas .tc-puerta b', b => b.map(x => x.textContent))));
+revisa('[plataforma] "Crea tu club gratis" lleva a /crear/', await pg.getAttribute('[data-puerta="crear"]', 'href') === '/crear/');
 revisa('[plataforma] dice Bienvenido a Mi Club FC', /Bienvenido a\s*Mi Club FC/.test(await pg.innerText('.tc-titular')));
 revisa('[plataforma] "¿Olvidaste tu contraseña?" se ve sin abrir nada', await pg.isVisible('#olvideEntrada'));
 revisa('[plataforma] y el WhatsApp de ventas', /wa\.me\/524772464659/.test(await pg.getAttribute('.tc-plataforma-ligas a', 'href')));

@@ -14,7 +14,8 @@
  *
  * Sólo el administrador de plataforma entra (v2_am_i_platform_admin).
  */
-import { bootstrapProtectedShell, rpc, $, setShellHealth } from '/v2/shell.js';
+import { bootstrapProtectedShell, rpc, $, setShellHealth, supabase } from '/v2/shell.js';
+import { montaBandeja } from '/v2/admin/clubes/bandeja.js';
 import { ligaWhatsApp } from '/v2/pedido-mensajes.js';
 import { PASOS, CATEGORIAS_SUGERIDAS, slugDe, faltantes, datosParaAlta, mensajeBienvenida, ligaRegistro } from '/v2/admin/clubes/alta.js';
 import { ingresoMensual, usoDelPlan } from '/v2/admin/plan.js';
@@ -61,6 +62,8 @@ async function carga() {
   await cargaPrecios();
   $('pf').classList.remove('hidden');
   pinta();
+  // Bandeja (h217): pagos de planes por confirmar y clubes que se registraron solos.
+  await montaBandeja({ rpc, supabase, esc, aviso: (t, tipo) => msg('pfMensaje', t, tipo), alCambiar: recarga });
   await cargaCobros();
   pintaEquipo();
   await montaComercial({ rpc, $, esc, aviso: (t, tipo) => msg('pfMensaje', t, tipo) });

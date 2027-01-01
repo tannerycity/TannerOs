@@ -33,3 +33,4 @@ supabase-en-un-solo-lugar.mjs
 migraciones-para-dos-bases.mjs
 manuales-al-dia.mjs
 precios-una-fuente.mjs
+rutas-reservadas.mjs

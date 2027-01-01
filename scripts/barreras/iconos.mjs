@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 
 const NO_SON_PANTALLA = /^(docs|supabase|node_modules)\//;
 // ayuda/: se manda a clubes de Mi Club FC y de Tannery; lleva el neutro.
-const DE_LA_PLATAFORMA = ['demo/index.html', 'precios/index.html', 'panel/index.html', 'ayuda/index.html'];
+const DE_LA_PLATAFORMA = ['demo/index.html', 'precios/index.html', 'crear/index.html', 'panel/index.html', 'ayuda/index.html'];
 
 export default function iconos() {
   const errores = [];

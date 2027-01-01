@@ -147,3 +147,5 @@ qa-humo-pretemporada.mjs
 qa-humo-ayuda.mjs
 qa-humo-precios.mjs
 qa-humo-contabilidad.mjs
+qa-humo-crear-club.mjs
+qa-humo-mejorar-plan.mjs

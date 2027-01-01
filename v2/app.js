@@ -389,6 +389,8 @@ async function loadAuthenticatedApp(){
     if(user.app_metadata?.must_change_password){showView('forcePasswordView');document.body.classList.remove('tos-body');return;}
     const rows=await rpc('v2_my_context');
     if(!rows?.length){
+      // Creó su cuenta en /crear/ y confirmó su correo: termina de crear su club.
+      if(user.user_metadata?.pendingClub?.slug){location.replace('/crear/?listo=1');return;}
       $('pendingText').textContent=`La cuenta ${user.email||'actual'} ya existe. Falta vincularla a un club.`;
       showView('pendingView');document.body.classList.remove('tos-body');return;
     }

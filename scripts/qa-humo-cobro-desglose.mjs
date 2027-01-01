@@ -664,11 +664,12 @@ const lineas = p => p.$$eval('#cobroBody [data-linea]', els => els.map(e => e.da
   revisa('[claro] el de noviembre dice que no se pagó antes del día 5', notas.some(t => /Recargo nov/.test(t) && /Noviembre no se pagó antes del día 5/.test(t)), JSON.stringify(notas));
   revisa('[claro] el total separa mensualidades y recargos', /\$900\.00 \+ \$200\.00 de recargos/.test(await texto(p, '.cobro-total')) && /\$1,100\.00/.test(await texto(p, '.cobro-total')), await texto(p, '.cobro-total'));
   const grupos = await p.$$eval('#cobroBody .cobro-mes-tit', g => g.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
-  revisa('[mes] agrupado por mes, cada uno con lo que suma', JSON.stringify(grupos) === '["Octubre$450.00","Noviembre$650.00"]', JSON.stringify(grupos));
+  // Fuera de 2026 el mes lleva su año ("Octubre 2026"): la prueba no depende del día en que corre.
+  revisa('[mes] agrupado por mes, cada uno con lo que suma', /^\["Octubre( 2026)?\$450\.00","Noviembre( 2026)?\$650\.00"\]$/.test(JSON.stringify(grupos)), JSON.stringify(grupos));
   revisa('[mes] octubre dice de cuánto era y cuánto ya abonó', notas.some(t => /Mensualidad oct/.test(t) && /De \$550\.00 · ya abonó \$200\.00 el 6 oct/.test(t)), JSON.stringify(notas));
   revisa('[mes] noviembre (sin abonos) no lleva esa nota', !notas.some(t => /Mensualidad nov/.test(t) && /ya abonó/.test(t)));
   await p.fill('[data-monto="c:i-oct"]', '200'); await p.press('[data-monto="c:i-oct"]', 'Tab');
-  revisa('[mes] al cambiar un monto, el subtotal del mes cambia', /Octubre\$300\.00/.test((await texto(p, '#cobroBody .cobro-mes[data-mes="2026-10"] .cobro-mes-tit')).replace(/\s+/g, ' ')), await texto(p, '#cobroBody .cobro-mes[data-mes="2026-10"] .cobro-mes-tit'));
+  revisa('[mes] al cambiar un monto, el subtotal del mes cambia', /Octubre( 2026)?\$300\.00/.test((await texto(p, '#cobroBody .cobro-mes[data-mes="2026-10"] .cobro-mes-tit')).replace(/\s+/g, ' ')), await texto(p, '#cobroBody .cobro-mes[data-mes="2026-10"] .cobro-mes-tit'));
   await p.fill('[data-monto="c:i-oct"]', '350'); await p.press('[data-monto="c:i-oct"]', 'Tab');
   await p.click('[data-quita="c:i-rnov"]');
   revisa('[claro] al quitar un recargo el desglose se actualiza', /\$900\.00 \+ \$100\.00 de recargo(?!s)/.test(await texto(p, '.cobro-total')), await texto(p, '.cobro-total'));

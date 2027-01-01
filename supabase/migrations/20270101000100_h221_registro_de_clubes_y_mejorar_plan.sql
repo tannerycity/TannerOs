@@ -1,4 +1,4 @@
--- h217 · Cada club se registra solo y mejora su plan pagando (31/12/2026).
+-- h221 · Cada club se registra solo y mejora su plan pagando (31/12/2026).
 --
 -- Presidencia: "que se inscribieran y que pagaran y ya nomás yo me metiera y
 -- dijera, mira, una solicitud, sí, aceptar". Fases 1 y 2:
@@ -7,7 +7,7 @@
 --    Semilla (gratis, 20 jugadores) y él queda como dueño. Sin aprobación:
 --    Semilla no cuesta y tiene tope. Candados:
 --      · interruptor platform_settings 'selfSignup' (en Tannery va apagado,
---        ver h217b);
+--        ver h221b);
 --      · un club por cuenta, 20 por hora en toda la plataforma;
 --      · identificador válido, libre y que no choque con una ruta de la app.
 --    provision_club se parte en dos: provision_club_base (sin candado de
